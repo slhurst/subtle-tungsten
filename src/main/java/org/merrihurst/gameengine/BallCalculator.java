@@ -6,6 +6,6 @@ import org.merrihurst.gameengine.model.players.Player;
 public class BallCalculator {
 
     public Result calculateBall(Player bowler, Player batter) {
-        return new Result(0,false);
+        return new Result(0,true);
     }
 }
