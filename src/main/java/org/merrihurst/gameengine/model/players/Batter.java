@@ -1,4 +1,5 @@
 package org.merrihurst.gameengine.model.players;
 
-public class Batter {
+// interface to include batting abilities
+public interface Batter {
 }

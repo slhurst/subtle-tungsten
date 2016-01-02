@@ -2,10 +2,10 @@ package org.merrihurst.gameengine.model;
 
 public class Result {
     public final int runs;
-    public final int wickets;
+    public final boolean wicket;
 
-    public Result(int runs, int wickets) {
+    public Result(int runs, boolean wicket) {
         this.runs = runs;
-        this.wickets = wickets;
+        this.wicket = wicket;
     }
 }

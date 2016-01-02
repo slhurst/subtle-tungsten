@@ -1,4 +1,5 @@
 package org.merrihurst.gameengine.model.players;
 
-public class Bowler {
+// interface to include bowling abilities
+public interface Bowler {
 }

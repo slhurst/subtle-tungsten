@@ -1,10 +1,8 @@
 package org.merrihurst.gameengine;
 
 import org.junit.Test;
-import org.merrihurst.gameengine.model.players.Batter;
-import org.merrihurst.gameengine.model.players.Bowler;
-import org.merrihurst.gameengine.model.Pitch;
 import org.merrihurst.gameengine.model.Result;
+import org.merrihurst.gameengine.model.players.Player;
 
 import static org.junit.Assert.*;
 
@@ -14,8 +12,8 @@ public class BallCalculatorTest {
 
     @Test
     public void testCalculateBallBasic(){
-        Result result = objUnderTest.calculateBall(new Bowler(), new Batter(), new Pitch());
-        assertEquals(result.wickets, 1);
+        Result result = objUnderTest.calculateBall(new Player("Player 1"), new Player("Player 1"));
+        assertTrue(result.wicket);
         assertEquals(result.runs, 0);
     }
 
