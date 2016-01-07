@@ -2,7 +2,7 @@ package org.merrihurst.gameengine;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import org.merrihurst.gameengine.model.Result;
+import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
@@ -16,43 +16,41 @@ public class OverCalculator {
     }
 
     public Over calculateOver(Team battingTeam, Player bowler, Player firstBatter, Player otherBatter) {
-        ImmutableList.Builder<Player> playersBuilder = ImmutableList.builder();
-        ImmutableList.Builder<Result> resultsBuilder = ImmutableList.builder();
+        ImmutableList.Builder<BallResult> resultsBuilder = ImmutableList.builder();
 
-        Result result;
+        BallResult ballResult;
         Player batter = firstBatter;
         for (int i = 1; i <= 6; i++) {
-            result = ballCalculator.calculateBall(bowler, batter);
-            playersBuilder.add(batter);
-            resultsBuilder.add(result);
-            Player newBatter = calculateNextBatter(battingTeam, batter, otherBatter, result);
+            ballResult = ballCalculator.calculateBall(bowler, batter);
+            resultsBuilder.add(ballResult);
+            Player newBatter = calculateNextBatter(battingTeam, batter, otherBatter, ballResult);
             if (newBatter == null) {
-                return new Over(bowler, playersBuilder.build(), resultsBuilder.build(), ImmutableSet.of(otherBatter));
+                return new Over(bowler, resultsBuilder.build(), ImmutableSet.of(otherBatter));
             }
             if (newBatter.equals(otherBatter)) {
                 otherBatter = batter;
             }
             batter = newBatter;
         }
-        return new Over(bowler, playersBuilder.build(), resultsBuilder.build(), ImmutableSet.of(batter, otherBatter));
+        return new Over(bowler, resultsBuilder.build(), ImmutableSet.of(batter, otherBatter));
     }
 
-    private Player calculateNextBatter(Team team, Player currentBatter, Player otherBatter, Result result) {
+    private Player calculateNextBatter(Team team, Player currentBatter, Player otherBatter, BallResult ballResult) {
         // TODO: handle edge cases, e.g. run outs, crossing while out caught
-        if (result == null) {
+        if (ballResult == null) {
             return currentBatter;
         }
-        if (result.runs % 2 == 1) {
+        if (ballResult.getRuns() % 2 == 1) {
             return otherBatter;
         }
-        if (result.wicket) {
-            int outPosition = team.players.indexOf(currentBatter);
-            int stillInPosition = team.players.indexOf(otherBatter);
+        if (ballResult.isWicket()) {
+            int outPosition = team.getPlayers().indexOf(currentBatter);
+            int stillInPosition = team.getPlayers().indexOf(otherBatter);
             int newPosition = Math.max(outPosition, stillInPosition) + 1;
-            if (newPosition >= team.players.size()) {
+            if (newPosition >= team.getPlayers().size()) {
                 return null;
             }
-            return team.players.get(newPosition);
+            return team.getPlayers().get(newPosition);
         }
         return currentBatter;
     }

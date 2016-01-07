@@ -2,9 +2,13 @@ package org.merrihurst.gameengine.model.players;
 
 public class Player implements Batter, Bowler {
     public final String name;
+    public final BattingAttributes battingAttributes;
+    public final BowlingAttributes bowlingAttributes;
 
-    public Player(String name) {
+    public Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
         this.name = name;
+        this.battingAttributes = battingAttributes;
+        this.bowlingAttributes = bowlingAttributes;
     }
 
     @Override
@@ -21,5 +25,14 @@ public class Player implements Batter, Bowler {
     @Override
     public int hashCode() {
         return name != null ? name.hashCode() : 0;
+    }
+
+    @Override
+    public String toString() {
+        return "Player{" +
+                "name='" + name + '\'' +
+                ", battingAttributes=" + battingAttributes +
+                ", bowlingAttributes=" + bowlingAttributes +
+                '}';
     }
 }

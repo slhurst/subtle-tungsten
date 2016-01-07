@@ -1,11 +1,52 @@
 package org.merrihurst.gameengine;
 
-import org.merrihurst.gameengine.model.Result;
+import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.players.Player;
 
-public class BallCalculator {
+import java.util.Random;
 
-    public Result calculateBall(Player bowler, Player batter) {
-        return new Result(0,true);
+public class BallCalculator {
+    private final Random random;
+
+    public BallCalculator() {
+        this.random = new Random(42);
     }
+
+    public BallCalculator(long seed) {
+        this.random = new Random(seed);
+    }
+
+    public BallResult calculateBall(Player bowler, Player batter) {
+
+        if (wicket(bowler, batter)) {
+            return new BallResult(0, true, batter);
+        }
+        return new BallResult(runs(), false, batter);
+
+    }
+
+    private boolean wicket(Player bowler, Player batter) { // P(wicket) 1/60
+        return random.nextInt(Math.max(120+(batter.battingAttributes.overallRating - bowler.bowlingAttributes.overallRating), 10)) == 0;
+    }
+
+    private int runs() { // P(wicket) 1/60
+        if (random.nextInt(4) == 0) { //P(runs) 1/4
+            int numberOfRunsDecider = random.nextInt(150);
+            if (numberOfRunsDecider < 2) { // P(6) 2/150
+                return 6;
+            } else if (numberOfRunsDecider >= 2 && numberOfRunsDecider < 32) { // P(4) 30/150
+                return 4;
+            } else if (numberOfRunsDecider >= 32 && numberOfRunsDecider < 34) { // P(3) 4/150
+                return 3;
+            } else if (numberOfRunsDecider >= 34 && numberOfRunsDecider < 54) { // P(2) 20/150 (to make the numbers add up)
+                return 2;
+            } else {
+                return 1;
+            }
+        } else {
+            return 0;
+        }
+    }
+
+
 }

@@ -6,13 +6,16 @@ import org.easymock.EasyMock;
 import org.easymock.IMocksControl;
 import org.junit.Before;
 import org.junit.Test;
-import org.merrihurst.gameengine.model.Result;
+import org.merrihurst.gameengine.model.BallResult;
+import org.merrihurst.gameengine.model.players.BattingAttributes;
+import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
 
 import static org.easymock.EasyMock.anyObject;
+import static org.easymock.EasyMock.eq;
 import static org.easymock.EasyMock.expect;
 import static org.junit.Assert.*;
 
@@ -23,6 +26,8 @@ public class InningsCalculatorTest {
     private final IMocksControl mocksControl = EasyMock.createControl();
     private Team battingTeam;
     private Team bowlingTeam;
+    private BattingAttributes battingAttributes = new BattingAttributes(0);
+    private BowlingAttributes bowlingAttributes = new BowlingAttributes(0);
 
     @Before
     public void setup() {
@@ -31,31 +36,39 @@ public class InningsCalculatorTest {
 
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
         for (int i = 1; i <= 11; i++) {
-            builder.add(new Player("Player " + i));
+            builder.add(new Player("Player " + i, battingAttributes, bowlingAttributes));
         }
         battingTeam = new Team(builder.build());
         ImmutableList.Builder<Player> builder2 = ImmutableList.builder();
         for (int i = 1; i <= 11; i++) {
-            builder2.add(new Player("Bowler " + i));
+            builder2.add(new Player("Bowler " + i, battingAttributes, bowlingAttributes));
         }
         bowlingTeam = new Team(builder2.build());
     }
 
     @Test
     public void testCalculateInnings_allOut_for5_in2Overs() throws Exception {
-        expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), anyObject(Player.class), anyObject(Player.class)))
-                .andReturn(new Over(new Player("AN Bowler"),
-                        ImmutableList.of(new Player("Player 1"), new Player("Player 3"), new Player("Player 3"), new Player("Player 4"), new Player("Player 5"), new Player("Player 6")),
-                        ImmutableList.of(new Result(0, true), new Result(2, false), new Result(0, true), new Result(0, true), new Result(0, true), new Result(0, true)),
-                        ImmutableSet.of(new Player("Player 2"), new Player("Player 7"))));
-        expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), anyObject(Player.class), anyObject(Player.class)))
-                .andReturn(new Over(new Player("AN Bowler"),
-                        ImmutableList.of(new Player("Player 2"), new Player("Player 8"), new Player("Player 9"), new Player("Player 7"), new Player("Player 10"), new Player("Player 11")),
-                        ImmutableList.of(new Result(0, true), new Result(0, true), new Result(3, false), new Result(0, true), new Result(0, true), new Result(0, true)),
-                        ImmutableSet.of(new Player("Player 9"))));
+        expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), eq(battingTeam.getPlayers().get(0)), eq(battingTeam.getPlayers().get(1))))
+                .andReturn(new Over(new Player("AN Bowler", battingAttributes, bowlingAttributes),
+                        ImmutableList.of(new BallResult(0, true, battingTeam.getPlayers().get(0)),
+                                new BallResult(2, false, battingTeam.getPlayers().get(2)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(2)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(3)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(4)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(5))),
+                        ImmutableSet.of(battingTeam.getPlayers().get(1), battingTeam.getPlayers().get(6))));
+        expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), eq(battingTeam.getPlayers().get(1)), eq(battingTeam.getPlayers().get(6))))
+                .andReturn(new Over(new Player("AN Bowler", battingAttributes, bowlingAttributes),
+                        ImmutableList.of(new BallResult(0, true, battingTeam.getPlayers().get(1)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(7)),
+                                new BallResult(3, false, battingTeam.getPlayers().get(8)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(6)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(9)),
+                                new BallResult(0, true, battingTeam.getPlayers().get(10))),
+                        ImmutableSet.of(battingTeam.getPlayers().get(8))));
         mocksControl.replay();
 
-        Innings innings = objUnderTest.calculateNewInnings(bowlingTeam, battingTeam, (a, b) -> new Player("AN Bowler"));
+        Innings innings = objUnderTest.calculateNewInnings(bowlingTeam, battingTeam, (a, b) -> new Player("AN Bowler", battingAttributes, bowlingAttributes), (a) -> false);
         assertEquals("Wrong number of runs", 5, innings.runs);
         assertEquals("Wrong number of wickets", 10, innings.wickets);
         assertEquals("Wrong number of overs", 2, innings.overs.size());

@@ -3,20 +3,39 @@ package org.merrihurst.gameengine.model.scorekeeping;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import org.merrihurst.gameengine.model.Result;
+import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.players.Player;
 
 public class Over {
-    public final Player bowler;
-    public final ImmutableList<Player> playerWhoFaced;
-    public final ImmutableList<Result> results;
-    public final ImmutableSet<Player> battersAtEndOfOver;
+    private final Player bowler;
+    private final ImmutableList<BallResult> ballResults;
+    private final ImmutableSet<Player> battersAtEndOfOver;
 
-    public Over(Player bowler, ImmutableList<Player> playerWhoFaced, ImmutableList<Result> results, ImmutableSet<Player> battersAtEndOfOver) {
+    public Over(Player bowler, ImmutableList<BallResult> ballResults, ImmutableSet<Player> battersAtEndOfOver) {
         this.bowler = bowler;
-        this.playerWhoFaced = playerWhoFaced;
-        this.results = results;
+        this.ballResults = ballResults;
         Preconditions.checkArgument(battersAtEndOfOver.size() <= 2, "There can only be two batters at a time!");
         this.battersAtEndOfOver = battersAtEndOfOver;
+    }
+
+    @Override
+    public String toString() {
+        return "Over{" +
+                "bowler=" + bowler +
+                ", ballResults=" + ballResults +
+                ", battersAtEndOfOver=" + battersAtEndOfOver +
+                '}';
+    }
+
+    public Player getBowler() {
+        return bowler;
+    }
+
+    public ImmutableList<BallResult> getBallResults() {
+        return ballResults;
+    }
+
+    public ImmutableSet<Player> getBattersAtEndOfOver() {
+        return battersAtEndOfOver;
     }
 }
