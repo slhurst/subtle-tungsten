@@ -20,7 +20,42 @@ public class InningsSimulator {
 
     public static void main(String[] args) {
 
-        massAnalysis(100_000, generateTeam("Bowler "), generateTeam("Batter "));
+        massAnalysis(1_000, sa2016(), eng2016());
+        massAnalysis(1_000, eng2016(), sa2016());
+    }
+
+    private static Team eng2016() {
+        ImmutableList.Builder<Player> builder = ImmutableList.builder();
+        builder.add(new Player("AN Cook", new BattingAttributes(95), new BowlingAttributes(10)));
+        builder.add(new Player("AD Hales", new BattingAttributes(70), new BowlingAttributes(10)));
+        builder.add(new Player("NRD Compton", new BattingAttributes(80), new BowlingAttributes(5)));
+        builder.add(new Player("JE Root", new BattingAttributes(95), new BowlingAttributes(40)));
+        builder.add(new Player("JWA Taylor", new BattingAttributes(85), new BowlingAttributes(5)));
+        builder.add(new Player("BA Stokes", new BattingAttributes(85), new BowlingAttributes(70)));
+        builder.add(new Player("JM Bairstow", new BattingAttributes(85), new BowlingAttributes(2)));
+        builder.add(new Player("MM Ali", new BattingAttributes(75), new BowlingAttributes(60)));
+        builder.add(new Player("CR Woakes", new BattingAttributes(60), new BowlingAttributes(70)));
+        builder.add(new Player("SCJ Broad", new BattingAttributes(45), new BowlingAttributes(90)));
+        builder.add(new Player("ST Finn", new BattingAttributes(10), new BowlingAttributes(85)));
+
+        return new Team(builder.build());
+    }
+
+    private static Team sa2016() {
+        ImmutableList.Builder<Player> builder = ImmutableList.builder();
+        builder.add(new Player("S van Zyl", new BattingAttributes(70), new BowlingAttributes(50)));
+        builder.add(new Player("D Elgar", new BattingAttributes(85), new BowlingAttributes(45)));
+        builder.add(new Player("HM Amla", new BattingAttributes(95), new BowlingAttributes(10)));
+        builder.add(new Player("AB de Villiers", new BattingAttributes(98), new BowlingAttributes(35)));
+        builder.add(new Player("F du Plessis", new BattingAttributes(80), new BowlingAttributes(35)));
+        builder.add(new Player("T Bavuma", new BattingAttributes(70), new BowlingAttributes(10)));
+        builder.add(new Player("JP Duminy", new BattingAttributes(70), new BowlingAttributes(40)));
+        builder.add(new Player("KJ Abbott", new BattingAttributes(40), new BowlingAttributes(10)));
+        builder.add(new Player("DW Steyn", new BattingAttributes(35), new BowlingAttributes(95)));
+        builder.add(new Player("DL Piedt", new BattingAttributes(10), new BowlingAttributes(75)));
+        builder.add(new Player("M Morkel", new BattingAttributes(10), new BowlingAttributes(85)));
+
+        return new Team(builder.build());
     }
 
     private static void massAnalysis(int bound, Team bowlingTeam, Team battingTeam) {
@@ -78,6 +113,9 @@ public class InningsSimulator {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
         });
+//        return inningsCalculator.calculateNewInnings(bowlingTeam, battingTeam, new BasedOnPreviousSpellBowlerChooser(), (overs) ->
+//                overs.size() >= 50
+//        );
     }
 
     private static Team generateTeam(String nameBase) {

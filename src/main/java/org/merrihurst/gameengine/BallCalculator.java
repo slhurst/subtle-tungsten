@@ -26,12 +26,12 @@ public class BallCalculator {
     }
 
     private boolean wicket(Player bowler, Player batter) { // P(wicket) 1/60
-        return random.nextInt(Math.max(120+(batter.battingAttributes.overallRating - bowler.bowlingAttributes.overallRating), 10)) == 0;
+        return random.nextInt(Math.max(70+(batter.battingAttributes.overallRating - bowler.bowlingAttributes.overallRating), 10)) == 0;
     }
 
     private int runs() { // P(wicket) 1/60
         if (random.nextInt(4) == 0) { //P(runs) 1/4
-            int numberOfRunsDecider = random.nextInt(150);
+            int numberOfRunsDecider = random.nextInt(118);
             if (numberOfRunsDecider < 2) { // P(6) 2/150
                 return 6;
             } else if (numberOfRunsDecider >= 2 && numberOfRunsDecider < 32) { // P(4) 30/150
