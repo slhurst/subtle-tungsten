@@ -21,35 +21,44 @@ public class InningsCalculator {
     // TODO: function for when innings finishes?
     public Innings calculateNewInnings(Team bowlingTeam, Team battingTeam, BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser, Function<ImmutableList<Over>, Boolean> shouldDeclare) {
         ImmutableList.Builder<Over> oversBuilder = ImmutableList.builder();
-        Player bowler = bowlerChooser.apply(bowlingTeam, ImmutableList.of());
-        Over over = overCalculator.calculateOver(battingTeam, bowler, battingTeam.getPlayers().get(0), battingTeam.getPlayers().get(1));
-        oversBuilder.add(over);
 
-        while (over.getBattersAtEndOfOver().size() == 2) {
+        Over lastOver = null;
+//        oversBuilder.add(over);
 
-            bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
+        do {
+            if (shouldDeclare.apply(oversBuilder.build())) {
+                break;
+            }
+
+            Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
             Player facing;
             Player other;
-            BallResult lastBallOfOverBallResult = over.getBallResults().get(over.getBallResults().size() - 1);
 
-            //TODO: this is shit
-            if (lastBallOfOverBallResult.getRuns() % 2 == 1) {
-                facing = over.getBallResults().get(over.getBallResults().size() - 1).getBatter();
-                other = over.getBattersAtEndOfOver().stream().filter(p -> !p.equals(facing)).findAny().get();
-            } else if (lastBallOfOverBallResult.isWicket()) {
-                int highestPositionOfInBatters = over.getBattersAtEndOfOver().stream().mapToInt(player -> battingTeam.getPlayers().indexOf(player)).max().getAsInt();
-                other = battingTeam.getPlayers().get(highestPositionOfInBatters);
-                facing = over.getBattersAtEndOfOver().stream().filter(p -> !p.equals(other)).findAny().get();
+            if (lastOver != null) {
+                BallResult lastBallOfOverBallResult = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1);
+
+                //TODO: this is shit
+                if (lastBallOfOverBallResult.getRuns() % 2 == 1) {
+                    facing = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
+                    other = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(facing)).findAny().get();
+                } else if (lastBallOfOverBallResult.isWicket()) {
+                    int highestPositionOfInBatters = lastOver.getBattersAtEndOfOver().stream().mapToInt(player -> battingTeam.getPlayers().indexOf(player)).max().getAsInt();
+                    other = battingTeam.getPlayers().get(highestPositionOfInBatters);
+                    facing = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(other)).findAny().get();
+                } else {
+                    other = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
+                    facing = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(other)).findAny().get();
+                }
             } else {
-                other = over.getBallResults().get(over.getBallResults().size() - 1).getBatter();
-                facing = over.getBattersAtEndOfOver().stream().filter(p -> !p.equals(other)).findAny().get();
+                facing = battingTeam.getPlayers().get(0);
+                other = battingTeam.getPlayers().get(1);
             }
 
 
-            over = overCalculator.calculateOver(battingTeam, bowler, facing, other);
-            oversBuilder.add(over);
+            lastOver = overCalculator.calculateOver(battingTeam, bowler, facing, other);
+            oversBuilder.add(lastOver);
             //TODO: pump out over results here to front-end/persistence
-        }
+        } while (lastOver.getBattersAtEndOfOver().size() == 2);
 
         return constructInningsFromOvers(oversBuilder.build());
 

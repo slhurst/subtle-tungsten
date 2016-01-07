@@ -20,7 +20,7 @@ public class InningsSimulator {
 
     public static void main(String[] args) {
 
-        massAnalysis(100_000_000, generateTeam("Bowler "), generateTeam("Batter "));
+        massAnalysis(100_000, generateTeam("Bowler "), generateTeam("Batter "));
     }
 
     private static void massAnalysis(int bound, Team bowlingTeam, Team battingTeam) {
@@ -74,7 +74,10 @@ public class InningsSimulator {
         BallCalculator ballCalculator = new BallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
-        return inningsCalculator.calculateNewInnings(bowlingTeam, battingTeam, new BasedOnPreviousSpellBowlerChooser(), (a) -> false);
+        return inningsCalculator.calculateNewInnings(bowlingTeam, battingTeam, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
+            int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
+            return (total >= 550 && overs.size() <=150) || total >=650;
+        });
     }
 
     private static Team generateTeam(String nameBase) {
