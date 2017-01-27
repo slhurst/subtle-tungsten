@@ -12,4 +12,12 @@ public class Innings {
         this.wickets = wickets;
         this.overs = overs;
     }
+
+    @Override
+    public String toString() {
+        return "Innings{" +
+                "runs=" + runs +
+                ", wickets=" + wickets +
+                '}';
+    }
 }

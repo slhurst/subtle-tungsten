@@ -1,61 +1,28 @@
 package org.merrihurst.gameengine.simulate;
 
 import com.google.common.collect.ImmutableList;
-import org.merrihurst.gameengine.BallCalculator;
-import org.merrihurst.gameengine.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.gameengine.InningsCalculator;
-import org.merrihurst.gameengine.OverCalculator;
+import com.google.common.eventbus.EventBus;
+import org.merrihurst.gameengine.*;
+import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.model.BallResult;
-import org.merrihurst.gameengine.model.players.BattingAttributes;
-import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public class InningsSimulator {
+    private static final TeamRepository teamRepository = new TeamRepository();
+    private static MatchRepository matchRepository = new MatchRepository();
 
     public static void main(String[] args) {
 
-        massAnalysis(1_000, sa2016(), eng2016());
-        massAnalysis(1_000, eng2016(), sa2016());
-    }
-
-    private static Team eng2016() {
-        ImmutableList.Builder<Player> builder = ImmutableList.builder();
-        builder.add(new Player("AN Cook", new BattingAttributes(95), new BowlingAttributes(10)));
-        builder.add(new Player("AD Hales", new BattingAttributes(70), new BowlingAttributes(10)));
-        builder.add(new Player("NRD Compton", new BattingAttributes(80), new BowlingAttributes(5)));
-        builder.add(new Player("JE Root", new BattingAttributes(95), new BowlingAttributes(40)));
-        builder.add(new Player("JWA Taylor", new BattingAttributes(85), new BowlingAttributes(5)));
-        builder.add(new Player("BA Stokes", new BattingAttributes(85), new BowlingAttributes(70)));
-        builder.add(new Player("JM Bairstow", new BattingAttributes(85), new BowlingAttributes(2)));
-        builder.add(new Player("MM Ali", new BattingAttributes(75), new BowlingAttributes(60)));
-        builder.add(new Player("CR Woakes", new BattingAttributes(60), new BowlingAttributes(70)));
-        builder.add(new Player("SCJ Broad", new BattingAttributes(45), new BowlingAttributes(90)));
-        builder.add(new Player("ST Finn", new BattingAttributes(10), new BowlingAttributes(85)));
-
-        return new Team(builder.build());
-    }
-
-    private static Team sa2016() {
-        ImmutableList.Builder<Player> builder = ImmutableList.builder();
-        builder.add(new Player("S van Zyl", new BattingAttributes(70), new BowlingAttributes(50)));
-        builder.add(new Player("D Elgar", new BattingAttributes(85), new BowlingAttributes(45)));
-        builder.add(new Player("HM Amla", new BattingAttributes(95), new BowlingAttributes(10)));
-        builder.add(new Player("AB de Villiers", new BattingAttributes(98), new BowlingAttributes(35)));
-        builder.add(new Player("F du Plessis", new BattingAttributes(80), new BowlingAttributes(35)));
-        builder.add(new Player("T Bavuma", new BattingAttributes(70), new BowlingAttributes(10)));
-        builder.add(new Player("JP Duminy", new BattingAttributes(70), new BowlingAttributes(40)));
-        builder.add(new Player("KJ Abbott", new BattingAttributes(40), new BowlingAttributes(10)));
-        builder.add(new Player("DW Steyn", new BattingAttributes(35), new BowlingAttributes(95)));
-        builder.add(new Player("DL Piedt", new BattingAttributes(10), new BowlingAttributes(75)));
-        builder.add(new Player("M Morkel", new BattingAttributes(10), new BowlingAttributes(85)));
-
-        return new Team(builder.build());
+        matchRepository.createMatch(teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
+        massAnalysis(1000, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
+//        massAnalysis(100_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
     }
 
     private static void massAnalysis(int bound, Team bowlingTeam, Team battingTeam) {
@@ -108,25 +75,13 @@ public class InningsSimulator {
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
         BallCalculator ballCalculator = new BallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
-        return inningsCalculator.calculateNewInnings(bowlingTeam, battingTeam, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
-        });
-//        return inningsCalculator.calculateNewInnings(bowlingTeam, battingTeam, new BasedOnPreviousSpellBowlerChooser(), (overs) ->
-//                overs.size() >= 50
-//        );
-    }
-
-    private static Team generateTeam(String nameBase) {
-        ImmutableList.Builder<Player> playersBuilder = ImmutableList.builder();
-
-        for (int i = 1; i <= 11; i++) {
-            int battingRating = Math.max(100 - (i * 10), 10);
-            int bowlingRating = Math.min((i * 10), 90);
-            playersBuilder.add(new Player(nameBase + i, new BattingAttributes(battingRating), new BowlingAttributes(bowlingRating)));
-        }
-        return new Team(playersBuilder.build());
+        }, matchRepository, new EventBus());
+        inningsCalculator.calculateNewInnings(new NewInningsEvent(1L, bowlingTeam, battingTeam));
+        ImmutableList<Innings> inningses = matchRepository.getMatch(1L).getInningses();
+        return inningses.get(inningses.size() - 1);
     }
 
     private static void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {

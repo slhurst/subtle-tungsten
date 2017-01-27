@@ -1,25 +1,49 @@
 package org.merrihurst.gameengine;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
+import org.merrihurst.gameengine.eventbased.event.InningsCompletedEvent;
+import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
+import org.merrihurst.gameengine.eventbased.event.OverCompletedEvent;
 import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
 public class InningsCalculator {
 
+    private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
     private final OverCalculator overCalculator;
+    private final BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser;
+    private final Function<ImmutableList<Over>, Boolean> shouldDeclare;
+    private final MatchRepository matchRepository;
+    private EventBus reportingBus;
 
-    public InningsCalculator(OverCalculator overCalculator) {
+    public InningsCalculator(OverCalculator overCalculator,
+                             BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser,
+                             Function<ImmutableList<Over>, Boolean> shouldDeclare,
+                             MatchRepository matchRepository,
+                             EventBus reportingBus) {
         this.overCalculator = overCalculator;
+        this.bowlerChooser = bowlerChooser;
+        this.shouldDeclare = shouldDeclare;
+        this.matchRepository = matchRepository;
+        this.reportingBus = reportingBus;
     }
 
-    // TODO: function for when innings finishes?
-    public Innings calculateNewInnings(Team bowlingTeam, Team battingTeam, BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser, Function<ImmutableList<Over>, Boolean> shouldDeclare) {
+    @Subscribe
+    public void calculateNewInnings(NewInningsEvent newInningsEvent) {
+        long matchId = newInningsEvent.getMatchId();
+        Team battingTeam = newInningsEvent.getBattingTeam();
+        Team bowlingTeam = newInningsEvent.getBowlingTeam();
+
         ImmutableList.Builder<Over> oversBuilder = ImmutableList.builder();
 
         Over lastOver = null;
@@ -57,10 +81,13 @@ public class InningsCalculator {
 
             lastOver = overCalculator.calculateOver(battingTeam, bowler, facing, other);
             oversBuilder.add(lastOver);
+            reportingBus.post(new OverCompletedEvent(matchId, lastOver));
             //TODO: pump out over results here to front-end/persistence
         } while (lastOver.getBattersAtEndOfOver().size() == 2);
 
-        return constructInningsFromOvers(oversBuilder.build());
+        Innings innings = constructInningsFromOvers(oversBuilder.build());
+        matchRepository.addInnings(matchId, innings);
+        reportingBus.post(new InningsCompletedEvent(matchId, innings));
 
     }
 
@@ -77,4 +104,5 @@ public class InningsCalculator {
         }
         return new Innings(runs, wickets, overs);
     }
+
 }
