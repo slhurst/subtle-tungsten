@@ -3,15 +3,27 @@ package org.merrihurst.gameengine;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import org.jooq.DSLContext;
+import org.jooq.Record;
+import org.jooq.Result;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
+import org.merrihurst.gameengine.jooq.tables.records.PlayerRecord;
 import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
+import org.sqlite.JDBC;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import static java.util.stream.Collectors.*;
+import static org.jooq.impl.DSL.*;
+import static org.merrihurst.gameengine.jooq.Tables.*;
 
 //TODO: generalise - player, match, etc repos
 public class TeamRepository {
@@ -27,6 +39,35 @@ public class TeamRepository {
         idCreator = new AtomicLong();
         playerRepository = new PlayerRepository();
         createDefaultTeams();
+    }
+
+    private void loadDriver() {
+        try {
+            DriverManager.registerDriver(new JDBC());
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    private void loadTeamsAndPlayers() {
+        //TODO: work out how to get the table config 28-1-17
+
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db")) {
+            DSLContext create = DSL.using(conn, SQLDialect.SQLITE);
+            Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
+            //TODO: change create player to include id
+            playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
+                                                                                   new BattingAttributes(record.getBattingAbility()),
+                                                                                   new BowlingAttributes(record.getBowlingAbility())));
+
+            Result<Record> result = create.select().from(TEAM).fetch();
+            System.out.println(result);
+        } catch (SQLException e) {
+
+            e.printStackTrace();
+        }
+
     }
 
     private void createDefaultTeams() {
