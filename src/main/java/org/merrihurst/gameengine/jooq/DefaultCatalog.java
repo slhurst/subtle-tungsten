@@ -27,7 +27,7 @@ import org.jooq.impl.CatalogImpl;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class DefaultCatalog extends CatalogImpl {
 
-    private static final long serialVersionUID = -271274170;
+    private static final long serialVersionUID = 875742856;
 
     /**
      * The reference instance of <code></code>
@@ -37,7 +37,7 @@ public class DefaultCatalog extends CatalogImpl {
     /**
      * The schema <code></code>.
      */
-    public final DefaultSchema DEFAULT_SCHEMA = DefaultSchema.DEFAULT_SCHEMA;
+    public final DefaultSchema DEFAULT_SCHEMA = org.merrihurst.gameengine.jooq.DefaultSchema.DEFAULT_SCHEMA;
 
     /**
      * No further instances allowed

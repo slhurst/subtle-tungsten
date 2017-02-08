@@ -11,7 +11,6 @@ import org.jooq.Schema;
 import org.jooq.Table;
 import org.jooq.TableField;
 import org.jooq.impl.TableImpl;
-
 import org.merrihurst.gameengine.jooq.DefaultSchema;
 import org.merrihurst.gameengine.jooq.tables.records.SqliteSequenceRecord;
 
@@ -29,7 +28,7 @@ import org.merrihurst.gameengine.jooq.tables.records.SqliteSequenceRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class SqliteSequence extends TableImpl<SqliteSequenceRecord> {
 
-    private static final long serialVersionUID = 183336043;
+    private static final long serialVersionUID = -1017575826;
 
     /**
      * The reference instance of <code>sqlite_sequence</code>

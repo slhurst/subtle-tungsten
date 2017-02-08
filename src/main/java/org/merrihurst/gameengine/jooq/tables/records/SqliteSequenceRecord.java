@@ -10,7 +10,6 @@ import org.jooq.Field;
 import org.jooq.Record2;
 import org.jooq.Row2;
 import org.jooq.impl.TableRecordImpl;
-
 import org.merrihurst.gameengine.jooq.tables.SqliteSequence;
 
 
@@ -27,7 +26,7 @@ import org.merrihurst.gameengine.jooq.tables.SqliteSequence;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class SqliteSequenceRecord extends TableRecordImpl<SqliteSequenceRecord> implements Record2<Object, Object> {
 
-    private static final long serialVersionUID = 601888886;
+    private static final long serialVersionUID = 1658177254;
 
     /**
      * Setter for <code>sqlite_sequence.name</code>.

@@ -9,7 +9,6 @@ import javax.annotation.Generated;
 import org.jooq.ForeignKey;
 import org.jooq.UniqueKey;
 import org.jooq.impl.AbstractKeys;
-
 import org.merrihurst.gameengine.jooq.tables.Player;
 import org.merrihurst.gameengine.jooq.tables.Team;
 import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
@@ -57,13 +56,13 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     private static class UniqueKeys0 extends AbstractKeys {
-        public static final UniqueKey<PlayerRecord> PK_PLAYER = createUniqueKey(Player.PLAYER, "pk_player", Player.PLAYER.ID);
-        public static final UniqueKey<TeamRecord> PK_TEAM = createUniqueKey(Team.TEAM, "pk_team", Team.TEAM.ID);
-        public static final UniqueKey<TeamPlayerRecord> PK_TEAM_PLAYER = createUniqueKey(TeamPlayer.TEAM_PLAYER, "pk_team_player", TeamPlayer.TEAM_PLAYER.TEAM_ID, TeamPlayer.TEAM_PLAYER.PLAYER_ID);
+        public static final UniqueKey<PlayerRecord> PK_PLAYER = createUniqueKey(Player.PLAYER, "pk_player", Player.PLAYER.NAME);
+        public static final UniqueKey<TeamRecord> PK_TEAM = createUniqueKey(Team.TEAM, "pk_team", Team.TEAM.NAME);
+        public static final UniqueKey<TeamPlayerRecord> PK_TEAM_PLAYER = createUniqueKey(TeamPlayer.TEAM_PLAYER, "pk_team_player", TeamPlayer.TEAM_PLAYER.TEAM_NAME, TeamPlayer.TEAM_PLAYER.PLAYER_NAME);
     }
 
     private static class ForeignKeys0 extends AbstractKeys {
-        public static final ForeignKey<TeamPlayerRecord, TeamRecord> FK_TEAM_PLAYER_TEAM_1 = createForeignKey(PK_TEAM, TeamPlayer.TEAM_PLAYER, "fk_team_player_team_1", TeamPlayer.TEAM_PLAYER.TEAM_ID);
-        public static final ForeignKey<TeamPlayerRecord, PlayerRecord> FK_TEAM_PLAYER_PLAYER_1 = createForeignKey(PK_PLAYER, TeamPlayer.TEAM_PLAYER, "fk_team_player_player_1", TeamPlayer.TEAM_PLAYER.PLAYER_ID);
+        public static final ForeignKey<TeamPlayerRecord, TeamRecord> FK_TEAM_PLAYER_TEAM_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_TEAM, TeamPlayer.TEAM_PLAYER, "fk_team_player_team_1", TeamPlayer.TEAM_PLAYER.TEAM_NAME);
+        public static final ForeignKey<TeamPlayerRecord, PlayerRecord> FK_TEAM_PLAYER_PLAYER_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_PLAYER, TeamPlayer.TEAM_PLAYER, "fk_team_player_player_1", TeamPlayer.TEAM_PLAYER.PLAYER_NAME);
     }
 }

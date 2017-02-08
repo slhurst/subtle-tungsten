@@ -5,7 +5,7 @@ public class Player implements Batter, Bowler {
     public final BattingAttributes battingAttributes;
     public final BowlingAttributes bowlingAttributes;
 
-    public Player(long id, String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
+    public Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
         this.name = name;
         this.battingAttributes = battingAttributes;
         this.bowlingAttributes = bowlingAttributes;

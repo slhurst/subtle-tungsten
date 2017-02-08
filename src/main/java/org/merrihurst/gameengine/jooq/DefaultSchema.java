@@ -13,7 +13,6 @@ import javax.annotation.Generated;
 import org.jooq.Catalog;
 import org.jooq.Table;
 import org.jooq.impl.SchemaImpl;
-
 import org.merrihurst.gameengine.jooq.tables.Player;
 import org.merrihurst.gameengine.jooq.tables.SqliteSequence;
 import org.merrihurst.gameengine.jooq.tables.Team;
@@ -33,7 +32,7 @@ import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class DefaultSchema extends SchemaImpl {
 
-    private static final long serialVersionUID = 1047511420;
+    private static final long serialVersionUID = -72298081;
 
     /**
      * The reference instance of <code></code>

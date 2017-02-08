@@ -1,2 +1,4 @@
 *.iml
 target
+
+src/main/resources/db/static-data.db

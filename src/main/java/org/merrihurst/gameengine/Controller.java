@@ -33,6 +33,7 @@ public class Controller {
         reportingBus.register(scorePusher);
 
         final TeamRepository teamRepository = new TeamRepository();
+        teamRepository.loadTeamsAndPlayers();
         final MatchRepository matchRepository = new MatchRepository();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);

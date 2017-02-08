@@ -1,20 +1,18 @@
 CREATE TABLE team (
-	id integer NOT NULL PRIMARY KEY AUTOINCREMENT,
-	name varchar(255) not null
+	name varchar(255) not null PRIMARY KEY
 );
 
 CREATE TABLE player (
-	id integer NOT NULL PRIMARY KEY AUTOINCREMENT,
-	name varchar(255) not null,
+	name varchar(255) not null PRIMARY KEY,
 	batting_ability integer not null,
 	bowling_ability integer not null
 );
 
 CREATE TABLE team_player (
-	team_id integer,
-	player_id integer,
- 	FOREIGN KEY(team_id) REFERENCES team(id),
-	FOREIGN KEY(player_id) REFERENCES player(id),
-	PRIMARY KEY (team_id, player_id)
+	team_name varchar2(255),
+	player_name varchar2(255),
+ 	FOREIGN KEY(team_name) REFERENCES team(name),
+	FOREIGN KEY(player_name) REFERENCES player(name),
+	PRIMARY KEY (team_name, player_name)
 );
 	

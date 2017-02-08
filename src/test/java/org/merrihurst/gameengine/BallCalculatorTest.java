@@ -19,7 +19,7 @@ public class BallCalculatorTest {
     @Test
     @Ignore
     public void testCalculateBallBasic(){
-        Player player = new Player(1, "Player 1", battingAttributes, bowlingAttributes);
+        Player player = new Player("Player 1", battingAttributes, bowlingAttributes);
         BallResult ballResult = objUnderTest.calculateBall(player, player);
         assertTrue(ballResult.isWicket());
         assertEquals(ballResult.getRuns(), 0);

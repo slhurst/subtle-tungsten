@@ -41,7 +41,7 @@ public class InningsCalculatorTest {
     @Before
     public void setup() {
         overCalculator = mocksControl.createMock(OverCalculator.class);
-        BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser = (a, b) -> new Player(1, "AN Bowler", battingAttributes, bowlingAttributes);
+        BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser = (a, b) -> new Player("AN Bowler", battingAttributes, bowlingAttributes);
         Function<ImmutableList<Over>,Boolean> shouldDeclare = (a) -> false;
         matchRepository = mocksControl.createMock(MatchRepository.class);
         match = mocksControl.createMock(Match.class);
@@ -51,12 +51,12 @@ public class InningsCalculatorTest {
 
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
         for (int i = 1; i <= 11; i++) {
-            builder.add(new Player(1, "Player " + i, battingAttributes, bowlingAttributes));
+            builder.add(new Player("Player " + i, battingAttributes, bowlingAttributes));
         }
         battingTeam = new Team(builder.build(), "name", 1);
         ImmutableList.Builder<Player> builder2 = ImmutableList.builder();
         for (int i = 1; i <= 11; i++) {
-            builder2.add(new Player(1, "Bowler " + i, battingAttributes, bowlingAttributes));
+            builder2.add(new Player("Bowler " + i, battingAttributes, bowlingAttributes));
         }
         bowlingTeam = new Team(builder2.build(), "name", 1);
     }
@@ -64,7 +64,7 @@ public class InningsCalculatorTest {
     @Test
     public void testCalculateInnings_allOut_for5_in2Overs() throws Exception {
         expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), eq(battingTeam.getPlayers().get(0)), eq(battingTeam.getPlayers().get(1))))
-                .andReturn(new Over(new Player(1, "AN Bowler", battingAttributes, bowlingAttributes),
+                .andReturn(new Over(new Player("AN Bowler", battingAttributes, bowlingAttributes),
                         ImmutableList.of(new BallResult(0, true, battingTeam.getPlayers().get(0)),
                                 new BallResult(2, false, battingTeam.getPlayers().get(2)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(2)),
@@ -73,7 +73,7 @@ public class InningsCalculatorTest {
                                 new BallResult(0, true, battingTeam.getPlayers().get(5))),
                         ImmutableSet.of(battingTeam.getPlayers().get(1), battingTeam.getPlayers().get(6))));
         expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), eq(battingTeam.getPlayers().get(1)), eq(battingTeam.getPlayers().get(6))))
-                .andReturn(new Over(new Player(1, "AN Bowler", battingAttributes, bowlingAttributes),
+                .andReturn(new Over(new Player("AN Bowler", battingAttributes, bowlingAttributes),
                         ImmutableList.of(new BallResult(0, true, battingTeam.getPlayers().get(1)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(7)),
                                 new BallResult(3, false, battingTeam.getPlayers().get(8)),

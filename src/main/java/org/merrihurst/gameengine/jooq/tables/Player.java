@@ -15,7 +15,6 @@ import org.jooq.Table;
 import org.jooq.TableField;
 import org.jooq.UniqueKey;
 import org.jooq.impl.TableImpl;
-
 import org.merrihurst.gameengine.jooq.DefaultSchema;
 import org.merrihurst.gameengine.jooq.Keys;
 import org.merrihurst.gameengine.jooq.tables.records.PlayerRecord;
@@ -34,7 +33,7 @@ import org.merrihurst.gameengine.jooq.tables.records.PlayerRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Player extends TableImpl<PlayerRecord> {
 
-    private static final long serialVersionUID = -1548845457;
+    private static final long serialVersionUID = -424060829;
 
     /**
      * The reference instance of <code>player</code>
@@ -48,11 +47,6 @@ public class Player extends TableImpl<PlayerRecord> {
     public Class<PlayerRecord> getRecordType() {
         return PlayerRecord.class;
     }
-
-    /**
-     * The column <code>player.id</code>.
-     */
-    public final TableField<PlayerRecord, Integer> ID = createField("id", org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
 
     /**
      * The column <code>player.name</code>.
