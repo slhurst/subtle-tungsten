@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
-public class BasedOnPreviousSpellBowlerChooser implements BiFunction<Team, ImmutableList<Over>, Player> {
+public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
     @Override
     public Player apply(Team team, ImmutableList<Over> previousOvers) {

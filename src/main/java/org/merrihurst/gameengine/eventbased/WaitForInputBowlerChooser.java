@@ -2,6 +2,7 @@ package org.merrihurst.gameengine.eventbased;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.eventbus.Subscribe;
+import org.merrihurst.gameengine.BowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
@@ -12,7 +13,7 @@ import org.slf4j.LoggerFactory;
 import java.util.function.BiFunction;
 
 
-public class WaitForInputBowlerChooser implements BiFunction<Team, ImmutableList<Over>, Player> {
+public class WaitForInputBowlerChooser implements BowlerChooser {
     private static final Logger logger = LoggerFactory.getLogger(WaitForInputBowlerChooser.class);
 
     private volatile Player bowler;

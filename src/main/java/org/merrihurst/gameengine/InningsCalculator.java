@@ -43,6 +43,7 @@ public class InningsCalculator {
         long matchId = newInningsEvent.getMatchId();
         Team battingTeam = newInningsEvent.getBattingTeam();
         Team bowlingTeam = newInningsEvent.getBowlingTeam();
+        logger.info("Created new innings for match {} with {} batting and {} bowling", matchId, battingTeam, bowlingTeam);
 
         ImmutableList.Builder<Over> oversBuilder = ImmutableList.builder();
 
@@ -54,32 +55,33 @@ public class InningsCalculator {
                 break;
             }
 
+            //FIXME: something weird happens here with a different bowler
             Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
-            Player facing;
-            Player other;
+            Player striker;
+            Player nonStriker;
 
             if (lastOver != null) {
                 BallResult lastBallOfOverBallResult = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1);
 
                 //TODO: this is shit
                 if (lastBallOfOverBallResult.getRuns() % 2 == 1) {
-                    facing = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
-                    other = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(facing)).findAny().get();
+                    striker = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
+                    nonStriker = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(striker)).findAny().get();
                 } else if (lastBallOfOverBallResult.isWicket()) {
                     int highestPositionOfInBatters = lastOver.getBattersAtEndOfOver().stream().mapToInt(player -> battingTeam.getPlayers().indexOf(player)).max().getAsInt();
-                    other = battingTeam.getPlayers().get(highestPositionOfInBatters);
-                    facing = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(other)).findAny().get();
+                    nonStriker = battingTeam.getPlayers().get(highestPositionOfInBatters);
+                    striker = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(nonStriker)).findAny().get();
                 } else {
-                    other = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
-                    facing = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(other)).findAny().get();
+                    nonStriker = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
+                    striker = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(nonStriker)).findAny().get();
                 }
             } else {
-                facing = battingTeam.getPlayers().get(0);
-                other = battingTeam.getPlayers().get(1);
+                striker = battingTeam.getPlayers().get(0);
+                nonStriker = battingTeam.getPlayers().get(1);
             }
 
 
-            lastOver = overCalculator.calculateOver(battingTeam, bowler, facing, other);
+            lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
             reportingBus.post(new OverCompletedEvent(matchId, lastOver));
             //TODO: pump out over results here to front-end/persistence

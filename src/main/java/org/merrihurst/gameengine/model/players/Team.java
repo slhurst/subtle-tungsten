@@ -26,4 +26,13 @@ public class Team {
     public long getId() {
         return id;
     }
+
+    @Override
+    public String toString() {
+        return "Team{" +
+                "players=" + players +
+                ", name='" + name + '\'' +
+                ", id=" + id +
+                '}';
+    }
 }
