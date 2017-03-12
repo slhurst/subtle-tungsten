@@ -66,7 +66,7 @@ public class Controller {
             return "Success";
         });
 
-        post("/chooseBowler", (req, res) -> {
+        post("/choosebowler", (req, res) -> {
             PlayerDto playerDto = gson.fromJson(req.body(), PlayerDto.class);
             Player player = teamRepository.getPlayerRepository().getPlayerByName(playerDto.name);
             controlBus.post(new ChooseBowlerEvent(player));
