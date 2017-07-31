@@ -10,6 +10,7 @@ import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
+import org.merrihurst.gameengine.eventbased.event.NewMatchEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
@@ -51,14 +52,15 @@ public class Controller {
             StartMatch startMatch = gson.fromJson(req.body(), StartMatch.class);
             Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
-            Match match = matchRepository.createMatch(playerTeam, oppositionTeam);
-
-            return match.getId();
+            controlBus.post(new NewMatchEvent(startMatch.clientId, playerTeam, oppositionTeam));
+            //TODO: add post to client to tell it about the created match
+            // the url could include the client uuid by default #security
+            return "Received new match request";
         });
 
         post("/startinnings", (req, res) -> {
             StartInnings startInnings = gson.fromJson(req.body(), StartInnings.class);
-            Match match = matchRepository.getMatch(startInnings.matchId);
+            Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
 
             Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
             Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);

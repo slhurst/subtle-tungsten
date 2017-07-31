@@ -38,6 +38,7 @@ public class InningsCalculatorTest {
     private Capture<Innings> inningsCapture;
     private Match match;
     private EventBus bus;
+    private UUID clientId;
 
     @Before
     public void setup() {
@@ -49,6 +50,7 @@ public class InningsCalculatorTest {
         inningsCapture = newCapture();
         bus = mocksControl.createMock(EventBus.class);
         objUnderTest = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, bus);
+        clientId = UUID.randomUUID();
 
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
         for (int i = 1; i <= 11; i++) {
@@ -82,12 +84,12 @@ public class InningsCalculatorTest {
                                 new BallResult(0, true, battingTeam.getPlayers().get(9)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(10))),
                         ImmutableSet.of(battingTeam.getPlayers().get(8))));
-        expect(matchRepository.addInnings(eq(1L), capture(inningsCapture))).andReturn(match);
+        expect(matchRepository.addInnings(eq(clientId), eq(1L), capture(inningsCapture))).andReturn(match);
         bus.post(anyObject());
         expectLastCall().anyTimes();
         mocksControl.replay();
 
-        objUnderTest.calculateNewInnings(new NewInningsEvent(UUID.randomUUID(), 1L, bowlingTeam, battingTeam));
+        objUnderTest.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
         Innings innings = inningsCapture.getValue();
         assertEquals("Wrong number of runs", 5, innings.runs);
         assertEquals("Wrong number of wickets", 10, innings.wickets);

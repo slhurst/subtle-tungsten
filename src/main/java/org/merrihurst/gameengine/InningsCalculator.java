@@ -88,8 +88,8 @@ public class InningsCalculator {
         } while (lastOver.getBattersAtEndOfOver().size() == 2);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
-        matchRepository.addInnings(matchId, innings);
-        reportingBus.post(new InningsCompletedEvent(matchId, innings));
+        matchRepository.addInnings(newInningsEvent.getClientId(), matchId, innings);
+        reportingBus.post(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
 
     }
 

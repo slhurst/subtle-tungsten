@@ -2,11 +2,15 @@ package org.merrihurst.gameengine.eventbased.event;
 
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 
+import java.util.UUID;
+
 public class InningsCompletedEvent {
+    private final UUID clientId;
     private final long matchId;
     private final Innings innings;
 
-    public InningsCompletedEvent(long matchId, Innings innings) {
+    public InningsCompletedEvent(UUID clientId, long matchId, Innings innings) {
+        this.clientId = clientId;
         this.matchId = matchId;
         this.innings = innings;
     }

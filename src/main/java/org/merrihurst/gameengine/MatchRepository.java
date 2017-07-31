@@ -1,41 +1,45 @@
 package org.merrihurst.gameengine;
 
 import com.google.common.base.Preconditions;
+import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Table;
+import com.google.common.eventbus.Subscribe;
+import org.merrihurst.gameengine.eventbased.event.NewMatchEvent;
 import org.merrihurst.gameengine.model.Match;
-import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class MatchRepository {
-    private final Map<Long, Match> matchesById;
+    private final Table<UUID, Long, Match> matchesByClient;
     private final AtomicLong idCreator;
 
     public MatchRepository() {
-        matchesById = new HashMap<>();
+        matchesByClient = HashBasedTable.create();
         idCreator = new AtomicLong();
     }
 
-    public Match createMatch(Team playerTeam, Team otherTeam) {
+    @Subscribe
+    public Match createMatch(NewMatchEvent event) {
         long id = idCreator.incrementAndGet();
-        Match match = new Match(id, ImmutableList.of(), playerTeam, otherTeam);
-        matchesById.put(id, match);
+        Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
+        matchesByClient.put(event.getClientID(), id, match);
+
         return match;
     }
 
-    public Match getMatch(long id) {
-        return matchesById.get(id);
+    public Match getMatch(UUID clientId, long id) {
+        return matchesByClient.get(clientId, id);
     }
 
     // Creates new immutable match with same id and added innings. Replaces in the map
-    public Match addInnings(long matchId, Innings innings) {
-        Match match = matchesById.get(matchId);
+    public Match addInnings(UUID clientId, long matchId, Innings innings) {
+        Match match = matchesByClient.get(clientId, matchId);
         Preconditions.checkArgument(match != null, "Can't add innings to a match that doesn't exist");
         Match newMatch = match.withInnings(innings);
-        matchesById.put(matchId, newMatch);
+        matchesByClient.put(clientId, matchId, newMatch);
         return newMatch;
     }
 }

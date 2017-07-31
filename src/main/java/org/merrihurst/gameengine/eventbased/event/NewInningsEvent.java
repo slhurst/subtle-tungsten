@@ -28,4 +28,8 @@ public class NewInningsEvent {
     public Team getBattingTeam() {
         return battingTeam;
     }
+
+    public UUID getClientId() {
+        return clientId;
+    }
 }
