@@ -18,6 +18,7 @@ import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
 
+import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -86,7 +87,7 @@ public class InningsCalculatorTest {
         expectLastCall().anyTimes();
         mocksControl.replay();
 
-        objUnderTest.calculateNewInnings(new NewInningsEvent(1L, bowlingTeam, battingTeam));
+        objUnderTest.calculateNewInnings(new NewInningsEvent(UUID.randomUUID(), 1L, bowlingTeam, battingTeam));
         Innings innings = inningsCapture.getValue();
         assertEquals("Wrong number of runs", 5, innings.runs);
         assertEquals("Wrong number of wickets", 10, innings.wickets);

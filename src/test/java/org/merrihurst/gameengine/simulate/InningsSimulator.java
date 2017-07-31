@@ -12,6 +12,7 @@ import org.merrihurst.gameengine.model.scorekeeping.Over;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class InningsSimulator {
@@ -79,7 +80,7 @@ public class InningsSimulator {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
         }, matchRepository, new EventBus());
-        inningsCalculator.calculateNewInnings(new NewInningsEvent(1L, bowlingTeam, battingTeam));
+        inningsCalculator.calculateNewInnings(new NewInningsEvent(UUID.randomUUID(), 1L, bowlingTeam, battingTeam));
         ImmutableList<Innings> inningses = matchRepository.getMatch(1L).getInningses();
         return inningses.get(inningses.size() - 1);
     }

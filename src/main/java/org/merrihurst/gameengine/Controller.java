@@ -52,6 +52,7 @@ public class Controller {
             Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
             Match match = matchRepository.createMatch(playerTeam, oppositionTeam);
+
             return match.getId();
         });
 
@@ -61,7 +62,7 @@ public class Controller {
 
             Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
             Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-            controlBus.post(new NewInningsEvent(match.getId(), bowlingTeam, battingTeam));
+            controlBus.post(new NewInningsEvent(startInnings.clientId, match.getId(), bowlingTeam, battingTeam));
             //TODO: do this async and return
             return "Success";
         });
@@ -69,7 +70,7 @@ public class Controller {
         post("/choosebowler", (req, res) -> {
             PlayerDto playerDto = gson.fromJson(req.body(), PlayerDto.class);
             Player player = teamRepository.getPlayerRepository().getPlayerByName(playerDto.name);
-            controlBus.post(new ChooseBowlerEvent(player));
+            controlBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
             return "Sam rules";
         });
 

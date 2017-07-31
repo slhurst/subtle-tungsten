@@ -2,12 +2,16 @@ package org.merrihurst.gameengine.eventbased.event;
 
 import org.merrihurst.gameengine.model.players.Team;
 
+import java.util.UUID;
+
 public class NewInningsEvent {
+    private final UUID clientId;
     private final long matchId;
     private final Team bowlingTeam;
     private final Team battingTeam;
 
-    public NewInningsEvent(long matchId, Team bowlingTeam, Team battingTeam) {
+    public NewInningsEvent(UUID clientId, long matchId, Team bowlingTeam, Team battingTeam) {
+        this.clientId = clientId;
         this.matchId = matchId;
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
