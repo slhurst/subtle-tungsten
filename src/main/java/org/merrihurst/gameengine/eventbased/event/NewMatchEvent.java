@@ -4,9 +4,6 @@ import org.merrihurst.gameengine.model.players.Team;
 
 import java.util.UUID;
 
-/**
- * Created by sam on 31/07/17.
- */
 public class NewMatchEvent {
     private final UUID clientID;
     private final Team team1;

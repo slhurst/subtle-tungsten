@@ -8,6 +8,8 @@ import com.google.common.eventbus.Subscribe;
 import org.merrihurst.gameengine.eventbased.event.NewMatchEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -15,6 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final AtomicLong idCreator;
+    private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
 
     public MatchRepository() {
         matchesByClient = HashBasedTable.create();
@@ -26,6 +29,7 @@ public class MatchRepository {
         long id = idCreator.incrementAndGet();
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
+        logger.info("Created new match {}", match);
 
         return match;
     }

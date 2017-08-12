@@ -19,10 +19,10 @@ import java.util.stream.Collectors;
 public class InningsSimulator {
     private static final TeamRepository teamRepository = new TeamRepository();
     private static MatchRepository matchRepository = new MatchRepository();
-    private static UUID clientId;
+    private static UUID clientId = UUID.randomUUID();
 
     public static void main(String[] args) {
-
+        teamRepository.loadTeamsAndPlayers();
         matchRepository.createMatch(new NewMatchEvent(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016")));
         massAnalysis(1000, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
 //        massAnalysis(100_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
@@ -76,13 +76,12 @@ public class InningsSimulator {
     }
 
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
-        clientId = UUID.randomUUID();
         BallCalculator ballCalculator = new BallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
-        }, matchRepository, new EventBus());
+        }, matchRepository);
         inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
         ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
         return inningses.get(inningses.size() - 1);

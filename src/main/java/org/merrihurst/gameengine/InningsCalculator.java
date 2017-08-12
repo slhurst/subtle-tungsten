@@ -29,13 +29,11 @@ public class InningsCalculator {
     public InningsCalculator(OverCalculator overCalculator,
                              BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser,
                              Function<ImmutableList<Over>, Boolean> shouldDeclare,
-                             MatchRepository matchRepository,
-                             EventBus reportingBus) {
+                             MatchRepository matchRepository) {
         this.overCalculator = overCalculator;
         this.bowlerChooser = bowlerChooser;
         this.shouldDeclare = shouldDeclare;
         this.matchRepository = matchRepository;
-        this.reportingBus = reportingBus;
     }
 
     @Subscribe
@@ -83,13 +81,17 @@ public class InningsCalculator {
 
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
-            reportingBus.post(new OverCompletedEvent(matchId, lastOver));
+            if (reportingBus != null) {
+                reportingBus.post(new OverCompletedEvent(matchId, lastOver));
+            }
             //TODO: pump out over results here to front-end/persistence
         } while (lastOver.getBattersAtEndOfOver().size() == 2);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
         matchRepository.addInnings(newInningsEvent.getClientId(), matchId, innings);
-        reportingBus.post(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
+        if (reportingBus != null) {
+            reportingBus.post(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
+        }
 
     }
 
@@ -105,6 +107,10 @@ public class InningsCalculator {
             }
         }
         return new Innings(runs, wickets, overs);
+    }
+
+    public void setReportingBus(EventBus reportingBus) {
+        this.reportingBus = reportingBus;
     }
 
 }

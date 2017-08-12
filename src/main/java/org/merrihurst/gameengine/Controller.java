@@ -6,6 +6,7 @@ import com.google.gson.Gson;
 import org.merrihurst.gameengine.api.dto.PlayerDto;
 import org.merrihurst.gameengine.api.dto.StartInnings;
 import org.merrihurst.gameengine.api.dto.StartMatch;
+import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
@@ -24,14 +25,32 @@ import static spark.Spark.post;
 
 public class Controller {
 
-    public static void main(String[] args) {
-        Gson gson = new Gson();
-        Executor controlExecutor = Executors.newFixedThreadPool(5);
-        EventBus controlBus = new AsyncEventBus("control", controlExecutor);
-        Executor reportingExecutor = Executors.newFixedThreadPool(5);
-        EventBus reportingBus = new AsyncEventBus("reporting", reportingExecutor);
-        ScorePusher scorePusher = new ScorePusher();
+    private final TeamRepository teamRepository;
+    private final MatchRepository matchRepository;
+    private final Gson gson;
+    private final EventBus controlBus;
+    private final EventBus reportingBus;
+
+    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator) {
+        this.teamRepository = teamRepository;
+        this.matchRepository = matchRepository;
+
+        gson = new Gson();
+        controlBus = new AsyncEventBus("control", Executors.newFixedThreadPool(5));
+        reportingBus = new AsyncEventBus("reporting", Executors.newFixedThreadPool(5));
+
         reportingBus.register(scorePusher);
+        controlBus.register(teamRepository);
+        controlBus.register(matchRepository);
+        controlBus.register(bowlerChooser);
+        controlBus.register(shouldDeclare);
+        controlBus.register(inningsCalculator);
+        inningsCalculator.setReportingBus(reportingBus);
+
+    }
+
+    public static void main(String[] args) {
+        ScorePusher scorePusher = new ScorePusher();
 
         final TeamRepository teamRepository = new TeamRepository();
         teamRepository.loadTeamsAndPlayers();
@@ -39,13 +58,17 @@ public class Controller {
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
 
-        WaitForInputBowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
-        controlBus.register(bowlerChooser);
-        WaitForDeclaration shouldDeclare = new WaitForDeclaration();
-        controlBus.register(shouldDeclare);
-        InningsCalculator inningsCalculator =  new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, reportingBus);
-        controlBus.register(inningsCalculator);
+        BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
+        ShouldDeclare shouldDeclare = new WaitForDeclaration();
+        InningsCalculator inningsCalculator =  new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
 
+        Controller controller = new Controller(teamRepository, matchRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
+
+        controller.setupRoutes();
+    }
+
+    //TODO: decouple this, might have to remove Spark
+    private void setupRoutes() {
         get("/teams", "application/json", (req, res) -> teamRepository.getAllTeams(), gson::toJson);
 
         post("/startmatch", (req, res) -> {
@@ -75,7 +98,5 @@ public class Controller {
             controlBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
             return "Sam rules";
         });
-
-
     }
 }

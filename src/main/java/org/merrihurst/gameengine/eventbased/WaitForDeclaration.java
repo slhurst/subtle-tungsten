@@ -7,7 +7,7 @@ import org.merrihurst.gameengine.model.scorekeeping.Over;
 
 import java.util.function.Function;
 
-public class WaitForDeclaration implements Function<ImmutableList<Over>, Boolean> {
+public class WaitForDeclaration implements ShouldDeclare {
 
     private boolean declare = false;
 
