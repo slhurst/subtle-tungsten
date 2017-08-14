@@ -56,6 +56,9 @@ public class InningsCalculatorTest {
         objUnderTest.setReportingBus(bus);
         clientId = UUID.randomUUID();
 
+        expect(shouldDeclare.apply(isA(ImmutableList.class))).andReturn(false).anyTimes();
+        expect((bowlerChooser.apply(isA(Team.class), isA(ImmutableList.class)))).andReturn(new Player("AN Bowler", battingAttributes, bowlingAttributes)).anyTimes();
+
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
         for (int i = 1; i <= 11; i++) {
             builder.add(new Player("Player " + i, battingAttributes, bowlingAttributes));
