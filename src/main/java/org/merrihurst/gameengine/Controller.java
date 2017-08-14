@@ -68,7 +68,7 @@ public class Controller {
     }
 
     //TODO: decouple this, might have to remove Spark
-    private void setupRoutes() {
+    public void setupRoutes() {
         get("/teams", "application/json", (req, res) -> teamRepository.getAllTeams(), gson::toJson);
 
         post("/startmatch", (req, res) -> {

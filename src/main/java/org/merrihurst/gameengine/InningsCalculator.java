@@ -3,6 +3,7 @@ package org.merrihurst.gameengine;
 import com.google.common.collect.ImmutableList;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.event.InningsCompletedEvent;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.eventbased.event.OverCompletedEvent;
@@ -21,14 +22,14 @@ public class InningsCalculator {
 
     private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
     private final OverCalculator overCalculator;
-    private final BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser;
-    private final Function<ImmutableList<Over>, Boolean> shouldDeclare;
+    private final BowlerChooser bowlerChooser;
+    private final ShouldDeclare shouldDeclare;
     private final MatchRepository matchRepository;
     private EventBus reportingBus;
 
     public InningsCalculator(OverCalculator overCalculator,
-                             BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser,
-                             Function<ImmutableList<Over>, Boolean> shouldDeclare,
+                             BowlerChooser bowlerChooser,
+                             ShouldDeclare shouldDeclare,
                              MatchRepository matchRepository) {
         this.overCalculator = overCalculator;
         this.bowlerChooser = bowlerChooser;

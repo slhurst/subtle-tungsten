@@ -8,6 +8,7 @@ import org.easymock.EasyMock;
 import org.easymock.IMocksControl;
 import org.junit.Before;
 import org.junit.Test;
+import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.Match;
@@ -39,12 +40,14 @@ public class InningsCalculatorTest {
     private Match match;
     private EventBus bus;
     private UUID clientId;
+    private BowlerChooser bowlerChooser;
+    private ShouldDeclare shouldDeclare;
 
     @Before
     public void setup() {
         overCalculator = mocksControl.createMock(OverCalculator.class);
-        BiFunction<Team, ImmutableList<Over>, Player> bowlerChooser = (a, b) -> new Player("AN Bowler", battingAttributes, bowlingAttributes);
-        Function<ImmutableList<Over>,Boolean> shouldDeclare = (a) -> false;
+        bowlerChooser = mocksControl.createMock(BowlerChooser.class);
+        shouldDeclare = mocksControl.createMock(ShouldDeclare.class);
         matchRepository = mocksControl.createMock(MatchRepository.class);
         match = mocksControl.createMock(Match.class);
         inningsCapture = newCapture();
