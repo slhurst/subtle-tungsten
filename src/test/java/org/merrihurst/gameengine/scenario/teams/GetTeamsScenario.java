@@ -6,9 +6,4 @@ import org.junit.runner.RunWith;
 
 @RunWith(Cucumber.class)
 public class GetTeamsScenario {
-
-    @Before
-    public void setup() {
-
-    }
 }
