@@ -1,4 +1,4 @@
-package org.merrihurst.gameengine.scenario.teams;
+package org.merrihurst.gameengine.scenario;
 
 import cucumber.api.java.Before;
 import cucumber.api.junit.Cucumber;

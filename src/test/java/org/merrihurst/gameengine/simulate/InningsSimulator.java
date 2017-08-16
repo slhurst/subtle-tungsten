@@ -1,7 +1,6 @@
 package org.merrihurst.gameengine.simulate;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.eventbus.EventBus;
 import org.merrihurst.gameengine.*;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchEvent;
@@ -10,6 +9,8 @@ import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
+import org.merrihurst.gameengine.repository.MatchRepository;
+import org.merrihurst.gameengine.repository.TeamRepository;
 
 import java.util.Arrays;
 import java.util.List;
@@ -24,7 +25,7 @@ public class InningsSimulator {
     public static void main(String[] args) {
         teamRepository.loadTeamsAndPlayers();
         matchRepository.createMatch(new NewMatchEvent(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016")));
-        massAnalysis(1000, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
+        massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
 //        massAnalysis(100_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
     }
 

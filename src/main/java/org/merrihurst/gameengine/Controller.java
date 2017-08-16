@@ -4,6 +4,7 @@ import com.google.common.eventbus.AsyncEventBus;
 import com.google.common.eventbus.EventBus;
 import com.google.gson.Gson;
 import org.merrihurst.gameengine.api.dto.PlayerDto;
+import org.merrihurst.gameengine.api.dto.RegisterClientDto;
 import org.merrihurst.gameengine.api.dto.StartInnings;
 import org.merrihurst.gameengine.api.dto.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
@@ -16,8 +17,11 @@ import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.reporting.ScorePusher;
+import org.merrihurst.gameengine.repository.ClientRepository;
+import org.merrihurst.gameengine.repository.MatchRepository;
+import org.merrihurst.gameengine.repository.TeamRepository;
 
-import java.util.concurrent.Executor;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 
 import static spark.Spark.get;
@@ -27,13 +31,15 @@ public class Controller {
 
     private final TeamRepository teamRepository;
     private final MatchRepository matchRepository;
+    private final ClientRepository clientRepository;
     private final Gson gson;
     private final EventBus controlBus;
     private final EventBus reportingBus;
 
-    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator) {
+    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator) {
         this.teamRepository = teamRepository;
         this.matchRepository = matchRepository;
+        this.clientRepository = clientRepository;
 
         gson = new Gson();
         controlBus = new AsyncEventBus("control", Executors.newFixedThreadPool(5));
@@ -62,7 +68,8 @@ public class Controller {
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
         InningsCalculator inningsCalculator =  new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
 
-        Controller controller = new Controller(teamRepository, matchRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
+        ClientRepository clientRepository = new ClientRepository();
+        Controller controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
 
         controller.setupRoutes();
     }
@@ -97,6 +104,12 @@ public class Controller {
             Player player = teamRepository.getPlayerRepository().getPlayerByName(playerDto.name);
             controlBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
             return "Sam rules";
+        });
+
+        post("/registerclient", (req, res) -> {
+            RegisterClientDto registerClientDto = gson.fromJson(req.body(), RegisterClientDto.class);
+            UUID clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
+            return clientId;
         });
     }
 }

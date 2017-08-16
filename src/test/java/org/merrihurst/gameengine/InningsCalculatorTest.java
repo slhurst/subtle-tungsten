@@ -18,10 +18,9 @@ import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
+import org.merrihurst.gameengine.repository.MatchRepository;
 
 import java.util.UUID;
-import java.util.function.BiFunction;
-import java.util.function.Function;
 
 import static org.easymock.EasyMock.*;
 import static org.junit.Assert.*;
@@ -40,14 +39,12 @@ public class InningsCalculatorTest {
     private Match match;
     private EventBus bus;
     private UUID clientId;
-    private BowlerChooser bowlerChooser;
-    private ShouldDeclare shouldDeclare;
 
     @Before
     public void setup() {
         overCalculator = mocksControl.createMock(OverCalculator.class);
-        bowlerChooser = mocksControl.createMock(BowlerChooser.class);
-        shouldDeclare = mocksControl.createMock(ShouldDeclare.class);
+        BowlerChooser bowlerChooser = mocksControl.createMock(BowlerChooser.class);
+        ShouldDeclare shouldDeclare = mocksControl.createMock(ShouldDeclare.class);
         matchRepository = mocksControl.createMock(MatchRepository.class);
         match = mocksControl.createMock(Match.class);
         inningsCapture = newCapture();

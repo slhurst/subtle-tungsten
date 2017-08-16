@@ -1,4 +1,4 @@
-package org.merrihurst.gameengine;
+package org.merrihurst.gameengine.repository;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;

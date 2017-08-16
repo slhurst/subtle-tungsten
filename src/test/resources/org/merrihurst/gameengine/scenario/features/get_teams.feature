@@ -27,7 +27,7 @@ Feature: Get teams endpoint happy path
       | ST Finn     | 10 | 85 |
     And the server is started
     When get teams is called
-    Then response is 200
+    Then team response is 200
     And 2 teams are returned
     And there is a team called England
     And there is a team called England2
