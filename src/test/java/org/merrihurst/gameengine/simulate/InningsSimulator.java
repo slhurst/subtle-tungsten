@@ -23,7 +23,7 @@ public class InningsSimulator {
     private static UUID clientId = UUID.randomUUID();
 
     public static void main(String[] args) {
-        teamRepository.loadTeamsAndPlayers();
+        teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
         matchRepository.createMatch(new NewMatchEvent(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016")));
         massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
 //        massAnalysis(100_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));

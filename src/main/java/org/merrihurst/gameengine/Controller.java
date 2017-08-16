@@ -59,7 +59,7 @@ public class Controller {
         ScorePusher scorePusher = new ScorePusher();
 
         final TeamRepository teamRepository = new TeamRepository();
-        teamRepository.loadTeamsAndPlayers();
+        teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
         final MatchRepository matchRepository = new MatchRepository();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
@@ -84,7 +84,6 @@ public class Controller {
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
             controlBus.post(new NewMatchEvent(startMatch.clientId, playerTeam, oppositionTeam));
             //TODO: add post to client to tell it about the created match
-            // the url could include the client uuid by default #security
             return "Received new match request";
         });
 

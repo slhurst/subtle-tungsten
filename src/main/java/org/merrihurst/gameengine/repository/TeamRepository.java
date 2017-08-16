@@ -51,11 +51,11 @@ public class TeamRepository {
     }
 
 
-    public void loadTeamsAndPlayers() {
+    public void loadTeamsAndPlayers(String dbUrl) {
         loadDriver();
 
         //TODO: make this less shitty
-        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db")) {
+        try (Connection conn = DriverManager.getConnection(dbUrl)) {
             DSLContext create = DSL.using(conn, SQLDialect.SQLITE);
             Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
             playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),

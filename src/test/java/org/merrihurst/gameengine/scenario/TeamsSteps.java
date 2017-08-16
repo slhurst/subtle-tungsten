@@ -16,6 +16,7 @@ import org.json.JSONObject;
 import org.junit.Assert;
 import org.merrihurst.gameengine.*;
 import org.merrihurst.gameengine.api.dto.RegisterClientDto;
+import org.merrihurst.gameengine.api.dto.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
@@ -38,6 +39,7 @@ public class TeamsSteps {
     private Thread thread;
     private final Gson gson = new Gson();
     private HttpResponse<String> httpResponse;
+    private UUID clientId;
 
     @Given("^a team called (.+) with players:$")
     public void setupATeam(String name, List<List<String>> playersTable) {
@@ -52,6 +54,12 @@ public class TeamsSteps {
         this.teamRepository.createTeam(name, builder.build());
     }
 
+    @Given("^standard teams are setup$")
+    public void setupStandardTeam() {
+        String dbUrl = "jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/test/resources/db/test-static-data.db";
+        this.teamRepository.loadTeamsAndPlayers(dbUrl);
+    }
+
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException {
         MatchRepository matchRepository = new MatchRepository();
@@ -64,7 +72,12 @@ public class TeamsSteps {
         ClientRepository clientRepository = new ClientRepository();
         controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
         controller.setupRoutes();
-        Thread.sleep(100);
+        Thread.sleep(200);
+    }
+
+    @Given("^a client is registered$")
+    public void registerStandardClient() throws UnirestException {
+        endpointRegistered("localhost:7654");
     }
 
     @When("^get teams is called$")
@@ -72,17 +85,24 @@ public class TeamsSteps {
         httpResponse = Unirest.get("http://localhost:4567/teams").asString();
     }
 
-    @When("a client with endpoint (.+) is registered")
+    @When("^a client with endpoint (.+) is registered$")
     public void endpointRegistered(String endpoint) throws UnirestException {
         RegisterClientDto registerClientDto = new RegisterClientDto();
         registerClientDto.clientBaseEndpoint = endpoint;
-        httpResponse = Unirest.post("http://localhost:4567/registerclient")
-                .header("Content-Type", "application/json")
-                .body(registerClientDto)
-                .asString();
+        postToEnpoint("registerclient", registerClientDto);
+        clientId = UUID.fromString(httpResponse.getBody());
     }
 
-    @Then("^team response is (\\d+)$")
+    @When("^match for player team with ID (\\d+) and opposition team with ID (\\d+) is started")
+    public void startMatch(Integer playerTeamId, Integer oppositionTeamId) throws UnirestException {
+        StartMatch startMatch = new StartMatch();
+        startMatch.clientId = clientId;
+        startMatch.playerTeamId = playerTeamId;
+        startMatch.oppositionTeamId = oppositionTeamId;
+        postToEnpoint("startmatch", startMatch);
+    }
+
+    @Then("^response is (\\d+)$")
     public void checkResponse(int expectedResponse) throws ExecutionException, InterruptedException {
         Assert.assertEquals("Didn't get correct response", expectedResponse, httpResponse.getStatus());
     }
@@ -120,6 +140,13 @@ public class TeamsSteps {
                 return gson.toJson(value);
             }
         });
+    }
+
+    private void postToEnpoint(String endpoint, Object payload) throws UnirestException {
+        httpResponse = Unirest.post("http://localhost:4567/"+endpoint)
+                .header("Content-Type", "application/json")
+                .body(payload)
+                .asString();
     }
 
 //    @After
