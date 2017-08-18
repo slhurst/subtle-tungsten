@@ -82,6 +82,7 @@ public class Controller {
             StartMatch startMatch = gson.fromJson(req.body(), StartMatch.class);
             Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
+            //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
             controlBus.post(new NewMatchEvent(startMatch.clientId, playerTeam, oppositionTeam));
             //TODO: add post to client to tell it about the created match
             return "Received new match request";
