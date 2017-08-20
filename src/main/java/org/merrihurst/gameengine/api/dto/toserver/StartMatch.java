@@ -1,4 +1,4 @@
-package org.merrihurst.gameengine.api.dto;
+package org.merrihurst.gameengine.api.dto.toserver;
 
 import java.util.UUID;
 

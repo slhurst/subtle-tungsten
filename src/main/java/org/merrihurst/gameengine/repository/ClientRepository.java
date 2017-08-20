@@ -20,4 +20,8 @@ public class ClientRepository {
         //TODO: add something to test endpoint, event to reporting bus
         return newClientId;
     }
+
+    public String getEndpoint(UUID clientId) {
+        return clientIdToBaseEndpoint.get(clientId);
+    }
 }

@@ -1,10 +1,8 @@
 package org.merrihurst.gameengine.scenario;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
 import com.google.gson.Gson;
 import com.mashape.unirest.http.HttpResponse;
-import com.mashape.unirest.http.JsonNode;
 import com.mashape.unirest.http.ObjectMapper;
 import com.mashape.unirest.http.Unirest;
 import com.mashape.unirest.http.exceptions.UnirestException;
@@ -12,11 +10,10 @@ import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
 import cucumber.api.java.en.Then;
 import cucumber.api.java.en.When;
-import org.json.JSONObject;
 import org.junit.Assert;
 import org.merrihurst.gameengine.*;
-import org.merrihurst.gameengine.api.dto.RegisterClientDto;
-import org.merrihurst.gameengine.api.dto.StartMatch;
+import org.merrihurst.gameengine.api.dto.toserver.RegisterClientDto;
+import org.merrihurst.gameengine.api.dto.toserver.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
@@ -36,7 +33,6 @@ public class TeamsSteps {
 
     private TeamRepository teamRepository;
     private Controller controller;
-    private Thread thread;
     private final Gson gson = new Gson();
     private HttpResponse<String> httpResponse;
     private UUID clientId;
@@ -63,13 +59,13 @@ public class TeamsSteps {
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException {
         MatchRepository matchRepository = new MatchRepository();
-        ScorePusher scorePusher = new ScorePusher();
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
         ClientRepository clientRepository = new ClientRepository();
+        ScorePusher scorePusher = new ScorePusher(clientRepository);
         controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
         controller.setupRoutes();
         Thread.sleep(200);
@@ -77,7 +73,7 @@ public class TeamsSteps {
 
     @Given("^a client is registered$")
     public void registerStandardClient() throws UnirestException {
-        endpointRegistered("localhost:7654");
+        endpointRegistered("http://localhost:7654");
     }
 
     @When("^get teams is called$")

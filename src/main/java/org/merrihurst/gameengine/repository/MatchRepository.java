@@ -4,8 +4,10 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
+import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import org.merrihurst.gameengine.eventbased.event.NewMatchEvent;
+import org.merrihurst.gameengine.eventbased.event.NewMatchCreatedEvent;
+import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.slf4j.Logger;
@@ -18,6 +20,7 @@ public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final AtomicLong idCreator;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
+    private EventBus reportingBus;
 
     public MatchRepository() {
         matchesByClient = HashBasedTable.create();
@@ -25,12 +28,14 @@ public class MatchRepository {
     }
 
     @Subscribe
-    public Match createMatch(NewMatchEvent event) {
+    public Match createMatch(NewMatchRequestEvent event) {
         long id = idCreator.incrementAndGet();
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
         logger.info("Created new match {}", match);
-
+        if (reportingBus != null) {
+            reportingBus.post(new NewMatchCreatedEvent(event.getClientID(), id));
+        }
         return match;
     }
 
@@ -45,5 +50,9 @@ public class MatchRepository {
         Match newMatch = match.withInnings(innings);
         matchesByClient.put(clientId, matchId, newMatch);
         return newMatch;
+    }
+
+    public void setReportingBus(EventBus reportingBus) {
+        this.reportingBus = reportingBus;
     }
 }

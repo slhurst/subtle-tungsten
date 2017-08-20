@@ -1,4 +1,4 @@
-package org.merrihurst.gameengine.api.dto;
+package org.merrihurst.gameengine.api.dto.toserver;
 
 public class RegisterClientDto {
     public String clientBaseEndpoint;

@@ -3,16 +3,18 @@ package org.merrihurst.gameengine;
 import com.google.common.eventbus.AsyncEventBus;
 import com.google.common.eventbus.EventBus;
 import com.google.gson.Gson;
-import org.merrihurst.gameengine.api.dto.PlayerDto;
-import org.merrihurst.gameengine.api.dto.RegisterClientDto;
-import org.merrihurst.gameengine.api.dto.StartInnings;
-import org.merrihurst.gameengine.api.dto.StartMatch;
+import com.mashape.unirest.http.ObjectMapper;
+import com.mashape.unirest.http.Unirest;
+import org.merrihurst.gameengine.api.dto.toserver.PlayerDto;
+import org.merrihurst.gameengine.api.dto.toserver.RegisterClientDto;
+import org.merrihurst.gameengine.api.dto.toserver.StartInnings;
+import org.merrihurst.gameengine.api.dto.toserver.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
-import org.merrihurst.gameengine.eventbased.event.NewMatchEvent;
+import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
@@ -52,11 +54,23 @@ public class Controller {
         controlBus.register(shouldDeclare);
         controlBus.register(inningsCalculator);
         inningsCalculator.setReportingBus(reportingBus);
+        matchRepository.setReportingBus(reportingBus);
+
+
+        Unirest.setObjectMapper(new ObjectMapper() {
+
+            public <T> T readValue(String value, Class<T> valueType) {
+                return gson.fromJson(value, valueType);
+            }
+
+            public String writeValue(Object value) {
+                return gson.toJson(value);
+            }
+        });
 
     }
 
     public static void main(String[] args) {
-        ScorePusher scorePusher = new ScorePusher();
 
         final TeamRepository teamRepository = new TeamRepository();
         teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
@@ -69,6 +83,7 @@ public class Controller {
         InningsCalculator inningsCalculator =  new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
 
         ClientRepository clientRepository = new ClientRepository();
+        ScorePusher scorePusher = new ScorePusher(clientRepository);
         Controller controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
 
         controller.setupRoutes();
@@ -83,7 +98,7 @@ public class Controller {
             Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
             //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
-            controlBus.post(new NewMatchEvent(startMatch.clientId, playerTeam, oppositionTeam));
+            controlBus.post(new NewMatchRequestEvent(startMatch.clientId, playerTeam, oppositionTeam));
             //TODO: add post to client to tell it about the created match
             return "Received new match request";
         });
