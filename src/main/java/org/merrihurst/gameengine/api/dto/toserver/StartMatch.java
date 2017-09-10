@@ -7,7 +7,11 @@ public class StartMatch {
     public long playerTeamId;
     public long oppositionTeamId;
 
-    public StartMatch() {
+    public StartMatch() {}
 
+    public StartMatch(UUID clientId, long playerTeamId, long oppositionTeamId) {
+        this.clientId = clientId;
+        this.playerTeamId = playerTeamId;
+        this.oppositionTeamId = oppositionTeamId;
     }
 }

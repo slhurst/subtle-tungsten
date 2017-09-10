@@ -29,12 +29,13 @@ public class MatchRepository {
 
     @Subscribe
     public Match createMatch(NewMatchRequestEvent event) {
+        //TODO: should we have different IDs per client?
         long id = idCreator.incrementAndGet();
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
         logger.info("Created new match {}", match);
         if (reportingBus != null) {
-            reportingBus.post(new NewMatchCreatedEvent(event.getClientID(), id));
+            reportingBus.post(new NewMatchCreatedEvent(event.getClientID(), id, event.getTeam1().getId(), event.getTeam2().getId()));
         }
         return match;
     }

@@ -21,7 +21,7 @@ public class ClientRepository {
         return newClientId;
     }
 
-    public String getEndpoint(UUID clientId) {
+    public String getAddress(UUID clientId) {
         return clientIdToBaseEndpoint.get(clientId);
     }
 }

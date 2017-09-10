@@ -1,11 +1,14 @@
 package org.merrihurst.gameengine.scenario;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import com.google.common.collect.ImmutableList;
 import com.google.gson.Gson;
 import com.mashape.unirest.http.HttpResponse;
 import com.mashape.unirest.http.ObjectMapper;
 import com.mashape.unirest.http.Unirest;
 import com.mashape.unirest.http.exceptions.UnirestException;
+import cucumber.api.java.After;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
 import cucumber.api.java.en.Then;
@@ -13,6 +16,7 @@ import cucumber.api.java.en.When;
 import org.junit.Assert;
 import org.merrihurst.gameengine.*;
 import org.merrihurst.gameengine.api.dto.toserver.RegisterClientDto;
+import org.merrihurst.gameengine.api.dto.toserver.StartInnings;
 import org.merrihurst.gameengine.api.dto.toserver.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
@@ -29,6 +33,8 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
+
 public class TeamsSteps {
 
     private TeamRepository teamRepository;
@@ -36,6 +42,7 @@ public class TeamsSteps {
     private final Gson gson = new Gson();
     private HttpResponse<String> httpResponse;
     private UUID clientId;
+    private WireMockServer wireMockServer;
 
     @Given("^a team called (.+) with players:$")
     public void setupATeam(String name, List<List<String>> playersTable) {
@@ -76,6 +83,20 @@ public class TeamsSteps {
         endpointRegistered("http://localhost:7654");
     }
 
+    @Given("^a match is started$")
+    public void startAMatchAnyMatch() throws InterruptedException, UnirestException {
+        setupStandardTeam();
+        startServerSide();
+        List<LoggedRequest> loggedRequests = findAll(postRequestedFor(urlEqualTo("/newmatch")));
+        System.out.println("Woo "+loggedRequests);
+        registerStandardClient();
+        loggedRequests = findAll(postRequestedFor(urlEqualTo("/newmatch")));
+        System.out.println("Woo "+loggedRequests);
+        newMatchPosted();
+        loggedRequests = findAll(postRequestedFor(urlEqualTo("/newmatch")));
+        System.out.println("Woo "+loggedRequests);
+    }
+
     @When("^get teams is called$")
     public void getTeams() throws UnirestException {
         httpResponse = Unirest.get("http://localhost:4567/teams").asString();
@@ -90,12 +111,15 @@ public class TeamsSteps {
     }
 
     @When("^match for player team with ID (\\d+) and opposition team with ID (\\d+) is started")
-    public void startMatch(Integer playerTeamId, Integer oppositionTeamId) throws UnirestException {
-        StartMatch startMatch = new StartMatch();
-        startMatch.clientId = clientId;
-        startMatch.playerTeamId = playerTeamId;
-        startMatch.oppositionTeamId = oppositionTeamId;
+    public void startMatch(Long playerTeamId, Long oppositionTeamId) throws UnirestException {
+        StartMatch startMatch = new StartMatch(clientId, playerTeamId, oppositionTeamId);
         postToEnpoint("startmatch", startMatch);
+    }
+
+    @When("^an innings is started for the match created with batting team (\\d+) and bowling team (\\d+)")
+    public void startInnings(Long matchId, Long battingTeamId, Long bowlingTeamId) throws UnirestException {
+        StartInnings startInnings = new StartInnings(clientId, matchId, battingTeamId, bowlingTeamId);
+        postToEnpoint("startinnings", startInnings);
     }
 
     @Then("^response is (\\d+)$")
@@ -123,6 +147,14 @@ public class TeamsSteps {
         Assert.assertTrue("Returned team names doesn't contain expected", map.values().contains(name));
     }
 
+    @Then("^the new match ID is posted to the standard client$")
+    public void newMatchPosted() throws InterruptedException {
+        Thread.sleep(500);
+        wireMockServer.verify(postRequestedFor(urlPathEqualTo("/newmatch"))
+                .withRequestBody(matching("\\{\"matchId\":(\\d+)\\}"))
+                .withHeader("Content-Type", matching("application/json")));
+    }
+
     @Before
     public void initialise() {
         teamRepository = new TeamRepository();
@@ -136,6 +168,25 @@ public class TeamsSteps {
                 return gson.toJson(value);
             }
         });
+
+        wireMockServer = new WireMockServer(7654);
+        wireMockServer.start();
+        setupClientEndpoints();
+    }
+
+    private void setupClientEndpoints() {
+        wireMockServer.stubFor(post(urlPathEqualTo("/newmatch"))
+                .withHeader("Accept", equalTo("application/json"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("Joy")));
+        wireMockServer.stubFor(post(urlPathEqualTo("/newmatch"))
+                .withHeader("Accept", equalTo("application/json"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("Joy")));
     }
 
     private void postToEnpoint(String endpoint, Object payload) throws UnirestException {
@@ -145,9 +196,11 @@ public class TeamsSteps {
                 .asString();
     }
 
-//    @After
-//    public void teardown() throws IOException {
+    @After
+    public void teardown() throws IOException {
 //        Unirest.shutdown();
-//    }
+        if (wireMockServer != null)
+            wireMockServer.stop();
+    }
 
 }

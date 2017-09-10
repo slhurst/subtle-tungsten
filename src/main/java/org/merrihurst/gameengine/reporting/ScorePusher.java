@@ -12,6 +12,8 @@ import org.merrihurst.gameengine.repository.ClientRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.UUID;
+
 public class ScorePusher {
 
     private static final Logger logger = LoggerFactory.getLogger(ScorePusher.class);
@@ -26,22 +28,27 @@ public class ScorePusher {
         logger.info("Completed an over {} for match {}", event.getOver(), event.getMatchId());
 
 
-        //TODO: UniRest post somewhere
+        //TODO: Convert event to non-Guava collections then post
     }
 
     @Subscribe
     public void completedOver(InningsCompletedEvent event) {
-        logger.info("Completed an innings {} for match {}", event.innings, event.matchId);
-        //TODO: UniRest post somewhere
+        logger.info("Completed an innings {} for match {} with client {}", event.innings, event.matchId, event.clientId);
+
+
+        //TODO: Convert event to non-Guava collections then post
     }
 
     @Subscribe
     public void newMatch(NewMatchCreatedEvent event) {
-        logger.info("Completed match {} for client {}", event.matchId, event.clientId);
-        String endpoint = clientRepository.getEndpoint(event.clientId);
-        String destination = endpoint+"/newmatch";
-        MatchStarted payload     = new MatchStarted();
-        payload.matchId = event.matchId;
+        logger.info("Created match {} for client {}", event.matchId, event.clientId);
+        MatchStarted payload = new MatchStarted(event.matchId, event.team1Id, event.team2Id);
+        sendToClient(event.clientId, payload, "/newmatch");
+    }
+
+    private void sendToClient(UUID clientId, Object payload, String endpoint) {
+        String clientAddress = clientRepository.getAddress(clientId);
+        String destination = clientAddress + clientAddress;
 
         try {
             HttpResponse<String> stringHttpResponse = Unirest.post(destination)
@@ -54,6 +61,5 @@ public class ScorePusher {
             //TODO: proper error handling
             logger.error("Couldn't post to {}", destination, e);
         }
-
     }
 }

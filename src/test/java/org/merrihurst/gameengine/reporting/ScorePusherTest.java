@@ -4,9 +4,7 @@ import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import com.google.gson.Gson;
 import com.mashape.unirest.http.ObjectMapper;
 import com.mashape.unirest.http.Unirest;
-import org.easymock.EasyMock;
 import org.easymock.IMocksControl;
-import org.easymock.internal.MocksControl;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
@@ -18,12 +16,10 @@ import java.util.UUID;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.easymock.EasyMock.anyObject;
 import static org.easymock.EasyMock.createControl;
 import static org.easymock.EasyMock.expect;
-import static org.junit.Assert.*;
 
 public class ScorePusherTest {
 
@@ -50,7 +46,7 @@ public class ScorePusherTest {
     @Before
     public void setup() {
         ClientRepository clientRepository = mocksControl.createMock(ClientRepository.class);
-        expect(clientRepository.getEndpoint(anyObject(UUID.class))).andReturn("http://localhost:7654").anyTimes();
+        expect(clientRepository.getAddress(anyObject(UUID.class))).andReturn("http://localhost:7654").anyTimes();
         objUnderTest = new ScorePusher(clientRepository);
     }
 
@@ -65,7 +61,7 @@ public class ScorePusherTest {
 
         mocksControl.replay();
 
-        NewMatchCreatedEvent event = new NewMatchCreatedEvent(UUID.randomUUID(), 1);
+        NewMatchCreatedEvent event = new NewMatchCreatedEvent(UUID.randomUUID(), 1, team1Id, team2Id);
         objUnderTest.newMatch(event);
 
         wireMockRule.verify(postRequestedFor(urlPathEqualTo("/newmatch"))

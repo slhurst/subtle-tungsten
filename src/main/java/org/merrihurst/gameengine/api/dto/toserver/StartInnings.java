@@ -9,7 +9,12 @@ public class StartInnings {
     public long battingTeamId;
     public long bowlingTeamId;
 
-    public StartInnings() {
+    public StartInnings() {}
 
+    public StartInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+        this.clientId = clientId;
+        this.matchId = matchId;
+        this.battingTeamId = battingTeamId;
+        this.bowlingTeamId = bowlingTeamId;
     }
 }
