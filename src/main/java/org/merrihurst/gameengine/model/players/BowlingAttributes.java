@@ -1,6 +1,8 @@
 package org.merrihurst.gameengine.model.players;
 
-public class BowlingAttributes {
+import java.io.Serializable;
+
+public class BowlingAttributes implements Serializable {
     public final int overallRating;
 
     public BowlingAttributes(int overallRating) {

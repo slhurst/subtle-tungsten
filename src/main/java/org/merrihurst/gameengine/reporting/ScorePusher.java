@@ -4,7 +4,10 @@ import com.google.common.eventbus.Subscribe;
 import com.mashape.unirest.http.HttpResponse;
 import com.mashape.unirest.http.Unirest;
 import com.mashape.unirest.http.exceptions.UnirestException;
+import org.merrihurst.gameengine.Converters;
+import org.merrihurst.gameengine.api.dto.toclient.InterfaceInnings;
 import org.merrihurst.gameengine.api.dto.toclient.MatchStarted;
+import org.merrihurst.gameengine.api.dto.toclient.InterfaceOver;
 import org.merrihurst.gameengine.eventbased.event.InningsCompletedEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchCreatedEvent;
 import org.merrihurst.gameengine.eventbased.event.OverCompletedEvent;
@@ -27,13 +30,16 @@ public class ScorePusher {
     public void completedOver(OverCompletedEvent event) {
         logger.info("Completed an over {} for match {}", event.getOver(), event.getMatchId());
 
-
-        //TODO: Convert event to non-Guava collections then post
+        InterfaceOver overCompleted = Converters.overCompleteConverter(event.getOver(), event.getMatchId());
+        sendToClient(event.clientId, overCompleted, "/over-complete");
     }
 
     @Subscribe
-    public void completedOver(InningsCompletedEvent event) {
+    public void completedInnings(InningsCompletedEvent event) {
         logger.info("Completed an innings {} for match {} with client {}", event.innings, event.matchId, event.clientId);
+
+        InterfaceInnings interfaceInnings = Converters.inningsCompleteConverter(event);
+        sendToClient(event.clientId, interfaceInnings, "/innings-complete");
 
 
         //TODO: Convert event to non-Guava collections then post
@@ -43,12 +49,12 @@ public class ScorePusher {
     public void newMatch(NewMatchCreatedEvent event) {
         logger.info("Created match {} for client {}", event.matchId, event.clientId);
         MatchStarted payload = new MatchStarted(event.matchId, event.team1Id, event.team2Id);
-        sendToClient(event.clientId, payload, "/newmatch");
+        sendToClient(event.clientId, payload, "/match-created"); //TODO: don't hardcode these part-URLs
     }
 
     private void sendToClient(UUID clientId, Object payload, String endpoint) {
         String clientAddress = clientRepository.getAddress(clientId);
-        String destination = clientAddress + clientAddress;
+        String destination = clientAddress + endpoint;
 
         try {
             HttpResponse<String> stringHttpResponse = Unirest.post(destination)

@@ -61,7 +61,7 @@ public class ScorePusherTest {
 
         mocksControl.replay();
 
-        NewMatchCreatedEvent event = new NewMatchCreatedEvent(UUID.randomUUID(), 1, team1Id, team2Id);
+        NewMatchCreatedEvent event = new NewMatchCreatedEvent(UUID.randomUUID(), 1, 1, 2);
         objUnderTest.newMatch(event);
 
         wireMockRule.verify(postRequestedFor(urlPathEqualTo("/newmatch"))

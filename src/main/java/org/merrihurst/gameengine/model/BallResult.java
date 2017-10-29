@@ -2,7 +2,9 @@ package org.merrihurst.gameengine.model;
 
 import org.merrihurst.gameengine.model.players.Player;
 
-public class BallResult {
+import java.io.Serializable;
+
+public class BallResult implements Serializable {
     private final int runs;
     private final boolean wicket;
 

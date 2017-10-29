@@ -1,6 +1,8 @@
 package org.merrihurst.gameengine.model.players;
 
-public class Player implements Batter, Bowler {
+import java.io.Serializable;
+
+public class Player implements Batter, Bowler, Serializable {
     public final String name;
     public final BattingAttributes battingAttributes;
     public final BowlingAttributes bowlingAttributes;
