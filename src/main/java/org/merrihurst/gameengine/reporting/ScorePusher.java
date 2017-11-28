@@ -40,9 +40,6 @@ public class ScorePusher {
 
         InterfaceInnings interfaceInnings = Converters.inningsCompleteConverter(event);
         sendToClient(event.clientId, interfaceInnings, "/innings-complete");
-
-
-        //TODO: Convert event to non-Guava collections then post
     }
 
     @Subscribe
@@ -54,6 +51,11 @@ public class ScorePusher {
 
     private void sendToClient(UUID clientId, Object payload, String endpoint) {
         String clientAddress = clientRepository.getAddress(clientId);
+        if (clientAddress == null) {
+            logger.warn("Client ID {} has not registered an address. Not pushing the score to it", clientId);
+            return;
+        }
+
         String destination = clientAddress + endpoint;
 
         try {

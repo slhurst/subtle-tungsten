@@ -8,13 +8,11 @@ import com.mashape.unirest.http.Unirest;
 import org.merrihurst.gameengine.api.dto.toserver.PlayerDto;
 import org.merrihurst.gameengine.api.dto.toserver.RegisterClientDto;
 import org.merrihurst.gameengine.api.dto.toserver.StartInnings;
-import org.merrihurst.gameengine.api.dto.toserver.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
-import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
@@ -22,6 +20,8 @@ import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
+import spark.Request;
+import spark.Response;
 
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -37,6 +37,7 @@ public class Controller {
     private final Gson gson;
     private final EventBus controlBus;
     private final EventBus reportingBus;
+    private StartMatchHandler startMatchHandler;
 
     public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator) {
         this.teamRepository = teamRepository;
@@ -55,6 +56,9 @@ public class Controller {
         controlBus.register(inningsCalculator);
         inningsCalculator.setReportingBus(reportingBus);
         matchRepository.setReportingBus(reportingBus);
+
+
+        startMatchHandler = new StartMatchHandler(gson, teamRepository, controlBus);
 
 
         Unirest.setObjectMapper(new ObjectMapper() {
@@ -93,14 +97,8 @@ public class Controller {
     public void setupRoutes() {
         get("/teams", "application/json", (req, res) -> teamRepository.getAllTeams(), gson::toJson);
 
-        post("/startmatch", (req, res) -> {
-            StartMatch startMatch = gson.fromJson(req.body(), StartMatch.class);
-            Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
-            Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
-            //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
-            controlBus.post(new NewMatchRequestEvent(startMatch.clientId, playerTeam, oppositionTeam));
-            //TODO: add post to client to tell it about the created match
-            return "Received new match request";
+        post("/startmatch", (Request req, Response res) -> {
+            startMatchHandler.handle(req);
         });
 
         post("/startinnings", (req, res) -> {
@@ -127,4 +125,5 @@ public class Controller {
             return clientId;
         });
     }
+
 }
