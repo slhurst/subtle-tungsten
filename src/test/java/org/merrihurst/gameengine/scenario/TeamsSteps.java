@@ -24,12 +24,14 @@ import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
+import org.merrihurst.gameengine.persistence.PersistenceHandler;
 import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 
@@ -64,7 +66,7 @@ public class TeamsSteps {
     }
 
     @Given("^the server is started$")
-    public void startServerSide() throws InterruptedException {
+    public void startServerSide() throws InterruptedException, SQLException {
         MatchRepository matchRepository = new MatchRepository();
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
@@ -73,7 +75,8 @@ public class TeamsSteps {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
         ClientRepository clientRepository = new ClientRepository();
         ScorePusher scorePusher = new ScorePusher(clientRepository);
-        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
+        PersistenceHandler persistenceHandler = new PersistenceHandler("");
+        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, persistenceHandler);
         controller.setupRoutes();
         Thread.sleep(200);
     }
@@ -84,7 +87,7 @@ public class TeamsSteps {
     }
 
     @Given("^a match is started$")
-    public void startAMatchAnyMatch() throws InterruptedException, UnirestException {
+    public void startAMatchAnyMatch() throws InterruptedException, UnirestException, SQLException {
         setupStandardTeam();
         startServerSide();
         List<LoggedRequest> loggedRequests = findAll(postRequestedFor(urlEqualTo("/newmatch")));

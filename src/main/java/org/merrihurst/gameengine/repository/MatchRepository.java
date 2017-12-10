@@ -13,31 +13,48 @@ import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
-    private final AtomicLong idCreator;
+    private final Map<UUID, AtomicLong> idCreator;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
     private EventBus reportingBus;
+    private EventBus persistenceBus;
 
     public MatchRepository() {
         matchesByClient = HashBasedTable.create();
-        idCreator = new AtomicLong();
+        idCreator = new HashMap<>();
     }
 
     @Subscribe
     public Match createMatch(NewMatchRequestEvent event) {
         //TODO: should we have different IDs per client?
-        long id = idCreator.incrementAndGet();
+        long id = getNextIdForClient(event.getClientID());
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
         logger.info("Created new match {}", match);
+        NewMatchCreatedEvent matchCreatedEvent = new NewMatchCreatedEvent(event.getClientID(), id, event.getTeam1().getId(), event.getTeam2().getId());
         if (reportingBus != null) {
-            reportingBus.post(new NewMatchCreatedEvent(event.getClientID(), id, event.getTeam1().getId(), event.getTeam2().getId()));
+            reportingBus.post(matchCreatedEvent);
+        }
+        if (persistenceBus != null) {
+            persistenceBus.post(matchCreatedEvent);
         }
         return match;
+    }
+
+    private long getNextIdForClient(UUID clientID) {
+        AtomicLong atomicLong = idCreator.get(clientID);
+        if (atomicLong == null) {
+            atomicLong = new AtomicLong();
+            idCreator.put(clientID, atomicLong);
+        }
+
+        return atomicLong.getAndIncrement();
     }
 
     public Match getMatch(UUID clientId, long id) {
@@ -55,5 +72,9 @@ public class MatchRepository {
 
     public void setReportingBus(EventBus reportingBus) {
         this.reportingBus = reportingBus;
+    }
+
+    public void setPersistenceBus(EventBus persistenceBus) {
+        this.persistenceBus = persistenceBus;
     }
 }

@@ -12,10 +12,12 @@ import org.merrihurst.gameengine.eventbased.ShouldDeclare;
 import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
 import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
+import org.merrihurst.gameengine.eventbased.event.ClientRegisteredEvent;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
+import org.merrihurst.gameengine.persistence.PersistenceHandler;
 import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
@@ -23,6 +25,7 @@ import org.merrihurst.gameengine.repository.TeamRepository;
 import spark.Request;
 import spark.Response;
 
+import java.sql.SQLException;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 
@@ -37,9 +40,10 @@ public class Controller {
     private final Gson gson;
     private final EventBus controlBus;
     private final EventBus reportingBus;
+    private final EventBus persistenceBus;
     private StartMatchHandler startMatchHandler;
 
-    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator) {
+    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator, PersistenceHandler persistenceHandler) {
         this.teamRepository = teamRepository;
         this.matchRepository = matchRepository;
         this.clientRepository = clientRepository;
@@ -47,6 +51,7 @@ public class Controller {
         gson = new Gson();
         controlBus = new AsyncEventBus("control", Executors.newFixedThreadPool(5));
         reportingBus = new AsyncEventBus("reporting", Executors.newFixedThreadPool(5));
+        persistenceBus = new AsyncEventBus("persistence", Executors.newFixedThreadPool(5));
 
         reportingBus.register(scorePusher);
         controlBus.register(teamRepository);
@@ -56,6 +61,8 @@ public class Controller {
         controlBus.register(inningsCalculator);
         inningsCalculator.setReportingBus(reportingBus);
         matchRepository.setReportingBus(reportingBus);
+        matchRepository.setPersistenceBus(persistenceBus);
+        persistenceBus.register(persistenceHandler);
 
 
         startMatchHandler = new StartMatchHandler(gson, teamRepository, controlBus);
@@ -74,10 +81,11 @@ public class Controller {
 
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws SQLException {
 
         final TeamRepository teamRepository = new TeamRepository();
-        teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
+        String dbUrl = System.getProperty("db.url");
+        teamRepository.loadTeamsAndPlayers(dbUrl);
         final MatchRepository matchRepository = new MatchRepository();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
@@ -88,7 +96,8 @@ public class Controller {
 
         ClientRepository clientRepository = new ClientRepository();
         ScorePusher scorePusher = new ScorePusher(clientRepository);
-        Controller controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
+        PersistenceHandler persistenceHandler = new PersistenceHandler(dbUrl);
+        Controller controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, persistenceHandler);
 
         controller.setupRoutes();
     }
@@ -98,7 +107,7 @@ public class Controller {
         get("/teams", "application/json", (req, res) -> teamRepository.getAllTeams(), gson::toJson);
 
         post("/startmatch", (Request req, Response res) -> {
-            startMatchHandler.handle(req);
+            return startMatchHandler.handle(req);
         });
 
         post("/startinnings", (req, res) -> {
@@ -122,6 +131,7 @@ public class Controller {
         post("/registerclient", (req, res) -> {
             RegisterClientDto registerClientDto = gson.fromJson(req.body(), RegisterClientDto.class);
             UUID clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
+            persistenceBus.post(new ClientRegisteredEvent(clientId, registerClientDto.clientBaseEndpoint));
             return clientId;
         });
     }

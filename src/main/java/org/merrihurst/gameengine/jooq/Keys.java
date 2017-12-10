@@ -9,9 +9,17 @@ import javax.annotation.Generated;
 import org.jooq.ForeignKey;
 import org.jooq.UniqueKey;
 import org.jooq.impl.AbstractKeys;
+import org.merrihurst.gameengine.jooq.tables.Client;
+import org.merrihurst.gameengine.jooq.tables.Innings;
+import org.merrihurst.gameengine.jooq.tables.Match;
+import org.merrihurst.gameengine.jooq.tables.Over;
 import org.merrihurst.gameengine.jooq.tables.Player;
 import org.merrihurst.gameengine.jooq.tables.Team;
 import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
+import org.merrihurst.gameengine.jooq.tables.records.ClientRecord;
+import org.merrihurst.gameengine.jooq.tables.records.InningsRecord;
+import org.merrihurst.gameengine.jooq.tables.records.MatchRecord;
+import org.merrihurst.gameengine.jooq.tables.records.OverRecord;
 import org.merrihurst.gameengine.jooq.tables.records.PlayerRecord;
 import org.merrihurst.gameengine.jooq.tables.records.TeamPlayerRecord;
 import org.merrihurst.gameengine.jooq.tables.records.TeamRecord;
@@ -40,6 +48,10 @@ public class Keys {
     // UNIQUE and PRIMARY KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final UniqueKey<ClientRecord> PK_CLIENT = UniqueKeys0.PK_CLIENT;
+    public static final UniqueKey<InningsRecord> PK_INNINGS = UniqueKeys0.PK_INNINGS;
+    public static final UniqueKey<MatchRecord> PK_MATCH = UniqueKeys0.PK_MATCH;
+    public static final UniqueKey<OverRecord> PK_OVER = UniqueKeys0.PK_OVER;
     public static final UniqueKey<PlayerRecord> PK_PLAYER = UniqueKeys0.PK_PLAYER;
     public static final UniqueKey<TeamRecord> PK_TEAM = UniqueKeys0.PK_TEAM;
     public static final UniqueKey<TeamPlayerRecord> PK_TEAM_PLAYER = UniqueKeys0.PK_TEAM_PLAYER;
@@ -48,6 +60,12 @@ public class Keys {
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final ForeignKey<InningsRecord, MatchRecord> FK_INNINGS_MATCH_1 = ForeignKeys0.FK_INNINGS_MATCH_1;
+    public static final ForeignKey<InningsRecord, TeamRecord> FK_INNINGS_TEAM_1 = ForeignKeys0.FK_INNINGS_TEAM_1;
+    public static final ForeignKey<MatchRecord, ClientRecord> FK_MATCH_CLIENT_1 = ForeignKeys0.FK_MATCH_CLIENT_1;
+    public static final ForeignKey<MatchRecord, TeamRecord> FK_MATCH_TEAM_2 = ForeignKeys0.FK_MATCH_TEAM_2;
+    public static final ForeignKey<MatchRecord, TeamRecord> FK_MATCH_TEAM_1 = ForeignKeys0.FK_MATCH_TEAM_1;
+    public static final ForeignKey<OverRecord, InningsRecord> FK_OVER_INNINGS_1 = ForeignKeys0.FK_OVER_INNINGS_1;
     public static final ForeignKey<TeamPlayerRecord, TeamRecord> FK_TEAM_PLAYER_TEAM_1 = ForeignKeys0.FK_TEAM_PLAYER_TEAM_1;
     public static final ForeignKey<TeamPlayerRecord, PlayerRecord> FK_TEAM_PLAYER_PLAYER_1 = ForeignKeys0.FK_TEAM_PLAYER_PLAYER_1;
 
@@ -56,12 +74,22 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     private static class UniqueKeys0 extends AbstractKeys {
+        public static final UniqueKey<ClientRecord> PK_CLIENT = createUniqueKey(Client.CLIENT, "pk_client", Client.CLIENT.UUID);
+        public static final UniqueKey<InningsRecord> PK_INNINGS = createUniqueKey(Innings.INNINGS, "pk_innings", Innings.INNINGS.ID);
+        public static final UniqueKey<MatchRecord> PK_MATCH = createUniqueKey(Match.MATCH, "pk_match", Match.MATCH.ID, Match.MATCH.CLIENT_ID);
+        public static final UniqueKey<OverRecord> PK_OVER = createUniqueKey(Over.OVER, "pk_over", Over.OVER.ID);
         public static final UniqueKey<PlayerRecord> PK_PLAYER = createUniqueKey(Player.PLAYER, "pk_player", Player.PLAYER.NAME);
         public static final UniqueKey<TeamRecord> PK_TEAM = createUniqueKey(Team.TEAM, "pk_team", Team.TEAM.NAME);
         public static final UniqueKey<TeamPlayerRecord> PK_TEAM_PLAYER = createUniqueKey(TeamPlayer.TEAM_PLAYER, "pk_team_player", TeamPlayer.TEAM_PLAYER.TEAM_NAME, TeamPlayer.TEAM_PLAYER.PLAYER_NAME);
     }
 
     private static class ForeignKeys0 extends AbstractKeys {
+        public static final ForeignKey<InningsRecord, MatchRecord> FK_INNINGS_MATCH_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_MATCH, Innings.INNINGS, "fk_innings_match_1", Innings.INNINGS.MATCH_ID, Innings.INNINGS.CLIENT_ID);
+        public static final ForeignKey<InningsRecord, TeamRecord> FK_INNINGS_TEAM_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_TEAM, Innings.INNINGS, "fk_innings_team_1", Innings.INNINGS.BATTING_TEAM_NAME);
+        public static final ForeignKey<MatchRecord, ClientRecord> FK_MATCH_CLIENT_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_CLIENT, Match.MATCH, "fk_match_client_1", Match.MATCH.CLIENT_ID);
+        public static final ForeignKey<MatchRecord, TeamRecord> FK_MATCH_TEAM_2 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_TEAM, Match.MATCH, "fk_match_team_2", Match.MATCH.HOME_TEAM_NAME);
+        public static final ForeignKey<MatchRecord, TeamRecord> FK_MATCH_TEAM_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_TEAM, Match.MATCH, "fk_match_team_1", Match.MATCH.AWAY_TEAM_NAME);
+        public static final ForeignKey<OverRecord, InningsRecord> FK_OVER_INNINGS_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_INNINGS, Over.OVER, "fk_over_innings_1", Over.OVER.ID);
         public static final ForeignKey<TeamPlayerRecord, TeamRecord> FK_TEAM_PLAYER_TEAM_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_TEAM, TeamPlayer.TEAM_PLAYER, "fk_team_player_team_1", TeamPlayer.TEAM_PLAYER.TEAM_NAME);
         public static final ForeignKey<TeamPlayerRecord, PlayerRecord> FK_TEAM_PLAYER_PLAYER_1 = createForeignKey(org.merrihurst.gameengine.jooq.Keys.PK_PLAYER, TeamPlayer.TEAM_PLAYER, "fk_team_player_player_1", TeamPlayer.TEAM_PLAYER.PLAYER_NAME);
     }

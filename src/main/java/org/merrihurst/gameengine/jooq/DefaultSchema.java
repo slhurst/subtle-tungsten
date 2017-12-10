@@ -13,8 +13,11 @@ import javax.annotation.Generated;
 import org.jooq.Catalog;
 import org.jooq.Table;
 import org.jooq.impl.SchemaImpl;
+import org.merrihurst.gameengine.jooq.tables.Client;
+import org.merrihurst.gameengine.jooq.tables.Innings;
+import org.merrihurst.gameengine.jooq.tables.Match;
+import org.merrihurst.gameengine.jooq.tables.Over;
 import org.merrihurst.gameengine.jooq.tables.Player;
-import org.merrihurst.gameengine.jooq.tables.SqliteSequence;
 import org.merrihurst.gameengine.jooq.tables.Team;
 import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
 
@@ -32,7 +35,7 @@ import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class DefaultSchema extends SchemaImpl {
 
-    private static final long serialVersionUID = -72298081;
+    private static final long serialVersionUID = 342350872;
 
     /**
      * The reference instance of <code></code>
@@ -40,14 +43,29 @@ public class DefaultSchema extends SchemaImpl {
     public static final DefaultSchema DEFAULT_SCHEMA = new DefaultSchema();
 
     /**
+     * The table <code>client</code>.
+     */
+    public final Client CLIENT = org.merrihurst.gameengine.jooq.tables.Client.CLIENT;
+
+    /**
+     * The table <code>innings</code>.
+     */
+    public final Innings INNINGS = org.merrihurst.gameengine.jooq.tables.Innings.INNINGS;
+
+    /**
+     * The table <code>match</code>.
+     */
+    public final Match MATCH = org.merrihurst.gameengine.jooq.tables.Match.MATCH;
+
+    /**
+     * The table <code>over</code>.
+     */
+    public final Over OVER = org.merrihurst.gameengine.jooq.tables.Over.OVER;
+
+    /**
      * The table <code>player</code>.
      */
     public final Player PLAYER = org.merrihurst.gameengine.jooq.tables.Player.PLAYER;
-
-    /**
-     * The table <code>sqlite_sequence</code>.
-     */
-    public final SqliteSequence SQLITE_SEQUENCE = org.merrihurst.gameengine.jooq.tables.SqliteSequence.SQLITE_SEQUENCE;
 
     /**
      * The table <code>team</code>.
@@ -84,8 +102,11 @@ public class DefaultSchema extends SchemaImpl {
 
     private final List<Table<?>> getTables0() {
         return Arrays.<Table<?>>asList(
+            Client.CLIENT,
+            Innings.INNINGS,
+            Match.MATCH,
+            Over.OVER,
             Player.PLAYER,
-            SqliteSequence.SQLITE_SEQUENCE,
             Team.TEAM,
             TeamPlayer.TEAM_PLAYER);
     }

@@ -6,8 +6,11 @@ package org.merrihurst.gameengine.jooq;
 
 import javax.annotation.Generated;
 
+import org.merrihurst.gameengine.jooq.tables.Client;
+import org.merrihurst.gameengine.jooq.tables.Innings;
+import org.merrihurst.gameengine.jooq.tables.Match;
+import org.merrihurst.gameengine.jooq.tables.Over;
 import org.merrihurst.gameengine.jooq.tables.Player;
-import org.merrihurst.gameengine.jooq.tables.SqliteSequence;
 import org.merrihurst.gameengine.jooq.tables.Team;
 import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
 
@@ -26,14 +29,29 @@ import org.merrihurst.gameengine.jooq.tables.TeamPlayer;
 public class Tables {
 
     /**
+     * The table <code>client</code>.
+     */
+    public static final Client CLIENT = org.merrihurst.gameengine.jooq.tables.Client.CLIENT;
+
+    /**
+     * The table <code>innings</code>.
+     */
+    public static final Innings INNINGS = org.merrihurst.gameengine.jooq.tables.Innings.INNINGS;
+
+    /**
+     * The table <code>match</code>.
+     */
+    public static final Match MATCH = org.merrihurst.gameengine.jooq.tables.Match.MATCH;
+
+    /**
+     * The table <code>over</code>.
+     */
+    public static final Over OVER = org.merrihurst.gameengine.jooq.tables.Over.OVER;
+
+    /**
      * The table <code>player</code>.
      */
     public static final Player PLAYER = org.merrihurst.gameengine.jooq.tables.Player.PLAYER;
-
-    /**
-     * The table <code>sqlite_sequence</code>.
-     */
-    public static final SqliteSequence SQLITE_SEQUENCE = org.merrihurst.gameengine.jooq.tables.SqliteSequence.SQLITE_SEQUENCE;
 
     /**
      * The table <code>team</code>.
