@@ -34,7 +34,7 @@ import org.merrihurst.gameengine.jooq.tables.records.MatchRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Match extends TableImpl<MatchRecord> {
 
-    private static final long serialVersionUID = -539919999;
+    private static final long serialVersionUID = -1461062114;
 
     /**
      * The reference instance of <code>match</code>
@@ -52,7 +52,7 @@ public class Match extends TableImpl<MatchRecord> {
     /**
      * The column <code>match.id</code>.
      */
-    public final TableField<MatchRecord, Integer> ID = createField("id", org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
+    public final TableField<MatchRecord, Long> ID = createField("id", org.jooq.impl.SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
      * The column <code>match.client_id</code>.

@@ -22,9 +22,9 @@ public class PlayerRepository {
     }
 
 
-    public Player createPlayer(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
+    public Player createPlayer(Long id, String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
         Preconditions.checkArgument(!playersByName.containsKey(name), "Can't create a player that already exists!");
-        long id = idCreator.incrementAndGet();
+        Preconditions.checkArgument(!playersById.containsKey(id), "Can't create a player that already exists!");
         Player player = new Player(name, battingAttributes, bowlingAttributes);
         playersById.put(id, player);
         playersByName.put(name, player);

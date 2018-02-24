@@ -34,7 +34,7 @@ import org.merrihurst.gameengine.jooq.tables.records.InningsRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Innings extends TableImpl<InningsRecord> {
 
-    private static final long serialVersionUID = 282889229;
+    private static final long serialVersionUID = 1827962923;
 
     /**
      * The reference instance of <code>innings</code>
@@ -52,7 +52,7 @@ public class Innings extends TableImpl<InningsRecord> {
     /**
      * The column <code>innings.id</code>.
      */
-    public final TableField<InningsRecord, Integer> ID = createField("id", org.jooq.impl.SQLDataType.INTEGER, this, "");
+    public final TableField<InningsRecord, Long> ID = createField("id", org.jooq.impl.SQLDataType.BIGINT, this, "");
 
     /**
      * The column <code>innings.innings_of_match</code>.
@@ -62,7 +62,7 @@ public class Innings extends TableImpl<InningsRecord> {
     /**
      * The column <code>innings.match_id</code>.
      */
-    public final TableField<InningsRecord, Integer> MATCH_ID = createField("match_id", org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
+    public final TableField<InningsRecord, Long> MATCH_ID = createField("match_id", org.jooq.impl.SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
      * The column <code>innings.client_id</code>.

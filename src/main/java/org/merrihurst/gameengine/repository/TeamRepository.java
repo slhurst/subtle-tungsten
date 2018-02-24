@@ -58,7 +58,7 @@ public class TeamRepository {
         try (Connection conn = DriverManager.getConnection(dbUrl)) {
             DSLContext create = DSL.using(conn, SQLDialect.SQLITE);
             Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
-            playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
+            playerRecords.forEach(record -> playerRepository.createPlayer(record.getId(), record.getName(),
                                                                                    new BattingAttributes(record.getBattingAbility()),
                                                                                    new BowlingAttributes(record.getBowlingAbility())));
 
@@ -66,11 +66,11 @@ public class TeamRepository {
             Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
 
             teamRecords.forEach(tr ->
-                createTeam(tr.getName(),
+                createTeam(tr.getId(), tr.getName(),
                 teamPlayerRecords.stream()
-                        .filter(teamPlayerRecord -> teamPlayerRecord.getTeamName().equals(tr.getName()))
+                        .filter(teamPlayerRecord -> teamPlayerRecord.getTeamId().equals(tr.getId()))
                         //TODO: work out wtf this cast is required
-                        .map(teamPlayerRecord -> playerRepository.getPlayerByName((String)teamPlayerRecord.getPlayerName()))
+                        .map(teamPlayerRecord -> playerRepository.getPlayerById(teamPlayerRecord.getPlayerId()))
                         .collect(ImmutableList.toImmutableList())
             ));
 
@@ -81,9 +81,9 @@ public class TeamRepository {
 
     }
 
-    public void createTeam(String name, ImmutableList<Player> players) {
-        Preconditions.checkArgument(!teamsByName.containsKey(name), "Can't create a team that already exists!");
-        long id = idCreator.incrementAndGet();
+    public void createTeam(Long id, String name, ImmutableList<Player> players) {
+        Preconditions.checkArgument(!teamsByName.containsKey(name), "Can't create a team with a name that already exists!");
+        Preconditions.checkArgument(!teamsById.containsKey(id), "Can't create a team with an id that already exists!");
 
         Team team = new Team(players, name, id);
         teamsById.put(id, team);

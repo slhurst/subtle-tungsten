@@ -33,7 +33,7 @@ import org.merrihurst.gameengine.jooq.tables.records.PlayerRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Player extends TableImpl<PlayerRecord> {
 
-    private static final long serialVersionUID = -424060829;
+    private static final long serialVersionUID = -256988062;
 
     /**
      * The reference instance of <code>player</code>
@@ -47,6 +47,11 @@ public class Player extends TableImpl<PlayerRecord> {
     public Class<PlayerRecord> getRecordType() {
         return PlayerRecord.class;
     }
+
+    /**
+     * The column <code>player.id</code>.
+     */
+    public final TableField<PlayerRecord, Long> ID = createField("id", org.jooq.impl.SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
      * The column <code>player.name</code>.

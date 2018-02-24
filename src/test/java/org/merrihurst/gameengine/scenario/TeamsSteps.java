@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 
@@ -45,6 +46,7 @@ public class TeamsSteps {
     private HttpResponse<String> httpResponse;
     private UUID clientId;
     private WireMockServer wireMockServer;
+    private final AtomicLong idGenerator = new AtomicLong();
 
     @Given("^a team called (.+) with players:$")
     public void setupATeam(String name, List<List<String>> playersTable) {
@@ -56,7 +58,7 @@ public class TeamsSteps {
             builder.add(new Player(playerName, battingAttributes, bowlingAttributes));
         }
 
-        this.teamRepository.createTeam(name, builder.build());
+        this.teamRepository.createTeam(idGenerator.getAndIncrement(), name, builder.build());
     }
 
     @Given("^standard teams are setup$")

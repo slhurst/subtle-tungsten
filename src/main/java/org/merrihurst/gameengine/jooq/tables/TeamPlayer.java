@@ -34,7 +34,7 @@ import org.merrihurst.gameengine.jooq.tables.records.TeamPlayerRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
 
-    private static final long serialVersionUID = -1918294464;
+    private static final long serialVersionUID = -487945152;
 
     /**
      * The reference instance of <code>team_player</code>
@@ -50,14 +50,14 @@ public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
     }
 
     /**
-     * The column <code>team_player.team_name</code>.
+     * The column <code>team_player.team_id</code>.
      */
-    public final TableField<TeamPlayerRecord, Object> TEAM_NAME = createField("team_name", org.jooq.impl.DefaultDataType.getDefaultDataType("varchar2"), this, "");
+    public final TableField<TeamPlayerRecord, Long> TEAM_ID = createField("team_id", org.jooq.impl.SQLDataType.BIGINT, this, "");
 
     /**
-     * The column <code>team_player.player_name</code>.
+     * The column <code>team_player.player_id</code>.
      */
-    public final TableField<TeamPlayerRecord, Object> PLAYER_NAME = createField("player_name", org.jooq.impl.DefaultDataType.getDefaultDataType("varchar2"), this, "");
+    public final TableField<TeamPlayerRecord, Long> PLAYER_ID = createField("player_id", org.jooq.impl.SQLDataType.BIGINT, this, "");
 
     /**
      * Create a <code>team_player</code> table reference

@@ -34,7 +34,7 @@ import org.merrihurst.gameengine.jooq.tables.records.OverRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Over extends TableImpl<OverRecord> {
 
-    private static final long serialVersionUID = 1233859879;
+    private static final long serialVersionUID = -1661938149;
 
     /**
      * The reference instance of <code>over</code>
@@ -52,12 +52,12 @@ public class Over extends TableImpl<OverRecord> {
     /**
      * The column <code>over.id</code>.
      */
-    public final TableField<OverRecord, Integer> ID = createField("id", org.jooq.impl.SQLDataType.INTEGER, this, "");
+    public final TableField<OverRecord, Long> ID = createField("id", org.jooq.impl.SQLDataType.BIGINT, this, "");
 
     /**
      * The column <code>over.innings_id</code>.
      */
-    public final TableField<OverRecord, Integer> INNINGS_ID = createField("innings_id", org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
+    public final TableField<OverRecord, Long> INNINGS_ID = createField("innings_id", org.jooq.impl.SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
      * The column <code>over.runs</code>.
