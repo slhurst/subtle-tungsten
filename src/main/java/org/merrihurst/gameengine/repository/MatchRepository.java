@@ -28,6 +28,7 @@ public class MatchRepository {
     public MatchRepository() {
         matchesByClient = HashBasedTable.create();
         idCreator = new HashMap<>();
+        // TODO: recovery here? Or pass the recovered values in? Bloody hell software is complicated
     }
 
     @Subscribe

@@ -34,7 +34,7 @@ import org.merrihurst.gameengine.jooq.tables.records.MatchRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Match extends TableImpl<MatchRecord> {
 
-    private static final long serialVersionUID = -1461062114;
+    private static final long serialVersionUID = -701701438;
 
     /**
      * The reference instance of <code>match</code>
@@ -60,14 +60,14 @@ public class Match extends TableImpl<MatchRecord> {
     public final TableField<MatchRecord, String> CLIENT_ID = createField("client_id", org.jooq.impl.SQLDataType.VARCHAR.length(36).nullable(false), this, "");
 
     /**
-     * The column <code>match.home_team_name</code>.
+     * The column <code>match.home_team_id</code>.
      */
-    public final TableField<MatchRecord, String> HOME_TEAM_NAME = createField("home_team_name", org.jooq.impl.SQLDataType.VARCHAR.length(255).nullable(false), this, "");
+    public final TableField<MatchRecord, Long> HOME_TEAM_ID = createField("home_team_id", org.jooq.impl.SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
-     * The column <code>match.away_team_name</code>.
+     * The column <code>match.away_team_id</code>.
      */
-    public final TableField<MatchRecord, String> AWAY_TEAM_NAME = createField("away_team_name", org.jooq.impl.SQLDataType.VARCHAR.length(255).nullable(false), this, "");
+    public final TableField<MatchRecord, Long> AWAY_TEAM_ID = createField("away_team_id", org.jooq.impl.SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
      * Create a <code>match</code> table reference

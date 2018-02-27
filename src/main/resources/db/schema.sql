@@ -25,14 +25,13 @@ CREATE TABLE IF NOT EXISTS client (
 );
 
 CREATE TABLE IF NOT EXISTS match (
-	id integer not null,
+	id integer not null PRIMARY KEY,
 	client_id varchar(36) not null,
-	home_team_name varchar(255) not null,
-	away_team_name varchar(255) not null,
+	home_team_id integer not null,
+	away_team_id integer not null,
 	FOREIGN KEY(client_id) REFERENCES client(uuid),
- 	FOREIGN KEY(home_team_name) REFERENCES team(name),
- 	FOREIGN KEY(away_team_name) REFERENCES team(name),
-	PRIMARY KEY(id, client_id)
+ 	FOREIGN KEY(home_team_id) REFERENCES team(id),
+ 	FOREIGN KEY(away_team_id) REFERENCES team(id)
 );
 
 CREATE TABLE IF NOT EXISTS innings (
@@ -41,13 +40,13 @@ CREATE TABLE IF NOT EXISTS innings (
 		CHECK(innings_of_match >= 1 AND innings_of_match <=4),
 	match_id integer not null,
 	client_id varchar(36) not null,
-	batting_team_name varchar(255) not null,
+	batting_team_id integer not null,
 	runs integer not null DEFAULT 0,
 	wickets integer not null DEFAULT 0,
 	complete varchar(1) not null DEFAULT 'N'
 		CHECK(complete in ('Y','N')),
 	FOREIGN KEY(match_id, client_id) REFERENCES match(id,client_id),
-	FOREIGN KEY(batting_team_name) REFERENCES team(name)
+	FOREIGN KEY(batting_team_id) REFERENCES team(id)
 );
 
 CREATE TABLE IF NOT EXISTS over (

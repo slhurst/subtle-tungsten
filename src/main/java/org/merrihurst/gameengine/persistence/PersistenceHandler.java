@@ -35,8 +35,8 @@ public class PersistenceHandler {
     @Subscribe
     public void handle(NewMatchCreatedEvent matchCreatedEvent) {
         DSLContext context = DSL.using(conn, SQLDialect.SQLITE);
-
-        //TODO: need to sort out teams by ID/by name
-//        context.insertInto(MATCH, )
+        context.insertInto(MATCH, MATCH.CLIENT_ID, MATCH.HOME_TEAM_ID, MATCH.AWAY_TEAM_ID)
+                .values(matchCreatedEvent.clientId.toString(), matchCreatedEvent.team1Id, matchCreatedEvent.team2Id)
+                .execute();
     }
 }
