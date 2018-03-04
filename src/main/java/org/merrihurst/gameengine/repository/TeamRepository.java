@@ -5,8 +5,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.jooq.DSLContext;
 import org.jooq.Result;
-import org.jooq.SQLDialect;
-import org.jooq.impl.DSL;
+import org.merrihurst.gameengine.db.ConnectionManager;
 import org.merrihurst.gameengine.jooq.tables.records.PlayerRecord;
 import org.merrihurst.gameengine.jooq.tables.records.TeamPlayerRecord;
 import org.merrihurst.gameengine.jooq.tables.records.TeamRecord;
@@ -16,12 +15,10 @@ import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.sqlite.JDBC;
 
-import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 import static java.util.stream.Collectors.collectingAndThen;
 import static java.util.stream.Collectors.toMap;
@@ -33,12 +30,10 @@ public class TeamRepository {
     private final PlayerRepository playerRepository;
     private final Map<Long, Team> teamsById;
     private final Map<String, Team> teamsByName;
-    private final AtomicLong idCreator;
 
     public TeamRepository() {
         teamsById = new HashMap<>();
         teamsByName = new HashMap<>();
-        idCreator = new AtomicLong();
         playerRepository = new PlayerRepository();
     }
 
@@ -51,33 +46,26 @@ public class TeamRepository {
     }
 
 
-    public void loadTeamsAndPlayers(String dbUrl) {
+    public void loadTeamsAndPlayers() {
         loadDriver();
 
         //TODO: make this less shitty
-        try (Connection conn = DriverManager.getConnection(dbUrl)) {
-            DSLContext create = DSL.using(conn, SQLDialect.SQLITE);
-            Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
-            playerRecords.forEach(record -> playerRepository.createPlayer(record.getId(), record.getName(),
-                                                                                   new BattingAttributes(record.getBattingAbility()),
-                                                                                   new BowlingAttributes(record.getBowlingAbility())));
+        DSLContext create = ConnectionManager.getContext();
+        Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
+        playerRecords.forEach(record -> playerRepository.createPlayer(record.getId(), record.getName(),
+                new BattingAttributes(record.getBattingAbility()),
+                new BowlingAttributes(record.getBowlingAbility())));
 
-            Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();
-            Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
+        Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();
+        Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
 
-            teamRecords.forEach(tr ->
+        teamRecords.forEach(tr ->
                 createTeam(tr.getId(), tr.getName(),
-                teamPlayerRecords.stream()
-                        .filter(teamPlayerRecord -> teamPlayerRecord.getTeamId().equals(tr.getId()))
-                        //TODO: work out wtf this cast is required
-                        .map(teamPlayerRecord -> playerRepository.getPlayerById(teamPlayerRecord.getPlayerId()))
-                        .collect(ImmutableList.toImmutableList())
-            ));
-
-        } catch (SQLException e) {
-
-            e.printStackTrace();
-        }
+                        teamPlayerRecords.stream()
+                                .filter(teamPlayerRecord -> teamPlayerRecord.getTeamId().equals(tr.getId()))
+                                .map(teamPlayerRecord -> playerRepository.getPlayerById(teamPlayerRecord.getPlayerId()))
+                                .collect(ImmutableList.toImmutableList())
+                ));
 
     }
 
@@ -93,9 +81,11 @@ public class TeamRepository {
     public Team getTeamByName(String name) {
         return teamsByName.get(name);
     }
+
     public Team getTeamById(Long id) {
         return teamsById.get(id);
     }
+
     //FIXME: this is particularly wank
     public PlayerRepository getPlayerRepository() {
         return playerRepository;

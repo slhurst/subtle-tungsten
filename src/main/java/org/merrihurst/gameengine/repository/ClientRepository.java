@@ -5,6 +5,7 @@ import org.jooq.DSLContext;
 import org.jooq.Result;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
+import org.merrihurst.gameengine.db.ConnectionManager;
 import org.merrihurst.gameengine.jooq.tables.records.ClientRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,11 +29,8 @@ public class ClientRepository {
         this.clientIdToBaseEndpoint = new HashMap<>();
     }
 
-    private void initialise() throws SQLException {
-        String property = System.getProperty("db.url");
-        Connection conn = DriverManager.getConnection(property);
-        DSLContext context = DSL.using(conn, SQLDialect.SQLITE);
-        Result<ClientRecord> clientRecords = context.selectFrom(CLIENT).fetch();
+    private void initialise() {
+        Result<ClientRecord> clientRecords = ConnectionManager.getContext().selectFrom(CLIENT).fetch();
         clientRecords.forEach(record -> clientIdToBaseEndpoint.put(UUID.fromString(record.getUuid()),
                                                                     record.getEndpoint()));
     }
@@ -48,12 +46,7 @@ public class ClientRepository {
     public String getAddress(UUID clientId) {
         // Do this eagerly perhaps?
         if (!initialised) {
-            try {
-                initialise();
-            } catch (SQLException e) {
-                logger.error("Couldn't get all the client stuff from the DB.", e);
-                return null;
-            }
+            initialise();
         }
 
         return clientIdToBaseEndpoint.get(clientId);

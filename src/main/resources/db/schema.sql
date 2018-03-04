@@ -25,13 +25,14 @@ CREATE TABLE IF NOT EXISTS client (
 );
 
 CREATE TABLE IF NOT EXISTS match (
-	id integer not null PRIMARY KEY,
+	id integer not null,
 	client_id varchar(36) not null,
 	home_team_id integer not null,
 	away_team_id integer not null,
 	FOREIGN KEY(client_id) REFERENCES client(uuid),
  	FOREIGN KEY(home_team_id) REFERENCES team(id),
- 	FOREIGN KEY(away_team_id) REFERENCES team(id)
+ 	FOREIGN KEY(away_team_id) REFERENCES team(id),
+    PRIMARY KEY (id, client_id)
 );
 
 CREATE TABLE IF NOT EXISTS innings (

@@ -17,7 +17,7 @@ import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
-import org.merrihurst.gameengine.persistence.PersistenceHandler;
+import org.merrihurst.gameengine.db.PersistenceHandler;
 import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
@@ -84,9 +84,8 @@ public class Controller {
     public static void main(String[] args) throws SQLException {
 
         final TeamRepository teamRepository = new TeamRepository();
-        String dbUrl = System.getProperty("db.url");
-        teamRepository.loadTeamsAndPlayers(dbUrl);
-        final MatchRepository matchRepository = new MatchRepository();
+        teamRepository.loadTeamsAndPlayers();
+        final MatchRepository matchRepository = MatchRepository.createAndInitialise();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
 
@@ -96,7 +95,7 @@ public class Controller {
 
         ClientRepository clientRepository = new ClientRepository();
         ScorePusher scorePusher = new ScorePusher(clientRepository);
-        PersistenceHandler persistenceHandler = new PersistenceHandler(dbUrl);
+        PersistenceHandler persistenceHandler = new PersistenceHandler();
         Controller controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, persistenceHandler);
 
         controller.setupRoutes();

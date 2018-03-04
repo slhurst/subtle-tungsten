@@ -25,15 +25,20 @@ public class MatchRepository {
     private EventBus reportingBus;
     private EventBus persistenceBus;
 
-    public MatchRepository() {
+    private MatchRepository() {
         matchesByClient = HashBasedTable.create();
         idCreator = new HashMap<>();
         // TODO: recovery here? Or pass the recovered values in? Bloody hell software is complicated
     }
 
+    public static MatchRepository createAndInitialise() {
+        MatchRepository matchRepository = new MatchRepository();
+//        matchRepository.initialise();
+        return matchRepository;
+    }
+
     @Subscribe
     public Match createMatch(NewMatchRequestEvent event) {
-        //TODO: should we have different IDs per client?
         long id = getNextIdForClient(event.getClientID());
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);

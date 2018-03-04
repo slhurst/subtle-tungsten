@@ -24,7 +24,7 @@ import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
-import org.merrihurst.gameengine.persistence.PersistenceHandler;
+import org.merrihurst.gameengine.db.PersistenceHandler;
 import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
@@ -64,12 +64,12 @@ public class TeamsSteps {
     @Given("^standard teams are setup$")
     public void setupStandardTeam() {
         String dbUrl = "jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/test/resources/db/test-static-data.db";
-        this.teamRepository.loadTeamsAndPlayers(dbUrl);
+        this.teamRepository.loadTeamsAndPlayers();
     }
 
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException, SQLException {
-        MatchRepository matchRepository = new MatchRepository();
+        MatchRepository matchRepository = MatchRepository.createAndInitialise();
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
         BallCalculator ballCalculator = new BallCalculator();
@@ -77,7 +77,7 @@ public class TeamsSteps {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
         ClientRepository clientRepository = new ClientRepository();
         ScorePusher scorePusher = new ScorePusher(clientRepository);
-        PersistenceHandler persistenceHandler = new PersistenceHandler("");
+        PersistenceHandler persistenceHandler = new PersistenceHandler();
         controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, persistenceHandler);
         controller.setupRoutes();
         Thread.sleep(200);

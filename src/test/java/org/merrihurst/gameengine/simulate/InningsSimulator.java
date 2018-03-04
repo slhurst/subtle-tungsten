@@ -1,7 +1,6 @@
 package org.merrihurst.gameengine.simulate;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.eventbus.EventBus;
 import org.merrihurst.gameengine.*;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
@@ -20,11 +19,11 @@ import java.util.stream.Collectors;
 
 public class InningsSimulator {
     private static final TeamRepository teamRepository = new TeamRepository();
-    private static MatchRepository matchRepository = new MatchRepository();
+    private static MatchRepository matchRepository = MatchRepository.createAndInitialise();
     private static UUID clientId = UUID.randomUUID();
 
     public static void main(String[] args) {
-        teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
+        teamRepository.loadTeamsAndPlayers();
         matchRepository.createMatch(new NewMatchRequestEvent(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016")));
         massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
 //        massAnalysis(100_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
