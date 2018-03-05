@@ -1,0 +1,10 @@
+- Persist new innings
+- Add jooq gen to pom
+- Change overs schema
+- Persist overs
+-- Overs
+-- Innings in progress (merge?)
+- Persist innings complete
+- Recover overs
+- Readme file!!
+

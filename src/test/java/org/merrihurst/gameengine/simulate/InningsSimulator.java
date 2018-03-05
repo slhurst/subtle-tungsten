@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 public class InningsSimulator {
     private static final TeamRepository teamRepository = new TeamRepository();
-    private static MatchRepository matchRepository = MatchRepository.createAndInitialise();
+    private static MatchRepository matchRepository = MatchRepository.createAndInitialise(teamRepository);
     private static UUID clientId = UUID.randomUUID();
 
     public static void main(String[] args) {
@@ -83,8 +83,8 @@ public class InningsSimulator {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
         }, matchRepository);
-        inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
-        ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
+        inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 0L, bowlingTeam, battingTeam));
+        ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 0L).getInningses();
         return inningses.get(inningses.size() - 1);
     }
 

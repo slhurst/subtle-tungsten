@@ -6,10 +6,17 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
 import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
+import org.jooq.DSLContext;
+import org.jooq.Result;
+import org.merrihurst.gameengine.db.ConnectionManager;
 import org.merrihurst.gameengine.eventbased.event.NewMatchCreatedEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
+import org.merrihurst.gameengine.jooq.tables.records.InningsRecord;
+import org.merrihurst.gameengine.jooq.tables.records.MatchRecord;
+import org.merrihurst.gameengine.jooq.tables.records.OverRecord;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
+import org.merrihurst.gameengine.model.scorekeeping.Over;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,23 +25,60 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.merrihurst.gameengine.jooq.Tables.INNINGS;
+import static org.merrihurst.gameengine.jooq.Tables.MATCH;
+import static org.merrihurst.gameengine.jooq.Tables.OVER;
+
 public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final Map<UUID, AtomicLong> idCreator;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
     private EventBus reportingBus;
     private EventBus persistenceBus;
+    private TeamRepository teamRepository;
 
-    private MatchRepository() {
+    private MatchRepository(TeamRepository teamRepository) {
+        this.teamRepository = teamRepository;
         matchesByClient = HashBasedTable.create();
         idCreator = new HashMap<>();
         // TODO: recovery here? Or pass the recovered values in? Bloody hell software is complicated
     }
 
-    public static MatchRepository createAndInitialise() {
-        MatchRepository matchRepository = new MatchRepository();
-//        matchRepository.initialise();
+    public static MatchRepository createAndInitialise(TeamRepository teamRepository) {
+        MatchRepository matchRepository = new MatchRepository(teamRepository);
+        matchRepository.initialise();
         return matchRepository;
+    }
+
+    private void initialise() {
+        DSLContext context = ConnectionManager.getContext();
+        Result<MatchRecord> matchRecords = context.selectFrom(MATCH).fetch();
+        matchRecords.forEach(r -> {
+            UUID clientId = UUID.fromString(r.getClientId());
+            matchesByClient.put(
+                    clientId,
+                    r.getId(),
+                    new Match(r.getId(),
+                            recoverInnings(context, clientId, r.getId()),
+                            teamRepository.getTeamById(r.getHomeTeamId()),
+                            teamRepository.getTeamById(r.getAwayTeamId())));
+        });
+    }
+
+    private ImmutableList<Innings> recoverInnings(DSLContext context, UUID clientId, Long matchId) {
+        Result<InningsRecord> innings = context.selectFrom(INNINGS)
+                .where(INNINGS.CLIENT_ID.eq(clientId.toString()))
+                .and(INNINGS.MATCH_ID.eq(matchId))
+                .orderBy(INNINGS.INNINGS_OF_MATCH)
+                .fetch();
+        return innings.stream()
+                .map(r -> new Innings(r.getRuns(), r.getWickets(), recoverOvers(context, r.getId())))
+                .collect(ImmutableList.toImmutableList());
+    }
+
+    private ImmutableList<Over> recoverOvers(DSLContext context, Long inningsId) {
+        //TODO: Persist all necessary details of overs to recover them
+        return ImmutableList.of();
     }
 
     @Subscribe

@@ -37,18 +37,7 @@ public class TeamRepository {
         playerRepository = new PlayerRepository();
     }
 
-    private void loadDriver() {
-        try {
-            DriverManager.registerDriver(new JDBC());
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-
-
     public void loadTeamsAndPlayers() {
-        loadDriver();
-
         //TODO: make this less shitty
         DSLContext create = ConnectionManager.getContext();
         Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();

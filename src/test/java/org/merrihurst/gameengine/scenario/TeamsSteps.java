@@ -69,7 +69,7 @@ public class TeamsSteps {
 
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException, SQLException {
-        MatchRepository matchRepository = MatchRepository.createAndInitialise();
+        MatchRepository matchRepository = MatchRepository.createAndInitialise(teamRepository);
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
         BallCalculator ballCalculator = new BallCalculator();

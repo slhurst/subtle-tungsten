@@ -85,7 +85,7 @@ public class Controller {
 
         final TeamRepository teamRepository = new TeamRepository();
         teamRepository.loadTeamsAndPlayers();
-        final MatchRepository matchRepository = MatchRepository.createAndInitialise();
+        final MatchRepository matchRepository = MatchRepository.createAndInitialise(teamRepository);
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
 
