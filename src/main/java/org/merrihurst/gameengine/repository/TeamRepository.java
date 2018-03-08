@@ -82,11 +82,7 @@ public class TeamRepository {
 
     public ImmutableMap<Long, String> getAllTeams() {
         return teamsById.entrySet().stream()
-                .collect(
-                        collectingAndThen(
-                                toMap(Map.Entry::getKey, entry -> entry.getValue().getName()),
-                                ImmutableMap::copyOf));
-
+                .collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, entry -> entry.getValue().getName()));
     }
 
 }
