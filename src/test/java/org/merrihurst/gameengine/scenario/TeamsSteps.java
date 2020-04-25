@@ -25,7 +25,6 @@ import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 
@@ -52,8 +51,8 @@ public class TeamsSteps {
 
     @Given("^standard teams are setup$")
     public void setupStandardTeam() {
-        String dbUrl = "jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/test/resources/db/test-static-data.db";
-        this.teamRepository.loadTeamsAndPlayers(dbUrl);
+        System.setProperty("DB_URL", "jdbc:sqlite:/home/sam/code/subtle-tungsten/src/test/resources/db/test-static-data.db");
+        this.teamRepository.loadTeamsAndPlayers();
     }
 
     @Given("^the server is started$")

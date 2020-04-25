@@ -51,8 +51,9 @@ public class TeamRepository {
     }
 
 
-    public void loadTeamsAndPlayers(String dbUrl) {
+    public void loadTeamsAndPlayers() {
         loadDriver();
+        String dbUrl = System.getProperty("DB_URL");
 
         //TODO: make this less shitty
         try (Connection conn = DriverManager.getConnection(dbUrl)) {

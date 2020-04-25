@@ -1,7 +1,6 @@
 package org.merrihurst.gameengine.simulate;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.eventbus.EventBus;
 import org.merrihurst.gameengine.*;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;

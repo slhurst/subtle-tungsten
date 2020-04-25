@@ -73,7 +73,7 @@ public class Controller {
     public static void main(String[] args) {
 
         final TeamRepository teamRepository = new TeamRepository();
-        teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
+        teamRepository.loadTeamsAndPlayers();
         final MatchRepository matchRepository = new MatchRepository();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
