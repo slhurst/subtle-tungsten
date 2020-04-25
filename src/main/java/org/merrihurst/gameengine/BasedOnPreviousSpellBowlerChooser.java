@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.function.BiFunction;

@@ -15,7 +15,9 @@ import org.merrihurst.gameengine.model.scorekeeping.Over;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
+@Component
 public class InningsCalculator {
 
     private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
@@ -23,16 +25,18 @@ public class InningsCalculator {
     private final BowlerChooser bowlerChooser;
     private final ShouldDeclare shouldDeclare;
     private final MatchRepository matchRepository;
-    private EventBus reportingBus;
+    private EventBus eventBus;
 
     public InningsCalculator(OverCalculator overCalculator,
                              BowlerChooser bowlerChooser,
                              ShouldDeclare shouldDeclare,
-                             MatchRepository matchRepository) {
+                             MatchRepository matchRepository,
+                             EventBus eventBus) {
         this.overCalculator = overCalculator;
         this.bowlerChooser = bowlerChooser;
         this.shouldDeclare = shouldDeclare;
         this.matchRepository = matchRepository;
+        this.eventBus = eventBus;
     }
 
     @Subscribe
@@ -80,16 +84,16 @@ public class InningsCalculator {
 
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
-            if (reportingBus != null) {
-                reportingBus.post(new OverCompletedEvent(matchId, lastOver));
+            if (eventBus != null) {
+                eventBus.post(new OverCompletedEvent(matchId, lastOver));
             }
             //TODO: pump out over results here to front-end/persistence
         } while (lastOver.getBattersAtEndOfOver().size() == 2);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
         matchRepository.addInnings(newInningsEvent.getClientId(), matchId, innings);
-        if (reportingBus != null) {
-            reportingBus.post(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
+        if (eventBus != null) {
+            eventBus.post(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
         }
 
     }
@@ -106,10 +110,6 @@ public class InningsCalculator {
             }
         }
         return new Innings(runs, wickets, overs);
-    }
-
-    public void setReportingBus(EventBus reportingBus) {
-        this.reportingBus = reportingBus;
     }
 
 }

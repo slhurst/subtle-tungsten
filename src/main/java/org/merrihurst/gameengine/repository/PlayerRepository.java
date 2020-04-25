@@ -4,12 +4,14 @@ import com.google.common.base.Preconditions;
 import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
+import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 //TODO: generalise - player, match, etc repos
+@Component
 public class PlayerRepository {
     private final Map<Long, Player> playersById;
     private final Map<String, Player> playersByName;

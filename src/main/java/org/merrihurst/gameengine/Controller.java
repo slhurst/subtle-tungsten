@@ -1,130 +1,92 @@
 package org.merrihurst.gameengine;
 
-import com.google.common.eventbus.AsyncEventBus;
 import com.google.common.eventbus.EventBus;
-import com.google.gson.Gson;
-import com.mashape.unirest.http.ObjectMapper;
-import com.mashape.unirest.http.Unirest;
 import org.merrihurst.gameengine.api.dto.toserver.PlayerDto;
 import org.merrihurst.gameengine.api.dto.toserver.RegisterClientDto;
 import org.merrihurst.gameengine.api.dto.toserver.StartInnings;
 import org.merrihurst.gameengine.api.dto.toserver.StartMatch;
 import org.merrihurst.gameengine.eventbased.ShouldDeclare;
-import org.merrihurst.gameengine.eventbased.WaitForDeclaration;
-import org.merrihurst.gameengine.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.gameengine.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
-import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
+import org.merrihurst.gameengine.repository.PlayerRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Executors;
 
-import static spark.Spark.get;
-import static spark.Spark.post;
 
+@RestController
 public class Controller {
 
     private final TeamRepository teamRepository;
     private final MatchRepository matchRepository;
     private final ClientRepository clientRepository;
-    private final Gson gson;
-    private final EventBus controlBus;
-    private final EventBus reportingBus;
+    private final EventBus eventBus;
+    private final PlayerRepository playerRepository;
 
-    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, ScorePusher scorePusher, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator) {
+    @Autowired
+    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, BowlerChooser bowlerChooser, ShouldDeclare shouldDeclare, InningsCalculator inningsCalculator, EventBus eventBus, PlayerRepository playerRepository) {
         this.teamRepository = teamRepository;
         this.matchRepository = matchRepository;
         this.clientRepository = clientRepository;
+        this.playerRepository = playerRepository;
 
-        gson = new Gson();
-        controlBus = new AsyncEventBus("control", Executors.newFixedThreadPool(5));
-        reportingBus = new AsyncEventBus("reporting", Executors.newFixedThreadPool(5));
+        this.eventBus = eventBus;
 
-        reportingBus.register(scorePusher);
-        controlBus.register(teamRepository);
-        controlBus.register(matchRepository);
-        controlBus.register(bowlerChooser);
-        controlBus.register(shouldDeclare);
-        controlBus.register(inningsCalculator);
-        inningsCalculator.setReportingBus(reportingBus);
-        matchRepository.setReportingBus(reportingBus);
-
-
-        Unirest.setObjectMapper(new ObjectMapper() {
-
-            public <T> T readValue(String value, Class<T> valueType) {
-                return gson.fromJson(value, valueType);
-            }
-
-            public String writeValue(Object value) {
-                return gson.toJson(value);
-            }
-        });
+        this.eventBus.register(teamRepository);
+        this.eventBus.register(matchRepository);
+        this.eventBus.register(bowlerChooser);
+        this.eventBus.register(shouldDeclare);
+        this.eventBus.register(inningsCalculator);
 
     }
 
-    public static void main(String[] args) {
-
-        final TeamRepository teamRepository = new TeamRepository();
-        teamRepository.loadTeamsAndPlayers();
-        final MatchRepository matchRepository = new MatchRepository();
-        BallCalculator ballCalculator = new BallCalculator();
-        OverCalculator overCalculator = new OverCalculator(ballCalculator);
-
-        BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
-        ShouldDeclare shouldDeclare = new WaitForDeclaration();
-        InningsCalculator inningsCalculator =  new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
-
-        ClientRepository clientRepository = new ClientRepository();
-        ScorePusher scorePusher = new ScorePusher(clientRepository);
-        Controller controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
-
-        controller.setupRoutes();
+    @GetMapping("/teams")
+    public Map<Long, String> getTeams() {
+        return teamRepository.getAllTeams();
     }
-
-    //TODO: decouple this, might have to remove Spark
-    public void setupRoutes() {
-        get("/teams", "application/json", (req, res) -> teamRepository.getAllTeams(), gson::toJson);
-
-        post("/startmatch", (req, res) -> {
-            StartMatch startMatch = gson.fromJson(req.body(), StartMatch.class);
+    @PostMapping("/startmatch")
+    public String startMatch(@RequestBody StartMatch startMatch) {
             Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
             //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
-            controlBus.post(new NewMatchRequestEvent(startMatch.clientId, playerTeam, oppositionTeam));
+            eventBus.post(new NewMatchRequestEvent(startMatch.clientId, playerTeam, oppositionTeam));
             //TODO: add post to client to tell it about the created match
             return "Received new match request";
-        });
+    }
 
-        post("/startinnings", (req, res) -> {
-            StartInnings startInnings = gson.fromJson(req.body(), StartInnings.class);
+    @PostMapping("/startinnings")
+    public String startInnings(@RequestBody StartInnings startInnings) {
             Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
 
             Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
             Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-            controlBus.post(new NewInningsEvent(startInnings.clientId, match.getId(), bowlingTeam, battingTeam));
-            //TODO: do this async and return
+            eventBus.post(new NewInningsEvent(startInnings.clientId, match.getId(), bowlingTeam, battingTeam));
             return "Success";
-        });
+    }
 
-        post("/choosebowler", (req, res) -> {
-            PlayerDto playerDto = gson.fromJson(req.body(), PlayerDto.class);
-            Player player = teamRepository.getPlayerRepository().getPlayerByName(playerDto.name);
-            controlBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
+    @PostMapping("/choosebowler")
+    public String chooseBowler(@RequestBody PlayerDto playerDto) {
+            Player player = playerRepository.getPlayerByName(playerDto.name);
+            eventBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
             return "Sam rules";
-        });
+    }
 
-        post("/registerclient", (req, res) -> {
-            RegisterClientDto registerClientDto = gson.fromJson(req.body(), RegisterClientDto.class);
+    @PostMapping("/registerclient")
+    public UUID registerClient(@RequestBody RegisterClientDto registerClientDto) {
             UUID clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
             return clientId;
-        });
     }
+
 }

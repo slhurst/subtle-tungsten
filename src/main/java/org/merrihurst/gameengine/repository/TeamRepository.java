@@ -14,6 +14,7 @@ import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
+import org.springframework.stereotype.Component;
 import org.sqlite.JDBC;
 
 import java.sql.Connection;
@@ -28,6 +29,8 @@ import static java.util.stream.Collectors.toMap;
 import static org.merrihurst.gameengine.jooq.Tables.*;
 
 //TODO: generalise - player, match, etc repos
+
+@Component
 public class TeamRepository {
 
     private final PlayerRepository playerRepository;
@@ -35,11 +38,12 @@ public class TeamRepository {
     private final Map<String, Team> teamsByName;
     private final AtomicLong idCreator;
 
-    public TeamRepository() {
+    public TeamRepository(PlayerRepository playerRepository) {
+        this.playerRepository = playerRepository;
         teamsById = new HashMap<>();
         teamsByName = new HashMap<>();
         idCreator = new AtomicLong();
-        playerRepository = new PlayerRepository();
+        loadTeamsAndPlayers();
     }
 
     private void loadDriver() {

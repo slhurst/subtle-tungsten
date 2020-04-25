@@ -12,17 +12,20 @@ import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
+@Component
 public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final AtomicLong idCreator;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
-    private EventBus reportingBus;
+    private final EventBus eventBus;
 
-    public MatchRepository() {
+    public MatchRepository(EventBus eventBus) {
+        this.eventBus = eventBus;
         matchesByClient = HashBasedTable.create();
         idCreator = new AtomicLong();
     }
@@ -33,8 +36,8 @@ public class MatchRepository {
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
         logger.info("Created new match {}", match);
-        if (reportingBus != null) {
-            reportingBus.post(new NewMatchCreatedEvent(event.getClientID(), id));
+        if (eventBus != null) {
+            eventBus.post(new NewMatchCreatedEvent(event.getClientID(), id));
         }
         return match;
     }
@@ -50,9 +53,5 @@ public class MatchRepository {
         Match newMatch = match.withInnings(innings);
         matchesByClient.put(clientId, matchId, newMatch);
         return newMatch;
-    }
-
-    public void setReportingBus(EventBus reportingBus) {
-        this.reportingBus = reportingBus;
     }
 }

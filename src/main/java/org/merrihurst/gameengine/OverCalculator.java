@@ -6,7 +6,9 @@ import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
+import org.springframework.stereotype.Component;
 
+@Component
 public class OverCalculator {
 
     private final BallCalculator ballCalculator;

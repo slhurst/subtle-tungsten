@@ -1,6 +1,7 @@
 package org.merrihurst.gameengine.scenario;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.eventbus.EventBus;
 import com.google.gson.Gson;
 import com.mashape.unirest.http.HttpResponse;
 import com.mashape.unirest.http.ObjectMapper;
@@ -23,6 +24,7 @@ import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.merrihurst.gameengine.repository.MatchRepository;
+import org.merrihurst.gameengine.repository.PlayerRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
 
 import java.util.*;
@@ -57,16 +59,17 @@ public class TeamsSteps {
 
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException {
-        MatchRepository matchRepository = new MatchRepository();
+        EventBus eventBus = new EventBus();
+        MatchRepository matchRepository = new MatchRepository(eventBus);
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, eventBus);
         ClientRepository clientRepository = new ClientRepository();
         ScorePusher scorePusher = new ScorePusher(clientRepository);
-        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator);
-        controller.setupRoutes();
+//        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, playerRepository);
+//        controller.init();
         Thread.sleep(200);
     }
 
@@ -124,7 +127,8 @@ public class TeamsSteps {
 
     @Before
     public void initialise() {
-        teamRepository = new TeamRepository();
+        PlayerRepository playerRepository = new PlayerRepository();
+        teamRepository = new TeamRepository(playerRepository);
         Unirest.setObjectMapper(new ObjectMapper() {
 
             public <T> T readValue(String value, Class<T> valueType) {

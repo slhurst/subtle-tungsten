@@ -2,9 +2,11 @@ package org.merrihurst.gameengine;
 
 import org.merrihurst.gameengine.model.BallResult;
 import org.merrihurst.gameengine.model.players.Player;
+import org.springframework.stereotype.Component;
 
 import java.util.Random;
 
+@Component
 public class BallCalculator {
     private final Random random;
 

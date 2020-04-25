@@ -9,10 +9,11 @@ import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.function.BiFunction;
 
-
+@Component
 public class WaitForInputBowlerChooser implements BowlerChooser {
     private static final Logger logger = LoggerFactory.getLogger(WaitForInputBowlerChooser.class);
 

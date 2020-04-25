@@ -10,6 +10,7 @@ import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
 import org.merrihurst.gameengine.repository.MatchRepository;
+import org.merrihurst.gameengine.repository.PlayerRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
 
 import java.util.Arrays;
@@ -18,15 +19,16 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class InningsSimulator {
-    private static final TeamRepository teamRepository = new TeamRepository();
-    private static MatchRepository matchRepository = new MatchRepository();
+    private static PlayerRepository playerRepository = new PlayerRepository();
+    private static final TeamRepository teamRepository = new TeamRepository(playerRepository);
+    private static MatchRepository matchRepository = new MatchRepository(null);
     private static UUID clientId = UUID.randomUUID();
 
     public static void main(String[] args) {
-        teamRepository.loadTeamsAndPlayers("jdbc:sqlite:/home/sam/IdeaProjects/untitled/subtle-tungsten/src/main/resources/db/static-data.db");
+        teamRepository.loadTeamsAndPlayers();
         matchRepository.createMatch(new NewMatchRequestEvent(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016")));
-        massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
-//        massAnalysis(100_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
+//        massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
+        massAnalysis(10_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
     }
 
     private static void massAnalysis(int bound, Team bowlingTeam, Team battingTeam) {
@@ -82,7 +84,7 @@ public class InningsSimulator {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
-        }, matchRepository);
+        }, matchRepository, null);
         inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
         ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
         return inningses.get(inningses.size() - 1);

@@ -49,8 +49,7 @@ public class InningsCalculatorTest {
         match = mocksControl.createMock(Match.class);
         inningsCapture = newCapture();
         bus = mocksControl.createMock(EventBus.class);
-        objUnderTest = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository);
-        objUnderTest.setReportingBus(bus);
+        objUnderTest = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, bus);
         clientId = UUID.randomUUID();
 
         expect(shouldDeclare.apply(isA(ImmutableList.class))).andReturn(false).anyTimes();
