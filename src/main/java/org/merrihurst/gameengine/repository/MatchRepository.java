@@ -14,25 +14,27 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Component
 public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
-    private final AtomicLong idCreator;
+    private final Map<UUID, AtomicLong> idCreators;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
     private final EventBus eventBus;
 
     public MatchRepository(EventBus eventBus) {
         this.eventBus = eventBus;
         matchesByClient = HashBasedTable.create();
-        idCreator = new AtomicLong();
+        idCreators = new HashMap<>();
     }
 
     @Subscribe
     public Match createMatch(NewMatchRequestEvent event) {
-        long id = idCreator.incrementAndGet();
+        long id = getNextMatchIdForClient(event.getClientID());
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
         logger.info("Created new match {}", match);
@@ -40,6 +42,15 @@ public class MatchRepository {
             eventBus.post(new NewMatchCreatedEvent(event.getClientID(), id));
         }
         return match;
+    }
+
+    private long getNextMatchIdForClient(UUID clientID) {
+        AtomicLong idCreator = idCreators.get(clientID);
+        if (idCreator == null) {
+            idCreator = new AtomicLong();
+            idCreators.put(clientID, idCreator);
+        }
+        return idCreator.incrementAndGet();
     }
 
     public Match getMatch(UUID clientId, long id) {
