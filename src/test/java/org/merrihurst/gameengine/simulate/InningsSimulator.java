@@ -1,6 +1,9 @@
 package org.merrihurst.gameengine.simulate;
 
 import com.google.common.collect.ImmutableList;
+import org.jooq.DSLContext;
+import org.jooq.SQLDialect;
+import org.jooq.impl.DSL;
 import org.merrihurst.gameengine.*;
 import org.merrihurst.gameengine.eventbased.event.NewInningsEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
@@ -12,7 +15,11 @@ import org.merrihurst.gameengine.model.scorekeeping.Over;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.merrihurst.gameengine.repository.PlayerRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
+import org.sqlite.JDBC;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -20,7 +27,22 @@ import java.util.stream.Collectors;
 
 public class InningsSimulator {
     private static PlayerRepository playerRepository = new PlayerRepository();
-    private static final TeamRepository teamRepository = new TeamRepository(playerRepository);
+    private static final TeamRepository teamRepository = new TeamRepository(playerRepository, createDSLContext());
+
+    private static DSLContext createDSLContext() {
+        String dbUrl = System.getProperty("DB_URL");
+        Connection conn = null;
+        try {
+            DriverManager.registerDriver(new JDBC());
+            conn = DriverManager.getConnection(dbUrl);
+        } catch (SQLException throwables) {
+            throwables.printStackTrace();
+            return null;
+        }
+
+        return DSL.using(conn, SQLDialect.SQLITE);
+    }
+
     private static MatchRepository matchRepository = new MatchRepository(null);
     private static UUID clientId = UUID.randomUUID();
 

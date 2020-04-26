@@ -128,7 +128,7 @@ public class TeamsSteps {
     @Before
     public void initialise() {
         PlayerRepository playerRepository = new PlayerRepository();
-        teamRepository = new TeamRepository(playerRepository);
+        teamRepository = new TeamRepository(playerRepository, null);
         Unirest.setObjectMapper(new ObjectMapper() {
 
             public <T> T readValue(String value, Class<T> valueType) {

@@ -14,6 +14,7 @@ import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.sqlite.JDBC;
 
@@ -37,31 +38,20 @@ public class TeamRepository {
     private final Map<Long, Team> teamsById;
     private final Map<String, Team> teamsByName;
     private final AtomicLong idCreator;
+    private final DSLContext create;
 
-    public TeamRepository(PlayerRepository playerRepository) {
+    @Autowired
+    public TeamRepository(PlayerRepository playerRepository, DSLContext create) {
         this.playerRepository = playerRepository;
+        this.create = create;
         teamsById = new HashMap<>();
         teamsByName = new HashMap<>();
         idCreator = new AtomicLong();
         loadTeamsAndPlayers();
     }
 
-    private void loadDriver() {
-        try {
-            DriverManager.registerDriver(new JDBC());
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-
 
     public void loadTeamsAndPlayers() {
-        loadDriver();
-        String dbUrl = System.getProperty("DB_URL");
-
-        //TODO: make this less shitty
-        try (Connection conn = DriverManager.getConnection(dbUrl)) {
-            DSLContext create = DSL.using(conn, SQLDialect.SQLITE);
             Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
             playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
                                                                                    new BattingAttributes(record.getBattingAbility()),
@@ -79,10 +69,6 @@ public class TeamRepository {
                         .collect(ImmutableList.toImmutableList())
             ));
 
-        } catch (SQLException e) {
-
-            e.printStackTrace();
-        }
 
     }
 
