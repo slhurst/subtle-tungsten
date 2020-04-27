@@ -7,6 +7,14 @@ import ch.qos.logback.core.ConsoleAppender
 import static ch.qos.logback.classic.Level.DEBUG
 import static ch.qos.logback.classic.Level.INFO
 
+
+appender("FILE", FileAppender) {
+    file = "subtle-tungsten.log"
+    encoder(PatternLayoutEncoder) {
+        pattern = "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{5} - %msg%n"
+    }
+}
+
 appender("STDOUT", ConsoleAppender) {
     encoder(PatternLayoutEncoder) {
         pattern = "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{5} - %msg%n"
