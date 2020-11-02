@@ -22,7 +22,7 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 import java.util.UUID;
 
 import static org.easymock.EasyMock.*;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
 
 public class InningsCalculatorTest {
 
