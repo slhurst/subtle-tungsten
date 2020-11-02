@@ -37,7 +37,6 @@ public class InningsCalculatorTest {
     private MatchRepository matchRepository;
     private Capture<Innings> inningsCapture;
     private Match match;
-    private EventBus bus;
     private UUID clientId;
 
     @Before
@@ -48,8 +47,7 @@ public class InningsCalculatorTest {
         matchRepository = mocksControl.createMock(MatchRepository.class);
         match = mocksControl.createMock(Match.class);
         inningsCapture = newCapture();
-        bus = mocksControl.createMock(EventBus.class);
-        objUnderTest = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, bus);
+        objUnderTest = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, null);
         clientId = UUID.randomUUID();
 
         expect(shouldDeclare.apply(isA(ImmutableList.class))).andReturn(false).anyTimes();
@@ -88,7 +86,6 @@ public class InningsCalculatorTest {
                                 new BallResult(0, true, battingTeam.getPlayers().get(10))),
                         ImmutableSet.of(battingTeam.getPlayers().get(8))));
         expect(matchRepository.addInnings(eq(clientId), eq(1L), capture(inningsCapture))).andReturn(match);
-        bus.post(anyObject());
         expectLastCall().anyTimes();
         mocksControl.replay();
 

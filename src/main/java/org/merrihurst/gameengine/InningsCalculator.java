@@ -12,6 +12,7 @@ import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
 import org.merrihurst.gameengine.model.scorekeeping.Over;
+import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,18 +26,18 @@ public class InningsCalculator {
     private final BowlerChooser bowlerChooser;
     private final ShouldDeclare shouldDeclare;
     private final MatchRepository matchRepository;
-    private EventBus eventBus;
+    private final ScorePusher scorePusher;
 
     public InningsCalculator(OverCalculator overCalculator,
                              BowlerChooser bowlerChooser,
                              ShouldDeclare shouldDeclare,
                              MatchRepository matchRepository,
-                             EventBus eventBus) {
+                             ScorePusher scorePusher) {
         this.overCalculator = overCalculator;
         this.bowlerChooser = bowlerChooser;
         this.shouldDeclare = shouldDeclare;
         this.matchRepository = matchRepository;
-        this.eventBus = eventBus;
+        this.scorePusher = scorePusher;
     }
 
     @Subscribe
@@ -84,16 +85,16 @@ public class InningsCalculator {
 
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
-            if (eventBus != null) {
-                eventBus.post(new OverCompletedEvent(matchId, lastOver));
+            if (scorePusher != null) {
+                scorePusher.completedOver(new OverCompletedEvent(matchId, lastOver));
             }
             //TODO: pump out over results here to front-end/persistence
         } while (lastOver.getBattersAtEndOfOver().size() == 2);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
         matchRepository.addInnings(newInningsEvent.getClientId(), matchId, innings);
-        if (eventBus != null) {
-            eventBus.post(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
+        if (scorePusher != null) {
+            scorePusher.completedInnings(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
         }
 
     }

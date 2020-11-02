@@ -60,14 +60,14 @@ public class TeamsSteps {
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException {
         EventBus eventBus = new EventBus();
-        MatchRepository matchRepository = new MatchRepository(eventBus);
+        ClientRepository clientRepository = new ClientRepository();
+        ScorePusher scorePusher = new ScorePusher(clientRepository);
+        MatchRepository matchRepository = new MatchRepository(scorePusher);
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
         BallCalculator ballCalculator = new BallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, eventBus);
-        ClientRepository clientRepository = new ClientRepository();
-        ScorePusher scorePusher = new ScorePusher(clientRepository);
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, scorePusher);
 //        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, playerRepository);
 //        controller.init();
         Thread.sleep(200);

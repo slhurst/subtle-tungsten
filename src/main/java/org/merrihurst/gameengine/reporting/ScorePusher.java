@@ -1,17 +1,18 @@
 package org.merrihurst.gameengine.reporting;
 
-import com.google.common.eventbus.Subscribe;
 import com.mashape.unirest.http.HttpResponse;
 import com.mashape.unirest.http.Unirest;
-import com.mashape.unirest.http.exceptions.UnirestException;
 import org.merrihurst.gameengine.api.dto.toclient.MatchStarted;
 import org.merrihurst.gameengine.eventbased.event.InningsCompletedEvent;
-import org.merrihurst.gameengine.eventbased.event.NewMatchCreatedEvent;
 import org.merrihurst.gameengine.eventbased.event.OverCompletedEvent;
 import org.merrihurst.gameengine.repository.ClientRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
+@Component
 public class ScorePusher {
 
     private static final Logger logger = LoggerFactory.getLogger(ScorePusher.class);
@@ -21,7 +22,6 @@ public class ScorePusher {
         this.clientRepository = clientRepository;
     }
 
-    @Subscribe
     public void completedOver(OverCompletedEvent event) {
         logger.info("Completed an over {} for match {}", event.getOver(), event.getMatchId());
 
@@ -29,19 +29,17 @@ public class ScorePusher {
         //TODO: UniRest post somewhere
     }
 
-    @Subscribe
-    public void completedOver(InningsCompletedEvent event) {
+    public void completedInnings(InningsCompletedEvent event) {
         logger.info("Completed an innings {} for match {}", event.innings, event.matchId);
         //TODO: UniRest post somewhere
     }
 
-    @Subscribe
-    public void newMatch(NewMatchCreatedEvent event) {
-        logger.info("Completed match {} for client {}", event.matchId, event.clientId);
-        String endpoint = clientRepository.getEndpoint(event.clientId);
+    public void newMatch(UUID clientId, long matchId) {
+        logger.info("Completed match {} for client {}", matchId, clientId);
+        String endpoint = clientRepository.getEndpoint(clientId);
         String destination = endpoint+"/newmatch";
         MatchStarted payload     = new MatchStarted();
-        payload.matchId = event.matchId;
+        payload.matchId = matchId;
 
         try {
             HttpResponse<String> stringHttpResponse = Unirest.post(destination)
@@ -50,7 +48,7 @@ public class ScorePusher {
                     .asString();
             //TODO: handle non-200s
             logger.info("Informed client about new match, got response {}", stringHttpResponse.getBody());
-        } catch (UnirestException e) {
+        } catch (Exception e) {
             //TODO: proper error handling
             logger.error("Couldn't post to {}", destination, e);
         }

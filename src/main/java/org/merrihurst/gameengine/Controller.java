@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 
@@ -53,7 +53,7 @@ public class Controller {
     }
 
     @GetMapping("/teams")
-    public Map<Long, String> getTeams() {
+    public List<Team> getTeams() {
         return teamRepository.getAllTeams();
     }
     @PostMapping("/startmatch")

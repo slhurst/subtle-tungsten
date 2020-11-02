@@ -15,6 +15,9 @@ import org.merrihurst.gameengine.model.scorekeeping.Over;
 import org.merrihurst.gameengine.repository.MatchRepository;
 import org.merrihurst.gameengine.repository.PlayerRepository;
 import org.merrihurst.gameengine.repository.TeamRepository;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 import org.sqlite.JDBC;
 
 import java.sql.Connection;
@@ -25,6 +28,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Configuration
+@ComponentScan
+@EnableAutoConfiguration
 public class InningsSimulator {
     private static PlayerRepository playerRepository = new PlayerRepository();
     private static final TeamRepository teamRepository = new TeamRepository(playerRepository, createDSLContext());

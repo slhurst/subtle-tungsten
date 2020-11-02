@@ -4,12 +4,11 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
-import com.google.common.eventbus.EventBus;
 import com.google.common.eventbus.Subscribe;
-import org.merrihurst.gameengine.eventbased.event.NewMatchCreatedEvent;
 import org.merrihurst.gameengine.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.gameengine.model.Match;
 import org.merrihurst.gameengine.model.scorekeeping.Innings;
+import org.merrihurst.gameengine.reporting.ScorePusher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -24,10 +23,10 @@ public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final Map<UUID, AtomicLong> idCreators;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
-    private final EventBus eventBus;
+    private final ScorePusher scorePusher;
 
-    public MatchRepository(EventBus eventBus) {
-        this.eventBus = eventBus;
+    public MatchRepository(ScorePusher scorePusher) {
+        this.scorePusher = scorePusher;
         matchesByClient = HashBasedTable.create();
         idCreators = new HashMap<>();
     }
@@ -38,8 +37,8 @@ public class MatchRepository {
         Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
         matchesByClient.put(event.getClientID(), id, match);
         logger.info("Created new match {}", match);
-        if (eventBus != null) {
-            eventBus.post(new NewMatchCreatedEvent(event.getClientID(), id));
+        if (scorePusher != null) {
+            scorePusher.newMatch(event.getClientID(), match.getId());
         }
         return match;
     }

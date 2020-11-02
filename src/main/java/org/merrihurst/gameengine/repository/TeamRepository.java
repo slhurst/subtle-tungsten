@@ -14,15 +14,13 @@ import org.merrihurst.gameengine.model.players.BattingAttributes;
 import org.merrihurst.gameengine.model.players.BowlingAttributes;
 import org.merrihurst.gameengine.model.players.Player;
 import org.merrihurst.gameengine.model.players.Team;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.sqlite.JDBC;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static java.util.stream.Collectors.collectingAndThen;
@@ -40,7 +38,6 @@ public class TeamRepository {
     private final AtomicLong idCreator;
     private final DSLContext create;
 
-    @Autowired
     public TeamRepository(PlayerRepository playerRepository, DSLContext create) {
         this.playerRepository = playerRepository;
         this.create = create;
@@ -92,12 +89,8 @@ public class TeamRepository {
         return playerRepository;
     }
 
-    public ImmutableMap<Long, String> getAllTeams() {
-        return teamsById.entrySet().stream()
-                .collect(
-                        collectingAndThen(
-                                toMap(Map.Entry::getKey, entry -> entry.getValue().getName()),
-                                ImmutableMap::copyOf));
+    public List<Team> getAllTeams() {
+        return new ArrayList<>(teamsById.values());
 
     }
 
