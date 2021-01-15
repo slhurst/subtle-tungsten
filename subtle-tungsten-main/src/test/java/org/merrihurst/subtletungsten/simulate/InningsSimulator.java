@@ -121,10 +121,10 @@ public class InningsSimulator {
     private static void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {
         ImmutableList<Over> overs = innings.overs;
 //        ImmutableList<Player> batters = overs.stream().flatMap(over -> over.getPlayerWhoFaced().stream()).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
-        ImmutableList<Player> batters = battingTeam.getPlayers();
+        ImmutableList<Player> batters = ImmutableList.copyOf(battingTeam.getPlayers());
 //        batters.forEach(System.out::println);
 //        ImmutableList<Player> bowlers = overs.stream().map(Over::getBowler).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
-        ImmutableList<Player> bowlers = bowlingTeam.getPlayers();
+        ImmutableList<Player> bowlers = ImmutableList.copyOf(bowlingTeam.getPlayers());
 //        bowlers.forEach(System.out::println);
 
         List<BatterResult> batterResults = batters.stream().map(player -> BatterResult.fromOvers(player, overs, batters.indexOf(player) + 1)).collect(Collectors.toList());

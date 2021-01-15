@@ -2,8 +2,6 @@ package org.merrihurst.subtletungsten.reporting;
 
 import com.github.tomakehurst.wiremock.junit.WireMockRule;
 import com.google.gson.Gson;
-import com.mashape.unirest.http.ObjectMapper;
-import com.mashape.unirest.http.Unirest;
 import org.easymock.IMocksControl;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -27,20 +25,6 @@ public class ScorePusherTest {
 
     private ScorePusher objUnderTest;
     private final IMocksControl mocksControl = createControl();
-
-    @BeforeClass
-    public static void classSetup() {
-        Gson gson = new Gson();
-
-        Unirest.setObjectMapper(new ObjectMapper() {
-            public <T> T readValue(String value, Class<T> valueType) {
-                return gson.fromJson(value, valueType);
-            }
-            public String writeValue(Object value) {
-                return gson.toJson(value);
-            }
-        });
-    }
 
     @Before
     public void setup() {

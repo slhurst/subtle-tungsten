@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.reporting;
 
-import com.mashape.unirest.http.HttpResponse;
-import com.mashape.unirest.http.Unirest;
+import kong.unirest.HttpResponse;
+import kong.unirest.Unirest;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.eventbased.event.InningsCompletedEvent;
 import org.merrihurst.subtletungsten.eventbased.event.OverCompletedEvent;

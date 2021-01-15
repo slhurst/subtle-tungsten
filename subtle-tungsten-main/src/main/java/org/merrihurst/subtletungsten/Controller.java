@@ -62,7 +62,6 @@ public class Controller {
             Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
             //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
             eventBus.post(new NewMatchRequestEvent(startMatch.clientId, playerTeam, oppositionTeam));
-            //TODO: add post to client to tell it about the created match
             return "Received new match request";
     }
 

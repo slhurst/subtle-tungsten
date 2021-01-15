@@ -3,14 +3,14 @@ package org.merrihurst.subtletungsten.scenario;
 import com.google.common.collect.ImmutableList;
 import com.google.common.eventbus.EventBus;
 import com.google.gson.Gson;
-import com.mashape.unirest.http.HttpResponse;
-import com.mashape.unirest.http.ObjectMapper;
-import com.mashape.unirest.http.Unirest;
-import com.mashape.unirest.http.exceptions.UnirestException;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
 import cucumber.api.java.en.Then;
 import cucumber.api.java.en.When;
+import kong.unirest.HttpResponse;
+import kong.unirest.ObjectMapper;
+import kong.unirest.Unirest;
+import kong.unirest.UnirestException;
 import org.junit.Assert;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.api.dto.toserver.RegisterClientDto;
@@ -129,16 +129,6 @@ public class TeamsSteps {
     public void initialise() {
         PlayerRepository playerRepository = new PlayerRepository();
         teamRepository = new TeamRepository(playerRepository, null);
-        Unirest.setObjectMapper(new ObjectMapper() {
-
-            public <T> T readValue(String value, Class<T> valueType) {
-                return gson.fromJson(value, valueType);
-            }
-
-            public String writeValue(Object value) {
-                return gson.toJson(value);
-            }
-        });
     }
 
     private void postToEnpoint(String endpoint, Object payload) throws UnirestException {
