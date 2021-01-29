@@ -5,8 +5,8 @@ import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
 import com.google.common.eventbus.Subscribe;
-import org.merrihurst.subtletungsten.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.reporting.ScorePusher;
 import org.slf4j.Logger;
@@ -31,15 +31,11 @@ public class MatchRepository {
         idCreators = new HashMap<>();
     }
 
-    @Subscribe
-    public Match createMatch(NewMatchRequestEvent event) {
-        long id = getNextMatchIdForClient(event.getClientID());
-        Match match = new Match(id, ImmutableList.of(), event.getTeam1(), event.getTeam2());
-        matchesByClient.put(event.getClientID(), id, match);
+    public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam) {
+        long id = getNextMatchIdForClient(clientId);
+        Match match = new Match(id, ImmutableList.of(), playerTeam, oppositionTeam);
+        matchesByClient.put(clientId, id, match);
         logger.info("Created new match {}", match);
-        if (scorePusher != null) {
-            scorePusher.newMatch(event.getClientID(), match.getId());
-        }
         return match;
     }
 

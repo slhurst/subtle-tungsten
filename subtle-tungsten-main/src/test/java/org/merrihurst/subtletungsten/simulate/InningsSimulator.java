@@ -54,7 +54,7 @@ public class InningsSimulator {
 
     public static void main(String[] args) {
         teamRepository.loadTeamsAndPlayers();
-        matchRepository.createMatch(new NewMatchRequestEvent(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016")));
+        matchRepository.createMatch(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
 //        massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
         massAnalysis(10_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
     }

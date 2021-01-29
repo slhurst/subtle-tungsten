@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten;
 
 import com.google.common.eventbus.EventBus;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.PlayerDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.RegisterClientDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
@@ -56,36 +57,37 @@ public class Controller {
     public List<Team> getTeams() {
         return teamRepository.getAllTeams();
     }
+
     @PostMapping("/startmatch")
-    public String startMatch(@RequestBody StartMatch startMatch) {
-            Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
-            Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
-            //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
-            eventBus.post(new NewMatchRequestEvent(startMatch.clientId, playerTeam, oppositionTeam));
-            return "Received new match request";
+    public MatchStarted startMatch(@RequestBody StartMatch startMatch) {
+        Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
+        Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
+        //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
+        Match match = matchRepository.createMatch(startMatch.clientId, playerTeam, oppositionTeam);
+        return new MatchStarted(match.getId(), match.getPlayerTeam(), match.getOpposingTeam());
     }
 
     @PostMapping("/startinnings")
     public String startInnings(@RequestBody StartInnings startInnings) {
-            Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
+        Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
 
-            Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
-            Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-            eventBus.post(new NewInningsEvent(startInnings.clientId, match.getId(), bowlingTeam, battingTeam));
-            return "Success";
+        Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
+        Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
+        eventBus.post(new NewInningsEvent(startInnings.clientId, match.getId(), bowlingTeam, battingTeam));
+        return "Success";
     }
 
     @PostMapping("/choosebowler")
     public String chooseBowler(@RequestBody PlayerDto playerDto) {
-            Player player = playerRepository.getPlayerByName(playerDto.name);
-            eventBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
-            return "Sam rules";
+        Player player = playerRepository.getPlayerByName(playerDto.name);
+        eventBus.post(new ChooseBowlerEvent(playerDto.clientId, player));
+        return "Sam rules";
     }
 
     @PostMapping("/registerclient")
     public UUID registerClient(@RequestBody RegisterClientDto registerClientDto) {
-            UUID clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
-            return clientId;
+        UUID clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
+        return clientId;
     }
 
 }
