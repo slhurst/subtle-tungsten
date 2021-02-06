@@ -85,7 +85,7 @@ public class InningsCalculator {
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
             if (scorePusher != null) {
-                scorePusher.completedOver(new OverCompletedEvent(matchId, lastOver));
+                scorePusher.overCompleted(new OverCompletedEvent(newInningsEvent.getClientId(), matchId, lastOver));
             }
             //TODO: pump out over results here to front-end/persistence
         } while (lastOver.getBattersAtEndOfOver().size() == 2);

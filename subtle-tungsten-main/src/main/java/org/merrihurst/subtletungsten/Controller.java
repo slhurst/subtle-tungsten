@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten;
 
+import com.google.common.eventbus.AsyncEventBus;
 import com.google.common.eventbus.EventBus;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.PlayerDto;
@@ -18,13 +19,13 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 
 @RestController
@@ -43,7 +44,8 @@ public class Controller {
         this.clientRepository = clientRepository;
         this.playerRepository = playerRepository;
 
-        this.eventBus = eventBus;
+        Executor executor = Executors.newFixedThreadPool(5);
+        this.eventBus = new AsyncEventBus(executor);
 
         this.eventBus.register(teamRepository);
         this.eventBus.register(matchRepository);
@@ -56,6 +58,11 @@ public class Controller {
     @GetMapping("/teams")
     public List<Team> getTeams() {
         return teamRepository.getAllTeams();
+    }
+
+    @GetMapping("/teams/{id}")
+    public Team getTeams(@PathVariable Long id) {
+        return teamRepository.getTeamById(id);
     }
 
     @PostMapping("/startmatch")

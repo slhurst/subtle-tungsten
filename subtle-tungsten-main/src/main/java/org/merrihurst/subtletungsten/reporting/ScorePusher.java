@@ -22,8 +22,24 @@ public class ScorePusher {
         this.clientRepository = clientRepository;
     }
 
-    public void completedOver(OverCompletedEvent event) {
+    public void overCompleted(OverCompletedEvent event) {
         logger.info("Completed an over {} for match {}", event.getOver(), event.getMatchId());
+        String endpoint = clientRepository.getEndpoint(event.getClientId());
+        String destination = endpoint+"/overCompleted";
+        MatchStarted payload     = new MatchStarted();
+        payload.matchId = 12345;
+
+        try {
+            HttpResponse<String> stringHttpResponse = Unirest.post(destination)
+                    .header("Content-Type", "application/json")
+                    .body(payload)
+                    .asString();
+            //TODO: handle non-200s
+            logger.info("Informed client about new match, got response {}", stringHttpResponse.getBody());
+        } catch (Exception e) {
+            //TODO: proper error handling
+            logger.error("Couldn't post to {}", destination, e);
+        }
 
 
         //TODO: UniRest post somewhere
