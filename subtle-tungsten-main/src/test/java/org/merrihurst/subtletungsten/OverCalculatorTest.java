@@ -47,12 +47,12 @@ public class OverCalculatorTest {
 
         mocksControl.replay();
         Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.getPlayers().get(0), team.getPlayers().get(1));
-        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().name);
+        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().getName());
 
         for (BallResult ballResult : over.getBallResults()) {
             assertEquals(ballResult.getRuns(), 0);
             assertFalse(ballResult.isWicket());
-            assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+            assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
         }
         assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
         assertTrue("Player 1 should be in", over.getBattersAtEndOfOver().contains(player1));
@@ -66,18 +66,18 @@ public class OverCalculatorTest {
 
         mocksControl.replay();
         Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.getPlayers().get(0), team.getPlayers().get(1));
-        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().name);
+        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().getName());
 
         BallResult ballResult = over.getBallResults().get(0);
         assertEquals(ballResult.getRuns(), 0);
         assertTrue(ballResult.isWicket());
-        assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
 
         for (int i = 1; i < over.getBallResults().size(); i++) {
             ballResult = over.getBallResults().get(i);
             assertEquals(ballResult.getRuns(), 0);
             assertFalse(ballResult.isWicket());
-            assertEquals("Wrong player", "Player 3", ballResult.getBatter().name);
+            assertEquals("Wrong player", "Player 3", ballResult.getBatter().getName());
         }
 
         assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
@@ -92,13 +92,13 @@ public class OverCalculatorTest {
 
         mocksControl.replay();
         Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.getPlayers().get(0), team.getPlayers().get(1));
-        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().name);
+        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().getName());
 
         for (int i = 0; i < over.getBallResults().size() - 1; i++) {
             BallResult ballResult = over.getBallResults().get(i);
             assertEquals(ballResult.getRuns(), 0);
             assertFalse(ballResult.isWicket());
-            assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+            assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
         }
 
         BallResult ballResult = over.getBallResults().get(5);
@@ -116,12 +116,12 @@ public class OverCalculatorTest {
 
         mocksControl.replay();
         Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.getPlayers().get(10), team.getPlayers().get(0));
-        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().name);
+        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().getName());
 
         assertEquals("Should only be one ball", 1, over.getBallResults().size());
 
         Player player = over.getBallResults().get(0).getBatter();
-        assertEquals("Wrong player", "Player 11", player.name);
+        assertEquals("Wrong player", "Player 11", player.getName());
 
         assertEquals("Should only be one player at the end of the over", 1, over.getBattersAtEndOfOver().size());
         assertTrue("Should be Player 1 left at the end of the over",  over.getBattersAtEndOfOver().contains(player1));
@@ -138,32 +138,32 @@ public class OverCalculatorTest {
 
         mocksControl.replay();
         Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.getPlayers().get(0), team.getPlayers().get(1));
-        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().name);
+        assertEquals("Wrong bowler", "Bowler 1", over.getBowler().getName());
 
         BallResult ballResult = over.getBallResults().get(0);
         assertEquals("Wrong runs", 1, ballResult.getRuns());
         assertFalse("Wrong wicket", ballResult.isWicket());
-        assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
         ballResult = over.getBallResults().get(1);
         assertEquals("Wrong runs", 2, ballResult.getRuns());
         assertFalse("Wrong wicket", ballResult.isWicket());
-        assertEquals("Wrong player", "Player 2", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 2", ballResult.getBatter().getName());
         ballResult = over.getBallResults().get(2);
         assertEquals("Wrong runs", 3, ballResult.getRuns());
         assertFalse("Wrong wicket", ballResult.isWicket());
-        assertEquals("Wrong player", "Player 2", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 2", ballResult.getBatter().getName());
         ballResult = over.getBallResults().get(3);
         assertEquals("Wrong runs", 4, ballResult.getRuns());
         assertFalse("Wrong wicket", ballResult.isWicket());
-        assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
         ballResult = over.getBallResults().get(4);
         assertEquals("Wrong runs", 6, ballResult.getRuns());
         assertFalse("Wrong wicket", ballResult.isWicket());
-        assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
         ballResult = over.getBallResults().get(5);
         assertEquals("Wrong runs", 0, ballResult.getRuns());
         assertFalse("Wrong wicket", ballResult.isWicket());
-        assertEquals("Wrong player", "Player 1", ballResult.getBatter().name);
+        assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
 
         assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
         assertTrue("Player 1 should be in", over.getBattersAtEndOfOver().contains(player1));

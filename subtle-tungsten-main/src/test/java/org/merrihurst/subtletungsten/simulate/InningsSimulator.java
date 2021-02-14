@@ -6,7 +6,6 @@ import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
-import org.merrihurst.subtletungsten.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -15,9 +14,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.Configuration;
 import org.sqlite.JDBC;
 
 import java.sql.Connection;
@@ -28,9 +24,9 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Configuration
-@ComponentScan
-@EnableAutoConfiguration
+//@Configuration
+//@ComponentScan
+//@EnableAutoConfiguration
 public class InningsSimulator {
     private static PlayerRepository playerRepository = new PlayerRepository();
     private static final TeamRepository teamRepository = new TeamRepository(playerRepository, createDSLContext());
@@ -72,16 +68,16 @@ public class InningsSimulator {
         for (int i = 0; i < bound; i++) {
             int seed = i + 1;
             Innings innings = calculateParticularSeed(bowlingTeam, battingTeam, seed);
-            runs[i] = innings.runs;
-            overs[i] = innings.overs.size();
+            runs[i] = innings.getRuns();
+            overs[i] = innings.getOvers().size();
 
-            if (innings.runs > maxRuns) {
-                maxRuns = innings.runs;
+            if (innings.getRuns() > maxRuns) {
+                maxRuns = innings.getRuns();
                 seedForMax = seed;
             }
 
-            if (innings.runs < minRuns) {
-                minRuns = innings.runs;
+            if (innings.getRuns() < minRuns) {
+                minRuns = innings.getRuns();
                 seedForMin = seed;
             }
         }
@@ -119,7 +115,7 @@ public class InningsSimulator {
     }
 
     private static void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {
-        ImmutableList<Over> overs = innings.overs;
+        ImmutableList<Over> overs = ImmutableList.copyOf(innings.getOvers());
 //        ImmutableList<Player> batters = overs.stream().flatMap(over -> over.getPlayerWhoFaced().stream()).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
         ImmutableList<Player> batters = ImmutableList.copyOf(battingTeam.getPlayers());
 //        batters.forEach(System.out::println);
@@ -170,13 +166,13 @@ public class InningsSimulator {
                         .filter(BallResult::isWicket)
                         .anyMatch(ballResult -> ballResult.getBatter().equals(batter))
                         ) {
-                    bowler = over.getBowler().name;
+                    bowler = over.getBowler().getName();
                     break;
                 }
             }
 
 
-            return new BatterResult(position, batter.name, bowler, runs, ballsFaced);
+            return new BatterResult(position, batter.getName(), bowler, runs, ballsFaced);
         }
 
         @Override

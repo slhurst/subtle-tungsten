@@ -90,9 +90,9 @@ public class InningsCalculatorTest {
 
         objUnderTest.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
         Innings innings = inningsCapture.getValue();
-        assertEquals("Wrong number of runs", 5, innings.runs);
-        assertEquals("Wrong number of wickets", 10, innings.wickets);
-        assertEquals("Wrong number of overs", 2, innings.overs.size());
+        assertEquals("Wrong number of runs", 5, innings.getRuns());
+        assertEquals("Wrong number of wickets", 10, innings.getWickets());
+        assertEquals("Wrong number of overs", 2, innings.getOvers().size());
 
     }
 }

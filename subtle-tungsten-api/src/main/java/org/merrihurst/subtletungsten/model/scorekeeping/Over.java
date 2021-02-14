@@ -6,10 +6,16 @@ import com.google.common.collect.ImmutableSet;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.List;
+import java.util.Set;
+
 public class Over {
-    private final Player bowler;
-    private final ImmutableList<BallResult> ballResults;
-    private final ImmutableSet<Player> battersAtEndOfOver;
+    private Player bowler;
+    private List<BallResult> ballResults;
+    private Set<Player> battersAtEndOfOver;
+
+    public Over() {
+    }
 
     public Over(Player bowler, ImmutableList<BallResult> ballResults, ImmutableSet<Player> battersAtEndOfOver) {
         this.bowler = bowler;
@@ -31,11 +37,11 @@ public class Over {
         return bowler;
     }
 
-    public ImmutableList<BallResult> getBallResults() {
+    public List<BallResult> getBallResults() {
         return ballResults;
     }
 
-    public ImmutableSet<Player> getBattersAtEndOfOver() {
+    public Set<Player> getBattersAtEndOfOver() {
         return battersAtEndOfOver;
     }
 }

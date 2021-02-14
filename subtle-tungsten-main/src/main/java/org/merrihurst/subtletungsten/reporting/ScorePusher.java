@@ -2,14 +2,19 @@ package org.merrihurst.subtletungsten.reporting;
 
 import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
+import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.eventbased.event.InningsCompletedEvent;
 import org.merrihurst.subtletungsten.eventbased.event.OverCompletedEvent;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.repository.ClientRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @Component
@@ -22,12 +27,11 @@ public class ScorePusher {
         this.clientRepository = clientRepository;
     }
 
-    public void overCompleted(OverCompletedEvent event) {
-        logger.info("Completed an over {} for match {}", event.getOver(), event.getMatchId());
-        String endpoint = clientRepository.getEndpoint(event.getClientId());
-        String destination = endpoint+"/overCompleted";
-        MatchStarted payload     = new MatchStarted();
-        payload.matchId = 12345;
+    public void overCompleted(UUID clientId, long matchId, Innings innings, Player striker, Player nonStriker, Player bowler) {
+        logger.info("Updating client {} for match {}, innings state {}", clientId, matchId, innings);
+        String endpoint = clientRepository.getEndpoint(clientId);
+        String destination = endpoint+"/updatedInnings";
+        InningsState payload = new InningsState(innings, striker, nonStriker, bowler, false);
 
         try {
             HttpResponse<String> stringHttpResponse = Unirest.post(destination)
@@ -35,14 +39,12 @@ public class ScorePusher {
                     .body(payload)
                     .asString();
             //TODO: handle non-200s
-            logger.info("Informed client about new match, got response {}", stringHttpResponse.getBody());
+            logger.info("Informed client about completed over, got response {}", stringHttpResponse.getStatus());
         } catch (Exception e) {
             //TODO: proper error handling
             logger.error("Couldn't post to {}", destination, e);
         }
 
-
-        //TODO: UniRest post somewhere
     }
 
     public void completedInnings(InningsCompletedEvent event) {

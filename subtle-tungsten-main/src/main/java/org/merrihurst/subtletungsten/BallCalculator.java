@@ -28,7 +28,7 @@ public class BallCalculator {
     }
 
     private boolean wicket(Player bowler, Player batter) { // P(wicket) 1/60
-        return random.nextInt(Math.max(70+(batter.battingAttributes.overallRating - bowler.bowlingAttributes.overallRating), 10)) == 0;
+        return random.nextInt(Math.max(70+(batter.getBattingAttributes().getOverallRating() - bowler.getBowlingAttributes().getOverallRating()), 10)) == 0;
     }
 
     private int runs() { // P(wicket) 1/60

@@ -10,7 +10,6 @@ import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
 import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
 import org.merrihurst.subtletungsten.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
-import org.merrihurst.subtletungsten.eventbased.event.NewMatchRequestEvent;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 

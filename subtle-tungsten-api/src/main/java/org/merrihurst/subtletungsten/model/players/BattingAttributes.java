@@ -1,16 +1,27 @@
 package org.merrihurst.subtletungsten.model.players;
 
 public class BattingAttributes {
-    public final int overallRating;
+    private int overallRating;
+
+    public BattingAttributes() {
+    }
 
     public BattingAttributes(int overallRating) {
-        this.overallRating = overallRating;
+        this.setOverallRating(overallRating);
     }
 
     @Override
     public String toString() {
         return "BattingAttributes{" +
-                "overallRating=" + overallRating +
+                "overallRating=" + getOverallRating() +
                 '}';
+    }
+
+    public int getOverallRating() {
+        return overallRating;
+    }
+
+    public void setOverallRating(int overallRating) {
+        this.overallRating = overallRating;
     }
 }

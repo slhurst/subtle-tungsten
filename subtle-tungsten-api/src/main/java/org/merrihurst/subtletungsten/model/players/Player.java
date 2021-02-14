@@ -1,14 +1,17 @@
 package org.merrihurst.subtletungsten.model.players;
 
 public class Player implements Batter, Bowler {
-    public final String name;
-    public final BattingAttributes battingAttributes;
-    public final BowlingAttributes bowlingAttributes;
+    private String name;
+    private BattingAttributes battingAttributes;
+    private BowlingAttributes bowlingAttributes;
+
+    public Player() {
+    }
 
     public Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
-        this.name = name;
-        this.battingAttributes = battingAttributes;
-        this.bowlingAttributes = bowlingAttributes;
+        this.setName(name);
+        this.setBattingAttributes(battingAttributes);
+        this.setBowlingAttributes(bowlingAttributes);
     }
 
     @Override
@@ -18,21 +21,45 @@ public class Player implements Batter, Bowler {
 
         Player player = (Player) o;
 
-        return name != null ? name.equals(player.name) : player.name == null;
+        return getName() != null ? getName().equals(player.getName()) : player.getName() == null;
 
     }
 
     @Override
     public int hashCode() {
-        return name != null ? name.hashCode() : 0;
+        return getName() != null ? getName().hashCode() : 0;
     }
 
     @Override
     public String toString() {
         return "Player{" +
-                "name='" + name + '\'' +
-                ", battingAttributes=" + battingAttributes +
-                ", bowlingAttributes=" + bowlingAttributes +
+                "name='" + getName() + '\'' +
+                ", battingAttributes=" + getBattingAttributes() +
+                ", bowlingAttributes=" + getBowlingAttributes() +
                 '}';
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public BattingAttributes getBattingAttributes() {
+        return battingAttributes;
+    }
+
+    public void setBattingAttributes(BattingAttributes battingAttributes) {
+        this.battingAttributes = battingAttributes;
+    }
+
+    public BowlingAttributes getBowlingAttributes() {
+        return bowlingAttributes;
+    }
+
+    public void setBowlingAttributes(BowlingAttributes bowlingAttributes) {
+        this.bowlingAttributes = bowlingAttributes;
     }
 }

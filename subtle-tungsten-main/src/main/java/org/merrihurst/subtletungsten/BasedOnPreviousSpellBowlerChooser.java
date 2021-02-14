@@ -64,7 +64,7 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
     }
 
     private List<Player> sortTeamByBowling(Team team) {
-        return team.getPlayers().stream().sorted((p1, p2) -> Integer.compare(p2.bowlingAttributes.overallRating, p1.bowlingAttributes.overallRating)).collect(Collectors.toList());
+        return team.getPlayers().stream().sorted((p1, p2) -> Integer.compare(p2.getBowlingAttributes().getOverallRating(), p1.getBowlingAttributes().getOverallRating())).collect(Collectors.toList());
     }
 
 

@@ -5,7 +5,6 @@ import com.google.common.eventbus.Subscribe;
 import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
 import org.merrihurst.subtletungsten.eventbased.event.InningsCompletedEvent;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
-import org.merrihurst.subtletungsten.eventbased.event.OverCompletedEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -85,7 +84,8 @@ public class InningsCalculator {
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
             if (scorePusher != null) {
-                scorePusher.overCompleted(new OverCompletedEvent(newInningsEvent.getClientId(), matchId, lastOver));
+                Innings innings = constructInningsFromOvers(oversBuilder.build());
+                scorePusher.overCompleted(newInningsEvent.getClientId(), newInningsEvent.getMatchId(), innings, striker, nonStriker, bowler);
             }
             //TODO: pump out over results here to front-end/persistence
         } while (lastOver.getBattersAtEndOfOver().size() == 2);

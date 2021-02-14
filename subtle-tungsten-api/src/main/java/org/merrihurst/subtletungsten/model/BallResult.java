@@ -3,19 +3,12 @@ package org.merrihurst.subtletungsten.model;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 public class BallResult {
-    private final int runs;
-    private final boolean wicket;
+    private int runs;
+    private boolean wicket;
+    private Player batter;
 
-    @Override
-    public String toString() {
-        return "BallResult{" +
-                "runs=" + runs +
-                ", wicket=" + wicket +
-                ", batter=" + batter +
-                '}';
+    public BallResult() {
     }
-
-    private final Player batter;
 
     public BallResult(int runs, boolean wicket, Player batter) {
         this.runs = runs;
@@ -33,5 +26,14 @@ public class BallResult {
 
     public Player getBatter() {
         return batter;
+    }
+
+    @Override
+    public String toString() {
+        return "BallResult{" +
+                "runs=" + runs +
+                ", wicket=" + wicket +
+                ", batter=" + batter +
+                '}';
     }
 }

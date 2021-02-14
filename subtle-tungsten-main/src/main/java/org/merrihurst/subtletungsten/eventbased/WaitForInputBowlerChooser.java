@@ -23,7 +23,7 @@ public class WaitForInputBowlerChooser implements BowlerChooser {
             if (bowler != null) {
                 Player temp = bowler;
                 bowler = null;
-                logger.debug("Chosen bowler {}", temp.name);
+                logger.debug("Chosen bowler {}", temp.getName());
                 return temp;
             }
         }
