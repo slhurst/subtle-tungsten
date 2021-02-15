@@ -1,27 +1,25 @@
 package org.merrihurst.subtletungsten.model.scorekeeping;
 
-import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.List;
-import java.util.Set;
 
 public class Over {
     private Player bowler;
     private List<BallResult> ballResults;
-    private Set<Player> battersAtEndOfOver;
+    private Player nextOverStriker;
+    private Player nextOverNonStriker;
 
     public Over() {
     }
 
-    public Over(Player bowler, ImmutableList<BallResult> ballResults, ImmutableSet<Player> battersAtEndOfOver) {
+    public Over(Player bowler, ImmutableList<BallResult> ballResults, Player nextOverStriker, Player nextOverNonStriker) {
         this.bowler = bowler;
         this.ballResults = ballResults;
-        Preconditions.checkArgument(battersAtEndOfOver.size() <= 2, "There can only be two batters at a time!");
-        this.battersAtEndOfOver = battersAtEndOfOver;
+        this.nextOverStriker = nextOverStriker;
+        this.nextOverNonStriker = nextOverNonStriker;
     }
 
     @Override
@@ -29,7 +27,8 @@ public class Over {
         return "Over{" +
                 "bowler=" + bowler +
                 ", ballResults=" + ballResults +
-                ", battersAtEndOfOver=" + battersAtEndOfOver +
+                ", nextOverStriker=" + nextOverStriker +
+                ", nextOverNonStriker=" + nextOverNonStriker +
                 '}';
     }
 
@@ -41,7 +40,19 @@ public class Over {
         return ballResults;
     }
 
-    public Set<Player> getBattersAtEndOfOver() {
-        return battersAtEndOfOver;
+    public Player getNextOverStriker() {
+        return nextOverStriker;
+    }
+
+    public void setNextOverStriker(Player nextOverStriker) {
+        this.nextOverStriker = nextOverStriker;
+    }
+
+    public Player getNextOverNonStriker() {
+        return nextOverNonStriker;
+    }
+
+    public void setNextOverNonStriker(Player nextOverNonStriker) {
+        this.nextOverNonStriker = nextOverNonStriker;
     }
 }

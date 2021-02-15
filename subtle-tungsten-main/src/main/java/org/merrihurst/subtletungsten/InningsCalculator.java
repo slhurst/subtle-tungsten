@@ -57,29 +57,8 @@ public class InningsCalculator {
 
             //FIXME: something weird happens here with a different bowler
             Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
-            Player striker;
-            Player nonStriker;
-
-            if (lastOver != null) {
-                BallResult lastBallOfOverBallResult = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1);
-
-                //TODO: this is shit
-                if (lastBallOfOverBallResult.getRuns() % 2 == 1) {
-                    striker = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
-                    nonStriker = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(striker)).findAny().get();
-                } else if (lastBallOfOverBallResult.isWicket()) {
-                    int highestPositionOfInBatters = lastOver.getBattersAtEndOfOver().stream().mapToInt(player -> battingTeam.getPlayers().indexOf(player)).max().getAsInt();
-                    nonStriker = battingTeam.getPlayers().get(highestPositionOfInBatters);
-                    striker = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(nonStriker)).findAny().get();
-                } else {
-                    nonStriker = lastOver.getBallResults().get(lastOver.getBallResults().size() - 1).getBatter();
-                    striker = lastOver.getBattersAtEndOfOver().stream().filter(p -> !p.equals(nonStriker)).findAny().get();
-                }
-            } else {
-                striker = battingTeam.getPlayers().get(0);
-                nonStriker = battingTeam.getPlayers().get(1);
-            }
-
+            Player striker = lastOver.getNextOverStriker();
+            Player nonStriker = lastOver.getNextOverNonStriker();
 
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);
@@ -87,8 +66,7 @@ public class InningsCalculator {
                 Innings innings = constructInningsFromOvers(oversBuilder.build());
                 scorePusher.overCompleted(newInningsEvent.getClientId(), newInningsEvent.getMatchId(), innings, striker, nonStriker, bowler);
             }
-            //TODO: pump out over results here to front-end/persistence
-        } while (lastOver.getBattersAtEndOfOver().size() == 2);
+        } while (lastOver.getNextOverNonStriker() != null && lastOver.getNextOverStriker() != null);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
         matchRepository.addInnings(newInningsEvent.getClientId(), matchId, innings);

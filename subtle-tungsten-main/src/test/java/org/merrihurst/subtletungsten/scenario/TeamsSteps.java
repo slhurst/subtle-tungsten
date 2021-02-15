@@ -8,7 +8,6 @@ import cucumber.api.java.en.Given;
 import cucumber.api.java.en.Then;
 import cucumber.api.java.en.When;
 import kong.unirest.HttpResponse;
-import kong.unirest.ObjectMapper;
 import kong.unirest.Unirest;
 import kong.unirest.UnirestException;
 import org.junit.Assert;
@@ -65,7 +64,7 @@ public class TeamsSteps {
         MatchRepository matchRepository = new MatchRepository(scorePusher);
         BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
         ShouldDeclare shouldDeclare = new WaitForDeclaration();
-        BallCalculator ballCalculator = new BallCalculator();
+        BallCalculator ballCalculator = new ProbabilityBasedBallCalculator();
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, scorePusher);
 //        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, playerRepository);

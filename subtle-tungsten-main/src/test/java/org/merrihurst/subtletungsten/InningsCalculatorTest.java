@@ -74,7 +74,7 @@ public class InningsCalculatorTest {
                                 new BallResult(0, true, battingTeam.getPlayers().get(3)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(4)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(5))),
-                        ImmutableSet.of(battingTeam.getPlayers().get(1), battingTeam.getPlayers().get(6))));
+                        battingTeam.getPlayers().get(1), battingTeam.getPlayers().get(6)));
         expect(overCalculator.calculateOver(anyObject(Team.class), anyObject(Player.class), eq(battingTeam.getPlayers().get(1)), eq(battingTeam.getPlayers().get(6))))
                 .andReturn(new Over(new Player("AN Bowler", battingAttributes, bowlingAttributes),
                         ImmutableList.of(new BallResult(0, true, battingTeam.getPlayers().get(1)),
@@ -83,7 +83,7 @@ public class InningsCalculatorTest {
                                 new BallResult(0, true, battingTeam.getPlayers().get(6)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(9)),
                                 new BallResult(0, true, battingTeam.getPlayers().get(10))),
-                        ImmutableSet.of(battingTeam.getPlayers().get(8))));
+                        battingTeam.getPlayers().get(8), null));
         expect(matchRepository.addInnings(eq(clientId), eq(1L), capture(inningsCapture))).andReturn(match);
         expectLastCall().anyTimes();
         mocksControl.replay();

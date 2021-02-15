@@ -17,24 +17,25 @@ public class OverCalculator {
         this.ballCalculator = ballCalculator;
     }
 
-    public Over calculateOver(Team battingTeam, Player bowler, Player firstBatter, Player otherBatter) {
+    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter) {
         ImmutableList.Builder<BallResult> resultsBuilder = ImmutableList.builder();
 
         BallResult ballResult;
-        Player batter = firstBatter;
+        Player striker = firstBatter;
+        Player nonStriker = otherBatter;
         for (int i = 1; i <= 6; i++) {
-            ballResult = ballCalculator.calculateBall(bowler, batter);
+            ballResult = ballCalculator.calculateBall(bowler, striker);
             resultsBuilder.add(ballResult);
-            Player newBatter = calculateNextBatter(battingTeam, batter, otherBatter, ballResult);
+            Player newBatter = calculateNextBatter(battingTeam, striker, nonStriker, ballResult);
             if (newBatter == null) {
-                return new Over(bowler, resultsBuilder.build(), ImmutableSet.of(otherBatter));
+                return new Over(bowler, resultsBuilder.build(), null, nonStriker);
             }
-            if (newBatter.equals(otherBatter)) {
-                otherBatter = batter;
+            if (newBatter.equals(nonStriker)) {
+                nonStriker = striker;
             }
-            batter = newBatter;
+            striker = newBatter;
         }
-        return new Over(bowler, resultsBuilder.build(), ImmutableSet.of(batter, otherBatter));
+        return new Over(bowler, resultsBuilder.build(), nonStriker, striker); //
     }
 
     private Player calculateNextBatter(Team team, Player currentBatter, Player otherBatter, BallResult ballResult) {

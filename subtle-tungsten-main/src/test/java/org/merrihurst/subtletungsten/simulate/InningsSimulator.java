@@ -14,6 +14,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 import org.sqlite.JDBC;
 
 import java.sql.Connection;
@@ -24,12 +27,12 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-//@Configuration
-//@ComponentScan
-//@EnableAutoConfiguration
+@Configuration
+@ComponentScan
+@EnableAutoConfiguration
 public class InningsSimulator {
-    private static PlayerRepository playerRepository = new PlayerRepository();
-    private static final TeamRepository teamRepository = new TeamRepository(playerRepository, createDSLContext());
+    private PlayerRepository playerRepository;
+    private final TeamRepository teamRepository;
 
     private static DSLContext createDSLContext() {
         String dbUrl = System.getProperty("DB_URL");
@@ -49,6 +52,7 @@ public class InningsSimulator {
     private static UUID clientId = UUID.randomUUID();
 
     public static void main(String[] args) {
+        new InningsSimulator(playerRepository, teamRepository);
         teamRepository.loadTeamsAndPlayers();
         matchRepository.createMatch(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
 //        massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
@@ -103,7 +107,7 @@ public class InningsSimulator {
     }
 
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
-        BallCalculator ballCalculator = new BallCalculator(seed);
+        BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();

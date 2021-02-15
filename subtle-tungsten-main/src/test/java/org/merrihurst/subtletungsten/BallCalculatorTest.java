@@ -12,7 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 public class BallCalculatorTest {
 
-    private final BallCalculator objUnderTest = new BallCalculator();
+    private final BallCalculator objUnderTest = new ProbabilityBasedBallCalculator();
     private BattingAttributes battingAttributes = new BattingAttributes(0);
     private BowlingAttributes bowlingAttributes = new BowlingAttributes(0);
 

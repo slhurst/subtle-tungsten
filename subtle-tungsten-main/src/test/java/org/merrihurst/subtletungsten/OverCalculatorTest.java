@@ -30,7 +30,7 @@ public class OverCalculatorTest {
 
     @Before
     public void setup() {
-        ballCalculator = mocksControl.createMock(BallCalculator.class);
+        ballCalculator = mocksControl.createMock(ProbabilityBasedBallCalculator.class);
         objUnderTest = new OverCalculator(ballCalculator);
 
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
@@ -54,9 +54,8 @@ public class OverCalculatorTest {
             assertFalse(ballResult.isWicket());
             assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
         }
-        assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
-        assertTrue("Player 1 should be in", over.getBattersAtEndOfOver().contains(player1));
-        assertTrue("Player 2 should be in", over.getBattersAtEndOfOver().contains(player2));
+        assertEquals("Player 1 should be non-striker next over", player1, over.getNextOverNonStriker());
+        assertEquals("Player 2 should be striker next over", player2, over.getNextOverStriker());
     }
 
     @Test
@@ -80,9 +79,8 @@ public class OverCalculatorTest {
             assertEquals("Wrong player", "Player 3", ballResult.getBatter().getName());
         }
 
-        assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
-        assertTrue("Player 2 should be in", over.getBattersAtEndOfOver().contains(player2));
-        assertTrue("Player 3 should be in", over.getBattersAtEndOfOver().contains(player3));
+        assertEquals("Player 3 should be non-striker next over", player3, over.getNextOverNonStriker());
+        assertEquals("Player 2 should be striker next over", player2, over.getNextOverStriker());
     }
 
     @Test
@@ -105,9 +103,8 @@ public class OverCalculatorTest {
         assertEquals(ballResult.getRuns(), 0);
         assertTrue(ballResult.isWicket());
 
-        assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
-        assertTrue("Player 2 should be in", over.getBattersAtEndOfOver().contains(player2));
-        assertTrue("Player 3 should be in", over.getBattersAtEndOfOver().contains(player3));
+        assertEquals("Player 3 should be non-striker next over", player3, over.getNextOverNonStriker());
+        assertEquals("Player 2 should be striker next over", player2, over.getNextOverStriker());
     }
 
     @Test
@@ -123,8 +120,8 @@ public class OverCalculatorTest {
         Player player = over.getBallResults().get(0).getBatter();
         assertEquals("Wrong player", "Player 11", player.getName());
 
-        assertEquals("Should only be one player at the end of the over", 1, over.getBattersAtEndOfOver().size());
-        assertTrue("Should be Player 1 left at the end of the over",  over.getBattersAtEndOfOver().contains(player1));
+        assertEquals("Player 1 should be non-striker next over", player1, over.getNextOverNonStriker());
+        assertNull("There should be no striker next over", over.getNextOverStriker());
     }
 
     @Test
@@ -165,8 +162,7 @@ public class OverCalculatorTest {
         assertFalse("Wrong wicket", ballResult.isWicket());
         assertEquals("Wrong player", "Player 1", ballResult.getBatter().getName());
 
-        assertEquals("There aren't 2 batters left at the end of the over", 2, over.getBattersAtEndOfOver().size());
-        assertTrue("Player 1 should be in", over.getBattersAtEndOfOver().contains(player1));
-        assertTrue("Player 2 should be in", over.getBattersAtEndOfOver().contains(player2));
+        assertEquals("Player 1 should be non-striker next over", player1, over.getNextOverNonStriker());
+        assertEquals("Player 2 should be striker next over", player2, over.getNextOverStriker());
     }
 }
