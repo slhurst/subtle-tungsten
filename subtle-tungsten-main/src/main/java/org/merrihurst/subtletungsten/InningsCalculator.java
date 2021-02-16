@@ -67,12 +67,13 @@ public class InningsCalculator {
                 nonStriker = lastOver.getNextOverNonStriker();
             }
 
-            lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
-            oversBuilder.add(lastOver);
+            Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
+            oversBuilder.add(thisOver);
             if (scorePusher != null) {
                 Innings innings = constructInningsFromOvers(oversBuilder.build());
-                scorePusher.overCompleted(newInningsEvent.getClientId(), newInningsEvent.getMatchId(), innings, striker, nonStriker, bowler);
+                scorePusher.overCompleted(newInningsEvent.getClientId(), newInningsEvent.getMatchId(), innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
             }
+            lastOver = thisOver;
         } while (lastOver.getNextOverNonStriker() != null && lastOver.getNextOverStriker() != null);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
