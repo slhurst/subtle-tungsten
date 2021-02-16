@@ -19,8 +19,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import static java.util.stream.Collectors.toMap;
 import static org.merrihurst.subtletungsten.jooq.Tables.*;
 
-//TODO: generalise - player, match, etc repos
-
 @Component
 public class TeamRepository {
 

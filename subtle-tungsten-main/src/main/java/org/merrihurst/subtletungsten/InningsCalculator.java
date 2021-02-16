@@ -57,8 +57,15 @@ public class InningsCalculator {
 
             //FIXME: something weird happens here with a different bowler
             Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
-            Player striker = lastOver.getNextOverStriker();
-            Player nonStriker = lastOver.getNextOverNonStriker();
+            Player striker;
+            Player nonStriker;
+            if (lastOver == null) {
+                striker = battingTeam.getPlayers().get(0);
+                nonStriker = battingTeam.getPlayers().get(1);
+            } else {
+                striker = lastOver.getNextOverStriker();
+                nonStriker = lastOver.getNextOverNonStriker();
+            }
 
             lastOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(lastOver);

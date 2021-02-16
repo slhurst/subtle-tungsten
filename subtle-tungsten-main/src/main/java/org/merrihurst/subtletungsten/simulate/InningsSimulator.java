@@ -1,9 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
-import org.jooq.DSLContext;
-import org.jooq.SQLDialect;
-import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -14,52 +11,30 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.Configuration;
-import org.sqlite.JDBC;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Configuration
-@ComponentScan
-@EnableAutoConfiguration
+@Component
 public class InningsSimulator {
-    private PlayerRepository playerRepository;
     private final TeamRepository teamRepository;
+    private final MatchRepository matchRepository;
 
-    private static DSLContext createDSLContext() {
-        String dbUrl = System.getProperty("DB_URL");
-        Connection conn = null;
-        try {
-            DriverManager.registerDriver(new JDBC());
-            conn = DriverManager.getConnection(dbUrl);
-        } catch (SQLException throwables) {
-            throwables.printStackTrace();
-            return null;
-        }
-
-        return DSL.using(conn, SQLDialect.SQLITE);
+    @Autowired
+    public InningsSimulator(TeamRepository teamRepository, MatchRepository matchRepository) {
+        this.teamRepository = teamRepository;
+        this.matchRepository = matchRepository;
     }
 
-    private static MatchRepository matchRepository = new MatchRepository(null);
-    private static UUID clientId = UUID.randomUUID();
-
-    public static void main(String[] args) {
-        new InningsSimulator(playerRepository, teamRepository);
-        teamRepository.loadTeamsAndPlayers();
-        matchRepository.createMatch(clientId, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
-//        massAnalysis(100, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
-        massAnalysis(10_000, teamRepository.getTeamByName("eng2016"), teamRepository.getTeamByName("sa2016"));
-    }
-
-    private static void massAnalysis(int bound, Team bowlingTeam, Team battingTeam) {
+    public void massAnalysis(int bound) {
+        UUID clientId = UUID.randomUUID();
+        Team bowlingTeam = teamRepository.getTeamByName("sa2016");
+        Team battingTeam = teamRepository.getTeamByName("eng2016");
+        matchRepository.createMatch(clientId, bowlingTeam, battingTeam);
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
         int[] overs = new int[bound];
@@ -71,7 +46,7 @@ public class InningsSimulator {
 
         for (int i = 0; i < bound; i++) {
             int seed = i + 1;
-            Innings innings = calculateParticularSeed(bowlingTeam, battingTeam, seed);
+            Innings innings = calculateParticularSeed(bowlingTeam, battingTeam, seed, clientId);
             runs[i] = innings.getRuns();
             overs[i] = innings.getOvers().size();
 
@@ -100,13 +75,13 @@ public class InningsSimulator {
         System.out.println("Seed for min: " + seedForMin);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax), battingTeam, bowlingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, clientId), battingTeam, bowlingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin), battingTeam, bowlingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, clientId), battingTeam, bowlingTeam);
     }
 
-    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
+    private Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, UUID clientId) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
@@ -118,7 +93,7 @@ public class InningsSimulator {
         return inningses.get(inningses.size() - 1);
     }
 
-    private static void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {
+    private void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {
         ImmutableList<Over> overs = ImmutableList.copyOf(innings.getOvers());
 //        ImmutableList<Player> batters = overs.stream().flatMap(over -> over.getPlayerWhoFaced().stream()).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
         ImmutableList<Player> batters = ImmutableList.copyOf(battingTeam.getPlayers());
