@@ -52,10 +52,13 @@ public class MatchStateController {
 
     public void updateInnings(InningsState inningsState) {
         MatchState matchState = new MatchState();
-        matchState.setStriker(inningsState.getStriker().getName());
-        matchState.setNonStriker(inningsState.getNonStriker().getName());
-        matchState.setRuns(inningsState.getInnings().getRuns());
-        matchState.setWickets(inningsState.getInnings().getWickets());
+        matchState.setError(inningsState.getError());
+        if (inningsState.getError() == null) {
+            matchState.setStriker(inningsState.getStriker().getName());
+            matchState.setNonStriker(inningsState.getNonStriker().getName());
+            matchState.setRuns(inningsState.getInnings().getRuns());
+            matchState.setWickets(inningsState.getInnings().getWickets());
+        }
         webSocket.convertAndSend("/topic/state", matchState);
     }
 

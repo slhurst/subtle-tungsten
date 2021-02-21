@@ -16,6 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 @Component
 public class InningsCalculator {
 
@@ -49,14 +51,21 @@ public class InningsCalculator {
 
         Over lastOver = null;
 //        oversBuilder.add(over);
-
+        Player previousBowler = null;
+        UUID clientId = newInningsEvent.getClientId();
         do {
             if (shouldDeclare.apply(oversBuilder.build())) {
                 break;
             }
 
-            //FIXME: something weird happens here with a different bowler
             Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
+            if (bowler.equals(previousBowler)) {
+                if (scorePusher != null) {
+                    scorePusher.unableToCompleteOver(clientId, matchId, previousBowler.getName() + " bowled the last over! Please choose someone else");
+                }
+                continue;
+            }
+            previousBowler = bowler;
             Player striker;
             Player nonStriker;
             if (lastOver == null) {
@@ -71,15 +80,15 @@ public class InningsCalculator {
             oversBuilder.add(thisOver);
             if (scorePusher != null) {
                 Innings innings = constructInningsFromOvers(oversBuilder.build());
-                scorePusher.overCompleted(newInningsEvent.getClientId(), newInningsEvent.getMatchId(), innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
+                scorePusher.overCompleted(clientId, matchId, innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
             }
             lastOver = thisOver;
         } while (lastOver.getNextOverNonStriker() != null && lastOver.getNextOverStriker() != null);
 
         Innings innings = constructInningsFromOvers(oversBuilder.build());
-        matchRepository.addInnings(newInningsEvent.getClientId(), matchId, innings);
+        matchRepository.addInnings(clientId, matchId, innings);
         if (scorePusher != null) {
-            scorePusher.completedInnings(new InningsCompletedEvent(newInningsEvent.getClientId(), matchId, innings));
+            scorePusher.completedInnings(new InningsCompletedEvent(clientId, matchId, innings));
         }
 
     }

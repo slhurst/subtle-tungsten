@@ -9,16 +9,18 @@ public class InningsState {
     private Player nonStriker;
     private Player bowler;
     private boolean inningsComplete;
+    private String error;
 
     public InningsState() {
     }
 
-    public InningsState(Innings innings, Player striker, Player nonStriker, Player bowler, boolean inningsComplete) {
+    public InningsState(Innings innings, Player striker, Player nonStriker, Player bowler, boolean inningsComplete, String error) {
         this.innings = innings;
         this.striker = striker;
         this.nonStriker = nonStriker;
         this.bowler = bowler;
         this.inningsComplete = inningsComplete;
+        this.error = error;
     }
 
     public Innings getInnings() {
@@ -59,5 +61,13 @@ public class InningsState {
 
     public void setInningsComplete(boolean inningsComplete) {
         this.inningsComplete = inningsComplete;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
     }
 }

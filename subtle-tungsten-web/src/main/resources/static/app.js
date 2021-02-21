@@ -40,9 +40,16 @@ function chooseBowler() {
 }
 
 function updateState(newState) {
-    document.getElementById("score").innerHTML = "<h1 id=\"score\">Score: "+newState.runs+"/"+newState.wickets+"</h1>";
-    document.getElementById("striker").innerHTML = "<h2 id=\"striker\">Striker: "+newState.striker+"</h2>";
-    document.getElementById("nonStriker").innerHTML = "<h2 id=\"nonStriker\">Non-striker: "+newState.nonStriker+"</h2>";
+    var error = newState.error;
+    if (error) {
+        $("b#bowlerError").removeClass("hidden");
+        $("b#bowlerError").html(error);
+    } else {
+        $("b#bowlerError").addClass("hidden");
+        document.getElementById("score").innerHTML = "<h1 id=\"score\">Score: "+newState.runs+"/"+newState.wickets+"</h1>";
+        document.getElementById("striker").innerHTML = "<h2 id=\"striker\">Striker: "+newState.striker+"</h2>";
+        document.getElementById("nonStriker").innerHTML = "<h2 id=\"nonStriker\">Non-striker: "+newState.nonStriker+"</h2>";
+    }
     $("button#sendBowler").removeClass("hidden");
 }
 
