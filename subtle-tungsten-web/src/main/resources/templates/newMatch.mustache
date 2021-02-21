@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teams</title>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="https://cdn.rawgit.com/mgalante/jquery.redirect/master/jquery.redirect.js"></script>
+    <script src="/newMatch.js"></script>
+    <link rel="stylesheet" href="blah.css">
+</head>
+<body>
+<h2>Match start</h2>
+<div id="div1">
+    <div>Your team: {{playerTeam}}</div>
+    <div>Their team: {{oppositionTeam}}</div>
+    <button id="toss" type="button" onclick="toss()">Toss the coin</button>
+    <button id="bob" type="button" class="hidden" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Start the innings</button>
+</div>
+
+
+</body>
+</html>

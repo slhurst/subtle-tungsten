@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Teams</title>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+        <link href="/blah.css" rel="stylesheet">
+        <script src="/webjars/jquery/jquery.min.js"></script>
+        <script src="/webjars/sockjs-client/sockjs.min.js"></script>
+        <script src="/webjars/stomp-websocket/stomp.min.js"></script>
+        <script src="/app.js"></script>
+    </head>
+    <noscript><h2 style="color: #ff0000">Seems your browser doesn't support Javascript! Websocket relies on Javascript being
+        enabled. Please enable
+        Javascript and reload this page!</h2></noscript>
+    <body onload="connect()">
+        <div>
+            <h1 id="battingTeam">Batting team: {{battingTeam}}</h1>
+            <h1 id="score">Score: {{runs}}/{{wickets}}</h1>
+            <h2 id="striker">Striker: {{striker}}</h2>
+            <h2 id="nonStriker">Non-striker: {{nonStriker}}</h2>
+        </div>
+
+        <div class="col-md-6">
+            <form class="form-inline">
+                <div class="form-group">
+                    <label for="striker">Next bowler:</label>
+                    <select id="bowler">
+                        {{#bowlers}}
+                            <option value="{{name}}">{{name}}</option>
+                        {{/bowlers}}
+                    </select>
+                </div>
+                <button id="sendBowler" class="btn btn-default" type="submit">Choose</button>
+            </form>
+        </div>
+
+
+    </body>
+</html>
