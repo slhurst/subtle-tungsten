@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.simulate;
 
-import ch.qos.logback.core.BasicStatusManager;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
