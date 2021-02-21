@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import ch.qos.logback.core.BasicStatusManager;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
@@ -9,14 +10,12 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
-import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 @Component
@@ -31,7 +30,7 @@ public class InningsSimulator {
     }
 
     //TODO: consider threading
-    public void massAnalysis(int bound) {
+    public void massAnalysis(int bound) throws ExecutionException, InterruptedException {
         UUID clientId = UUID.randomUUID();
         Team bowlingTeam = teamRepository.getTeamByName("sa2016");
         Team battingTeam = teamRepository.getTeamByName("eng2016");
@@ -45,9 +44,20 @@ public class InningsSimulator {
         int seedForMin = 0;
         int minRuns = Integer.MAX_VALUE;
 
+        ExecutorService executorService = Executors.newFixedThreadPool(12);
+        Map<Integer, Innings> resultsMap = new ConcurrentHashMap<>(bound);
+        List<Future<SimulationResult>> futures = new ArrayList<>(bound);
+
         for (int i = 0; i < bound; i++) {
             int seed = i + 1;
-            Innings innings = calculateParticularSeed(bowlingTeam, battingTeam, seed, clientId);
+            Future<SimulationResult> future = executorService.submit(new InningsCalculatorTask(seed, matchRepository, clientId, bowlingTeam, battingTeam));
+            futures.add(future);
+        }
+        for (Future<SimulationResult> future : futures) {
+            SimulationResult simulationResult = future.get();
+            int seed = simulationResult.seed;
+            int i = seed - 1;
+            Innings innings = simulationResult.innings;
             runs[i] = innings.getRuns();
             overs[i] = innings.getOvers().size();
 
@@ -80,6 +90,7 @@ public class InningsSimulator {
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, clientId), battingTeam, bowlingTeam);
+        executorService.shutdown();
     }
 
     private Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, UUID clientId) {
@@ -158,6 +169,46 @@ public class InningsSimulator {
         @Override
         public String toString() {
             return String.format("%-4s%-18s%-12sb. %-12s%4d%4d", position + ".", name, howOut, nameOfBowlerWhoGotMeOut, runs, ballsFaced);
+        }
+    }
+
+    private static class InningsCalculatorTask implements Callable<SimulationResult> {
+
+        private final int seed;
+        private final MatchRepository matchRepository;
+        private final UUID clientId;
+        private final Team bowlingTeam;
+        private final Team battingTeam;
+
+        private InningsCalculatorTask(int seed, MatchRepository matchRepository, UUID clientId, Team bowlingTeam, Team battingTeam) {
+            this.seed = seed;
+            this.matchRepository = matchRepository;
+            this.clientId = clientId;
+            this.bowlingTeam = bowlingTeam;
+            this.battingTeam = battingTeam;
+        }
+
+        @Override
+        public SimulationResult call() throws Exception {
+            BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
+            OverCalculator overCalculator = new OverCalculator(ballCalculator);
+            InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
+                int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
+                return (total >= 550 && overs.size() <=150) || total >=650;
+            }, matchRepository, null);
+            inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
+            ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
+            return new SimulationResult(seed, inningses.get(inningses.size() - 1));
+        }
+    }
+
+    private static final class SimulationResult {
+        private final int seed;
+        private final Innings innings;
+
+        private SimulationResult(int seed, Innings innings) {
+            this.seed = seed;
+            this.innings = innings;
         }
     }
 }

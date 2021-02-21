@@ -7,12 +7,14 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.concurrent.ExecutionException;
+
 @Configuration
 @ComponentScan(basePackages = "org.merrihurst")
 @EnableAutoConfiguration
 public class InningsSimulatorRunner {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ExecutionException, InterruptedException {
         ConfigurableApplicationContext context = SpringApplication.run(InningsSimulatorRunner.class, args);
-        context.getBean(InningsSimulator.class).massAnalysis(10000);
+        context.getBean(InningsSimulator.class).massAnalysis(100000);
     }
 }
