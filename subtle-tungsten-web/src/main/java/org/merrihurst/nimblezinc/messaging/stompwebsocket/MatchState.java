@@ -8,7 +8,10 @@ public class MatchState {
     String striker;
 //    int strikerScore;
     String nonStriker;
-//    int nonStrikerScore;
+
+    String error;
+
+    //    int nonStrikerScore;
 //
 //    public List<Innings> getCompletedInnings() {
 //        return completedInnings;
@@ -58,12 +61,20 @@ public class MatchState {
 //        this.strikerScore = strikerScore;
 //    }
 //
+
     public String getNonStriker() {
         return nonStriker;
     }
-
     public void setNonStriker(String nonStriker) {
         this.nonStriker = nonStriker;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
     }
 //
 //    public int getNonStrikerScore() {
