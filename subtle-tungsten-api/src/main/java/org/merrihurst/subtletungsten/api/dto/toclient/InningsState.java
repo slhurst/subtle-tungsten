@@ -1,7 +1,13 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class InningsState {
     private Innings innings;
@@ -10,6 +16,7 @@ public class InningsState {
     private Player bowler;
     private boolean inningsComplete;
     private String error;
+    private Map<String, Integer> playerToScore;
 
     public InningsState() {
     }
@@ -21,6 +28,7 @@ public class InningsState {
         this.bowler = bowler;
         this.inningsComplete = inningsComplete;
         this.error = error;
+        this.playerToScore = generatePlayerScores(innings.getOvers());
     }
 
     public Innings getInnings() {
@@ -69,5 +77,29 @@ public class InningsState {
 
     public void setError(String error) {
         this.error = error;
+    }
+
+    public Map<String, Integer> getPlayerToScore() {
+        return playerToScore;
+    }
+
+    public void setPlayerToScore(Map<String, Integer> playerToScore) {
+        this.playerToScore = playerToScore;
+    }
+
+
+
+    private Map<String, Integer> generatePlayerScores(List<Over> overs) {
+        Map<String, Integer> playerScores = new HashMap<>(11);
+        for (Over over : overs) {
+            for (BallResult ballResult : over.getBallResults()) {
+                String striker = ballResult.getBatter().getName();
+                Integer score = playerScores.get(striker);
+                Integer newScore = (score == null) ? ballResult.getRuns() : (score + ballResult.getRuns());
+                playerScores.put(striker, newScore);
+            }
+        }
+
+        return playerScores;
     }
 }

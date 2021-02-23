@@ -5,14 +5,13 @@ public class MatchState {
 //    int inningsOfMatch;
     int runs;
     int wickets;
+    int overs;
     String striker;
-//    int strikerScore;
+    int strikerScore;
     String nonStriker;
-
     String error;
+    int nonStrikerScore;
 
-    //    int nonStrikerScore;
-//
 //    public List<Innings> getCompletedInnings() {
 //        return completedInnings;
 //    }
@@ -45,6 +44,14 @@ public class MatchState {
         this.wickets = wickets;
     }
 
+    public int getOvers() {
+        return overs;
+    }
+
+    public void setOvers(int overs) {
+        this.overs = overs;
+    }
+
     public String getStriker() {
         return striker;
     }
@@ -53,14 +60,14 @@ public class MatchState {
         this.striker = striker;
     }
 
-//    public int getStrikerScore() {
-//        return strikerScore;
-//    }
-//
-//    public void setStrikerScore(int strikerScore) {
-//        this.strikerScore = strikerScore;
-//    }
-//
+    public int getStrikerScore() {
+        return strikerScore;
+    }
+
+    public void setStrikerScore(int strikerScore) {
+        this.strikerScore = strikerScore;
+    }
+
 
     public String getNonStriker() {
         return nonStriker;
@@ -76,14 +83,14 @@ public class MatchState {
     public void setError(String error) {
         this.error = error;
     }
-//
-//    public int getNonStrikerScore() {
-//        return nonStrikerScore;
-//    }
-//
-//    public void setNonStrikerScore(int nonStrikerScore) {
-//        this.nonStrikerScore = nonStrikerScore;
-//    }
+
+    public int getNonStrikerScore() {
+        return nonStrikerScore;
+    }
+
+    public void setNonStrikerScore(int nonStrikerScore) {
+        this.nonStrikerScore = nonStrikerScore;
+    }
 
 
 }

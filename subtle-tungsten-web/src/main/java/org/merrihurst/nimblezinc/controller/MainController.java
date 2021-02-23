@@ -84,6 +84,9 @@ public class MainController {
         model.put("bowlers", bowlingTeam.getPlayers());
         model.put("runs", 0);
         model.put("wickets", 0);
+        model.put("overs", 0);
+        model.put("strikerScore", 0);
+        model.put("nonStrikerScore", 0);
 
         org.merrihurst.subtletungsten.api.dto.toserver.StartInnings body = new org.merrihurst.subtletungsten.api.dto.toserver.StartInnings();
         body.clientId = clientId;

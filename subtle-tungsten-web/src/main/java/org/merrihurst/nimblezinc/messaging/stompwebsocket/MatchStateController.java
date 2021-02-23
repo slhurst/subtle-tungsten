@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -54,10 +55,16 @@ public class MatchStateController {
         MatchState matchState = new MatchState();
         matchState.setError(inningsState.getError());
         if (inningsState.getError() == null) {
-            matchState.setStriker(inningsState.getStriker().getName());
-            matchState.setNonStriker(inningsState.getNonStriker().getName());
+            String striker = inningsState.getStriker().getName();
+            matchState.setStriker(striker);
+            Map<String, Integer> playerToScore = inningsState.getPlayerToScore();
+            matchState.setStrikerScore(playerToScore.get(striker));
+            String nonStriker = inningsState.getNonStriker().getName();
+            matchState.setNonStriker(nonStriker);
+            matchState.setNonStrikerScore(playerToScore.get(nonStriker));
             matchState.setRuns(inningsState.getInnings().getRuns());
             matchState.setWickets(inningsState.getInnings().getWickets());
+            matchState.setOvers(inningsState.getInnings().getOvers().size());
         }
         webSocket.convertAndSend("/topic/state", matchState);
     }

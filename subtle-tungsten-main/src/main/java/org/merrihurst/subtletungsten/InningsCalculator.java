@@ -79,7 +79,8 @@ public class InningsCalculator {
             Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
             oversBuilder.add(thisOver);
             if (scorePusher != null) {
-                Innings innings = constructInningsFromOvers(oversBuilder.build());
+                ImmutableList<Over> overs = oversBuilder.build();
+                Innings innings = constructInningsFromOvers(overs);
                 scorePusher.overCompleted(clientId, matchId, innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
             }
             lastOver = thisOver;
