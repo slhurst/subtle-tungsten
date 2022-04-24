@@ -39,11 +39,11 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
             int numberOfRunsDecider = random.nextInt(118);
             if (numberOfRunsDecider < 2) { // P(6) 2/150
                 return 6;
-            } else if (numberOfRunsDecider >= 2 && numberOfRunsDecider < 32) { // P(4) 30/150
+            } else if (numberOfRunsDecider < 32) { // P(4) 30/150
                 return 4;
-            } else if (numberOfRunsDecider >= 32 && numberOfRunsDecider < 34) { // P(3) 4/150
+            } else if (numberOfRunsDecider < 34) { // P(3) 4/150
                 return 3;
-            } else if (numberOfRunsDecider >= 34 && numberOfRunsDecider < 54) { // P(2) 20/150 (to make the numbers add up)
+            } else if (numberOfRunsDecider < 54) { // P(2) 20/150 (to make the numbers add up)
                 return 2;
             } else {
                 return 1;
