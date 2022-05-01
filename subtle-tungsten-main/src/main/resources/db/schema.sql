@@ -1,17 +1,17 @@
-DROP TABLE team;
-CREATE TABLE team (
+DROP TABLE IF EXISTS team;
+CREATE TABLE IF NOT EXISTS team (
 	name varchar(255) not null PRIMARY KEY
 );
 
-DROP TABLE player;
-CREATE TABLE player (
+DROP TABLE IF EXISTS player;
+CREATE TABLE IF NOT EXISTS player (
 	name varchar(255) not null PRIMARY KEY,
 	batting_ability integer not null,
 	bowling_ability integer not null
 );
 
-DROP TABLE team_player;
-CREATE TABLE team_player (
+DROP TABLE IF EXISTS team_player;
+CREATE TABLE IF NOT EXISTS team_player (
 	team_name varchar2(255),
 	player_name varchar2(255),
  	FOREIGN KEY(team_name) REFERENCES team(name),

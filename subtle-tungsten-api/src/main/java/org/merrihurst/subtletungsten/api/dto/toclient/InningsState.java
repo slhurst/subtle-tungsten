@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class InningsState {
@@ -28,7 +27,7 @@ public class InningsState {
         this.bowler = bowler;
         this.inningsComplete = inningsComplete;
         this.error = error;
-        this.playerToScore = generatePlayerScores(innings.getOvers());
+        this.playerToScore = generatePlayerScores(innings);
     }
 
     public Innings getInnings() {
@@ -89,9 +88,13 @@ public class InningsState {
 
 
 
-    private Map<String, Integer> generatePlayerScores(List<Over> overs) {
+    private Map<String, Integer> generatePlayerScores(Innings innings) {
+        if (innings == null) {
+            return Map.of();
+        }
+
         Map<String, Integer> playerScores = new HashMap<>(11);
-        for (Over over : overs) {
+        for (Over over : innings.getOvers()) {
             for (BallResult ballResult : over.getBallResults()) {
                 String striker = ballResult.getBatter().getName();
                 Integer score = playerScores.get(striker);
