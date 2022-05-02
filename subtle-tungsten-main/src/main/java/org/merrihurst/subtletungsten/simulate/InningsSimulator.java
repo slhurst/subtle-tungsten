@@ -100,7 +100,7 @@ public class InningsSimulator {
             return (total >= 550 && overs.size() <=150) || total >=650;
         }, matchRepository, null);
         inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
-        ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
+        ImmutableList<Innings> inningses = ImmutableList.copyOf(matchRepository.getMatch(clientId, 1L).getInningses());
         return inningses.get(inningses.size() - 1);
     }
 
@@ -196,7 +196,7 @@ public class InningsSimulator {
                 return (total >= 550 && overs.size() <=150) || total >=650;
             }, matchRepository, null);
             inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
-            ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
+            ImmutableList<Innings> inningses = ImmutableList.copyOf(matchRepository.getMatch(clientId, 1L).getInningses());
             return new SimulationResult(seed, inningses.get(inningses.size() - 1));
         }
     }

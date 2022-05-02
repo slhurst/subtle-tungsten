@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
+import org.merrihurst.subtletungsten.model.Match;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,54 @@ public class MainController {
         model.put("teams", teams);
 
         return new ModelAndView("teams", model);
+    }
+
+    @GetMapping("/index")
+    public ModelAndView getMatches(Map<String, Object> model) {
+        if (clientId != null) {
+            GetRequest getRequest = Unirest.get("http://localhost:5000/matches/"+clientId.toString());
+            HttpResponse<List<Match>> listHttpResponse = getRequest
+                    .asObject(new GenericType<>() {
+                    });
+            List<Match> matches = listHttpResponse
+                    .getBody();
+
+            model.put("matches", matches);
+            model.put("matchesExist", matches != null && !matches.isEmpty());
+        } else {
+
+            model.put("matchesExist", false);
+        }
+
+        return new ModelAndView("index", model);
+    }
+
+    @PostMapping("/existingMatch")
+    public ModelAndView existingMatch(@ModelAttribute TeamsResponse body, Map<String, Object> model) {
+        //curl --silent -X POST -H "Content-type:application/json" -d '{"clientBaseEndpoint":"themoon"}' localhost:5000/registerclient
+        if (clientId == null) {
+            HttpResponse<UUID> body1 = Unirest.post("http://localhost:5000/registerclient")
+                    .header("Content-Type", "application/json")
+                    .body("{\"clientBaseEndpoint\":\"http://localhost:8080\"}")
+                    .asObject(UUID.class);
+            clientId = body1.getBody();
+            matchStateController.setClientId(clientId);
+        }
+        StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1), Long.parseLong(body.team2));
+
+        HttpResponse<MatchStarted> stringHttpResponse = Unirest.post("http://localhost:5000/startmatch")
+                .header("Content-Type", "application/json")
+                .body(m)
+                .asObject(MatchStarted.class);
+
+        MatchStarted matchStarted = stringHttpResponse.getBody();
+        model.put("playerTeam", matchStarted.playerTeam.getName());
+        model.put("oppositionTeam", matchStarted.oppositionTeam.getName());
+        model.put("playerTeamId", matchStarted.playerTeam.getId());
+        model.put("oppositionTeamId", matchStarted.oppositionTeam.getId());
+        model.put("matchId", matchStarted.matchId);
+
+        return new ModelAndView("newMatch", model);
     }
 
     @PostMapping("/teams")

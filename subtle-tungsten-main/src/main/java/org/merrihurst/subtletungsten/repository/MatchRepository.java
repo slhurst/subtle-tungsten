@@ -4,7 +4,6 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
-import com.google.common.eventbus.Subscribe;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -59,5 +58,9 @@ public class MatchRepository {
         Match newMatch = match.withInnings(innings);
         matchesByClient.put(clientId, matchId, newMatch);
         return newMatch;
+    }
+
+    public List<Match> getAllMatchesForClient(UUID clientId) {
+        return new ArrayList<>(matchesByClient.row(clientId).values());
     }
 }

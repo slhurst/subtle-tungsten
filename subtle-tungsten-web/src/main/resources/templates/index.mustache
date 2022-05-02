@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Main Menu</title>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    </head>
+    <body>
+        <h2>Choose match</h2>
+
+        {{#matchesExist}}
+        <form action="/existingMatch" method="post">
+            <select name="existingMatch" id="existingMatch">
+                {{#matches}}
+                    <option value="{{id}}">{{playerTeam.name}} vs. {{opposingTeam.name}}</option>
+                {{/matches}}
+            </select>
+            <input type="submit" value="Select">
+        </form>
+        {{/matchesExist}}
+        <form action="/teams">
+            <input type="submit" value="New Match" />
+        </form>
+    </body>
+</html>

@@ -4,13 +4,15 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
+import java.util.List;
+
 public class Match {
     private final long id;
-    private final ImmutableList<Innings> inningses;
+    private final List<Innings> inningses;
     private final Team playerTeam;
     private final Team opposingTeam;
 
-    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam) {
+    public Match(long id, List<Innings> inningses, Team playerTeam, Team opposingTeam) {
         this.id = id;
         this.inningses = inningses;
         this.playerTeam = playerTeam;
@@ -21,7 +23,7 @@ public class Match {
         return id;
     }
 
-    public ImmutableList<Innings> getInningses() {
+    public List<Innings> getInningses() {
         return inningses;
     }
 

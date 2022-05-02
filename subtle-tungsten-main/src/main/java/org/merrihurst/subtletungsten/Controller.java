@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -56,6 +57,11 @@ public class Controller {
     @GetMapping("/teams")
     public List<Team> getTeams() {
         return teamRepository.getAllTeams();
+    }
+
+    @GetMapping("/matches/{clientId}")
+    public List<Match> getMatchesForClient(@PathVariable UUID clientId) {
+        return matchRepository.getAllMatchesForClient(clientId);
     }
 
     @GetMapping("/teams/{id}")
