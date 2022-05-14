@@ -85,14 +85,14 @@ public class InningsSimulator {
         System.out.println("Seed for min: " + seedForMin);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, clientId), battingTeam, bowlingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, clientId, matchRepository), battingTeam, bowlingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, clientId), battingTeam, bowlingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, clientId, matchRepository), battingTeam, bowlingTeam);
         executorService.shutdown();
     }
 
-    private Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, UUID clientId) {
+    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, UUID clientId, MatchRepository matchRepository) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
@@ -189,15 +189,7 @@ public class InningsSimulator {
 
         @Override
         public SimulationResult call() throws Exception {
-            BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
-            OverCalculator overCalculator = new OverCalculator(ballCalculator);
-            InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
-                int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
-                return (total >= 550 && overs.size() <=150) || total >=650;
-            }, matchRepository, null);
-            inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
-            ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
-            return new SimulationResult(seed, inningses.get(inningses.size() - 1));
+            return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, clientId, matchRepository));
         }
     }
 

@@ -15,6 +15,6 @@ import java.util.concurrent.ExecutionException;
 public class InningsSimulatorRunner {
     public static void main(String[] args) throws ExecutionException, InterruptedException {
         ConfigurableApplicationContext context = SpringApplication.run(InningsSimulatorRunner.class, args);
-        context.getBean(InningsSimulator.class).massAnalysis(100000);
+        context.getBean(InningsSimulator.class).massAnalysis(100);
     }
 }
