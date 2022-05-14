@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import org.easymock.Capture;
 import org.easymock.EasyMock;
 import org.easymock.IMocksControl;
@@ -46,7 +45,7 @@ public class InningsCalculatorTest {
         matchRepository = mocksControl.createMock(MatchRepository.class);
         match = mocksControl.createMock(Match.class);
         inningsCapture = newCapture();
-        objUnderTest = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, null);
+        objUnderTest = new InningsCalculator(overCalculator, shouldDeclare);
         clientId = UUID.randomUUID();
 
         expect(shouldDeclare.apply(isA(ImmutableList.class))).andReturn(false).anyTimes();

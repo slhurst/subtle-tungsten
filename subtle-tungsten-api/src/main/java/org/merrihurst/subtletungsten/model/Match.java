@@ -4,6 +4,8 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
+import java.util.Optional;
+
 public class Match {
     private final long id;
     private final ImmutableList<Innings> inningses;
@@ -23,6 +25,14 @@ public class Match {
 
     public ImmutableList<Innings> getInningses() {
         return inningses;
+    }
+
+    public Innings getLatestInnings() {
+        if (inningses.isEmpty()) {
+            return null;
+        } else {
+            return inningses.get(inningses.size() - 1);
+        }
     }
 
     public Team getPlayerTeam() {

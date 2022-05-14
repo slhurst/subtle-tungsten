@@ -2,96 +2,131 @@ package org.merrihurst.subtletungsten;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.eventbus.Subscribe;
+import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
-import org.merrihurst.subtletungsten.eventbased.event.InningsCompletedEvent;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.reporting.ScorePusher;
-import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 @Component
 public class InningsCalculator {
 
     private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
     private final OverCalculator overCalculator;
-    private final BowlerChooser bowlerChooser;
     private final ShouldDeclare shouldDeclare;
-    private final MatchRepository matchRepository;
-    private final ScorePusher scorePusher;
 
     public InningsCalculator(OverCalculator overCalculator,
-                             BowlerChooser bowlerChooser,
-                             ShouldDeclare shouldDeclare,
-                             MatchRepository matchRepository,
-                             ScorePusher scorePusher) {
+                             ShouldDeclare shouldDeclare) {
         this.overCalculator = overCalculator;
-        this.bowlerChooser = bowlerChooser;
         this.shouldDeclare = shouldDeclare;
-        this.matchRepository = matchRepository;
-        this.scorePusher = scorePusher;
     }
 
     @Subscribe
     public void calculateNewInnings(NewInningsEvent newInningsEvent) {
-        long matchId = newInningsEvent.getMatchId();
-        Team battingTeam = newInningsEvent.getBattingTeam();
-        Team bowlingTeam = newInningsEvent.getBowlingTeam();
-        logger.info("Created new innings for match {} with {} batting and {} bowling", matchId, battingTeam, bowlingTeam);
+//        long matchId = newInningsEvent.getMatchId();
+//        Team battingTeam = newInningsEvent.getBattingTeam();
+//        Team bowlingTeam = newInningsEvent.getBowlingTeam();
+//        logger.info("Created new innings for match {} with {} batting and {} bowling", matchId, battingTeam, bowlingTeam);
+//
+//        ImmutableList.Builder<Over> oversBuilder = ImmutableList.builder();
+//
+//        Over lastOver = null;
+////        oversBuilder.add(over);
+//        Player previousBowler = null;
+//        UUID clientId = newInningsEvent.getClientId();
+//        do {
+//            if (shouldDeclare.apply(oversBuilder.build())) {
+//                break;
+//            }
+//
+//            Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
+//            if (bowler.equals(previousBowler)) {
+//                if (scorePusher != null) {
+//                    scorePusher.unableToCompleteOver(clientId, matchId, previousBowler.getName() + " bowled the last over! Please choose someone else");
+//                }
+//                continue;
+//            }
+//            previousBowler = bowler;
+//            Player striker;
+//            Player nonStriker;
+//            if (lastOver == null) {
+//                striker = battingTeam.getPlayers().get(0);
+//                nonStriker = battingTeam.getPlayers().get(1);
+//            } else {
+//                striker = lastOver.getNextOverStriker();
+//                nonStriker = lastOver.getNextOverNonStriker();
+//            }
+//
+//            Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
+//            oversBuilder.add(thisOver);
+//            if (scorePusher != null) {
+//                ImmutableList<Over> overs = oversBuilder.build();
+//                Innings innings = constructInningsFromOvers(overs);
+//                scorePusher.overCompleted(clientId, matchId, innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
+//            }
+//            lastOver = thisOver;
+//        } while (allOut(lastOver));
+//
+//        Innings innings = constructInningsFromOvers(oversBuilder.build());
+//        matchRepository.addInnings(clientId, matchId, innings);
+//        if (scorePusher != null) {
+//            scorePusher.completedInnings(new InningsCompletedEvent(clientId, matchId, innings));
+//        }
 
-        ImmutableList.Builder<Over> oversBuilder = ImmutableList.builder();
+    }
 
-        Over lastOver = null;
-//        oversBuilder.add(over);
-        Player previousBowler = null;
-        UUID clientId = newInningsEvent.getClientId();
-        do {
-            if (shouldDeclare.apply(oversBuilder.build())) {
-                break;
-            }
+    public InningsState calculateNextOver(Innings innings, Player nextBowler) {
+        switch (innings.getStatus()) {
+            case NEW:
+            case IN_PROGRESS:
+                return doOverCalculation(innings, nextBowler);
+            case PAUSED:
+                return new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
+            case COMPLETE:
+                return new InningsState(null, null, null, null, false, "Innings is already complete! Please start the next one");
+        }
+        return null;
+    }
 
-            Player bowler = bowlerChooser.apply(bowlingTeam, oversBuilder.build());
-            if (bowler.equals(previousBowler)) {
-                if (scorePusher != null) {
-                    scorePusher.unableToCompleteOver(clientId, matchId, previousBowler.getName() + " bowled the last over! Please choose someone else");
-                }
-                continue;
-            }
-            previousBowler = bowler;
-            Player striker;
-            Player nonStriker;
-            if (lastOver == null) {
-                striker = battingTeam.getPlayers().get(0);
-                nonStriker = battingTeam.getPlayers().get(1);
-            } else {
-                striker = lastOver.getNextOverStriker();
-                nonStriker = lastOver.getNextOverNonStriker();
-            }
-
-            Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
-            oversBuilder.add(thisOver);
-            if (scorePusher != null) {
-                ImmutableList<Over> overs = oversBuilder.build();
-                Innings innings = constructInningsFromOvers(overs);
-                scorePusher.overCompleted(clientId, matchId, innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
-            }
-            lastOver = thisOver;
-        } while (lastOver.getNextOverNonStriker() != null && lastOver.getNextOverStriker() != null);
-
-        Innings innings = constructInningsFromOvers(oversBuilder.build());
-        matchRepository.addInnings(clientId, matchId, innings);
-        if (scorePusher != null) {
-            scorePusher.completedInnings(new InningsCompletedEvent(clientId, matchId, innings));
+    private InningsState doOverCalculation(Innings innings, Player bowler) {
+        ImmutableList<Over> previousOvers = ImmutableList.copyOf(innings.getOvers());
+        Over previousOver = previousOvers.isEmpty() ? null : previousOvers.get(previousOvers.size() - 1);
+        Player previousBowler = previousOver == null ? null : previousOver.getBowler();
+        if (bowler.equals(previousBowler)) {
+            return new InningsState(null, null, null, null, false, previousBowler.getName() + " bowled the last over! Please choose someone else");
+        }
+        Player striker;
+        Player nonStriker;
+        Team battingTeam = innings.getBattingTeam();
+        if (previousOver == null) {
+            striker = battingTeam.getPlayers().get(0);
+            nonStriker = battingTeam.getPlayers().get(1);
+        } else {
+            striker = previousOver.getNextOverStriker();
+            nonStriker = previousOver.getNextOverNonStriker();
         }
 
+        Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
+
+        ImmutableList.Builder<Over> builder = ImmutableList.builder();
+        ImmutableList<Over> overs = builder.addAll(innings.getOvers()).add(thisOver).build();
+        innings.setOvers(overs);
+        boolean inningsComplete = allOut(thisOver) || shouldDeclare.apply(overs);
+        if (inningsComplete) {
+            innings.setStatus(InningsStatus.COMPLETE);
+        }
+        return new InningsState(innings, striker, nonStriker, bowler, inningsComplete, null);
+    }
+
+    private boolean allOut(Over thisOver) {
+        return thisOver.getNextOverNonStriker() != null && thisOver.getNextOverStriker() != null;
     }
 
     private Innings constructInningsFromOvers(ImmutableList<Over> overs) {

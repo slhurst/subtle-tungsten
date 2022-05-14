@@ -21,7 +21,6 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.reporting.ScorePusher;
-import org.merrihurst.subtletungsten.repository.ClientRepository;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
@@ -58,15 +57,15 @@ public class TeamsSteps {
 
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException {
-        EventBus eventBus = new EventBus();
-        ClientRepository clientRepository = new ClientRepository();
-        ScorePusher scorePusher = new ScorePusher(clientRepository);
-        MatchRepository matchRepository = new MatchRepository(scorePusher);
-        BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
-        ShouldDeclare shouldDeclare = new WaitForDeclaration();
-        BallCalculator ballCalculator = new ProbabilityBasedBallCalculator();
-        OverCalculator overCalculator = new OverCalculator(ballCalculator);
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, bowlerChooser, shouldDeclare, matchRepository, scorePusher);
+//        EventBus eventBus = new EventBus();
+//        ClientRepository clientRepository = new ClientRepository(matchRepository);
+//        ScorePusher scorePusher = new ScorePusher(clientRepository);
+//        MatchRepository matchRepository = new MatchRepository(scorePusher);
+//        BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
+//        ShouldDeclare shouldDeclare = new WaitForDeclaration();
+//        BallCalculator ballCalculator = new ProbabilityBasedBallCalculator();
+//        OverCalculator overCalculator = new OverCalculator(ballCalculator);
+//        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, shouldDeclare);
 //        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, playerRepository);
 //        controller.init();
         Thread.sleep(200);

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
+import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -95,10 +96,17 @@ public class InningsSimulator {
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, UUID clientId, MatchRepository matchRepository) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, new BasedOnPreviousSpellBowlerChooser(), (overs) -> {
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
-        }, matchRepository, null);
+        });
+        InningsState inningsState;
+        BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+        Innings innings = new Innings(0, 0, ImmutableList.of());
+        do {
+            Player bowler = bowlerChooser.apply(bowlingTeam, ImmutableList.copyOf(innings.getOvers()));
+            inningsState = inningsCalculator.calculateNextOver(innings, bowler);
+        } while (!inningsState.isInningsComplete());
         inningsCalculator.calculateNewInnings(new NewInningsEvent(clientId, 1L, bowlingTeam, battingTeam));
         ImmutableList<Innings> inningses = matchRepository.getMatch(clientId, 1L).getInningses();
         return inningses.get(inningses.size() - 1);
