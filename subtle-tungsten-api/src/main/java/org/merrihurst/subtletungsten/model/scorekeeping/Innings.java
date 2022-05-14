@@ -18,11 +18,13 @@ public class Innings {
     public Innings() {
     }
 
-    public Innings(int runs, int wickets, ImmutableList<Over> overs) {
+    public Innings(int runs, int wickets, ImmutableList<Over> overs, Team bowlingTeam, Team battingTeam) {
         this.runs = runs;
         this.setWickets(wickets);
         this.setOvers(overs);
         this.status = NEW;
+        this.bowlingTeam = bowlingTeam;
+        this.battingTeam = battingTeam;
     }
 
     public int getRuns() {

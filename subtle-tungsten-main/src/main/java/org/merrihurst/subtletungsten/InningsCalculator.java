@@ -129,18 +129,4 @@ public class InningsCalculator {
         return thisOver.getNextOverNonStriker() != null && thisOver.getNextOverStriker() != null;
     }
 
-    private Innings constructInningsFromOvers(ImmutableList<Over> overs) {
-        int runs = 0;
-        int wickets = 0;
-        for (Over over : overs) {
-            for (BallResult ballResult : over.getBallResults()) {
-                runs += ballResult.getRuns();
-                if (ballResult.isWicket()) {
-                    wickets++;
-                }
-            }
-        }
-        return new Innings(runs, wickets, overs);
-    }
-
 }
