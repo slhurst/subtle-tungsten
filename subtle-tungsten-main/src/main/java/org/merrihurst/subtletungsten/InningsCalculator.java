@@ -117,16 +117,31 @@ public class InningsCalculator {
 
         ImmutableList.Builder<Over> builder = ImmutableList.builder();
         ImmutableList<Over> overs = builder.addAll(innings.getOvers()).add(thisOver).build();
-        innings.setOvers(overs);
+        Innings newInnings = constructInningsFromOvers(overs, innings.getBowlingTeam(), battingTeam);
+        newInnings.setStatus(InningsStatus.IN_PROGRESS);
         boolean inningsComplete = allOut(thisOver) || shouldDeclare.apply(overs);
         if (inningsComplete) {
-            innings.setStatus(InningsStatus.COMPLETE);
+            newInnings.setStatus(InningsStatus.COMPLETE);
         }
-        return new InningsState(innings, striker, nonStriker, bowler, inningsComplete, null);
+        return new InningsState(newInnings, striker, nonStriker, bowler, inningsComplete, null);
     }
 
     private boolean allOut(Over thisOver) {
-        return thisOver.getNextOverNonStriker() != null && thisOver.getNextOverStriker() != null;
+        return thisOver.getNextOverNonStriker() == null || thisOver.getNextOverStriker() == null;
+    }
+
+    private Innings constructInningsFromOvers(ImmutableList<Over> overs, Team bowlingTeam, Team battingTeam) {
+        int runs = 0;
+        int wickets = 0;
+        for (Over over : overs) {
+            for (BallResult ballResult : over.getBallResults()) {
+                runs += ballResult.getRuns();
+                if (ballResult.isWicket()) {
+                    wickets++;
+                }
+            }
+        }
+        return new Innings(runs, wickets, overs, bowlingTeam, battingTeam);
     }
 
 }

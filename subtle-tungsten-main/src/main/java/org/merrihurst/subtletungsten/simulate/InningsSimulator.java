@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
@@ -105,8 +106,8 @@ public class InningsSimulator {
         Innings innings = new Innings(0, 0, ImmutableList.of(), bowlingTeam, battingTeam);
         do {
             Player bowler = bowlerChooser.apply(bowlingTeam, ImmutableList.copyOf(innings.getOvers()));
-            inningsState = inningsCalculator.calculateNextOver(innings, bowler);
-        } while (!inningsState.isInningsComplete());
+            innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();
+        } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }
 
