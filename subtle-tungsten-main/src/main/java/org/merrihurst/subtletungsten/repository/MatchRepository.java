@@ -5,6 +5,7 @@ import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
 import com.google.common.eventbus.Subscribe;
+import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -39,6 +40,15 @@ public class MatchRepository {
         return match;
     }
 
+    @Subscribe
+    public void createNewInnings(NewInningsEvent newInningsEvent) {
+        Innings innings = new Innings(ImmutableList.of(), newInningsEvent.getBowlingTeam(), newInningsEvent.getBattingTeam());
+        UUID clientId = newInningsEvent.getClientId();
+        long matchId = newInningsEvent.getMatchId();
+        addInnings(clientId, matchId, innings);
+        scorePusher.newInnings(clientId, matchId, innings);
+    }
+
     private long getNextMatchIdForClient(UUID clientID) {
         AtomicLong idCreator = idCreators.get(clientID);
         if (idCreator == null) {
@@ -54,6 +64,7 @@ public class MatchRepository {
 
     // Creates new immutable match with same id and added innings. Replaces in the map
     public Match addInnings(UUID clientId, long matchId, Innings innings) {
+        //TODO check that a new innings is allowed
         Match match = matchesByClient.get(clientId, matchId);
         Preconditions.checkArgument(match != null, "Can't add innings to a match that doesn't exist");
         Match newMatch = match.withInnings(innings);

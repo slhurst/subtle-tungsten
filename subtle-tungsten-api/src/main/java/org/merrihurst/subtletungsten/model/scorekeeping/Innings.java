@@ -1,10 +1,12 @@
 package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.List;
 
+import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.IN_PROGRESS;
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.NEW;
 
 public class Innings {
@@ -18,13 +20,31 @@ public class Innings {
     public Innings() {
     }
 
-    public Innings(int runs, int wickets, ImmutableList<Over> overs, Team bowlingTeam, Team battingTeam) {
-        this.runs = runs;
-        this.setWickets(wickets);
+    public Innings(ImmutableList<Over> overs, Team bowlingTeam, Team battingTeam) {
+        extractRunsAndWickets(overs);
         this.setOvers(overs);
-        this.status = NEW;
+        if (overs.isEmpty()) {
+            this.status = NEW;
+        } else {
+            this.status = IN_PROGRESS;
+        }
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
+    }
+
+    private void extractRunsAndWickets(ImmutableList<Over> overs) {
+        int runs = 0;
+        int wickets = 0;
+        for (Over over : overs) {
+            for (BallResult ballResult : over.getBallResults()) {
+                runs += ballResult.getRuns();
+                if (ballResult.isWicket()) {
+                    wickets++;
+                }
+            }
+        }
+        this.runs = runs;
+        this.wickets = wickets;
     }
 
     public int getRuns() {

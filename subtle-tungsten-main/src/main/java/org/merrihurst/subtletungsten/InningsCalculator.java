@@ -5,15 +5,19 @@ import com.google.common.eventbus.Subscribe;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
+import org.merrihurst.subtletungsten.eventbased.event.NextOverEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.reporting.ScorePusher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import java.util.UUID;
 
 @Component
 public class InningsCalculator {
@@ -21,11 +25,14 @@ public class InningsCalculator {
     private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
     private final OverCalculator overCalculator;
     private final ShouldDeclare shouldDeclare;
+    private final ScorePusher scorePusher;
 
     public InningsCalculator(OverCalculator overCalculator,
-                             ShouldDeclare shouldDeclare) {
+                             ShouldDeclare shouldDeclare,
+                             ScorePusher scorePusher) {
         this.overCalculator = overCalculator;
         this.shouldDeclare = shouldDeclare;
+        this.scorePusher = scorePusher;
     }
 
     @Subscribe
@@ -82,11 +89,13 @@ public class InningsCalculator {
 
     }
 
-    public InningsState calculateNextOver(Innings innings, Player nextBowler) {
+    @Subscribe
+    public InningsState calculateNextOver(NextOverEvent nextOverEvent) {
+        Innings innings = nextOverEvent.getInnings();
         switch (innings.getStatus()) {
             case NEW:
             case IN_PROGRESS:
-                return doOverCalculation(innings, nextBowler);
+                return doOverCalculation(innings, nextOverEvent.getBowler(), nextOverEvent.getClientId(), nextOverEvent.getMatchId());
             case PAUSED:
                 return new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
             case COMPLETE:
@@ -95,7 +104,7 @@ public class InningsCalculator {
         return null;
     }
 
-    private InningsState doOverCalculation(Innings innings, Player bowler) {
+    private InningsState doOverCalculation(Innings innings, Player bowler, UUID clientId, long matchId) {
         ImmutableList<Over> previousOvers = ImmutableList.copyOf(innings.getOvers());
         Over previousOver = previousOvers.isEmpty() ? null : previousOvers.get(previousOvers.size() - 1);
         Player previousBowler = previousOver == null ? null : previousOver.getBowler();
@@ -117,8 +126,12 @@ public class InningsCalculator {
 
         ImmutableList.Builder<Over> builder = ImmutableList.builder();
         ImmutableList<Over> overs = builder.addAll(innings.getOvers()).add(thisOver).build();
-        Innings newInnings = constructInningsFromOvers(overs, innings.getBowlingTeam(), battingTeam);
-        newInnings.setStatus(InningsStatus.IN_PROGRESS);
+        Innings newInnings = new Innings(overs, innings.getBowlingTeam(), battingTeam);
+        if (scorePusher != null) {
+            scorePusher.overCompleted(clientId, matchId, newInnings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler);
+        }
+
+
         boolean inningsComplete = allOut(thisOver) || shouldDeclare.apply(overs);
         if (inningsComplete) {
             newInnings.setStatus(InningsStatus.COMPLETE);
@@ -128,20 +141,6 @@ public class InningsCalculator {
 
     private boolean allOut(Over thisOver) {
         return thisOver.getNextOverNonStriker() == null || thisOver.getNextOverStriker() == null;
-    }
-
-    private Innings constructInningsFromOvers(ImmutableList<Over> overs, Team bowlingTeam, Team battingTeam) {
-        int runs = 0;
-        int wickets = 0;
-        for (Over over : overs) {
-            for (BallResult ballResult : over.getBallResults()) {
-                runs += ballResult.getRuns();
-                if (ballResult.isWicket()) {
-                    wickets++;
-                }
-            }
-        }
-        return new Innings(runs, wickets, overs, bowlingTeam, battingTeam);
     }
 
 }

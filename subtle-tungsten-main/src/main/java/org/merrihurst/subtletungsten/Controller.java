@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten;
 
+import com.google.common.collect.ImmutableList;
 import com.google.common.eventbus.AsyncEventBus;
 import com.google.common.eventbus.EventBus;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
@@ -8,6 +9,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.*;
 import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
 import org.merrihurst.subtletungsten.eventbased.event.ChooseBowlerEvent;
 import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
+import org.merrihurst.subtletungsten.eventbased.event.NextOverEvent;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -79,7 +81,8 @@ public class Controller {
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-        eventBus.post(new NewInningsEvent(startInnings.clientId, match.getId(), bowlingTeam, battingTeam));
+        Innings innings = new Innings(ImmutableList.of(), bowlingTeam, battingTeam);
+        matchRepository.addInnings(startInnings.clientId, match.getId(), innings);
         return "Success";
     }
 
@@ -91,15 +94,16 @@ public class Controller {
     }
 
     @PostMapping("/nextover")
-    public InningsState nextOver(@RequestBody NextOver nextOver) {
-        Player player = playerRepository.getPlayerByName(nextOver.bowlerName);
+    public String nextOver(@RequestBody NextOver nextOver) {
+        Player bowler = playerRepository.getPlayerByName(nextOver.bowlerName);
         Match match = matchRepository.getMatch(nextOver.clientId, nextOver.matchId);
 
         Innings latestInnings = match.getLatestInnings();
         if (latestInnings == null) {
-            //TODO: new innings
+            return "Boooo"; //TODO: return error
         }
-        return inningsCalculator.calculateNextOver(latestInnings, player);
+        eventBus.post(new NextOverEvent(nextOver.clientId, nextOver.matchId, latestInnings, bowler));
+        return "Woooo";
     }
 
     @PostMapping("/registerclient")

@@ -45,7 +45,7 @@ public class InningsCalculatorTest {
         matchRepository = mocksControl.createMock(MatchRepository.class);
         match = mocksControl.createMock(Match.class);
         inningsCapture = newCapture();
-        objUnderTest = new InningsCalculator(overCalculator, shouldDeclare);
+        objUnderTest = new InningsCalculator(overCalculator, shouldDeclare, scorePusher);
         clientId = UUID.randomUUID();
 
         expect(shouldDeclare.apply(isA(ImmutableList.class))).andReturn(false).anyTimes();

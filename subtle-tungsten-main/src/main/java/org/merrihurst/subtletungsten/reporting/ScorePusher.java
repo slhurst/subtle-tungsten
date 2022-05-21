@@ -78,4 +78,10 @@ public class ScorePusher {
         }
 
     }
+
+    public void newInnings(UUID clientId, long matchId, Innings innings) {
+        Player striker = innings.getBattingTeam().getPlayers().get(0);
+        Player nonStriker = innings.getBattingTeam().getPlayers().get(1);
+        sendInningsState(clientId, new InningsState(innings, striker, nonStriker, null, false, null));
+    }
 }
