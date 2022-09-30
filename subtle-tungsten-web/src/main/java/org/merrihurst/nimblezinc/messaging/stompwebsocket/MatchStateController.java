@@ -3,6 +3,7 @@ package org.merrihurst.nimblezinc.messaging.stompwebsocket;
 import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
+import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.api.dto.toserver.PlayerDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -19,22 +20,25 @@ import java.util.UUID;
 public class MatchStateController {
 
     private UUID clientId;
+    private Long matchId;
 
     @Autowired
     private SimpMessagingTemplate webSocket;
 
     @MessageMapping("/bowler")
     public void bowler(String bowlerName)  {
-        if (clientId == null) {
+        if (clientId == null || matchId == null) {
             //TODO: BOOM
         }
-        PlayerDto dto = new PlayerDto();
+        NextOver dto = new NextOver();
         dto.clientId = clientId;
-        dto.name = bowlerName;
-        HttpResponse<String> stringHttpResponse = Unirest.post("http://localhost:5000/choosebowler")
+        dto.matchId = matchId;
+        dto.bowlerName = bowlerName;
+        HttpResponse<InningsState> httpResponse = Unirest.post("http://localhost:5000/nextover")
                 .header("Content-Type", "application/json")
                 .body(dto)
-                .asString();
+                .asObject(InningsState.class);
+        this.updateInnings(httpResponse.getBody());
     }
 
     @PostMapping("/updatedInnings")
@@ -51,7 +55,14 @@ public class MatchStateController {
         this.clientId = clientId;
     }
 
+    public void setMatchId(Long matchId) {
+        this.matchId = matchId;
+    }
+
     public void updateInnings(InningsState inningsState) {
+        if (inningsState.isInningsComplete()) {
+            throw new UnsupportedOperationException("Innings that finish aren't supported yet");
+        }
         MatchState matchState = new MatchState();
         matchState.setError(inningsState.getError());
         if (inningsState.getError() == null) {
@@ -68,5 +79,4 @@ public class MatchStateController {
         }
         webSocket.convertAndSend("/topic/state", matchState);
     }
-
 }

@@ -4,7 +4,7 @@ import java.util.UUID;
 
 public class NextOver {
     public UUID clientId;
-    public long matchId;
+    public Long matchId;
     public String bowlerName;
 
     public NextOver() {}

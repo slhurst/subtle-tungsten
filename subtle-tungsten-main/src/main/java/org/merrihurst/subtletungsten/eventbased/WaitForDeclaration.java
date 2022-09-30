@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.springframework.stereotype.Component;
 
 @Component
-public class WaitForDeclaration implements ShouldDeclare {
+public class WaitForDeclaration implements ShouldDeclare { //TODO: work out how to do this properly
 
     private boolean declare = false;
 

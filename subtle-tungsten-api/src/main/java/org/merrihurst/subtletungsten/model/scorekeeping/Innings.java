@@ -4,10 +4,10 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Team;
 
+import java.util.ArrayList;
 import java.util.List;
 
-import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.IN_PROGRESS;
-import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.NEW;
+import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
 
 public class Innings {
     private int runs;
@@ -20,22 +20,17 @@ public class Innings {
     public Innings() {
     }
 
-    public Innings(ImmutableList<Over> overs, Team bowlingTeam, Team battingTeam) {
-        extractRunsAndWickets(overs);
-        this.setOvers(overs);
-        if (overs.isEmpty()) {
-            this.status = NEW;
-        } else {
-            this.status = IN_PROGRESS;
-        }
+    public Innings(Team bowlingTeam, Team battingTeam) {
+        this.overs = new ArrayList<>();
+        this.status = NEW;
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
     }
 
-    private void extractRunsAndWickets(ImmutableList<Over> overs) {
+    private void extractRunsAndWickets() {
         int runs = 0;
         int wickets = 0;
-        for (Over over : overs) {
+        for (Over over : this.overs) {
             for (BallResult ballResult : over.getBallResults()) {
                 runs += ballResult.getRuns();
                 if (ballResult.isWicket()) {
@@ -63,8 +58,8 @@ public class Innings {
         this.wickets = wickets;
     }
 
-    public List<Over> getOvers() {
-        return overs;
+    public ImmutableList<Over> getOvers() {
+        return ImmutableList.copyOf(overs);
     }
 
     public void setOvers(List<Over> overs) {
@@ -105,5 +100,14 @@ public class Innings {
                 ", battingTeam=" + battingTeam +
                 ", bowlingTeam=" + bowlingTeam +
                 '}';
+    }
+
+    public void addOver(Over over) {
+        if (status == COMPLETE) {
+            //TODO: Boom!
+        }
+        this.status = IN_PROGRESS;
+        this.overs.add(over);
+        this.extractRunsAndWickets();
     }
 }

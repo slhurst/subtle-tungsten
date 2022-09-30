@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
-import org.merrihurst.subtletungsten.eventbased.event.NextOverEvent;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -100,14 +99,13 @@ public class InningsSimulator {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
-        }, null);
+        });
         InningsState inningsState;
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
-        Innings innings = new Innings(ImmutableList.of(), bowlingTeam, battingTeam);
+        Innings innings = new Innings(bowlingTeam, battingTeam);
         do {
             Player bowler = bowlerChooser.apply(bowlingTeam, ImmutableList.copyOf(innings.getOvers()));
-            NextOverEvent nextOverEvent = new NextOverEvent(clientId, 1L, innings, bowler);
-            innings = inningsCalculator.calculateNextOver(nextOverEvent).getInnings();
+            innings = inningsCalculator.calculateNextOver(clientId, 1L, innings, bowler).getInnings();
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }

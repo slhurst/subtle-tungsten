@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.scenario;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.eventbus.EventBus;
 import com.google.gson.Gson;
 import cucumber.api.java.Before;
 import cucumber.api.java.en.Given;
@@ -14,14 +13,9 @@ import org.junit.Assert;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.api.dto.toserver.RegisterClientDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
-import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
-import org.merrihurst.subtletungsten.eventbased.WaitForDeclaration;
-import org.merrihurst.subtletungsten.eventbased.WaitForInputBowlerChooser;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
-import org.merrihurst.subtletungsten.reporting.ScorePusher;
-import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 

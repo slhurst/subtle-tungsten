@@ -4,12 +4,9 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
-import com.google.common.eventbus.Subscribe;
-import org.merrihurst.subtletungsten.eventbased.event.NewInningsEvent;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.merrihurst.subtletungsten.reporting.ScorePusher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -24,10 +21,8 @@ public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final Map<UUID, AtomicLong> idCreators;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
-    private final ScorePusher scorePusher;
 
-    public MatchRepository(ScorePusher scorePusher) {
-        this.scorePusher = scorePusher;
+    public MatchRepository() {
         matchesByClient = HashBasedTable.create();
         idCreators = new HashMap<>();
     }
@@ -38,15 +33,6 @@ public class MatchRepository {
         matchesByClient.put(clientId, id, match);
         logger.info("Created new match {}", match);
         return match;
-    }
-
-    @Subscribe
-    public void createNewInnings(NewInningsEvent newInningsEvent) {
-        Innings innings = new Innings(ImmutableList.of(), newInningsEvent.getBowlingTeam(), newInningsEvent.getBattingTeam());
-        UUID clientId = newInningsEvent.getClientId();
-        long matchId = newInningsEvent.getMatchId();
-        addInnings(clientId, matchId, innings);
-        scorePusher.newInnings(clientId, matchId, innings);
     }
 
     private long getNextMatchIdForClient(UUID clientID) {
