@@ -69,6 +69,7 @@ public class MainController {
         model.put("playerTeamId", matchStarted.playerTeam.getId());
         model.put("oppositionTeamId", matchStarted.oppositionTeam.getId());
         model.put("matchId", matchStarted.matchId);
+        matchStateController.setMatchId(matchStarted.matchId);
 
         return new ModelAndView("newMatch", model);
     }

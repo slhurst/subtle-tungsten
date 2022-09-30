@@ -4,11 +4,9 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Table;
-import com.google.common.eventbus.Subscribe;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.merrihurst.subtletungsten.reporting.ScorePusher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -23,10 +21,8 @@ public class MatchRepository {
     private final Table<UUID, Long, Match> matchesByClient;
     private final Map<UUID, AtomicLong> idCreators;
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
-    private final ScorePusher scorePusher;
 
-    public MatchRepository(ScorePusher scorePusher) {
-        this.scorePusher = scorePusher;
+    public MatchRepository() {
         matchesByClient = HashBasedTable.create();
         idCreators = new HashMap<>();
     }
@@ -54,6 +50,7 @@ public class MatchRepository {
 
     // Creates new immutable match with same id and added innings. Replaces in the map
     public Match addInnings(UUID clientId, long matchId, Innings innings) {
+        //TODO check that a new innings is allowed
         Match match = matchesByClient.get(clientId, matchId);
         Preconditions.checkArgument(match != null, "Can't add innings to a match that doesn't exist");
         Match newMatch = match.withInnings(innings);
