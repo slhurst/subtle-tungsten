@@ -12,8 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
-
 @Component
 public class InningsCalculator {
 
@@ -27,11 +25,11 @@ public class InningsCalculator {
         this.shouldDeclare = shouldDeclare;
     }
 
-    public InningsState calculateNextOver(UUID clientId, Long matchId, Innings innings, Player bowler) {
+    public InningsState calculateNextOver(Innings innings, Player bowler) {
         switch (innings.getStatus()) {
             case NEW:
             case IN_PROGRESS:
-                return doOverCalculation(innings, bowler, clientId, matchId);
+                return doOverCalculation(innings, bowler);
             case PAUSED:
                 return new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
             case COMPLETE:
@@ -40,7 +38,7 @@ public class InningsCalculator {
         return null;
     }
 
-    private InningsState doOverCalculation(Innings innings, Player bowler, UUID clientId, long matchId) {
+    private InningsState doOverCalculation(Innings innings, Player bowler) {
         ImmutableList<Over> previousOvers = innings.getOvers();
         Over previousOver = previousOvers.isEmpty() ? null : previousOvers.get(previousOvers.size() - 1);
         Player previousBowler = previousOver == null ? null : previousOver.getBowler();

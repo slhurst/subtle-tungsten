@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
+
 
 @RestController
 public class Controller {
@@ -46,6 +48,12 @@ public class Controller {
         return teamRepository.getTeamById(id);
     }
 
+    @GetMapping("/match/{clientId}/{matchId}")
+    public MatchDto getMatch(@PathVariable UUID clientId, @PathVariable Long matchId) {
+        Match match = matchRepository.getMatch(clientId, matchId);
+        return MatchDto.fromMatch(clientId, match);
+    }
+
     @PostMapping("/startmatch")
     public MatchStarted startMatch(@RequestBody StartMatch startMatch) {
         Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
@@ -62,7 +70,16 @@ public class Controller {
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
         Innings innings = new Innings(bowlingTeam, battingTeam);
-        matchRepository.addInnings(startInnings.clientId, match.getId(), innings);
+        if (startInnings.autoBowler) {
+            BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+            while (!COMPLETE.equals(innings.getStatus())) {
+                Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
+                inningsCalculator.calculateNextOver(innings, bowler);
+            }
+            matchRepository.addInnings(startInnings.clientId, match.getId(), innings);
+        } else {
+            matchRepository.addInnings(startInnings.clientId, match.getId(), innings);
+        }
         return "Success";
     }
 
@@ -75,7 +92,7 @@ public class Controller {
         if (latestInnings == null) {
             return new InningsState(null, null, null, null, false, null); //TODO: return error
         }
-        return this.inningsCalculator.calculateNextOver(nextOver.clientId, nextOver.matchId, latestInnings, bowler);
+        return this.inningsCalculator.calculateNextOver(latestInnings, bowler);
     }
 
     @PostMapping("/registerclient")

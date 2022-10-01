@@ -4,9 +4,9 @@ function toss() {
     $("button#bob").removeClass("hidden");
 }
 
-function bob(matchId, playerTeamId, oppositionTeamId) {
+function bob(matchId, playerTeamId, oppositionTeamId, autoBowler) {
     $.redirect("/startInnings",
-                { matchId: matchId, bowlingTeamId: playerTeamId, battingTeamId: oppositionTeamId },
+                { matchId: matchId, bowlingTeamId: playerTeamId, battingTeamId: oppositionTeamId, autoBowler: autoBowler },
                 "POST"
         );
 }

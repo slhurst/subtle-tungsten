@@ -104,14 +104,14 @@ public class InningsSimulator {
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         Innings innings = new Innings(bowlingTeam, battingTeam);
         do {
-            Player bowler = bowlerChooser.apply(bowlingTeam, ImmutableList.copyOf(innings.getOvers()));
-            innings = inningsCalculator.calculateNextOver(clientId, 1L, innings, bowler).getInnings();
+            Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
+            innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }
 
     private void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {
-        ImmutableList<Over> overs = ImmutableList.copyOf(innings.getOvers());
+        ImmutableList<Over> overs = innings.getOvers();
 //        ImmutableList<Player> batters = overs.stream().flatMap(over -> over.getPlayerWhoFaced().stream()).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
         ImmutableList<Player> batters = ImmutableList.copyOf(battingTeam.getPlayers());
 //        batters.forEach(System.out::println);

@@ -61,7 +61,8 @@ public class MatchStateController {
 
     public void updateInnings(InningsState inningsState) {
         if (inningsState.isInningsComplete()) {
-            throw new UnsupportedOperationException("Innings that finish aren't supported yet");
+            webSocket.convertAndSend("/topic/afterInnings", matchId);
+            return;
         }
         MatchState matchState = new MatchState();
         matchState.setError(inningsState.getError());

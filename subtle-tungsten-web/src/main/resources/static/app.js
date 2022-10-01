@@ -21,6 +21,12 @@ function connect() {
         stompClient.subscribe('/topic/state', function (state) {
             updateState(JSON.parse(state.body));
         });
+        stompClient.subscribe('/topic/afterInnings', function (matchId) {
+            $.redirect("/afterInnings",
+                            { matchId: JSON.parse(matchId.body) },
+                            "POST"
+                    );
+        });
     });
 }
 

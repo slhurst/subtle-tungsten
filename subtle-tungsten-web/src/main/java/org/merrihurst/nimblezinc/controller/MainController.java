@@ -2,14 +2,13 @@ package org.merrihurst.nimblezinc.controller;
 
 import kong.unirest.*;
 import org.merrihurst.nimblezinc.messaging.stompwebsocket.MatchStateController;
-import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
-import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
+import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -77,34 +76,73 @@ public class MainController {
     @PostMapping("/startInnings")
     public ModelAndView startInnings(@ModelAttribute StartInnings startInnings, Map<String, Object> model) {
         Team battingTeam = getTeam(startInnings.battingTeamId);
-        model.put("battingTeam", battingTeam.getName());
-        model.put("striker", battingTeam.getPlayers().get(0).getName());
-        model.put("nonStriker", battingTeam.getPlayers().get(1).getName());
-        Team bowlingTeam = getTeam(startInnings.bowlingTeamId);
-        model.put("bowlingTeam", bowlingTeam.getName());
-        model.put("bowlers", bowlingTeam.getPlayers());
-        model.put("runs", 0);
-        model.put("wickets", 0);
-        model.put("overs", 0);
-        model.put("strikerScore", 0);
-        model.put("nonStrikerScore", 0);
 
         org.merrihurst.subtletungsten.api.dto.toserver.StartInnings body = new org.merrihurst.subtletungsten.api.dto.toserver.StartInnings();
         body.clientId = clientId;
         body.matchId = startInnings.matchId;
         body.battingTeamId = startInnings.getBattingTeamId();
         body.bowlingTeamId = startInnings.getBowlingTeamId();
+        body.autoBowler = startInnings.isAutoBowler();
         HttpResponse<String> stringHttpResponse = Unirest.post("http://localhost:5000/startinnings")
                 .header("Content-Type", "application/json")
                 .body(body)
                 .asString();
         logger.info("Started innings with response {} and status {}", stringHttpResponse.getBody(), stringHttpResponse.getStatus());
-        return new ModelAndView("blah", model);
+        if (startInnings.isAutoBowler()) {
+            MatchIdWrapper wrapper = new MatchIdWrapper();
+            wrapper.matchId = startInnings.matchId;
+            return afterInnings(wrapper, model);
+        } else {
+            model.put("battingTeam", battingTeam.getName());
+            model.put("striker", battingTeam.getPlayers().get(0).getName());
+            model.put("nonStriker", battingTeam.getPlayers().get(1).getName());
+            Team bowlingTeam = getTeam(startInnings.bowlingTeamId);
+            model.put("bowlingTeam", bowlingTeam.getName());
+            model.put("bowlers", bowlingTeam.getPlayers());
+            model.put("runs", 0);
+            model.put("wickets", 0);
+            model.put("overs", 0);
+            model.put("strikerScore", 0);
+            model.put("nonStrikerScore", 0);
+            return new ModelAndView("blah", model);
+
+        }
+    }
+
+    @PostMapping("/afterInnings")
+    public ModelAndView afterInnings(@ModelAttribute MatchIdWrapper wrapper, Map<String, Object> model) {
+        MatchDto match = getMatch(wrapper.matchId);
+        List<Innings> innings = match.innings;
+        if (innings.size() == 4) { //TODO: edge case numbers of innings
+            //TODO: end match cleanly
+            throw new UnsupportedOperationException("Matches can never end, sorry");
+        }
+        model.put("innings", innings);
+        // We should never get here with an empty list
+        long lastBattingTeamId = innings.get(innings.size() - 1).getBattingTeam().getId();
+        long playerTeamId = match.playerTeamId;
+        if (lastBattingTeamId == playerTeamId) {
+            model.put("nextBattingTeamId", match.oppositionTeamId);
+            model.put("nextBowlingTeamId", playerTeamId);
+            model.put("autoBowler", false);
+        } else {
+            model.put("nextBattingTeamId", playerTeamId);
+            model.put("nextBowlingTeamId", match.oppositionTeamId);
+            model.put("autoBowler", true);
+        }
+        model.put("matchId", match.matchId);
+        //TODO: add score summary (i.e. leads by, need x to win, won by)
+        return new ModelAndView("betweenInnings", model);
     }
 
     private Team getTeam(long teamId) {
         GetRequest getRequest = Unirest.get("http://localhost:5000/teams/"+ teamId +"");
         return getRequest.asObject(Team.class).getBody();
+    }
+
+    private MatchDto getMatch(long matchId) {
+        GetRequest getRequest = Unirest.get("http://localhost:5000/match/"+ clientId +"/" + matchId);
+        return getRequest.asObject(MatchDto.class).getBody();
     }
 
     @PostMapping("/newmatch")
@@ -132,6 +170,7 @@ public class MainController {
         private long matchId;
         private long battingTeamId;
         private long bowlingTeamId;
+        private boolean autoBowler;
 
         public StartInnings() {
         }
@@ -158,6 +197,27 @@ public class MainController {
 
         public void setBowlingTeamId(long bowlingTeamId) {
             this.bowlingTeamId = bowlingTeamId;
+        }
+
+        public boolean isAutoBowler() {
+            return autoBowler;
+        }
+
+        public void setAutoBowler(boolean autoBowler) {
+            this.autoBowler = autoBowler;
+        }
+    }
+
+    private static final class MatchIdWrapper {
+        private long matchId;
+        public MatchIdWrapper() {}
+
+        public long getMatchId() {
+            return matchId;
+        }
+
+        public void setMatchId(long matchId) {
+            this.matchId = matchId;
         }
     }
 
