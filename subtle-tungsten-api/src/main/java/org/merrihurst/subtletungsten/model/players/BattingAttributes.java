@@ -4,7 +4,7 @@ import com.google.common.base.Preconditions;
 
 public class BattingAttributes {
     private int overallRating;
-    private int aggression; // 0 least, 11 max
+    private int aggression;
     public static int MAX_AGGRESSION = 12;
 
     public BattingAttributes() {

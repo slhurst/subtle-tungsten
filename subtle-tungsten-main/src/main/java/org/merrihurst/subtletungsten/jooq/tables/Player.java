@@ -11,7 +11,7 @@ import org.jooq.Field;
 import org.jooq.ForeignKey;
 import org.jooq.Name;
 import org.jooq.Record;
-import org.jooq.Row3;
+import org.jooq.Row4;
 import org.jooq.Schema;
 import org.jooq.Table;
 import org.jooq.TableField;
@@ -30,7 +30,7 @@ import org.merrihurst.subtletungsten.jooq.tables.records.PlayerRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Player extends TableImpl<PlayerRecord> {
 
-    private static final long serialVersionUID = -1027698749;
+    private static final long serialVersionUID = -2070700689;
 
     /**
      * The reference instance of <code>player</code>
@@ -54,6 +54,11 @@ public class Player extends TableImpl<PlayerRecord> {
      * The column <code>player.batting_ability</code>.
      */
     public final TableField<PlayerRecord, Integer> BATTING_ABILITY = createField(DSL.name("batting_ability"), org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
+
+    /**
+     * The column <code>player.batting_aggression</code>.
+     */
+    public final TableField<PlayerRecord, Integer> BATTING_AGGRESSION = createField(DSL.name("batting_aggression"), org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
 
     /**
      * The column <code>player.bowling_ability</code>.
@@ -135,11 +140,11 @@ public class Player extends TableImpl<PlayerRecord> {
     }
 
     // -------------------------------------------------------------------------
-    // Row3 type methods
+    // Row4 type methods
     // -------------------------------------------------------------------------
 
     @Override
-    public Row3<String, Integer, Integer> fieldsRow() {
-        return (Row3) super.fieldsRow();
+    public Row4<String, Integer, Integer, Integer> fieldsRow() {
+        return (Row4) super.fieldsRow();
     }
 }

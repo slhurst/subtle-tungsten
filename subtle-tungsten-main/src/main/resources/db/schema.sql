@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS player;
 CREATE TABLE IF NOT EXISTS player (
 	name varchar(255) not null PRIMARY KEY,
 	batting_ability integer not null,
+	batting_aggression integer not null,
 	bowling_ability integer not null
 );
 
