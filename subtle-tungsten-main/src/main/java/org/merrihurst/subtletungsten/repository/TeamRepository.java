@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static java.util.stream.Collectors.toMap;
@@ -41,7 +42,7 @@ public class TeamRepository {
     public void loadTeamsAndPlayers() {
             Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
             playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
-                                                                                   new BattingAttributes(record.getBattingAbility()),
+                                                                                   new BattingAttributes(record.getBattingAbility(), ThreadLocalRandom.current().nextInt(1, BattingAttributes.MAX_AGGRESSION+1)),
                                                                                    new BowlingAttributes(record.getBowlingAbility())));
 
             Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();

@@ -21,7 +21,7 @@ public class OverCalculatorTest {
     private Team team;
     private BallCalculator ballCalculator;
     private OverCalculator objUnderTest;
-    private BattingAttributes battingAttributes = new BattingAttributes(0);
+    private BattingAttributes battingAttributes = new BattingAttributes(0, 6);
     private BowlingAttributes bowlingAttributes = new BowlingAttributes(0);
     private final Player player3 = new Player("Player 3", battingAttributes, bowlingAttributes);
     private final Player player11 = new Player("Player 11", battingAttributes, bowlingAttributes);

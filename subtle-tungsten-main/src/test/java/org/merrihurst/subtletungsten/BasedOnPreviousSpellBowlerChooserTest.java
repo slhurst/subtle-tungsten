@@ -18,17 +18,17 @@ import static org.easymock.EasyMock.*;
 public class BasedOnPreviousSpellBowlerChooserTest {
 
     private final BasedOnPreviousSpellBowlerChooser objUnderTest = new BasedOnPreviousSpellBowlerChooser();
-    private final ImmutableList<Player> players = ImmutableList.of(new Player("1", new BattingAttributes(0), new BowlingAttributes(90)),
-            new Player("2", new BattingAttributes(0), new BowlingAttributes(80)),
-            new Player("3", new BattingAttributes(0), new BowlingAttributes(70)),
-            new Player("4", new BattingAttributes(0), new BowlingAttributes(70)),
-            new Player("5", new BattingAttributes(0), new BowlingAttributes(60)),
-            new Player("6", new BattingAttributes(0), new BowlingAttributes(50)),
-            new Player("7", new BattingAttributes(0), new BowlingAttributes(40)),
-            new Player("8", new BattingAttributes(0), new BowlingAttributes(30)),
-            new Player("9", new BattingAttributes(0), new BowlingAttributes(20)),
-            new Player("10", new BattingAttributes(0), new BowlingAttributes(10)),
-            new Player("11", new BattingAttributes(0), new BowlingAttributes(10)));
+    private final ImmutableList<Player> players = ImmutableList.of(new Player("1", new BattingAttributes(0, 3), new BowlingAttributes(90)),
+            new Player("2", new BattingAttributes(0, 2), new BowlingAttributes(80)),
+            new Player("3", new BattingAttributes(0, 5), new BowlingAttributes(70)),
+            new Player("4", new BattingAttributes(0, 6), new BowlingAttributes(70)),
+            new Player("5", new BattingAttributes(0, 8), new BowlingAttributes(60)),
+            new Player("6", new BattingAttributes(0, 7), new BowlingAttributes(50)),
+            new Player("7", new BattingAttributes(0, 11), new BowlingAttributes(40)),
+            new Player("8", new BattingAttributes(0, 6), new BowlingAttributes(30)),
+            new Player("9", new BattingAttributes(0, 0), new BowlingAttributes(20)),
+            new Player("10", new BattingAttributes(0, 4), new BowlingAttributes(10)),
+            new Player("11", new BattingAttributes(0, 11), new BowlingAttributes(10)));
 
     private final IMocksControl mocksControl = EasyMock.createControl();
     private Team team;

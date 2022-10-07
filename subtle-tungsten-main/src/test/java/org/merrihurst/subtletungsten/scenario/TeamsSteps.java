@@ -35,7 +35,7 @@ public class TeamsSteps {
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
         for (List<String> strings : playersTable) {
             String playerName = strings.get(0);
-            BattingAttributes battingAttributes = new BattingAttributes(Integer.valueOf(strings.get(1)));
+            BattingAttributes battingAttributes = new BattingAttributes(Integer.valueOf(strings.get(1)), 6);
             BowlingAttributes bowlingAttributes = new BowlingAttributes(Integer.valueOf(strings.get(2)));
             builder.add(new Player(playerName, battingAttributes, bowlingAttributes));
         }
