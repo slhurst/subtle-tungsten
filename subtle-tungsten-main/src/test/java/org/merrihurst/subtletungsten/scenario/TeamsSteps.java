@@ -2,10 +2,10 @@ package org.merrihurst.subtletungsten.scenario;
 
 import com.google.common.collect.ImmutableList;
 import com.google.gson.Gson;
-import cucumber.api.java.Before;
-import cucumber.api.java.en.Given;
-import cucumber.api.java.en.Then;
-import cucumber.api.java.en.When;
+import io.cucumber.java.Before;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
 import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
 import kong.unirest.UnirestException;
@@ -119,8 +119,8 @@ public class TeamsSteps {
 
     @Before
     public void initialise() {
-        PlayerRepository playerRepository = new PlayerRepository();
-        teamRepository = new TeamRepository(playerRepository, null);
+//        PlayerRepository playerRepository = new PlayerRepository();
+//        teamRepository = new TeamRepository(playerRepository, null);
     }
 
     private void postToEnpoint(String endpoint, Object payload) throws UnirestException {
