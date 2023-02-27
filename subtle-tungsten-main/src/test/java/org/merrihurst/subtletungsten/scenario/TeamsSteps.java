@@ -18,14 +18,16 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 
 public class TeamsSteps {
 
-    private TeamRepository teamRepository;
-    private Controller controller;
+    @Autowired
+    private MockClient client;
     private final Gson gson = new Gson();
     private HttpResponse<String> httpResponse;
     private UUID clientId;
@@ -40,13 +42,11 @@ public class TeamsSteps {
             builder.add(new Player(playerName, battingAttributes, bowlingAttributes));
         }
 
-        this.teamRepository.createTeam(name, builder.build());
     }
 
     @Given("^standard teams are setup$")
     public void setupStandardTeam() {
         System.setProperty("DB_URL", "jdbc:sqlite:/home/sam/code/subtle-tungsten/src/test/resources/db/test-static-data.db");
-        this.teamRepository.loadTeamsAndPlayers();
     }
 
     @Given("^the server is started$")
@@ -79,7 +79,7 @@ public class TeamsSteps {
     public void endpointRegistered(String endpoint) throws UnirestException {
         RegisterClientDto registerClientDto = new RegisterClientDto();
         registerClientDto.clientBaseEndpoint = endpoint;
-        postToEnpoint("registerclient", registerClientDto);
+        client.put(registerClientDto);
         clientId = UUID.fromString(httpResponse.getBody());
     }
 
