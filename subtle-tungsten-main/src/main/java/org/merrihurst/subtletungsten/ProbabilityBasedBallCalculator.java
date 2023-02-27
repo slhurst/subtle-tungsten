@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.util.Random;
 
 @Component
-@Profile("!wicketOnly")
+@Profile("!wicketOnly & !wicketLikely")
 public class ProbabilityBasedBallCalculator implements BallCalculator {
     private final Random random;
 

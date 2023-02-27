@@ -14,9 +14,8 @@ import org.springframework.web.servlet.ModelAndView;
 
 import org.merrihurst.subtletungsten.model.players.Team;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 public class MainController {
@@ -113,11 +112,24 @@ public class MainController {
     public ModelAndView afterInnings(@ModelAttribute MatchIdWrapper wrapper, Map<String, Object> model) {
         MatchDto match = getMatch(wrapper.matchId);
         List<Innings> innings = match.innings;
-        if (innings.size() == 4) { //TODO: edge case numbers of innings
-            //TODO: end match cleanly
-            throw new UnsupportedOperationException("Matches can never end, sorry");
-        }
         model.put("innings", innings);
+        model.put("matchId", match.matchId);
+        if (match.complete) {
+            Map<Team, Integer> teamToRuns = innings.stream().collect(Collectors.groupingBy(Innings::getBattingTeam, Collectors.summingInt(Innings::getRuns)));
+            Team winningTeam = Collections.max(teamToRuns.entrySet(), Comparator.comparingInt(Map.Entry::getValue)).getKey();
+            Team losingTeam = Collections.min(teamToRuns.entrySet(), Comparator.comparingInt(Map.Entry::getValue)).getKey(); //TODO: tie
+            Integer winningTeamRuns = teamToRuns.get(winningTeam);
+            Integer losingTeamRuns = teamToRuns.get(losingTeam);
+            if (Objects.equals(winningTeamRuns, losingTeamRuns)) {
+                //TODO something about a tie
+                throw new UnsupportedOperationException("Matches can never end in a tie, sorry");
+            }
+            model.put("winningTeam", winningTeam);
+            model.put("losingTeam", losingTeam);
+            model.put("winningRuns", winningTeamRuns);
+            model.put("losingRuns", losingTeamRuns);
+            return new ModelAndView("endMatch", model);
+        }
         // We should never get here with an empty list
         long lastBattingTeamId = innings.get(innings.size() - 1).getBattingTeam().getId();
         long playerTeamId = match.playerTeamId;
@@ -130,7 +142,6 @@ public class MainController {
             model.put("nextBowlingTeamId", match.oppositionTeamId);
             model.put("autoBowler", true);
         }
-        model.put("matchId", match.matchId);
         //TODO: add score summary (i.e. leads by, need x to win, won by)
         return new ModelAndView("betweenInnings", model);
     }

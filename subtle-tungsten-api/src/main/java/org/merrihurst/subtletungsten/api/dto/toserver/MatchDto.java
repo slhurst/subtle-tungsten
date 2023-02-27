@@ -13,6 +13,7 @@ public class MatchDto {
     public long playerTeamId;
     public long oppositionTeamId;
     public List<Innings> innings;
+    public boolean complete;
     public MatchDto() {}
 
     private MatchDto(UUID clientId, long matchId, long playerTeamId, long oppositionTeamId, List<Innings> innings) {
@@ -21,6 +22,7 @@ public class MatchDto {
         this.playerTeamId = playerTeamId;
         this.oppositionTeamId = oppositionTeamId;
         this.innings = innings;
+        this.complete = innings.size() == 4; //TODO: structure this properly (follow-on, different match types)
     }
 
     public static MatchDto fromMatch(UUID clientId, Match match) {

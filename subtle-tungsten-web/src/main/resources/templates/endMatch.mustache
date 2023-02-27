@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teams</title>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="https://cdn.rawgit.com/mgalante/jquery.redirect/master/jquery.redirect.js"></script>
+    <script src="/endMatch.js"></script>
+    <link rel="stylesheet" href="blah.css">
+</head>
+<body>
+<h2>Innings end</h2>
+<div>
+    {{#innings}}
+        <h1 id="battingTeam">{{battingTeam.name}}</h1>
+        <h2 id="score">Score: {{runs}}/{{wickets}}</h2>
+        <h2 id="overs">Overs: {{overs.size}}</h2>
+    {{/innings}}
+    <h3>
+    {{winningTeam.name}} are the winners!
+    </h3>
+    <p>
+    {{winningTeam.name}} scored {{winningRuns}}, and {{losingTeam.name}} scored {{losingRuns}}
+    </p>
+    <button id="bob" type="button" onclick="endMatch({{matchId}})">End match</button>
+</div>
+
+
+</body>
+</html>
