@@ -4,10 +4,8 @@ import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
-import org.merrihurst.subtletungsten.api.dto.toserver.PlayerDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
-import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,7 +26,7 @@ public class MatchStateController {
     @MessageMapping("/bowler")
     public void bowler(String bowlerName)  {
         if (clientId == null || matchId == null) {
-            //TODO: BOOM
+            throw new UnsupportedOperationException("Cannot handle missing clientId or matchId");
         }
         NextOver dto = new NextOver();
         dto.clientId = clientId;

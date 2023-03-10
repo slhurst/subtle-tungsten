@@ -49,12 +49,11 @@ public class MatchRepository {
     }
 
     // Creates new immutable match with same id and added innings. Replaces in the map
-    public Match addInnings(UUID clientId, long matchId, Innings innings) {
+    public void addInnings(UUID clientId, long matchId, Innings innings) {
         //TODO check that a new innings is allowed
         Match match = matchesByClient.get(clientId, matchId);
         Preconditions.checkArgument(match != null, "Can't add innings to a match that doesn't exist");
         Match newMatch = match.withInnings(innings);
         matchesByClient.put(clientId, matchId, newMatch);
-        return newMatch;
     }
 }

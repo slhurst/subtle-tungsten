@@ -6,5 +6,5 @@ public class PlayerDto {
     public UUID clientId;
     public String name;
 
-    public PlayerDto(){};
+    public PlayerDto(){}
 }

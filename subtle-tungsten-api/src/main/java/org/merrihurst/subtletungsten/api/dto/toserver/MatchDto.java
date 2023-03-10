@@ -26,6 +26,6 @@ public class MatchDto {
     }
 
     public static MatchDto fromMatch(UUID clientId, Match match) {
-        return new MatchDto(clientId, match.getId(), match.getPlayerTeam().getId(), match.getOpposingTeam().getId(), match.getInningses());
+        return new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(), match.inningses());
     }
 }

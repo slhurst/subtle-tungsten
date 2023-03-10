@@ -26,16 +26,13 @@ public class InningsCalculator {
     }
 
     public InningsState calculateNextOver(Innings innings, Player bowler) {
-        switch (innings.getStatus()) {
-            case NEW:
-            case IN_PROGRESS:
-                return doOverCalculation(innings, bowler);
-            case PAUSED:
-                return new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
-            case COMPLETE:
-                return new InningsState(null, null, null, null, false, "Innings is already complete! Please start the next one");
-        }
-        return null;
+        return switch (innings.getStatus()) {
+            case NEW, IN_PROGRESS -> doOverCalculation(innings, bowler);
+            case PAUSED ->
+                    new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
+            case COMPLETE ->
+                    new InningsState(null, null, null, null, false, "Innings is already complete! Please start the next one");
+        };
     }
 
     private InningsState doOverCalculation(Innings innings, Player bowler) {
@@ -49,8 +46,8 @@ public class InningsCalculator {
         Player nonStriker;
         Team battingTeam = innings.getBattingTeam();
         if (previousOver == null) {
-            striker = battingTeam.getPlayers().get(0);
-            nonStriker = battingTeam.getPlayers().get(1);
+            striker = battingTeam.players().get(0);
+            nonStriker = battingTeam.players().get(1);
         } else {
             striker = previousOver.getNextOverStriker();
             nonStriker = previousOver.getNextOverNonStriker();

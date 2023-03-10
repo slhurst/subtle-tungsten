@@ -60,7 +60,7 @@ public class Controller {
         Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
         //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
         Match match = matchRepository.createMatch(startMatch.clientId, playerTeam, oppositionTeam);
-        return new MatchStarted(match.getId(), match.getPlayerTeam(), match.getOpposingTeam());
+        return new MatchStarted(match.id(), match.playerTeam(), match.opposingTeam());
     }
 
     @PostMapping("/startinnings")
@@ -76,9 +76,9 @@ public class Controller {
                 Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
                 inningsCalculator.calculateNextOver(innings, bowler);
             }
-            matchRepository.addInnings(startInnings.clientId, match.getId(), innings);
+            matchRepository.addInnings(startInnings.clientId, match.id(), innings);
         } else {
-            matchRepository.addInnings(startInnings.clientId, match.getId(), innings);
+            matchRepository.addInnings(startInnings.clientId, match.id(), innings);
         }
         return "Success";
     }
@@ -97,8 +97,7 @@ public class Controller {
 
     @PostMapping("/registerclient")
     public UUID registerClient(@RequestBody RegisterClientDto registerClientDto) {
-        UUID clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
-        return clientId;
+        return clientRepository.addClient(registerClientDto.clientBaseEndpoint);
     }
 
 }

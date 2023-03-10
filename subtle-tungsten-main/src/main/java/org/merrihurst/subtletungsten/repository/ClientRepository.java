@@ -17,7 +17,6 @@ public class ClientRepository {
     public UUID addClient(String baseEndpoint) {
         UUID newClientId = UUID.randomUUID();
         clientIdToBaseEndpoint.put(newClientId, baseEndpoint);
-        //TODO: add something to test endpoint, event to reporting bus
         return newClientId;
     }
 

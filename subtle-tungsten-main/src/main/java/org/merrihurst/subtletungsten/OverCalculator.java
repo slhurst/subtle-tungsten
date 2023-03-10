@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -47,13 +46,13 @@ public class OverCalculator {
             return otherBatter;
         }
         if (ballResult.isWicket()) {
-            int outPosition = team.getPlayers().indexOf(currentBatter);
-            int stillInPosition = team.getPlayers().indexOf(otherBatter);
+            int outPosition = team.players().indexOf(currentBatter);
+            int stillInPosition = team.players().indexOf(otherBatter);
             int newPosition = Math.max(outPosition, stillInPosition) + 1;
-            if (newPosition >= team.getPlayers().size()) {
+            if (newPosition >= team.players().size()) {
                 return null;
             }
-            return team.getPlayers().get(newPosition);
+            return team.players().get(newPosition);
         }
         return currentBatter;
     }

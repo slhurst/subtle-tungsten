@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
-import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -16,8 +15,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.stream.Collectors;
 
+@SuppressWarnings("OptionalGetWithoutIsPresent")
 @Component
 public class InningsSimulator {
     private final TeamRepository teamRepository;
@@ -29,7 +28,6 @@ public class InningsSimulator {
         this.matchRepository = matchRepository;
     }
 
-    //TODO: consider threading
     public void massAnalysis(int bound) throws ExecutionException, InterruptedException {
         UUID clientId = UUID.randomUUID();
         Team bowlingTeam = teamRepository.getTeamByName("sa2016");
@@ -45,7 +43,6 @@ public class InningsSimulator {
         int minRuns = Integer.MAX_VALUE;
 
         ExecutorService executorService = Executors.newFixedThreadPool(12);
-        Map<Integer, Innings> resultsMap = new ConcurrentHashMap<>(bound);
         List<Future<SimulationResult>> futures = new ArrayList<>(bound);
 
         for (int i = 0; i < bound; i++) {
@@ -72,7 +69,7 @@ public class InningsSimulator {
             }
         }
         long end = System.currentTimeMillis();
-        System.out.println(String.format("Took %dms to run %s innings", end - start, bound));
+        System.out.printf("Took %dms to run %s innings%n", end - start, bound);
 
 
         System.out.println("Average runs: " + Arrays.stream(runs).average().getAsDouble());
@@ -86,21 +83,20 @@ public class InningsSimulator {
         System.out.println("Seed for min: " + seedForMin);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, clientId, matchRepository), battingTeam, bowlingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax), battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, clientId, matchRepository), battingTeam, bowlingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin), battingTeam);
         executorService.shutdown();
     }
 
-    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, UUID clientId, MatchRepository matchRepository) {
+    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() <=150) || total >=650;
         });
-        InningsState inningsState;
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         Innings innings = new Innings(bowlingTeam, battingTeam);
         do {
@@ -110,102 +106,64 @@ public class InningsSimulator {
         return innings;
     }
 
-    private void analyseInnings(Innings innings, Team battingTeam, Team bowlingTeam) {
+    private void analyseInnings(Innings innings, Team battingTeam) {
         ImmutableList<Over> overs = innings.getOvers();
-//        ImmutableList<Player> batters = overs.stream().flatMap(over -> over.getPlayerWhoFaced().stream()).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
-        ImmutableList<Player> batters = ImmutableList.copyOf(battingTeam.getPlayers());
-//        batters.forEach(System.out::println);
-//        ImmutableList<Player> bowlers = overs.stream().map(Over::getBowler).distinct().collect(collectingAndThen(toList(), ImmutableList::copyOf));
-        ImmutableList<Player> bowlers = ImmutableList.copyOf(bowlingTeam.getPlayers());
-//        bowlers.forEach(System.out::println);
+        ImmutableList<Player> batters = ImmutableList.copyOf(battingTeam.players());
 
-        List<BatterResult> batterResults = batters.stream().map(player -> BatterResult.fromOvers(player, overs, batters.indexOf(player) + 1)).collect(Collectors.toList());
+        List<BatterResult> batterResults = batters.stream().map(player -> BatterResult.fromOvers(player, overs, batters.indexOf(player) + 1)).toList();
         batterResults.forEach(System.out::println);
-        System.out.println("");
+        System.out.println();
         int total = batterResults.parallelStream().mapToInt(b -> b.runs).sum();
-        System.out.println(String.format("%-28s%s%s%-13s%d", "Total:", "Overs (", overs.size(), ")", total));
+        System.out.printf("%-28s%s%s%-13s%d%n", "Total:", "Overs (", overs.size(), ")", total);
 
 
     }
 
-    private static class BatterResult {
-        private static final String howOut = "";
-        private final int runs;
-        private final int ballsFaced;
-        private final String nameOfBowlerWhoGotMeOut;
-        private final String name;
-        private final int position;
+    private record BatterResult(int position, String name, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
+            private static final String howOut = "";
+        //TODO: number of fours/sixes, how out
 
-        private BatterResult(int position, String name, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
-            this.runs = runs;
-            this.ballsFaced = ballsFaced;
-            this.nameOfBowlerWhoGotMeOut = nameOfBowlerWhoGotMeOut;
-            this.name = name;
-            this.position = position;
-        }
-        //TODO: fours, sixes, how out
+            static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
+                int runs = overs.parallelStream()
+                        .flatMap(over -> over.getBallResults().stream())
+                        .filter(ballResult -> ballResult.getBatter().equals(batter))
+                        .mapToInt(BallResult::getRuns)
+                        .sum();
+                int ballsFaced = (int) overs.parallelStream()
+                        .flatMap(over -> over.getBallResults().parallelStream())
+                        .filter(ballResult -> ballResult.getBatter().equals(batter))
+                        .count();
 
-        static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
-            int runs = overs.parallelStream()
-                    .flatMap(over -> over.getBallResults().stream())
-                    .filter(ballResult -> ballResult.getBatter().equals(batter))
-                    .mapToInt(BallResult::getRuns)
-                    .sum();
-            int ballsFaced = (int) overs.parallelStream()
-                    .flatMap(over -> over.getBallResults().parallelStream())
-                    .filter(ballResult -> ballResult.getBatter().equals(batter))
-                    .count();
-
-            String bowler = "";
-            for (Over over : overs) {
-                if (over.getBallResults().stream()
-                        .filter(BallResult::isWicket)
-                        .anyMatch(ballResult -> ballResult.getBatter().equals(batter))
-                        ) {
-                    bowler = over.getBowler().getName();
-                    break;
+                String bowler = "";
+                for (Over over : overs) {
+                    if (over.getBallResults().stream()
+                            .filter(BallResult::isWicket)
+                            .anyMatch(ballResult -> ballResult.getBatter().equals(batter))
+                    ) {
+                        bowler = over.getBowler().getName();
+                        break;
+                    }
                 }
+
+
+                return new BatterResult(position, batter.getName(), bowler, runs, ballsFaced);
             }
 
-
-            return new BatterResult(position, batter.getName(), bowler, runs, ballsFaced);
+            @Override
+            public String toString() {
+                return String.format("%-4s%-18s%-12sb. %-12s%4d%4d", position + ".", name, howOut, nameOfBowlerWhoGotMeOut, runs, ballsFaced);
+            }
         }
+
+    private record InningsCalculatorTask(int seed, MatchRepository matchRepository, UUID clientId, Team bowlingTeam,
+                                         Team battingTeam) implements Callable<SimulationResult> {
 
         @Override
-        public String toString() {
-            return String.format("%-4s%-18s%-12sb. %-12s%4d%4d", position + ".", name, howOut, nameOfBowlerWhoGotMeOut, runs, ballsFaced);
-        }
-    }
-
-    private static class InningsCalculatorTask implements Callable<SimulationResult> {
-
-        private final int seed;
-        private final MatchRepository matchRepository;
-        private final UUID clientId;
-        private final Team bowlingTeam;
-        private final Team battingTeam;
-
-        private InningsCalculatorTask(int seed, MatchRepository matchRepository, UUID clientId, Team bowlingTeam, Team battingTeam) {
-            this.seed = seed;
-            this.matchRepository = matchRepository;
-            this.clientId = clientId;
-            this.bowlingTeam = bowlingTeam;
-            this.battingTeam = battingTeam;
+            public SimulationResult call() {
+                return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed));
+            }
         }
 
-        @Override
-        public SimulationResult call() throws Exception {
-            return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, clientId, matchRepository));
-        }
-    }
-
-    private static final class SimulationResult {
-        private final int seed;
-        private final Innings innings;
-
-        private SimulationResult(int seed, Innings innings) {
-            this.seed = seed;
-            this.innings = innings;
-        }
+    private record SimulationResult(int seed, Innings innings) {
     }
 }

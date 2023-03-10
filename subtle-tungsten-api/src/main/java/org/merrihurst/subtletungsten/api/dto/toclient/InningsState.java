@@ -94,7 +94,7 @@ public class InningsState {
         }
 
         Map<String, Integer> playerScores = new HashMap<>(11);
-        innings.getBattingTeam().getPlayers().forEach(p -> playerScores.put(p.getName(), 0));
+        innings.getBattingTeam().players().forEach(p -> playerScores.put(p.getName(), 0));
         for (Over over : innings.getOvers()) {
             for (BallResult ballResult : over.getBallResults()) {
                 String striker = ballResult.getBatter().getName();

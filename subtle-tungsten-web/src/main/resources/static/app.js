@@ -42,7 +42,6 @@ function chooseBowler() {
     var bowler = $("#bowler").val()
     stompClient.send("/match/bowler", {}, bowler);
     $("button#sendBowler").addClass("hidden");
-    //TODO: disallow using the same bowler twice (maybe on server side)
 }
 
 function updateState(newState) {

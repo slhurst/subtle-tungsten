@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.scenario;
 
 import com.google.common.collect.ImmutableList;
 import com.google.gson.Gson;
-import io.cucumber.java.Before;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -16,11 +15,9 @@ import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
-import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 
 import java.util.*;
-import java.util.concurrent.ExecutionException;
 
 public class TeamsSteps {
 
@@ -35,8 +32,8 @@ public class TeamsSteps {
         ImmutableList.Builder<Player> builder = ImmutableList.builder();
         for (List<String> strings : playersTable) {
             String playerName = strings.get(0);
-            BattingAttributes battingAttributes = new BattingAttributes(Integer.valueOf(strings.get(1)));
-            BowlingAttributes bowlingAttributes = new BowlingAttributes(Integer.valueOf(strings.get(2)));
+            BattingAttributes battingAttributes = new BattingAttributes(Integer.parseInt(strings.get(1)));
+            BowlingAttributes bowlingAttributes = new BowlingAttributes(Integer.parseInt(strings.get(2)));
             builder.add(new Player(playerName, battingAttributes, bowlingAttributes));
         }
 
@@ -51,17 +48,6 @@ public class TeamsSteps {
 
     @Given("^the server is started$")
     public void startServerSide() throws InterruptedException {
-//        EventBus eventBus = new EventBus();
-//        ClientRepository clientRepository = new ClientRepository(matchRepository);
-//        ScorePusher scorePusher = new ScorePusher(clientRepository);
-//        MatchRepository matchRepository = new MatchRepository(scorePusher);
-//        BowlerChooser bowlerChooser = new WaitForInputBowlerChooser();
-//        ShouldDeclare shouldDeclare = new WaitForDeclaration();
-//        BallCalculator ballCalculator = new ProbabilityBasedBallCalculator();
-//        OverCalculator overCalculator = new OverCalculator(ballCalculator);
-//        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, shouldDeclare);
-//        controller = new Controller(teamRepository, matchRepository, clientRepository, scorePusher, bowlerChooser, shouldDeclare, inningsCalculator, playerRepository);
-//        controller.init();
         Thread.sleep(200);
     }
 
@@ -93,12 +79,12 @@ public class TeamsSteps {
     }
 
     @Then("^response is (\\d+)$")
-    public void checkResponse(int expectedResponse) throws ExecutionException, InterruptedException {
+    public void checkResponse(int expectedResponse) {
         Assert.assertEquals("Didn't get correct response", expectedResponse, httpResponse.getStatus());
     }
 
     @Then("^(\\d+) teams are returned$")
-    public void checkNumberOfTeams(int expectedNumberOfTeams) throws ExecutionException, InterruptedException {
+    public void checkNumberOfTeams(int expectedNumberOfTeams) {
         HashMap<?,?> map = gson.fromJson(httpResponse.getBody(), HashMap.class);
         int numberOfTeams = map.size();
         Assert.assertEquals("Wrong number of teams", expectedNumberOfTeams, numberOfTeams);
@@ -114,13 +100,7 @@ public class TeamsSteps {
     public void teamExists(String name) {
         HashMap<?,?> map = gson.fromJson(httpResponse.getBody(), HashMap.class);
 
-        Assert.assertTrue("Returned team names doesn't contain expected", map.values().contains(name));
-    }
-
-    @Before
-    public void initialise() {
-//        PlayerRepository playerRepository = new PlayerRepository();
-//        teamRepository = new TeamRepository(playerRepository, null);
+        Assert.assertTrue("Returned team names doesn't contain expected", map.containsValue(name));
     }
 
     private void postToEnpoint(String endpoint, Object payload) throws UnirestException {
@@ -129,10 +109,5 @@ public class TeamsSteps {
                 .body(payload)
                 .asString();
     }
-
-//    @After
-//    public void teardown() throws IOException {
-//        Unirest.shutdown();
-//    }
 
 }

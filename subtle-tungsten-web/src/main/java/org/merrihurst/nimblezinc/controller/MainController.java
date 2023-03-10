@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public class MainController {
 
     private static UUID clientId;
-    private static Logger logger = LoggerFactory.getLogger(MainController.class);
+    private static final Logger logger = LoggerFactory.getLogger(MainController.class);
     private final MatchStateController matchStateController;
 
     @Autowired
@@ -62,10 +62,10 @@ public class MainController {
                 .asObject(MatchStarted.class);
 
         MatchStarted matchStarted = stringHttpResponse.getBody();
-        model.put("playerTeam", matchStarted.playerTeam.getName());
-        model.put("oppositionTeam", matchStarted.oppositionTeam.getName());
-        model.put("playerTeamId", matchStarted.playerTeam.getId());
-        model.put("oppositionTeamId", matchStarted.oppositionTeam.getId());
+        model.put("playerTeam", matchStarted.playerTeam.name());
+        model.put("oppositionTeam", matchStarted.oppositionTeam.name());
+        model.put("playerTeamId", matchStarted.playerTeam.id());
+        model.put("oppositionTeamId", matchStarted.oppositionTeam.id());
         model.put("matchId", matchStarted.matchId);
         matchStateController.setMatchId(matchStarted.matchId);
 
@@ -92,12 +92,12 @@ public class MainController {
             wrapper.matchId = startInnings.matchId;
             return afterInnings(wrapper, model);
         } else {
-            model.put("battingTeam", battingTeam.getName());
-            model.put("striker", battingTeam.getPlayers().get(0).getName());
-            model.put("nonStriker", battingTeam.getPlayers().get(1).getName());
+            model.put("battingTeam", battingTeam.name());
+            model.put("striker", battingTeam.players().get(0).getName());
+            model.put("nonStriker", battingTeam.players().get(1).getName());
             Team bowlingTeam = getTeam(startInnings.bowlingTeamId);
-            model.put("bowlingTeam", bowlingTeam.getName());
-            model.put("bowlers", bowlingTeam.getPlayers());
+            model.put("bowlingTeam", bowlingTeam.name());
+            model.put("bowlers", bowlingTeam.players());
             model.put("runs", 0);
             model.put("wickets", 0);
             model.put("overs", 0);
@@ -131,7 +131,7 @@ public class MainController {
             return new ModelAndView("endMatch", model);
         }
         // We should never get here with an empty list
-        long lastBattingTeamId = innings.get(innings.size() - 1).getBattingTeam().getId();
+        long lastBattingTeamId = innings.get(innings.size() - 1).getBattingTeam().id();
         long playerTeamId = match.playerTeamId;
         if (lastBattingTeamId == playerTeamId) {
             model.put("nextBattingTeamId", match.oppositionTeamId);

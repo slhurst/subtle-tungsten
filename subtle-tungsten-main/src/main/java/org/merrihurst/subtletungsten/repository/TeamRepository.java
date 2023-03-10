@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
-import static java.util.stream.Collectors.toMap;
 import static org.merrihurst.subtletungsten.jooq.Tables.*;
 
 @Component
@@ -73,10 +72,6 @@ public class TeamRepository {
     }
     public Team getTeamById(Long id) {
         return teamsById.get(id);
-    }
-    //FIXME: this is particularly wank
-    public PlayerRepository getPlayerRepository() {
-        return playerRepository;
     }
 
     public List<Team> getAllTeams() {

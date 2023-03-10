@@ -1,9 +1,7 @@
 package org.merrihurst.nimblezinc.messaging.stompwebsocket;
 
 public class MatchState {
-//    List<Innings> completedInnings;
-//    int inningsOfMatch;
-    int runs;
+int runs;
     int wickets;
     int overs;
     String striker;
@@ -12,23 +10,7 @@ public class MatchState {
     String error;
     int nonStrikerScore;
 
-//    public List<Innings> getCompletedInnings() {
-//        return completedInnings;
-//    }
-//
-//    public void setCompletedInnings(List<Innings> completedInnings) {
-//        this.completedInnings = completedInnings;
-//    }
-//
-//    public int getInningsOfMatch() {
-//        return inningsOfMatch;
-//    }
-//
-//    public void setInningsOfMatch(int inningsOfMatch) {
-//        this.inningsOfMatch = inningsOfMatch;
-//    }
-//
-    public int getRuns() {
+public int getRuns() {
         return runs;
     }
 

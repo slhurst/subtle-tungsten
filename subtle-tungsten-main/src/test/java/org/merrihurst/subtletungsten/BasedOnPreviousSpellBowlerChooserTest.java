@@ -32,7 +32,7 @@ public class BasedOnPreviousSpellBowlerChooserTest {
 
     private final IMocksControl mocksControl = EasyMock.createControl();
     private Team team;
-    private Player batter = mocksControl.createMock(Player.class);
+    private final Player batter = mocksControl.createMock(Player.class);
 
     @Before
     public void setup() {
@@ -40,16 +40,16 @@ public class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
-    public void testChoose_firstOver() throws Exception {
-        expect(team.getPlayers()).andStubReturn(players);
+    public void testChoose_firstOver() {
+        expect(team.players()).andStubReturn(players);
         mocksControl.replay();
         Player choose = objUnderTest.apply(team, ImmutableList.of());
         assertEquals("Should choose the best bowler for over 1", players.get(0), choose);
     }
 
     @Test
-    public void testChoose_secondOver() throws Exception {
-        expect(team.getPlayers()).andStubReturn(players);
+    public void testChoose_secondOver() {
+        expect(team.players()).andStubReturn(players);
         Over over = mocksControl.createMock(Over.class);
         expect(over.getBowler()).andStubReturn(players.get(0));
         mocksControl.replay();
@@ -59,8 +59,8 @@ public class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
-    public void testChoose_thirdOverAndFourthOvers() throws Exception {
-        expect(team.getPlayers()).andStubReturn(players);
+    public void testChoose_thirdOverAndFourthOvers() {
+        expect(team.players()).andStubReturn(players);
         Over overBowler1 = mocksControl.createMock(Over.class);
         expect(overBowler1.getBowler()).andStubReturn(players.get(0));
         expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
@@ -77,8 +77,8 @@ public class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
-    public void testChoose_endOfSpellNoWickets() throws Exception {
-        expect(team.getPlayers()).andStubReturn(players);
+    public void testChoose_endOfSpellNoWickets() {
+        expect(team.players()).andStubReturn(players);
         Over overBowler1 = mocksControl.createMock(Over.class);
         expect(overBowler1.getBowler()).andStubReturn(players.get(0));
         expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
@@ -107,8 +107,8 @@ public class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
-    public void testChoose_endOfSpellOneWicket() throws Exception {
-        expect(team.getPlayers()).andStubReturn(players);
+    public void testChoose_endOfSpellOneWicket() {
+        expect(team.players()).andStubReturn(players);
         Over overBowler1 = mocksControl.createMock(Over.class);
         expect(overBowler1.getBowler()).andStubReturn(players.get(0));
         expect(overBowler1.getBallResults()).andReturn(ImmutableList.of(new BallResult(4, true, batter)));
