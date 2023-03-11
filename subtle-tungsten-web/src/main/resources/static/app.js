@@ -53,9 +53,9 @@ function updateState(newState) {
         $("b#bowlerError").addClass("hidden");
         $("h2#score").html("Score: "+newState.runs+"/"+newState.wickets);
         $("h2#overs").html("Overs: "+newState.overs);
-        $("h2#striker").html("Striker: "+newState.striker);
+        $("h2#striker").html("Striker (at start of next over): "+newState.striker);
         $("h2#strikerScore").html("Score: "+newState.strikerScore);
-        $("h2#nonStriker").html("Non-striker: "+newState.nonStriker);
+        $("h2#nonStriker").html("Non-striker (at start of next over): "+newState.nonStriker);
         $("h2#nonStrikerScore").html("Score: "+newState.nonStrikerScore);
     }
     $("button#sendBowler").removeClass("hidden");

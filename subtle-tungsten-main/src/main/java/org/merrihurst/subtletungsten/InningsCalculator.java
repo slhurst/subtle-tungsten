@@ -63,7 +63,7 @@ public class InningsCalculator {
         if (inningsComplete) {
             innings.setStatus(InningsStatus.COMPLETE);
         }
-        return new InningsState(innings, striker, nonStriker, bowler, inningsComplete, null);
+        return new InningsState(innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler, inningsComplete, null);
     }
 
     private boolean allOut(Over thisOver) {
