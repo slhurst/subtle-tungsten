@@ -69,7 +69,7 @@ public class Controller {
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-        Innings innings = new Innings(bowlingTeam, battingTeam);
+        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false);
         if (startInnings.autoBowler) {
             BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
             while (!COMPLETE.equals(innings.getStatus())) {

@@ -93,12 +93,12 @@ public class InningsSimulator {
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, (overs) -> {
-            int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
-            return (total >= 550 && overs.size() <=150) || total >=650;
-        });
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
-        Innings innings = new Innings(bowlingTeam, battingTeam);
+        Innings innings = new Innings(bowlingTeam, battingTeam, (overs) -> {
+            int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
+            return (total >= 550 && overs.size() >=190) || total >=650;
+        });
         do {
             Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
             innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();

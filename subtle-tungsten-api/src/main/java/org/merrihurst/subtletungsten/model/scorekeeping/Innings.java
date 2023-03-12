@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
 
@@ -16,11 +17,13 @@ public class Innings {
     private InningsStatus status;
     private Team battingTeam;
     private Team bowlingTeam;
+    private Function<ImmutableList<Over>, Boolean> shouldDeclare;
 
     public Innings() {
     }
 
-    public Innings(Team bowlingTeam, Team battingTeam) {
+    public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare) {
+        this.shouldDeclare = shouldDeclare;
         this.overs = new ArrayList<>();
         this.status = NEW;
         this.bowlingTeam = bowlingTeam;
@@ -104,10 +107,17 @@ public class Innings {
 
     public void addOver(Over over) {
         if (status == COMPLETE) {
-            //TODO: Boom!
+            throw new UnsupportedOperationException("Cannot add overs to a complete innings");
         }
         this.status = IN_PROGRESS;
         this.overs.add(over);
         this.extractRunsAndWickets();
+        if (allOut(over) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+            this.status = COMPLETE;
+        }
+
+    }
+    private boolean allOut(Over thisOver) {
+        return thisOver.getNextOverNonStriker() == null || thisOver.getNextOverStriker() == null;
     }
 }

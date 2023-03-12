@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
-import org.merrihurst.subtletungsten.eventbased.ShouldDeclare;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -17,12 +16,9 @@ public class InningsCalculator {
 
     private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
     private final OverCalculator overCalculator;
-    private final ShouldDeclare shouldDeclare;
 
-    public InningsCalculator(OverCalculator overCalculator,
-                             ShouldDeclare shouldDeclare) {
+    public InningsCalculator(OverCalculator overCalculator) {
         this.overCalculator = overCalculator;
-        this.shouldDeclare = shouldDeclare;
     }
 
     public InningsState calculateNextOver(Innings innings, Player bowler) {
@@ -55,18 +51,8 @@ public class InningsCalculator {
 
         Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker);
 
-        ImmutableList.Builder<Over> builder = ImmutableList.builder();
-        ImmutableList<Over> overs = builder.addAll(innings.getOvers()).add(thisOver).build();
         innings.addOver(thisOver);
-
-        boolean inningsComplete = allOut(thisOver) || shouldDeclare.apply(overs);
-        if (inningsComplete) {
-            innings.setStatus(InningsStatus.COMPLETE);
-        }
-        return new InningsState(innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler, inningsComplete, null);
+        return new InningsState(innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler, innings.getStatus() == InningsStatus.COMPLETE, null);
     }
 
-    private boolean allOut(Over thisOver) {
-        return thisOver.getNextOverNonStriker() == null || thisOver.getNextOverStriker() == null;
-    }
 }
