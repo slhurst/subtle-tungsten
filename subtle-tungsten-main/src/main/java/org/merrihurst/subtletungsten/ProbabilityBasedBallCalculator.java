@@ -24,9 +24,9 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
     public BallResult calculateBall(Player bowler, Player batter) {
 
         if (wicket(bowler, batter)) {
-            return new BallResult(0, true, batter);
+            return new BallResult(0, true, batter, getWicketType(random));
         }
-        return new BallResult(runs(), false, batter);
+        return new BallResult(runs(), false, batter, null);
 
     }
 

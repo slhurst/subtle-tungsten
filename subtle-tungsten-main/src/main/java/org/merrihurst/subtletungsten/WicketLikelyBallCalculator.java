@@ -14,9 +14,9 @@ public class WicketLikelyBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter) {
         if (random.nextInt(10) < 8) {
-            return new BallResult(0, true, batter);
+            return new BallResult(0, true, batter, getWicketType(random));
         } else {
-            return new BallResult(1, false, batter);
+            return new BallResult(1, false, batter, null);
         }
     }
 }

@@ -7,13 +7,16 @@ public class BallResult {
     private boolean wicket;
     private Player batter;
 
+    private WicketType wicketType;
+
     public BallResult() {
     }
 
-    public BallResult(int runs, boolean wicket, Player batter) {
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType) {
         this.runs = runs;
         this.wicket = wicket;
         this.batter = batter;
+        this.wicketType = wicketType;
     }
 
     public int getRuns() {
@@ -26,6 +29,10 @@ public class BallResult {
 
     public Player getBatter() {
         return batter;
+    }
+
+    public WicketType getWicketType() {
+        return wicketType;
     }
 
     @Override
