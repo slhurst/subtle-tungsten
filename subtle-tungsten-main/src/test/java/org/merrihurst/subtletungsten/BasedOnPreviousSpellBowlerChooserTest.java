@@ -6,6 +6,7 @@ import org.easymock.IMocksControl;
 import org.junit.Before;
 import org.junit.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -63,10 +64,10 @@ public class BasedOnPreviousSpellBowlerChooserTest {
         expect(team.players()).andStubReturn(players);
         Over overBowler1 = mocksControl.createMock(Over.class);
         expect(overBowler1.getBowler()).andStubReturn(players.get(0));
-        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler2 = mocksControl.createMock(Over.class);
         expect(overBowler2.getBowler()).andStubReturn(players.get(1));
-        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         mocksControl.replay();
 
         Player choose = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2));
@@ -81,16 +82,16 @@ public class BasedOnPreviousSpellBowlerChooserTest {
         expect(team.players()).andStubReturn(players);
         Over overBowler1 = mocksControl.createMock(Over.class);
         expect(overBowler1.getBowler()).andStubReturn(players.get(0));
-        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler2 = mocksControl.createMock(Over.class);
         expect(overBowler2.getBowler()).andStubReturn(players.get(1));
-        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler3 = mocksControl.createMock(Over.class);
         expect(overBowler3.getBowler()).andStubReturn(players.get(2));
-        expect(overBowler3.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler3.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler4 = mocksControl.createMock(Over.class);
         expect(overBowler4.getBowler()).andStubReturn(players.get(3));
-        expect(overBowler4.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler4.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         mocksControl.replay();
 
         Player choose = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2));
@@ -111,17 +112,17 @@ public class BasedOnPreviousSpellBowlerChooserTest {
         expect(team.players()).andStubReturn(players);
         Over overBowler1 = mocksControl.createMock(Over.class);
         expect(overBowler1.getBowler()).andStubReturn(players.get(0));
-        expect(overBowler1.getBallResults()).andReturn(ImmutableList.of(new BallResult(4, true, batter)));
-        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler1.getBallResults()).andReturn(ImmutableList.of(new BallResult(4, true, batter, WicketType.BOWLED)));
+        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler2 = mocksControl.createMock(Over.class);
         expect(overBowler2.getBowler()).andStubReturn(players.get(1));
-        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler3 = mocksControl.createMock(Over.class);
         expect(overBowler3.getBowler()).andStubReturn(players.get(2));
-        expect(overBowler3.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler3.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         Over overBowler4 = mocksControl.createMock(Over.class);
         expect(overBowler4.getBowler()).andStubReturn(players.get(3));
-        expect(overBowler4.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter)));
+        expect(overBowler4.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
         mocksControl.replay();
 
         Player choose = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2));

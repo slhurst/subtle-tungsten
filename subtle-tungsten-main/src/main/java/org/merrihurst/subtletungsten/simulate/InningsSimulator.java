@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -88,6 +89,7 @@ public class InningsSimulator {
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin), battingTeam);
         executorService.shutdown();
+        System.exit(0);
     }
 
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
@@ -119,8 +121,7 @@ public class InningsSimulator {
 
     }
 
-    private record BatterResult(int position, String name, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
-            private static final String howOut = "";
+    private record BatterResult(int position, String name, WicketType howOut, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
         //TODO: number of fours/sixes, how out
 
             static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
@@ -135,23 +136,34 @@ public class InningsSimulator {
                         .count();
 
                 String bowler = "";
+                WicketType howOut = null;
                 for (Over over : overs) {
                     if (over.getBallResults().stream()
                             .filter(BallResult::isWicket)
                             .anyMatch(ballResult -> ballResult.getBatter().equals(batter))
                     ) {
                         bowler = over.getBowler().getName();
+                        howOut = over.getBallResults().stream()
+                                .filter(BallResult::isWicket)
+                                .filter(ballResult -> ballResult.getBatter().equals(batter))
+                                .findFirst()
+                                .get()
+                                .getWicketType();
                         break;
                     }
                 }
 
 
-                return new BatterResult(position, batter.getName(), bowler, runs, ballsFaced);
+                return new BatterResult(position, batter.getName(), howOut, bowler, runs, ballsFaced);
             }
 
             @Override
             public String toString() {
-                return String.format("%-4s%-18s%-12sb. %-12s%4d%4d", position + ".", name, howOut, nameOfBowlerWhoGotMeOut, runs, ballsFaced);
+                if (howOut != null && howOut.bowlerCredit) {
+                    return String.format("%-4s%-18s%-12sb. %-12s%4d%4d", position + ".", name, howOut, nameOfBowlerWhoGotMeOut, runs, ballsFaced);
+                } else {
+                    return String.format("%-4s%-18s%-14s %-12s%4d%4d", position + ".", name, howOut != null ? howOut : "not out", "", runs, ballsFaced);
+                }
             }
         }
 
