@@ -5,6 +5,7 @@ import org.merrihurst.nimblezinc.messaging.stompwebsocket.MatchStateController;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +40,8 @@ public class MainController {
                             .getBody();
 
         model.put("teams", teams);
+        Set<String> types = Arrays.stream(MatchType.values()).map(Enum::name).collect(Collectors.toSet());
+        model.put("matchTypes", MatchType.values());
 
         return new ModelAndView("teams", model);
     }
@@ -54,7 +57,7 @@ public class MainController {
             clientId = body1.getBody();
             matchStateController.setClientId(clientId);
         }
-        StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1), Long.parseLong(body.team2));
+        StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1), Long.parseLong(body.team2), MatchType.valueOf(body.type));
 
         HttpResponse<MatchStarted> stringHttpResponse = Unirest.post("http://localhost:5000/startmatch")
                 .header("Content-Type", "application/json")
@@ -164,6 +167,7 @@ public class MainController {
     private static final class TeamsResponse {
         private String team1;
         private String team2;
+        private String type;
 
         private TeamsResponse() {
         }
@@ -174,6 +178,10 @@ public class MainController {
 
         public void setTeam2(String team2) {
             this.team2 = team2;
+        }
+
+        public void setType(String type) {
+            this.type = type;
         }
     }
 

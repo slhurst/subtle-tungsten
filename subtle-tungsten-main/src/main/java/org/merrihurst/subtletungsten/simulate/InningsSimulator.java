@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -29,11 +30,11 @@ public class InningsSimulator {
         this.matchRepository = matchRepository;
     }
 
-    public void massAnalysis(int bound) throws ExecutionException, InterruptedException {
+    public void massAnalysis(int bound, MatchType matchType) throws ExecutionException, InterruptedException {
         UUID clientId = UUID.randomUUID();
         Team bowlingTeam = teamRepository.getTeamByName("sa2016");
         Team battingTeam = teamRepository.getTeamByName("eng2016");
-        matchRepository.createMatch(clientId, bowlingTeam, battingTeam);
+        matchRepository.createMatch(clientId, bowlingTeam, battingTeam, MatchType.TEST);
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
         int[] overs = new int[bound];
@@ -48,7 +49,7 @@ public class InningsSimulator {
 
         for (int i = 0; i < bound; i++) {
             int seed = i + 1;
-            Future<SimulationResult> future = executorService.submit(new InningsCalculatorTask(seed, matchRepository, clientId, bowlingTeam, battingTeam));
+            Future<SimulationResult> future = executorService.submit(new InningsCalculatorTask(seed, matchRepository, clientId, bowlingTeam, battingTeam, matchType));
             futures.add(future);
         }
         for (Future<SimulationResult> future : futures) {
@@ -84,15 +85,14 @@ public class InningsSimulator {
         System.out.println("Seed for min: " + seedForMin);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax), battingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType.getMaxOvers()), battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin), battingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType.getMaxOvers()), battingTeam);
         executorService.shutdown();
-        System.exit(0);
     }
 
-    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed) {
+    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, int maxOvers) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
@@ -100,7 +100,7 @@ public class InningsSimulator {
         Innings innings = new Innings(bowlingTeam, battingTeam, (overs) -> {
             int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
             return (total >= 550 && overs.size() >=190) || total >=650;
-        });
+        }, maxOvers);
         do {
             Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
             innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();
@@ -168,11 +168,11 @@ public class InningsSimulator {
         }
 
     private record InningsCalculatorTask(int seed, MatchRepository matchRepository, UUID clientId, Team bowlingTeam,
-                                         Team battingTeam) implements Callable<SimulationResult> {
+                                         Team battingTeam, MatchType matchType) implements Callable<SimulationResult> {
 
         @Override
             public SimulationResult call() {
-                return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed));
+                return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType().getMaxOvers()));
             }
         }
 

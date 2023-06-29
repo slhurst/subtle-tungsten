@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -14,6 +15,10 @@ import java.util.concurrent.ExecutionException;
 public class InningsSimulatorRunner {
     public static void main(String[] args) throws ExecutionException, InterruptedException {
         ConfigurableApplicationContext context = SpringApplication.run(InningsSimulatorRunner.class, args);
-        context.getBean(InningsSimulator.class).massAnalysis(10000);
+        InningsSimulator bean = context.getBean(InningsSimulator.class);
+        bean.massAnalysis(10000, MatchType.TEST);
+        bean.massAnalysis(10000, MatchType.FIFTY_OVER);
+        bean.massAnalysis(10000, MatchType.TWENTY_OVER);
+        System.exit(0);
     }
 }

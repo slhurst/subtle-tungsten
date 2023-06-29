@@ -21,6 +21,12 @@
                     <option value="{{id}}">{{name}}</option>
                 {{/teams}}
             </select>
+
+            <select name="type" id="type">
+                {{#matchTypes}}
+                    <option>{{name}}</option>
+                {{/matchTypes}}
+            </select>
             <input type="submit" value="Submit">
         </form>
     </body>

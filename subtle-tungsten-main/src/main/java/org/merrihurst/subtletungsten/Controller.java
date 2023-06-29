@@ -59,7 +59,7 @@ public class Controller {
         Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
         Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
         //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
-        Match match = matchRepository.createMatch(startMatch.clientId, playerTeam, oppositionTeam);
+        Match match = matchRepository.createMatch(startMatch.clientId, playerTeam, oppositionTeam, startMatch.type);
         return new MatchStarted(match.id(), match.playerTeam(), match.opposingTeam());
     }
 
@@ -69,7 +69,7 @@ public class Controller {
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false);
+        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type().getMaxOvers());
         if (startInnings.autoBowler) {
             BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
             while (!COMPLETE.equals(innings.getStatus())) {

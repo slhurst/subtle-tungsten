@@ -1,10 +1,16 @@
 package org.merrihurst.subtletungsten.model;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Multimap;
+import com.google.common.collect.Multimaps;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
-public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam) {
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
 
     public Innings getLatestInnings() {
         if (inningses.isEmpty()) {
@@ -19,7 +25,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         builder.addAll(inningses);
         builder.add(innings);
 
-        return new Match(id, builder.build(), playerTeam, opposingTeam);
+        return new Match(id, builder.build(), playerTeam, opposingTeam, type);
     }
 
     @Override
@@ -29,6 +35,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 ", inningses=" + inningses +
                 ", playerTeam=" + playerTeam +
                 ", opposingTeam=" + opposingTeam +
+                ", type=" + type +
                 '}';
+    }
+
+    public boolean isComplete() { //TODO: make this better (follow-on, achieving target)
+        return inningses.size() >= type().getMaxInningsesPerTeam()*2;
     }
 }

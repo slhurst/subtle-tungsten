@@ -16,16 +16,16 @@ public class MatchDto {
     public boolean complete;
     public MatchDto() {}
 
-    private MatchDto(UUID clientId, long matchId, long playerTeamId, long oppositionTeamId, List<Innings> innings) {
+    private MatchDto(UUID clientId, long matchId, long playerTeamId, long oppositionTeamId, List<Innings> innings, boolean isComplete) {
         this.clientId = clientId;
         this.matchId = matchId;
         this.playerTeamId = playerTeamId;
         this.oppositionTeamId = oppositionTeamId;
         this.innings = innings;
-        this.complete = innings.size() == 4; //TODO: structure this properly (follow-on, different match types)
+        this.complete = isComplete;
     }
 
     public static MatchDto fromMatch(UUID clientId, Match match) {
-        return new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(), match.inningses());
+        return new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(), match.inningses(), match.isComplete());
     }
 }

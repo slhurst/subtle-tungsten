@@ -18,16 +18,18 @@ public class Innings {
     private Team battingTeam;
     private Team bowlingTeam;
     private Function<ImmutableList<Over>, Boolean> shouldDeclare;
+    private int maxOvers;
 
     public Innings() {
     }
 
-    public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare) {
-        this.shouldDeclare = shouldDeclare;
-        this.overs = new ArrayList<>();
-        this.status = NEW;
+    public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, int maxOvers) {
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
+        this.shouldDeclare = shouldDeclare;
+        this.maxOvers = maxOvers;
+        this.overs = new ArrayList<>();
+        this.status = NEW;
     }
 
     private void extractRunsAndWickets() {
@@ -112,7 +114,7 @@ public class Innings {
         this.status = IN_PROGRESS;
         this.overs.add(over);
         this.extractRunsAndWickets();
-        if (allOut(over) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        if (allOut(over) || this.overs.size() >= maxOvers || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
             this.status = COMPLETE;
         }
 
