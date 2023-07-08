@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
@@ -18,18 +19,18 @@ public class Innings {
     private Team battingTeam;
     private Team bowlingTeam;
     private Function<ImmutableList<Over>, Boolean> shouldDeclare;
-    private int maxOvers;
+    private MatchType matchType;
 
     public Innings() {
     }
 
-    public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, int maxOvers) {
+    public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType) {
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
         this.shouldDeclare = shouldDeclare;
-        this.maxOvers = maxOvers;
         this.overs = new ArrayList<>();
         this.status = NEW;
+        this.matchType = matchType;
     }
 
     private void extractRunsAndWickets() {
@@ -114,12 +115,16 @@ public class Innings {
         this.status = IN_PROGRESS;
         this.overs.add(over);
         this.extractRunsAndWickets();
-        if (allOut(over) || this.overs.size() >= maxOvers || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        if (allOut(over) || this.overs.size() >= matchType.getMaxOvers() || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
             this.status = COMPLETE;
         }
 
     }
     private boolean allOut(Over thisOver) {
         return thisOver.getNextOverNonStriker() == null || thisOver.getNextOverStriker() == null;
+    }
+
+    public MatchType getMatchType() {
+        return this.matchType;
     }
 }
