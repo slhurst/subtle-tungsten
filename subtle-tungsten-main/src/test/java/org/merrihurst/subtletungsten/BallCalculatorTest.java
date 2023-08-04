@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -20,7 +21,7 @@ public class BallCalculatorTest {
     @Ignore
     public void testCalculateBallBasic(){
         Player player = new Player("Player 1", battingAttributes, bowlingAttributes);
-        BallResult ballResult = objUnderTest.calculateBall(player, player);
+        BallResult ballResult = objUnderTest.calculateBall(player, player, MatchType.TEST);
         assertTrue(ballResult.isWicket());
         assertEquals(ballResult.getRuns(), 0);
         assertEquals(ballResult.getBatter(), player);

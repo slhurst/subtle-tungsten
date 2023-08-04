@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -16,14 +17,14 @@ public class OverCalculator {
         this.ballCalculator = ballCalculator;
     }
 
-    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter) {
+    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
         ImmutableList.Builder<BallResult> resultsBuilder = ImmutableList.builder();
 
         BallResult ballResult;
         Player striker = firstBatter;
         Player nonStriker = otherBatter;
         for (int i = 1; i <= 6; i++) {
-            ballResult = ballCalculator.calculateBall(bowler, striker);
+            ballResult = ballCalculator.calculateBall(bowler, striker, matchType);
             resultsBuilder.add(ballResult);
             Player newBatter = calculateNextBatter(battingTeam, striker, nonStriker, ballResult);
             if (newBatter == null) {
