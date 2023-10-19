@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -21,12 +22,12 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
     }
 
     @Override
-    public BallResult calculateBall(Player bowler, Player batter) {
+    public BallResult calculateBall(Player bowler, Player batter, Team fieldingTeam) {
 
         if (wicket(bowler, batter)) {
-            return new BallResult(0, true, batter, getWicketType(random));
+            return new BallResult(0, true, batter, getWicketType(random), );
         }
-        return new BallResult(runs(), false, batter, null);
+        return new BallResult(runs(), false, batter, null, );
 
     }
 

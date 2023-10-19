@@ -3,15 +3,17 @@ package org.merrihurst.subtletungsten;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.Random;
 
 import static org.merrihurst.subtletungsten.model.WicketType.*;
 
 public interface BallCalculator {
-    BallResult calculateBall(Player bowler, Player batter);
+    BallResult calculateBall(Player bowler, Player batter, Team fieldingTeam);
 
     default WicketType getWicketType(Random random) {
+        //TODO update this for different match types
 //        17% bowled/lbw each
 //        60% caught
 //        2% stumped

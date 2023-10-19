@@ -16,14 +16,14 @@ public class OverCalculator {
         this.ballCalculator = ballCalculator;
     }
 
-    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter) {
+    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter, Team fieldingTeam) {
         ImmutableList.Builder<BallResult> resultsBuilder = ImmutableList.builder();
 
         BallResult ballResult;
         Player striker = firstBatter;
         Player nonStriker = otherBatter;
         for (int i = 1; i <= 6; i++) {
-            ballResult = ballCalculator.calculateBall(bowler, striker);
+            ballResult = ballCalculator.calculateBall(bowler, striker, fieldingTeam);
             resultsBuilder.add(ballResult);
             Player newBatter = calculateNextBatter(battingTeam, striker, nonStriker, ballResult);
             if (newBatter == null) {

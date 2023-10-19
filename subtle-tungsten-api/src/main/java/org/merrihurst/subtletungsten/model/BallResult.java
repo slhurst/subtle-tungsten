@@ -2,21 +2,26 @@ package org.merrihurst.subtletungsten.model;
 
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import javax.annotation.Nullable;
+
 public class BallResult {
     private int runs;
     private boolean wicket;
     private Player batter;
 
     private WicketType wicketType;
+    @Nullable
+    private Player fielder;
 
     public BallResult() {
     }
 
-    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType) {
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, @Nullable Player fielder) {
         this.runs = runs;
         this.wicket = wicket;
         this.batter = batter;
         this.wicketType = wicketType;
+        this.fielder = fielder;
     }
 
     public int getRuns() {
@@ -33,6 +38,11 @@ public class BallResult {
 
     public WicketType getWicketType() {
         return wicketType;
+    }
+
+    @Nullable
+    public Player getFielder() {
+        return fielder;
     }
 
     @Override

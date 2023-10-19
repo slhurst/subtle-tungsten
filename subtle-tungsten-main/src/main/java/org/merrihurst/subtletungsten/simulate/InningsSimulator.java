@@ -121,7 +121,7 @@ public class InningsSimulator {
 
     }
 
-    private record BatterResult(int position, String name, WicketType howOut, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
+    private record BatterResult(int position, String name, String howOut, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
         //TODO: number of fours/sixes, how out
 
             static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
@@ -136,14 +136,14 @@ public class InningsSimulator {
                         .count();
 
                 String bowler = "";
-                WicketType howOut = null;
+                WicketType wicketType = null;
                 for (Over over : overs) {
                     if (over.getBallResults().stream()
                             .filter(BallResult::isWicket)
                             .anyMatch(ballResult -> ballResult.getBatter().equals(batter))
                     ) {
                         bowler = over.getBowler().getName();
-                        howOut = over.getBallResults().stream()
+                        wicketType = over.getBallResults().stream()
                                 .filter(BallResult::isWicket)
                                 .filter(ballResult -> ballResult.getBatter().equals(batter))
                                 .findFirst()
@@ -154,7 +154,7 @@ public class InningsSimulator {
                 }
 
 
-                return new BatterResult(position, batter.getName(), howOut, bowler, runs, ballsFaced);
+                return new BatterResult(position, batter.getName(), wicketType, bowler, runs, ballsFaced);
             }
 
             @Override
