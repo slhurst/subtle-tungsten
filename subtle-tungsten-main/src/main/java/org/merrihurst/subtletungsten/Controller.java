@@ -54,6 +54,12 @@ public class Controller {
         return MatchDto.fromMatch(clientId, match);
     }
 
+    @GetMapping("/matches/{clientId}")
+    public List<MatchDto> getMatches(@PathVariable UUID clientId) {
+        List<Match> matches = matchRepository.getMatches(clientId);
+        return matches.stream().map(m -> MatchDto.fromMatch(clientId, m)).toList();
+    }
+
     @PostMapping("/startmatch")
     public MatchStarted startMatch(@RequestBody StartMatch startMatch) {
         Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);

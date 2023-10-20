@@ -30,6 +30,21 @@ public class MainController {
         this.matchStateController = matchStateController;
     }
 
+    @GetMapping("/")
+    public ModelAndView home(Map<String, Object> model) {
+        if (clientId == null) {
+            initialiseClientId();
+        }
+        GetRequest getRequest = Unirest.get("http://localhost:5000/matches/"+clientId.toString());
+        HttpResponse<List<MatchDto>> listHttpResponse = getRequest
+                .asObject(new GenericType<>() {
+                });
+        List<MatchDto> matches = listHttpResponse
+                .getBody();
+        model.put("matches", matches);
+        return new ModelAndView("index", model);
+    }
+
     @GetMapping("/teams")
     public ModelAndView getTeams(Map<String, Object> model) {
         GetRequest getRequest = Unirest.get("http://localhost:5000/teams");
@@ -50,12 +65,7 @@ public class MainController {
     public ModelAndView startMatch(@ModelAttribute TeamsResponse body, Map<String, Object> model) {
         //curl --silent -X POST -H "Content-type:application/json" -d '{"clientBaseEndpoint":"themoon"}' localhost:5000/registerclient
         if (clientId == null) {
-            HttpResponse<UUID> body1 = Unirest.post("http://localhost:5000/registerclient")
-                    .header("Content-Type", "application/json")
-                    .body("{\"clientBaseEndpoint\":\"http://localhost:8080\"}")
-                    .asObject(UUID.class);
-            clientId = body1.getBody();
-            matchStateController.setClientId(clientId);
+            initialiseClientId();
         }
         StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1), Long.parseLong(body.team2), MatchType.valueOf(body.type));
 
@@ -73,6 +83,15 @@ public class MainController {
         matchStateController.setMatchId(matchStarted.matchId);
 
         return new ModelAndView("newMatch", model);
+    }
+
+    private void initialiseClientId() {
+        HttpResponse<UUID> body1 = Unirest.post("http://localhost:5000/registerclient")
+                .header("Content-Type", "application/json")
+                .body("{\"clientBaseEndpoint\":\"http://localhost:8080\"}")
+                .asObject(UUID.class);
+        clientId = body1.getBody();
+        matchStateController.setClientId(clientId);
     }
 
     @PostMapping("/startInnings")
