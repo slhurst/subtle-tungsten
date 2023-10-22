@@ -60,6 +60,10 @@ public class MatchRepository {
     }
 
     public List<Match> getMatches(UUID clientId) {
-        return matchesByClient.rowMap().get(clientId).values().stream().toList();
+        Map<UUID, Map<Long, Match>> matchesByClient = this.matchesByClient.rowMap();
+        if (!matchesByClient.containsKey(clientId)) {
+            return ImmutableList.of();
+        }
+        return matchesByClient.get(clientId).values().stream().toList();
     }
 }

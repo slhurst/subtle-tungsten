@@ -76,15 +76,13 @@ public class Controller {
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
         Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
+        matchRepository.addInnings(startInnings.clientId, startInnings.matchId, innings);
         if (startInnings.autoBowler) {
             BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
             while (!COMPLETE.equals(innings.getStatus())) {
                 Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
                 inningsCalculator.calculateNextOver(innings, bowler);
             }
-            matchRepository.addInnings(startInnings.clientId, match.id(), innings);
-        } else {
-            matchRepository.addInnings(startInnings.clientId, match.id(), innings);
         }
         return "Success";
     }

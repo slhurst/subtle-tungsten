@@ -41,7 +41,8 @@ public class MainController {
                 });
         List<MatchDto> matches = listHttpResponse
                 .getBody();
-        model.put("matches", matches);
+        List<MatchDto> incompleteMatches = matches.stream().filter(m -> m.complete).toList();
+        model.put("matches", incompleteMatches);
         return new ModelAndView("index", model);
     }
 
