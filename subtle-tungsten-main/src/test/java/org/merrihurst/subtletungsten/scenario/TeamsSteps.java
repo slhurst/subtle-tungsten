@@ -22,7 +22,7 @@ import java.util.*;
 public class TeamsSteps {
 
     private TeamRepository teamRepository;
-    private Controller controller;
+    private ControllerForwarder controllerForwarder;
     private final Gson gson = new Gson();
     private HttpResponse<String> httpResponse;
     private UUID clientId;

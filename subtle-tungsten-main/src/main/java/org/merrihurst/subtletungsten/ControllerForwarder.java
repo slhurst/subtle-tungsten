@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
@@ -20,8 +20,8 @@ import java.util.UUID;
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
 
 
-@RestController
-public class Controller {
+@Component
+public class ControllerForwarder {
 
     private final TeamRepository teamRepository;
     private final MatchRepository matchRepository;
@@ -30,7 +30,7 @@ public class Controller {
     private final PlayerRepository playerRepository;
 
     @Autowired
-    public Controller(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, InningsCalculator inningsCalculator, PlayerRepository playerRepository) {
+    public ControllerForwarder(TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, InningsCalculator inningsCalculator, PlayerRepository playerRepository) {
         this.teamRepository = teamRepository;
         this.matchRepository = matchRepository;
         this.clientRepository = clientRepository;
@@ -38,30 +38,25 @@ public class Controller {
         this.playerRepository = playerRepository;
     }
 
-    @GetMapping("/teams")
     public List<Team> getTeams() {
         return teamRepository.getAllTeams();
     }
 
-    @GetMapping("/teams/{id}")
-    public Team getTeams(@PathVariable Long id) {
+    public Team getTeams(Long id) {
         return teamRepository.getTeamById(id);
     }
 
-    @GetMapping("/match/{clientId}/{matchId}")
-    public MatchDto getMatch(@PathVariable UUID clientId, @PathVariable Long matchId) {
+    public MatchDto getMatch(UUID clientId, Long matchId) {
         Match match = matchRepository.getMatch(clientId, matchId);
         return MatchDto.fromMatch(clientId, match);
     }
 
-    @GetMapping("/matches/{clientId}")
-    public List<MatchDto> getMatches(@PathVariable UUID clientId) {
+    public List<MatchDto> getMatches(UUID clientId) {
         List<Match> matches = matchRepository.getMatches(clientId);
         return matches.stream().map(m -> MatchDto.fromMatch(clientId, m)).toList();
     }
 
-    @PostMapping("/startmatch")
-    public MatchStarted startMatch(@RequestBody StartMatch startMatch) {
+    public MatchStarted startMatch(StartMatch startMatch) {
         Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
         Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
         //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
@@ -69,8 +64,7 @@ public class Controller {
         return new MatchStarted(match.id(), match.playerTeam(), match.opposingTeam());
     }
 
-    @PostMapping("/startinnings")
-    public String startInnings(@RequestBody StartInnings startInnings) {
+    public String startInnings(StartInnings startInnings) {
         Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
@@ -87,8 +81,7 @@ public class Controller {
         return "Success";
     }
 
-    @PostMapping("/nextover")
-    public InningsState nextOver(@RequestBody NextOver nextOver) {
+    public InningsState nextOver(NextOver nextOver) {
         Player bowler = playerRepository.getPlayerByName(nextOver.bowlerName);
         Match match = matchRepository.getMatch(nextOver.clientId, nextOver.matchId);
 
@@ -99,8 +92,7 @@ public class Controller {
         return this.inningsCalculator.calculateNextOver(latestInnings, bowler);
     }
 
-    @PostMapping("/registerclient")
-    public UUID registerClient(@RequestBody RegisterClientDto registerClientDto) {
+    public UUID registerClient(RegisterClientDto registerClientDto) {
         return clientRepository.addClient(registerClientDto.clientBaseEndpoint);
     }
 

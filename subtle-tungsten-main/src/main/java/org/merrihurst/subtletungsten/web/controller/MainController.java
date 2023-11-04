@@ -1,9 +1,10 @@
-package org.merrihurst.nimblezinc.controller;
+package org.merrihurst.subtletungsten.web.controller;
 
-import kong.unirest.*;
-import org.merrihurst.nimblezinc.messaging.stompwebsocket.MatchStateController;
+import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
+import org.merrihurst.subtletungsten.ControllerForwarder;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
+import org.merrihurst.subtletungsten.api.dto.toserver.RegisterClientDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -24,10 +25,12 @@ public class MainController {
     private static UUID clientId;
     private static final Logger logger = LoggerFactory.getLogger(MainController.class);
     private final MatchStateController matchStateController;
+    private final ControllerForwarder controllerForwarder;
 
     @Autowired
-    public MainController(MatchStateController matchStateController) {
+    public MainController(MatchStateController matchStateController, ControllerForwarder controllerForwarder) {
         this.matchStateController = matchStateController;
+        this.controllerForwarder = controllerForwarder;
     }
 
     @GetMapping("/")
@@ -35,12 +38,7 @@ public class MainController {
         if (clientId == null) {
             initialiseClientId();
         }
-        GetRequest getRequest = Unirest.get("http://localhost:5000/matches/"+clientId.toString());
-        HttpResponse<List<MatchDto>> listHttpResponse = getRequest
-                .asObject(new GenericType<>() {
-                });
-        List<MatchDto> matches = listHttpResponse
-                .getBody();
+        List<MatchDto> matches = controllerForwarder.getMatches(clientId);
         List<MatchDto> incompleteMatches = matches.stream().filter(m -> m.complete).toList();
         model.put("matches", incompleteMatches);
         return new ModelAndView("index", model);
@@ -48,12 +46,7 @@ public class MainController {
 
     @GetMapping("/teams")
     public ModelAndView getTeams(Map<String, Object> model) {
-        GetRequest getRequest = Unirest.get("http://localhost:5000/teams");
-        HttpResponse<List<Team>> listHttpResponse = getRequest
-                .asObject(new GenericType<>() {
-                });
-        List<Team> teams = listHttpResponse
-                            .getBody();
+        List<Team> teams = controllerForwarder.getTeams();
 
         model.put("teams", teams);
         Set<String> types = Arrays.stream(MatchType.values()).map(Enum::name).collect(Collectors.toSet());
@@ -69,13 +62,7 @@ public class MainController {
             initialiseClientId();
         }
         StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1), Long.parseLong(body.team2), MatchType.valueOf(body.type));
-
-        HttpResponse<MatchStarted> stringHttpResponse = Unirest.post("http://localhost:5000/startmatch")
-                .header("Content-Type", "application/json")
-                .body(m)
-                .asObject(MatchStarted.class);
-
-        MatchStarted matchStarted = stringHttpResponse.getBody();
+        MatchStarted matchStarted = controllerForwarder.startMatch(m);
         model.put("playerTeam", matchStarted.playerTeam.name());
         model.put("oppositionTeam", matchStarted.oppositionTeam.name());
         model.put("playerTeamId", matchStarted.playerTeam.id());
@@ -87,11 +74,9 @@ public class MainController {
     }
 
     private void initialiseClientId() {
-        HttpResponse<UUID> body1 = Unirest.post("http://localhost:5000/registerclient")
-                .header("Content-Type", "application/json")
-                .body("{\"clientBaseEndpoint\":\"http://localhost:8080\"}")
-                .asObject(UUID.class);
-        clientId = body1.getBody();
+        RegisterClientDto registerClientDto = new RegisterClientDto();
+        registerClientDto.clientBaseEndpoint = "http://localhost:8080"; //TODO this is now obvious nonsense
+        clientId = controllerForwarder.registerClient(registerClientDto);
         matchStateController.setClientId(clientId);
     }
 
@@ -105,11 +90,7 @@ public class MainController {
         body.battingTeamId = startInnings.getBattingTeamId();
         body.bowlingTeamId = startInnings.getBowlingTeamId();
         body.autoBowler = startInnings.isAutoBowler();
-        HttpResponse<String> stringHttpResponse = Unirest.post("http://localhost:5000/startinnings")
-                .header("Content-Type", "application/json")
-                .body(body)
-                .asString();
-        logger.info("Started innings with response {} and status {}", stringHttpResponse.getBody(), stringHttpResponse.getStatus());
+        controllerForwarder.startInnings(body);
         if (startInnings.isAutoBowler()) {
             MatchIdWrapper wrapper = new MatchIdWrapper();
             wrapper.matchId = startInnings.matchId;
@@ -170,13 +151,11 @@ public class MainController {
     }
 
     private Team getTeam(long teamId) {
-        GetRequest getRequest = Unirest.get("http://localhost:5000/teams/"+ teamId +"");
-        return getRequest.asObject(Team.class).getBody();
+        return controllerForwarder.getTeams(teamId);
     }
 
     private MatchDto getMatch(long matchId) {
-        GetRequest getRequest = Unirest.get("http://localhost:5000/match/"+ clientId +"/" + matchId);
-        return getRequest.asObject(MatchDto.class).getBody();
+        return controllerForwarder.getMatch(clientId, matchId);
     }
 
     @PostMapping("/newmatch")

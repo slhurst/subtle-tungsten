@@ -1,7 +1,8 @@
-package org.merrihurst.nimblezinc.messaging.stompwebsocket;
+package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
+import org.merrihurst.subtletungsten.ControllerForwarder;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,12 @@ public class MatchStateController {
     @Autowired
     private SimpMessagingTemplate webSocket;
 
+    private final ControllerForwarder controllerForwarder;
+
+    public MatchStateController(ControllerForwarder controllerForwarder) {
+        this.controllerForwarder = controllerForwarder;
+    }
+
     @MessageMapping("/bowler")
     public void bowler(String bowlerName)  {
         if (clientId == null || matchId == null) {
@@ -32,11 +39,8 @@ public class MatchStateController {
         dto.clientId = clientId;
         dto.matchId = matchId;
         dto.bowlerName = bowlerName;
-        HttpResponse<InningsState> httpResponse = Unirest.post("http://localhost:5000/nextover")
-                .header("Content-Type", "application/json")
-                .body(dto)
-                .asObject(InningsState.class);
-        this.updateInnings(httpResponse.getBody());
+        InningsState inningsState = controllerForwarder.nextOver(dto);
+        this.updateInnings(inningsState);
     }
 
     @PostMapping("/updatedInnings")
