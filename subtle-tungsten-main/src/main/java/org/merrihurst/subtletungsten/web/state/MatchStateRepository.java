@@ -1,4 +1,4 @@
-package org.merrihurst.nimblezinc.state;
+package org.merrihurst.subtletungsten.web.state;
 
 import org.springframework.stereotype.Component;
 

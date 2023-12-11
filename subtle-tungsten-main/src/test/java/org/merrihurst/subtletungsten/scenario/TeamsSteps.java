@@ -22,10 +22,12 @@ import java.util.*;
 public class TeamsSteps {
 
     private TeamRepository teamRepository;
-    private Controller controller;
     private final Gson gson = new Gson();
     private HttpResponse<String> httpResponse;
     private UUID clientId;
+
+    public TeamsSteps() {
+    }
 
     @Given("^a team called (.+) with players:$")
     public void setupATeam(String name, List<List<String>> playersTable) {

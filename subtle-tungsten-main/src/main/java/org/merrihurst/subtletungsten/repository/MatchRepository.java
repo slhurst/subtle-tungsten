@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -56,5 +57,13 @@ public class MatchRepository {
         Preconditions.checkArgument(match != null, "Can't add innings to a match that doesn't exist");
         Match newMatch = match.withInnings(innings);
         matchesByClient.put(clientId, matchId, newMatch);
+    }
+
+    public List<Match> getMatches(UUID clientId) {
+        Map<UUID, Map<Long, Match>> matchesByClient = this.matchesByClient.rowMap();
+        if (!matchesByClient.containsKey(clientId)) {
+            return ImmutableList.of();
+        }
+        return matchesByClient.get(clientId).values().stream().toList();
     }
 }

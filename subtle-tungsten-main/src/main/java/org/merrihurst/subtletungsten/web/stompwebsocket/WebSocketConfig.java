@@ -1,4 +1,4 @@
-package org.merrihurst.nimblezinc.messaging.stompwebsocket;
+package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;

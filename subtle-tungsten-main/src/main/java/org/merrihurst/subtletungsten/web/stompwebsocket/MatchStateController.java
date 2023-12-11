@@ -1,9 +1,12 @@
-package org.merrihurst.nimblezinc.messaging.stompwebsocket;
+package org.merrihurst.subtletungsten.web.stompwebsocket;
 
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
+import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
-import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -23,20 +26,33 @@ public class MatchStateController {
     @Autowired
     private SimpMessagingTemplate webSocket;
 
+    private final PlayerRepository playerRepository;
+    private final MatchRepository matchRepository;
+    private final InningsCalculator inningsCalculator;
+
+    public MatchStateController(PlayerRepository playerRepository, MatchRepository matchRepository, InningsCalculator inningsCalculator) {
+        this.playerRepository = playerRepository;
+        this.matchRepository = matchRepository;
+        this.inningsCalculator = inningsCalculator;
+    }
+
     @MessageMapping("/bowler")
     public void bowler(String bowlerName)  {
         if (clientId == null || matchId == null) {
             throw new UnsupportedOperationException("Cannot handle missing clientId or matchId");
         }
-        NextOver dto = new NextOver();
-        dto.clientId = clientId;
-        dto.matchId = matchId;
-        dto.bowlerName = bowlerName;
-        HttpResponse<InningsState> httpResponse = Unirest.post("http://localhost:5000/nextover")
-                .header("Content-Type", "application/json")
-                .body(dto)
-                .asObject(InningsState.class);
-        this.updateInnings(httpResponse.getBody());
+
+        Player bowler = playerRepository.getPlayerByName(bowlerName);
+        Match match = matchRepository.getMatch(clientId, matchId);
+
+        Innings latestInnings = match.getLatestInnings();
+        InningsState inningsState;
+        if (latestInnings == null) {
+            inningsState = new InningsState(null, null, null, null, false, null); //TODO: return error
+        } else {
+            inningsState = this.inningsCalculator.calculateNextOver(latestInnings, bowler);
+        }
+        this.updateInnings(inningsState);
     }
 
     @PostMapping("/updatedInnings")

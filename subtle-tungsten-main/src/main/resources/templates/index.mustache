@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Hi!</title>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    </head>
+    <body>
+        <h2>New game or continue?</h2>
+        <button id="newMatch" type="button" onclick="window.location.href='/teams'">New match</button>
+
+        <form action="/continueMatch" method="post">
+            <select name="continueMatch" id="continueMatch">
+                {{#matches}}
+                <option value="{{matchId}}">{{playerTeamId}} vs. {{oppositionTeamId}}</option>
+                {{/matches}}
+            </select>
+            <input type="submit" value="Continue">
+        </form>
+    </body>
+</html>

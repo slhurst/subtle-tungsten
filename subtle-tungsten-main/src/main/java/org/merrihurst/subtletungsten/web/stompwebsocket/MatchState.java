@@ -1,4 +1,4 @@
-package org.merrihurst.nimblezinc.messaging.stompwebsocket;
+package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 public class MatchState {
 int runs;
