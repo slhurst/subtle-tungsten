@@ -93,6 +93,15 @@ public class InningsSimulator {
     }
 
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType) {
+        boolean classic = true;
+        if (classic) {
+            return calculateParticularSeedClassic(bowlingTeam, battingTeam, seed, matchType);
+        } else {
+            return calculateParticularSeedDES(bowlingTeam, battingTeam, seed, matchType);
+        }
+    }
+
+    private static Innings calculateParticularSeedClassic(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType) {
         BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
@@ -106,6 +115,10 @@ public class InningsSimulator {
             innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
+    }
+
+    private static Innings calculateParticularSeedDES(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType) {
+        return null;
     }
 
     private void analyseInnings(Innings innings, Team battingTeam) {

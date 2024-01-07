@@ -2,12 +2,14 @@ package org.merrihurst.subtletungsten.model.players;
 
 public class BowlingAttributes {
     private int overallRating;
+    private int speedInMph;
 
     public BowlingAttributes() {
     }
 
     public BowlingAttributes(int overallRating) {
         this.setOverallRating(overallRating);
+        this.speedInMph = 80;
     }
 
     @Override
@@ -23,5 +25,9 @@ public class BowlingAttributes {
 
     public void setOverallRating(int overallRating) {
         this.overallRating = overallRating;
+    }
+
+    public int getSpeedInMph() {
+        return speedInMph;
     }
 }

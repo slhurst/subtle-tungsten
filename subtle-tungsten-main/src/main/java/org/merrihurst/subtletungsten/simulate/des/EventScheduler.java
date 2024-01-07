@@ -9,7 +9,6 @@ import java.util.PriorityQueue;
 public class EventScheduler {
     private final PriorityQueue<Event> queue;
     private int now = 0;
-    private volatile boolean ended = false;
     private static final Logger logger = LoggerFactory.getLogger(EventScheduler.class);
 
     public EventScheduler() {
@@ -20,22 +19,27 @@ public class EventScheduler {
         queue.add(event);
     }
 
-    public void end() {
-        ended = true;
+    public void advanceTimeTo(int millisToMoveTo) {
+        if (millisToMoveTo > now) {
+            throw new RuntimeException("Time goes forwards!");
+        }
+        now = millisToMoveTo;
     }
 
-    public void start() {
-        while(!ended) {
-            Event nextEvent = queue.peek();
-            while (nextEvent != null && nextEvent.getEventTime() <= now) {
-                queue.remove(nextEvent);
-                boolean execute = nextEvent.execute();
-                if (!execute) {
-                    ended = true;
-                    logger.error("Event {} failed to execute", nextEvent);
-                }
+    public void reset() {
+        now = 0;
+        queue.clear();
+    }
+
+    public void execute() {
+        Event nextEvent = queue.peek();
+        while (nextEvent != null && nextEvent.getEventTime() <= now) {
+            queue.remove(nextEvent);
+            boolean execute = nextEvent.execute();
+            if (!execute) {
+                logger.error("Event {} failed to execute", nextEvent);
+                break;
             }
-            now++;
         }
     }
 }

@@ -62,4 +62,9 @@ public class Player implements Batter, Bowler {
     public void setBowlingAttributes(BowlingAttributes bowlingAttributes) {
         this.bowlingAttributes = bowlingAttributes;
     }
+
+    @Override
+    public int speedInMph() {
+        return bowlingAttributes.getSpeedInMph();
+    }
 }
