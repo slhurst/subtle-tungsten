@@ -4,6 +4,10 @@ public class BowlingAttributes {
     private int overallRating;
     private int speedInMph;
 
+    /*
+    Add length accuracy, line accuracy, swing, spin, run up length, release height, closeness to stumps
+     */
+
     public BowlingAttributes() {
     }
 

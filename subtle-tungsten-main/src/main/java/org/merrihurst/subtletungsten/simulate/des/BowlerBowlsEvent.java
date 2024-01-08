@@ -12,7 +12,11 @@ public class BowlerBowlsEvent extends Event {
 
     @Override
     public boolean execute() {
-        bowler.speedInMph(); //TODO: calculate time of bounce, possibility of full toss
+        int speedInMph = bowler.speedInMph();//TODO: calculate time of bounce, possibility of full toss
+        calculateLength(speedInMph);
+        calculateLine(bowler);
+        // Pitch object to define evenness of bounce, cracks, rough etc
+        // Does the ball calculator need a detailed view of the ball's position?
         return false;
     }
 }
