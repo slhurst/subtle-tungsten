@@ -1,22 +1,22 @@
 package org.merrihurst.subtletungsten.simulate.des;
 
-import org.merrihurst.subtletungsten.model.players.Bowler;
+import org.merrihurst.subtletungsten.model.players.Player;
 
 public class BowlerBowlsEvent extends Event {
-    private final Bowler bowler;
+    private final Player bowler;
 
-    public BowlerBowlsEvent(int eventTime, Bowler bowler) {
-        super(eventTime);
+    public BowlerBowlsEvent(int eventTime, Player bowler, DesBallCalculator manager) {
+        super(eventTime, manager);
         this.bowler = bowler;
     }
 
     @Override
-    public boolean execute() {
+    public Event execute() {
         int speedInMph = bowler.speedInMph();//TODO: calculate time of bounce, possibility of full toss
-        calculateLength(speedInMph);
-        calculateLine(bowler);
+        //calculateLength(speedInMph);
+        //calculateLine(bowler);
         // Pitch object to define evenness of bounce, cracks, rough etc
         // Does the ball calculator need a detailed view of the ball's position?
-        return false;
+        return new BallPitchesEvent(this.getEventTime()+500, getManager()); //TODO: ball doesn't pitch, pitch time other than half a second
     }
 }
