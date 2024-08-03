@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
+import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -85,15 +86,14 @@ public class InningsSimulator {
         System.out.println("Seed for min: " + seedForMin);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType), battingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, getBallCalculator(seedForMax, matchType)), battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType), battingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, getBallCalculator(seedForMin, matchType)), battingTeam);
         executorService.shutdown();
     }
 
-    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType) {
-        BallCalculator ballCalculator = new ProbabilityBasedBallCalculator(seed);
+    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType, BallCalculator ballCalculator) {
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
@@ -172,9 +172,18 @@ public class InningsSimulator {
 
         @Override
             public SimulationResult call() {
-                return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType));
+            return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, getBallCalculator(seed, matchType)));
             }
         }
+
+    private static BallCalculator getBallCalculator(int seed, MatchType matchType) {
+        boolean classic = false;
+        if (classic) {
+            return new ProbabilityBasedBallCalculator(seed);
+        } else {
+            return new DesBallCalculator(matchType, seed);
+        }
+    }
 
     private record SimulationResult(int seed, Innings innings) {
     }

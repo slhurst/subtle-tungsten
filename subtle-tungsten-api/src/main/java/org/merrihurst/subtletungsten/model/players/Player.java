@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.model.players;
 
-public class Player implements Batter, Bowler {
+public class Player {
     private String name;
     private BattingAttributes battingAttributes;
     private BowlingAttributes bowlingAttributes;
@@ -61,5 +61,9 @@ public class Player implements Batter, Bowler {
 
     public void setBowlingAttributes(BowlingAttributes bowlingAttributes) {
         this.bowlingAttributes = bowlingAttributes;
+    }
+
+    public int speedInMph() {
+        return bowlingAttributes.getSpeedInMph();
     }
 }
