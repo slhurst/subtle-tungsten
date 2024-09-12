@@ -31,7 +31,7 @@ public class InningsSimulator {
         this.matchRepository = matchRepository;
     }
 
-    public void massAnalysis(int bound, MatchType matchType) throws ExecutionException, InterruptedException {
+    public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType) throws ExecutionException, InterruptedException {
         UUID clientId = UUID.randomUUID();
         Team bowlingTeam = teamRepository.getTeamByName("sa2016");
         Team battingTeam = teamRepository.getTeamByName("eng2016");
@@ -74,23 +74,13 @@ public class InningsSimulator {
         long end = System.currentTimeMillis();
         System.out.printf("Took %dms to run %s innings%n", end - start, bound);
 
-
-        System.out.println("Average runs: " + Arrays.stream(runs).average().getAsDouble());
-        System.out.println("Average overs: " + Arrays.stream(overs).average().getAsDouble());
-        System.out.println("Max runs: " + Arrays.stream(runs).max().getAsInt());
-        System.out.println("Max overs: " + Arrays.stream(overs).max().getAsInt());
-        System.out.println("Min runs: " + Arrays.stream(runs).min().getAsInt());
-        System.out.println("Min overs: " + Arrays.stream(overs).min().getAsInt());
-
-        System.out.println("Seed for max: " + seedForMax);
-        System.out.println("Seed for min: " + seedForMin);
-
         System.out.println("\n===============     MAX    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, getBallCalculator(seedForMax, matchType)), battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, getBallCalculator(seedForMin, matchType)), battingTeam);
         executorService.shutdown();
+        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin);
     }
 
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType, BallCalculator ballCalculator) {
@@ -187,4 +177,6 @@ public class InningsSimulator {
 
     private record SimulationResult(int seed, Innings innings) {
     }
+
+    public record InningsSimulatorResultWrapper(int[] overs, int[] runs, int seedForMax, int seedForMin) {}
 }
