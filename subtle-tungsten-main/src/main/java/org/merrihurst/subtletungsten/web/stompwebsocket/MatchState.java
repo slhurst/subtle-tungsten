@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 public class MatchState {
-int runs;
+    int runs;
     int wickets;
     int overs;
     String striker;
@@ -9,8 +9,9 @@ int runs;
     String nonStriker;
     String error;
     int nonStrikerScore;
+    String defaultBowler;
 
-public int getRuns() {
+    public int getRuns() {
         return runs;
     }
 
@@ -54,6 +55,7 @@ public int getRuns() {
     public String getNonStriker() {
         return nonStriker;
     }
+
     public void setNonStriker(String nonStriker) {
         this.nonStriker = nonStriker;
     }
@@ -73,6 +75,11 @@ public int getRuns() {
     public void setNonStrikerScore(int nonStrikerScore) {
         this.nonStrikerScore = nonStrikerScore;
     }
+    public String getDefaultBowler() {
+        return defaultBowler;
+    }
 
-
+    public void setDefaultBowler(String defaultBowler) {
+        this.defaultBowler = defaultBowler;
+    }
 }

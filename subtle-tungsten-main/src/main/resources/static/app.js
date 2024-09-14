@@ -57,6 +57,9 @@ function updateState(newState) {
         $("h2#strikerScore").html("Score: "+newState.strikerScore);
         $("h2#nonStriker").html("Non-striker (at start of next over): "+newState.nonStriker);
         $("h2#nonStrikerScore").html("Score: "+newState.nonStrikerScore);
+        if (newState.defaultBowler) {
+            $("#bowler").val(newState.defaultBowler);
+        }
     }
     $("button#sendBowler").removeClass("hidden");
 }

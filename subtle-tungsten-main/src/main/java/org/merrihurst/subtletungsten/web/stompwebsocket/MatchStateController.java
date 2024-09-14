@@ -1,10 +1,12 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
+import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,7 +93,18 @@ public class MatchStateController {
             matchState.setRuns(inningsState.getInnings().getRuns());
             matchState.setWickets(inningsState.getInnings().getWickets());
             matchState.setOvers(inningsState.getInnings().getOvers().size());
+            matchState.setDefaultBowler(calculateDefaultBowler(inningsState.getInnings().getOvers()));
         }
         webSocket.convertAndSend("/topic/state", matchState);
+    }
+
+    //TODO: This feels like it's in the wrong place (leaking the whole innings :O)
+    private String calculateDefaultBowler(ImmutableList<Over> overs) {
+        int numberOfOvers = overs.size();
+        if (numberOfOvers < 2) {
+            return null;
+        } else {
+            return overs.get(numberOfOvers - 2).getBowler().getName();
+        }
     }
 }
