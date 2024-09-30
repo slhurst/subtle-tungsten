@@ -4,23 +4,32 @@
 package org.merrihurst.subtletungsten.jooq.tables;
 
 
-import java.util.Arrays;
-import java.util.List;
+import java.util.Collection;
 
+import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.InverseForeignKey;
 import org.jooq.Name;
+import org.jooq.Path;
+import org.jooq.PlainSQL;
+import org.jooq.QueryPart;
 import org.jooq.Record;
-import org.jooq.Row3;
+import org.jooq.SQL;
 import org.jooq.Schema;
+import org.jooq.Select;
+import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 import org.merrihurst.subtletungsten.jooq.DefaultSchema;
 import org.merrihurst.subtletungsten.jooq.Keys;
+import org.merrihurst.subtletungsten.jooq.tables.Team.TeamPath;
+import org.merrihurst.subtletungsten.jooq.tables.TeamPlayer.TeamPlayerPath;
 import org.merrihurst.subtletungsten.jooq.tables.records.PlayerRecord;
 
 
@@ -30,7 +39,7 @@ import org.merrihurst.subtletungsten.jooq.tables.records.PlayerRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Player extends TableImpl<PlayerRecord> {
 
-    private static final long serialVersionUID = -1027698749;
+    private static final long serialVersionUID = 1L;
 
     /**
      * The reference instance of <code>player</code>
@@ -48,23 +57,24 @@ public class Player extends TableImpl<PlayerRecord> {
     /**
      * The column <code>player.name</code>.
      */
-    public final TableField<PlayerRecord, String> NAME = createField(DSL.name("name"), org.jooq.impl.SQLDataType.VARCHAR(255).nullable(false), this, "");
+    public final TableField<PlayerRecord, String> NAME = createField(DSL.name("name"), SQLDataType.VARCHAR(255).nullable(false), this, "");
 
     /**
      * The column <code>player.batting_ability</code>.
      */
-    public final TableField<PlayerRecord, Integer> BATTING_ABILITY = createField(DSL.name("batting_ability"), org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
+    public final TableField<PlayerRecord, Integer> BATTING_ABILITY = createField(DSL.name("batting_ability"), SQLDataType.INTEGER.nullable(false), this, "");
 
     /**
      * The column <code>player.bowling_ability</code>.
      */
-    public final TableField<PlayerRecord, Integer> BOWLING_ABILITY = createField(DSL.name("bowling_ability"), org.jooq.impl.SQLDataType.INTEGER.nullable(false), this, "");
+    public final TableField<PlayerRecord, Integer> BOWLING_ABILITY = createField(DSL.name("bowling_ability"), SQLDataType.INTEGER.nullable(false), this, "");
 
-    /**
-     * Create a <code>player</code> table reference
-     */
-    public Player() {
-        this(DSL.name("player"), null);
+    private Player(Name alias, Table<PlayerRecord> aliased) {
+        this(alias, aliased, (Field<?>[]) null, null);
+    }
+
+    private Player(Name alias, Table<PlayerRecord> aliased, Field<?>[] parameters, Condition where) {
+        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -81,31 +91,73 @@ public class Player extends TableImpl<PlayerRecord> {
         this(alias, PLAYER);
     }
 
-    private Player(Name alias, Table<PlayerRecord> aliased) {
-        this(alias, aliased, null);
+    /**
+     * Create a <code>player</code> table reference
+     */
+    public Player() {
+        this(DSL.name("player"), null);
     }
 
-    private Player(Name alias, Table<PlayerRecord> aliased, Field<?>[] parameters) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table());
+    public <O extends Record> Player(Table<O> path, ForeignKey<O, PlayerRecord> childPath, InverseForeignKey<O, PlayerRecord> parentPath) {
+        super(path, childPath, parentPath, PLAYER);
     }
 
-    public <O extends Record> Player(Table<O> child, ForeignKey<O, PlayerRecord> key) {
-        super(child, key, PLAYER);
+    /**
+     * A subtype implementing {@link Path} for simplified path-based joins.
+     */
+    public static class PlayerPath extends Player implements Path<PlayerRecord> {
+
+        private static final long serialVersionUID = 1L;
+        public <O extends Record> PlayerPath(Table<O> path, ForeignKey<O, PlayerRecord> childPath, InverseForeignKey<O, PlayerRecord> parentPath) {
+            super(path, childPath, parentPath);
+        }
+        private PlayerPath(Name alias, Table<PlayerRecord> aliased) {
+            super(alias, aliased);
+        }
+
+        @Override
+        public PlayerPath as(String alias) {
+            return new PlayerPath(DSL.name(alias), this);
+        }
+
+        @Override
+        public PlayerPath as(Name alias) {
+            return new PlayerPath(alias, this);
+        }
+
+        @Override
+        public PlayerPath as(Table<?> alias) {
+            return new PlayerPath(alias.getQualifiedName(), this);
+        }
     }
 
     @Override
     public Schema getSchema() {
-        return DefaultSchema.DEFAULT_SCHEMA;
+        return aliased() ? null : DefaultSchema.DEFAULT_SCHEMA;
     }
 
     @Override
     public UniqueKey<PlayerRecord> getPrimaryKey() {
-        return Keys.PK_PLAYER;
+        return Keys.PLAYER__PK_PLAYER;
     }
 
-    @Override
-    public List<UniqueKey<PlayerRecord>> getKeys() {
-        return Arrays.<UniqueKey<PlayerRecord>>asList(Keys.PK_PLAYER);
+    private transient TeamPlayerPath _teamPlayer;
+
+    /**
+     * Get the implicit to-many join path to the <code>team_player</code> table
+     */
+    public TeamPlayerPath teamPlayer() {
+        if (_teamPlayer == null)
+            _teamPlayer = new TeamPlayerPath(this, null, Keys.TEAM_PLAYER__FK_TEAM_PLAYER_PK_PLAYER.getInverseKey());
+
+        return _teamPlayer;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>team</code> table
+     */
+    public TeamPath team() {
+        return teamPlayer().team();
     }
 
     @Override
@@ -116,6 +168,11 @@ public class Player extends TableImpl<PlayerRecord> {
     @Override
     public Player as(Name alias) {
         return new Player(alias, this);
+    }
+
+    @Override
+    public Player as(Table<?> alias) {
+        return new Player(alias.getQualifiedName(), this);
     }
 
     /**
@@ -134,12 +191,95 @@ public class Player extends TableImpl<PlayerRecord> {
         return new Player(name, null);
     }
 
-    // -------------------------------------------------------------------------
-    // Row3 type methods
-    // -------------------------------------------------------------------------
-
+    /**
+     * Rename this table
+     */
     @Override
-    public Row3<String, Integer, Integer> fieldsRow() {
-        return (Row3) super.fieldsRow();
+    public Player rename(Table<?> name) {
+        return new Player(name.getQualifiedName(), null);
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Player where(Condition condition) {
+        return new Player(getQualifiedName(), aliased() ? this : null, null, condition);
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Player where(Collection<? extends Condition> conditions) {
+        return where(DSL.and(conditions));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Player where(Condition... conditions) {
+        return where(DSL.and(conditions));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Player where(Field<Boolean> condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Player where(SQL condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Player where(@Stringly.SQL String condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Player where(@Stringly.SQL String condition, Object... binds) {
+        return where(DSL.condition(condition, binds));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Player where(@Stringly.SQL String condition, QueryPart... parts) {
+        return where(DSL.condition(condition, parts));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Player whereExists(Select<?> select) {
+        return where(DSL.exists(select));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Player whereNotExists(Select<?> select) {
+        return where(DSL.notExists(select));
     }
 }

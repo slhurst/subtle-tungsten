@@ -21,7 +21,7 @@ import org.merrihurst.subtletungsten.jooq.tables.TeamPlayer;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class DefaultSchema extends SchemaImpl {
 
-    private static final long serialVersionUID = 153249878;
+    private static final long serialVersionUID = 1L;
 
     /**
      * The reference instance of <code>DEFAULT_SCHEMA</code>
@@ -58,9 +58,10 @@ public class DefaultSchema extends SchemaImpl {
 
     @Override
     public final List<Table<?>> getTables() {
-        return Arrays.<Table<?>>asList(
+        return Arrays.asList(
             Player.PLAYER,
             Team.TEAM,
-            TeamPlayer.TEAM_PLAYER);
+            TeamPlayer.TEAM_PLAYER
+        );
     }
 }

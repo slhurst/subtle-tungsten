@@ -7,6 +7,7 @@ package org.merrihurst.subtletungsten.jooq;
 import org.jooq.ForeignKey;
 import org.jooq.TableField;
 import org.jooq.UniqueKey;
+import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 import org.merrihurst.subtletungsten.jooq.tables.Player;
 import org.merrihurst.subtletungsten.jooq.tables.Team;
@@ -17,44 +18,24 @@ import org.merrihurst.subtletungsten.jooq.tables.records.TeamRecord;
 
 
 /**
- * A class modelling foreign key relationships and constraints of tables of 
- * the <code></code> schema.
+ * A class modelling foreign key relationships and constraints of tables in the
+ * default schema.
  */
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Keys {
 
     // -------------------------------------------------------------------------
-    // IDENTITY definitions
-    // -------------------------------------------------------------------------
-
-
-    // -------------------------------------------------------------------------
     // UNIQUE and PRIMARY KEY definitions
     // -------------------------------------------------------------------------
 
-    public static final UniqueKey<PlayerRecord> PK_PLAYER = UniqueKeys0.PK_PLAYER;
-    public static final UniqueKey<TeamRecord> PK_TEAM = UniqueKeys0.PK_TEAM;
-    public static final UniqueKey<TeamPlayerRecord> PK_TEAM_PLAYER = UniqueKeys0.PK_TEAM_PLAYER;
+    public static final UniqueKey<PlayerRecord> PLAYER__PK_PLAYER = Internal.createUniqueKey(Player.PLAYER, DSL.name("pk_player"), new TableField[] { Player.PLAYER.NAME }, true);
+    public static final UniqueKey<TeamRecord> TEAM__PK_TEAM = Internal.createUniqueKey(Team.TEAM, DSL.name("pk_team"), new TableField[] { Team.TEAM.NAME }, true);
+    public static final UniqueKey<TeamPlayerRecord> TEAM_PLAYER__PK_TEAM_PLAYER = Internal.createUniqueKey(TeamPlayer.TEAM_PLAYER, DSL.name("pk_team_player"), new TableField[] { TeamPlayer.TEAM_PLAYER.TEAM_NAME, TeamPlayer.TEAM_PLAYER.PLAYER_NAME }, true);
 
     // -------------------------------------------------------------------------
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
-    public static final ForeignKey<TeamPlayerRecord, TeamRecord> FK_TEAM_PLAYER_TEAM_1 = ForeignKeys0.FK_TEAM_PLAYER_TEAM_1;
-    public static final ForeignKey<TeamPlayerRecord, PlayerRecord> FK_TEAM_PLAYER_PLAYER_1 = ForeignKeys0.FK_TEAM_PLAYER_PLAYER_1;
-
-    // -------------------------------------------------------------------------
-    // [#1459] distribute members to avoid static initialisers > 64kb
-    // -------------------------------------------------------------------------
-
-    private static class UniqueKeys0 {
-        public static final UniqueKey<PlayerRecord> PK_PLAYER = Internal.createUniqueKey(Player.PLAYER, "pk_player", new TableField[] { Player.PLAYER.NAME }, true);
-        public static final UniqueKey<TeamRecord> PK_TEAM = Internal.createUniqueKey(Team.TEAM, "pk_team", new TableField[] { Team.TEAM.NAME }, true);
-        public static final UniqueKey<TeamPlayerRecord> PK_TEAM_PLAYER = Internal.createUniqueKey(TeamPlayer.TEAM_PLAYER, "pk_team_player", new TableField[] { TeamPlayer.TEAM_PLAYER.TEAM_NAME, TeamPlayer.TEAM_PLAYER.PLAYER_NAME }, true);
-    }
-
-    private static class ForeignKeys0 {
-        public static final ForeignKey<TeamPlayerRecord, TeamRecord> FK_TEAM_PLAYER_TEAM_1 = Internal.createForeignKey(Keys.PK_TEAM, TeamPlayer.TEAM_PLAYER, "fk_team_player_team_1", new TableField[] { TeamPlayer.TEAM_PLAYER.TEAM_NAME }, true);
-        public static final ForeignKey<TeamPlayerRecord, PlayerRecord> FK_TEAM_PLAYER_PLAYER_1 = Internal.createForeignKey(Keys.PK_PLAYER, TeamPlayer.TEAM_PLAYER, "fk_team_player_player_1", new TableField[] { TeamPlayer.TEAM_PLAYER.PLAYER_NAME }, true);
-    }
+    public static final ForeignKey<TeamPlayerRecord, PlayerRecord> TEAM_PLAYER__FK_TEAM_PLAYER_PK_PLAYER = Internal.createForeignKey(TeamPlayer.TEAM_PLAYER, DSL.name("fk_team_player_pk_player"), new TableField[] { TeamPlayer.TEAM_PLAYER.PLAYER_NAME }, Keys.PLAYER__PK_PLAYER, new TableField[] { Player.PLAYER.NAME }, true);
+    public static final ForeignKey<TeamPlayerRecord, TeamRecord> TEAM_PLAYER__FK_TEAM_PLAYER_PK_TEAM = Internal.createForeignKey(TeamPlayer.TEAM_PLAYER, DSL.name("fk_team_player_pk_team"), new TableField[] { TeamPlayer.TEAM_PLAYER.TEAM_NAME }, Keys.TEAM__PK_TEAM, new TableField[] { Team.TEAM.NAME }, true);
 }

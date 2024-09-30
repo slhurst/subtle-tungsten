@@ -5,14 +5,22 @@ package org.merrihurst.subtletungsten.jooq.tables;
 
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 
+import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.InverseForeignKey;
 import org.jooq.Name;
+import org.jooq.Path;
+import org.jooq.PlainSQL;
+import org.jooq.QueryPart;
 import org.jooq.Record;
-import org.jooq.Row2;
+import org.jooq.SQL;
 import org.jooq.Schema;
+import org.jooq.Select;
+import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
 import org.jooq.TableOptions;
@@ -21,6 +29,8 @@ import org.jooq.impl.DSL;
 import org.jooq.impl.TableImpl;
 import org.merrihurst.subtletungsten.jooq.DefaultSchema;
 import org.merrihurst.subtletungsten.jooq.Keys;
+import org.merrihurst.subtletungsten.jooq.tables.Player.PlayerPath;
+import org.merrihurst.subtletungsten.jooq.tables.Team.TeamPath;
 import org.merrihurst.subtletungsten.jooq.tables.records.TeamPlayerRecord;
 
 
@@ -30,7 +40,7 @@ import org.merrihurst.subtletungsten.jooq.tables.records.TeamPlayerRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
 
-    private static final long serialVersionUID = -1812913978;
+    private static final long serialVersionUID = 1L;
 
     /**
      * The reference instance of <code>team_player</code>
@@ -46,22 +56,33 @@ public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
     }
 
     /**
-     * @deprecated Unknown data type. Please define an explicit {@link org.jooq.Binding} to specify how this type should be handled. Deprecation can be turned off using {@literal <deprecationOnUnknownTypes/>} in your code generator configuration.
+     * @deprecated Unknown data type. If this is a qualified, user-defined type,
+     * it may have been excluded from code generation. If this is a built-in
+     * type, you can define an explicit {@link org.jooq.Binding} to specify how
+     * this type should be handled. Deprecation can be turned off using
+     * {@literal <deprecationOnUnknownTypes/>} in your code generator
+     * configuration.
      */
-    @java.lang.Deprecated
-    public final TableField<TeamPlayerRecord, Object> TEAM_NAME = createField(DSL.name("team_name"), org.jooq.impl.DefaultDataType.getDefaultDataType("\"varchar2\""), this, "");
+    @Deprecated
+    public final TableField<TeamPlayerRecord, Object> TEAM_NAME = createField(DSL.name("team_name"), org.jooq.impl.SQLDataType.OTHER, this, "");
 
     /**
-     * @deprecated Unknown data type. Please define an explicit {@link org.jooq.Binding} to specify how this type should be handled. Deprecation can be turned off using {@literal <deprecationOnUnknownTypes/>} in your code generator configuration.
+     * @deprecated Unknown data type. If this is a qualified, user-defined type,
+     * it may have been excluded from code generation. If this is a built-in
+     * type, you can define an explicit {@link org.jooq.Binding} to specify how
+     * this type should be handled. Deprecation can be turned off using
+     * {@literal <deprecationOnUnknownTypes/>} in your code generator
+     * configuration.
      */
-    @java.lang.Deprecated
-    public final TableField<TeamPlayerRecord, Object> PLAYER_NAME = createField(DSL.name("player_name"), org.jooq.impl.DefaultDataType.getDefaultDataType("\"varchar2\""), this, "");
+    @Deprecated
+    public final TableField<TeamPlayerRecord, Object> PLAYER_NAME = createField(DSL.name("player_name"), org.jooq.impl.SQLDataType.OTHER, this, "");
 
-    /**
-     * Create a <code>team_player</code> table reference
-     */
-    public TeamPlayer() {
-        this(DSL.name("team_player"), null);
+    private TeamPlayer(Name alias, Table<TeamPlayerRecord> aliased) {
+        this(alias, aliased, (Field<?>[]) null, null);
+    }
+
+    private TeamPlayer(Name alias, Table<TeamPlayerRecord> aliased, Field<?>[] parameters, Condition where) {
+        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -78,44 +99,83 @@ public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
         this(alias, TEAM_PLAYER);
     }
 
-    private TeamPlayer(Name alias, Table<TeamPlayerRecord> aliased) {
-        this(alias, aliased, null);
+    /**
+     * Create a <code>team_player</code> table reference
+     */
+    public TeamPlayer() {
+        this(DSL.name("team_player"), null);
     }
 
-    private TeamPlayer(Name alias, Table<TeamPlayerRecord> aliased, Field<?>[] parameters) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table());
+    public <O extends Record> TeamPlayer(Table<O> path, ForeignKey<O, TeamPlayerRecord> childPath, InverseForeignKey<O, TeamPlayerRecord> parentPath) {
+        super(path, childPath, parentPath, TEAM_PLAYER);
     }
 
-    public <O extends Record> TeamPlayer(Table<O> child, ForeignKey<O, TeamPlayerRecord> key) {
-        super(child, key, TEAM_PLAYER);
+    /**
+     * A subtype implementing {@link Path} for simplified path-based joins.
+     */
+    public static class TeamPlayerPath extends TeamPlayer implements Path<TeamPlayerRecord> {
+
+        private static final long serialVersionUID = 1L;
+        public <O extends Record> TeamPlayerPath(Table<O> path, ForeignKey<O, TeamPlayerRecord> childPath, InverseForeignKey<O, TeamPlayerRecord> parentPath) {
+            super(path, childPath, parentPath);
+        }
+        private TeamPlayerPath(Name alias, Table<TeamPlayerRecord> aliased) {
+            super(alias, aliased);
+        }
+
+        @Override
+        public TeamPlayerPath as(String alias) {
+            return new TeamPlayerPath(DSL.name(alias), this);
+        }
+
+        @Override
+        public TeamPlayerPath as(Name alias) {
+            return new TeamPlayerPath(alias, this);
+        }
+
+        @Override
+        public TeamPlayerPath as(Table<?> alias) {
+            return new TeamPlayerPath(alias.getQualifiedName(), this);
+        }
     }
 
     @Override
     public Schema getSchema() {
-        return DefaultSchema.DEFAULT_SCHEMA;
+        return aliased() ? null : DefaultSchema.DEFAULT_SCHEMA;
     }
 
     @Override
     public UniqueKey<TeamPlayerRecord> getPrimaryKey() {
-        return Keys.PK_TEAM_PLAYER;
-    }
-
-    @Override
-    public List<UniqueKey<TeamPlayerRecord>> getKeys() {
-        return Arrays.<UniqueKey<TeamPlayerRecord>>asList(Keys.PK_TEAM_PLAYER);
+        return Keys.TEAM_PLAYER__PK_TEAM_PLAYER;
     }
 
     @Override
     public List<ForeignKey<TeamPlayerRecord, ?>> getReferences() {
-        return Arrays.<ForeignKey<TeamPlayerRecord, ?>>asList(Keys.FK_TEAM_PLAYER_TEAM_1, Keys.FK_TEAM_PLAYER_PLAYER_1);
+        return Arrays.asList(Keys.TEAM_PLAYER__FK_TEAM_PLAYER_PK_PLAYER, Keys.TEAM_PLAYER__FK_TEAM_PLAYER_PK_TEAM);
     }
 
-    public Team team() {
-        return new Team(this, Keys.FK_TEAM_PLAYER_TEAM_1);
+    private transient PlayerPath _player;
+
+    /**
+     * Get the implicit join path to the <code>player</code> table.
+     */
+    public PlayerPath player() {
+        if (_player == null)
+            _player = new PlayerPath(this, Keys.TEAM_PLAYER__FK_TEAM_PLAYER_PK_PLAYER, null);
+
+        return _player;
     }
 
-    public Player player() {
-        return new Player(this, Keys.FK_TEAM_PLAYER_PLAYER_1);
+    private transient TeamPath _team;
+
+    /**
+     * Get the implicit join path to the <code>team</code> table.
+     */
+    public TeamPath team() {
+        if (_team == null)
+            _team = new TeamPath(this, Keys.TEAM_PLAYER__FK_TEAM_PLAYER_PK_TEAM, null);
+
+        return _team;
     }
 
     @Override
@@ -126,6 +186,11 @@ public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
     @Override
     public TeamPlayer as(Name alias) {
         return new TeamPlayer(alias, this);
+    }
+
+    @Override
+    public TeamPlayer as(Table<?> alias) {
+        return new TeamPlayer(alias.getQualifiedName(), this);
     }
 
     /**
@@ -144,12 +209,95 @@ public class TeamPlayer extends TableImpl<TeamPlayerRecord> {
         return new TeamPlayer(name, null);
     }
 
-    // -------------------------------------------------------------------------
-    // Row2 type methods
-    // -------------------------------------------------------------------------
-
+    /**
+     * Rename this table
+     */
     @Override
-    public Row2<Object, Object> fieldsRow() {
-        return (Row2) super.fieldsRow();
+    public TeamPlayer rename(Table<?> name) {
+        return new TeamPlayer(name.getQualifiedName(), null);
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public TeamPlayer where(Condition condition) {
+        return new TeamPlayer(getQualifiedName(), aliased() ? this : null, null, condition);
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public TeamPlayer where(Collection<? extends Condition> conditions) {
+        return where(DSL.and(conditions));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public TeamPlayer where(Condition... conditions) {
+        return where(DSL.and(conditions));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public TeamPlayer where(Field<Boolean> condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public TeamPlayer where(SQL condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public TeamPlayer where(@Stringly.SQL String condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public TeamPlayer where(@Stringly.SQL String condition, Object... binds) {
+        return where(DSL.condition(condition, binds));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public TeamPlayer where(@Stringly.SQL String condition, QueryPart... parts) {
+        return where(DSL.condition(condition, parts));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public TeamPlayer whereExists(Select<?> select) {
+        return where(DSL.exists(select));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public TeamPlayer whereNotExists(Select<?> select) {
+        return where(DSL.notExists(select));
     }
 }

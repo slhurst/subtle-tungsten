@@ -10,7 +10,7 @@ import org.merrihurst.subtletungsten.jooq.tables.TeamPlayer;
 
 
 /**
- * Convenience access to all tables in 
+ * Convenience access to all tables in the default schema.
  */
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Tables {

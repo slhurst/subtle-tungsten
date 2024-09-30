@@ -4,23 +4,32 @@
 package org.merrihurst.subtletungsten.jooq.tables;
 
 
-import java.util.Arrays;
-import java.util.List;
+import java.util.Collection;
 
+import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.InverseForeignKey;
 import org.jooq.Name;
+import org.jooq.Path;
+import org.jooq.PlainSQL;
+import org.jooq.QueryPart;
 import org.jooq.Record;
-import org.jooq.Row1;
+import org.jooq.SQL;
 import org.jooq.Schema;
+import org.jooq.Select;
+import org.jooq.Stringly;
 import org.jooq.Table;
 import org.jooq.TableField;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 import org.merrihurst.subtletungsten.jooq.DefaultSchema;
 import org.merrihurst.subtletungsten.jooq.Keys;
+import org.merrihurst.subtletungsten.jooq.tables.Player.PlayerPath;
+import org.merrihurst.subtletungsten.jooq.tables.TeamPlayer.TeamPlayerPath;
 import org.merrihurst.subtletungsten.jooq.tables.records.TeamRecord;
 
 
@@ -30,7 +39,7 @@ import org.merrihurst.subtletungsten.jooq.tables.records.TeamRecord;
 @SuppressWarnings({ "all", "unchecked", "rawtypes" })
 public class Team extends TableImpl<TeamRecord> {
 
-    private static final long serialVersionUID = -995072938;
+    private static final long serialVersionUID = 1L;
 
     /**
      * The reference instance of <code>team</code>
@@ -48,13 +57,14 @@ public class Team extends TableImpl<TeamRecord> {
     /**
      * The column <code>team.name</code>.
      */
-    public final TableField<TeamRecord, String> NAME = createField(DSL.name("name"), org.jooq.impl.SQLDataType.VARCHAR(255).nullable(false), this, "");
+    public final TableField<TeamRecord, String> NAME = createField(DSL.name("name"), SQLDataType.VARCHAR(255).nullable(false), this, "");
 
-    /**
-     * Create a <code>team</code> table reference
-     */
-    public Team() {
-        this(DSL.name("team"), null);
+    private Team(Name alias, Table<TeamRecord> aliased) {
+        this(alias, aliased, (Field<?>[]) null, null);
+    }
+
+    private Team(Name alias, Table<TeamRecord> aliased, Field<?>[] parameters, Condition where) {
+        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table(), where);
     }
 
     /**
@@ -71,31 +81,73 @@ public class Team extends TableImpl<TeamRecord> {
         this(alias, TEAM);
     }
 
-    private Team(Name alias, Table<TeamRecord> aliased) {
-        this(alias, aliased, null);
+    /**
+     * Create a <code>team</code> table reference
+     */
+    public Team() {
+        this(DSL.name("team"), null);
     }
 
-    private Team(Name alias, Table<TeamRecord> aliased, Field<?>[] parameters) {
-        super(alias, null, aliased, parameters, DSL.comment(""), TableOptions.table());
+    public <O extends Record> Team(Table<O> path, ForeignKey<O, TeamRecord> childPath, InverseForeignKey<O, TeamRecord> parentPath) {
+        super(path, childPath, parentPath, TEAM);
     }
 
-    public <O extends Record> Team(Table<O> child, ForeignKey<O, TeamRecord> key) {
-        super(child, key, TEAM);
+    /**
+     * A subtype implementing {@link Path} for simplified path-based joins.
+     */
+    public static class TeamPath extends Team implements Path<TeamRecord> {
+
+        private static final long serialVersionUID = 1L;
+        public <O extends Record> TeamPath(Table<O> path, ForeignKey<O, TeamRecord> childPath, InverseForeignKey<O, TeamRecord> parentPath) {
+            super(path, childPath, parentPath);
+        }
+        private TeamPath(Name alias, Table<TeamRecord> aliased) {
+            super(alias, aliased);
+        }
+
+        @Override
+        public TeamPath as(String alias) {
+            return new TeamPath(DSL.name(alias), this);
+        }
+
+        @Override
+        public TeamPath as(Name alias) {
+            return new TeamPath(alias, this);
+        }
+
+        @Override
+        public TeamPath as(Table<?> alias) {
+            return new TeamPath(alias.getQualifiedName(), this);
+        }
     }
 
     @Override
     public Schema getSchema() {
-        return DefaultSchema.DEFAULT_SCHEMA;
+        return aliased() ? null : DefaultSchema.DEFAULT_SCHEMA;
     }
 
     @Override
     public UniqueKey<TeamRecord> getPrimaryKey() {
-        return Keys.PK_TEAM;
+        return Keys.TEAM__PK_TEAM;
     }
 
-    @Override
-    public List<UniqueKey<TeamRecord>> getKeys() {
-        return Arrays.<UniqueKey<TeamRecord>>asList(Keys.PK_TEAM);
+    private transient TeamPlayerPath _teamPlayer;
+
+    /**
+     * Get the implicit to-many join path to the <code>team_player</code> table
+     */
+    public TeamPlayerPath teamPlayer() {
+        if (_teamPlayer == null)
+            _teamPlayer = new TeamPlayerPath(this, null, Keys.TEAM_PLAYER__FK_TEAM_PLAYER_PK_TEAM.getInverseKey());
+
+        return _teamPlayer;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>player</code> table
+     */
+    public PlayerPath player() {
+        return teamPlayer().player();
     }
 
     @Override
@@ -106,6 +158,11 @@ public class Team extends TableImpl<TeamRecord> {
     @Override
     public Team as(Name alias) {
         return new Team(alias, this);
+    }
+
+    @Override
+    public Team as(Table<?> alias) {
+        return new Team(alias.getQualifiedName(), this);
     }
 
     /**
@@ -124,12 +181,95 @@ public class Team extends TableImpl<TeamRecord> {
         return new Team(name, null);
     }
 
-    // -------------------------------------------------------------------------
-    // Row1 type methods
-    // -------------------------------------------------------------------------
-
+    /**
+     * Rename this table
+     */
     @Override
-    public Row1<String> fieldsRow() {
-        return (Row1) super.fieldsRow();
+    public Team rename(Table<?> name) {
+        return new Team(name.getQualifiedName(), null);
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Team where(Condition condition) {
+        return new Team(getQualifiedName(), aliased() ? this : null, null, condition);
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Team where(Collection<? extends Condition> conditions) {
+        return where(DSL.and(conditions));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Team where(Condition... conditions) {
+        return where(DSL.and(conditions));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Team where(Field<Boolean> condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Team where(SQL condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Team where(@Stringly.SQL String condition) {
+        return where(DSL.condition(condition));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Team where(@Stringly.SQL String condition, Object... binds) {
+        return where(DSL.condition(condition, binds));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    @PlainSQL
+    public Team where(@Stringly.SQL String condition, QueryPart... parts) {
+        return where(DSL.condition(condition, parts));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Team whereExists(Select<?> select) {
+        return where(DSL.exists(select));
+    }
+
+    /**
+     * Create an inline derived table from this table
+     */
+    @Override
+    public Team whereNotExists(Select<?> select) {
+        return where(DSL.notExists(select));
     }
 }
