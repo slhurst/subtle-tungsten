@@ -57,16 +57,6 @@ public class MatchStateController {
         this.updateInnings(inningsState);
     }
 
-    @PostMapping("/updatedInnings")
-    public String updatedInnings(@RequestBody InningsState inningsState) {
-        if (!inningsState.isInningsComplete()) {
-            this.updateInnings(inningsState);
-        } else {
-            throw new UnsupportedOperationException("Innings that finish aren't supported yet");
-        }
-        return "Huzzah";
-    }
-
     public void setClientId(UUID clientId) {
         this.clientId = clientId;
     }

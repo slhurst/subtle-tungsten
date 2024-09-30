@@ -158,21 +158,30 @@ public class MainController {
         List<Innings> innings = match.innings;
         model.put("innings", innings);
         model.put("matchId", match.matchId);
+        Map<Team, Integer> teamToRuns = innings.stream().collect(Collectors.groupingBy(Innings::getBattingTeam, Collectors.summingInt(Innings::getRuns)));
+        Team playerTeam = teamRepository.getTeamById(match.playerTeamId);
+        Team oppositionTeam = teamRepository.getTeamById(match.oppositionTeamId);
+        int playerTeamRuns = teamToRuns.getOrDefault(playerTeam, 0);
+        int oppositionTeamRuns = teamToRuns.getOrDefault(oppositionTeam, 0);
         if (match.complete) {
-            Map<Team, Integer> teamToRuns = innings.stream().collect(Collectors.groupingBy(Innings::getBattingTeam, Collectors.summingInt(Innings::getRuns)));
-            Team winningTeam = Collections.max(teamToRuns.entrySet(), Comparator.comparingInt(Map.Entry::getValue)).getKey();
-            Team losingTeam = Collections.min(teamToRuns.entrySet(), Comparator.comparingInt(Map.Entry::getValue)).getKey(); //TODO: tie
-            Integer winningTeamRuns = teamToRuns.get(winningTeam);
-            Integer losingTeamRuns = teamToRuns.get(losingTeam);
-            if (Objects.equals(winningTeamRuns, losingTeamRuns)) {
-                //TODO something about a tie
-                throw new UnsupportedOperationException("Matches can never end in a tie, sorry");
+            if (Objects.equals(playerTeamRuns, oppositionTeamRuns)) {
+                model.put("firstTeam", playerTeam);
+                model.put("secondTeam", oppositionTeam);
+                model.put("runs", playerTeamRuns);
+                return new ModelAndView("endMatchTie", model);
+            } else if (playerTeamRuns > oppositionTeamRuns) {
+                model.put("winningTeam", playerTeam);
+                model.put("losingTeam", oppositionTeam);
+                model.put("winningRuns", playerTeamRuns);
+                model.put("losingRuns", oppositionTeamRuns);
+                return new ModelAndView("endMatchWin", model);
+            } else {
+                model.put("winningTeam", oppositionTeam);
+                model.put("losingTeam", playerTeam);
+                model.put("winningRuns", oppositionTeamRuns);
+                model.put("losingRuns", playerTeamRuns);
+                return new ModelAndView("endMatchWin", model);
             }
-            model.put("winningTeam", winningTeam);
-            model.put("losingTeam", losingTeam);
-            model.put("winningRuns", winningTeamRuns);
-            model.put("losingRuns", losingTeamRuns);
-            return new ModelAndView("endMatch", model);
         }
         // We should never get here with an empty list
         long lastBattingTeamId = innings.get(innings.size() - 1).getBattingTeam().id();
@@ -185,6 +194,15 @@ public class MainController {
             model.put("nextBattingTeamId", playerTeamId);
             model.put("nextBowlingTeamId", match.oppositionTeamId);
             model.put("autoBowler", true);
+        }
+        if (playerTeamRuns > oppositionTeamRuns) {
+            model.put("firstTeam", playerTeam);
+            model.put("secondTeam", oppositionTeam);
+            model.put("runs", playerTeamRuns - oppositionTeamRuns);
+        } else {
+            model.put("firstTeam", oppositionTeam);
+            model.put("secondTeam", playerTeam);
+            model.put("runs", oppositionTeamRuns - playerTeamRuns);
         }
         //TODO: add score summary (i.e. leads by, need x to win, won by)
         return new ModelAndView("betweenInnings", model);
@@ -268,7 +286,9 @@ public class MainController {
 
     private static final class MatchIdWrapper {
         private long matchId;
-        public MatchIdWrapper() {}
+
+        public MatchIdWrapper() {
+        }
 
         public long getMatchId() {
             return matchId;

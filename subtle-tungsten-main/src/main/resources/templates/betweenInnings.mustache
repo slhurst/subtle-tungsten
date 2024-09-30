@@ -18,6 +18,9 @@
         <h2 id="score">Score: {{runs}}/{{wickets}}</h2>
         <h2 id="overs">Overs: {{overs.size}}</h2>
     {{/innings}}
+    <p>
+        {{firstTeam.name}} lead {{secondTeam.name}} by {{runs}}
+    </p>
     <button id="bob" type="button" onclick="bob({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}}, {{autoBowler}})">Start the next innings</button>
 </div>
 
