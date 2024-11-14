@@ -14,7 +14,7 @@
     <properties>
         <db.driver>org.sqlite.JDBC</db.driver>
         <db.url>jdbc:sqlite:${basedir}/src/main/resources/db/static-data.db</db.url>
-        <sqlite-jdbc.version>3.30.1</sqlite-jdbc.version>
+        <sqlite-jdbc.version>3.47.0.0</sqlite-jdbc.version>
     </properties>
 
     <build>
