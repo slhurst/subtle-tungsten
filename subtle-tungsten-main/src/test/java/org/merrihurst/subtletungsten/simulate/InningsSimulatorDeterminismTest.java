@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The aim is to notice if algorithmic changes affect determinism/results. As long as they're sensible cricket numbers it's OK to just update the assertiong
  */
-@RunWith(SpringRunner.class)
 @SpringBootTest
 public class InningsSimulatorDeterminismTest {
     @Autowired
