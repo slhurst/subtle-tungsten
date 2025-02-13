@@ -6,19 +6,20 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import java.util.Random;
+import java.util.random.RandomGenerator;
+import java.util.random.RandomGeneratorFactory;
 
 @Component
 @Profile("!wicketOnly & !wicketLikely")
 public class ProbabilityBasedBallCalculator implements BallCalculator {
-    private final Random random;
+    private final RandomGenerator random;
 
     public ProbabilityBasedBallCalculator() {
-        this.random = new Random(42);
+        this.random = RandomGenerator.getDefault();
     }
 
     public ProbabilityBasedBallCalculator(long seed) {
-        this.random = new Random(seed);
+        this.random = RandomGeneratorFactory.getDefault().create(seed);
     }
 
     @Override

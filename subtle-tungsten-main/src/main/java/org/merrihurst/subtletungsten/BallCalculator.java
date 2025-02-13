@@ -5,14 +5,14 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 import static org.merrihurst.subtletungsten.model.WicketType.*;
 
 public interface BallCalculator {
     BallResult calculateBall(Player bowler, Player batter, MatchType matchType);
 
-    default WicketType getWicketType(Random random) {
+    default WicketType getWicketType(RandomGenerator random) {
 //        17% bowled/lbw each
 //        60% caught
 //        2% stumped
@@ -34,7 +34,7 @@ public interface BallCalculator {
             return calculateRareDismissal(random);
     }
 
-    default WicketType calculateRareDismissal(Random random) {
+    default WicketType calculateRareDismissal(RandomGenerator random) {
         int indicator = random.nextInt(100);
         if (indicator < 87)
             return HIT_WICKET;

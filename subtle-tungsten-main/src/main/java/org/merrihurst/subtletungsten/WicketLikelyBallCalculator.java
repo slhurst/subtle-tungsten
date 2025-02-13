@@ -6,12 +6,12 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 @Component
 @Profile("wicketLikely")
 public class WicketLikelyBallCalculator implements BallCalculator {
-    private final Random random = new Random();
+    private final RandomGenerator random = RandomGenerator.getDefault();
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
         if (random.nextInt(10) < 8) {
