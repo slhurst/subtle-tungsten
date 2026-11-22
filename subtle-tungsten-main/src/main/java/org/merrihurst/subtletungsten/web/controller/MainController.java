@@ -53,7 +53,7 @@ public class MainController {
             initialiseClientId();
         }
         List<MatchDto> incompleteMatches = matchRepository.getMatches(clientId).stream()
-                .filter(Match::isComplete)
+                .filter(m -> !m.isComplete())
                 .map(m -> MatchDto.fromMatch(clientId, m))
                 .toList();
         model.put("matches", incompleteMatches);
