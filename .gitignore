@@ -2,7 +2,7 @@
 *.log
 *.kate-swp
 .idea/
-target
+target/
 
 **/src/main/resources/db/static-data.db
 **/src/test/resources/db/static-data.db

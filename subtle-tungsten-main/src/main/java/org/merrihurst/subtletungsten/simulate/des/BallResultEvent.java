@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.simulate.des;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 
-public class BallResultEvent extends Event {
+public final class BallResultEvent extends Event {
     private final BallResult ballResult;
 
     public BallResultEvent(int eventTime, DesBallCalculator manager, BallResult ballResult) {

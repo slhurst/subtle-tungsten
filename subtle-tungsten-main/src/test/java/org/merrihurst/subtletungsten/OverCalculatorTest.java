@@ -32,7 +32,7 @@ class OverCalculatorTest {
     private final Player player1 = new Player("Player 1", battingAttributes, bowlingAttributes);
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         ballCalculator = mocksControl.createMock(ProbabilityBasedBallCalculator.class);
         objUnderTest = new OverCalculator(ballCalculator);
 

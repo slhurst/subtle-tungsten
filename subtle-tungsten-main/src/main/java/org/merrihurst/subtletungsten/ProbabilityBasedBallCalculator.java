@@ -24,29 +24,19 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
-        int ballsPerWicket;
-        int[] numbers;
-        switch (matchType) {
-            case TEST -> {
-                ballsPerWicket = 60;
-                numbers = new int[]{4, 118, 2, 32, 34, 54};
-            }
-            case FIFTY_OVER -> {
-                ballsPerWicket = 36;
-                numbers = new int[]{2, 150, 8, 53, 8, 45};
-            }
-            case TWENTY_OVER -> {
-                ballsPerWicket = 17;
-                numbers = new int[]{2, 80, 8, 30, 1, 20};
-            }
-            default -> throw new IllegalStateException("Unexpected value: " + matchType);
-        }
+        Odds odds = switch (matchType) {
+            case TEST -> new Odds(60, new int[]{4, 118, 2, 32, 34, 54});
+            case FIFTY_OVER -> new Odds(36, new int[]{2, 150, 8, 53, 8, 45});
+            case TWENTY_OVER -> new Odds(17, new int[]{2, 80, 8, 30, 1, 20});
+        };
 
-        if (wicket(ballsPerWicket)) {
+        if (wicket(odds.ballsPerWicket())) {
             return new BallResult(0, true, batter, getWicketType(random));
         }
-        return new BallResult(runs(numbers), false, batter, null);
+        return new BallResult(runs(odds.runThresholds()), false, batter, null);
+    }
 
+    private record Odds(int ballsPerWicket, int[] runThresholds) {
     }
 
     private boolean wicket(int bound) { // P(wicket) 1/60

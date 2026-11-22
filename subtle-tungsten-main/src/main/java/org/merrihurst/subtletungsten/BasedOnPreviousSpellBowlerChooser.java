@@ -6,42 +6,30 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
+    private static final Comparator<Player> BEST_BOWLER_FIRST =
+            Comparator.comparingInt((Player p) -> p.getBowlingAttributes().getOverallRating()).reversed();
+
     @Override
     public Player apply(Team team, ImmutableList<Over> previousOvers) {
-        Player lastBowlerThisEnd = null;
-        Player lastBowlerOtherEnd = null;
-        Player lastButOneBowlerThisEnd = null;
-        switch (previousOvers.size()) {
-            case 0:
-                break;
-            case 1:
-                lastBowlerOtherEnd = previousOvers.get(0).getBowler();
-                break;
-            case 2:
-                lastBowlerOtherEnd = previousOvers.get(previousOvers.size() - 1).getBowler();
-                lastBowlerThisEnd = previousOvers.get(previousOvers.size() - 2).getBowler();
-                break;
-            default:
-                lastBowlerOtherEnd = previousOvers.get(previousOvers.size() - 1).getBowler();
-                lastBowlerThisEnd = previousOvers.get(previousOvers.size() - 2).getBowler();
-                lastButOneBowlerThisEnd = previousOvers.get(previousOvers.size() - 3).getBowler();
-        }
-        if (newBowlerNeeded(previousOvers, lastBowlerThisEnd)) {
-            for (Player player : sortTeamByBowling(team)) {
-                if (player.equals(lastBowlerOtherEnd) || player.equals(lastBowlerThisEnd) || player.equals(lastButOneBowlerThisEnd)) {
-                    continue;
-                }
-                return player;
-            }
-        } else {
+        int size = previousOvers.size();
+        Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).getBowler() : null;
+        Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).getBowler() : null;
+        Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).getBowler() : null;
+
+        if (!newBowlerNeeded(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;
         }
-        return null;
+        return sortTeamByBowling(team).stream()
+                .filter(player -> !player.equals(lastBowlerOtherEnd)
+                        && !player.equals(lastBowlerThisEnd)
+                        && !player.equals(lastButOneBowlerThisEnd))
+                .findFirst()
+                .orElse(null);
     }
 
     private boolean newBowlerNeeded(ImmutableList<Over> previousOvers, Player lastBowler) {
@@ -61,12 +49,9 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
         long wickets = spell.stream().flatMap(o -> o.getBallResults().stream()).filter(BallResult::isWicket).count();
 
         return spell.size() >= 5 + wickets;
-
     }
 
     private List<Player> sortTeamByBowling(Team team) {
-        return team.players().stream().sorted((p1, p2) -> Integer.compare(p2.getBowlingAttributes().getOverallRating(), p1.getBowlingAttributes().getOverallRating())).collect(Collectors.toList());
+        return team.players().stream().sorted(BEST_BOWLER_FIRST).toList();
     }
-
-
 }

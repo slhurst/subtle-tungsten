@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate.des;
 
-public abstract class Event {
+public abstract sealed class Event
+        permits BowlerStartsRunUpEvent, BowlerBowlsEvent, BallPitchesEvent, BatterMeetsBallEvent, BallResultEvent {
     private final int eventTime;
     private final DesBallCalculator manager;
 
@@ -15,7 +16,7 @@ public abstract class Event {
 
 
     /**
-     * @return boolean to indicate whether the event could be executed successfully or not
+     * @return the next event in the simulation, or {@code null} if this is the final event
      */
     public abstract Event execute();
 

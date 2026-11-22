@@ -4,7 +4,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.concurrent.TimeUnit;
 
-public class BowlerStartsRunUpEvent extends Event {
+public final class BowlerStartsRunUpEvent extends Event {
 
     public BowlerStartsRunUpEvent(int eventTime, DesBallCalculator manager) {
         super(eventTime, manager);

@@ -36,7 +36,7 @@ class BasedOnPreviousSpellBowlerChooserTest {
     private final Player batter = mocksControl.createMock(Player.class);
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         team = new Team(players, "Bob", 1);
     }
 

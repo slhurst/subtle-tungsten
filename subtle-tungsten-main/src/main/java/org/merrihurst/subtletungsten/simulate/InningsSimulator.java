@@ -13,19 +13,16 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.*;
 
-@SuppressWarnings("OptionalGetWithoutIsPresent")
 @Component
 public class InningsSimulator {
     private final TeamRepository teamRepository;
     private final MatchRepository matchRepository;
 
-    @Autowired
     public InningsSimulator(TeamRepository teamRepository, MatchRepository matchRepository) {
         this.teamRepository = teamRepository;
         this.matchRepository = matchRepository;
@@ -45,13 +42,11 @@ public class InningsSimulator {
         int seedForMin = 0;
         int minRuns = Integer.MAX_VALUE;
 
-        ExecutorService executorService = Executors.newFixedThreadPool(12);
         List<Future<SimulationResult>> futures = new ArrayList<>(bound);
-
-        for (int i = 0; i < bound; i++) {
-            int seed = i + 1;
-            Future<SimulationResult> future = executorService.submit(new InningsCalculatorTask(seed, matchRepository, clientId, bowlingTeam, battingTeam, matchType));
-            futures.add(future);
+        try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
+            for (int i = 0; i < bound; i++) {
+                futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType)));
+            }
         }
         for (Future<SimulationResult> future : futures) {
             SimulationResult simulationResult = future.get();
@@ -79,7 +74,6 @@ public class InningsSimulator {
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, getBallCalculator(seedForMin, matchType)), battingTeam);
-        executorService.shutdown();
         return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin);
     }
 
@@ -137,7 +131,7 @@ public class InningsSimulator {
                                 .filter(BallResult::isWicket)
                                 .filter(ballResult -> ballResult.getBatter().equals(batter))
                                 .findFirst()
-                                .get()
+                                .orElseThrow()
                                 .getWicketType();
                         break;
                     }
@@ -157,14 +151,14 @@ public class InningsSimulator {
             }
         }
 
-    private record InningsCalculatorTask(int seed, MatchRepository matchRepository, UUID clientId, Team bowlingTeam,
-                                         Team battingTeam, MatchType matchType) implements Callable<SimulationResult> {
+    private record InningsCalculatorTask(int seed, Team bowlingTeam, Team battingTeam,
+                                         MatchType matchType) implements Callable<SimulationResult> {
 
         @Override
-            public SimulationResult call() {
+        public SimulationResult call() {
             return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, getBallCalculator(seed, matchType)));
-            }
         }
+    }
 
     private static BallCalculator getBallCalculator(int seed, MatchType matchType) {
         boolean classic = false;

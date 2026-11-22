@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.simulate.des;
 
 import org.merrihurst.subtletungsten.model.players.Player;
 
-public class BowlerBowlsEvent extends Event {
+public final class BowlerBowlsEvent extends Event {
     private final Player bowler;
 
     public BowlerBowlsEvent(int eventTime, Player bowler, DesBallCalculator manager) {
