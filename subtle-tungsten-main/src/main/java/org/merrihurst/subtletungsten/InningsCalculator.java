@@ -7,14 +7,11 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 @Component
 public class InningsCalculator {
 
-    private static final Logger logger = LoggerFactory.getLogger(InningsCalculator.class);
     private final OverCalculator overCalculator;
 
     public InningsCalculator(OverCalculator overCalculator) {
@@ -33,7 +30,7 @@ public class InningsCalculator {
 
     private InningsState doOverCalculation(Innings innings, Player bowler) {
         ImmutableList<Over> previousOvers = innings.getOvers();
-        Over previousOver = previousOvers.isEmpty() ? null : previousOvers.get(previousOvers.size() - 1);
+        Over previousOver = previousOvers.isEmpty() ? null : previousOvers.getLast();
         Player previousBowler = previousOver == null ? null : previousOver.getBowler();
         if (bowler.equals(previousBowler)) {
             return new InningsState(null, null, null, null, false, previousBowler.getName() + " bowled the last over! Please choose someone else");
@@ -42,7 +39,7 @@ public class InningsCalculator {
         Player nonStriker;
         Team battingTeam = innings.getBattingTeam();
         if (previousOver == null) {
-            striker = battingTeam.players().get(0);
+            striker = battingTeam.players().getFirst();
             nonStriker = battingTeam.players().get(1);
         } else {
             striker = previousOver.getNextOverStriker();

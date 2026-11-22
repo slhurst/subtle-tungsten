@@ -9,11 +9,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -25,14 +22,13 @@ public class MatchStateController {
     private UUID clientId;
     private Long matchId;
 
-    @Autowired
-    private SimpMessagingTemplate webSocket;
-
+    private final SimpMessagingTemplate webSocket;
     private final PlayerRepository playerRepository;
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
 
-    public MatchStateController(PlayerRepository playerRepository, MatchRepository matchRepository, InningsCalculator inningsCalculator) {
+    public MatchStateController(SimpMessagingTemplate webSocket, PlayerRepository playerRepository, MatchRepository matchRepository, InningsCalculator inningsCalculator) {
+        this.webSocket = webSocket;
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;

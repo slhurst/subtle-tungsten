@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.junit4.SpringRunner;
 
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
@@ -12,15 +11,15 @@ import java.util.concurrent.ExecutionException;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The aim is to notice if algorithmic changes affect determinism/results. As long as they're sensible cricket numbers it's OK to just update the assertiong
+ * The aim is to notice if algorithmic changes affect determinism/results. As long as they're sensible cricket numbers it's OK to just update the assertions
  */
 @SpringBootTest
-public class InningsSimulatorDeterminismTest {
+class InningsSimulatorDeterminismTest {
     @Autowired
     InningsSimulator inningsSimulator;
 
     @Test
-    public void test_test() throws ExecutionException, InterruptedException {
+    void test_test() throws ExecutionException, InterruptedException {
         InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TEST);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
@@ -35,7 +34,7 @@ public class InningsSimulatorDeterminismTest {
     }
 
     @Test
-    public void test_f50() throws ExecutionException, InterruptedException {
+    void test_f50() throws ExecutionException, InterruptedException {
         InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.FIFTY_OVER);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
@@ -50,7 +49,7 @@ public class InningsSimulatorDeterminismTest {
     }
 
     @Test
-    public void test_t20() throws ExecutionException, InterruptedException {
+    void test_t20() throws ExecutionException, InterruptedException {
         InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TWENTY_OVER);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();

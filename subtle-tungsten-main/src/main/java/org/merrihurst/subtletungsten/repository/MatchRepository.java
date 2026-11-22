@@ -38,12 +38,7 @@ public class MatchRepository {
     }
 
     private long getNextMatchIdForClient(UUID clientID) {
-        AtomicLong idCreator = idCreators.get(clientID);
-        if (idCreator == null) {
-            idCreator = new AtomicLong();
-            idCreators.put(clientID, idCreator);
-        }
-        return idCreator.incrementAndGet();
+        return idCreators.computeIfAbsent(clientID, id -> new AtomicLong()).incrementAndGet();
     }
 
     public Match getMatch(UUID clientId, long id) {
@@ -60,10 +55,6 @@ public class MatchRepository {
     }
 
     public List<Match> getMatches(UUID clientId) {
-        Map<UUID, Map<Long, Match>> matchesByClient = this.matchesByClient.rowMap();
-        if (!matchesByClient.containsKey(clientId)) {
-            return ImmutableList.of();
-        }
-        return matchesByClient.get(clientId).values().stream().toList();
+        return List.copyOf(matchesByClient.row(clientId).values());
     }
 }

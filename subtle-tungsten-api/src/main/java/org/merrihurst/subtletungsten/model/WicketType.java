@@ -1,9 +1,7 @@
 package org.merrihurst.subtletungsten.model;
 
 public enum WicketType {
-
     BOWLED(true, false),
-
     CAUGHT(true, true),
     LBW(true, false),
     RUN_OUT(false, true),
@@ -13,8 +11,9 @@ public enum WicketType {
     HIT_WICKET(true, false),
     OBSTRUCTING_THE_FIELD(false, false),
     TIMED_OUT(false, false);
-    public boolean bowlerCredit;
-    public boolean fielderRequired;
+
+    public final boolean bowlerCredit;
+    public final boolean fielderRequired;
 
     WicketType(boolean bowlerCredit, boolean fielderRequired) {
         this.bowlerCredit = bowlerCredit;

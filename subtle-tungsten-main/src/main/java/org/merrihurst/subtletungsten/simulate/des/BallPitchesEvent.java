@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.simulate.des;
 
-public class BallPitchesEvent extends Event {
+public final class BallPitchesEvent extends Event {
     public BallPitchesEvent(int eventTime, DesBallCalculator manager) {
         super(eventTime, manager);
     }

@@ -1,9 +1,6 @@
 package org.merrihurst.subtletungsten.simulate.des;
 
-import org.merrihurst.subtletungsten.BallCalculator;
-import org.merrihurst.subtletungsten.ProbabilityBasedBallCalculator;
-
-public class BatterMeetsBallEvent extends Event {
+public final class BatterMeetsBallEvent extends Event {
 
     public BatterMeetsBallEvent(int eventTime, DesBallCalculator manager) {
         super(eventTime, manager);

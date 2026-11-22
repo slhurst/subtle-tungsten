@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.model.players;
 
+import java.util.Objects;
+
 public class Player {
     private String name;
     private BattingAttributes battingAttributes;
@@ -18,16 +20,12 @@ public class Player {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-
-        Player player = (Player) o;
-
-        return getName() != null ? getName().equals(player.getName()) : player.getName() == null;
-
+        return Objects.equals(name, ((Player) o).name);
     }
 
     @Override
     public int hashCode() {
-        return getName() != null ? getName().hashCode() : 0;
+        return Objects.hashCode(name);
     }
 
     @Override

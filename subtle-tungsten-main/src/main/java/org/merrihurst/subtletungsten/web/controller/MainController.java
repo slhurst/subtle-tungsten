@@ -3,27 +3,28 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.BowlerChooser;
 import org.merrihurst.subtletungsten.InningsCalculator;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
+import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
+import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
+import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.repository.ClientRepository;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
-import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
-import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
-import org.merrihurst.subtletungsten.api.dto.toserver.RegisterClientDto;
-import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
-import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.ModelAndView;
 
-import org.merrihurst.subtletungsten.model.players.Team;
-
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
@@ -32,14 +33,12 @@ import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COM
 public class MainController {
 
     private static UUID clientId;
-    private static final Logger logger = LoggerFactory.getLogger(MainController.class);
     private final MatchStateController matchStateController;
     private final TeamRepository teamRepository;
     private final MatchRepository matchRepository;
     private final ClientRepository clientRepository;
     private final InningsCalculator inningsCalculator;
 
-    @Autowired
     public MainController(MatchStateController matchStateController, TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, InningsCalculator inningsCalculator) {
         this.matchStateController = matchStateController;
         this.teamRepository = teamRepository;
@@ -72,12 +71,11 @@ public class MainController {
     }
 
     @PostMapping("/teams")
-    public ModelAndView startMatch(@ModelAttribute TeamsResponse body, Map<String, Object> model) {
-        //curl --silent -X POST -H "Content-type:application/json" -d '{"clientBaseEndpoint":"themoon"}' localhost:5000/registerclient
+    public ModelAndView startMatch(@ModelAttribute TeamsForm body, Map<String, Object> model) {
         if (clientId == null) {
             initialiseClientId();
         }
-        StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1), Long.parseLong(body.team2), MatchType.valueOf(body.type));
+        StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1()), Long.parseLong(body.team2()), MatchType.valueOf(body.type()));
         MatchStarted matchStarted = this.startMatch(m);
         model.put("playerTeam", matchStarted.playerTeam.name());
         model.put("oppositionTeam", matchStarted.oppositionTeam.name());
@@ -98,32 +96,28 @@ public class MainController {
     }
 
     private void initialiseClientId() {
-        RegisterClientDto registerClientDto = new RegisterClientDto();
-        registerClientDto.clientBaseEndpoint = "http://localhost:8080"; //TODO this is now obvious nonsense
-        clientId = clientRepository.addClient(registerClientDto.clientBaseEndpoint);
+        clientId = clientRepository.addClient("http://localhost:8080"); //TODO this is now obvious nonsense
         matchStateController.setClientId(clientId);
     }
 
     @PostMapping("/startInnings")
-    public ModelAndView startInnings(@ModelAttribute StartInnings startInnings, Map<String, Object> model) {
-        Team battingTeam = getTeam(startInnings.battingTeamId);
+    public ModelAndView startInnings(@ModelAttribute StartInningsForm form, Map<String, Object> model) {
+        Team battingTeam = getTeam(form.battingTeamId());
 
-        org.merrihurst.subtletungsten.api.dto.toserver.StartInnings body = new org.merrihurst.subtletungsten.api.dto.toserver.StartInnings();
+        StartInnings body = new StartInnings();
         body.clientId = clientId;
-        body.matchId = startInnings.matchId;
-        body.battingTeamId = startInnings.getBattingTeamId();
-        body.bowlingTeamId = startInnings.getBowlingTeamId();
-        body.autoBowler = startInnings.isAutoBowler();
+        body.matchId = form.matchId();
+        body.battingTeamId = form.battingTeamId();
+        body.bowlingTeamId = form.bowlingTeamId();
+        body.autoBowler = form.autoBowler();
         this.startInnings(body);
-        if (startInnings.isAutoBowler()) {
-            MatchIdWrapper wrapper = new MatchIdWrapper();
-            wrapper.matchId = startInnings.matchId;
-            return afterInnings(wrapper, model);
+        if (form.autoBowler()) {
+            return afterInnings(new MatchIdForm(form.matchId()), model);
         } else {
             model.put("battingTeam", battingTeam.name());
-            model.put("striker", battingTeam.players().get(0).getName());
+            model.put("striker", battingTeam.players().getFirst().getName());
             model.put("nonStriker", battingTeam.players().get(1).getName());
-            Team bowlingTeam = getTeam(startInnings.bowlingTeamId);
+            Team bowlingTeam = getTeam(form.bowlingTeamId());
             model.put("bowlingTeam", bowlingTeam.name());
             model.put("bowlers", bowlingTeam.players());
             model.put("runs", 0);
@@ -132,11 +126,10 @@ public class MainController {
             model.put("strikerScore", 0);
             model.put("nonStrikerScore", 0);
             return new ModelAndView("blah", model);
-
         }
     }
 
-    private void startInnings(org.merrihurst.subtletungsten.api.dto.toserver.StartInnings startInnings) {
+    private void startInnings(StartInnings startInnings) {
         Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
@@ -153,8 +146,8 @@ public class MainController {
     }
 
     @PostMapping("/afterInnings")
-    public ModelAndView afterInnings(@ModelAttribute MatchIdWrapper wrapper, Map<String, Object> model) {
-        MatchDto match = getMatch(wrapper.matchId);
+    public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, Map<String, Object> model) {
+        MatchDto match = getMatch(form.matchId());
         List<Innings> innings = match.innings;
         model.put("innings", innings);
         model.put("matchId", match.matchId);
@@ -164,7 +157,7 @@ public class MainController {
         int playerTeamRuns = teamToRuns.getOrDefault(playerTeam, 0);
         int oppositionTeamRuns = teamToRuns.getOrDefault(oppositionTeam, 0);
         if (match.complete) {
-            if (Objects.equals(playerTeamRuns, oppositionTeamRuns)) {
+            if (playerTeamRuns == oppositionTeamRuns) {
                 model.put("firstTeam", playerTeam);
                 model.put("secondTeam", oppositionTeam);
                 model.put("runs", playerTeamRuns);
@@ -184,7 +177,7 @@ public class MainController {
             }
         }
         // We should never get here with an empty list
-        long lastBattingTeamId = innings.get(innings.size() - 1).getBattingTeam().id();
+        long lastBattingTeamId = innings.getLast().getBattingTeam().id();
         long playerTeamId = match.playerTeamId;
         if (lastBattingTeamId == playerTeamId) {
             model.put("nextBattingTeamId", match.oppositionTeamId);
@@ -221,82 +214,12 @@ public class MainController {
         return Long.toString(matchStarted.matchId);
     }
 
-    private static final class TeamsResponse {
-        private String team1;
-        private String team2;
-        private String type;
-
-        private TeamsResponse() {
-        }
-
-        public void setTeam1(String team1) {
-            this.team1 = team1;
-        }
-
-        public void setTeam2(String team2) {
-            this.team2 = team2;
-        }
-
-        public void setType(String type) {
-            this.type = type;
-        }
+    private record TeamsForm(String team1, String team2, String type) {
     }
 
-    private static final class StartInnings {
-        private long matchId;
-        private long battingTeamId;
-        private long bowlingTeamId;
-        private boolean autoBowler;
-
-        public StartInnings() {
-        }
-
-        public long getMatchId() {
-            return matchId;
-        }
-
-        public void setMatchId(long matchId) {
-            this.matchId = matchId;
-        }
-
-        public long getBattingTeamId() {
-            return battingTeamId;
-        }
-
-        public void setBattingTeamId(long battingTeamId) {
-            this.battingTeamId = battingTeamId;
-        }
-
-        public long getBowlingTeamId() {
-            return bowlingTeamId;
-        }
-
-        public void setBowlingTeamId(long bowlingTeamId) {
-            this.bowlingTeamId = bowlingTeamId;
-        }
-
-        public boolean isAutoBowler() {
-            return autoBowler;
-        }
-
-        public void setAutoBowler(boolean autoBowler) {
-            this.autoBowler = autoBowler;
-        }
+    private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId, boolean autoBowler) {
     }
 
-    private static final class MatchIdWrapper {
-        private long matchId;
-
-        public MatchIdWrapper() {
-        }
-
-        public long getMatchId() {
-            return matchId;
-        }
-
-        public void setMatchId(long matchId) {
-            this.matchId = matchId;
-        }
+    private record MatchIdForm(long matchId) {
     }
-
 }

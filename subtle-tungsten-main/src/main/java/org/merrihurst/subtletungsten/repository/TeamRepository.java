@@ -38,24 +38,19 @@ public class TeamRepository {
 
 
     public void loadTeamsAndPlayers() {
-            Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
-            playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
-                                                                                   new BattingAttributes(record.getBattingAbility()),
-                                                                                   new BowlingAttributes(record.getBowlingAbility())));
+        Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
+        playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
+                new BattingAttributes(record.getBattingAbility()),
+                new BowlingAttributes(record.getBowlingAbility())));
 
-            Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();
-            Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
+        Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();
+        Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
 
-            teamRecords.forEach(tr ->
-                createTeam(tr.getName(),
+        teamRecords.forEach(tr -> createTeam(tr.getName(),
                 teamPlayerRecords.stream()
                         .filter(teamPlayerRecord -> teamPlayerRecord.getTeamName().equals(tr.getName()))
-                        //TODO: work out wtf this cast is required
-                        .map(teamPlayerRecord -> playerRepository.getPlayerByName((String)teamPlayerRecord.getPlayerName()))
-                        .collect(ImmutableList.toImmutableList())
-            ));
-
-
+                        .map(teamPlayerRecord -> playerRepository.getPlayerByName(teamPlayerRecord.getPlayerName()))
+                        .collect(ImmutableList.toImmutableList())));
     }
 
     public void createTeam(String name, ImmutableList<Player> players) {
@@ -76,7 +71,5 @@ public class TeamRepository {
 
     public List<Team> getAllTeams() {
         return new ArrayList<>(teamsById.values());
-
     }
-
 }

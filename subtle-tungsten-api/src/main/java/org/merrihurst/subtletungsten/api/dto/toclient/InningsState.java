@@ -86,8 +86,6 @@ public class InningsState {
         this.playerToScore = playerToScore;
     }
 
-
-
     private Map<String, Integer> generatePlayerScores(Innings innings) {
         if (innings == null) {
             return Map.of();
@@ -97,10 +95,7 @@ public class InningsState {
         innings.getBattingTeam().players().forEach(p -> playerScores.put(p.getName(), 0));
         for (Over over : innings.getOvers()) {
             for (BallResult ballResult : over.getBallResults()) {
-                String striker = ballResult.getBatter().getName();
-                Integer score = playerScores.get(striker);
-                Integer newScore = (score == null) ? ballResult.getRuns() : (score + ballResult.getRuns());
-                playerScores.put(striker, newScore);
+                playerScores.merge(ballResult.getBatter().getName(), ballResult.getRuns(), Integer::sum);
             }
         }
 
