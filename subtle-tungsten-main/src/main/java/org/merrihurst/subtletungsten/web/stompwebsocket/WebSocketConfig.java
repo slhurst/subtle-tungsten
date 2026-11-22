@@ -21,7 +21,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/match-websocket")
                 // copies the HTTP session's attributes (including the client id) into the WebSocket session
-                .addInterceptors(new HttpSessionHandshakeInterceptor())
-                .withSockJS();
+                .addInterceptors(new HttpSessionHandshakeInterceptor());
+        // handle each session's frames in order, so a SUBSCRIBE is in place before a following SEND is answered
+        registry.setPreserveReceiveOrder(true);
     }
 }

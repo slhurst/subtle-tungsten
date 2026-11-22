@@ -1,61 +1,54 @@
-var stompClient = null;
-
-function setConnected(connected) {
-    $("#connect").prop("disabled", connected);
-    $("#disconnect").prop("disabled", !connected);
-    if (connected) {
-        $("#conversation").show();
-    }
-    else {
-        $("#conversation").hide();
-    }
-    $("#greetings").html("");
-}
-
-function connect() {
-    var socket = new SockJS('/match-websocket');
-    stompClient = Stomp.over(socket);
-    stompClient.connect({}, function (frame) {
+var stompClient = new StompJs.Client({
+    brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
+    onConnect: function () {
         setConnected(true);
-        console.log('Connected: ' + frame);
-        stompClient.subscribe('/user/queue/state', function (state) {
-            var newState = JSON.parse(state.body);
+        stompClient.subscribe("/user/queue/state", function (message) {
+            var newState = JSON.parse(message.body);
             if (newState.inningsComplete) {
                 postRedirect("/afterInnings", { matchId: newState.matchId });
             } else {
                 updateState(newState);
             }
         });
-    });
+    },
+    onWebSocketClose: function () {
+        setConnected(false); // the client reconnects automatically
+    },
+    onStompError: function (frame) {
+        console.error("Broker reported error: " + frame.headers["message"], frame.body);
+    }
+});
+
+function connect() {
+    stompClient.activate();
 }
 
-function disconnect() {
-    if (stompClient !== null) {
-        stompClient.disconnect();
-    }
-    setConnected(false);
-    console.log("Disconnected");
+function setConnected(connected) {
+    $("#sendBowler").prop("disabled", !connected);
 }
 
 function chooseBowler() {
     var nextOver = { matchId: Number(document.body.dataset.matchId), bowlerName: $("#bowler").val() };
-    stompClient.send("/match/bowler", { "content-type": "application/json" }, JSON.stringify(nextOver));
+    stompClient.publish({
+        destination: "/match/bowler",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(nextOver)
+    });
     $("button#sendBowler").addClass("hidden");
 }
 
 function updateState(newState) {
     var error = newState.error;
     if (error) {
-        $("b#bowlerError").removeClass("hidden");
-        $("b#bowlerError").html(error);
+        $("b#bowlerError").removeClass("hidden").text(error);
     } else {
         $("b#bowlerError").addClass("hidden");
-        $("h2#score").html("Score: "+newState.runs+"/"+newState.wickets);
-        $("h2#overs").html("Overs: "+newState.overs);
-        $("h2#striker").html("Striker (at start of next over): "+newState.striker);
-        $("h2#strikerScore").html("Score: "+newState.strikerScore);
-        $("h2#nonStriker").html("Non-striker (at start of next over): "+newState.nonStriker);
-        $("h2#nonStrikerScore").html("Score: "+newState.nonStrikerScore);
+        $("h2#score").text("Score: " + newState.runs + "/" + newState.wickets);
+        $("h2#overs").text("Overs: " + newState.overs);
+        $("h2#striker").text("Striker (at start of next over): " + newState.striker);
+        $("h2#strikerScore").text("Score: " + newState.strikerScore);
+        $("h2#nonStriker").text("Non-striker (at start of next over): " + newState.nonStriker);
+        $("h2#nonStrikerScore").text("Score: " + newState.nonStrikerScore);
         if (newState.defaultBowler) {
             $("#bowler").val(newState.defaultBowler);
         }
@@ -64,10 +57,8 @@ function updateState(newState) {
 }
 
 $(function () {
-    $("form").on('submit', function (e) {
+    $("form").on("submit", function (e) {
         e.preventDefault();
     });
-    $( "#connect" ).click(function() { connect(); });
-    $( "#disconnect" ).click(function() { disconnect(); });
-    $( "#sendBowler" ).click(function() { chooseBowler(); });
+    $("#sendBowler").on("click", chooseBowler);
 });
