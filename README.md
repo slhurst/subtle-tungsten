@@ -17,6 +17,9 @@ The build creates the SQLite database `subtle-tungsten-main/src/main/resources/d
 `schema.sql` and `teams.sql`, then generates the jOOQ classes from it into `target/generated-sources/jooq`.
 Neither is checked in, so run a build before opening the project in an IDE.
 
+`MatchFlowIntegrationTest` starts the app on a random port and plays an innings end to end over HTTP and STOMP,
+so `./mvnw verify` doubles as a smoke test.
+
 ## Running
 
 ```sh
