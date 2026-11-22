@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 public class MatchState {
+    long matchId;
+    boolean inningsComplete;
     int runs;
     int wickets;
     int overs;
@@ -81,5 +83,27 @@ public class MatchState {
 
     public void setDefaultBowler(String defaultBowler) {
         this.defaultBowler = defaultBowler;
+    }
+
+    public long getMatchId() {
+        return matchId;
+    }
+
+    public void setMatchId(long matchId) {
+        this.matchId = matchId;
+    }
+
+    public boolean isInningsComplete() {
+        return inningsComplete;
+    }
+
+    public void setInningsComplete(boolean inningsComplete) {
+        this.inningsComplete = inningsComplete;
+    }
+
+    static MatchState error(String error) {
+        MatchState matchState = new MatchState();
+        matchState.setError(error);
+        return matchState;
     }
 }

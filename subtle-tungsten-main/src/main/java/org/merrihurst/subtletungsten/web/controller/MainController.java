@@ -12,14 +12,16 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.merrihurst.subtletungsten.repository.ClientRepository;
+import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
-import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
+import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
@@ -32,26 +34,21 @@ import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COM
 @RestController
 public class MainController {
 
-    private static UUID clientId;
-    private final MatchStateController matchStateController;
+    private final ClientSession clientSession;
     private final TeamRepository teamRepository;
     private final MatchRepository matchRepository;
-    private final ClientRepository clientRepository;
     private final InningsCalculator inningsCalculator;
 
-    public MainController(MatchStateController matchStateController, TeamRepository teamRepository, MatchRepository matchRepository, ClientRepository clientRepository, InningsCalculator inningsCalculator) {
-        this.matchStateController = matchStateController;
+    public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchRepository matchRepository, InningsCalculator inningsCalculator) {
+        this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchRepository = matchRepository;
-        this.clientRepository = clientRepository;
         this.inningsCalculator = inningsCalculator;
     }
 
     @GetMapping("/")
-    public ModelAndView home(Map<String, Object> model) {
-        if (clientId == null) {
-            initialiseClientId();
-        }
+    public ModelAndView home(HttpSession session, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(session);
         List<MatchDto> incompleteMatches = matchRepository.getMatches(clientId).stream()
                 .filter(m -> !m.isComplete())
                 .map(m -> MatchDto.fromMatch(clientId, m))
@@ -71,18 +68,14 @@ public class MainController {
     }
 
     @PostMapping("/teams")
-    public ModelAndView startMatch(@ModelAttribute TeamsForm body, Map<String, Object> model) {
-        if (clientId == null) {
-            initialiseClientId();
-        }
-        StartMatch m = new StartMatch(clientId, Long.parseLong(body.team1()), Long.parseLong(body.team2()), MatchType.valueOf(body.type()));
+    public ModelAndView startMatch(@ModelAttribute TeamsForm body, HttpSession session, Map<String, Object> model) {
+        StartMatch m = new StartMatch(clientSession.clientId(session), Long.parseLong(body.team1()), Long.parseLong(body.team2()), MatchType.valueOf(body.type()));
         MatchStarted matchStarted = this.startMatch(m);
         model.put("playerTeam", matchStarted.playerTeam.name());
         model.put("oppositionTeam", matchStarted.oppositionTeam.name());
         model.put("playerTeamId", matchStarted.playerTeam.id());
         model.put("oppositionTeamId", matchStarted.oppositionTeam.id());
         model.put("matchId", matchStarted.matchId);
-        matchStateController.setMatchId(matchStarted.matchId);
 
         return new ModelAndView("newMatch", model);
     }
@@ -95,13 +88,9 @@ public class MainController {
         return new MatchStarted(match.id(), match.playerTeam(), match.opposingTeam());
     }
 
-    private void initialiseClientId() {
-        clientId = clientRepository.addClient("http://localhost:8080"); //TODO this is now obvious nonsense
-        matchStateController.setClientId(clientId);
-    }
-
     @PostMapping("/startInnings")
-    public ModelAndView startInnings(@ModelAttribute StartInningsForm form, Map<String, Object> model) {
+    public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpSession session, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(session);
         Team battingTeam = getTeam(form.battingTeamId());
 
         StartInnings body = new StartInnings();
@@ -112,8 +101,9 @@ public class MainController {
         body.autoBowler = form.autoBowler();
         this.startInnings(body);
         if (form.autoBowler()) {
-            return afterInnings(new MatchIdForm(form.matchId()), model);
+            return afterInnings(new MatchIdForm(form.matchId()), session, model);
         } else {
+            model.put("matchId", form.matchId());
             model.put("battingTeam", battingTeam.name());
             model.put("striker", battingTeam.players().getFirst().getName());
             model.put("nonStriker", battingTeam.players().get(1).getName());
@@ -130,7 +120,7 @@ public class MainController {
     }
 
     private void startInnings(StartInnings startInnings) {
-        Match match = matchRepository.getMatch(startInnings.clientId, startInnings.matchId);
+        Match match = findMatch(startInnings.clientId, startInnings.matchId);
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
@@ -146,8 +136,9 @@ public class MainController {
     }
 
     @PostMapping("/afterInnings")
-    public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, Map<String, Object> model) {
-        MatchDto match = getMatch(form.matchId());
+    public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, HttpSession session, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(session);
+        MatchDto match = MatchDto.fromMatch(clientId, findMatch(clientId, form.matchId()));
         List<Innings> innings = match.innings;
         model.put("innings", innings);
         model.put("matchId", match.matchId);
@@ -205,8 +196,12 @@ public class MainController {
         return teamRepository.getTeamById(teamId);
     }
 
-    private MatchDto getMatch(long matchId) {
-        return MatchDto.fromMatch(clientId, matchRepository.getMatch(clientId, matchId));
+    private Match findMatch(UUID clientId, long matchId) {
+        Match match = matchRepository.getMatch(clientId, matchId);
+        if (match == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No match " + matchId + " for this session");
+        }
+        return match;
     }
 
     @PostMapping("/newmatch")

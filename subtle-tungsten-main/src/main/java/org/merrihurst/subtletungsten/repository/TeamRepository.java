@@ -13,7 +13,10 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.merrihurst.subtletungsten.jooq.Tables.*;
@@ -30,8 +33,8 @@ public class TeamRepository {
     public TeamRepository(PlayerRepository playerRepository, DSLContext create) {
         this.playerRepository = playerRepository;
         this.create = create;
-        teamsById = new HashMap<>();
-        teamsByName = new HashMap<>();
+        teamsById = new ConcurrentHashMap<>();
+        teamsByName = new ConcurrentHashMap<>();
         idCreator = new AtomicLong();
         loadTeamsAndPlayers();
     }
@@ -53,7 +56,7 @@ public class TeamRepository {
                         .collect(ImmutableList.toImmutableList())));
     }
 
-    public void createTeam(String name, ImmutableList<Player> players) {
+    public synchronized void createTeam(String name, ImmutableList<Player> players) {
         Preconditions.checkArgument(!teamsByName.containsKey(name), "Can't create a team that already exists!");
         long id = idCreator.incrementAndGet();
 
