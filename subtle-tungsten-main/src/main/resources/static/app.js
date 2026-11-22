@@ -18,11 +18,13 @@ function connect() {
     stompClient.connect({}, function (frame) {
         setConnected(true);
         console.log('Connected: ' + frame);
-        stompClient.subscribe('/topic/state', function (state) {
-            updateState(JSON.parse(state.body));
-        });
-        stompClient.subscribe('/topic/afterInnings', function (matchId) {
-            postRedirect("/afterInnings", { matchId: JSON.parse(matchId.body) });
+        stompClient.subscribe('/user/queue/state', function (state) {
+            var newState = JSON.parse(state.body);
+            if (newState.inningsComplete) {
+                postRedirect("/afterInnings", { matchId: newState.matchId });
+            } else {
+                updateState(newState);
+            }
         });
     });
 }
@@ -36,8 +38,8 @@ function disconnect() {
 }
 
 function chooseBowler() {
-    var bowler = $("#bowler").val()
-    stompClient.send("/match/bowler", {}, bowler);
+    var nextOver = { matchId: Number(document.body.dataset.matchId), bowlerName: $("#bowler").val() };
+    stompClient.send("/match/bowler", { "content-type": "application/json" }, JSON.stringify(nextOver));
     $("button#sendBowler").addClass("hidden");
 }
 

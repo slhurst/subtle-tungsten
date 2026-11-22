@@ -3,94 +3,86 @@ package org.merrihurst.subtletungsten.web.stompwebsocket;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
+import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
+import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.messaging.handler.annotation.MessageMapping;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.annotation.SendToUser;
+import org.springframework.stereotype.Controller;
 
 import java.util.Map;
 import java.util.UUID;
 
-@RestController
+@Controller
 public class MatchStateController {
 
-    private UUID clientId;
-    private Long matchId;
-
-    private final SimpMessagingTemplate webSocket;
     private final PlayerRepository playerRepository;
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
 
-    public MatchStateController(SimpMessagingTemplate webSocket, PlayerRepository playerRepository, MatchRepository matchRepository, InningsCalculator inningsCalculator) {
-        this.webSocket = webSocket;
+    public MatchStateController(PlayerRepository playerRepository, MatchRepository matchRepository, InningsCalculator inningsCalculator) {
         this.playerRepository = playerRepository;
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
     }
 
+    /**
+     * Bowls the next over of the given match. The client id always comes from the session, never the payload,
+     * so one browser can't bowl in another's match. The reply goes only to the session that sent the message.
+     */
     @MessageMapping("/bowler")
-    public void bowler(String bowlerName)  {
-        if (clientId == null || matchId == null) {
-            throw new UnsupportedOperationException("Cannot handle missing clientId or matchId");
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState bowler(@Payload NextOver nextOver, SimpMessageHeaderAccessor headers) {
+        UUID clientId = ClientSession.clientId(headers.getSessionAttributes());
+        if (clientId == null || nextOver.matchId == null) {
+            return MatchState.error("No match in progress. Please start a match from the home page");
         }
-
-        Player bowler = playerRepository.getPlayerByName(bowlerName);
-        Match match = matchRepository.getMatch(clientId, matchId);
-
-        Innings latestInnings = match.getLatestInnings();
-        InningsState inningsState;
-        if (latestInnings == null) {
-            inningsState = new InningsState(null, null, null, null, false, null); //TODO: return error
-        } else {
-            inningsState = this.inningsCalculator.calculateNextOver(latestInnings, bowler);
+        Match match = matchRepository.getMatch(clientId, nextOver.matchId);
+        if (match == null || match.getLatestInnings() == null) {
+            return MatchState.error("No innings in progress for match " + nextOver.matchId);
         }
-        this.updateInnings(inningsState);
+        Player bowler = nextOver.bowlerName == null ? null : playerRepository.getPlayerByName(nextOver.bowlerName);
+        if (bowler == null) {
+            return MatchState.error("Unknown bowler: " + nextOver.bowlerName);
+        }
+        return toMatchState(match.id(), inningsCalculator.calculateNextOver(match.getLatestInnings(), bowler));
     }
 
-    public void setClientId(UUID clientId) {
-        this.clientId = clientId;
-    }
-
-    public void setMatchId(Long matchId) {
-        this.matchId = matchId;
-    }
-
-    public void updateInnings(InningsState inningsState) {
-        if (inningsState.isInningsComplete()) {
-            webSocket.convertAndSend("/topic/afterInnings", matchId);
-            return;
-        }
+    private MatchState toMatchState(long matchId, InningsState inningsState) {
         MatchState matchState = new MatchState();
+        matchState.setMatchId(matchId);
+        if (inningsState.isInningsComplete()) {
+            matchState.setInningsComplete(true);
+            return matchState;
+        }
         matchState.setError(inningsState.getError());
         if (inningsState.getError() == null) {
-            String striker = inningsState.getStriker().getName();
-            matchState.setStriker(striker);
+            Innings innings = inningsState.getInnings();
             Map<String, Integer> playerToScore = inningsState.getPlayerToScore();
-            matchState.setStrikerScore(playerToScore.get(striker));
+            String striker = inningsState.getStriker().getName();
             String nonStriker = inningsState.getNonStriker().getName();
+            matchState.setStriker(striker);
+            matchState.setStrikerScore(playerToScore.get(striker));
             matchState.setNonStriker(nonStriker);
             matchState.setNonStrikerScore(playerToScore.get(nonStriker));
-            matchState.setRuns(inningsState.getInnings().getRuns());
-            matchState.setWickets(inningsState.getInnings().getWickets());
-            matchState.setOvers(inningsState.getInnings().getOvers().size());
-            matchState.setDefaultBowler(calculateDefaultBowler(inningsState.getInnings().getOvers()));
+            matchState.setRuns(innings.getRuns());
+            matchState.setWickets(innings.getWickets());
+            matchState.setOvers(innings.getOvers().size());
+            matchState.setDefaultBowler(calculateDefaultBowler(innings.getOvers()));
         }
-        webSocket.convertAndSend("/topic/state", matchState);
+        return matchState;
     }
 
     //TODO: This feels like it's in the wrong place (leaking the whole innings :O)
     private String calculateDefaultBowler(ImmutableList<Over> overs) {
         int numberOfOvers = overs.size();
-        if (numberOfOvers < 2) {
-            return null;
-        } else {
-            return overs.get(numberOfOvers - 2).getBowler().getName();
-        }
+        return numberOfOvers < 2 ? null : overs.get(numberOfOvers - 2).getBowler().getName();
     }
 }

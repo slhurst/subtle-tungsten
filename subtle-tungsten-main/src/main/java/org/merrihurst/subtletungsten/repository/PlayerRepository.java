@@ -6,8 +6,8 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 //TODO: generalise - player, match, etc repos
@@ -18,13 +18,13 @@ public class PlayerRepository {
     private final AtomicLong idCreator;
 
     public PlayerRepository() {
-        playersById = new HashMap<>();
-        playersByName = new HashMap<>();
+        playersById = new ConcurrentHashMap<>();
+        playersByName = new ConcurrentHashMap<>();
         idCreator = new AtomicLong();
     }
 
 
-    public void createPlayer(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
+    public synchronized void createPlayer(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
         Preconditions.checkArgument(!playersByName.containsKey(name), "Can't create a player that already exists!");
         long id = idCreator.incrementAndGet();
         Player player = new Player(name, battingAttributes, bowlingAttributes);

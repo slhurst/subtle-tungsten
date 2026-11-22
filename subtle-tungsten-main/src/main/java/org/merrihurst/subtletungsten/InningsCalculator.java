@@ -19,13 +19,16 @@ public class InningsCalculator {
     }
 
     public InningsState calculateNextOver(Innings innings, Player bowler) {
-        return switch (innings.getStatus()) {
-            case NEW, IN_PROGRESS -> doOverCalculation(innings, bowler);
-            case PAUSED ->
-                    new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
-            case COMPLETE ->
-                    new InningsState(null, null, null, null, false, "Innings is already complete! Please start the next one");
-        };
+        // Innings is mutable; stop two requests adding overs to the same innings at once
+        synchronized (innings) {
+            return switch (innings.getStatus()) {
+                case NEW, IN_PROGRESS -> doOverCalculation(innings, bowler);
+                case PAUSED ->
+                        new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
+                case COMPLETE ->
+                        new InningsState(null, null, null, null, false, "Innings is already complete! Please start the next one");
+            };
+        }
     }
 
     private InningsState doOverCalculation(Innings innings, Player bowler) {
