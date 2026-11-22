@@ -7,8 +7,7 @@
         <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
         <link href="/blah.css" rel="stylesheet">
         <script src="/webjars/jquery/jquery.min.js"></script>
-        <script src="/webjars/sockjs-client/sockjs.min.js"></script>
-        <script src="/webjars/stomp-websocket/stomp.min.js"></script>
+        <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
         <script src="/redirect.js"></script>
         <script src="/app.js"></script>
     </head>
@@ -37,7 +36,7 @@
                         {{/bowlers}}
                     </select>
                 </div>
-                <button id="sendBowler" class="btn btn-default" type="submit">Choose</button>
+                <button id="sendBowler" class="btn btn-default" type="submit" disabled>Choose</button>
             </form>
         </div>
 
