@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
+import org.merrihurst.subtletungsten.web.Scorecard;
+
 public class MatchState {
     long matchId;
     boolean inningsComplete;
@@ -12,6 +14,7 @@ public class MatchState {
     String error;
     int nonStrikerScore;
     String defaultBowler;
+    Scorecard scorecard;
 
     public int getRuns() {
         return runs;
@@ -83,6 +86,14 @@ public class MatchState {
 
     public void setDefaultBowler(String defaultBowler) {
         this.defaultBowler = defaultBowler;
+    }
+
+    public Scorecard getScorecard() {
+        return scorecard;
+    }
+
+    public void setScorecard(Scorecard scorecard) {
+        this.scorecard = scorecard;
     }
 
     public long getMatchId() {

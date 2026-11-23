@@ -50,11 +50,34 @@ function updateState(newState) {
         $("#strikerScore").text(newState.strikerScore);
         $("#nonStriker").text(newState.nonStriker);
         $("#nonStrikerScore").text(newState.nonStrikerScore);
+        renderScorecard(newState.scorecard);
         if (newState.defaultBowler) {
             $("#bowler").val(newState.defaultBowler);
         }
     }
     $("#sendBowler").prop("disabled", false);
+}
+
+function renderScorecard(sc) {
+    if (!sc) {
+        return;
+    }
+    var cell = function (text, cls) {
+        return $("<td>").addClass(cls || "").text(text);
+    };
+    $("#battingRows").empty().append(sc.batters.map(function (b) {
+        return $("<tr>").append(
+            cell(b.name, "fw-semibold"), cell(b.dismissal, "text-body-secondary small"),
+            cell(b.runs, "text-end fw-semibold"), cell(b.balls, "text-end"),
+            cell(b.fours, "text-end"), cell(b.sixes, "text-end"));
+    }));
+    $("#didNotBat").text("Did not bat: " + sc.didNotBat.join(", ")).toggleClass("hidden", sc.didNotBat.length === 0);
+    $("#bowlingRows").empty().append(sc.bowlers.map(function (b) {
+        return $("<tr>").append(
+            cell(b.name), cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
+            cell(b.runs, "text-end"), cell(b.wickets, "text-end fw-semibold"));
+    }));
+    $("#scorecard").removeClass("hidden");
 }
 
 $(function () {

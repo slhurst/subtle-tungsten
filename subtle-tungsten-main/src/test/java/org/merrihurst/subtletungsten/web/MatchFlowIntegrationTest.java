@@ -103,6 +103,7 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> afterInnings = alice.post("/afterInnings", "matchId=1");
         assertEquals(200, afterInnings.statusCode());
         assertTrue(afterInnings.body().contains("Innings end"));
+        assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
     }
 
     private static List<String> bowlerNames(String html) {

@@ -77,3 +77,5 @@ body {
     text-transform: uppercase;
     letter-spacing: .1em;
 }
+
+.scorecard th, .scorecard td { padding-left: 1rem; padding-right: 1rem; }

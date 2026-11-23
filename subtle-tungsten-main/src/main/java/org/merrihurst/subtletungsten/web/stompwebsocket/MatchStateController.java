@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.merrihurst.subtletungsten.web.Scorecard;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
@@ -75,6 +76,7 @@ public class MatchStateController {
             matchState.setRuns(innings.getRuns());
             matchState.setWickets(innings.getWickets());
             matchState.setOvers(innings.getOvers().size());
+            matchState.setScorecard(Scorecard.of(innings));
             matchState.setDefaultBowler(calculateDefaultBowler(innings.getOvers()));
         }
         return matchState;

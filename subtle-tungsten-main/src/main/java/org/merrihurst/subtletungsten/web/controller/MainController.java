@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.merrihurst.subtletungsten.web.Scorecard;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -140,7 +141,7 @@ public class MainController {
         UUID clientId = clientSession.clientId(session);
         MatchDto match = MatchDto.fromMatch(clientId, findMatch(clientId, form.matchId()));
         List<Innings> innings = match.innings;
-        model.put("innings", innings);
+        model.put("innings", innings.stream().map(Scorecard::of).toList());
         model.put("matchId", match.matchId);
         Map<Team, Integer> teamToRuns = innings.stream().collect(Collectors.groupingBy(Innings::getBattingTeam, Collectors.summingInt(Innings::getRuns)));
         Team playerTeam = teamRepository.getTeamById(match.playerTeamId);

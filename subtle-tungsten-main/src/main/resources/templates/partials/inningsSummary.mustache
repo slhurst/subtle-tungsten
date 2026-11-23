@@ -1,13 +1,55 @@
+{{#innings}}
 <div class="card mb-4">
-    <ul class="list-group list-group-flush">
-        {{#innings}}
-        <li class="list-group-item d-flex justify-content-between align-items-center py-3">
-            <span class="fw-semibold">{{battingTeam.name}}</span>
-            <span class="text-end">
-                <span class="innings-score">{{runs}}/{{wickets}}</span>
-                <span class="text-body-secondary ms-1">({{overs.size}} ov)</span>
-            </span>
-        </li>
-        {{/innings}}
-    </ul>
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+        <span class="fw-semibold">{{battingTeamName}}</span>
+        <span class="text-end">
+            <span class="innings-score">{{runs}}/{{wickets}}</span>
+            <span class="text-body-secondary ms-1">({{overCount}} ov)</span>
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle scorecard">
+            <thead>
+            <tr class="text-body-secondary small">
+                <th>Batter</th><th></th><th class="text-end">R</th><th class="text-end">B</th><th class="text-end">4s</th><th class="text-end">6s</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{#batters}}
+            <tr>
+                <td class="fw-semibold">{{name}}</td>
+                <td class="text-body-secondary small">{{dismissal}}</td>
+                <td class="text-end fw-semibold">{{runs}}</td>
+                <td class="text-end">{{balls}}</td>
+                <td class="text-end">{{fours}}</td>
+                <td class="text-end">{{sixes}}</td>
+            </tr>
+            {{/batters}}
+            </tbody>
+        </table>
+    </div>
+    {{#didNotBat}}
+    {{#-first}}<div class="px-3 py-2 small text-body-secondary border-top">Did not bat: {{/-first}}{{.}}{{^-last}}, {{/-last}}{{#-last}}</div>{{/-last}}
+    {{/didNotBat}}
+    <div class="table-responsive border-top">
+        <table class="table table-sm mb-0 align-middle scorecard">
+            <thead>
+            <tr class="text-body-secondary small">
+                <th>Bowler ({{bowlingTeamName}})</th><th class="text-end">O</th><th class="text-end">M</th><th class="text-end">R</th><th class="text-end">W</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{#bowlers}}
+            <tr>
+                <td>{{name}}</td>
+                <td class="text-end">{{overs}}</td>
+                <td class="text-end">{{maidens}}</td>
+                <td class="text-end">{{runs}}</td>
+                <td class="text-end fw-semibold">{{wickets}}</td>
+            </tr>
+            {{/bowlers}}
+            </tbody>
+        </table>
+    </div>
 </div>
+{{/innings}}

@@ -43,6 +43,31 @@
         </ul>
     </div>
 
+    <div id="scorecard" class="card mb-4 hidden">
+        <div class="card-header bg-transparent fw-semibold py-3">Scorecard</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle scorecard">
+                <thead>
+                <tr class="text-body-secondary small">
+                    <th>Batter</th><th></th><th class="text-end">R</th><th class="text-end">B</th><th class="text-end">4s</th><th class="text-end">6s</th>
+                </tr>
+                </thead>
+                <tbody id="battingRows"></tbody>
+            </table>
+        </div>
+        <div id="didNotBat" class="px-3 py-2 small text-body-secondary border-top"></div>
+        <div class="table-responsive border-top">
+            <table class="table table-sm mb-0 align-middle scorecard">
+                <thead>
+                <tr class="text-body-secondary small">
+                    <th>Bowler ({{bowlingTeam}})</th><th class="text-end">O</th><th class="text-end">M</th><th class="text-end">R</th><th class="text-end">W</th>
+                </tr>
+                </thead>
+                <tbody id="bowlingRows"></tbody>
+            </table>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-body p-4">
             <div id="bowlerError" class="alert alert-danger hidden" role="alert"></div>
