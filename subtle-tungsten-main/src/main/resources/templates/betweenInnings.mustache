@@ -1,29 +1,23 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Teams</title>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <title>Innings end · Subtle Tungsten</title>
+    {{> partials/head}}
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/redirect.js"></script>
     <script src="/newMatch.js"></script>
-    <link rel="stylesheet" href="blah.css">
 </head>
 <body>
-<h2>Innings end</h2>
-<div>
-    {{#innings}}
-        <h1 id="battingTeam">{{battingTeam.name}}</h1>
-        <h2 id="score">Score: {{runs}}/{{wickets}}</h2>
-        <h2 id="overs">Overs: {{overs.size}}</h2>
-    {{/innings}}
-    <p>
-        {{firstTeam.name}} lead {{secondTeam.name}} by {{runs}}
-    </p>
-    <button id="bob" type="button" onclick="bob({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}}, {{autoBowler}})">Start the next innings</button>
-</div>
-
-
+{{> partials/header}}
+<main class="container st-container">
+    <h1 class="h3 mb-3">Innings end</h1>
+    {{> partials/inningsSummary}}
+    <div class="card text-center">
+        <div class="card-body p-4">
+            <p class="lead mb-4">{{firstTeam.name}} lead {{secondTeam.name}} by {{runs}}</p>
+            <button id="bob" type="button" class="btn btn-primary btn-lg px-4" onclick="bob({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}}, {{autoBowler}})">Start the next innings</button>
+        </div>
+    </div>
+</main>
 </body>
 </html>

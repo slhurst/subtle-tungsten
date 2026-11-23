@@ -34,26 +34,27 @@ function chooseBowler() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(nextOver)
     });
-    $("button#sendBowler").addClass("hidden");
+    $("#sendBowler").prop("disabled", true);
 }
 
 function updateState(newState) {
     var error = newState.error;
     if (error) {
-        $("b#bowlerError").removeClass("hidden").text(error);
+        $("#bowlerError").removeClass("hidden").text(error);
     } else {
-        $("b#bowlerError").addClass("hidden");
-        $("h2#score").text("Score: " + newState.runs + "/" + newState.wickets);
-        $("h2#overs").text("Overs: " + newState.overs);
-        $("h2#striker").text("Striker (at start of next over): " + newState.striker);
-        $("h2#strikerScore").text("Score: " + newState.strikerScore);
-        $("h2#nonStriker").text("Non-striker (at start of next over): " + newState.nonStriker);
-        $("h2#nonStrikerScore").text("Score: " + newState.nonStrikerScore);
+        $("#bowlerError").addClass("hidden");
+        $("#runs").text(newState.runs);
+        $("#wickets").text(newState.wickets);
+        $("#overs").text(newState.overs);
+        $("#striker").text(newState.striker);
+        $("#strikerScore").text(newState.strikerScore);
+        $("#nonStriker").text(newState.nonStriker);
+        $("#nonStrikerScore").text(newState.nonStrikerScore);
         if (newState.defaultBowler) {
             $("#bowler").val(newState.defaultBowler);
         }
     }
-    $("button#sendBowler").removeClass("hidden");
+    $("#sendBowler").prop("disabled", false);
 }
 
 $(function () {

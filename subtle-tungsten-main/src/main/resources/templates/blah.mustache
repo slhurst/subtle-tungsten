@@ -1,45 +1,64 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <title>Teams</title>
-        <meta charset="UTF-8"/>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-        <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-        <link href="/blah.css" rel="stylesheet">
-        <script src="/webjars/jquery/jquery.min.js"></script>
-        <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
-        <script src="/redirect.js"></script>
-        <script src="/app.js"></script>
-    </head>
-    <noscript><h2 style="color: #ff0000">Seems your browser doesn't support Javascript! Websocket relies on Javascript being
-        enabled. Please enable
-        Javascript and reload this page!</h2></noscript>
-    <body onload="connect()" data-match-id="{{matchId}}">
-        <div>
-            <h1 id="battingTeam">Batting team: {{battingTeam}}</h1>
-            <h2 id="score">Score: {{runs}}/{{wickets}}</h2>
-            <h2 id="overs">Overs: {{overs}}</h2>
-            <h2 id="striker">Striker (at start of next over): {{striker}}</h2>
-            <h2 id="strikerScore">Score: {{strikerScore}}</h2>
-            <h2 id="nonStriker">Non-striker (at start of next over): {{nonStriker}}</h2>
-            <h2 id="nonStrikerScore">Score: {{nonStrikerScore}}</h2>
-        </div>
+<html lang="en">
+<head>
+    <title>{{battingTeam}} batting · Subtle Tungsten</title>
+    {{> partials/head}}
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
+    <script src="/redirect.js"></script>
+    <script src="/app.js"></script>
+</head>
+<body onload="connect()" data-match-id="{{matchId}}">
+{{> partials/header}}
+<main class="container st-container">
+    <noscript>
+        <div class="alert alert-danger">This page needs JavaScript to talk to the match server. Please enable it and reload.</div>
+    </noscript>
 
-        <div class="col-md-6">
-            <b class="hidden error" id="bowlerError">No error</b>
-            <form class="form-inline">
-                <div class="form-group">
-                    <label for="striker">Next bowler:</label>
-                    <select id="bowler">
+    <div class="card scoreboard mb-4">
+        <div class="card-body p-4">
+            <div class="label">Batting</div>
+            <h1 id="battingTeam" class="h4 mb-3">{{battingTeam}}</h1>
+            <div class="d-flex align-items-end justify-content-between">
+                <div class="score"><span id="runs">{{runs}}</span>/<span id="wickets">{{wickets}}</span></div>
+                <div class="text-end">
+                    <div class="label">Overs</div>
+                    <div id="overs" class="h3 mb-0">{{overs}}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-transparent small text-body-secondary">At the start of the next over</div>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between py-3">
+                <span><span id="striker" class="fw-semibold">{{striker}}</span> <span class="badge text-bg-success ms-1">on strike</span></span>
+                <span id="strikerScore" class="fw-semibold">{{strikerScore}}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between py-3">
+                <span id="nonStriker">{{nonStriker}}</span>
+                <span id="nonStrikerScore">{{nonStrikerScore}}</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-4">
+            <div id="bowlerError" class="alert alert-danger hidden" role="alert"></div>
+            <form>
+                <label for="bowler" class="form-label">Next bowler</label>
+                <div class="input-group">
+                    <select id="bowler" class="form-select">
                         {{#bowlers}}
-                            <option value="{{name}}">{{name}}</option>
+                        <option value="{{name}}">{{name}}</option>
                         {{/bowlers}}
                     </select>
+                    <button id="sendBowler" class="btn btn-primary px-4" type="submit" disabled>Bowl over</button>
                 </div>
-                <button id="sendBowler" class="btn btn-default" type="submit" disabled>Choose</button>
             </form>
         </div>
-
-
-    </body>
+    </div>
+</main>
+</body>
 </html>

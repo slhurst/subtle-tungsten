@@ -64,6 +64,8 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> newMatch = alice.post("/teams", "team1=1&team2=2&type=TWENTY_OVER");
         assertEquals(200, newMatch.statusCode());
         assertTrue(newMatch.body().contains("bob(1, 1, 2, false)"), "new match page should offer to start match 1");
+        String home = alice.get("/").body();
+        assertTrue(home.contains("eng2016") && home.contains("sa2016"), "home page should name the teams in match 1");
 
         HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false");
         assertEquals(200, innings.statusCode());

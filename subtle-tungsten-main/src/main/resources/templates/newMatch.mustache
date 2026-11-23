@@ -1,24 +1,33 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Teams</title>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <title>Match start · Subtle Tungsten</title>
+    {{> partials/head}}
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/redirect.js"></script>
     <script src="/newMatch.js"></script>
-    <link rel="stylesheet" href="blah.css">
 </head>
 <body>
-<h2>Match start</h2>
-<div id="div1">
-    <div>Your team: {{playerTeam}}</div>
-    <div>Their team: {{oppositionTeam}}</div>
-    <button id="toss" type="button" onclick="toss()">Toss the coin</button>
-    <button id="bob" type="button" class="hidden" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Start the innings</button>
-</div>
-
-
+{{> partials/header}}
+<main class="container st-container">
+    <div class="card text-center">
+        <div class="card-body p-4">
+            <h1 class="h6 text-body-secondary text-uppercase mb-4">Match start</h1>
+            <div class="row align-items-center mb-4">
+                <div class="col">
+                    <div class="small text-body-secondary">Your team</div>
+                    <div class="h4 mb-0">{{playerTeam}}</div>
+                </div>
+                <div class="col-auto vs text-body-secondary">vs</div>
+                <div class="col">
+                    <div class="small text-body-secondary">Their team</div>
+                    <div class="h4 mb-0">{{oppositionTeam}}</div>
+                </div>
+            </div>
+            <button id="toss" type="button" class="btn btn-primary btn-lg px-4" onclick="toss()">Toss the coin</button>
+            <button id="bob" type="button" class="btn btn-primary btn-lg px-4 hidden" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Start the innings</button>
+        </div>
+    </div>
+</main>
 </body>
 </html>

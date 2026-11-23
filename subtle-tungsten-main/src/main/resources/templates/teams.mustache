@@ -1,33 +1,47 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <title>Teams</title>
-        <meta charset="UTF-8"/>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-        <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    </head>
-    <body>
-        <h2>Choose teams</h2>
-
-        <form action="/teams" method="post">
-            <select name="team1" id="team1">
-                {{#teams}}
-                <option value="{{id}}">{{name}}</option>
-                {{/teams}}
-            </select>
-
-            <select name="team2" id="team2">
-                {{#teams}}
-                    <option value="{{id}}">{{name}}</option>
-                {{/teams}}
-            </select>
-
-            <select name="type" id="type">
-                {{#matchTypes}}
-                    <option>{{name}}</option>
-                {{/matchTypes}}
-            </select>
-            <input type="submit" value="Submit">
-        </form>
-    </body>
+<html lang="en">
+<head>
+    <title>Choose teams · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="h3 mb-4">Choose teams</h1>
+            <form action="/teams" method="post">
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-sm">
+                        <label for="team1" class="form-label">Your team</label>
+                        <select name="team1" id="team1" class="form-select">
+                            {{#teams}}
+                            <option value="{{id}}">{{name}}</option>
+                            {{/teams}}
+                        </select>
+                    </div>
+                    <div class="col-sm-auto text-center vs text-body-secondary pb-2">vs</div>
+                    <div class="col-sm">
+                        <label for="team2" class="form-label">Opposition</label>
+                        <select name="team2" id="team2" class="form-select">
+                            {{#teams}}
+                            <option value="{{id}}">{{name}}</option>
+                            {{/teams}}
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="type" class="form-label">Format</label>
+                    <select name="type" id="type" class="form-select">
+                        {{#matchTypes}}
+                        <option>{{name}}</option>
+                        {{/matchTypes}}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Start match</button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
 </html>

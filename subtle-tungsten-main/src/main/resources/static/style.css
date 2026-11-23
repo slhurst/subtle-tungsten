@@ -1,0 +1,79 @@
+:root {
+    --st-green: #1f5f3f;
+    --st-green-dark: #164430;
+    --st-cream: #f7f4ec;
+    --bs-link-color-rgb: 31, 95, 63;
+}
+
+body {
+    background: var(--st-cream);
+    min-height: 100vh;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.st-container {
+    max-width: 720px;
+}
+
+.st-navbar {
+    background: var(--st-green);
+}
+
+.st-navbar .navbar-brand {
+    color: #fff;
+}
+
+.card {
+    border: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .04);
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--st-green);
+    --bs-btn-border-color: var(--st-green);
+    --bs-btn-hover-bg: var(--st-green-dark);
+    --bs-btn-hover-border-color: var(--st-green-dark);
+    --bs-btn-active-bg: var(--st-green-dark);
+    --bs-btn-active-border-color: var(--st-green-dark);
+    --bs-btn-disabled-bg: var(--st-green);
+    --bs-btn-disabled-border-color: var(--st-green);
+}
+
+.form-select:focus, .btn:focus-visible {
+    border-color: var(--st-green);
+    box-shadow: 0 0 0 .25rem rgba(31, 95, 63, .25);
+}
+
+.scoreboard {
+    background: var(--st-green);
+    color: #fff;
+}
+
+.scoreboard .score {
+    font-size: 3.5rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.scoreboard .label {
+    font-size: .75rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .75;
+}
+
+.innings-score {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.vs {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+}
