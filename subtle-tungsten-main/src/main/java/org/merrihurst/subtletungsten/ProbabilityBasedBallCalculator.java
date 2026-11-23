@@ -42,7 +42,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
     private boolean wicket(int bound) { // P(wicket) 1/60
         return random.nextInt(bound) == 0;
 //            TODO: Move this to the skill+probability based calculator when it exists
-//            return random.nextInt(Math.max(70 + (batter.getBattingAttributes().getOverallRating() - bowler.getBowlingAttributes().getOverallRating()), 10)) == 0;
+//            return random.nextInt(Math.max(70 + (batter.battingAttributes().overallRating() - bowler.bowlingAttributes().overallRating()), 10)) == 0;
     }
 
     private int runs(int[] numbers) { // P(wicket) 1/60

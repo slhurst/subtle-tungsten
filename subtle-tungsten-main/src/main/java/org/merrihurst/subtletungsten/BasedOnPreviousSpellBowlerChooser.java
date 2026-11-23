@@ -12,14 +12,14 @@ import java.util.List;
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
     private static final Comparator<Player> BEST_BOWLER_FIRST =
-            Comparator.comparingInt((Player p) -> p.getBowlingAttributes().getOverallRating()).reversed();
+            Comparator.comparingInt((Player p) -> p.bowlingAttributes().overallRating()).reversed();
 
     @Override
     public Player apply(Team team, ImmutableList<Over> previousOvers) {
         int size = previousOvers.size();
-        Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).getBowler() : null;
-        Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).getBowler() : null;
-        Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).getBowler() : null;
+        Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
+        Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
+        Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).bowler() : null;
 
         if (!newBowlerNeeded(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;
@@ -39,14 +39,14 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
         ImmutableList.Builder<Over> spellBuilder = ImmutableList.builder();
         for (int i = previousOvers.size() - 2; i >= 0; i -= 2) {
             Over over = previousOvers.get(i);
-            if (!over.getBowler().equals(lastBowler)) {
+            if (!over.bowler().equals(lastBowler)) {
                 break;
             }
             spellBuilder.add(over);
         }
         ImmutableList<Over> spell = spellBuilder.build();
 
-        long wickets = spell.stream().flatMap(o -> o.getBallResults().stream()).filter(BallResult::isWicket).count();
+        long wickets = spell.stream().flatMap(o -> o.ballResults().stream()).filter(BallResult::wicket).count();
 
         return spell.size() >= 5 + wickets;
     }

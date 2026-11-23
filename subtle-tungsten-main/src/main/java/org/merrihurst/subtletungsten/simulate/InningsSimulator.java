@@ -82,7 +82,7 @@ public class InningsSimulator {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         Innings innings = new Innings(bowlingTeam, battingTeam, (overs) -> {
-            int total = overs.stream().mapToInt(o -> o.getBallResults().stream().mapToInt(BallResult::getRuns).sum()).sum();
+            int total = overs.stream().mapToInt(o -> o.ballResults().stream().mapToInt(BallResult::runs).sum()).sum();
             return (total >= 550 && overs.size() >=190) || total >=650;
         }, matchType);
         do {
@@ -110,35 +110,35 @@ public class InningsSimulator {
 
             static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
                 int runs = overs.parallelStream()
-                        .flatMap(over -> over.getBallResults().stream())
-                        .filter(ballResult -> ballResult.getBatter().equals(batter))
-                        .mapToInt(BallResult::getRuns)
+                        .flatMap(over -> over.ballResults().stream())
+                        .filter(ballResult -> ballResult.batter().equals(batter))
+                        .mapToInt(BallResult::runs)
                         .sum();
                 int ballsFaced = (int) overs.parallelStream()
-                        .flatMap(over -> over.getBallResults().parallelStream())
-                        .filter(ballResult -> ballResult.getBatter().equals(batter))
+                        .flatMap(over -> over.ballResults().parallelStream())
+                        .filter(ballResult -> ballResult.batter().equals(batter))
                         .count();
 
                 String bowler = "";
                 WicketType howOut = null;
                 for (Over over : overs) {
-                    if (over.getBallResults().stream()
-                            .filter(BallResult::isWicket)
-                            .anyMatch(ballResult -> ballResult.getBatter().equals(batter))
+                    if (over.ballResults().stream()
+                            .filter(BallResult::wicket)
+                            .anyMatch(ballResult -> ballResult.batter().equals(batter))
                     ) {
-                        bowler = over.getBowler().getName();
-                        howOut = over.getBallResults().stream()
-                                .filter(BallResult::isWicket)
-                                .filter(ballResult -> ballResult.getBatter().equals(batter))
+                        bowler = over.bowler().name();
+                        howOut = over.ballResults().stream()
+                                .filter(BallResult::wicket)
+                                .filter(ballResult -> ballResult.batter().equals(batter))
                                 .findFirst()
                                 .orElseThrow()
-                                .getWicketType();
+                                .wicketType();
                         break;
                     }
                 }
 
 
-                return new BatterResult(position, batter.getName(), howOut, bowler, runs, ballsFaced);
+                return new BatterResult(position, batter.name(), howOut, bowler, runs, ballsFaced);
             }
 
             @Override

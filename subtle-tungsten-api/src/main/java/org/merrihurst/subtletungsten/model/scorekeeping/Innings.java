@@ -37,9 +37,9 @@ public class Innings {
         int runs = 0;
         int wickets = 0;
         for (Over over : this.overs) {
-            for (BallResult ballResult : over.getBallResults()) {
-                runs += ballResult.getRuns();
-                if (ballResult.isWicket()) {
+            for (BallResult ballResult : over.ballResults()) {
+                runs += ballResult.runs();
+                if (ballResult.wicket()) {
                     wickets++;
                 }
             }
@@ -121,7 +121,7 @@ public class Innings {
 
     }
     private boolean allOut(Over thisOver) {
-        return thisOver.getNextOverNonStriker() == null || thisOver.getNextOverStriker() == null;
+        return thisOver.nextOverNonStriker() == null || thisOver.nextOverStriker() == null;
     }
 
     public MatchType getMatchType() {

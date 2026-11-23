@@ -105,8 +105,8 @@ public class MainController {
         } else {
             model.put("matchId", form.matchId());
             model.put("battingTeam", battingTeam.name());
-            model.put("striker", battingTeam.players().getFirst().getName());
-            model.put("nonStriker", battingTeam.players().get(1).getName());
+            model.put("striker", battingTeam.players().getFirst().name());
+            model.put("nonStriker", battingTeam.players().get(1).name());
             Team bowlingTeam = getTeam(form.bowlingTeamId());
             model.put("bowlingTeam", bowlingTeam.name());
             model.put("bowlers", bowlingTeam.players());

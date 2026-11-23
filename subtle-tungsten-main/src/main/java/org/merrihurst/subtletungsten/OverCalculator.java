@@ -43,10 +43,10 @@ public class OverCalculator {
         if (ballResult == null) {
             return currentBatter;
         }
-        if (ballResult.getRuns() % 2 == 1) {
+        if (ballResult.runs() % 2 == 1) {
             return otherBatter;
         }
-        if (ballResult.isWicket()) {
+        if (ballResult.wicket()) {
             int outPosition = team.players().indexOf(currentBatter);
             int stillInPosition = team.players().indexOf(otherBatter);
             int newPosition = Math.max(outPosition, stillInPosition) + 1;

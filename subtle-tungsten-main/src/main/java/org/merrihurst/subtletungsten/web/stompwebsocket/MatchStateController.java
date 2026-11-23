@@ -66,8 +66,8 @@ public class MatchStateController {
         if (inningsState.getError() == null) {
             Innings innings = inningsState.getInnings();
             Map<String, Integer> playerToScore = inningsState.getPlayerToScore();
-            String striker = inningsState.getStriker().getName();
-            String nonStriker = inningsState.getNonStriker().getName();
+            String striker = inningsState.getStriker().name();
+            String nonStriker = inningsState.getNonStriker().name();
             matchState.setStriker(striker);
             matchState.setStrikerScore(playerToScore.get(striker));
             matchState.setNonStriker(nonStriker);
@@ -83,6 +83,6 @@ public class MatchStateController {
     //TODO: This feels like it's in the wrong place (leaking the whole innings :O)
     private String calculateDefaultBowler(ImmutableList<Over> overs) {
         int numberOfOvers = overs.size();
-        return numberOfOvers < 2 ? null : overs.get(numberOfOvers - 2).getBowler().getName();
+        return numberOfOvers < 2 ? null : overs.get(numberOfOvers - 2).bowler().name();
     }
 }
