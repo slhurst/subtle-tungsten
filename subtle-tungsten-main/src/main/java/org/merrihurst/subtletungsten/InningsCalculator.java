@@ -49,7 +49,7 @@ public class InningsCalculator {
             nonStriker = previousOver.nextOverNonStriker();
         }
 
-        Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker, innings.getMatchType());
+        Over thisOver = overCalculator.calculateOver(battingTeam, innings.getBowlingTeam(), bowler, striker, nonStriker, innings.getMatchType());
 
         innings.addOver(thisOver);
         return new InningsState(innings, thisOver.nextOverStriker(), thisOver.nextOverNonStriker(), bowler, innings.getStatus() == InningsStatus.COMPLETE, null);

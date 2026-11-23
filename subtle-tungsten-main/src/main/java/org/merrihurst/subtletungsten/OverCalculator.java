@@ -3,10 +3,14 @@ package org.merrihurst.subtletungsten;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 public class OverCalculator {
@@ -18,6 +22,13 @@ public class OverCalculator {
     }
 
     public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
+        return calculateOver(battingTeam, null, bowler, firstBatter, otherBatter, matchType);
+    }
+
+    /**
+     * @param bowlingTeam where fielders for dismissals are picked from; if {@code null} no fielders are assigned
+     */
+    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
         ImmutableList.Builder<BallResult> resultsBuilder = ImmutableList.builder();
 
         BallResult ballResult;
@@ -25,6 +36,7 @@ public class OverCalculator {
         Player nonStriker = otherBatter;
         for (int i = 1; i <= 6; i++) {
             ballResult = ballCalculator.calculateBall(bowler, striker, matchType);
+            ballResult = withFielder(ballResult, bowlingTeam, bowler);
             resultsBuilder.add(ballResult);
             Player newBatter = calculateNextBatter(battingTeam, striker, nonStriker, ballResult);
             if (newBatter == null) {
@@ -36,6 +48,20 @@ public class OverCalculator {
             striker = newBatter;
         }
         return new Over(bowler, resultsBuilder.build(), nonStriker, striker); //
+    }
+
+    /**
+     * Picks the fielder separately from the ball calculator, so it doesn't disturb its (seeded) random stream.
+     * Only a run out can involve the bowler; they can't take a catch or a stumping.
+     */
+    private static BallResult withFielder(BallResult ballResult, Team bowlingTeam, Player bowler) {
+        if (bowlingTeam == null || !ballResult.wicket() || ballResult.wicketType() == null || !ballResult.wicketType().fielderRequired) {
+            return ballResult;
+        }
+        List<Player> candidates = bowlingTeam.players().stream()
+                .filter(p -> ballResult.wicketType() == WicketType.RUN_OUT || !p.equals(bowler))
+                .toList();
+        return ballResult.withFielder(candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())));
     }
 
     private Player calculateNextBatter(Team team, Player currentBatter, Player otherBatter, BallResult ballResult) {

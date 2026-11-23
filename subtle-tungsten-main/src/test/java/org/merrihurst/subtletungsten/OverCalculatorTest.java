@@ -62,6 +62,28 @@ class OverCalculatorTest {
     }
 
     @Test
+    void testCalculateOver_fielderAssignedForCatchButNotBowled() {
+        Player bowler = new Player("Bowler 1", battingAttributes, bowlingAttributes);
+        ImmutableList.Builder<Player> fielders = ImmutableList.builder();
+        fielders.add(bowler);
+        for (int i = 2; i <= 11; i++) {
+            fielders.add(new Player("Fielder " + i, battingAttributes, bowlingAttributes));
+        }
+        Team bowlingTeam = new Team(fielders.build(), "bowlers", 2);
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE))).andReturn(new BallResult(0, true, player1, WicketType.CAUGHT));
+        expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE))).andReturn(new BallResult(0, true, player3, WicketType.BOWLED)).andStubReturn(new BallResult(0, false, player3, null));
+
+        mocksControl.replay();
+        Over over = objUnderTest.calculateOver(team, bowlingTeam, bowler, team.players().get(0), team.players().get(1), MATCH_TYPE);
+
+        BallResult caught = over.ballResults().get(0);
+        Assertions.assertNotNull(caught.fielder(), "a catch needs a fielder");
+        Assertions.assertTrue(bowlingTeam.players().contains(caught.fielder()));
+        Assertions.assertNotEquals(bowler, caught.fielder(), "the bowler can't take a catch here");
+        Assertions.assertNull(over.ballResults().get(1).fielder(), "no fielder for a bowled");
+    }
+
+    @Test
     void testCalculateOver_wicket() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE))).andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
         expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE))).andStubReturn(new BallResult(0, false, player3, null));

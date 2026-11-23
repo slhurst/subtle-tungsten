@@ -23,6 +23,22 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
     public record Bowler(String name, int overs, int maidens, int runs, int wickets) {
     }
 
+    private static String dismissal(BallResult ball, Player bowler) {
+        if (ball.wicketType() == null) {
+            return "out";
+        }
+        String fielder = ball.fielder() == null ? null : ball.fielder().name();
+        return switch (ball.wicketType()) {
+            case CAUGHT -> fielder == null ? "caught b " + bowler.name() : "c " + fielder + " b " + bowler.name();
+            case STUMPED -> fielder == null ? "stumped b " + bowler.name() : "st " + fielder + " b " + bowler.name();
+            case RUN_OUT -> fielder == null ? "run out" : "run out (" + fielder + ")";
+            default -> {
+                String how = ball.wicketType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+                yield ball.wicketType().bowlerCredit ? how + " b " + bowler.name() : how;
+            }
+        };
+    }
+
     public static Scorecard of(Innings innings) {
         List<Over> overs = innings.getOvers();
 
@@ -41,10 +57,8 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 if (ball.runs() == 6) b[3]++;
                 overRuns += ball.runs();
                 if (ball.wicket()) {
-                    String how = ball.wicketType() == null ? "out"
-                            : ball.wicketType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+                    String how = dismissal(ball, over.bowler());
                     if (ball.wicketType() != null && ball.wicketType().bowlerCredit) {
-                        how += " b " + over.bowler().name();
                         figures[3]++;
                     }
                     dismissals.put(ball.batter().name(), how);
