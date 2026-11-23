@@ -24,8 +24,19 @@
                     <div class="h4 mb-0">{{oppositionTeam}}</div>
                 </div>
             </div>
-            <button id="toss" type="button" class="btn btn-primary btn-lg px-4" onclick="toss()">Toss the coin</button>
-            <button id="bob" type="button" class="btn btn-primary btn-lg px-4 hidden" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Start the innings</button>
+            <div id="call">
+                <p class="mb-3">Call the toss</p>
+                <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss('heads')">Heads</button>
+                <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss('tails')">Tails</button>
+            </div>
+            <div id="tossResult" class="hidden">
+                <p id="tossMessage" class="lead mb-4"></p>
+                <div id="chooseSide" class="hidden">
+                    <button id="batFirst" type="button" class="btn btn-primary btn-lg px-4" onclick="bob({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}}, true)">Bat first</button>
+                    <button id="bowlFirst" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Bowl first</button>
+                </div>
+                <button id="bob" type="button" class="btn btn-primary btn-lg px-4 hidden" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Start the innings</button>
+            </div>
         </div>
     </div>
 </main>

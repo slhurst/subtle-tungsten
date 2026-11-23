@@ -1,7 +1,14 @@
-function toss() {
-    alert("You lost! You're bowling") //TODO: Change to sometimes win
-    document.getElementById('toss').remove()
-    $("button#bob").removeClass("hidden");
+function toss(call) {
+    var result = Math.random() < 0.5 ? "heads" : "tails";
+    $("#call").addClass("hidden");
+    $("#tossResult").removeClass("hidden");
+    if (result === call) {
+        $("#tossMessage").text("It's " + result + ". You won the toss! Do you want to bat or bowl first?");
+        $("#chooseSide").removeClass("hidden");
+    } else {
+        $("#tossMessage").text("It's " + result + ". You lost the toss, and you're bowling first.");
+        $("button#bob").removeClass("hidden");
+    }
 }
 
 function bob(matchId, playerTeamId, oppositionTeamId, autoBowler) {
