@@ -52,16 +52,23 @@ public class OverCalculator {
 
     /**
      * Picks the fielder separately from the ball calculator, so it doesn't disturb its (seeded) random stream.
-     * Only a run out can involve the bowler; they can't take a catch or a stumping.
+     * The wicketkeeper takes every stumping and a quarter of the catches. Bowlers can take catches (caught and bowled) but not stumpings.
      */
     private static BallResult withFielder(BallResult ballResult, Team bowlingTeam, Player bowler) {
         if (bowlingTeam == null || !ballResult.wicket() || ballResult.wicketType() == null || !ballResult.wicketType().fielderRequired) {
             return ballResult;
         }
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        WicketType type = ballResult.wicketType();
+        Player keeper = bowlingTeam.wicketkeeper();
+        if (keeper != null && (type == WicketType.STUMPED || (type == WicketType.CAUGHT && random.nextInt(4) == 0))) {
+            return ballResult.withFielder(keeper);
+        }
         List<Player> candidates = bowlingTeam.players().stream()
-                .filter(p -> ballResult.wicketType() == WicketType.RUN_OUT || !p.equals(bowler))
+                .filter(p -> type != WicketType.STUMPED || !p.equals(bowler))
+                .filter(p -> type != WicketType.CAUGHT || keeper == null || !p.equals(keeper))
                 .toList();
-        return ballResult.withFielder(candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())));
+        return ballResult.withFielder(candidates.get(random.nextInt(candidates.size())));
     }
 
     private Player calculateNextBatter(Team team, Player currentBatter, Player otherBatter, BallResult ballResult) {

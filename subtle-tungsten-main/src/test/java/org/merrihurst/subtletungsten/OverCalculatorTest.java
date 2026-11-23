@@ -79,8 +79,56 @@ class OverCalculatorTest {
         BallResult caught = over.ballResults().get(0);
         Assertions.assertNotNull(caught.fielder(), "a catch needs a fielder");
         Assertions.assertTrue(bowlingTeam.players().contains(caught.fielder()));
-        Assertions.assertNotEquals(bowler, caught.fielder(), "the bowler can't take a catch here");
         Assertions.assertNull(over.ballResults().get(1).fielder(), "no fielder for a bowled");
+    }
+
+    @Test
+    void testCalculateOver_keeperTakesEveryStumping() {
+        Player bowler = new Player("Bowler 1", battingAttributes, bowlingAttributes);
+        Player keeper = new Player("Keeper", battingAttributes, bowlingAttributes, true);
+        ImmutableList.Builder<Player> fielders = ImmutableList.builder();
+        fielders.add(bowler, keeper);
+        for (int i = 3; i <= 11; i++) {
+            fielders.add(new Player("Fielder " + i, battingAttributes, bowlingAttributes));
+        }
+        Team bowlingTeam = new Team(fielders.build(), "bowlers", 2);
+        Assertions.assertEquals(keeper, bowlingTeam.wicketkeeper());
+        for (int run = 0; run < 20; run++) {
+            mocksControl.reset();
+            expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE))).andReturn(new BallResult(0, true, player1, WicketType.STUMPED));
+            expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE))).andStubReturn(new BallResult(0, false, player3, null));
+            mocksControl.replay();
+            Over over = objUnderTest.calculateOver(team, bowlingTeam, bowler, team.players().get(0), team.players().get(1), MATCH_TYPE);
+            Assertions.assertEquals(keeper, over.ballResults().get(0).fielder());
+        }
+    }
+
+    @Test
+    void testCalculateOver_keeperTakesAboutAQuarterOfCatches() {
+        Player bowler = new Player("Bowler 1", battingAttributes, bowlingAttributes);
+        Player keeper = new Player("Keeper", battingAttributes, bowlingAttributes, true);
+        ImmutableList.Builder<Player> fielders = ImmutableList.builder();
+        fielders.add(bowler, keeper);
+        for (int i = 3; i <= 11; i++) {
+            fielders.add(new Player("Fielder " + i, battingAttributes, bowlingAttributes));
+        }
+        Team bowlingTeam = new Team(fielders.build(), "bowlers", 2);
+        int keeperCatches = 0;
+        int bowlerCatches = 0;
+        int runs = 2000;
+        for (int run = 0; run < runs; run++) {
+            mocksControl.reset();
+            expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE))).andReturn(new BallResult(0, true, player1, WicketType.CAUGHT));
+            expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE))).andStubReturn(new BallResult(0, false, player3, null));
+            mocksControl.replay();
+            Over over = objUnderTest.calculateOver(team, bowlingTeam, bowler, team.players().get(0), team.players().get(1), MATCH_TYPE);
+            Player fielder = over.ballResults().get(0).fielder();
+            if (fielder.equals(keeper)) keeperCatches++;
+            if (fielder.equals(bowler)) bowlerCatches++;
+        }
+        double share = keeperCatches / (double) runs;
+        Assertions.assertTrue(share > 0.21 && share < 0.29, "keeper share of catches was " + share);
+        Assertions.assertTrue(bowlerCatches > 0, "bowlers should take some catches");
     }
 
     @Test

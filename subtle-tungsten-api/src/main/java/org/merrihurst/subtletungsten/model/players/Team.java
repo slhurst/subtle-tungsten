@@ -12,6 +12,13 @@ public record Team(List<Player> players, String name, long id) {
         Preconditions.checkArgument(players.size() == 11, "Teams have 11 players");
     }
 
+    /**
+     * @return the team's wicketkeeper, or {@code null} if it has none
+     */
+    public Player wicketkeeper() {
+        return players.stream().filter(Player::wicketkeeper).findFirst().orElse(null);
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof Team team && id == team.id;

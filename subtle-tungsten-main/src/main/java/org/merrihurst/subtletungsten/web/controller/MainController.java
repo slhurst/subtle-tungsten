@@ -110,7 +110,7 @@ public class MainController {
             model.put("nonStriker", battingTeam.players().get(1).name());
             Team bowlingTeam = getTeam(form.bowlingTeamId());
             model.put("bowlingTeam", bowlingTeam.name());
-            model.put("bowlers", bowlingTeam.players());
+            model.put("bowlers", bowlingTeam.players().stream().filter(p -> !p.wicketkeeper()).toList());
             model.put("runs", 0);
             model.put("wickets", 0);
             model.put("overs", 0);

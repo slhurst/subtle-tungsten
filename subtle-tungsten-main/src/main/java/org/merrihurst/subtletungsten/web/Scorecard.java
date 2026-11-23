@@ -29,7 +29,8 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         }
         String fielder = ball.fielder() == null ? null : ball.fielder().name();
         return switch (ball.wicketType()) {
-            case CAUGHT -> fielder == null ? "caught b " + bowler.name() : "c " + fielder + " b " + bowler.name();
+            case CAUGHT -> fielder == null ? "caught b " + bowler.name()
+                    : fielder.equals(bowler.name()) ? "c & b " + bowler.name() : "c " + fielder + " b " + bowler.name();
             case STUMPED -> fielder == null ? "stumped b " + bowler.name() : "st " + fielder + " b " + bowler.name();
             case RUN_OUT -> fielder == null ? "run out" : "run out (" + fielder + ")";
             default -> {

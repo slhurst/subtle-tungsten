@@ -48,3 +48,5 @@ INSERT INTO team_player VALUES
 ('sa2016','DW Steyn'),
 ('sa2016','DL Piedt'),
 ('sa2016','M Morkel');
+
+UPDATE player SET wicketkeeper = 1 WHERE name IN ('JM Bairstow', 'AB de Villiers');

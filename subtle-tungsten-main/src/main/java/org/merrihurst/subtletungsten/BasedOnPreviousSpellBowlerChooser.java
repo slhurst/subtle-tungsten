@@ -25,7 +25,8 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
             return lastBowlerThisEnd;
         }
         return sortTeamByBowling(team).stream()
-                .filter(player -> !player.equals(lastBowlerOtherEnd)
+                .filter(player -> !player.wicketkeeper()
+                        && !player.equals(lastBowlerOtherEnd)
                         && !player.equals(lastBowlerThisEnd)
                         && !player.equals(lastButOneBowlerThisEnd))
                 .findFirst()

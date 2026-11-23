@@ -5,7 +5,11 @@ import java.util.Objects;
 /**
  * Players are identified by name alone, so equality ignores their attributes.
  */
-public record Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
+public record Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes, boolean wicketkeeper) {
+
+    public Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
+        this(name, battingAttributes, bowlingAttributes, false);
+    }
 
     @Override
     public boolean equals(Object o) {

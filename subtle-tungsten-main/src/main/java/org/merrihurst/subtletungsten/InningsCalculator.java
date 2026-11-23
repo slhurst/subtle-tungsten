@@ -38,6 +38,9 @@ public class InningsCalculator {
         if (bowler.equals(previousBowler)) {
             return new InningsState(null, null, null, null, false, previousBowler.name() + " bowled the last over! Please choose someone else");
         }
+        if (bowler.wicketkeeper()) {
+            return new InningsState(null, null, null, null, false, bowler.name() + " is the wicketkeeper and can't bowl! Please choose someone else");
+        }
         Player striker;
         Player nonStriker;
         Team battingTeam = innings.getBattingTeam();
