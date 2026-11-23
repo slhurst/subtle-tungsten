@@ -1,10 +1,6 @@
 package org.merrihurst.subtletungsten;
 
 import com.google.common.collect.ImmutableList;
-import org.easymock.EasyMock;
-import org.easymock.IMocksControl;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -14,118 +10,79 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
-import static org.easymock.EasyMock.*;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BasedOnPreviousSpellBowlerChooserTest {
 
+    private static final int[] BOWLING_RATINGS = {90, 80, 70, 70, 60, 50, 40, 30, 20, 10, 10};
+
     private final BasedOnPreviousSpellBowlerChooser objUnderTest = new BasedOnPreviousSpellBowlerChooser();
-    private final ImmutableList<Player> players = ImmutableList.of(new Player("1", new BattingAttributes(0), new BowlingAttributes(90)),
-            new Player("2", new BattingAttributes(0), new BowlingAttributes(80)),
-            new Player("3", new BattingAttributes(0), new BowlingAttributes(70)),
-            new Player("4", new BattingAttributes(0), new BowlingAttributes(70)),
-            new Player("5", new BattingAttributes(0), new BowlingAttributes(60)),
-            new Player("6", new BattingAttributes(0), new BowlingAttributes(50)),
-            new Player("7", new BattingAttributes(0), new BowlingAttributes(40)),
-            new Player("8", new BattingAttributes(0), new BowlingAttributes(30)),
-            new Player("9", new BattingAttributes(0), new BowlingAttributes(20)),
-            new Player("10", new BattingAttributes(0), new BowlingAttributes(10)),
-            new Player("11", new BattingAttributes(0), new BowlingAttributes(10)));
+    private final ImmutableList<Player> players = IntStream.range(0, BOWLING_RATINGS.length)
+            .mapToObj(i -> new Player(Integer.toString(i + 1), new BattingAttributes(0), new BowlingAttributes(BOWLING_RATINGS[i])))
+            .collect(ImmutableList.toImmutableList());
+    private final Team team = new Team(players, "Bob", 1);
+    private final Player batter = new Player("Batter", new BattingAttributes(0), new BowlingAttributes(0));
 
-    private final IMocksControl mocksControl = EasyMock.createControl();
-    private Team team;
-    private final Player batter = mocksControl.createMock(Player.class);
+    private final Over overBowler1 = over(0, false);
+    private final Over overBowler2 = over(1, false);
+    private final Over overBowler3 = over(2, false);
+    private final Over overBowler4 = over(3, false);
 
-    @BeforeEach
-    void setup() {
-        team = new Team(players, "Bob", 1);
+    /** An over by {@code players.get(bowlerIndex)} that went for a boundary and took a wicket if {@code wicket}. */
+    private Over over(int bowlerIndex, boolean wicket) {
+        BallResult ball = wicket
+                ? new BallResult(0, true, batter, WicketType.BOWLED)
+                : new BallResult(4, false, batter, null);
+        return new Over(players.get(bowlerIndex), ImmutableList.of(ball), batter, batter);
+    }
+
+    /** Ten overs alternating between the best two bowlers, i.e. both have bowled a five-over spell. */
+    private ImmutableList<Over> twoFiveOverSpells(Over bowler1Over) {
+        return ImmutableList.of(bowler1Over, overBowler2, bowler1Over, overBowler2, bowler1Over, overBowler2,
+                bowler1Over, overBowler2, bowler1Over, overBowler2);
+    }
+
+    private ImmutableList<Over> append(ImmutableList<Over> overs, Over... more) {
+        return ImmutableList.<Over>builder().addAll(overs).add(more).build();
     }
 
     @Test
     void testChoose_firstOver() {
-        Player choose = objUnderTest.apply(team, ImmutableList.of());
-        Assertions.assertEquals(players.get(0), choose, "Should choose the best bowler for over 1");
+        assertEquals(players.get(0), objUnderTest.apply(team, ImmutableList.of()), "Should choose the best bowler for over 1");
     }
 
     @Test
     void testChoose_secondOver() {
-        Over over = mocksControl.createMock(Over.class);
-        expect(over.getBowler()).andStubReturn(players.get(0));
-        mocksControl.replay();
-
-        Player choose = objUnderTest.apply(team, ImmutableList.of(over));
-        Assertions.assertEquals(players.get(1), choose, "Should choose the best bowler for over 2");
+        assertEquals(players.get(1), objUnderTest.apply(team, ImmutableList.of(overBowler1)), "Should choose the best bowler for over 2");
     }
 
     @Test
     void testChoose_thirdOverAndFourthOvers() {
-        Over overBowler1 = mocksControl.createMock(Over.class);
-        expect(overBowler1.getBowler()).andStubReturn(players.get(0));
-        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler2 = mocksControl.createMock(Over.class);
-        expect(overBowler2.getBowler()).andStubReturn(players.get(1));
-        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        mocksControl.replay();
-
-        Player choose = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2));
-        Assertions.assertEquals(players.get(0), choose, "Should choose the best bowler for over 3");
-
-        Player choose2 = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1));
-        Assertions.assertEquals(players.get(1), choose2, "Should choose the best bowler for over 4");
+        assertEquals(players.get(0), objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2)),
+                "Should choose the best bowler for over 3");
+        assertEquals(players.get(1), objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1)),
+                "Should choose the best bowler for over 4");
     }
 
     @Test
     void testChoose_endOfSpellNoWickets() {
-        Over overBowler1 = mocksControl.createMock(Over.class);
-        expect(overBowler1.getBowler()).andStubReturn(players.get(0));
-        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler2 = mocksControl.createMock(Over.class);
-        expect(overBowler2.getBowler()).andStubReturn(players.get(1));
-        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler3 = mocksControl.createMock(Over.class);
-        expect(overBowler3.getBowler()).andStubReturn(players.get(2));
-        expect(overBowler3.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler4 = mocksControl.createMock(Over.class);
-        expect(overBowler4.getBowler()).andStubReturn(players.get(3));
-        expect(overBowler4.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        mocksControl.replay();
+        ImmutableList<Over> tenOvers = twoFiveOverSpells(overBowler1);
 
-        Player choose = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2));
-        Assertions.assertEquals(players.get(2), choose, "Should choose the best bowler for over 11");
-
-        Player choose2 = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler3));
-        Assertions.assertEquals(players.get(3), choose2, "Should choose the best bowler for over 12");
-
-        Player choose3 = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler3, overBowler4));
-        Assertions.assertEquals(players.get(2), choose3, "Should choose the best bowler for over 13");
-
-        Player choose4 = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler3, overBowler4, overBowler3));
-        Assertions.assertEquals(players.get(3), choose4, "Should choose the best bowler for over 14");
+        assertEquals(players.get(2), objUnderTest.apply(team, tenOvers), "Should choose the best bowler for over 11");
+        assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler3)), "Should choose the best bowler for over 12");
+        assertEquals(players.get(2), objUnderTest.apply(team, append(tenOvers, overBowler3, overBowler4)), "Should choose the best bowler for over 13");
+        assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler3, overBowler4, overBowler3)), "Should choose the best bowler for over 14");
     }
 
     @Test
     void testChoose_endOfSpellOneWicket() {
-        Over overBowler1 = mocksControl.createMock(Over.class);
-        expect(overBowler1.getBowler()).andStubReturn(players.get(0));
-        expect(overBowler1.getBallResults()).andReturn(ImmutableList.of(new BallResult(4, true, batter, WicketType.BOWLED)));
-        expect(overBowler1.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler2 = mocksControl.createMock(Over.class);
-        expect(overBowler2.getBowler()).andStubReturn(players.get(1));
-        expect(overBowler2.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler3 = mocksControl.createMock(Over.class);
-        expect(overBowler3.getBowler()).andStubReturn(players.get(2));
-        expect(overBowler3.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        Over overBowler4 = mocksControl.createMock(Over.class);
-        expect(overBowler4.getBowler()).andStubReturn(players.get(3));
-        expect(overBowler4.getBallResults()).andStubReturn(ImmutableList.of(new BallResult(4, false, batter, null)));
-        mocksControl.replay();
+        // Bowler 1's most recent over took a wicket, which earns one more over in the spell
+        ImmutableList<Over> tenOvers = append(twoFiveOverSpells(overBowler1).subList(0, 8), over(0, true), overBowler2);
 
-        Player choose = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2));
-        Assertions.assertEquals(players.get(0), choose, "Should choose the best bowler for over 11");
-
-        Player choose2 = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1));
-        Assertions.assertEquals(players.get(2), choose2, "Should choose the best bowler for over 12");
-
-        Player choose3 = objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler2, overBowler1, overBowler3));
-        Assertions.assertEquals(players.get(3), choose3, "Should choose the best bowler for over 13");
+        assertEquals(players.get(0), objUnderTest.apply(team, tenOvers), "Should choose the best bowler for over 11");
+        assertEquals(players.get(2), objUnderTest.apply(team, append(tenOvers, overBowler1)), "Should choose the best bowler for over 12");
+        assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler1, overBowler3)), "Should choose the best bowler for over 13");
     }
 }

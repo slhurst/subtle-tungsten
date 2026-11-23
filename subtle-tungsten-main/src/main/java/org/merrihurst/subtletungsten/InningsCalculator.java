@@ -34,9 +34,9 @@ public class InningsCalculator {
     private InningsState doOverCalculation(Innings innings, Player bowler) {
         ImmutableList<Over> previousOvers = innings.getOvers();
         Over previousOver = previousOvers.isEmpty() ? null : previousOvers.getLast();
-        Player previousBowler = previousOver == null ? null : previousOver.getBowler();
+        Player previousBowler = previousOver == null ? null : previousOver.bowler();
         if (bowler.equals(previousBowler)) {
-            return new InningsState(null, null, null, null, false, previousBowler.getName() + " bowled the last over! Please choose someone else");
+            return new InningsState(null, null, null, null, false, previousBowler.name() + " bowled the last over! Please choose someone else");
         }
         Player striker;
         Player nonStriker;
@@ -45,14 +45,14 @@ public class InningsCalculator {
             striker = battingTeam.players().getFirst();
             nonStriker = battingTeam.players().get(1);
         } else {
-            striker = previousOver.getNextOverStriker();
-            nonStriker = previousOver.getNextOverNonStriker();
+            striker = previousOver.nextOverStriker();
+            nonStriker = previousOver.nextOverNonStriker();
         }
 
         Over thisOver = overCalculator.calculateOver(battingTeam, bowler, striker, nonStriker, innings.getMatchType());
 
         innings.addOver(thisOver);
-        return new InningsState(innings, thisOver.getNextOverStriker(), thisOver.getNextOverNonStriker(), bowler, innings.getStatus() == InningsStatus.COMPLETE, null);
+        return new InningsState(innings, thisOver.nextOverStriker(), thisOver.nextOverNonStriker(), bowler, innings.getStatus() == InningsStatus.COMPLETE, null);
     }
 
 }

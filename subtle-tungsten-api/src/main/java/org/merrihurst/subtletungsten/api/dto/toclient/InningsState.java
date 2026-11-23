@@ -92,10 +92,10 @@ public class InningsState {
         }
 
         Map<String, Integer> playerScores = new HashMap<>(11);
-        innings.getBattingTeam().players().forEach(p -> playerScores.put(p.getName(), 0));
+        innings.getBattingTeam().players().forEach(p -> playerScores.put(p.name(), 0));
         for (Over over : innings.getOvers()) {
-            for (BallResult ballResult : over.getBallResults()) {
-                playerScores.merge(ballResult.getBatter().getName(), ballResult.getRuns(), Integer::sum);
+            for (BallResult ballResult : over.ballResults()) {
+                playerScores.merge(ballResult.batter().name(), ballResult.runs(), Integer::sum);
             }
         }
 
