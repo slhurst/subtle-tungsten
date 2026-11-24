@@ -7,11 +7,15 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
+import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
@@ -28,7 +32,7 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.function.Function;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
 
@@ -114,6 +118,7 @@ public class MainController {
             model.put("runs", 0);
             model.put("wickets", 0);
             model.put("overs", 0);
+            model.put("summary", findMatch(clientId, form.matchId()).situation());
             model.put("strikerScore", 0);
             model.put("nonStrikerScore", 0);
             return new ModelAndView("blah", model);
@@ -125,7 +130,7 @@ public class MainController {
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
+        Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare(match, battingTeam, bowlingTeam), match.type());
         matchRepository.addInnings(startInnings.clientId, startInnings.matchId, innings);
         if (startInnings.autoBowler) {
             BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
@@ -136,6 +141,21 @@ public class MainController {
         }
     }
 
+    /**
+     * Only the last innings of a match can end early, as soon as the batting side has passed the target.
+     */
+    private static Function<ImmutableList<Over>, Boolean> shouldDeclare(Match match, Team battingTeam, Team bowlingTeam) {
+        if (!match.isFinalInningsNext()) {
+            return overs -> false;
+        }
+        int target = match.runsFor(bowlingTeam);
+        int alreadyScored = match.runsFor(battingTeam);
+        return overs -> alreadyScored + overs.stream()
+                .flatMap(over -> over.ballResults().stream())
+                .mapToInt(BallResult::runs)
+                .sum() > target;
+    }
+
     @PostMapping("/afterInnings")
     public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
@@ -143,31 +163,24 @@ public class MainController {
         List<Innings> innings = match.innings;
         model.put("innings", innings.stream().map(Scorecard::of).toList());
         model.put("matchId", match.matchId);
-        Map<Team, Integer> teamToRuns = innings.stream().collect(Collectors.groupingBy(Innings::getBattingTeam, Collectors.summingInt(Innings::getRuns)));
-        Team playerTeam = teamRepository.getTeamById(match.playerTeamId);
-        Team oppositionTeam = teamRepository.getTeamById(match.oppositionTeamId);
-        int playerTeamRuns = teamToRuns.getOrDefault(playerTeam, 0);
-        int oppositionTeamRuns = teamToRuns.getOrDefault(oppositionTeam, 0);
-        if (match.complete) {
-            if (playerTeamRuns == oppositionTeamRuns) {
-                model.put("firstTeam", playerTeam);
-                model.put("secondTeam", oppositionTeam);
-                model.put("runs", playerTeamRuns);
+        Match m = findMatch(clientId, form.matchId());
+        MatchResult result = m.result();
+        if (result != null) {
+            if (result.isTie()) {
+                model.put("firstTeam", m.playerTeam());
+                model.put("secondTeam", m.opposingTeam());
+                model.put("runs", result.winnerRuns());
                 return new ModelAndView("endMatchTie", model);
-            } else if (playerTeamRuns > oppositionTeamRuns) {
-                model.put("winningTeam", playerTeam);
-                model.put("losingTeam", oppositionTeam);
-                model.put("winningRuns", playerTeamRuns);
-                model.put("losingRuns", oppositionTeamRuns);
-                return new ModelAndView("endMatchWin", model);
-            } else {
-                model.put("winningTeam", oppositionTeam);
-                model.put("losingTeam", playerTeam);
-                model.put("winningRuns", oppositionTeamRuns);
-                model.put("losingRuns", playerTeamRuns);
-                return new ModelAndView("endMatchWin", model);
             }
+            model.put("winningTeam", result.winner());
+            model.put("losingTeam", result.loser());
+            model.put("winningRuns", result.winnerRuns());
+            model.put("losingRuns", result.loserRuns());
+            model.put("margin", result.margin());
+            return new ModelAndView("endMatchWin", model);
         }
+        Team playerTeam = m.playerTeam();
+        Team oppositionTeam = m.opposingTeam();
         // We should never get here with an empty list
         long lastBattingTeamId = innings.getLast().getBattingTeam().id();
         long playerTeamId = match.playerTeamId;
@@ -180,16 +193,7 @@ public class MainController {
             model.put("nextBowlingTeamId", match.oppositionTeamId);
             model.put("autoBowler", true);
         }
-        if (playerTeamRuns > oppositionTeamRuns) {
-            model.put("firstTeam", playerTeam);
-            model.put("secondTeam", oppositionTeam);
-            model.put("runs", playerTeamRuns - oppositionTeamRuns);
-        } else {
-            model.put("firstTeam", oppositionTeam);
-            model.put("secondTeam", playerTeam);
-            model.put("runs", oppositionTeamRuns - playerTeamRuns);
-        }
-        //TODO: add score summary (i.e. leads by, need x to win, won by)
+        model.put("summary", m.situation());
         return new ModelAndView("betweenInnings", model);
     }
 

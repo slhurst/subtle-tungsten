@@ -14,7 +14,7 @@
     {{> partials/inningsSummary}}
     <div class="card text-center">
         <div class="card-body p-4">
-            <p class="lead mb-4">{{firstTeam.name}} lead {{secondTeam.name}} by {{runs}}</p>
+            <p class="lead mb-4">{{summary}}</p>
             <button id="bob" type="button" class="btn btn-primary btn-lg px-4" onclick="bob({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}}, {{autoBowler}})">Start the next innings</button>
         </div>
     </div>

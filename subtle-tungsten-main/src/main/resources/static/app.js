@@ -50,6 +50,7 @@ function updateState(newState) {
         $("#strikerScore").text(newState.strikerScore);
         $("#nonStriker").text(newState.nonStriker);
         $("#nonStrikerScore").text(newState.nonStrikerScore);
+        $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderScorecard(newState.scorecard);
         if (newState.defaultBowler) {
             $("#bowler").val(newState.defaultBowler);

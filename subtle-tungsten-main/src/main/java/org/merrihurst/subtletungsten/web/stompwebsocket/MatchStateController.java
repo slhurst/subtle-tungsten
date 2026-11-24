@@ -53,12 +53,12 @@ public class MatchStateController {
         if (bowler == null) {
             return MatchState.error("Unknown bowler: " + nextOver.bowlerName);
         }
-        return toMatchState(match.id(), inningsCalculator.calculateNextOver(match.getLatestInnings(), bowler));
+        return toMatchState(match, inningsCalculator.calculateNextOver(match.getLatestInnings(), bowler));
     }
 
-    private MatchState toMatchState(long matchId, InningsState inningsState) {
+    private MatchState toMatchState(Match match, InningsState inningsState) {
         MatchState matchState = new MatchState();
-        matchState.setMatchId(matchId);
+        matchState.setMatchId(match.id());
         if (inningsState.isInningsComplete()) {
             matchState.setInningsComplete(true);
             return matchState;
@@ -77,6 +77,7 @@ public class MatchStateController {
             matchState.setWickets(innings.getWickets());
             matchState.setOvers(innings.getOvers().size());
             matchState.setScorecard(Scorecard.of(innings));
+            matchState.setSummary(match.situation());
             matchState.setDefaultBowler(calculateDefaultBowler(innings.getOvers()));
         }
         return matchState;

@@ -15,6 +15,7 @@ public class MatchState {
     int nonStrikerScore;
     String defaultBowler;
     Scorecard scorecard;
+    String summary;
 
     public int getRuns() {
         return runs;
@@ -86,6 +87,14 @@ public class MatchState {
 
     public void setDefaultBowler(String defaultBowler) {
         this.defaultBowler = defaultBowler;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
     }
 
     public Scorecard getScorecard() {

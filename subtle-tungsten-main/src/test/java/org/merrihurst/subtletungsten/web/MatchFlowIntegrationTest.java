@@ -103,6 +103,13 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> afterInnings = alice.post("/afterInnings", "matchId=1");
         assertEquals(200, afterInnings.statusCode());
         assertTrue(afterInnings.body().contains("Innings end"));
+        assertTrue(afterInnings.body().contains("to win"), "the chasing side should be told what it needs");
+
+        // The player's side then bats against an automatic bowler, and the match is over
+        HttpResponse<String> result = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
+        assertEquals(200, result.statusCode());
+        assertTrue(result.body().contains("Match end"), "the match should be over");
+        assertTrue(result.body().contains("won by") || result.body().contains("tie"), "the result should be shown");
         assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
     }
 
