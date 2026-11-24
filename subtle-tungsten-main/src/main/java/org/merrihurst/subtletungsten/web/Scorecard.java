@@ -23,7 +23,10 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
     public record Bowler(String name, int overs, int maidens, int runs, int wickets) {
     }
 
-    private static String dismissal(BallResult ball, Player bowler) {
+    /**
+     * How a batter was out, in scorecard notation, e.g. {@code c Smith b Jones}, {@code lbw b Jones} or {@code run out (Smith)}.
+     */
+    public static String dismissal(BallResult ball, Player bowler) {
         if (ball.wicketType() == null) {
             return "out";
         }

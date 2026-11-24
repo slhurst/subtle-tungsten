@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
+import org.merrihurst.subtletungsten.web.Scorecard;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -105,51 +106,32 @@ public class InningsSimulator {
 
     }
 
-    private record BatterResult(int position, String name, WicketType howOut, String nameOfBowlerWhoGotMeOut, int runs, int ballsFaced) {
-        //TODO: number of fours/sixes, how out
+    private record BatterResult(int position, String name, String howOut, int runs, int ballsFaced) {
+        //TODO: number of fours/sixes
 
-            static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
-                int runs = overs.parallelStream()
-                        .flatMap(over -> over.ballResults().stream())
-                        .filter(ballResult -> ballResult.batter().equals(batter))
-                        .mapToInt(BallResult::runs)
-                        .sum();
-                int ballsFaced = (int) overs.parallelStream()
-                        .flatMap(over -> over.ballResults().parallelStream())
-                        .filter(ballResult -> ballResult.batter().equals(batter))
-                        .count();
-
-                String bowler = "";
-                WicketType howOut = null;
-                for (Over over : overs) {
-                    if (over.ballResults().stream()
-                            .filter(BallResult::wicket)
-                            .anyMatch(ballResult -> ballResult.batter().equals(batter))
-                    ) {
-                        bowler = over.bowler().name();
-                        howOut = over.ballResults().stream()
-                                .filter(BallResult::wicket)
-                                .filter(ballResult -> ballResult.batter().equals(batter))
-                                .findFirst()
-                                .orElseThrow()
-                                .wicketType();
-                        break;
+        static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
+            int runs = 0;
+            int ballsFaced = 0;
+            String howOut = "not out";
+            for (Over over : overs) {
+                for (BallResult ballResult : over.ballResults()) {
+                    if (ballResult.batter().equals(batter)) {
+                        runs += ballResult.runs();
+                        ballsFaced++;
+                        if (ballResult.wicket()) {
+                            howOut = Scorecard.dismissal(ballResult, over.bowler());
+                        }
                     }
                 }
-
-
-                return new BatterResult(position, batter.name(), howOut, bowler, runs, ballsFaced);
             }
-
-            @Override
-            public String toString() {
-                if (howOut != null && howOut.bowlerCredit) {
-                    return String.format("%-4s%-18s%-12sb. %-12s%4d%4d", position + ".", name, howOut, nameOfBowlerWhoGotMeOut, runs, ballsFaced);
-                } else {
-                    return String.format("%-4s%-18s%-14s %-12s%4d%4d", position + ".", name, howOut != null ? howOut : "not out", "", runs, ballsFaced);
-                }
-            }
+            return new BatterResult(position, batter.name(), howOut, runs, ballsFaced);
         }
+
+        @Override
+        public String toString() {
+            return String.format("%-4s%-18s%-30s%4d%4d", position + ".", name, howOut, runs, ballsFaced);
+        }
+    }
 
     private record InningsCalculatorTask(int seed, Team bowlingTeam, Team battingTeam,
                                          MatchType matchType) implements Callable<SimulationResult> {
