@@ -14,13 +14,24 @@ import java.util.Map;
 /**
  * A view of one innings for display: batting card and bowling figures.
  */
-public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, int overCount,
+public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs,
                         List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers) {
 
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
     }
 
-    public record Bowler(String name, int overs, int maidens, int runs, int wickets) {
+    public record Bowler(String name, String overs, int maidens, int runs, int wickets) {
+    }
+
+    private static final int BALLS_PER_OVER = 6;
+
+    /**
+     * @return the overs bowled in cricket notation: completed overs, then the balls of any partial over,
+     * e.g. {@code 19.3} for 19 overs and 3 balls, or {@code 20} for exactly 20 overs
+     */
+    public static String formatOvers(int balls) {
+        int partial = balls % BALLS_PER_OVER;
+        return partial == 0 ? Integer.toString(balls / BALLS_PER_OVER) : balls / BALLS_PER_OVER + "." + partial;
     }
 
     /**
@@ -48,11 +59,13 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
 
         Map<String, int[]> batting = new LinkedHashMap<>(); // runs, balls, fours, sixes
         Map<String, String> dismissals = new LinkedHashMap<>();
-        Map<String, int[]> bowling = new LinkedHashMap<>(); // overs, maidens, runs, wickets
+        Map<String, int[]> bowling = new LinkedHashMap<>(); // balls, maidens, runs, wickets
+        int totalBalls = 0;
         for (Over over : overs) {
             int[] figures = bowling.computeIfAbsent(over.bowler().name(), k -> new int[4]);
             int overRuns = 0;
-            figures[0]++;
+            figures[0] += over.ballResults().size();
+            totalBalls += over.ballResults().size();
             for (BallResult ball : over.ballResults()) {
                 int[] b = batting.computeIfAbsent(ball.batter().name(), k -> new int[4]);
                 b[0] += ball.runs();
@@ -69,7 +82,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 }
             }
             figures[2] += overRuns;
-            if (overRuns == 0) figures[1]++;
+            if (overRuns == 0 && over.ballResults().size() == BALLS_PER_OVER) figures[1]++; // a part-over can't be a maiden
         }
 
         // Batters still in at the end of the innings (not out)
@@ -94,9 +107,9 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
         }
         List<Bowler> bowlers = new ArrayList<>();
-        bowling.forEach((name, f) -> bowlers.add(new Bowler(name, f[0], f[1], f[2], f[3])));
+        bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3])));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
-                innings.getRuns(), innings.getWickets(), overs.size(), batters, didNotBat, bowlers);
+                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls), batters, didNotBat, bowlers);
     }
 }

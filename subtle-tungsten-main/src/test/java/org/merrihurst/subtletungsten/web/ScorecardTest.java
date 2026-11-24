@@ -1,0 +1,61 @@
+package org.merrihurst.subtletungsten.web;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class ScorecardTest {
+
+    private static Team team(String name, long id) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 1; i <= 11; i++) {
+            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50)));
+        }
+        return new Team(players.build(), name, id);
+    }
+
+    @Test
+    void formatsOversInCricketNotation() {
+        assertEquals("0", Scorecard.formatOvers(0));
+        assertEquals("0.1", Scorecard.formatOvers(1));
+        assertEquals("1", Scorecard.formatOvers(6));
+        assertEquals("19.1", Scorecard.formatOvers(115));
+        assertEquals("19.5", Scorecard.formatOvers(119));
+        assertEquals("20", Scorecard.formatOvers(120));
+    }
+
+    @Test
+    void partialOverIsShownForTheInningsAndTheBowlerAndIsNotAMaiden() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player batter = batting.players().get(0);
+        Player bowler1 = bowling.players().get(0);
+        Player bowler2 = bowling.players().get(1);
+        ImmutableList.Builder<BallResult> full = ImmutableList.builder();
+        for (int i = 0; i < 6; i++) {
+            full.add(new BallResult(1, false, batter, null));
+        }
+        // The innings ends three balls into the second over, with no runs off them
+        ImmutableList<BallResult> partial = ImmutableList.of(
+                new BallResult(0, false, batter, null), new BallResult(0, false, batter, null), new BallResult(0, false, batter, null));
+
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TWENTY_OVER);
+        innings.addOver(new Over(bowler1, full.build(), batter, batting.players().get(1)));
+        innings.addOver(new Over(bowler2, partial, batter, batting.players().get(1)));
+
+        Scorecard scorecard = Scorecard.of(innings);
+        assertEquals("1.3", scorecard.overs());
+        assertEquals("1", scorecard.bowlers().get(0).overs());
+        assertEquals("0.3", scorecard.bowlers().get(1).overs());
+        assertEquals(0, scorecard.bowlers().get(1).maidens());
+    }
+}

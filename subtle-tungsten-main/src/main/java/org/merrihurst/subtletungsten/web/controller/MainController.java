@@ -7,15 +7,12 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
-import com.google.common.collect.ImmutableList;
-import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
@@ -32,7 +29,6 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
 
@@ -130,7 +126,11 @@ public class MainController {
 
         Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
         Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
-        Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare(match, battingTeam, bowlingTeam), match.type());
+        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
+        if (match.isFinalInningsNext()) {
+            // Only the last innings of a match can end early, as soon as the batting side has passed the target
+            innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);
+        }
         matchRepository.addInnings(startInnings.clientId, startInnings.matchId, innings);
         if (startInnings.autoBowler) {
             BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
@@ -139,21 +139,6 @@ public class MainController {
                 inningsCalculator.calculateNextOver(innings, bowler);
             }
         }
-    }
-
-    /**
-     * Only the last innings of a match can end early, as soon as the batting side has passed the target.
-     */
-    private static Function<ImmutableList<Over>, Boolean> shouldDeclare(Match match, Team battingTeam, Team bowlingTeam) {
-        if (!match.isFinalInningsNext()) {
-            return overs -> false;
-        }
-        int target = match.runsFor(bowlingTeam);
-        int alreadyScored = match.runsFor(battingTeam);
-        return overs -> alreadyScored + overs.stream()
-                .flatMap(over -> over.ballResults().stream())
-                .mapToInt(BallResult::runs)
-                .sum() > target;
     }
 
     @PostMapping("/afterInnings")

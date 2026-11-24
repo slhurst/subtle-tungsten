@@ -20,6 +20,7 @@ public class Innings {
     private Team bowlingTeam;
     private Function<ImmutableList<Over>, Boolean> shouldDeclare;
     private MatchType matchType;
+    private Integer runsToWin;
 
     public Innings() {
     }
@@ -115,13 +116,27 @@ public class Innings {
         this.status = IN_PROGRESS;
         this.overs.add(over);
         this.extractRunsAndWickets();
-        if (allOut(over) || this.overs.size() >= matchType.getMaxOvers() || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        if (allOut(over) || this.overs.size() >= matchType.getMaxOvers() || (runsToWin != null && runs >= runsToWin) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
             this.status = COMPLETE;
         }
 
     }
     private boolean allOut(Over thisOver) {
         return thisOver.nextOverNonStriker() == null || thisOver.nextOverStriker() == null;
+    }
+
+    /**
+     * @return the runs this innings needs to win the match, or {@code null} if it isn't a chase
+     */
+    public Integer getRunsToWin() {
+        return runsToWin;
+    }
+
+    /**
+     * Makes this a chase: the innings ends as soon as it has scored this many runs, even part way through an over.
+     */
+    public void setRunsToWin(Integer runsToWin) {
+        this.runsToWin = runsToWin;
     }
 
     public MatchType getMatchType() {

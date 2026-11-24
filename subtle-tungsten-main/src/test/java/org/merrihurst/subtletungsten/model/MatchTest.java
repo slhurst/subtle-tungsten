@@ -77,6 +77,20 @@ class MatchTest {
     }
 
     @Test
+    void chaseInningsEndsWhenTheTargetIsReached() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Innings chase = new Innings(a, b, overs -> false, t);
+        chase.setRunsToWin(5);
+        Player batter = b.players().get(0);
+        chase.addOver(new org.merrihurst.subtletungsten.model.scorekeeping.Over(a.players().get(0),
+                ImmutableList.of(new BallResult(4, false, batter, null)), batter, b.players().get(1)));
+        assertEquals(InningsStatus.IN_PROGRESS, chase.getStatus());
+        chase.addOver(new org.merrihurst.subtletungsten.model.scorekeeping.Over(a.players().get(1),
+                ImmutableList.of(new BallResult(1, false, batter, null)), batter, b.players().get(1)));
+        assertEquals(InningsStatus.COMPLETE, chase.getStatus());
+    }
+
+    @Test
     void sideBattingFirstWinsByRuns() {
         MatchType t = MatchType.TWENTY_OVER;
         MatchResult result = match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10)).result();

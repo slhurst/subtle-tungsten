@@ -22,18 +22,25 @@ public class OverCalculator {
     }
 
     public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
-        return calculateOver(battingTeam, null, bowler, firstBatter, otherBatter, matchType);
+        return calculateOver(battingTeam, null, bowler, firstBatter, otherBatter, matchType, null);
+    }
+
+    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
+        return calculateOver(battingTeam, bowlingTeam, bowler, firstBatter, otherBatter, matchType, null);
     }
 
     /**
      * @param bowlingTeam where fielders for dismissals are picked from; if {@code null} no fielders are assigned
+     * @param runsNeeded  the runs the batting side still needs to win, or {@code null} if it isn't chasing. The over
+     *                    stops on the ball that gets them there
      */
-    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
+    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType, Integer runsNeeded) {
         ImmutableList.Builder<BallResult> resultsBuilder = ImmutableList.builder();
 
         BallResult ballResult;
         Player striker = firstBatter;
         Player nonStriker = otherBatter;
+        int runsInOver = 0;
         for (int i = 1; i <= 6; i++) {
             ballResult = ballCalculator.calculateBall(bowler, striker, matchType);
             ballResult = withFielder(ballResult, bowlingTeam, bowler);
@@ -46,6 +53,10 @@ public class OverCalculator {
                 nonStriker = striker;
             }
             striker = newBatter;
+            runsInOver += ballResult.runs();
+            if (runsNeeded != null && runsInOver >= runsNeeded) {
+                break;
+            }
         }
         return new Over(bowler, resultsBuilder.build(), nonStriker, striker); //
     }
