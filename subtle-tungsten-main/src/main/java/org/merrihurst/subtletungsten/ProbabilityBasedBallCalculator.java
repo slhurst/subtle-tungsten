@@ -30,23 +30,33 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
             case TWENTY_OVER -> new Odds(17, new int[]{2, 80, 8, 30, 1, 20});
         };
 
-        if (wicket(odds.ballsPerWicket())) {
+        // Positive when the batter is better than the bowler, relative to an average match-up
+        int edge = batter.battingAttributes().overallRating() - bowler.bowlingAttributes().overallRating() - NEUTRAL_EDGE;
+
+        if (wicket(odds.ballsPerWicket(), edge)) {
             return new BallResult(0, true, batter, getWicketType(random));
         }
-        return new BallResult(runs(odds.runThresholds()), false, batter, null);
+        return new BallResult(runs(odds.runThresholds(), edge), false, batter, null);
     }
+
+    /**
+     * The batting rating minus the bowling rating in an average match-up (the best bowlers do most of the bowling,
+     * so it's a little negative). The odds below are tuned to average cricket, so a match-up with this edge
+     * gets them unchanged; this value was picked to keep the simulated averages where they were before skill counted.
+     */
+    static final int NEUTRAL_EDGE = -3;
 
     private record Odds(int ballsPerWicket, int[] runThresholds) {
     }
 
-    private boolean wicket(int bound) { // P(wicket) 1/60
-        return random.nextInt(bound) == 0;
-//            TODO: Move this to the skill+probability based calculator when it exists
-//            return random.nextInt(Math.max(70 + (batter.battingAttributes().overallRating() - bowler.bowlingAttributes().overallRating()), 10)) == 0;
+    private boolean wicket(int ballsPerWicket, int edge) { // P(wicket) 1/60 for an average match-up
+        double skillFactor = Math.clamp(1 - edge / 100.0, 0.4, 2.0); // better batters get out less often
+        return random.nextDouble() < skillFactor / ballsPerWicket;
     }
 
-    private int runs(int[] numbers) { // P(wicket) 1/60
-        if (random.nextInt(numbers[0]) == 0) { //P(runs) 1/4
+    private int runs(int[] numbers, int edge) {
+        double skillFactor = Math.clamp(1 + edge / 200.0, 0.7, 1.3); // better batters score off more balls
+        if (random.nextDouble() < skillFactor / numbers[0]) { //P(runs) 1/4 for an average match-up
             int numberOfRunsDecider = random.nextInt(numbers[1]);
             if (numberOfRunsDecider < numbers[2]) { // P(6) 2/150
                 return 6;
