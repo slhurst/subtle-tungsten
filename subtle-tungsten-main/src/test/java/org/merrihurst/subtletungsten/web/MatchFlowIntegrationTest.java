@@ -3,7 +3,12 @@ package org.merrihurst.subtletungsten.web;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.web.stompwebsocket.MatchState;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.messaging.converter.JacksonJsonMessageConverter;
@@ -46,11 +51,23 @@ class MatchFlowIntegrationTest {
     @LocalServerPort
     int port;
 
+    @Autowired
+    PlayerRepository playerRepository;
+
     private final List<StompSession> stompSessions = new ArrayList<>();
 
     @AfterEach
     void disconnect() {
         stompSessions.forEach(StompSession::disconnect);
+    }
+
+    @Test
+    void loadsBowlingTypesFromTheDatabase() {
+        BowlingAttributes elgar = playerRepository.getPlayerByName("D Elgar").bowlingAttributes();
+        assertEquals(BowlingArm.LEFT, elgar.arm());
+        assertEquals(BowlingStyle.FINGER_SPIN, elgar.style());
+        assertEquals(BowlingStyle.FINGER_SPIN.typicalSpeedInMph(), elgar.speedInMph());
+        assertEquals(BowlingStyle.WRIST_SPIN, playerRepository.getPlayerByName("F du Plessis").bowlingAttributes().style());
     }
 
     @Test
@@ -72,6 +89,7 @@ class MatchFlowIntegrationTest {
         assertTrue(innings.body().contains("data-match-id=\"1\""));
         List<String> bowlers = bowlerNames(innings.body());
         assertTrue(bowlers.size() >= 2, "innings page should list the bowling side");
+        assertTrue(innings.body().contains("SCJ Broad (Right-arm fast-medium)"), "bowler options should show bowling types");
 
         Stomp aliceStomp = alice.connectStomp();
 

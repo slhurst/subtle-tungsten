@@ -39,6 +39,41 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void bowlersDefaultToRightArmMediumFast() {
+        BowlingAttributes attributes = new BowlingAttributes(50);
+        assertEquals(BowlingArm.RIGHT, attributes.arm());
+        assertEquals(BowlingStyle.MEDIUM_FAST, attributes.style());
+        assertEquals(80, attributes.speedInMph());
+    }
+
+    @Test
+    void bowlersBowlAtTheirStylesTypicalSpeedUnlessGivenOne() {
+        assertEquals(BowlingStyle.FAST.typicalSpeedInMph(), new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST).speedInMph());
+        assertEquals(93, new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 93).speedInMph());
+        assertTrue(BowlingStyle.FAST.typicalSpeedInMph() > BowlingStyle.MEDIUM.typicalSpeedInMph());
+        assertTrue(BowlingStyle.MEDIUM.typicalSpeedInMph() > BowlingStyle.FINGER_SPIN.typicalSpeedInMph());
+    }
+
+    @Test
+    void bowlingTypeIsDescribed() {
+        assertEquals("Left-arm finger spin", new BowlingAttributes(50, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN).bowlingType());
+        assertEquals("Right-arm fast-medium", new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).bowlingType());
+    }
+
+    @Test
+    void onlyFingerAndWristSpinAreSpin() {
+        for (BowlingStyle style : BowlingStyle.values()) {
+            assertEquals(style == BowlingStyle.FINGER_SPIN || style == BowlingStyle.WRIST_SPIN, style.isSpin(), style.name());
+        }
+    }
+
+    @Test
+    void bowlingAttributesNeedAnArmAndStyle() {
+        assertThrows(NullPointerException.class, () -> new BowlingAttributes(50, null, BowlingStyle.FAST));
+        assertThrows(NullPointerException.class, () -> new BowlingAttributes(50, BowlingArm.LEFT, null));
+    }
+
+    @Test
     void teamsNeedElevenPlayers() {
         List<Player> ten = players(false).subList(0, 10);
         assertThrows(IllegalArgumentException.class, () -> new Team(ten, "short", 1));

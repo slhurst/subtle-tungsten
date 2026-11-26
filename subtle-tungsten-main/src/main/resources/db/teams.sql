@@ -1,28 +1,28 @@
 INSERT INTO team (name) VALUES ('eng2016');
 INSERT INTO team (name) VALUES ('sa2016');
 
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('AN Cook',95,10);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('AD Hales',70,10);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('NRD Compton',80,5);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('JE Root',95,40);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('JWA Taylor',85,5);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('BA Stokes',85,70);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('JM Bairstow',85,2);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('MM Ali',75,60);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('CR Woakes',60,70);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('SCJ Broad',45,90);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('ST Finn',10,85);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('S van Zyl',70,50);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('D Elgar',85,45);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('HM Amla',95,10);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('AB de Villiers',98,35);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('F du Plessis',80,35);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('T Bavuma',70,10);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('JP Duminy',70,40);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('KJ Abbott',40,10);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('DW Steyn',35,95);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('DL Piedt',10,75);
-INSERT INTO player (name,batting_ability,bowling_ability) VALUES ('M Morkel',10,85);
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('AN Cook',95,10,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('AD Hales',70,10,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('NRD Compton',80,5,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('JE Root',95,40,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('JWA Taylor',85,5,'RIGHT','WRIST_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('BA Stokes',85,70,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('JM Bairstow',85,2,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('MM Ali',75,60,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('CR Woakes',60,70,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('SCJ Broad',45,90,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('ST Finn',10,85,'RIGHT','FAST');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('S van Zyl',70,50,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('D Elgar',85,45,'LEFT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('HM Amla',95,10,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('AB de Villiers',98,35,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('F du Plessis',80,35,'RIGHT','WRIST_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('T Bavuma',70,10,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('JP Duminy',70,40,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('KJ Abbott',40,10,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('DW Steyn',35,95,'RIGHT','FAST');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('DL Piedt',10,75,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,bowling_ability,bowling_arm,bowling_style) VALUES ('M Morkel',10,85,'RIGHT','FAST');
 
 INSERT INTO team_player VALUES
 ('eng2016','AN Cook'),

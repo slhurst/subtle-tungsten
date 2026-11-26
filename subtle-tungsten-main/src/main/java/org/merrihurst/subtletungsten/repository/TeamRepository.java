@@ -8,7 +8,9 @@ import org.merrihurst.subtletungsten.jooq.tables.records.PlayerRecord;
 import org.merrihurst.subtletungsten.jooq.tables.records.TeamPlayerRecord;
 import org.merrihurst.subtletungsten.jooq.tables.records.TeamRecord;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.stereotype.Component;
@@ -44,7 +46,9 @@ public class TeamRepository {
         Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
         playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
                 new BattingAttributes(record.getBattingAbility()),
-                new BowlingAttributes(record.getBowlingAbility()),
+                new BowlingAttributes(record.getBowlingAbility(),
+                        BowlingArm.valueOf(record.getBowlingArm()),
+                        BowlingStyle.valueOf(record.getBowlingStyle())),
                 record.getWicketkeeper() != 0));
 
         Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();

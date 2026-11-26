@@ -88,7 +88,7 @@
                 <div class="input-group">
                     <select id="bowler" class="form-select">
                         {{#bowlers}}
-                        <option value="{{name}}">{{name}}</option>
+                        <option value="{{name}}">{{name}} ({{bowlingAttributes.bowlingType}})</option>
                         {{/bowlers}}
                     </select>
                     <button id="sendBowler" class="btn btn-primary px-4" type="submit" disabled>Bowl over</button>

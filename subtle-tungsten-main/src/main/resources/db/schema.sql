@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS player (
 	name varchar(255) not null PRIMARY KEY,
 	batting_ability integer not null,
 	bowling_ability integer not null,
+	bowling_arm varchar(5) not null CHECK (bowling_arm IN ('LEFT', 'RIGHT')),
+	bowling_style varchar(11) not null CHECK (bowling_style IN ('FAST', 'FAST_MEDIUM', 'MEDIUM_FAST', 'MEDIUM', 'FINGER_SPIN', 'WRIST_SPIN')),
 	wicketkeeper integer not null default 0
 );
 
