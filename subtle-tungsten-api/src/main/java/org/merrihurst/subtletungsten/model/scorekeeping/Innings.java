@@ -70,7 +70,7 @@ public class Innings {
     }
 
     public void setOvers(List<Over> overs) {
-        this.overs = overs;
+        this.overs = new ArrayList<>(overs);
     }
 
     public InningsStatus getStatus() {

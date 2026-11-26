@@ -18,7 +18,10 @@ The build creates the SQLite database `subtle-tungsten-main/src/main/resources/d
 Neither is checked in, so run a build before opening the project in an IDE.
 
 `MatchFlowIntegrationTest` starts the app on a random port and plays an innings end to end over HTTP and STOMP,
-so `./mvnw verify` doubles as a smoke test.
+so `./mvnw verify` doubles as a smoke test. It also writes a JaCoCo coverage report to
+`target/site/jacoco/index.html` in each module, and fails if a module's coverage drops below 90% of lines or 85% of
+branches. The DTOs, the generated jOOQ code and the `main` entry points aren't counted. Run `./mvnw clean verify` when
+you care about the numbers: JaCoCo adds to the data from earlier runs.
 
 ## Running
 

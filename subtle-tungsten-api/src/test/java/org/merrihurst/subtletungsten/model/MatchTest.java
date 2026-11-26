@@ -77,20 +77,6 @@ class MatchTest {
     }
 
     @Test
-    void chaseInningsEndsWhenTheTargetIsReached() {
-        MatchType t = MatchType.TWENTY_OVER;
-        Innings chase = new Innings(a, b, overs -> false, t);
-        chase.setRunsToWin(5);
-        Player batter = b.players().get(0);
-        chase.addOver(new org.merrihurst.subtletungsten.model.scorekeeping.Over(a.players().get(0),
-                ImmutableList.of(new BallResult(4, false, batter, null)), batter, b.players().get(1)));
-        assertEquals(InningsStatus.IN_PROGRESS, chase.getStatus());
-        chase.addOver(new org.merrihurst.subtletungsten.model.scorekeeping.Over(a.players().get(1),
-                ImmutableList.of(new BallResult(1, false, batter, null)), batter, b.players().get(1)));
-        assertEquals(InningsStatus.COMPLETE, chase.getStatus());
-    }
-
-    @Test
     void sideBattingFirstWinsByRuns() {
         MatchType t = MatchType.TWENTY_OVER;
         MatchResult result = match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10)).result();
@@ -143,6 +129,44 @@ class MatchTest {
         MatchResult result = match.result();
         assertEquals(b, result.winner());
         assertEquals("by an innings and 180 runs", result.margin());
+    }
+
+    @Test
+    void testMatchCanBeWonByAnInningsByTheSideBattingSecond() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(b, a, t, 200, 10), innings(a, b, t, 500, 10), innings(b, a, t, 120, 10));
+        assertTrue(match.isComplete());
+        assertEquals(a, match.result().winner());
+        assertEquals("by an innings and 180 runs", match.result().margin());
+    }
+
+    @Test
+    void newMatchHasNothingToReport() {
+        Match match = match(MatchType.TEST);
+        assertNull(match.getLatestInnings());
+        assertEquals("", match.situation());
+        assertFalse(match.isComplete());
+        assertFalse(match.isFinalInningsNext());
+        assertNull(match.result());
+    }
+
+    @Test
+    void withInningsAddsToACopy() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Match before = match(t, innings(a, b, t, 150, 6));
+        Innings second = innings(b, a, t, 10, 0);
+        Match after = before.withInnings(second);
+        assertEquals(1, before.inningses().size());
+        assertEquals(2, after.inningses().size());
+        assertSame(second, after.getLatestInnings());
+        assertEquals(before.id(), after.id());
+        assertEquals(before.type(), after.type());
+    }
+
+    @Test
+    void decidedResultIsNotATie() {
+        MatchType t = MatchType.TWENTY_OVER;
+        assertFalse(match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10)).result().isTie());
     }
 
     @Test

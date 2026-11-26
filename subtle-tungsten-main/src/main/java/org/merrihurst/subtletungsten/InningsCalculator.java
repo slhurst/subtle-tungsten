@@ -25,8 +25,8 @@ public class InningsCalculator {
                 case NEW, IN_PROGRESS -> doOverCalculation(innings, bowler);
                 case PAUSED ->
                         new InningsState(null, null, null, null, false, "Innings is paused! Please resume via main menu");
-                case COMPLETE ->
-                        new InningsState(null, null, null, null, false, "Innings is already complete! Please start the next one");
+                // Report completion rather than an error, so the client moves on to the end of the innings
+                case COMPLETE -> new InningsState(innings, null, null, null, true, null);
             };
         }
     }

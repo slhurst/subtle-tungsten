@@ -1,0 +1,65 @@
+package org.merrihurst.subtletungsten.model.players;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PlayerAndTeamTest {
+
+    private static Player player(String name, int batting, boolean keeper) {
+        return new Player(name, new BattingAttributes(batting), new BowlingAttributes(50), keeper);
+    }
+
+    private static List<Player> players(boolean withKeeper) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 1; i <= 11; i++) {
+            players.add(player("P" + i, 50, withKeeper && i == 7));
+        }
+        return players.build();
+    }
+
+    @Test
+    void playersAreEqualByNameAlone() {
+        Player a = player("JE Root", 95, false);
+        Player b = player("JE Root", 10, true);
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+        assertNotEquals(a, player("BA Stokes", 95, false));
+        assertNotEquals(a, "JE Root");
+    }
+
+    @Test
+    void playerSpeedComesFromBowlingAttributes() {
+        assertEquals(new BowlingAttributes(50).speedInMph(), player("P", 50, false).speedInMph());
+    }
+
+    @Test
+    void teamsNeedElevenPlayers() {
+        List<Player> ten = players(false).subList(0, 10);
+        assertThrows(IllegalArgumentException.class, () -> new Team(ten, "short", 1));
+        List<Player> twelve = new ArrayList<>(players(false));
+        twelve.add(player("P12", 50, false));
+        assertThrows(IllegalArgumentException.class, () -> new Team(twelve, "long", 1));
+    }
+
+    @Test
+    void teamFindsItsWicketkeeper() {
+        assertEquals("P7", new Team(players(true), "t", 1).wicketkeeper().name());
+        assertNull(new Team(players(false), "t", 1).wicketkeeper());
+    }
+
+    @Test
+    void teamsAreEqualByIdAlone() {
+        Team a = new Team(players(false), "England", 1);
+        Team renamed = new Team(players(true), "England XI", 1);
+        assertEquals(a, renamed);
+        assertEquals(a.hashCode(), renamed.hashCode());
+        assertNotEquals(a, new Team(players(false), "England", 2));
+        assertNotEquals(a, Collections.emptyList());
+    }
+}
