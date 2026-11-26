@@ -35,7 +35,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
     }
 
     /**
-     * How a batter was out, in scorecard notation, e.g. {@code c Smith b Jones}, {@code lbw b Jones} or {@code run out (Smith)}.
+     * How a batter was out, in scorecard notation, e.g. {@code c Smith b Jones}, {@code lbw b Jones}, {@code b Jones} or {@code run out (Smith)}.
      */
     public static String dismissal(BallResult ball, Player bowler) {
         if (ball.wicketType() == null) {
@@ -46,6 +46,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             case CAUGHT -> fielder == null ? "caught b " + bowler.name()
                     : fielder.equals(bowler.name()) ? "c & b " + bowler.name() : "c " + fielder + " b " + bowler.name();
             case STUMPED -> fielder == null ? "stumped b " + bowler.name() : "st " + fielder + " b " + bowler.name();
+            case BOWLED -> "b " + bowler.name();
             case RUN_OUT -> fielder == null ? "run out" : "run out (" + fielder + ")";
             default -> {
                 String how = ball.wicketType().name().toLowerCase(Locale.ROOT).replace('_', ' ');

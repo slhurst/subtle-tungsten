@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -31,6 +32,14 @@ class ScorecardTest {
         assertEquals("19.1", Scorecard.formatOvers(115));
         assertEquals("19.5", Scorecard.formatOvers(119));
         assertEquals("20", Scorecard.formatOvers(120));
+    }
+
+    @Test
+    void bowledIsShownAsBAndTheBowler() {
+        Player batter = team("A", 1).players().get(0);
+        Player bowler = team("B", 2).players().get(0);
+        assertEquals("b B1", Scorecard.dismissal(new BallResult(0, true, batter, WicketType.BOWLED), bowler));
+        assertEquals("lbw b B1", Scorecard.dismissal(new BallResult(0, true, batter, WicketType.LBW), bowler));
     }
 
     @Test
