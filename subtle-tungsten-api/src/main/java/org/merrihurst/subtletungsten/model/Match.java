@@ -163,8 +163,23 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return Math.min(type.getMaxOvers(), oversLeftInMatch());
     }
 
+    /**
+     * The pitch wears as the match goes on, in proportion to how much of the match's scheduled overs have elapsed.
+     * A limited-overs match is scheduled for every innings to run its full length, so one that finishes early ends
+     * before the pitch is fully worn.
+     *
+     * @return how the pitch is playing now
+     */
+    public PitchAttributes pitch() {
+        return PitchAttributes.at((double) oversElapsed() / scheduledOvers());
+    }
+
+    private int scheduledOvers() {
+        return type.isMultiDay() ? type.getDays() * type.getOversPerDay() : totalInningses() * type.getMaxOvers();
+    }
+
     private int oversLeftInMatch() {
-        return Math.max(0, type.getDays() * type.getOversPerDay() - oversElapsed());
+        return Math.max(0, scheduledOvers() - oversElapsed());
     }
 
     /**

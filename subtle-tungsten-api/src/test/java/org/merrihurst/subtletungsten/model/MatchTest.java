@@ -245,6 +245,38 @@ class MatchTest {
     }
 
     @Test
+    void pitchWearsAsTheMatchGoesOn() {
+        assertEquals(PitchAttributes.FRESH, match(MatchType.TEST).pitch());
+        assertEquals(new PitchAttributes(45, 35, 40), testMatchAfter(225).pitch());
+        assertEquals(PitchAttributes.WORN, testMatchAfter(450).pitch());
+
+        MatchType t20 = MatchType.TWENTY_OVER;
+        PitchAttributes halfway = match(t20, bowled(innings(a, b, t20, 150, 6), 20)).pitch();
+        assertEquals(new PitchAttributes(45, 35, 40), halfway);
+
+        MatchType fifty = MatchType.FIFTY_OVER;
+        Match fiftyHalfway = match(fifty, bowled(innings(a, b, fifty, 120, 10), 30),
+                inProgress(bowled(innings(b, a, fifty, 80, 2), 20)));
+        assertEquals(new PitchAttributes(45, 35, 40), fiftyHalfway.pitch());
+    }
+
+    @Test
+    void changesOfInningsWearThePitch() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 10, 10), 1), inProgress(bowled(innings(b, a, t, 5, 0), 1)));
+        assertEquals(4, match.oversElapsed());
+        assertEquals(new PitchAttributes(70, 10, 11), match.pitch(), "spin is 10.53 after 4 overs, but 10.27 after 2");
+    }
+
+    @Test
+    void limitedOversMatchThatFinishesEarlyLeavesThePitchShortOfWorn() {
+        MatchType t20 = MatchType.TWENTY_OVER;
+        Match match = match(t20, bowled(innings(a, b, t20, 90, 10), 12), bowled(innings(b, a, t20, 91, 2), 15));
+        assertTrue(match.isComplete());
+        assertEquals(new PitchAttributes(36, 44, 51), match.pitch());
+    }
+
+    @Test
     void intervalsDescribeThemselves() {
         assertEquals("Lunch on day 1", new Interval(Interval.Kind.LUNCH, 1).title());
         assertEquals("Resume play", new Interval(Interval.Kind.TEA, 3).resumeLabel());
