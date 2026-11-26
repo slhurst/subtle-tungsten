@@ -2,61 +2,111 @@ package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.merrihurst.subtletungsten.model.players.BattingHand.LEFT;
+import static org.merrihurst.subtletungsten.model.players.BattingHand.RIGHT;
+import static org.merrihurst.subtletungsten.model.players.BowlingStyle.*;
 
 /**
  * The aim is to notice if algorithmic changes affect determinism/results. As long as they're sensible cricket numbers it's OK to just update the assertions
  */
 @SpringBootTest
 class InningsSimulatorDeterminismTest {
+    // Declared before the teams that use them. Batting hands and bowling arms share the names LEFT and RIGHT
+    private static final BowlingArm LEFT_ARM = BowlingArm.LEFT;
+    private static final BowlingArm RIGHT_ARM = BowlingArm.RIGHT;
+
+    // The teams are fixed here, rather than read from the squads in the database, so editing the squads or their ratings
+    // doesn't move the numbers. These are eng2016 and sa2016 as they were when the squads were added.
+    private static final Team ENGLAND = new Team(List.of(
+            player("AN Cook", 95, LEFT, 10, RIGHT_ARM, FINGER_SPIN),
+            player("AD Hales", 70, RIGHT, 10, RIGHT_ARM, MEDIUM),
+            player("NRD Compton", 80, RIGHT, 5, RIGHT_ARM, FINGER_SPIN),
+            player("JE Root", 95, RIGHT, 40, RIGHT_ARM, FINGER_SPIN),
+            player("JWA Taylor", 85, RIGHT, 5, RIGHT_ARM, WRIST_SPIN),
+            player("BA Stokes", 85, LEFT, 70, RIGHT_ARM, FAST_MEDIUM),
+            keeper("JM Bairstow", 85, RIGHT, 2, RIGHT_ARM, MEDIUM),
+            player("MM Ali", 75, LEFT, 60, RIGHT_ARM, FINGER_SPIN),
+            player("CR Woakes", 60, RIGHT, 70, RIGHT_ARM, FAST_MEDIUM),
+            player("SCJ Broad", 45, LEFT, 90, RIGHT_ARM, FAST_MEDIUM),
+            player("ST Finn", 10, RIGHT, 85, RIGHT_ARM, FAST)), "eng2016", 1);
+    private static final Team SOUTH_AFRICA = new Team(List.of(
+            player("S van Zyl", 70, LEFT, 50, RIGHT_ARM, MEDIUM),
+            player("D Elgar", 85, LEFT, 45, LEFT_ARM, FINGER_SPIN),
+            player("HM Amla", 95, RIGHT, 10, RIGHT_ARM, MEDIUM),
+            keeper("AB de Villiers", 98, RIGHT, 35, RIGHT_ARM, MEDIUM),
+            player("F du Plessis", 80, RIGHT, 35, RIGHT_ARM, WRIST_SPIN),
+            player("T Bavuma", 70, RIGHT, 10, RIGHT_ARM, MEDIUM),
+            player("JP Duminy", 70, LEFT, 40, RIGHT_ARM, FINGER_SPIN),
+            player("KJ Abbott", 40, RIGHT, 10, RIGHT_ARM, FAST_MEDIUM),
+            player("DW Steyn", 35, RIGHT, 95, RIGHT_ARM, FAST),
+            player("DL Piedt", 10, RIGHT, 75, RIGHT_ARM, FINGER_SPIN),
+            player("M Morkel", 10, LEFT, 85, RIGHT_ARM, FAST)), "sa2016", 2);
+
+    private static Player player(String name, int batting, BattingHand hand, int bowling, BowlingArm arm, BowlingStyle style) {
+        return new Player(name, new BattingAttributes(batting, hand), new BowlingAttributes(bowling, arm, style), false);
+    }
+
+    private static Player keeper(String name, int batting, BattingHand hand, int bowling, BowlingArm arm, BowlingStyle style) {
+        return new Player(name, new BattingAttributes(batting, hand), new BowlingAttributes(bowling, arm, style), true);
+    }
+
     @Autowired
     InningsSimulator inningsSimulator;
 
     @Test
     void test_test() throws ExecutionException, InterruptedException {
-        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TEST);
+        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TEST, SOUTH_AFRICA, ENGLAND);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(281.738, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(95.608, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(624, Arrays.stream(runs).max().getAsInt());
-        assertEquals(190, Arrays.stream(overs).max().getAsInt());
+        assertEquals(299.982, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(99.674, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(651, Arrays.stream(runs).max().getAsInt());
+        assertEquals(199, Arrays.stream(overs).max().getAsInt());
         assertEquals(76, Arrays.stream(runs).min().getAsInt());
         assertEquals(31, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
     void test_f50() throws ExecutionException, InterruptedException {
-        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.FIFTY_OVER);
+        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.FIFTY_OVER, SOUTH_AFRICA, ENGLAND);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(288.963, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(46.372, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(405, Arrays.stream(runs).max().getAsInt());
+        assertEquals(297.467, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(46.683, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(415, Arrays.stream(runs).max().getAsInt());
         assertEquals(50, Arrays.stream(overs).max().getAsInt());
-        assertEquals(100, Arrays.stream(runs).min().getAsInt());
+        assertEquals(109, Arrays.stream(runs).min().getAsInt());
         assertEquals(20, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
     void test_t20() throws ExecutionException, InterruptedException {
-        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TWENTY_OVER);
+        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TWENTY_OVER, SOUTH_AFRICA, ENGLAND);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(123.419, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(19.194, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(124.601, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(19.208, Arrays.stream(overs).average().getAsDouble());
         assertEquals(195, Arrays.stream(runs).max().getAsInt());
         assertEquals(20, Arrays.stream(overs).max().getAsInt());
         assertEquals(38, Arrays.stream(runs).min().getAsInt());

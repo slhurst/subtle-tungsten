@@ -29,10 +29,16 @@ public class InningsSimulator {
         this.matchRepository = matchRepository;
     }
 
+    /**
+     * Simulates the default England XI batting against the default South Africa XI.
+     */
     public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType) throws ExecutionException, InterruptedException {
+        return massAnalysis(bound, matchType, teamRepository.getTeamByName("sa2016"), teamRepository.getTeamByName("eng2016"));
+    }
+
+    public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam)
+            throws ExecutionException, InterruptedException {
         UUID clientId = UUID.randomUUID();
-        Team bowlingTeam = teamRepository.getTeamByName("sa2016");
-        Team battingTeam = teamRepository.getTeamByName("eng2016");
         matchRepository.createMatch(clientId, bowlingTeam, battingTeam, MatchType.TEST);
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
