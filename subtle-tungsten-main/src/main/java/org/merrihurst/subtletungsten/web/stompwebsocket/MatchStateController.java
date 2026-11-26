@@ -71,8 +71,10 @@ public class MatchStateController {
             String striker = inningsState.getStriker().name();
             String nonStriker = inningsState.getNonStriker().name();
             matchState.setStriker(striker);
+            matchState.setStrikerHand(inningsState.getStriker().battingAttributes().hand().description());
             matchState.setStrikerScore(playerToScore.get(striker));
             matchState.setNonStriker(nonStriker);
+            matchState.setNonStrikerHand(inningsState.getNonStriker().battingAttributes().hand().description());
             matchState.setNonStrikerScore(playerToScore.get(nonStriker));
             matchState.setRuns(innings.getRuns());
             matchState.setWickets(innings.getWickets());

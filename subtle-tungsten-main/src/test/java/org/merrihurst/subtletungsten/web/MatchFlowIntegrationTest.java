@@ -97,12 +97,18 @@ class MatchFlowIntegrationTest {
         List<String> bowlers = bowlerNames(innings.body());
         assertTrue(bowlers.size() >= 2, "innings page should list the bowling side");
         assertTrue(innings.body().contains("SCJ Broad (Right-arm fast-medium)"), "bowler options should show bowling types");
+        assertTrue(innings.body().contains("<span id=\"strikerHand\" class=\"small text-body-secondary\">Left-handed</span>"),
+                "the opening striker (S van Zyl) should be shown as left-handed");
+        assertTrue(innings.body().contains("<span id=\"nonStrikerHand\" class=\"small text-body-secondary\">Left-handed</span>"),
+                "the opening non-striker (D Elgar) should be shown as left-handed");
 
         Stomp aliceStomp = alice.connectStomp();
 
         MatchState firstOver = aliceStomp.bowl(1L, bowlers.get(0));
         assertNull(firstOver.getError());
         assertEquals(1, firstOver.getOvers());
+        assertNotNull(firstOver.getStrikerHand(), "batting hands should be sent with each over");
+        assertNotNull(firstOver.getNonStrikerHand());
         assertFalse(firstOver.isInningsComplete());
 
         MatchState sameBowlerAgain = aliceStomp.bowl(1L, bowlers.get(0));

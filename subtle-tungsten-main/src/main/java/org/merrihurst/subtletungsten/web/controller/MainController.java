@@ -108,8 +108,12 @@ public class MainController {
             Match match = findMatch(clientId, form.matchId());
             model.put("matchId", form.matchId());
             model.put("battingTeam", battingTeam.name());
-            model.put("striker", battingTeam.players().getFirst().name());
-            model.put("nonStriker", battingTeam.players().get(1).name());
+            Player striker = battingTeam.players().getFirst();
+            Player nonStriker = battingTeam.players().get(1);
+            model.put("striker", striker.name());
+            model.put("strikerHand", striker.battingAttributes().hand().description());
+            model.put("nonStriker", nonStriker.name());
+            model.put("nonStrikerHand", nonStriker.battingAttributes().hand().description());
             Team bowlingTeam = getTeam(form.bowlingTeamId());
             model.put("bowlingTeam", bowlingTeam.name());
             model.put("bowlers", bowlingTeam.players().stream().filter(p -> !p.wicketkeeper()).toList());

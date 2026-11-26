@@ -9,8 +9,10 @@ public class MatchState {
     int wickets;
     int overs;
     String striker;
+    String strikerHand;
     int strikerScore;
     String nonStriker;
+    String nonStrikerHand;
     String error;
     int nonStrikerScore;
     String defaultBowler;
@@ -86,6 +88,17 @@ public class MatchState {
         this.striker = striker;
     }
 
+    /**
+     * @return e.g. "Left-handed"
+     */
+    public String getStrikerHand() {
+        return strikerHand;
+    }
+
+    public void setStrikerHand(String strikerHand) {
+        this.strikerHand = strikerHand;
+    }
+
     public int getStrikerScore() {
         return strikerScore;
     }
@@ -101,6 +114,17 @@ public class MatchState {
 
     public void setNonStriker(String nonStriker) {
         this.nonStriker = nonStriker;
+    }
+
+    /**
+     * @return e.g. "Left-handed"
+     */
+    public String getNonStrikerHand() {
+        return nonStrikerHand;
+    }
+
+    public void setNonStrikerHand(String nonStrikerHand) {
+        this.nonStrikerHand = nonStrikerHand;
     }
 
     public String getError() {

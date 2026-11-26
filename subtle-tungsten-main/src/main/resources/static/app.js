@@ -47,8 +47,10 @@ function updateState(newState) {
         $("#wickets").text(newState.wickets);
         $("#overs").text(newState.overs);
         $("#striker").text(newState.striker);
+        $("#strikerHand").text(newState.strikerHand);
         $("#strikerScore").text(newState.strikerScore);
         $("#nonStriker").text(newState.nonStriker);
+        $("#nonStrikerHand").text(newState.nonStrikerHand);
         $("#nonStrikerScore").text(newState.nonStrikerScore);
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderScorecard(newState.scorecard);
