@@ -4,11 +4,14 @@ import com.google.common.base.Preconditions;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * The players a side picks its XI from, in batting order. A picked XI keeps that order, and plays as a {@link Team}
- * with the squad's name and id.
+ * The players a side picks its XI from. The default XI bats in squad order; a picked XI bats in the order it's
+ * picked, and plays as a {@link Team} with the squad's name and id.
  */
 public record Squad(List<Player> players, String name, long id, Set<String> defaultXi) {
     public static final int MIN_PLAYERS = 15;
@@ -25,8 +28,8 @@ public record Squad(List<Player> players, String name, long id, Set<String> defa
     }
 
     /**
-     * @param names the names of the 11 players to pick, in any order
-     * @return the XI, batting in squad order
+     * @param names the names of the 11 players to pick, in batting order
+     * @return the XI, batting in the order given
      * @throws IllegalArgumentException if the names aren't 11 different squad players including a wicketkeeper
      */
     public Team pick(Collection<String> names) {
@@ -35,14 +38,16 @@ public record Squad(List<Player> players, String name, long id, Set<String> defa
 
     private static Team pick(List<Player> players, String name, long id, Collection<String> names) {
         Set<String> picked = Set.copyOf(names);
+        Preconditions.checkArgument(picked.size() == names.size(), "A player can only be picked once");
         Preconditions.checkArgument(picked.size() == 11, "Pick 11 players, not %s", picked.size());
-        List<Player> xi = players.stream().filter(p -> picked.contains(p.name())).toList();
+        Map<String, Player> byName = players.stream().collect(Collectors.toMap(Player::name, p -> p, (a, b) -> a));
+        List<Player> xi = names.stream().map(byName::get).filter(Objects::nonNull).toList();
         Preconditions.checkArgument(xi.size() == 11, "Only players in the %s squad can be picked", name);
         Preconditions.checkArgument(xi.stream().anyMatch(Player::wicketkeeper), "Pick a wicketkeeper");
         return new Team(xi, name, id);
     }
 
     public Team defaultTeam() {
-        return pick(defaultXi);
+        return pick(players.stream().map(Player::name).filter(defaultXi::contains).toList());
     }
 }

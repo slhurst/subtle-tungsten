@@ -28,10 +28,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
 
@@ -76,7 +78,7 @@ public class MainController {
     public ModelAndView chooseXi(@ModelAttribute TeamsForm body, Map<String, Object> model) {
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
-        return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultXi(), null, model);
+        return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultTeam().players().stream().map(Player::name).toList(), null, model);
     }
 
     @PostMapping("/selectXI")
@@ -91,7 +93,7 @@ public class MainController {
         try {
             playerTeam = playerSquad.pick(picked);
         } catch (IllegalArgumentException e) {
-            return selectXi(playerSquad, oppositionSquad, type, Set.copyOf(picked), e.getMessage(), model);
+            return selectXi(playerSquad, oppositionSquad, type, picked, e.getMessage(), model);
         }
         UUID clientId = clientSession.clientId(session);
         //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
@@ -105,10 +107,15 @@ public class MainController {
         return new ModelAndView("newMatch", model);
     }
 
-    private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, Set<String> selected, String error,
+    private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, List<String> selected, String error,
                                          Map<String, Object> model) {
         model.put("squad", squad);
-        model.put("players", squad.players().stream().map(p -> new SquadPlayer(p, selected.contains(p.name()))).toList());
+        // The picked players come first, in batting order, then the rest of the squad
+        Map<String, Player> byName = squad.players().stream().collect(Collectors.toMap(Player::name, p -> p, (a, b) -> a));
+        List<SquadPlayer> rows = new ArrayList<>(selected.stream().distinct().map(byName::get).filter(Objects::nonNull)
+                .map(p -> new SquadPlayer(p, true)).toList());
+        squad.players().stream().filter(p -> !selected.contains(p.name())).forEach(p -> rows.add(new SquadPlayer(p, false)));
+        model.put("players", rows);
         model.put("opposition", opposition);
         model.put("oppositionXi", opposition.defaultTeam().players());
         model.put("type", type);

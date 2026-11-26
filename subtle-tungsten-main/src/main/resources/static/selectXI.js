@@ -1,16 +1,63 @@
-// Keeps the XI selection's status line and confirm button in step with the ticked players
-function updateXiStatus() {
-    var picked = $("input.pick:checked");
-    var hasKeeper = picked.filter("[data-keeper=true]").length > 0;
-    var status = picked.length + " of 11 picked";
-    if (picked.length === 11 && !hasKeeper) {
-        status += " · pick a wicketkeeper";
-    }
-    $("#xiStatus").text(status).toggleClass("text-danger", picked.length > 11 || (picked.length === 11 && !hasKeeper));
-    $("#confirmXi").prop("disabled", picked.length !== 11 || !hasKeeper);
+var XI_SIZE = 11;
+
+// Keeps the line under the XI and the submitted players in step with the row order
+function updateXi() {
+    var rows = $("table.squad tbody tr");
+    var hasKeeper = false;
+    rows.each(function (i) {
+        var inXi = i < XI_SIZE;
+        var pick = $(this).find("input.pick");
+        pick.prop("disabled", !inXi);
+        if (inXi && pick.attr("data-keeper") === "true") {
+            hasKeeper = true;
+        }
+        $(this).toggleClass("xi-last", i === XI_SIZE - 1);
+    });
+    $("#xiStatus").text(hasKeeper ? "" : "Your XI needs a wicketkeeper").toggleClass("text-danger", !hasKeeper);
+    $("#confirmXi").prop("disabled", !hasKeeper);
 }
 
 $(function () {
-    $("input.pick").on("change", updateXiStatus);
-    updateXiStatus();
+    $("button.move-up").on("click", function () {
+        var row = $(this).closest("tr");
+        row.prev().before(row);
+        updateXi();
+    });
+    $("button.move-down").on("click", function () {
+        var row = $(this).closest("tr");
+        row.next().after(row);
+        updateXi();
+    });
+    // Drag a row to reorder it; the arrow buttons stay for keyboard use
+    var dragged = null;
+    var rows = $("table.squad tbody tr").attr("draggable", "true");
+    rows.on("dragstart", function (e) {
+        dragged = this;
+        e.originalEvent.dataTransfer.effectAllowed = "move";
+        e.originalEvent.dataTransfer.setData("text/plain", "");
+        $(this).addClass("dragging");
+    });
+    rows.on("dragover", function (e) {
+        if (dragged === null) {
+            return;
+        }
+        e.preventDefault();
+        if (this === dragged) {
+            return;
+        }
+        var box = this.getBoundingClientRect();
+        if (e.originalEvent.clientY > box.top + box.height / 2) {
+            $(this).after(dragged);
+        } else {
+            $(this).before(dragged);
+        }
+        updateXi();
+    });
+    rows.on("dragend drop", function (e) {
+        e.preventDefault();
+        $(dragged).removeClass("dragging");
+        dragged = null;
+        updateXi();
+    });
+    updateXi();
 });

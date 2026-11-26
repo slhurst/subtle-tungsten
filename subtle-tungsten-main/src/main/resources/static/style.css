@@ -86,3 +86,7 @@ body {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
+
+.squad tbody tr[draggable=true] { cursor: grab; }
+.squad tbody tr.dragging { opacity: .4; }
+.squad tbody tr.xi-last > td { border-bottom: 2px solid var(--bs-body-color); }

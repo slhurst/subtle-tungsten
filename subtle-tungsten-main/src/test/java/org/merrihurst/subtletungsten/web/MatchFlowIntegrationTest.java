@@ -32,6 +32,7 @@ import java.net.http.HttpResponse;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -238,7 +239,7 @@ class MatchFlowIntegrationTest {
         assertEquals(409, erin.post("/continueInnings", "matchId=1&oversElapsed=0").statusCode(), "play isn't at a break");
     }
 
-    private static final Pattern PICKED = Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*checked>");
+    private static final Pattern PICKED = Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*data-selected>");
     private static final Pattern SQUAD_MEMBER = Pattern.compile("name=\"players\" value=\"([^\"]+)\"");
 
     private static List<String> picked(String html) {
@@ -294,12 +295,24 @@ class MatchFlowIntegrationTest {
     void onlyTheKeeperOfTwoPickedKeepersCantBowl() throws Exception {
         Browser hal = new Browser();
         List<String> xi = new ArrayList<>(picked(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body()));
-        xi.set(xi.indexOf("JWA Taylor"), "JC Buttler");
+        xi.remove("JWA Taylor");
+        xi.add("JC Buttler");
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
         List<String> bowlers = bowlerNames(hal.post("/startInnings",
                 "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false").body());
         assertFalse(bowlers.contains("JM Bairstow"), "Bairstow is higher in the order, so keeps");
         assertTrue(bowlers.contains("JC Buttler"), "Buttler plays as a batter, so can bowl");
+    }
+
+    @Test
+    void theSubmittedBattingOrderIsKept() throws Exception {
+        Browser ivy = new Browser();
+        List<String> xi = new ArrayList<>(picked(ivy.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body()));
+        Collections.reverse(xi);
+        String body = ivy.post("/selectXI", xiForm("TWENTY_OVER", xi)).body();
+        assertTrue(body.contains("bob("), "the reordered XI should be accepted");
+        String batting = ivy.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=false").body();
+        assertTrue(batting.contains("id=\"striker\" class=\"fw-semibold\">" + xi.get(0) + "<"), "the first in the new order should open");
     }
 
     @Test

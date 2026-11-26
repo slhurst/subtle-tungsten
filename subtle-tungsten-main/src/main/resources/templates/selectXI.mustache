@@ -17,7 +17,7 @@
             <div class="card-body p-4 pb-3">
                 <h1 class="h3 mb-1">Pick your XI</h1>
                 <p class="text-body-secondary mb-0">{{squad.name}} <span class="vs mx-1">vs</span> {{opposition.name}}.
-                    Pick 11 players, including a wicketkeeper. They bat in the order listed.</p>
+                    The top 11 players, above the line, are your XI and bat in the order listed. Drag players, or use the arrows, to change the order or swap someone in.</p>
                 {{#error}}<div id="xiError" class="alert alert-danger mt-3 mb-0">{{error}}</div>{{/error}}
             </div>
             <div class="table-responsive">
@@ -35,9 +35,12 @@
                     <tbody>
                     {{#players}}
                     <tr>
-                        <td><input class="form-check-input pick" type="checkbox" name="players" value="{{player.name}}"
-                                   id="pick-{{-index}}" data-keeper="{{player.wicketkeeper}}" {{#selected}}checked{{/selected}}></td>
-                        <td><label for="pick-{{-index}}" class="fw-semibold">{{player.name}}</label>
+                        <td class="text-nowrap">
+                            <button type="button" class="btn btn-sm btn-link p-0 move-up" aria-label="Move {{player.name}} up">▲</button>
+                            <button type="button" class="btn btn-sm btn-link p-0 move-down" aria-label="Move {{player.name}} down">▼</button>
+                        </td>
+                        <td><input type="hidden" class="pick" name="players" value="{{player.name}}"
+                                   data-keeper="{{player.wicketkeeper}}" {{#selected}}data-selected{{/selected}}><span class="fw-semibold">{{player.name}}</span>
                             {{#player.wicketkeeper}}<span class="badge text-bg-secondary ms-1" title="Wicketkeeper">wk</span>{{/player.wicketkeeper}}</td>
                         <td class="text-end rating">{{player.battingAttributes.overallRating}}</td>
                         <td class="small text-body-secondary">{{player.battingAttributes.hand.description}}</td>

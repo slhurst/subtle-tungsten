@@ -24,13 +24,15 @@ class SquadTest {
     private static final Set<String> FIRST_ELEVEN = names(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
 
     @Test
-    void picksAnXiInSquadOrder() {
+    void picksAnXiInTheOrderGiven() {
         Squad squad = new Squad(players(16), "s", 3, FIRST_ELEVEN);
-        Team team = squad.pick(List.of("P16", "P12", "P1", "P2", "P3", "P4", "P5", "P6", "P8", "P9", "P10"));
-        assertEquals(List.of("P1", "P2", "P3", "P4", "P5", "P6", "P8", "P9", "P10", "P12", "P16"),
-                team.players().stream().map(Player::name).toList());
+        List<String> order = List.of("P16", "P12", "P1", "P2", "P3", "P4", "P5", "P6", "P8", "P9", "P10");
+        Team team = squad.pick(order);
+        assertEquals(order, team.players().stream().map(Player::name).toList());
         assertEquals("s", team.name());
         assertEquals(3, team.id());
+        assertEquals(List.of("P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"),
+                squad.defaultTeam().players().stream().map(Player::name).toList());
         assertEquals(FIRST_ELEVEN, Set.copyOf(squad.defaultTeam().players().stream().map(Player::name).toList()));
     }
 
