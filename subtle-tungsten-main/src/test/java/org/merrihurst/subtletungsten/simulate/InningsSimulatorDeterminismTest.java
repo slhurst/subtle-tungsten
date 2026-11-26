@@ -25,7 +25,7 @@ import static org.merrihurst.subtletungsten.model.players.BowlingStyle.*;
  * The aim is to notice if algorithmic changes affect determinism/results. As long as they're sensible cricket numbers it's OK to just update the assertions
  */
 @SpringBootTest
-class lInningsSimulatorDeterminismTest {
+class InningsSimulatorDeterminismTest {
     // Declared before the teams that use them. Batting hands and bowling arms share the names LEFT and RIGHT
     private static final BowlingArm LEFT_ARM = BowlingArm.LEFT;
     private static final BowlingArm RIGHT_ARM = BowlingArm.RIGHT;
