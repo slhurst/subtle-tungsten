@@ -38,7 +38,10 @@ public class InningsCalculator {
         if (bowler.equals(previousBowler)) {
             return new InningsState(null, null, null, null, false, previousBowler.name() + " bowled the last over! Please choose someone else");
         }
-        if (bowler.wicketkeeper()) {
+        if (!innings.getBowlingTeam().players().contains(bowler)) {
+            return new InningsState(null, null, null, null, false, bowler.name() + " isn't in the " + innings.getBowlingTeam().name() + " XI! Please choose someone else");
+        }
+        if (bowler.equals(innings.getBowlingTeam().wicketkeeper())) {
             return new InningsState(null, null, null, null, false, bowler.name() + " is the wicketkeeper and can't bowl! Please choose someone else");
         }
         Player striker;

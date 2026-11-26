@@ -18,6 +18,8 @@ DROP TABLE IF EXISTS team_player;
 CREATE TABLE IF NOT EXISTS team_player (
 	team_name varchar(255),
 	player_name varchar(255),
+	squad_position integer not null, -- the squad's batting order; a picked XI bats in this order
+	default_xi integer not null default 0, -- picked when the side is chosen automatically
  	FOREIGN KEY(team_name) REFERENCES team(name),
 	FOREIGN KEY(player_name) REFERENCES player(name),
 	PRIMARY KEY (team_name, player_name)

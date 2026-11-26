@@ -29,6 +29,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -85,7 +87,7 @@ class MatchFlowIntegrationTest {
         assertEquals(200, alice.get("/").statusCode());
         assertTrue(alice.get("/teams").body().contains("<option value=\"1\">"), "teams page should list teams");
 
-        HttpResponse<String> newMatch = alice.post("/teams", "team1=1&team2=2&type=TWENTY_OVER");
+        HttpResponse<String> newMatch = alice.startMatch("TWENTY_OVER");
         assertEquals(200, newMatch.statusCode());
         assertTrue(newMatch.body().contains("bob(1, 1, 2, false)"), "new match page should offer to start match 1");
         String home = alice.get("/").body();
@@ -152,7 +154,7 @@ class MatchFlowIntegrationTest {
     void testMatchBreaksForLunchTeaAndStumpsEach30Overs() throws Exception {
         Browser carol = new Browser();
         carol.get("/");
-        carol.post("/teams", "team1=1&team2=2&type=TEST");
+        carol.startMatch("TEST");
 
         // Carol bats first, and every innings is bowled automatically, so play only stops for breaks and innings ends
         HttpResponse<String> page = carol.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
@@ -204,7 +206,7 @@ class MatchFlowIntegrationTest {
     void resumingTheSameBreakTwiceOnlyPlaysOneSession() throws Exception {
         Browser dave = new Browser();
         dave.get("/");
-        dave.post("/teams", "team1=1&team2=2&type=TEST");
+        dave.startMatch("TEST");
         HttpResponse<String> page = dave.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
         // Play on until a break falls mid-innings (an innings could end before lunch)
         while (!page.body().contains("/continueInnings")) {
@@ -226,7 +228,7 @@ class MatchFlowIntegrationTest {
     void rejectsRequestsThatDontFitTheStateOfPlay() throws Exception {
         Browser erin = new Browser();
         erin.get("/");
-        erin.post("/teams", "team1=1&team2=2&type=TWENTY_OVER");
+        erin.startMatch("TWENTY_OVER");
         assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "no innings has been played yet");
 
         erin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false");
@@ -234,6 +236,87 @@ class MatchFlowIntegrationTest {
         assertEquals(409, erin.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true").statusCode(),
                 "one innings at a time");
         assertEquals(409, erin.post("/continueInnings", "matchId=1&oversElapsed=0").statusCode(), "play isn't at a break");
+    }
+
+    private static final Pattern PICKED = Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*checked>");
+    private static final Pattern SQUAD_MEMBER = Pattern.compile("name=\"players\" value=\"([^\"]+)\"");
+
+    private static List<String> picked(String html) {
+        return PICKED.matcher(html).results().map(m -> m.group(1)).toList();
+    }
+
+    private static String xiForm(String type, List<String> players) {
+        return "team1=1&team2=2&type=" + type + players.stream()
+                .map(p -> "&players=" + URLEncoder.encode(p, StandardCharsets.UTF_8))
+                .collect(Collectors.joining());
+    }
+
+    @Test
+    void picksAnXiFromTheSquad() throws Exception {
+        Browser frank = new Browser();
+        frank.get("/");
+        String selection = frank.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
+        assertTrue(selection.contains("Pick your XI"));
+        List<String> squad = SQUAD_MEMBER.matcher(selection).results().map(m -> m.group(1)).toList();
+        assertEquals(16, squad.size(), "the whole England squad should be offered");
+        assertTrue(selection.contains("Right-arm fast-medium") && selection.contains("Left-handed"),
+                "batting and bowling attributes should be shown");
+        List<String> defaultXi = picked(selection);
+        assertEquals(11, defaultXi.size(), "the default XI should be ticked");
+        assertTrue(defaultXi.contains("ST Finn") && !defaultXi.contains("JM Anderson"));
+
+        // Not enough players, or no wicketkeeper, and the page comes back with the reason
+        String tooFew = frank.post("/selectXI", xiForm("TWENTY_OVER", defaultXi.subList(0, 10))).body();
+        assertTrue(tooFew.contains("Pick 11 players, not 10"));
+        assertEquals(defaultXi.subList(0, 10), picked(tooFew), "the selection should be kept");
+        List<String> noKeeper = new ArrayList<>(defaultXi);
+        noKeeper.set(noKeeper.indexOf("JM Bairstow"), "SR Patel");
+        assertTrue(frank.post("/selectXI", xiForm("TWENTY_OVER", noKeeper)).body().contains("Pick a wicketkeeper"));
+        assertFalse(frank.get("/").body().contains("eng2016"), "no match should have been started");
+
+        // Anderson in for Finn, Buttler keeping instead of Bairstow
+        List<String> xi = new ArrayList<>(defaultXi);
+        xi.set(xi.indexOf("ST Finn"), "JM Anderson");
+        xi.set(xi.indexOf("JM Bairstow"), "JC Buttler");
+        assertTrue(frank.post("/selectXI", xiForm("TWENTY_OVER", xi)).body().contains("bob(1, 1, 2, false)"));
+        List<String> bowlers = bowlerNames(frank.post("/startInnings",
+                "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false").body());
+        assertTrue(bowlers.contains("JM Anderson"), "the picked XI should take the field");
+        assertFalse(bowlers.contains("ST Finn"), "a dropped player shouldn't bowl");
+        assertFalse(bowlers.contains("JC Buttler"), "the wicketkeeper doesn't bowl");
+        Stomp stomp = frank.connectStomp();
+        assertNotNull(stomp.bowl(1L, "ST Finn").getError(), "a dropped player can't be sent on to bowl");
+        assertNotNull(stomp.bowl(1L, "HM Amla").getError(), "nor can a batting-side player");
+        assertNull(stomp.bowl(1L, "JM Anderson").getError());
+    }
+
+    @Test
+    void onlyTheKeeperOfTwoPickedKeepersCantBowl() throws Exception {
+        Browser hal = new Browser();
+        List<String> xi = new ArrayList<>(picked(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body()));
+        xi.set(xi.indexOf("JWA Taylor"), "JC Buttler");
+        hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
+        List<String> bowlers = bowlerNames(hal.post("/startInnings",
+                "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false").body());
+        assertFalse(bowlers.contains("JM Bairstow"), "Bairstow is higher in the order, so keeps");
+        assertTrue(bowlers.contains("JC Buttler"), "Buttler plays as a batter, so can bowl");
+    }
+
+    @Test
+    void rejectsATeamPlayingItself() throws Exception {
+        Browser gina = new Browser();
+        assertEquals(400, gina.post("/teams", "team1=1&team2=1&type=TEST").statusCode());
+    }
+
+    @Test
+    void rejectsBadMatchFormsAsBadRequests() throws Exception {
+        Browser ivy = new Browser();
+        for (String path : List.of("/teams", "/selectXI")) {
+            for (String form : List.of("team2=2&type=TEST", "team1=1&type=TEST", "team1=x&team2=2&type=TEST",
+                    "team1=1&team2=99&type=TEST", "team1=1&team2=2&type=CRICKET", "team1=1&team2=2")) {
+                assertEquals(400, ivy.post(path, form).statusCode(), path + " " + form);
+            }
+        }
     }
 
     private static List<String> bowlerNames(String html) {
@@ -248,6 +331,13 @@ class MatchFlowIntegrationTest {
 
         HttpResponse<String> get(String path) throws IOException, InterruptedException {
             return http.send(HttpRequest.newBuilder(uri(path)).build(), HttpResponse.BodyHandlers.ofString());
+        }
+
+        /** Chooses England against South Africa and plays the default XI. */
+        HttpResponse<String> startMatch(String type) throws IOException, InterruptedException {
+            HttpResponse<String> selection = post("/teams", "team1=1&team2=2&type=" + type);
+            assertEquals(200, selection.statusCode());
+            return post("/selectXI", xiForm(type, picked(selection.body())));
         }
 
         HttpResponse<String> post(String path, String form) throws IOException, InterruptedException {

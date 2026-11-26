@@ -19,34 +19,58 @@ INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_ar
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('F du Plessis',80,'RIGHT',35,'RIGHT','WRIST_SPIN');
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('T Bavuma',70,'RIGHT',10,'RIGHT','MEDIUM');
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('JP Duminy',70,'LEFT',40,'RIGHT','FINGER_SPIN');
-INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('KJ Abbott',40,'RIGHT',10,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('KJ Abbott',40,'RIGHT',78,'RIGHT','FAST_MEDIUM');
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('DW Steyn',35,'RIGHT',95,'RIGHT','FAST');
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('DL Piedt',10,'RIGHT',75,'RIGHT','FINGER_SPIN');
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('M Morkel',10,'LEFT',85,'RIGHT','FAST');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('JC Buttler',75,'RIGHT',2,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('SR Patel',60,'RIGHT',55,'LEFT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('AU Rashid',55,'RIGHT',65,'RIGHT','WRIST_SPIN');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('JM Anderson',15,'LEFT',95,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('MHA Footitt',10,'RIGHT',70,'LEFT','FAST');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('Q de Kock',85,'LEFT',2,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('DJ Vilas',65,'RIGHT',2,'RIGHT','MEDIUM');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('CH Morris',50,'RIGHT',70,'RIGHT','FAST_MEDIUM');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('VD Philander',55,'RIGHT',88,'RIGHT','MEDIUM_FAST');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('SR Harmer',40,'RIGHT',65,'RIGHT','FINGER_SPIN');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('K Rabada',25,'LEFT',85,'RIGHT','FAST');
+INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('GC Viljoen',20,'RIGHT',70,'RIGHT','FAST');
 
-INSERT INTO team_player VALUES
-('eng2016','AN Cook'),
-('eng2016','AD Hales'),
-('eng2016','NRD Compton'),
-('eng2016','JE Root'),
-('eng2016','JWA Taylor'),
-('eng2016','BA Stokes'),
-('eng2016','JM Bairstow'),
-('eng2016','MM Ali'),
-('eng2016','CR Woakes'),
-('eng2016','SCJ Broad'),
-('eng2016','ST Finn');
-INSERT INTO team_player VALUES
-('sa2016','S van Zyl'),
-('sa2016','D Elgar'),
-('sa2016','HM Amla'),
-('sa2016','AB de Villiers'),
-('sa2016','F du Plessis'),
-('sa2016','T Bavuma'),
-('sa2016','JP Duminy'),
-('sa2016','KJ Abbott'),
-('sa2016','DW Steyn'),
-('sa2016','DL Piedt'),
-('sa2016','M Morkel');
+INSERT INTO team_player (team_name,player_name,squad_position,default_xi) VALUES
+('eng2016','AN Cook',1,1),
+('eng2016','AD Hales',2,1),
+('eng2016','NRD Compton',3,1),
+('eng2016','JE Root',4,1),
+('eng2016','JWA Taylor',5,1),
+('eng2016','BA Stokes',6,1),
+('eng2016','JM Bairstow',7,1),
+('eng2016','JC Buttler',8,0),
+('eng2016','MM Ali',9,1),
+('eng2016','SR Patel',10,0),
+('eng2016','CR Woakes',11,1),
+('eng2016','AU Rashid',12,0),
+('eng2016','SCJ Broad',13,1),
+('eng2016','ST Finn',14,1),
+('eng2016','JM Anderson',15,0),
+('eng2016','MHA Footitt',16,0);
+INSERT INTO team_player (team_name,player_name,squad_position,default_xi) VALUES
+('sa2016','S van Zyl',1,1),
+('sa2016','D Elgar',2,1),
+('sa2016','HM Amla',3,1),
+('sa2016','AB de Villiers',4,1),
+('sa2016','F du Plessis',5,1),
+('sa2016','T Bavuma',6,1),
+('sa2016','Q de Kock',7,0),
+('sa2016','JP Duminy',8,1),
+('sa2016','DJ Vilas',9,0),
+('sa2016','CH Morris',10,0),
+('sa2016','VD Philander',11,0),
+('sa2016','KJ Abbott',12,1),
+('sa2016','SR Harmer',13,0),
+('sa2016','DW Steyn',14,1),
+('sa2016','K Rabada',15,0),
+('sa2016','DL Piedt',16,1),
+('sa2016','GC Viljoen',17,0),
+('sa2016','M Morkel',18,1);
 
-UPDATE player SET wicketkeeper = 1 WHERE name IN ('JM Bairstow', 'AB de Villiers');
+UPDATE player SET wicketkeeper = 1 WHERE name IN ('JM Bairstow', 'AB de Villiers', 'JC Buttler', 'Q de Kock', 'DJ Vilas');

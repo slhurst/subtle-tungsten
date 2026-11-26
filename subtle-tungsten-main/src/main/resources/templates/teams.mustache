@@ -25,7 +25,7 @@
                         <label for="team2" class="form-label">Opposition</label>
                         <select name="team2" id="team2" class="form-select">
                             {{#teams}}
-                            <option value="{{id}}">{{name}}</option>
+                            <option value="{{id}}"{{#-last}} selected{{/-last}}>{{name}}</option>
                             {{/teams}}
                         </select>
                     </div>
@@ -38,7 +38,7 @@
                         {{/matchTypes}}
                     </select>
                 </div>
-                <button type="submit" class="btn btn-primary btn-lg w-100">Start match</button>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Pick your XI</button>
             </form>
         </div>
     </div>

@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.repository;
 
 import com.google.common.base.Preconditions;
-import com.google.common.collect.ImmutableList;
 import org.jooq.DSLContext;
 import org.jooq.Result;
 import org.merrihurst.subtletungsten.jooq.tables.records.PlayerRecord;
@@ -13,14 +12,17 @@ import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 import static org.merrihurst.subtletungsten.jooq.Tables.*;
 
@@ -28,16 +30,16 @@ import static org.merrihurst.subtletungsten.jooq.Tables.*;
 public class TeamRepository {
 
     private final PlayerRepository playerRepository;
-    private final Map<Long, Team> teamsById;
-    private final Map<String, Team> teamsByName;
+    private final Map<Long, Squad> squadsById;
+    private final Map<String, Squad> squadsByName;
     private final AtomicLong idCreator;
     private final DSLContext create;
 
     public TeamRepository(PlayerRepository playerRepository, DSLContext create) {
         this.playerRepository = playerRepository;
         this.create = create;
-        teamsById = new ConcurrentHashMap<>();
-        teamsByName = new ConcurrentHashMap<>();
+        squadsById = new ConcurrentHashMap<>();
+        squadsByName = new ConcurrentHashMap<>();
         idCreator = new AtomicLong();
         loadTeamsAndPlayers();
     }
@@ -53,33 +55,41 @@ public class TeamRepository {
                         BowlingStyle.valueOf(record.getBowlingStyle())),
                 record.getWicketkeeper() != 0));
 
-        Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).fetch();
+        Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).orderBy(TEAM_PLAYER.SQUAD_POSITION).fetch();
         Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
 
-        teamRecords.forEach(tr -> createTeam(tr.getName(),
-                teamPlayerRecords.stream()
-                        .filter(teamPlayerRecord -> teamPlayerRecord.getTeamName().equals(tr.getName()))
-                        .map(teamPlayerRecord -> playerRepository.getPlayerByName(teamPlayerRecord.getPlayerName()))
-                        .collect(ImmutableList.toImmutableList())));
+        teamRecords.forEach(tr -> {
+            List<TeamPlayerRecord> members = teamPlayerRecords.stream()
+                    .filter(teamPlayerRecord -> teamPlayerRecord.getTeamName().equals(tr.getName()))
+                    .toList();
+            createSquad(tr.getName(),
+                    members.stream().map(m -> playerRepository.getPlayerByName(m.getPlayerName())).toList(),
+                    members.stream().filter(m -> m.getDefaultXi() != 0).map(TeamPlayerRecord::getPlayerName).collect(Collectors.toSet()));
+        });
     }
 
-    public synchronized void createTeam(String name, ImmutableList<Player> players) {
-        Preconditions.checkArgument(!teamsByName.containsKey(name), "Can't create a team that already exists!");
+    public synchronized void createSquad(String name, List<Player> players, Set<String> defaultXi) {
+        Preconditions.checkArgument(!squadsByName.containsKey(name), "Can't create a squad that already exists!");
         long id = idCreator.incrementAndGet();
 
-        Team team = new Team(players, name, id);
-        teamsById.put(id, team);
-        teamsByName.put(name, team);
+        Squad squad = new Squad(players, name, id, defaultXi);
+        squadsById.put(id, squad);
+        squadsByName.put(name, squad);
     }
 
+    public Squad getSquadById(long id) {
+        return squadsById.get(id);
+    }
+
+    /**
+     * @return the named squad's default XI, or {@code null} if there's no such squad
+     */
     public Team getTeamByName(String name) {
-        return teamsByName.get(name);
-    }
-    public Team getTeamById(Long id) {
-        return teamsById.get(id);
+        Squad squad = squadsByName.get(name);
+        return squad == null ? null : squad.defaultTeam();
     }
 
-    public List<Team> getAllTeams() {
-        return new ArrayList<>(teamsById.values());
+    public List<Squad> getAllSquads() {
+        return squadsById.values().stream().sorted(Comparator.comparingLong(Squad::id)).toList();
     }
 }

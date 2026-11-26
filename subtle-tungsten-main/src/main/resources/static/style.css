@@ -79,3 +79,10 @@ body {
 }
 
 .scorecard th, .scorecard td { padding-left: 1rem; padding-right: 1rem; }
+
+.squad th, .squad td { padding-left: 1rem; padding-right: 1rem; }
+
+.squad .rating {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}

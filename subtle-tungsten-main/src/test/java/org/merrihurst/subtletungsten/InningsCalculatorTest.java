@@ -95,6 +95,16 @@ class InningsCalculatorTest {
     }
 
     @Test
+    void onlyTheFieldingXiCanBowl() {
+        Innings innings = innings(MatchType.TEST);
+        Player outsider = new Player("Outsider", new BattingAttributes(50), new BowlingAttributes(50));
+        assertEquals("Outsider isn't in the Bowl XI! Please choose someone else",
+                calculator().calculateNextOver(innings, outsider).getError());
+        assertNotNull(calculator().calculateNextOver(innings, batting.players().get(5)).getError(), "batters can't bowl at themselves");
+        assertTrue(innings.getOvers().isEmpty());
+    }
+
+    @Test
     void pausedInningsRejectsOvers() {
         Innings innings = innings(MatchType.TEST);
         innings.setStatus(InningsStatus.PAUSED);

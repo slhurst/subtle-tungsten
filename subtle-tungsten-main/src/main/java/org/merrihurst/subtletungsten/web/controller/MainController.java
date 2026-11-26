@@ -6,12 +6,12 @@ import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
-import org.merrihurst.subtletungsten.api.dto.toserver.StartMatch;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import jakarta.servlet.http.HttpSession;
@@ -23,12 +23,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
@@ -61,39 +63,94 @@ public class MainController {
 
     @GetMapping("/teams")
     public ModelAndView getTeams(Map<String, Object> model) {
-        List<Team> teams = teamRepository.getAllTeams();
-
-        model.put("teams", teams);
+        model.put("teams", teamRepository.getAllSquads());
         model.put("matchTypes", MatchType.values());
 
         return new ModelAndView("teams", model);
     }
 
+    /**
+     * Shows the player's squad so they can pick an XI. The opposition plays its default XI.
+     */
     @PostMapping("/teams")
-    public ModelAndView startMatch(@ModelAttribute TeamsForm body, HttpSession session, Map<String, Object> model) {
-        StartMatch m = new StartMatch(clientSession.clientId(session), Long.parseLong(body.team1()), Long.parseLong(body.team2()), MatchType.valueOf(body.type()));
-        MatchStarted matchStarted = this.startMatch(m);
-        model.put("playerTeam", matchStarted.playerTeam.name());
-        model.put("oppositionTeam", matchStarted.oppositionTeam.name());
-        model.put("playerTeamId", matchStarted.playerTeam.id());
-        model.put("oppositionTeamId", matchStarted.oppositionTeam.id());
-        model.put("matchId", matchStarted.matchId);
+    public ModelAndView chooseXi(@ModelAttribute TeamsForm body, Map<String, Object> model) {
+        Fixture fixture = getFixture(body);
+        Squad squad = fixture.player();
+        return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultXi(), null, model);
+    }
+
+    @PostMapping("/selectXI")
+    public ModelAndView startMatch(@ModelAttribute TeamsForm body, @RequestParam(name = "players", required = false) List<String> players,
+                                   HttpSession session, Map<String, Object> model) {
+        Fixture fixture = getFixture(body);
+        Squad playerSquad = fixture.player();
+        Squad oppositionSquad = fixture.opposition();
+        MatchType type = fixture.type();
+        List<String> picked = players == null ? List.of() : players;
+        Team playerTeam;
+        try {
+            playerTeam = playerSquad.pick(picked);
+        } catch (IllegalArgumentException e) {
+            return selectXi(playerSquad, oppositionSquad, type, Set.copyOf(picked), e.getMessage(), model);
+        }
+        UUID clientId = clientSession.clientId(session);
+        //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
+        Match match = matchRepository.createMatch(clientId, playerTeam, oppositionSquad.defaultTeam(), type);
+        model.put("playerTeam", match.playerTeam().name());
+        model.put("oppositionTeam", match.opposingTeam().name());
+        model.put("playerTeamId", match.playerTeam().id());
+        model.put("oppositionTeamId", match.opposingTeam().id());
+        model.put("matchId", match.id());
 
         return new ModelAndView("newMatch", model);
     }
 
-    private MatchStarted startMatch(StartMatch startMatch) {
-        Team playerTeam = teamRepository.getTeamById(startMatch.playerTeamId);
-        Team oppositionTeam = teamRepository.getTeamById(startMatch.oppositionTeamId);
-        //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
-        Match match = matchRepository.createMatch(startMatch.clientId, playerTeam, oppositionTeam, startMatch.type);
-        return new MatchStarted(match.id(), match.playerTeam(), match.opposingTeam());
+    private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, Set<String> selected, String error,
+                                         Map<String, Object> model) {
+        model.put("squad", squad);
+        model.put("players", squad.players().stream().map(p -> new SquadPlayer(p, selected.contains(p.name()))).toList());
+        model.put("opposition", opposition);
+        model.put("oppositionXi", opposition.defaultTeam().players());
+        model.put("type", type);
+        if (error != null) {
+            model.put("error", error);
+        }
+        return new ModelAndView("selectXI", model);
+    }
+
+    private Fixture getFixture(TeamsForm form) {
+        Squad player = getSquad(form.team1());
+        Squad opposition = getSquad(form.team2());
+        if (player.id() == opposition.id()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A team can't play itself");
+        }
+        MatchType type;
+        try {
+            type = MatchType.valueOf(String.valueOf(form.type()));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No match type " + form.type());
+        }
+        return new Fixture(player, opposition, type);
+    }
+
+    private Squad getSquad(String id) {
+        long squadId;
+        try {
+            squadId = Long.parseLong(String.valueOf(id));
+        } catch (NumberFormatException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No team " + id);
+        }
+        Squad squad = teamRepository.getSquadById(squadId);
+        if (squad == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No team " + id);
+        }
+        return squad;
     }
 
     @PostMapping("/startInnings")
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
-        Team battingTeam = getTeam(form.battingTeamId());
+        Team battingTeam = teamInMatch(findMatch(clientId, form.matchId()), form.battingTeamId());
 
         StartInnings body = new StartInnings();
         body.clientId = clientId;
@@ -114,9 +171,9 @@ public class MainController {
             model.put("strikerHand", striker.battingAttributes().hand().description());
             model.put("nonStriker", nonStriker.name());
             model.put("nonStrikerHand", nonStriker.battingAttributes().hand().description());
-            Team bowlingTeam = getTeam(form.bowlingTeamId());
+            Team bowlingTeam = teamInMatch(match, form.bowlingTeamId());
             model.put("bowlingTeam", bowlingTeam.name());
-            model.put("bowlers", bowlingTeam.players().stream().filter(p -> !p.wicketkeeper()).toList());
+            model.put("bowlers", bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList());
             model.put("runs", 0);
             model.put("wickets", 0);
             model.put("overs", 0);
@@ -136,8 +193,11 @@ public class MainController {
         }
         requireLatestInningsComplete(match);
 
-        Team bowlingTeam = teamRepository.getTeamById(startInnings.bowlingTeamId);
-        Team battingTeam = teamRepository.getTeamById(startInnings.battingTeamId);
+        Team bowlingTeam = teamInMatch(match, startInnings.bowlingTeamId);
+        Team battingTeam = teamInMatch(match, startInnings.battingTeamId);
+        if (bowlingTeam.equals(battingTeam)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A team can't bowl to itself");
+        }
         Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
@@ -280,8 +340,17 @@ public class MainController {
         return new ModelAndView("betweenInnings", model);
     }
 
-    private Team getTeam(long teamId) {
-        return teamRepository.getTeamById(teamId);
+    /**
+     * @return the XI the side is playing in this match, which can differ from the squad's default XI
+     */
+    private static Team teamInMatch(Match match, long teamId) {
+        if (match.playerTeam().id() == teamId) {
+            return match.playerTeam();
+        }
+        if (match.opposingTeam().id() == teamId) {
+            return match.opposingTeam();
+        }
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Team " + teamId + " isn't playing in match " + match.id());
     }
 
     private Match findMatch(UUID clientId, long matchId) {
@@ -298,6 +367,15 @@ public class MainController {
     }
 
     private record TeamsForm(String team1, String team2, String type) {
+    }
+
+    /**
+     * A squad member on the XI selection page.
+     */
+    public record SquadPlayer(Player player, boolean selected) {
+    }
+
+    private record Fixture(Squad player, Squad opposition, MatchType type) {
     }
 
     private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId, boolean autoBowler) {
