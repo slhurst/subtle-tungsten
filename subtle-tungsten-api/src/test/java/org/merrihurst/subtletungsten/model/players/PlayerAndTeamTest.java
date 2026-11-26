@@ -39,6 +39,18 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void battersDefaultToRightHanded() {
+        assertEquals(BattingHand.RIGHT, new BattingAttributes(50).hand());
+        assertEquals(BattingHand.LEFT, new BattingAttributes(50, BattingHand.LEFT).hand());
+        assertEquals("Left-handed", BattingHand.LEFT.description());
+    }
+
+    @Test
+    void battingAttributesNeedAHand() {
+        assertThrows(NullPointerException.class, () -> new BattingAttributes(50, null));
+    }
+
+    @Test
     void bowlersDefaultToRightArmMediumFast() {
         BowlingAttributes attributes = new BowlingAttributes(50);
         assertEquals(BowlingArm.RIGHT, attributes.arm());

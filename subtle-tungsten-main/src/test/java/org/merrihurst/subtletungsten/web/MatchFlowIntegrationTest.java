@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -68,6 +69,12 @@ class MatchFlowIntegrationTest {
         assertEquals(BowlingStyle.FINGER_SPIN, elgar.style());
         assertEquals(BowlingStyle.FINGER_SPIN.typicalSpeedInMph(), elgar.speedInMph());
         assertEquals(BowlingStyle.WRIST_SPIN, playerRepository.getPlayerByName("F du Plessis").bowlingAttributes().style());
+    }
+
+    @Test
+    void loadsBattingHandsFromTheDatabase() {
+        assertEquals(BattingHand.LEFT, playerRepository.getPlayerByName("AN Cook").battingAttributes().hand());
+        assertEquals(BattingHand.RIGHT, playerRepository.getPlayerByName("JE Root").battingAttributes().hand());
     }
 
     @Test

@@ -1,4 +1,17 @@
 package org.merrihurst.subtletungsten.model.players;
 
-public record BattingAttributes(int overallRating) {
+import java.util.Objects;
+
+public record BattingAttributes(int overallRating, BattingHand hand) {
+
+    public BattingAttributes {
+        Objects.requireNonNull(hand, "hand");
+    }
+
+    /**
+     * A right-handed batter.
+     */
+    public BattingAttributes(int overallRating) {
+        this(overallRating, BattingHand.RIGHT);
+    }
 }
