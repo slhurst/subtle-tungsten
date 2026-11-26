@@ -8,6 +8,9 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -175,5 +178,197 @@ class MatchTest {
         Match match = match(t, innings(a, b, t, 300, 10), innings(b, a, t, 200, 10), innings(a, b, t, 100, 10));
         assertFalse(match.isComplete());
         assertTrue(match.isFinalInningsNext());
+    }
+
+    /** Gives the innings this many (empty) overs, without changing its score or status. */
+    private Innings bowled(Innings innings, int overs) {
+        Player bowler = innings.getBowlingTeam().players().getLast();
+        Player batter = innings.getBattingTeam().players().getFirst();
+        innings.setOvers(Collections.nCopies(overs, new Over(bowler, ImmutableList.of(), batter, batter)));
+        return innings;
+    }
+
+    @Test
+    void onlyTestMatchesHaveDays() {
+        assertTrue(MatchType.TEST.isMultiDay());
+        assertEquals(5, MatchType.TEST.getDays());
+        assertEquals(90, MatchType.TEST.getOversPerDay());
+        assertFalse(MatchType.TWENTY_OVER.isMultiDay());
+        assertEquals(0, match(MatchType.TWENTY_OVER).day());
+        assertEquals(20, match(MatchType.TWENTY_OVER).maxOversForNextInnings());
+        MatchType t20 = MatchType.TWENTY_OVER;
+        assertEquals(20, match(t20, bowled(innings(a, b, t20, 90, 10), 12)).maxOversForNextInnings(),
+                "overs one side didn't use don't pass to the other");
+    }
+
+    @Test
+    void dayCountsOversAcrossInnings() {
+        MatchType t = MatchType.TEST;
+        assertEquals(1, match(t).day());
+        assertEquals(450, match(t).maxOversForNextInnings());
+        Match match = match(t, bowled(innings(a, b, t, 300, 10), 80), inProgress(bowled(innings(b, a, t, 50, 1), 15)));
+        assertEquals(95, match.oversBowled());
+        assertEquals(97, match.oversElapsed(), "the change of innings takes two overs");
+        assertEquals(353, match.maxOversForNextInnings());
+        assertEquals(2, match.day());
+        assertNull(match.currentInterval());
+    }
+
+    private Match testMatchAfter(int overs) {
+        MatchType t = MatchType.TEST;
+        return match(t, inProgress(bowled(innings(a, b, t, 100, 1), overs)));
+    }
+
+    @Test
+    void lunchTeaAndStumpsSplitEachDayIntoThreeSessions() {
+        assertEquals(new Interval(Interval.Kind.LUNCH, 1), testMatchAfter(30).currentInterval());
+        assertEquals(new Interval(Interval.Kind.TEA, 1), testMatchAfter(60).currentInterval());
+        assertEquals(new Interval(Interval.Kind.STUMPS, 1), testMatchAfter(90).currentInterval());
+        assertEquals(new Interval(Interval.Kind.LUNCH, 2), testMatchAfter(120).currentInterval());
+        assertEquals(new Interval(Interval.Kind.TEA, 5), testMatchAfter(420).currentInterval());
+        assertNull(testMatchAfter(31).currentInterval());
+        assertNull(testMatchAfter(89).currentInterval());
+    }
+
+    @Test
+    void breaksCountOversAcrossInnings() {
+        MatchType t = MatchType.TEST;
+        Match endOfDay1 = match(t, bowled(innings(a, b, t, 300, 10), 78), inProgress(bowled(innings(b, a, t, 50, 1), 10)));
+        assertEquals(Interval.Kind.STUMPS, endOfDay1.currentInterval().kind());
+        assertEquals(2, endOfDay1.day(), "play resumes on day 2");
+    }
+
+    @Test
+    void noBreaksBeforePlayOrInOneDayMatches() {
+        assertNull(match(MatchType.TEST).currentInterval());
+        assertNull(match(MatchType.TWENTY_OVER, bowled(innings(a, b, MatchType.TWENTY_OVER, 150, 6), 20)).currentInterval());
+    }
+
+    @Test
+    void intervalsDescribeThemselves() {
+        assertEquals("Lunch on day 1", new Interval(Interval.Kind.LUNCH, 1).title());
+        assertEquals("Resume play", new Interval(Interval.Kind.TEA, 3).resumeLabel());
+        assertEquals("Stumps on day 2", new Interval(Interval.Kind.STUMPS, 2).title());
+        assertEquals("Start day 3", new Interval(Interval.Kind.STUMPS, 2).resumeLabel());
+    }
+
+    @Test
+    void testMatchIsDrawnWhenTimeRunsOut() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 400, 10), 150), bowled(innings(b, a, t, 350, 10), 140),
+                inProgress(bowled(innings(a, b, t, 200, 3), 158)));
+        assertEquals(450, match.oversElapsed());
+        assertTrue(match.isComplete());
+        assertNull(match.currentInterval(), "there's no next day");
+        assertEquals(5, match.day());
+        MatchResult result = match.result();
+        assertTrue(result.drawn());
+        assertFalse(result.isTie());
+        assertNull(result.winner());
+        assertEquals(600, result.winnerRuns(), "the player's side's runs come first");
+        assertEquals(350, result.loserRuns());
+    }
+
+    @Test
+    void finalInningsCutShortByTimeIsADraw() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 300, 10), 120), bowled(innings(b, a, t, 300, 10), 120),
+                bowled(innings(a, b, t, 200, 10), 100), bowled(innings(b, a, t, 150, 6), 108));
+        assertTrue(match.result().drawn());
+    }
+
+    @Test
+    void finalInningsFinishedOnTheLastOverIsStillDecided() {
+        MatchType t = MatchType.TEST;
+        Match allOut = match(t, bowled(innings(a, b, t, 300, 10), 120), bowled(innings(b, a, t, 300, 10), 120),
+                bowled(innings(a, b, t, 200, 10), 100), bowled(innings(b, a, t, 150, 10), 110));
+        assertEquals(a, allOut.result().winner());
+        Match chased = match(t, bowled(innings(a, b, t, 300, 10), 120), bowled(innings(b, a, t, 300, 10), 120),
+                bowled(innings(a, b, t, 200, 10), 100), bowled(innings(b, a, t, 201, 4), 110));
+        assertEquals(b, chased.result().winner());
+        Match tied = match(t, bowled(innings(a, b, t, 300, 10), 120), bowled(innings(b, a, t, 300, 10), 120),
+                bowled(innings(a, b, t, 200, 10), 100), bowled(innings(b, a, t, 200, 10), 110));
+        assertTrue(tied.result().isTie());
+    }
+
+    @Test
+    void inningsVictoryOnTheLastOverIsStillDecided() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 200, 10), 150), bowled(innings(b, a, t, 500, 10), 150),
+                bowled(innings(a, b, t, 120, 10), 150));
+        assertEquals("by an innings and 180 runs", match.result().margin());
+    }
+
+    @Test
+    void oneDayFinalInningsInProgressIsNotComplete() {
+        MatchType t = MatchType.TWENTY_OVER;
+        assertFalse(match(t, innings(a, b, t, 150, 6), inProgress(innings(b, a, t, 80, 2))).isComplete());
+    }
+
+    @Test
+    void trailingSideStillBattingHasNotLostByAnInnings() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 200, 10), innings(b, a, t, 500, 10), inProgress(innings(a, b, t, 100, 2)));
+        assertFalse(match.isComplete());
+        assertNull(match.result());
+    }
+
+    @Test
+    void changeOfInningsTakesTwoOvers() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 300, 10), 45));
+        assertEquals(47, match.oversElapsed());
+        assertEquals(403, match.maxOversForNextInnings());
+        assertNull(match.currentInterval());
+    }
+
+    @Test
+    void changeOfInningsAtABreakTakesNoTime() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 300, 10), 60));
+        assertEquals(60, match.oversElapsed());
+        assertEquals(new Interval(Interval.Kind.TEA, 1), match.currentInterval());
+    }
+
+    @Test
+    void changeOfInningsJustBeforeABreakBringsTheBreakForward() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 300, 10), 89));
+        assertEquals(90, match.oversElapsed());
+        assertEquals(new Interval(Interval.Kind.STUMPS, 1), match.currentInterval());
+        assertEquals(2, match.day());
+    }
+
+    @Test
+    void everyChangeOfInningsCounts() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 300, 10), 45), bowled(innings(b, a, t, 300, 10), 45),
+                inProgress(bowled(innings(a, b, t, 10, 0), 5)));
+        assertEquals(99, match.oversElapsed());
+    }
+
+    @Test
+    void noChangeOfInningsAfterTheMatchIsWon() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 200, 10), 50), bowled(innings(b, a, t, 500, 10), 100),
+                bowled(innings(a, b, t, 120, 10), 41));
+        assertTrue(match.isComplete());
+        assertEquals(50 + 2 + 100 + 2 + 41, match.oversElapsed());
+    }
+
+    @Test
+    void oneDayMatchesHaveNoChangeoverTime() {
+        MatchType t = MatchType.TWENTY_OVER;
+        assertEquals(17, match(t, bowled(innings(a, b, t, 150, 10), 17)).oversElapsed());
+    }
+
+    @Test
+    void thirdInningsCutShortByTimeIsADrawNotAnInningsDefeat() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, bowled(innings(a, b, t, 200, 10), 150), bowled(innings(b, a, t, 500, 10), 150),
+                bowled(innings(a, b, t, 100, 2), 150));
+        assertEquals(450, match.oversElapsed());
+        assertTrue(match.isComplete());
+        assertTrue(match.result().drawn());
     }
 }

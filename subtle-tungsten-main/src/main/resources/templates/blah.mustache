@@ -17,7 +17,10 @@
 
     <div class="card scoreboard mb-4">
         <div class="card-body p-4">
-            <div class="label">Batting</div>
+            <div class="d-flex justify-content-between">
+                <div class="label">Batting</div>
+                {{#multiDay}}<div class="label">Day <span id="day">{{day}}</span></div>{{/multiDay}}
+            </div>
             <h1 id="battingTeam" class="h4 mb-3">{{battingTeam}}</h1>
             <div class="d-flex align-items-end justify-content-between">
                 <div class="score"><span id="runs">{{runs}}</span>/<span id="wickets">{{wickets}}</span></div>
@@ -69,7 +72,15 @@
         </div>
     </div>
 
-    <div class="card">
+    <div id="interval" class="card text-center hidden">
+        <div class="card-body p-4">
+            <h2 id="intervalTitle" class="h4"></h2>
+            <p id="intervalSummary" class="lead mb-4"></p>
+            <button id="resumePlay" type="button" class="btn btn-primary btn-lg px-4"></button>
+        </div>
+    </div>
+
+    <div id="bowling" class="card">
         <div class="card-body p-4">
             <div id="bowlerError" class="alert alert-danger hidden" role="alert"></div>
             <form>

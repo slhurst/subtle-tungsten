@@ -55,8 +55,30 @@ function updateState(newState) {
         if (newState.defaultBowler) {
             $("#bowler").val(newState.defaultBowler);
         }
+        // During a break the scoreboard keeps showing the day being played; it moves on when play resumes
+        if (newState.day && !newState.intervalTitle) {
+            $("#day").text(newState.day);
+        }
+        if (newState.intervalTitle) {
+            showInterval(newState);
+        }
     }
     $("#sendBowler").prop("disabled", false);
+}
+
+// Holds up play for lunch, tea or stumps until the user restarts it
+function showInterval(state) {
+    $("#intervalTitle").text(state.intervalTitle);
+    $("#resumePlay").text(state.resumeLabel).data("day", state.day);
+    $("#intervalSummary").text(state.summary || "").toggleClass("hidden", !state.summary);
+    $("#bowling").addClass("hidden");
+    $("#interval").removeClass("hidden");
+}
+
+function resumePlay() {
+    $("#day").text($("#resumePlay").data("day"));
+    $("#interval").addClass("hidden");
+    $("#bowling").removeClass("hidden");
 }
 
 function renderScorecard(sc) {
@@ -86,4 +108,5 @@ $(function () {
         e.preventDefault();
     });
     $("#sendBowler").on("click", chooseBowler);
+    $("#resumePlay").on("click", resumePlay);
 });

@@ -111,6 +111,98 @@ class MatchFlowIntegrationTest {
         assertTrue(result.body().contains("Match end"), "the match should be over");
         assertTrue(result.body().contains("won by") || result.body().contains("tie"), "the result should be shown");
         assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
+        assertEquals(409, alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=true").statusCode(),
+                "a finished match can't have another innings");
+    }
+
+    private static final Pattern NEXT_INNINGS = Pattern.compile("bob\\((\\d+), (\\d+), (\\d+), (true|false)\\)");
+
+    @Test
+    void testMatchBreaksForLunchTeaAndStumpsEach30Overs() throws Exception {
+        Browser carol = new Browser();
+        carol.get("/");
+        carol.post("/teams", "team1=1&team2=2&type=TEST");
+
+        // Carol bats first, and every innings is bowled automatically, so play only stops for breaks and innings ends
+        HttpResponse<String> page = carol.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
+        List<String> breaks = new ArrayList<>();
+        Pattern interval = Pattern.compile("(Lunch|Tea|Stumps) on day (\\d+)");
+        while (!page.body().contains("Match end")) {
+            assertEquals(200, page.statusCode());
+            Matcher shown = interval.matcher(page.body());
+            if (shown.find()) {
+                breaks.add(shown.group());
+                int day = Integer.parseInt(shown.group(2));
+                String resume = shown.group(1).equals("Stumps") ? "Start day " + (day + 1) : "Resume play";
+                assertTrue(page.body().contains(resume), shown.group() + " should offer: " + resume);
+            }
+            Matcher next = NEXT_INNINGS.matcher(page.body());
+            if (next.find()) {
+                page = carol.post("/startInnings", "matchId=" + next.group(1) + "&bowlingTeamId=" + next.group(2)
+                        + "&battingTeamId=" + next.group(3) + "&autoBowler=true");
+            } else {
+                assertTrue(page.body().contains("/continueInnings"), "a mid-innings break should let play resume");
+                page = carol.post("/continueInnings", "matchId=1&oversElapsed=" + oversElapsed(page.body()));
+            }
+        }
+        assertFalse(breaks.isEmpty(), "a Test should last past lunch on the first day");
+        List<String> kinds = List.of("Lunch", "Tea", "Stumps");
+        for (int i = 0; i < breaks.size(); i++) {
+            assertEquals(kinds.get(i % 3) + " on day " + (i / 3 + 1), breaks.get(i), "breaks come in order, once each");
+        }
+        assertTrue(breaks.size() <= 14, "play ends at the close of the fifth day, with no stumps");
+        assertTrue(page.body().contains("won by") || page.body().contains("tie") || page.body().contains("Match drawn"));
+    }
+
+    private static final Pattern OVERS_ELAPSED = Pattern.compile("name=\"oversElapsed\" value=\"(\\d+)\"");
+    private static final Pattern HEADING = Pattern.compile("<h1[^>]*>([^<]*)</h1>");
+
+    private static String oversElapsed(String html) {
+        Matcher matcher = OVERS_ELAPSED.matcher(html);
+        assertTrue(matcher.find(), "the break should say when it was taken");
+        return matcher.group(1);
+    }
+
+    private static String heading(String html) {
+        Matcher matcher = HEADING.matcher(html);
+        assertTrue(matcher.find());
+        return matcher.group(1);
+    }
+
+    @Test
+    void resumingTheSameBreakTwiceOnlyPlaysOneSession() throws Exception {
+        Browser dave = new Browser();
+        dave.get("/");
+        dave.post("/teams", "team1=1&team2=2&type=TEST");
+        HttpResponse<String> page = dave.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
+        // Play on until a break falls mid-innings (an innings could end before lunch)
+        while (!page.body().contains("/continueInnings")) {
+            assertFalse(page.body().contains("Match end"), "a Test shouldn't be over before its first mid-innings break");
+            Matcher next = NEXT_INNINGS.matcher(page.body());
+            assertTrue(next.find());
+            page = dave.post("/startInnings", "matchId=1&bowlingTeamId=" + next.group(2) + "&battingTeamId=" + next.group(3)
+                    + "&autoBowler=true");
+        }
+        String resume = "matchId=1&oversElapsed=" + oversElapsed(page.body());
+
+        HttpResponse<String> first = dave.post("/continueInnings", resume);
+        HttpResponse<String> again = dave.post("/continueInnings", resume);
+        assertEquals(200, again.statusCode());
+        assertEquals(heading(first.body()), heading(again.body()), "the repeat should show where play got to, not play on");
+    }
+
+    @Test
+    void rejectsRequestsThatDontFitTheStateOfPlay() throws Exception {
+        Browser erin = new Browser();
+        erin.get("/");
+        erin.post("/teams", "team1=1&team2=2&type=TWENTY_OVER");
+        assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "no innings has been played yet");
+
+        erin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false");
+        assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "the innings is still in progress");
+        assertEquals(409, erin.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true").statusCode(),
+                "one innings at a time");
+        assertEquals(409, erin.post("/continueInnings", "matchId=1&oversElapsed=0").statusCode(), "play isn't at a break");
     }
 
     private static List<String> bowlerNames(String html) {

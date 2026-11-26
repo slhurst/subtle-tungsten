@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -79,6 +80,12 @@ public class MatchStateController {
             matchState.setScorecard(Scorecard.of(innings));
             matchState.setSummary(match.situation());
             matchState.setDefaultBowler(calculateDefaultBowler(innings.getOvers()));
+            matchState.setDay(match.day());
+            Interval interval = match.currentInterval();
+            if (interval != null) {
+                matchState.setIntervalTitle(interval.title());
+                matchState.setResumeLabel(interval.resumeLabel());
+            }
         }
         return matchState;
     }

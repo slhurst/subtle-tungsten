@@ -7,6 +7,11 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
 
+    /**
+     * The time lost to changing innings in a multi-day match, in overs
+     */
+    public static final int CHANGEOVER_OVERS = 2;
+
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
     }
@@ -21,10 +26,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
 
     /**
      * A match is over once every innings has been played, or when the side that has batted fewer times is still
-     * ahead after the other side has finished batting (an innings victory), so it need not bat again.
+     * ahead after the other side has finished batting (an innings victory), so it need not bat again. A multi-day
+     * match is also over once its last day's overs have been bowled.
      */
     public boolean isComplete() { //TODO: follow-ons
-        return inningses.size() >= totalInningses() || isInningsVictory();
+        return isDecided() || isOutOfTime();
     }
 
     /**
@@ -36,6 +42,9 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         }
         int playerRuns = runsFor(playerTeam);
         int opposingRuns = runsFor(opposingTeam);
+        if (!isDecided()) {
+            return new MatchResult(null, null, playerRuns, opposingRuns, "", true);
+        }
         if (playerRuns == opposingRuns) {
             return new MatchResult(null, null, playerRuns, opposingRuns, "");
         }
@@ -110,12 +119,122 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return inningses.size() == totalInningses() - 1;
     }
 
+    /**
+     * @return the overs bowled so far across every innings of the match
+     */
+    public int oversBowled() {
+        return inningses.stream().mapToInt(i -> i.getOvers().size()).sum();
+    }
+
+    /**
+     * How much of a multi-day match's time has gone, in overs: the overs bowled, plus {@link #CHANGEOVER_OVERS} for
+     * each change of innings. A change of innings that falls at a break costs nothing, and one that would run into a
+     * break brings the break forward instead.
+     *
+     * @return the overs elapsed, which is just the overs bowled if the match isn't split into days
+     */
+    public int oversElapsed() {
+        if (!type.isMultiDay()) {
+            return oversBowled();
+        }
+        int oversPerSession = oversPerSession();
+        int elapsed = 0;
+        for (int i = 0; i < inningses.size(); i++) {
+            Innings innings = inningses.get(i);
+            elapsed += innings.getOvers().size();
+            boolean anotherInningsFollows = innings.getStatus() == InningsStatus.COMPLETE
+                    && (i < inningses.size() - 1 || !isDecided());
+            if (anotherInningsFollows && elapsed % oversPerSession != 0) {
+                int nextBreak = (elapsed / oversPerSession + 1) * oversPerSession;
+                elapsed = Math.min(elapsed + CHANGEOVER_OVERS, nextBreak);
+            }
+        }
+        return elapsed;
+    }
+
+    /**
+     * @return the most overs the next innings can last: the match type's per-innings limit, or less if a multi-day
+     * match will run out of time before then
+     */
+    public int maxOversForNextInnings() {
+        if (!type.isMultiDay()) {
+            return type.getMaxOvers();
+        }
+        return Math.min(type.getMaxOvers(), oversLeftInMatch());
+    }
+
+    private int oversLeftInMatch() {
+        return Math.max(0, type.getDays() * type.getOversPerDay() - oversElapsed());
+    }
+
+    /**
+     * @return the day on which the next over will be bowled, counting from 1, or 0 if the match isn't split into days
+     */
+    public int day() {
+        if (!type.isMultiDay()) {
+            return 0;
+        }
+        return Math.min(oversElapsed() / type.getOversPerDay() + 1, type.getDays());
+    }
+
+    /**
+     * Each day's overs are split evenly into sessions, one for each kind of {@link Interval}: lunch and tea, then
+     * stumps at the close of play.
+     *
+     * @return the break that the last over bowled, or the change of innings after it, has brought about, or
+     * {@code null} if play goes straight on
+     */
+    public Interval currentInterval() {
+        if (!type.isMultiDay()) {
+            return null;
+        }
+        int overs = oversElapsed();
+        int oversPerSession = oversPerSession();
+        if (overs == 0 || isComplete() || overs % oversPerSession != 0) {
+            return null;
+        }
+        Interval.Kind[] kinds = Interval.Kind.values();
+        int session = overs / oversPerSession - 1;
+        return new Interval(kinds[session % kinds.length], session / kinds.length + 1);
+    }
+
+    private int oversPerSession() {
+        return type.getOversPerDay() / Interval.Kind.values().length;
+    }
+
+    /**
+     * Whether the match has been won or tied, rather than drawn: every innings has been played to its end, or the
+     * final innings isn't needed.
+     */
+    private boolean isDecided() {
+        if (isInningsVictory()) {
+            return true;
+        }
+        if (inningses.size() < totalInningses()) {
+            return false;
+        }
+        Innings last = getLatestInnings();
+        if (last.getStatus() != InningsStatus.COMPLETE) {
+            return false;
+        }
+        // The final innings can also end because time ran out, which only decides the match if the chase was finished
+        Team chasing = last.getBattingTeam();
+        Team defending = chasing.equals(playerTeam) ? opposingTeam : playerTeam;
+        return !type.isMultiDay() || last.isAllOut() || runsFor(chasing) > runsFor(defending);
+    }
+
+    private boolean isOutOfTime() {
+        return type.isMultiDay() && oversLeftInMatch() == 0;
+    }
+
     private int totalInningses() {
         return type.getMaxInningsesPerTeam() * 2;
     }
 
     private boolean isInningsVictory() {
-        if (!isFinalInningsNext()) {
+        // An innings that ended because time ran out doesn't count: the side wasn't beaten
+        Innings latest = getLatestInnings();
+        if (!isFinalInningsNext() || latest.getStatus() != InningsStatus.COMPLETE || !latest.isAllOut()) {
             return false;
         }
         // The team still to bat has batted once fewer than the other, which has finished

@@ -156,4 +156,23 @@ class InningsTest {
         assertNull(innings.getRunsToWin());
         assertTrue(innings.toString().contains("battingTeam"));
     }
+
+    @Test
+    void endsAfterItsMaxOvers() {
+        Innings innings = innings(MatchType.TEST);
+        innings.setMaxOvers(2);
+        assertEquals(2, innings.getMaxOvers());
+        innings.addOver(over(1));
+        assertEquals(InningsStatus.IN_PROGRESS, innings.getStatus());
+        innings.addOver(over(1));
+        assertEquals(InningsStatus.COMPLETE, innings.getStatus());
+    }
+
+    @Test
+    void maxOversCantExceedTheMatchTypeLimit() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        assertEquals(20, innings.getMaxOvers());
+        innings.setMaxOvers(90);
+        assertEquals(20, innings.getMaxOvers());
+    }
 }

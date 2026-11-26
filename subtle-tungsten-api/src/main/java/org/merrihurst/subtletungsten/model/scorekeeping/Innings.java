@@ -21,6 +21,7 @@ public class Innings {
     private Function<ImmutableList<Over>, Boolean> shouldDeclare;
     private MatchType matchType;
     private Integer runsToWin;
+    private Integer maxOvers;
 
     public Innings() {
     }
@@ -116,11 +117,18 @@ public class Innings {
         this.status = IN_PROGRESS;
         this.overs.add(over);
         this.extractRunsAndWickets();
-        if (allOut(over) || this.overs.size() >= matchType.getMaxOvers() || (runsToWin != null && runs >= runsToWin) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
             this.status = COMPLETE;
         }
 
     }
+    /**
+     * @return whether all but one of the batting side are out
+     */
+    public boolean isAllOut() {
+        return wickets >= battingTeam.players().size() - 1;
+    }
+
     private boolean allOut(Over thisOver) {
         return thisOver.nextOverNonStriker() == null || thisOver.nextOverStriker() == null;
     }
@@ -137,6 +145,21 @@ public class Innings {
      */
     public void setRunsToWin(Integer runsToWin) {
         this.runsToWin = runsToWin;
+    }
+
+    /**
+     * @return the most overs this innings can last: the match type's limit, unless {@link #setMaxOvers} lowered it
+     */
+    public int getMaxOvers() {
+        return maxOvers != null ? maxOvers : matchType.getMaxOvers();
+    }
+
+    /**
+     * Ends the innings after this many overs, e.g. because the match runs out of time. It can't raise the match
+     * type's limit.
+     */
+    public void setMaxOvers(int maxOvers) {
+        this.maxOvers = Math.min(maxOvers, matchType.getMaxOvers());
     }
 
     public MatchType getMatchType() {

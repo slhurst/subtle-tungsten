@@ -16,6 +16,43 @@ public class MatchState {
     String defaultBowler;
     Scorecard scorecard;
     String summary;
+    int day;
+    String intervalTitle;
+    String resumeLabel;
+
+    /**
+     * @return the day on which the next over will be bowled, or 0 if the match isn't split into days
+     */
+    public int getDay() {
+        return day;
+    }
+
+    public void setDay(int day) {
+        this.day = day;
+    }
+
+    /**
+     * @return the break the over just bowled has brought about, e.g. {@code "Lunch on day 1"}, or {@code null} if
+     * play goes straight on
+     */
+    public String getIntervalTitle() {
+        return intervalTitle;
+    }
+
+    public void setIntervalTitle(String intervalTitle) {
+        this.intervalTitle = intervalTitle;
+    }
+
+    /**
+     * @return what to call restarting play after the break, or {@code null} if there isn't one
+     */
+    public String getResumeLabel() {
+        return resumeLabel;
+    }
+
+    public void setResumeLabel(String resumeLabel) {
+        this.resumeLabel = resumeLabel;
+    }
 
     public int getRuns() {
         return runs;
