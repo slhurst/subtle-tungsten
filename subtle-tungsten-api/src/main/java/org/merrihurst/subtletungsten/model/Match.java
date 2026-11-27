@@ -29,7 +29,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * ahead after the other side has finished batting (an innings victory), so it need not bat again. A multi-day
      * match is also over once its last day's overs have been bowled.
      */
-    public boolean isComplete() { //TODO: follow-ons
+    public boolean isComplete() { //TODO: follow-ons (#44)
         return isDecided() || isOutOfTime();
     }
 

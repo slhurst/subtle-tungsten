@@ -76,7 +76,7 @@ public class OverCalculator {
             runsInOver += ballResult.runs();
             boolean won = runsNeeded != null && runsInOver >= runsNeeded;
             // The striker is always the one out, and the batters never cross on a wicket ball.
-            // TODO: model run outs (runs completed first, either batter out) and crossing while out caught
+            // TODO: model run outs (runs completed first, either batter out) and crossing while out caught (#45)
             if (ballResult.wicket()) {
                 if (waiting.isEmpty()) {
                     return Result.of(new Over(bowler, ImmutableList.copyOf(balls), null, nonStriker));
