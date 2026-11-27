@@ -49,6 +49,10 @@ public class TeamRepository {
         Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
         playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
                 new BattingAttributes(record.getBattingAbility(),
+                        record.getBattingSeamAbility(),
+                        record.getBattingSpinAbility(),
+                        record.getBattingAggressiveAbility(),
+                        record.getBattingDefensiveAbility(),
                         BattingHand.valueOf(record.getBattingHand())),
                 new BowlingAttributes(record.getBowlingAbility(),
                         BowlingArm.valueOf(record.getBowlingArm()),

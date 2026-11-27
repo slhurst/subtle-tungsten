@@ -8,6 +8,10 @@ DROP TABLE IF EXISTS player;
 CREATE TABLE IF NOT EXISTS player (
 	name varchar(255) not null PRIMARY KEY,
 	batting_ability integer not null,
+	batting_seam_ability integer not null, -- batting against seam movement
+	batting_spin_ability integer not null, -- batting against spin
+	batting_aggressive_ability integer not null,
+	batting_defensive_ability integer not null,
 	batting_hand varchar(5) not null CHECK (batting_hand IN ('LEFT', 'RIGHT')),
 	bowling_ability integer not null,
 	bowling_arm varchar(5) not null CHECK (bowling_arm IN ('LEFT', 'RIGHT')),
