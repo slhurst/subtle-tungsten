@@ -75,12 +75,9 @@ public class OverCalculator {
             balls.add(ballResult);
             runsInOver += ballResult.runs();
             boolean won = runsNeeded != null && runsInOver >= runsNeeded;
-            // TODO: handle edge cases, e.g. run outs, crossing while out caught
-            if (ballResult.runs() % 2 == 1) {
-                Player crossed = striker;
-                striker = nonStriker;
-                nonStriker = crossed;
-            } else if (ballResult.wicket()) {
+            // The striker is always the one out, and the batters never cross on a wicket ball.
+            // TODO: model run outs (runs completed first, either batter out) and crossing while out caught
+            if (ballResult.wicket()) {
                 if (waiting.isEmpty()) {
                     return Result.of(new Over(bowler, ImmutableList.copyOf(balls), null, nonStriker));
                 }
@@ -88,6 +85,10 @@ public class OverCalculator {
                     return Result.of(new PartOver(bowler, ImmutableList.copyOf(balls), null, nonStriker));
                 }
                 striker = waiting.poll();
+            } else if (ballResult.runs() % 2 == 1) {
+                Player crossed = striker;
+                striker = nonStriker;
+                nonStriker = crossed;
             }
             if (won) {
                 break;

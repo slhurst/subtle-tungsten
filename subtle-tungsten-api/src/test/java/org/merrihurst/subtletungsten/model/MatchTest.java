@@ -429,4 +429,12 @@ class MatchTest {
         assertTrue(match.isFinalInningsNext());
         assertEquals("B need 51 runs to win", match.situation());
     }
+
+    @Test
+    void theSidesTakeTurnsToBat() {
+        MatchType t = MatchType.TEST;
+        assertNull(match(t).nextBattingTeam(), "either side may bat first");
+        assertEquals(b, match(t, innings(a, b, t, 300, 10)).nextBattingTeam());
+        assertEquals(a, match(t, innings(a, b, t, 300, 10), innings(b, a, t, 200, 10)).nextBattingTeam());
+    }
 }

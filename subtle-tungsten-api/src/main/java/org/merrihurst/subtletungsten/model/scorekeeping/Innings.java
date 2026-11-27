@@ -177,6 +177,14 @@ public class Innings {
     }
 
     /**
+     * @return who bowled the over before last, i.e. the last over from the end the next over is bowled from, or
+     * {@code null} if fewer than two overs have been bowled
+     */
+    public Player bowlerTwoOversAgo() {
+        return overs.size() < 2 ? null : overs.get(overs.size() - 2).bowler();
+    }
+
+    /**
      * @return the over in progress, if it has been stopped part way through, e.g. for the next batter to be chosen;
      * otherwise {@code null}. Its balls count towards the runs and wickets, but not towards {@link #getOvers()}
      */

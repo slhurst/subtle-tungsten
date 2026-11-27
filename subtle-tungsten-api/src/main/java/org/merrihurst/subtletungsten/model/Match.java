@@ -106,6 +106,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
+     * The sides take turns to bat. (There are no follow-ons yet, so a side never bats twice running.)
+     *
+     * @return the side due to bat next, or {@code null} before the first innings, when either may
+     */
+    public Team nextBattingTeam() {
+        if (inningses.isEmpty()) {
+            return null;
+        }
+        return getLatestInnings().getBattingTeam().equals(playerTeam) ? opposingTeam : playerTeam;
+    }
+
+    /**
      * @return the total runs scored by the team across all its innings so far
      */
     public int runsFor(Team team) {

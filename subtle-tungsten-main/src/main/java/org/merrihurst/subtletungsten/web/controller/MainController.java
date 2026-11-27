@@ -94,7 +94,6 @@ public class MainController {
             return selectXi(playerSquad, oppositionSquad, type, picked, e.getMessage(), model);
         }
         UUID clientId = clientSession.clientId(session);
-        //TODO: somewhere, validate that the client exists - document imagined handshake contract with clients
         Match match = matchRepository.createMatch(clientId, playerTeam, oppositionSquad.defaultTeam(), type);
         model.put("playerTeam", match.playerTeam().name());
         model.put("oppositionTeam", match.opposingTeam().name());
@@ -231,6 +230,10 @@ public class MainController {
         Team battingTeam = teamInMatch(match, startInnings.battingTeamId);
         if (bowlingTeam.equals(battingTeam)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A team can't bowl to itself");
+        }
+        Team due = match.nextBattingTeam();
+        if (due != null && !due.equals(battingTeam)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
         Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
         if (match.isFinalInningsNext()) {

@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-//TODO: generalise - player, match, etc repos
 @Component
 public class PlayerRepository {
     private final Map<Long, Player> playersById;

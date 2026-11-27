@@ -313,7 +313,10 @@ class MatchFlowIntegrationTest {
         assertTrue(stomp.declare(1L).isInningsComplete());
         String after = jo.post("/afterInnings", "matchId=1").body();
         assertTrue(after.contains(" dec</span>"), "the scorecard should show the declaration");
-        assertTrue(NEXT_INNINGS.matcher(after).find(), "the opposition bats next");
+        assertTrue(after.contains("startInnings(1, 1, 2)"), "the opposition bats next");
+        assertEquals(409, jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").statusCode(),
+                "England batted last, so can't bat again");
+        assertEquals(200, jo.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode());
     }
 
     @Test

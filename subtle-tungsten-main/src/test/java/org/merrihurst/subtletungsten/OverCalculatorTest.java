@@ -257,4 +257,18 @@ class OverCalculatorTest {
         Assertions.assertEquals(player1, over.nextOverNonStriker(), "Player 1 should be non-striker next over");
         Assertions.assertEquals(player2, over.nextOverStriker(), "Player 2 should be striker next over");
     }
+
+    /** A run out after a single: the striker is out, and the next batter comes in rather than the ends changing. */
+    @Test
+    void aWicketThatAlsoScoresRunsStillBringsInTheNextBatter() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE)))
+                .andReturn(new BallResult(1, true, player1, WicketType.RUN_OUT));
+        expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE)))
+                .andStubReturn(new BallResult(0, false, player3, null));
+        mocksControl.replay();
+        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, MATCH_TYPE);
+        Assertions.assertEquals(player3, over.ballResults().get(1).batter(), "the new batter faces the next ball");
+        Assertions.assertEquals(player2, over.nextOverStriker(), "six balls, so the ends change at the end of the over");
+        Assertions.assertEquals(player3, over.nextOverNonStriker());
+    }
 }

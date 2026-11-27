@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
-import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.BowlerChooser;
 import org.merrihurst.subtletungsten.InningsCalculator;
@@ -15,7 +14,6 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
-import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -217,7 +215,8 @@ public class MatchStateController {
             matchState.setNextBowler(bowler.name());
             matchState.setNextBowlerType(bowler.bowlingAttributes().bowlingType());
         } else {
-            matchState.setDefaultBowler(calculateDefaultBowler(innings.getOvers()));
+            Player lastFromThisEnd = innings.bowlerTwoOversAgo();
+            matchState.setDefaultBowler(lastFromThisEnd == null ? null : lastFromThisEnd.name());
         }
         if (partOver != null && partOver.needsBatter()) {
             matchState.setNeedsBatter(true);
@@ -262,11 +261,5 @@ public class MatchStateController {
 
     private static String symbol(BallResult ball) {
         return ball.wicket() ? "W" : ball.runs() == 0 ? "." : Integer.toString(ball.runs());
-    }
-
-    //TODO: This feels like it's in the wrong place (leaking the whole innings :O)
-    private String calculateDefaultBowler(ImmutableList<Over> overs) {
-        int numberOfOvers = overs.size();
-        return numberOfOvers < 2 ? null : overs.get(numberOfOvers - 2).bowler().name();
     }
 }

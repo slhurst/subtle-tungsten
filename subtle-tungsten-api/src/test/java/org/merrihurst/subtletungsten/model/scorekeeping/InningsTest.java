@@ -253,4 +253,15 @@ class InningsTest {
         assertThrows(IllegalStateException.class, chase::declare);
         assertFalse(chase.isDeclared());
     }
+
+    @Test
+    void remembersWhoBowledFromTheOtherEnd() {
+        Innings innings = innings(MatchType.TEST);
+        Player other = bowling.players().get(9);
+        assertNull(innings.bowlerTwoOversAgo());
+        innings.addOver(over(0));
+        assertNull(innings.bowlerTwoOversAgo(), "only one over bowled");
+        innings.addOver(new Over(other, over(0).ballResults(), striker, nonStriker));
+        assertEquals(bowler, innings.bowlerTwoOversAgo());
+    }
 }
