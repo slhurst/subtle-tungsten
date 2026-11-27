@@ -4,7 +4,7 @@ A cricket simulator.
 
 ## Requirements
 
-- JDK 21+
+- JDK 25+
 - Maven is provided via the wrapper (`./mvnw`)
 
 ## Building
