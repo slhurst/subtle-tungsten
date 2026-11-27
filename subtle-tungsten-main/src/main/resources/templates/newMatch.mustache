@@ -32,10 +32,10 @@
             <div id="tossResult" class="hidden">
                 <p id="tossMessage" class="lead mb-4"></p>
                 <div id="chooseSide" class="hidden">
-                    <button id="batFirst" type="button" class="btn btn-primary btn-lg px-4" onclick="bob({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}}, true)">Bat first</button>
-                    <button id="bowlFirst" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Bowl first</button>
+                    <button id="batFirst" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}}, true)">Bat first</button>
+                    <button id="bowlFirst" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Bowl first</button>
                 </div>
-                <button id="bob" type="button" class="btn btn-primary btn-lg px-4 hidden" onclick="bob({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Start the innings</button>
+                <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4 hidden" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}}, false)">Start the innings</button>
             </div>
         </div>
     </div>

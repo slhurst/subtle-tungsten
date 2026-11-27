@@ -7,11 +7,11 @@ function toss(call) {
         $("#chooseSide").removeClass("hidden");
     } else {
         $("#tossMessage").text("It's " + result + ". You lost the toss, and you're bowling first.");
-        $("button#bob").removeClass("hidden");
+        $("button#startInningsButton").removeClass("hidden");
     }
 }
 
-function bob(matchId, playerTeamId, oppositionTeamId, autoBowler) {
+function startInnings(matchId, playerTeamId, oppositionTeamId, autoBowler) {
     postRedirect("/startInnings",
             { matchId: matchId, bowlingTeamId: playerTeamId, battingTeamId: oppositionTeamId, autoBowler: autoBowler });
 }
