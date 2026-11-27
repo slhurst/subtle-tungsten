@@ -62,17 +62,21 @@ public class TeamRepository {
             List<TeamPlayerRecord> members = teamPlayerRecords.stream()
                     .filter(teamPlayerRecord -> teamPlayerRecord.getTeamName().equals(tr.getName()))
                     .toList();
-            createSquad(tr.getName(),
+            createSquad(tr.getName(), tr.getDisplayName(),
                     members.stream().map(m -> playerRepository.getPlayerByName(m.getPlayerName())).toList(),
                     members.stream().filter(m -> m.getDefaultXi() != 0).map(TeamPlayerRecord::getPlayerName).collect(Collectors.toSet()));
         });
     }
 
-    public synchronized void createSquad(String name, List<Player> players, Set<String> defaultXi) {
+    /**
+     * @param name        the squad's key, which {@link #getTeamByName} looks it up by
+     * @param displayName the name shown to people
+     */
+    public synchronized void createSquad(String name, String displayName, List<Player> players, Set<String> defaultXi) {
         Preconditions.checkArgument(!squadsByName.containsKey(name), "Can't create a squad that already exists!");
         long id = idCreator.incrementAndGet();
 
-        Squad squad = new Squad(players, name, id, defaultXi);
+        Squad squad = new Squad(players, displayName, id, defaultXi);
         squadsById.put(id, squad);
         squadsByName.put(name, squad);
     }

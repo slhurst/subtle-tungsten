@@ -1,5 +1,5 @@
-INSERT INTO team (name) VALUES ('eng2016');
-INSERT INTO team (name) VALUES ('sa2016');
+INSERT INTO team (name,display_name) VALUES ('eng2016','England 2016');
+INSERT INTO team (name,display_name) VALUES ('sa2016','South Africa 2016');
 
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('AN Cook',95,'LEFT',10,'RIGHT','FINGER_SPIN');
 INSERT INTO player (name,batting_ability,batting_hand,bowling_ability,bowling_arm,bowling_style) VALUES ('AD Hales',70,'RIGHT',10,'RIGHT','MEDIUM');

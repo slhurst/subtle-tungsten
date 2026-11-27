@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS team;
 CREATE TABLE IF NOT EXISTS team (
-	name varchar(255) not null PRIMARY KEY
+	name varchar(255) not null PRIMARY KEY, -- the key the code looks teams up by
+	display_name varchar(255) not null -- the name shown to people
 );
 
 DROP TABLE IF EXISTS player;

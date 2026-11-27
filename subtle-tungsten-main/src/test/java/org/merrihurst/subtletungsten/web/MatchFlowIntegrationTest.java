@@ -92,7 +92,7 @@ class MatchFlowIntegrationTest {
         assertEquals(200, newMatch.statusCode());
         assertTrue(newMatch.body().contains("bob(1, 1, 2, false)"), "new match page should offer to start match 1");
         String home = alice.get("/").body();
-        assertTrue(home.contains("eng2016") && home.contains("sa2016"), "home page should name the teams in match 1");
+        assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
 
         HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false");
         assertEquals(200, innings.statusCode());
@@ -273,7 +273,7 @@ class MatchFlowIntegrationTest {
         List<String> noKeeper = new ArrayList<>(defaultXi);
         noKeeper.set(noKeeper.indexOf("JM Bairstow"), "SR Patel");
         assertTrue(frank.post("/selectXI", xiForm("TWENTY_OVER", noKeeper)).body().contains("Pick a wicketkeeper"));
-        assertFalse(frank.get("/").body().contains("eng2016"), "no match should have been started");
+        assertFalse(frank.get("/").body().contains("England 2016"), "no match should have been started");
 
         // Anderson in for Finn, Buttler keeping instead of Bairstow
         List<String> xi = new ArrayList<>(defaultXi);
