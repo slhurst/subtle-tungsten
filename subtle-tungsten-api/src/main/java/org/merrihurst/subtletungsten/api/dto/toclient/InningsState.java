@@ -5,7 +5,9 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class InningsState {
@@ -93,8 +95,13 @@ public class InningsState {
 
         Map<String, Integer> playerScores = new HashMap<>(11);
         innings.getBattingTeam().players().forEach(p -> playerScores.put(p.name(), 0));
-        for (Over over : innings.getOvers()) {
-            for (BallResult ballResult : over.ballResults()) {
+        List<List<BallResult>> overs = new ArrayList<>(innings.getOvers().stream().<List<BallResult>>map(Over::ballResults).toList());
+        // An over stopped part way through, e.g. for the next batter to be chosen, counts too
+        if (innings.getPartOver() != null) {
+            overs.add(innings.getPartOver().balls());
+        }
+        for (List<BallResult> over : overs) {
+            for (BallResult ballResult : over) {
                 playerScores.merge(ballResult.batter().name(), ballResult.runs(), Integer::sum);
             }
         }

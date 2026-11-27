@@ -11,7 +11,6 @@ function toss(call) {
     }
 }
 
-function startInnings(matchId, playerTeamId, oppositionTeamId, autoBowler) {
-    postRedirect("/startInnings",
-            { matchId: matchId, bowlingTeamId: playerTeamId, battingTeamId: oppositionTeamId, autoBowler: autoBowler });
+function startInnings(matchId, bowlingTeamId, battingTeamId) {
+    postRedirect("/startInnings", { matchId: matchId, bowlingTeamId: bowlingTeamId, battingTeamId: battingTeamId });
 }

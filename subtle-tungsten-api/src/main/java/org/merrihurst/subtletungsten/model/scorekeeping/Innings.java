@@ -3,10 +3,13 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
@@ -22,6 +25,8 @@ public class Innings {
     private MatchType matchType;
     private Integer runsToWin;
     private Integer maxOvers;
+    private PartOver partOver;
+    private boolean declared;
 
     public Innings() {
     }
@@ -38,8 +43,12 @@ public class Innings {
     private void extractRunsAndWickets() {
         int runs = 0;
         int wickets = 0;
-        for (Over over : this.overs) {
-            for (BallResult ballResult : over.ballResults()) {
+        List<List<BallResult>> balls = new ArrayList<>(overs.stream().<List<BallResult>>map(Over::ballResults).toList());
+        if (partOver != null) {
+            balls.add(partOver.balls());
+        }
+        for (List<BallResult> over : balls) {
+            for (BallResult ballResult : over) {
                 runs += ballResult.runs();
                 if (ballResult.wicket()) {
                     wickets++;
@@ -115,6 +124,7 @@ public class Innings {
             throw new UnsupportedOperationException("Cannot add overs to a complete innings");
         }
         this.status = IN_PROGRESS;
+        this.partOver = null;
         this.overs.add(over);
         this.extractRunsAndWickets();
         if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
@@ -164,5 +174,91 @@ public class Innings {
 
     public MatchType getMatchType() {
         return this.matchType;
+    }
+
+    /**
+     * @return the over in progress, if it has been stopped part way through, e.g. for the next batter to be chosen;
+     * otherwise {@code null}. Its balls count towards the runs and wickets, but not towards {@link #getOvers()}
+     */
+    public PartOver getPartOver() {
+        return partOver;
+    }
+
+    public void setPartOver(PartOver partOver) {
+        if (partOver != null && status == COMPLETE) {
+            throw new UnsupportedOperationException("Cannot bowl in a complete innings");
+        }
+        if (partOver != null) {
+            this.status = IN_PROGRESS;
+        }
+        this.partOver = partOver;
+        this.extractRunsAndWickets();
+    }
+
+    /**
+     * @return who will face the next ball: an opener, the batter on strike in the part-over, or whoever is on strike
+     * at the start of the next over. {@code null} if a new batter is needed, or the side is all out
+     */
+    public Player nextStriker() {
+        if (partOver != null) {
+            return partOver.striker();
+        }
+        return overs.isEmpty() ? battingTeam.players().getFirst() : overs.getLast().nextOverStriker();
+    }
+
+    /**
+     * @return who is at the non-striker's end for the next ball
+     */
+    public Player nextNonStriker() {
+        if (partOver != null) {
+            return partOver.nonStriker();
+        }
+        return overs.isEmpty() ? battingTeam.players().get(1) : overs.getLast().nextOverNonStriker();
+    }
+
+    /**
+     * @return the batters who are yet to come in, in batting order
+     */
+    public List<Player> yetToBat() {
+        return yetToBat(partOver != null ? partOver : PartOver.start(null, nextStriker(), nextNonStriker()));
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet
+     * @return the batters who are yet to come in, in batting order: neither out, nor at the crease
+     */
+    public List<Player> yetToBat(PartOver current) {
+        Set<Player> batted = new HashSet<>();
+        overs.forEach(o -> o.ballResults().forEach(b -> batted.add(b.batter())));
+        current.balls().forEach(b -> batted.add(b.batter()));
+        batted.add(current.striker());
+        batted.add(current.nonStriker());
+        return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();
+    }
+
+    /**
+     * A side can declare between overs, in a match where each side bats more than once, except in the final innings,
+     * where it is chasing a target.
+     */
+    public boolean canDeclare() {
+        return (status == NEW || status == IN_PROGRESS) && partOver == null && matchType.getMaxInningsesPerTeam() > 1
+                && runsToWin == null;
+    }
+
+    /**
+     * Ends the innings by the batting side's choice.
+     *
+     * @throws IllegalStateException if the side {@linkplain #canDeclare() can't declare}
+     */
+    public void declare() {
+        if (!canDeclare()) {
+            throw new IllegalStateException("The innings can't be declared");
+        }
+        this.declared = true;
+        this.status = COMPLETE;
+    }
+
+    public boolean isDeclared() {
+        return declared;
     }
 }

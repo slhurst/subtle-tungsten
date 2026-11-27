@@ -403,4 +403,30 @@ class MatchTest {
         assertTrue(match.isComplete());
         assertTrue(match.result().drawn());
     }
+
+    private Innings declared(Team batting, Team bowling, int runs) {
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TEST);
+        innings.setRuns(runs);
+        innings.setWickets(3);
+        innings.declare();
+        return innings;
+    }
+
+    @Test
+    void declaringBehindInTheSecondInningsLosesByAnInnings() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 200, 10), innings(b, a, t, 400, 10), declared(a, b, 150));
+        assertTrue(match.isComplete(), "the side behind has nothing left to bat with");
+        assertEquals(b, match.result().winner());
+        assertEquals("by an innings and 50 runs", match.result().margin());
+    }
+
+    @Test
+    void declaringAheadInTheSecondInningsSetsATarget() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 200, 10), innings(b, a, t, 400, 10), declared(a, b, 250));
+        assertFalse(match.isComplete());
+        assertTrue(match.isFinalInningsNext());
+        assertEquals("B need 51 runs to win", match.situation());
+    }
 }

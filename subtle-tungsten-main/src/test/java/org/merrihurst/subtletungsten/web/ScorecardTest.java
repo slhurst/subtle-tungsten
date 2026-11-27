@@ -11,8 +11,9 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ScorecardTest {
 
@@ -66,5 +67,33 @@ class ScorecardTest {
         assertEquals("1", scorecard.bowlers().get(0).overs());
         assertEquals("0.3", scorecard.bowlers().get(1).overs());
         assertEquals(0, scorecard.bowlers().get(1).maidens());
+    }
+
+    @Test
+    void anOverStoppedForAWicketIsShownWhileTheNextBatterIsChosen() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player out = batting.players().get(0);
+        Player in = batting.players().get(1);
+        Player bowler = bowling.players().get(0);
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TEST);
+        innings.setPartOver(new PartOver(bowler, ImmutableList.of(
+                new BallResult(4, false, out, null), new BallResult(0, true, out, WicketType.BOWLED)), null, in));
+
+        Scorecard scorecard = Scorecard.of(innings);
+        assertEquals("0.2", scorecard.overs());
+        assertEquals(4, scorecard.runs());
+        assertEquals(1, scorecard.wickets());
+        assertEquals("b B1", scorecard.batters().get(0).dismissal());
+        assertEquals("not out", scorecard.batters().get(1).dismissal());
+        assertEquals(1, scorecard.bowlers().getFirst().wickets());
+        assertFalse(scorecard.declared());
+    }
+
+    @Test
+    void showsADeclaration() {
+        Innings innings = new Innings(team("B", 2), team("A", 1), overs -> false, MatchType.TEST);
+        innings.declare();
+        assertTrue(Scorecard.of(innings).declared());
     }
 }

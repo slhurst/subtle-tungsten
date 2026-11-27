@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,7 +16,7 @@ import java.util.Map;
  * A view of one innings for display: batting card and bowling figures.
  */
 public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs,
-                        List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers) {
+                        List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers, boolean declared) {
 
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
     }
@@ -56,7 +57,12 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
     }
 
     public static Scorecard of(Innings innings) {
-        List<Over> overs = innings.getOvers();
+        List<Over> overs = new ArrayList<>(innings.getOvers());
+        PartOver partOver = innings.getPartOver();
+        if (partOver != null) {
+            // Shown like a finished over, so the batter still in is not out and the bowler's figures include it
+            overs.add(new Over(partOver.bowler(), partOver.balls(), partOver.striker(), partOver.nonStriker()));
+        }
 
         Map<String, int[]> batting = new LinkedHashMap<>(); // runs, balls, fours, sixes
         Map<String, String> dismissals = new LinkedHashMap<>();
@@ -111,6 +117,6 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3])));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
-                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls), batters, didNotBat, bowlers);
+                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls), batters, didNotBat, bowlers, innings.isDeclared());
     }
 }

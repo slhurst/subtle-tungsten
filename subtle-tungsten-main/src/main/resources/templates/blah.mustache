@@ -30,11 +30,14 @@
                 </div>
             </div>
             <div id="summary" class="mt-3{{^summary}} hidden{{/summary}}">{{summary}}</div>
+            <div id="thisOverRow" class="mt-3 hidden">
+                <span class="label me-2">This over</span><span id="thisOver" class="this-over"></span>
+            </div>
         </div>
     </div>
 
     <div class="card mb-4">
-        <div class="card-header bg-transparent small text-body-secondary">At the start of the next over</div>
+        <div id="creaseHeader" class="card-header bg-transparent small text-body-secondary">At the start of the next over</div>
         <ul class="list-group list-group-flush">
             <li class="list-group-item d-flex justify-content-between py-3">
                 <span><span id="striker" class="fw-semibold">{{striker}}</span> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-success ms-1">on strike</span></span>
@@ -80,6 +83,35 @@
         </div>
     </div>
 
+    {{#playerBatting}}
+    <div id="batting" class="card">
+        <div class="card-body p-4">
+            <div id="battingError" class="alert alert-danger hidden" role="alert"></div>
+            <div id="overControls">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <div class="label">Next over ({{bowlingTeam}})</div>
+                        <div><span id="nextBowler" class="fw-semibold">{{nextBowler}}</span> <span id="nextBowlerType" class="small text-body-secondary">{{nextBowlerType}}</span></div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button id="declare" class="btn btn-outline-danger{{^canDeclare}} hidden{{/canDeclare}}" type="button"{{#declareWarning}} data-warning="{{declareWarning}}"{{/declareWarning}} disabled>Declare</button>
+                        <button id="bowlNextOver" class="btn btn-primary px-4" type="button" disabled>Bowl next over</button>
+                    </div>
+                </div>
+            </div>
+            <form id="batterControls" class="hidden">
+                <div id="wicket" class="alert alert-warning" role="status"></div>
+                <label for="nextBatter" class="form-label">Next batter</label>
+                <div class="input-group">
+                    <select id="nextBatter" class="form-select"></select>
+                    <button id="sendBatter" class="btn btn-primary px-4" type="submit" disabled>Send in</button>
+                </div>
+                <div class="form-text"><span id="partOverBowler"></span> to finish the over</div>
+            </form>
+        </div>
+    </div>
+    {{/playerBatting}}
+    {{^playerBatting}}
     <div id="bowling" class="card">
         <div class="card-body p-4">
             <div id="bowlerError" class="alert alert-danger hidden" role="alert"></div>
@@ -96,6 +128,7 @@
             </form>
         </div>
     </div>
+    {{/playerBatting}}
 </main>
 </body>
 </html>

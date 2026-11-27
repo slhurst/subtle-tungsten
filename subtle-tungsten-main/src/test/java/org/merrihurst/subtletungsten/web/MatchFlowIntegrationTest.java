@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
+import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -90,11 +92,11 @@ class MatchFlowIntegrationTest {
 
         HttpResponse<String> newMatch = alice.startMatch("TWENTY_OVER");
         assertEquals(200, newMatch.statusCode());
-        assertTrue(newMatch.body().contains("startInnings(1, 1, 2, false)"), "new match page should offer to start match 1");
+        assertTrue(newMatch.body().contains("startInnings(1, 1, 2)"), "new match page should offer to start match 1");
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
 
-        HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false");
+        HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(200, innings.statusCode());
         assertTrue(innings.body().contains("data-match-id=\"1\""));
         List<String> bowlers = bowlerNames(innings.body());
@@ -123,6 +125,12 @@ class MatchFlowIntegrationTest {
         bob.get("/");
         Stomp bobStomp = bob.connectStomp();
         assertNotNull(bobStomp.bowl(1L, bowlers.get(1)).getError());
+        assertNotNull(bobStomp.nextOver(1L).getError());
+        assertNotNull(aliceStomp.nextOver(1L).getError(), "Alice's side is bowling, so she must choose the bowler");
+        assertNotNull(aliceStomp.nextBatter(1L, "AN Cook").getError(), "nor choose batters");
+        assertNotNull(aliceStomp.declare(1L).getError(), "nor declare");
+        assertEquals(1, aliceStomp.state(1L).getOvers(), "asking where play has got to changes nothing");
+        assertNotNull(bobStomp.state(1L).getError(), "Bob can't see Alice's match");
         assertEquals(404, bob.post("/afterInnings", "matchId=1").statusCode());
 
         // A T20 innings ends within 20 overs, whoever is out
@@ -139,45 +147,107 @@ class MatchFlowIntegrationTest {
         assertTrue(afterInnings.body().contains("Innings end"));
         assertTrue(afterInnings.body().contains("to win"), "the chasing side should be told what it needs");
 
-        // The player's side then bats against an automatic bowler, and the match is over
-        HttpResponse<String> result = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
-        assertEquals(200, result.statusCode());
+        // The player's side then bats against bowlers chosen for the opposition, over by over
+        HttpResponse<String> batting = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
+        assertEquals(200, batting.statusCode());
+        assertTrue(batting.body().contains("id=\"nextBowler\""), "the batting page should say who bowls next");
+        assertFalse(batting.body().contains("id=\"bowler\""), "the user doesn't choose the opposition's bowlers");
+        assertTrue(batting.body().contains("id=\"declare\" class=\"btn btn-outline-danger hidden\""), "a T20 innings can't be declared");
+        assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").getError(), "the user can't choose the opposition's bowler");
+        assertNotNull(aliceStomp.declare(1L).getError());
+        state = batInnings(aliceStomp, 1L);
+        assertTrue(state.isInningsComplete());
+
+        HttpResponse<String> result = alice.post("/afterInnings", "matchId=1");
         assertTrue(result.body().contains("Match end"), "the match should be over");
         assertTrue(result.body().contains("won by") || result.body().contains("tie"), "the result should be shown");
         assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
-        assertEquals(409, alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=true").statusCode(),
+        assertEquals(409, alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode(),
                 "a finished match can't have another innings");
     }
 
-    private static final Pattern NEXT_INNINGS = Pattern.compile("startInnings\\((\\d+), (\\d+), (\\d+), (true|false)\\)");
+    /**
+     * Bats out the user's innings, sending in the first batter offered at each wicket.
+     *
+     * @param breaks collects the breaks in play, if not {@code null}
+     * @return the last reply, which says the innings is over
+     */
+    private static MatchState batInnings(Stomp stomp, long matchId, List<String> breaks) throws InterruptedException {
+        MatchState state = stomp.nextOver(matchId);
+        while (!state.isInningsComplete()) {
+            assertNull(state.getError());
+            if (state.isNeedsBatter()) {
+                assertNull(state.getStriker(), "the batter out has gone");
+                assertFalse(state.getBatterChoices().isEmpty());
+                state = stomp.nextBatter(matchId, state.getBatterChoices().getFirst().name());
+            } else {
+                assertNotNull(state.getNextBowler(), "the user should be told who bowls next");
+                recordBreak(state, breaks);
+                state = stomp.nextOver(matchId);
+            }
+        }
+        return state;
+    }
+
+    private static MatchState batInnings(Stomp stomp, long matchId) throws InterruptedException {
+        return batInnings(stomp, matchId, null);
+    }
+
+    /**
+     * Bowls out the opposition's innings, alternating between the first two bowlers.
+     */
+    private static MatchState bowlInnings(Stomp stomp, long matchId, List<String> bowlers, List<String> breaks) throws InterruptedException {
+        MatchState state;
+        int over = 0;
+        do {
+            state = stomp.bowl(matchId, bowlers.get(over++ % 2));
+            assertNull(state.getError());
+            recordBreak(state, breaks);
+        } while (!state.isInningsComplete());
+        return state;
+    }
+
+    private static void recordBreak(MatchState state, List<String> breaks) {
+        if (breaks != null && state.getIntervalTitle() != null) {
+            breaks.add(state.getIntervalTitle());
+            String resume = state.getIntervalTitle().startsWith("Stumps") ? "Start day " + state.getDay() : "Resume play";
+            assertEquals(resume, state.getResumeLabel(), state.getIntervalTitle());
+        }
+    }
+
+    private static final Pattern NEXT_INNINGS = Pattern.compile("startInnings\\((\\d+), (\\d+), (\\d+)\\)");
 
     @Test
     void testMatchBreaksForLunchTeaAndStumpsEach30Overs() throws Exception {
         Browser carol = new Browser();
         carol.get("/");
         carol.startMatch("TEST");
+        Stomp stomp = carol.connectStomp();
 
-        // Carol bats first, and every innings is bowled automatically, so play only stops for breaks and innings ends
-        HttpResponse<String> page = carol.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
+        // Carol bats first, then the sides take turns until the match is over
         List<String> breaks = new ArrayList<>();
         Pattern interval = Pattern.compile("(Lunch|Tea|Stumps) on day (\\d+)");
-        while (!page.body().contains("Match end")) {
+        HttpResponse<String> page = carol.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
+        while (true) {
             assertEquals(200, page.statusCode());
+            if (page.body().contains("id=\"batting\"")) {
+                batInnings(stomp, 1L, breaks);
+            } else {
+                bowlInnings(stomp, 1L, bowlerNames(page.body()), breaks);
+            }
+            page = carol.post("/afterInnings", "matchId=1");
+            if (page.body().contains("Match end")) {
+                break;
+            }
+            // A break that falls at the end of an innings is shown before the next innings starts
             Matcher shown = interval.matcher(page.body());
             if (shown.find()) {
                 breaks.add(shown.group());
-                int day = Integer.parseInt(shown.group(2));
-                String resume = shown.group(1).equals("Stumps") ? "Start day " + (day + 1) : "Resume play";
-                assertTrue(page.body().contains(resume), shown.group() + " should offer: " + resume);
             }
             Matcher next = NEXT_INNINGS.matcher(page.body());
-            if (next.find()) {
-                page = carol.post("/startInnings", "matchId=" + next.group(1) + "&bowlingTeamId=" + next.group(2)
-                        + "&battingTeamId=" + next.group(3) + "&autoBowler=true");
-            } else {
-                assertTrue(page.body().contains("/continueInnings"), "a mid-innings break should let play resume");
-                page = carol.post("/continueInnings", "matchId=1&oversElapsed=" + oversElapsed(page.body()));
-            }
+            assertTrue(next.find());
+            page = carol.post("/startInnings", "matchId=" + next.group(1) + "&bowlingTeamId=" + next.group(2)
+                    + "&battingTeamId=" + next.group(3));
         }
         assertFalse(breaks.isEmpty(), "a Test should last past lunch on the first day");
         List<String> kinds = List.of("Lunch", "Tea", "Stumps");
@@ -188,41 +258,62 @@ class MatchFlowIntegrationTest {
         assertTrue(page.body().contains("won by") || page.body().contains("tie") || page.body().contains("Match drawn"));
     }
 
-    private static final Pattern OVERS_ELAPSED = Pattern.compile("name=\"oversElapsed\" value=\"(\\d+)\"");
-    private static final Pattern HEADING = Pattern.compile("<h1[^>]*>([^<]*)</h1>");
-
-    private static String oversElapsed(String html) {
-        Matcher matcher = OVERS_ELAPSED.matcher(html);
-        assertTrue(matcher.find(), "the break should say when it was taken");
-        return matcher.group(1);
-    }
-
-    private static String heading(String html) {
-        Matcher matcher = HEADING.matcher(html);
-        assertTrue(matcher.find());
-        return matcher.group(1);
-    }
-
     @Test
-    void resumingTheSameBreakTwiceOnlyPlaysOneSession() throws Exception {
-        Browser dave = new Browser();
-        dave.get("/");
-        dave.startMatch("TEST");
-        HttpResponse<String> page = dave.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true");
-        // Play on until a break falls mid-innings (an innings could end before lunch)
-        while (!page.body().contains("/continueInnings")) {
-            assertFalse(page.body().contains("Match end"), "a Test shouldn't be over before its first mid-innings break");
-            Matcher next = NEXT_INNINGS.matcher(page.body());
-            assertTrue(next.find());
-            page = dave.post("/startInnings", "matchId=1&bowlingTeamId=" + next.group(2) + "&battingTeamId=" + next.group(3)
-                    + "&autoBowler=true");
-        }
-        String resume = "matchId=1&oversElapsed=" + oversElapsed(page.body());
+    void theBattingSideChoosesItsBattersAndCanDeclare() throws Exception {
+        Browser jo = new Browser();
+        jo.get("/");
+        jo.startMatch("TEST");
+        String page = jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
+        assertTrue(page.contains("id=\"declare\" class=\"btn btn-outline-danger\""), "a Test innings can be declared");
+        Stomp stomp = jo.connectStomp();
+        assertNotNull(stomp.nextBatter(1L, "JE Root").getError(), "nobody is out yet");
 
-        HttpResponse<String> first = dave.post("/continueInnings", resume);
-        HttpResponse<String> again = dave.post("/continueInnings", resume);
-        assertEquals(200, again.statusCode());
-        assertEquals(heading(first.body()), heading(again.body()), "the repeat should show where play got to, not play on");
+        // Bowl until a wicket falls, then send in the last batter offered rather than the next in the order
+        MatchState state = stomp.nextOver(1L);
+        while (!state.isNeedsBatter()) {
+            assertNull(state.getError());
+            assertTrue(state.isCanDeclare());
+            assertEquals(6, state.getThisOver().size(), "a whole over is bowled when nobody is out");
+            state = stomp.nextOver(1L);
+        }
+        assertFalse(state.isCanDeclare(), "not in the middle of an over");
+        assertEquals("W", state.getThisOver().getLast(), "the over stops at the wicket");
+        assertNotNull(stomp.nextOver(1L).getError(), "the next batter must come in first");
+
+        // A page that lost the reply catches up when it connects again, or when it's refreshed
+        MatchState caughtUp = jo.connectStomp().state(1L);
+        assertTrue(caughtUp.isNeedsBatter());
+        assertEquals(state.getWicket(), caughtUp.getWicket());
+        assertEquals(state.getRuns(), caughtUp.getRuns());
+        HttpResponse<String> refreshed = jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
+        assertEquals(200, refreshed.statusCode(), "refreshing the page posts the form again");
+        assertTrue(refreshed.body().contains("<span id=\"wickets\">1</span>"), "it shows the innings so far");
+        assertTrue(refreshed.body().contains("id=\"striker\" class=\"fw-semibold\">New batter<"));
+        assertNotNull(stomp.declare(1L).getError(), "nor can the side declare");
+        List<String> outAlready = state.getScorecard().batters().stream()
+                .filter(b -> !b.dismissal().equals("not out")).map(Scorecard.Batter::name).toList();
+        assertEquals(1, outAlready.size());
+        assertTrue(state.getWicket().startsWith(outAlready.getFirst() + " "), state.getWicket());
+        assertTrue(state.getBatterChoices().stream().noneMatch(c -> c.name().equals(outAlready.getFirst())));
+        assertNotNull(stomp.nextBatter(1L, outAlready.getFirst()).getError(), "the batter out can't come back");
+        assertEquals("Nobody isn't in the England 2016 XI! Please choose someone still to bat",
+                stomp.nextBatter(1L, "Nobody").getError());
+        assertEquals("HM Amla isn't in the England 2016 XI! Please choose someone still to bat",
+                stomp.nextBatter(1L, "HM Amla").getError(), "an opposition player can't bat");
+
+        String chosen = state.getBatterChoices().getLast().name();
+        state = stomp.nextBatter(1L, chosen);
+        assertNull(state.getError());
+        while (state.isNeedsBatter()) {
+            state = stomp.nextBatter(1L, state.getBatterChoices().getFirst().name());
+        }
+        assertTrue(state.getScorecard().batters().stream().anyMatch(b -> b.name().equals(chosen)),
+                chosen + " should have come in");
+
+        assertTrue(stomp.declare(1L).isInningsComplete());
+        String after = jo.post("/afterInnings", "matchId=1").body();
+        assertTrue(after.contains(" dec</span>"), "the scorecard should show the declaration");
+        assertTrue(NEXT_INNINGS.matcher(after).find(), "the opposition bats next");
     }
 
     @Test
@@ -232,11 +323,10 @@ class MatchFlowIntegrationTest {
         erin.startMatch("TWENTY_OVER");
         assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "no innings has been played yet");
 
-        erin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false");
+        erin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "the innings is still in progress");
-        assertEquals(409, erin.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=true").statusCode(),
+        assertEquals(409, erin.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").statusCode(),
                 "one innings at a time");
-        assertEquals(409, erin.post("/continueInnings", "matchId=1&oversElapsed=0").statusCode(), "play isn't at a break");
     }
 
     private static final Pattern PICKED = Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*data-selected>");
@@ -279,15 +369,17 @@ class MatchFlowIntegrationTest {
         List<String> xi = new ArrayList<>(defaultXi);
         xi.set(xi.indexOf("ST Finn"), "JM Anderson");
         xi.set(xi.indexOf("JM Bairstow"), "JC Buttler");
-        assertTrue(frank.post("/selectXI", xiForm("TWENTY_OVER", xi)).body().contains("startInnings(1, 1, 2, false)"));
+        assertTrue(frank.post("/selectXI", xiForm("TWENTY_OVER", xi)).body().contains("startInnings(1, 1, 2)"));
         List<String> bowlers = bowlerNames(frank.post("/startInnings",
-                "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false").body());
+                "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
         assertTrue(bowlers.contains("JM Anderson"), "the picked XI should take the field");
         assertFalse(bowlers.contains("ST Finn"), "a dropped player shouldn't bowl");
         assertFalse(bowlers.contains("JC Buttler"), "the wicketkeeper doesn't bowl");
         Stomp stomp = frank.connectStomp();
-        assertNotNull(stomp.bowl(1L, "ST Finn").getError(), "a dropped player can't be sent on to bowl");
-        assertNotNull(stomp.bowl(1L, "HM Amla").getError(), "nor can a batting-side player");
+        assertEquals("ST Finn isn't in the England 2016 XI! Please choose someone else", stomp.bowl(1L, "ST Finn").getError(),
+                "a dropped player can't be sent on to bowl");
+        assertEquals("HM Amla isn't in the England 2016 XI! Please choose someone else", stomp.bowl(1L, "HM Amla").getError(),
+                "nor can a batting-side player");
         assertNull(stomp.bowl(1L, "JM Anderson").getError());
     }
 
@@ -299,7 +391,7 @@ class MatchFlowIntegrationTest {
         xi.add("JC Buttler");
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
         List<String> bowlers = bowlerNames(hal.post("/startInnings",
-                "matchId=1&bowlingTeamId=1&battingTeamId=2&autoBowler=false").body());
+                "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
         assertFalse(bowlers.contains("JM Bairstow"), "Bairstow is higher in the order, so keeps");
         assertTrue(bowlers.contains("JC Buttler"), "Buttler plays as a batter, so can bowl");
     }
@@ -311,7 +403,7 @@ class MatchFlowIntegrationTest {
         Collections.reverse(xi);
         String body = ivy.post("/selectXI", xiForm("TWENTY_OVER", xi)).body();
         assertTrue(body.contains("startInnings("), "the reordered XI should be accepted");
-        String batting = ivy.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1&autoBowler=false").body();
+        String batting = ivy.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
         assertTrue(batting.contains("id=\"striker\" class=\"fw-semibold\">" + xi.get(0) + "<"), "the first in the new order should open");
     }
 
@@ -405,9 +497,38 @@ class MatchFlowIntegrationTest {
             NextOver nextOver = new NextOver();
             nextOver.matchId = matchId;
             nextOver.bowlerName = bowlerName;
-            session.send("/match/bowler", nextOver);
+            return send("/match/bowler", nextOver);
+        }
+
+        MatchState state(Long matchId) throws InterruptedException {
+            return send("/match/state", action(matchId));
+        }
+
+        MatchState nextOver(Long matchId) throws InterruptedException {
+            return send("/match/nextOver", action(matchId));
+        }
+
+        MatchState declare(Long matchId) throws InterruptedException {
+            return send("/match/declare", action(matchId));
+        }
+
+        MatchState nextBatter(Long matchId, String batterName) throws InterruptedException {
+            NextBatter nextBatter = new NextBatter();
+            nextBatter.matchId = matchId;
+            nextBatter.batterName = batterName;
+            return send("/match/nextBatter", nextBatter);
+        }
+
+        private static MatchAction action(Long matchId) {
+            MatchAction action = new MatchAction();
+            action.matchId = matchId;
+            return action;
+        }
+
+        private MatchState send(String destination, Object payload) throws InterruptedException {
+            session.send(destination, payload);
             MatchState reply = replies.poll(5, TimeUnit.SECONDS);
-            assertNotNull(reply, "no reply to bowling " + bowlerName);
+            assertNotNull(reply, "no reply to " + destination);
             return reply;
         }
     }

@@ -59,11 +59,32 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-.scoreboard .label {
+.label {
     font-size: .75rem;
     letter-spacing: .08em;
     text-transform: uppercase;
     opacity: .75;
+}
+
+/* The balls of the current over, as small round markers */
+.this-over .ball {
+    display: inline-block;
+    min-width: 1.75rem;
+    padding: .15rem .35rem;
+    margin-right: .25rem;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, .15);
+    text-align: center;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.this-over .ball.wicket {
+    background: #c0392b;
+}
+
+.this-over .ball.boundary {
+    background: rgba(255, 255, 255, .35);
 }
 
 .innings-score {

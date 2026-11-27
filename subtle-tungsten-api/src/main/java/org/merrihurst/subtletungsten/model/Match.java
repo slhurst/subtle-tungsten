@@ -247,9 +247,9 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     private boolean isInningsVictory() {
-        // An innings that ended because time ran out doesn't count: the side wasn't beaten
+        // An innings that ended because time ran out doesn't count: the side wasn't beaten. One it declared does
         Innings latest = getLatestInnings();
-        if (!isFinalInningsNext() || latest.getStatus() != InningsStatus.COMPLETE || !latest.isAllOut()) {
+        if (!isFinalInningsNext() || latest.getStatus() != InningsStatus.COMPLETE || !(latest.isAllOut() || latest.isDeclared())) {
             return false;
         }
         // The team still to bat has batted once fewer than the other, which has finished

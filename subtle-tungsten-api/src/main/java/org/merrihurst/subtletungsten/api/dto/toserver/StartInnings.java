@@ -8,7 +8,6 @@ public class StartInnings {
     public long matchId;
     public long battingTeamId;
     public long bowlingTeamId;
-    public boolean autoBowler;
 
     public StartInnings() {
 

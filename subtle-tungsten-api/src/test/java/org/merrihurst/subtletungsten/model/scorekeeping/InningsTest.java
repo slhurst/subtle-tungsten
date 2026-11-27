@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -174,5 +175,82 @@ class InningsTest {
         assertEquals(20, innings.getMaxOvers());
         innings.setMaxOvers(90);
         assertEquals(20, innings.getMaxOvers());
+    }
+
+    /** The first ball bowls the striker, and the over waits for the next batter. */
+    private PartOver wicketFirstBall() {
+        return new PartOver(bowler, ImmutableList.of(new BallResult(0, true, striker, WicketType.BOWLED)), null, nonStriker);
+    }
+
+    @Test
+    void theOpenersAreInBeforeAnyOverIsBowled() {
+        Innings innings = innings(MatchType.TEST);
+        assertEquals(striker, innings.nextStriker());
+        assertEquals(nonStriker, innings.nextNonStriker());
+        assertEquals(batting.players().subList(2, 11), innings.yetToBat());
+    }
+
+    @Test
+    void aPartOverCountsTowardsTheScoreButNotTheOvers() {
+        Innings innings = innings(MatchType.TEST);
+        innings.addOver(over(1));
+        innings.setPartOver(wicketFirstBall());
+        assertEquals(InningsStatus.IN_PROGRESS, innings.getStatus());
+        assertEquals(6, innings.getRuns());
+        assertEquals(1, innings.getWickets());
+        assertEquals(1, innings.getOvers().size());
+        assertNull(innings.nextStriker(), "a new batter is needed");
+        assertEquals(nonStriker, innings.nextNonStriker());
+        assertFalse(innings.yetToBat().contains(striker), "the batter out can't come back");
+        assertEquals(batting.players().get(2), innings.yetToBat().getFirst());
+
+        innings.setPartOver(null);
+        assertEquals(6, innings.getRuns());
+        assertEquals(0, innings.getWickets());
+    }
+
+    @Test
+    void finishingTheOverClearsThePartOver() {
+        Innings innings = innings(MatchType.TEST);
+        innings.setPartOver(wicketFirstBall());
+        assertFalse(innings.canDeclare(), "not in the middle of an over");
+        innings.addOver(new Over(bowler, wicketFirstBall().balls(), nonStriker, batting.players().get(5)));
+        assertNull(innings.getPartOver());
+        assertEquals(1, innings.getWickets());
+        assertEquals(batting.players().get(5), innings.nextNonStriker());
+        List<Player> yetToBat = innings.yetToBat();
+        assertEquals(8, yetToBat.size());
+        assertFalse(yetToBat.contains(batting.players().get(5)), "batters can come in out of order");
+        assertEquals(batting.players().get(2), yetToBat.getFirst());
+    }
+
+    @Test
+    void cantBowlInACompleteInnings() {
+        Innings innings = innings(MatchType.TEST);
+        innings.declare();
+        assertThrows(UnsupportedOperationException.class, () -> innings.setPartOver(wicketFirstBall()));
+    }
+
+    @Test
+    void aTestInningsCanBeDeclaredBetweenOvers() {
+        Innings innings = innings(MatchType.TEST);
+        assertTrue(innings.canDeclare(), "even before a ball is bowled");
+        innings.addOver(over(4));
+        assertTrue(innings.canDeclare());
+        innings.declare();
+        assertTrue(innings.isDeclared());
+        assertEquals(InningsStatus.COMPLETE, innings.getStatus());
+        assertFalse(innings.canDeclare());
+        assertThrows(IllegalStateException.class, innings::declare);
+    }
+
+    @Test
+    void limitedOversAndFinalInningsCantBeDeclared() {
+        assertFalse(innings(MatchType.TWENTY_OVER).canDeclare());
+        Innings chase = innings(MatchType.TEST);
+        chase.setRunsToWin(100);
+        assertFalse(chase.canDeclare());
+        assertThrows(IllegalStateException.class, chase::declare);
+        assertFalse(chase.isDeclared());
     }
 }

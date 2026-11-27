@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 import org.merrihurst.subtletungsten.web.Scorecard;
 
+import java.util.List;
+
 public class MatchState {
     long matchId;
     boolean inningsComplete;
@@ -21,6 +23,111 @@ public class MatchState {
     int day;
     String intervalTitle;
     String resumeLabel;
+    String nextBowler;
+    String nextBowlerType;
+    boolean needsBatter;
+    List<Candidate> batterChoices = List.of();
+    String wicket;
+    List<String> thisOver = List.of();
+    boolean canDeclare;
+    String declareWarning;
+
+    /**
+     * A batter who could go in next.
+     *
+     * @param hand e.g. "Left-handed"
+     */
+    public record Candidate(String name, String hand) {
+    }
+
+    /**
+     * @return who will bowl the next over at the user's side, or who is bowling the over in progress; {@code null}
+     * when the user's side is bowling and chooses for itself
+     */
+    public String getNextBowler() {
+        return nextBowler;
+    }
+
+    public void setNextBowler(String nextBowler) {
+        this.nextBowler = nextBowler;
+    }
+
+    /**
+     * @return e.g. "Right-arm fast-medium"
+     */
+    public String getNextBowlerType() {
+        return nextBowlerType;
+    }
+
+    public void setNextBowlerType(String nextBowlerType) {
+        this.nextBowlerType = nextBowlerType;
+    }
+
+    /**
+     * @return whether a wicket has stopped the over until the next batter is sent in. The striker is then empty
+     */
+    public boolean isNeedsBatter() {
+        return needsBatter;
+    }
+
+    public void setNeedsBatter(boolean needsBatter) {
+        this.needsBatter = needsBatter;
+    }
+
+    /**
+     * @return who could go in next, in batting order; empty unless {@link #isNeedsBatter()}
+     */
+    public List<Candidate> getBatterChoices() {
+        return batterChoices;
+    }
+
+    public void setBatterChoices(List<Candidate> batterChoices) {
+        this.batterChoices = batterChoices;
+    }
+
+    /**
+     * @return the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} if no batter is needed
+     */
+    public String getWicket() {
+        return wicket;
+    }
+
+    public void setWicket(String wicket) {
+        this.wicket = wicket;
+    }
+
+    /**
+     * @return the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
+     */
+    public List<String> getThisOver() {
+        return thisOver;
+    }
+
+    public void setThisOver(List<String> thisOver) {
+        this.thisOver = thisOver;
+    }
+
+    /**
+     * @return whether the batting side may declare now
+     */
+    public boolean isCanDeclare() {
+        return canDeclare;
+    }
+
+    public void setCanDeclare(boolean canDeclare) {
+        this.canDeclare = canDeclare;
+    }
+
+    /**
+     * @return what declaring now would cost the batting side, if it's behind, or {@code null}
+     */
+    public String getDeclareWarning() {
+        return declareWarning;
+    }
+
+    public void setDeclareWarning(String declareWarning) {
+        this.declareWarning = declareWarning;
+    }
 
     /**
      * @return the day on which the next over will be bowled, or 0 if the match isn't split into days
