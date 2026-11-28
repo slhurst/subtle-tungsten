@@ -27,31 +27,10 @@ public class OverCalculator {
         this.ballCalculator = ballCalculator;
     }
 
-    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
-        return calculateOver(battingTeam, null, bowler, firstBatter, otherBatter, matchType, null);
-    }
-
-    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
-        return calculateOver(battingTeam, bowlingTeam, bowler, firstBatter, otherBatter, matchType, null);
-    }
-
-    /**
-     * Bowls a whole over. When a wicket falls the next batter in the order comes in.
-     *
-     * @param bowlingTeam where fielders for dismissals are picked from; if {@code null} no fielders are assigned
-     * @param runsNeeded  the runs the batting side still needs to win, or {@code null} if it isn't chasing. The over
-     *                    stops on the ball that gets them there
-     */
-    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType, Integer runsNeeded) {
-        // Whoever is lower in the order of the two batters in, everyone below them is still to come
-        int lowest = Math.max(battingTeam.players().indexOf(firstBatter), battingTeam.players().indexOf(otherBatter));
-        List<Player> yetToBat = battingTeam.players().subList(lowest + 1, battingTeam.players().size());
-        return bowl(bowlingTeam, PartOver.start(bowler, firstBatter, otherBatter), matchType, runsNeeded, yetToBat, false).over();
-    }
-
     /**
      * Bowls the rest of an over.
      *
+     * @param bowlingTeam    where fielders for dismissals are picked from; if {@code null} no fielders are assigned
      * @param start          the over so far, with a batter on strike
      * @param runsNeeded     the runs the batting side still needs to win, not counting those already scored in
      *                       {@code start}, or {@code null} if it isn't chasing. The over stops on the ball that gets them there
