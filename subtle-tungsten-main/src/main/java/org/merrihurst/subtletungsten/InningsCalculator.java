@@ -123,7 +123,8 @@ public class InningsCalculator {
         PartOver state = start;
         while (true) {
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
-            OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty() : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
+            OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
+                    : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
                     chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT, innings::getAggression));

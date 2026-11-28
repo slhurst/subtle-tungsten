@@ -9,6 +9,10 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
 
+/**
+ * Works out each ball by running it as a chain of events, from the bowler's run-up to the ball's result. It keeps the
+ * ball being bowled in fields for the events to read, so it isn't thread-safe: each simulation uses its own.
+ */
 public class DesBallCalculator implements BallCalculator {
 
     /** Decides what happens when the batter meets the ball */
