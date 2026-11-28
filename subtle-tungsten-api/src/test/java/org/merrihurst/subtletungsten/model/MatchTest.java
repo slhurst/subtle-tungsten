@@ -7,10 +7,9 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
-import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 
-import java.util.Collections;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,16 +26,14 @@ class MatchTest {
         return new Team(players.build(), name, id);
     }
 
-    private Innings innings(Team batting, Team bowling, MatchType type, int runs, int wickets) {
-        Innings innings = new Innings(bowling, batting, overs -> false, type);
-        innings.setRuns(runs);
-        innings.setWickets(wickets);
-        innings.setStatus(InningsStatus.COMPLETE);
-        return innings;
+    /** A complete innings, unless {@link #inProgress} says otherwise, in as few overs as the score fits into. */
+    private InningsFixtures.Builder innings(Team batting, Team bowling, MatchType type, int runs, int wickets) {
+        return InningsFixtures.innings(batting, bowling, type).runs(runs).wickets(wickets);
     }
 
-    private Match match(MatchType type, Innings... inningses) {
-        return new Match(1, ImmutableList.copyOf(inningses), a, b, type);
+    private Match match(MatchType type, InningsFixtures.Builder... inningses) {
+        return new Match(1, ImmutableList.copyOf(Arrays.stream(inningses).map(InningsFixtures.Builder::build).toList()),
+                a, b, type);
     }
 
     @Test
@@ -47,9 +44,8 @@ class MatchTest {
         assertTrue(match.isFinalInningsNext());
     }
 
-    private Innings inProgress(Innings innings) {
-        innings.setStatus(InningsStatus.IN_PROGRESS);
-        return innings;
+    private InningsFixtures.Builder inProgress(InningsFixtures.Builder innings) {
+        return innings.inProgress();
     }
 
     @Test
@@ -157,7 +153,7 @@ class MatchTest {
     void withInningsAddsToACopy() {
         MatchType t = MatchType.TWENTY_OVER;
         Match before = match(t, innings(a, b, t, 150, 6));
-        Innings second = innings(b, a, t, 10, 0);
+        Innings second = innings(b, a, t, 10, 0).build();
         Match after = before.withInnings(second);
         assertEquals(1, before.inningses().size());
         assertEquals(2, after.inningses().size());
@@ -180,12 +176,9 @@ class MatchTest {
         assertTrue(match.isFinalInningsNext());
     }
 
-    /** Gives the innings this many (empty) overs, without changing its score or status. */
-    private Innings bowled(Innings innings, int overs) {
-        Player bowler = innings.getBowlingTeam().players().getLast();
-        Player batter = innings.getBattingTeam().players().getFirst();
-        innings.setOvers(Collections.nCopies(overs, new Over(bowler, ImmutableList.of(), batter, batter)));
-        return innings;
+    /** Spreads the innings' score over this many overs, padding them out with dot balls. */
+    private InningsFixtures.Builder bowled(InningsFixtures.Builder innings, int overs) {
+        return innings.overs(overs);
     }
 
     @Test
@@ -216,7 +209,7 @@ class MatchTest {
 
     private Match testMatchAfter(int overs) {
         MatchType t = MatchType.TEST;
-        return match(t, inProgress(bowled(innings(a, b, t, 100, 1), overs)));
+        return match(t, inProgress(bowled(innings(a, b, t, 0, 0), overs)));
     }
 
     @Test
@@ -284,7 +277,7 @@ class MatchTest {
     @Test
     void changesOfInningsWearThePitch() {
         MatchType t = MatchType.TEST;
-        Match match = match(t, bowled(innings(a, b, t, 10, 10), 1), inProgress(bowled(innings(b, a, t, 5, 0), 1)));
+        Match match = match(t, bowled(innings(a, b, t, 10, 4), 1), inProgress(bowled(innings(b, a, t, 5, 0), 1)));
         assertEquals(4, match.oversElapsed());
         assertEquals(new PitchAttributes(70, 10, 11), match.pitch(), "spin is 10.53 after 4 overs, but 10.27 after 2");
     }
@@ -425,12 +418,8 @@ class MatchTest {
         assertTrue(match.result().drawn());
     }
 
-    private Innings declared(Team batting, Team bowling, int runs) {
-        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TEST);
-        innings.setRuns(runs);
-        innings.setWickets(3);
-        innings.declare();
-        return innings;
+    private InningsFixtures.Builder declared(Team batting, Team bowling, int runs) {
+        return innings(batting, bowling, MatchType.TEST, runs, 3).declared();
     }
 
     @Test
