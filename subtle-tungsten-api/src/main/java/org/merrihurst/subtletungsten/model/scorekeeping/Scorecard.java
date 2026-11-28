@@ -1,10 +1,7 @@
-package org.merrihurst.subtletungsten.web;
+package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
-import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

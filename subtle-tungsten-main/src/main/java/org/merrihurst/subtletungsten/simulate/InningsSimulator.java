@@ -10,9 +10,9 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
-import org.merrihurst.subtletungsten.web.Scorecard;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -89,7 +89,7 @@ public class InningsSimulator {
         }, matchType);
         do {
             Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
-            innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();
+            inningsCalculator.calculateNextOver(innings, bowler);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }

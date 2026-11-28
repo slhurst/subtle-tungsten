@@ -3,7 +3,8 @@ package org.merrihurst.subtletungsten.web.stompwebsocket;
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.BowlerChooser;
 import org.merrihurst.subtletungsten.InningsCalculator;
-import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
+import org.merrihurst.subtletungsten.OverOutcome;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
@@ -16,17 +17,17 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
-import org.merrihurst.subtletungsten.web.Scorecard;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.UUID;
 
@@ -59,7 +60,7 @@ public class MatchStateController {
                 return MatchState.error(nextOver.bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                         + " XI! Please choose someone else");
             }
-            return toMatchState(match, inningsCalculator.calculateNextOver(innings, bowler));
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler));
         });
     }
 
@@ -75,7 +76,7 @@ public class MatchStateController {
                 return MatchState.error("Your side is bowling! Please choose a bowler");
             }
             Player bowler = bowlerChooser.apply(innings.getBowlingTeam(), innings.getOvers());
-            return toMatchState(match, inningsCalculator.calculateNextOver(innings, bowler, true));
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true));
         });
     }
 
@@ -94,7 +95,7 @@ public class MatchStateController {
                 return MatchState.error(nextBatter.batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return toMatchState(match, inningsCalculator.sendInBatter(innings, batter, nextBatter.aggression));
+            return reply(match, inningsCalculator.sendInBatter(innings, batter, nextBatter.aggression));
         });
     }
 
@@ -109,7 +110,7 @@ public class MatchStateController {
                 return MatchState.error("Your side isn't batting");
             }
             if (innings.getStatus() == InningsStatus.COMPLETE) {
-                return toMatchState(match, new InningsState(innings, null, null, null, true, null));
+                return inningsComplete(match);
             }
             if (request.aggression == null) {
                 return MatchState.error("Please choose attack, neutral or defend");
@@ -119,7 +120,7 @@ public class MatchStateController {
                 return MatchState.error(request.batterName + " isn't at the crease");
             }
             innings.setAggression(batter, request.aggression);
-            return toMatchState(match, new InningsState(innings, innings.nextStriker(), innings.nextNonStriker(), null, false, null));
+            return toMatchState(match);
         });
     }
 
@@ -133,7 +134,7 @@ public class MatchStateController {
             if (!isPlayerBatting(match, innings)) {
                 return MatchState.error("Your side isn't batting");
             }
-            return toMatchState(match, inningsCalculator.declare(innings));
+            return reply(match, inningsCalculator.declare(innings));
         });
     }
 
@@ -144,10 +145,8 @@ public class MatchStateController {
     @MessageMapping("/state")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState state(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
-        return inInnings(headers, action.matchId, (match, innings) -> toMatchState(match,
-                innings.getStatus() == InningsStatus.COMPLETE
-                        ? new InningsState(innings, null, null, null, true, null)
-                        : new InningsState(innings, innings.nextStriker(), innings.nextNonStriker(), null, false, null)));
+        return inInnings(headers, action.matchId, (match, innings) ->
+                innings.getStatus() == InningsStatus.COMPLETE ? inningsComplete(match) : toMatchState(match));
     }
 
     /**
@@ -198,70 +197,86 @@ public class MatchStateController {
         return innings.getBattingTeam().equals(match.playerTeam());
     }
 
-    private MatchState toMatchState(Match match, InningsState inningsState) {
-        MatchState matchState = new MatchState();
-        matchState.setMatchId(match.id());
-        if (inningsState.isInningsComplete()) {
-            matchState.setInningsComplete(true);
-            return matchState;
-        }
-        matchState.setError(inningsState.getError());
-        if (inningsState.getError() != null) {
-            return matchState;
-        }
-        Innings innings = inningsState.getInnings();
-        Map<String, Integer> playerToScore = inningsState.getPlayerToScore();
+    private MatchState reply(Match match, OverOutcome outcome) {
+        return switch (outcome) {
+            case OverOutcome.Complete ignored -> inningsComplete(match);
+            case OverOutcome.Rejected rejected -> MatchState.builder().matchId(match.id()).error(rejected.reason()).build();
+            case OverOutcome.Bowled ignored -> toMatchState(match);
+            case OverOutcome.NeedsBatter ignored -> toMatchState(match);
+        };
+    }
+
+    private static MatchState inningsComplete(Match match) {
+        return MatchState.builder().matchId(match.id()).inningsComplete(true).build();
+    }
+
+    /**
+     * @return where the latest innings of the match has got to
+     */
+    private MatchState toMatchState(Match match) {
+        Innings innings = match.getLatestInnings();
+        MatchState.Builder matchState = MatchState.builder().matchId(match.id());
         Player striker = innings.nextStriker();
         Player nonStriker = innings.nextNonStriker();
         if (striker != null) {
-            matchState.setStriker(striker.name());
-            matchState.setStrikerHand(striker.battingAttributes().hand().description());
-            matchState.setStrikerScore(playerToScore.get(striker.name()));
-            matchState.setStrikerAggression(innings.getAggression(striker));
+            matchState.striker(striker.name())
+                    .strikerHand(striker.battingAttributes().hand().description())
+                    .strikerScore(runsScored(innings, striker))
+                    .strikerAggression(innings.getAggression(striker));
         }
-        matchState.setNonStriker(nonStriker.name());
-        matchState.setNonStrikerHand(nonStriker.battingAttributes().hand().description());
-        matchState.setNonStrikerScore(playerToScore.get(nonStriker.name()));
-        matchState.setNonStrikerAggression(innings.getAggression(nonStriker));
-        matchState.setRuns(innings.getRuns());
-        matchState.setWickets(innings.getWickets());
-        matchState.setOvers(innings.getOvers().size());
-        matchState.setScorecard(Scorecard.of(innings));
-        matchState.setSummary(match.situation());
-        matchState.setDay(match.day());
-        matchState.setNextBreak(match.nextBreakSummary());
-        matchState.setCanDeclare(innings.canDeclare());
+        matchState.nonStriker(nonStriker.name())
+                .nonStrikerHand(nonStriker.battingAttributes().hand().description())
+                .nonStrikerScore(runsScored(innings, nonStriker))
+                .nonStrikerAggression(innings.getAggression(nonStriker))
+                .runs(innings.getRuns())
+                .wickets(innings.getWickets())
+                .overs(innings.getOvers().size())
+                .scorecard(Scorecard.of(innings))
+                .summary(match.situation())
+                .day(match.day())
+                .nextBreak(match.nextBreakSummary())
+                .canDeclare(innings.canDeclare());
         if (innings.canDeclare()) {
-            matchState.setDeclareWarning(declareWarning(match));
+            matchState.declareWarning(declareWarning(match));
         }
 
         PartOver partOver = innings.getPartOver();
         List<BallResult> thisOver = partOver != null ? partOver.balls()
                 : innings.getOvers().isEmpty() ? List.of() : innings.getOvers().getLast().ballResults();
-        matchState.setThisOver(thisOver.stream().map(MatchStateController::symbol).toList());
+        matchState.thisOver(thisOver.stream().map(MatchStateController::symbol).toList());
         if (isPlayerBatting(match, innings)) {
             Player bowler = partOver != null ? partOver.bowler() : bowlerChooser.apply(innings.getBowlingTeam(), innings.getOvers());
-            matchState.setNextBowler(bowler.name());
-            matchState.setNextBowlerType(bowler.bowlingAttributes().bowlingType());
+            matchState.nextBowler(bowler.name()).nextBowlerType(bowler.bowlingAttributes().bowlingType());
         } else {
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();
-            matchState.setDefaultBowler(lastFromThisEnd == null ? null : lastFromThisEnd.name());
+            matchState.defaultBowler(lastFromThisEnd == null ? null : lastFromThisEnd.name());
         }
         if (partOver != null && partOver.needsBatter()) {
-            matchState.setNeedsBatter(true);
-            matchState.setBatterChoices(innings.yetToBat().stream()
-                    .map(p -> new MatchState.Candidate(p.name(), p.battingAttributes().hand().description())).toList());
             BallResult out = partOver.balls().getLast();
-            matchState.setWicket(out.batter().name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " "
-                    + playerToScore.get(out.batter().name()));
+            matchState.needsBatter(true)
+                    .batterChoices(innings.yetToBat().stream()
+                            .map(p -> new MatchState.Candidate(p.name(), p.battingAttributes().hand().description())).toList())
+                    .wicket(out.batter().name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " "
+                            + runsScored(innings, out.batter()));
         }
         // A break can only come at the end of an over. One that fell between innings was shown before this one began
         Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
         if (interval != null) {
-            matchState.setIntervalTitle(interval.title());
-            matchState.setResumeLabel(interval.resumeLabel());
+            matchState.intervalTitle(interval.title()).resumeLabel(interval.resumeLabel());
         }
-        return matchState;
+        return matchState.build();
+    }
+
+    /**
+     * @return the runs the batter has scored so far this innings, counting an over stopped part way through
+     */
+    public static int runsScored(Innings innings, Player batter) {
+        List<BallResult> balls = new ArrayList<>();
+        innings.getOvers().forEach(o -> balls.addAll(o.ballResults()));
+        if (innings.getPartOver() != null) {
+            balls.addAll(innings.getPartOver().balls());
+        }
+        return balls.stream().filter(b -> b.batter().equals(batter)).mapToInt(BallResult::runs).sum();
     }
 
     /**

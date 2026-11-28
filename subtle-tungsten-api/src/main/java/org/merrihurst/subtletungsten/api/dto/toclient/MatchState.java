@@ -1,0 +1,259 @@
+package org.merrihurst.subtletungsten.api.dto.toclient;
+
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
+
+import java.util.List;
+
+/**
+ * The reply to every message about the innings in progress. It is one of three kinds: a refusal, with only
+ * {@code error} set (and {@code matchId}, if the match was found); news that the innings is over, with only
+ * {@code inningsComplete} and {@code matchId} set; or where the innings has got to, with everything else.
+ *
+ * @param error                why the request was refused, or {@code null}
+ * @param inningsComplete      whether the innings is over, in which case the page moves on to the end of the innings
+ * @param overs                the overs finished, not counting one stopped part way through
+ * @param thisOver             the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
+ * @param striker              who faces the next ball, or {@code null} if a new batter is needed
+ * @param strikerHand          e.g. "Left-handed"
+ * @param strikerAggression    how the striker has been told to play, or {@code null} if a new batter is needed
+ * @param nonStrikerHand       e.g. "Left-handed"
+ * @param needsBatter          whether a wicket has stopped the over until the next batter is sent in. The striker is
+ *                             then empty
+ * @param batterChoices        who could go in next, in batting order; empty unless {@code needsBatter}
+ * @param wicket               the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} if no
+ *                             batter is needed
+ * @param nextBowler           who will bowl the next over at the user's side, or who is bowling the over in progress;
+ *                             {@code null} when the user's side is bowling and chooses for itself
+ * @param nextBowlerType       e.g. "Right-arm fast-medium"
+ * @param defaultBowler        when the user's side is bowling, who bowled the last over from this end, to offer first;
+ *                             otherwise {@code null}
+ * @param canDeclare           whether the batting side may declare now
+ * @param declareWarning       what declaring now would cost the batting side, if it's behind, or {@code null}
+ * @param day                  the day on which the next over will be bowled, or 0 if the match isn't split into days
+ * @param nextBreak            the next break and how many overs away it is, e.g. {@code "Lunch in 12 overs"}, or an
+ *                             empty string if the match isn't split into days
+ * @param intervalTitle        the break the over just bowled has brought about, e.g. {@code "Lunch on day 1"}, or
+ *                             {@code null} if play goes straight on
+ * @param resumeLabel          what to call restarting play after the break, or {@code null} if there isn't one
+ */
+public record MatchState(long matchId, String error, boolean inningsComplete,
+                         int runs, int wickets, int overs, Scorecard scorecard, String summary, List<String> thisOver,
+                         String striker, String strikerHand, int strikerScore, BattingAggression strikerAggression,
+                         String nonStriker, String nonStrikerHand, int nonStrikerScore, BattingAggression nonStrikerAggression,
+                         boolean needsBatter, List<Candidate> batterChoices, String wicket,
+                         String nextBowler, String nextBowlerType, String defaultBowler,
+                         boolean canDeclare, String declareWarning,
+                         int day, String nextBreak, String intervalTitle, String resumeLabel) {
+
+    /**
+     * A batter who could go in next.
+     *
+     * @param hand e.g. "Left-handed"
+     */
+    public record Candidate(String name, String hand) {
+    }
+
+    /**
+     * @return a refusal that isn't about any match the session has, e.g. because it has none
+     */
+    public static MatchState error(String error) {
+        return builder().error(error).build();
+    }
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Collects a {@link MatchState} a field at a time. Anything not set is left empty: {@code null}, 0, {@code false},
+     * an empty list, or for {@code nextBreak} an empty string.
+     */
+    public static final class Builder {
+        private long matchId;
+        private String error;
+        private boolean inningsComplete;
+        private int runs;
+        private int wickets;
+        private int overs;
+        private Scorecard scorecard;
+        private String summary;
+        private List<String> thisOver = List.of();
+        private String striker;
+        private String strikerHand;
+        private int strikerScore;
+        private BattingAggression strikerAggression;
+        private String nonStriker;
+        private String nonStrikerHand;
+        private int nonStrikerScore;
+        private BattingAggression nonStrikerAggression;
+        private boolean needsBatter;
+        private List<Candidate> batterChoices = List.of();
+        private String wicket;
+        private String nextBowler;
+        private String nextBowlerType;
+        private String defaultBowler;
+        private boolean canDeclare;
+        private String declareWarning;
+        private int day;
+        private String nextBreak = "";
+        private String intervalTitle;
+        private String resumeLabel;
+
+        private Builder() {
+        }
+
+        public Builder matchId(long matchId) {
+            this.matchId = matchId;
+            return this;
+        }
+
+        public Builder error(String error) {
+            this.error = error;
+            return this;
+        }
+
+        public Builder inningsComplete(boolean inningsComplete) {
+            this.inningsComplete = inningsComplete;
+            return this;
+        }
+
+        public Builder runs(int runs) {
+            this.runs = runs;
+            return this;
+        }
+
+        public Builder wickets(int wickets) {
+            this.wickets = wickets;
+            return this;
+        }
+
+        public Builder overs(int overs) {
+            this.overs = overs;
+            return this;
+        }
+
+        public Builder scorecard(Scorecard scorecard) {
+            this.scorecard = scorecard;
+            return this;
+        }
+
+        public Builder summary(String summary) {
+            this.summary = summary;
+            return this;
+        }
+
+        public Builder thisOver(List<String> thisOver) {
+            this.thisOver = thisOver;
+            return this;
+        }
+
+        public Builder striker(String striker) {
+            this.striker = striker;
+            return this;
+        }
+
+        public Builder strikerHand(String strikerHand) {
+            this.strikerHand = strikerHand;
+            return this;
+        }
+
+        public Builder strikerScore(int strikerScore) {
+            this.strikerScore = strikerScore;
+            return this;
+        }
+
+        public Builder strikerAggression(BattingAggression strikerAggression) {
+            this.strikerAggression = strikerAggression;
+            return this;
+        }
+
+        public Builder nonStriker(String nonStriker) {
+            this.nonStriker = nonStriker;
+            return this;
+        }
+
+        public Builder nonStrikerHand(String nonStrikerHand) {
+            this.nonStrikerHand = nonStrikerHand;
+            return this;
+        }
+
+        public Builder nonStrikerScore(int nonStrikerScore) {
+            this.nonStrikerScore = nonStrikerScore;
+            return this;
+        }
+
+        public Builder nonStrikerAggression(BattingAggression nonStrikerAggression) {
+            this.nonStrikerAggression = nonStrikerAggression;
+            return this;
+        }
+
+        public Builder needsBatter(boolean needsBatter) {
+            this.needsBatter = needsBatter;
+            return this;
+        }
+
+        public Builder batterChoices(List<Candidate> batterChoices) {
+            this.batterChoices = batterChoices;
+            return this;
+        }
+
+        public Builder wicket(String wicket) {
+            this.wicket = wicket;
+            return this;
+        }
+
+        public Builder nextBowler(String nextBowler) {
+            this.nextBowler = nextBowler;
+            return this;
+        }
+
+        public Builder nextBowlerType(String nextBowlerType) {
+            this.nextBowlerType = nextBowlerType;
+            return this;
+        }
+
+        public Builder defaultBowler(String defaultBowler) {
+            this.defaultBowler = defaultBowler;
+            return this;
+        }
+
+        public Builder canDeclare(boolean canDeclare) {
+            this.canDeclare = canDeclare;
+            return this;
+        }
+
+        public Builder declareWarning(String declareWarning) {
+            this.declareWarning = declareWarning;
+            return this;
+        }
+
+        public Builder day(int day) {
+            this.day = day;
+            return this;
+        }
+
+        public Builder nextBreak(String nextBreak) {
+            this.nextBreak = nextBreak;
+            return this;
+        }
+
+        public Builder intervalTitle(String intervalTitle) {
+            this.intervalTitle = intervalTitle;
+            return this;
+        }
+
+        public Builder resumeLabel(String resumeLabel) {
+            this.resumeLabel = resumeLabel;
+            return this;
+        }
+
+        public MatchState build() {
+            return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary, thisOver,
+                    striker, strikerHand, strikerScore, strikerAggression,
+                    nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
+                    needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
+                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel);
+        }
+    }
+}

@@ -1,0 +1,43 @@
+package org.merrihurst.subtletungsten;
+
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+/**
+ * How far a request to {@link InningsCalculator} got. The innings itself holds the score and who is in; this says
+ * whether play stopped, and why.
+ */
+public sealed interface OverOutcome {
+
+    OverOutcome COMPLETE = new Complete();
+
+    /**
+     * The over was bowled to its end, and the innings goes on.
+     */
+    record Bowled(Over over) implements OverOutcome {
+    }
+
+    /**
+     * A wicket stopped the over, so the batting side can choose who goes in next with
+     * {@link InningsCalculator#sendInBatter}.
+     *
+     * @param partOver the over so far, with nobody on strike
+     */
+    record NeedsBatter(PartOver partOver) implements OverOutcome {
+    }
+
+    /**
+     * The innings is over, whether it ended just now or already had. Reported rather than refused, so the client
+     * moves on to the end of the innings.
+     */
+    record Complete() implements OverOutcome {
+    }
+
+    /**
+     * The request was refused, and the innings is as it was.
+     *
+     * @param reason why, for the user, e.g. {@code "JM Anderson bowled the last over! Please choose someone else"}
+     */
+    record Rejected(String reason) implements OverOutcome {
+    }
+}

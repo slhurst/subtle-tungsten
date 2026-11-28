@@ -4,6 +4,7 @@ import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
@@ -13,8 +14,8 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
-import org.merrihurst.subtletungsten.web.stompwebsocket.MatchState;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -124,39 +125,39 @@ class MatchFlowIntegrationTest {
         Stomp aliceStomp = alice.connectStomp();
 
         MatchState firstOver = aliceStomp.bowl(1L, bowlers.get(0));
-        assertNull(firstOver.getError());
-        assertEquals(1, firstOver.getOvers());
-        assertNotNull(firstOver.getStrikerHand(), "batting hands should be sent with each over");
-        assertNotNull(firstOver.getNonStrikerHand());
-        assertFalse(firstOver.isInningsComplete());
+        assertNull(firstOver.error());
+        assertEquals(1, firstOver.overs());
+        assertNotNull(firstOver.strikerHand(), "batting hands should be sent with each over");
+        assertNotNull(firstOver.nonStrikerHand());
+        assertFalse(firstOver.inningsComplete());
 
         MatchState sameBowlerAgain = aliceStomp.bowl(1L, bowlers.get(0));
-        assertNotNull(sameBowlerAgain.getError(), "a bowler can't bowl consecutive overs");
+        assertNotNull(sameBowlerAgain.error(), "a bowler can't bowl consecutive overs");
 
-        assertNotNull(aliceStomp.bowl(1L, "Nobody").getError(), "unknown bowlers are rejected");
+        assertNotNull(aliceStomp.bowl(1L, "Nobody").error(), "unknown bowlers are rejected");
 
         // Bob is a different session, so Alice's match 1 doesn't exist for him
         bob.get("/");
         Stomp bobStomp = bob.connectStomp();
-        assertNotNull(bobStomp.bowl(1L, bowlers.get(1)).getError());
-        assertNotNull(bobStomp.nextOver(1L).getError());
-        assertNotNull(aliceStomp.nextOver(1L).getError(), "Alice's side is bowling, so she must choose the bowler");
-        assertNotNull(aliceStomp.nextBatter(1L, "AN Cook").getError(), "nor choose batters");
-        assertNotNull(aliceStomp.declare(1L).getError(), "nor declare");
-        assertEquals("Your side isn't batting", aliceStomp.aggression(1L, "AN Cook", BattingAggression.ATTACK).getError(),
+        assertNotNull(bobStomp.bowl(1L, bowlers.get(1)).error());
+        assertNotNull(bobStomp.nextOver(1L).error());
+        assertNotNull(aliceStomp.nextOver(1L).error(), "Alice's side is bowling, so she must choose the bowler");
+        assertNotNull(aliceStomp.nextBatter(1L, "AN Cook").error(), "nor choose batters");
+        assertNotNull(aliceStomp.declare(1L).error(), "nor declare");
+        assertEquals("Your side isn't batting", aliceStomp.aggression(1L, "AN Cook", BattingAggression.ATTACK).error(),
                 "nor tell batters how to play");
-        assertEquals(1, aliceStomp.state(1L).getOvers(), "asking where play has got to changes nothing");
-        assertNotNull(bobStomp.state(1L).getError(), "Bob can't see Alice's match");
+        assertEquals(1, aliceStomp.state(1L).overs(), "asking where play has got to changes nothing");
+        assertNotNull(bobStomp.state(1L).error(), "Bob can't see Alice's match");
         assertEquals(404, bob.post("/afterInnings", "matchId=1").statusCode());
 
         // A T20 innings ends within 20 overs, whoever is out
         MatchState state = firstOver;
-        for (int over = 2; over <= 20 && !state.isInningsComplete(); over++) {
+        for (int over = 2; over <= 20 && !state.inningsComplete(); over++) {
             state = aliceStomp.bowl(1L, bowlers.get((over - 1) % 2));
-            assertNull(state.getError(), "over " + over);
+            assertNull(state.error(), "over " + over);
         }
-        assertTrue(state.isInningsComplete());
-        assertEquals(1L, state.getMatchId());
+        assertTrue(state.inningsComplete());
+        assertEquals(1L, state.matchId());
 
         HttpResponse<String> afterInnings = alice.post("/afterInnings", "matchId=1");
         assertEquals(200, afterInnings.statusCode());
@@ -169,10 +170,10 @@ class MatchFlowIntegrationTest {
         assertTrue(batting.body().contains("id=\"nextBowler\""), "the batting page should say who bowls next");
         assertFalse(batting.body().contains("id=\"bowler\""), "the user doesn't choose the opposition's bowlers");
         assertTrue(batting.body().contains("id=\"declare\" class=\"btn btn-outline-danger invisible\""), "a T20 innings can't be declared");
-        assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").getError(), "the user can't choose the opposition's bowler");
-        assertNotNull(aliceStomp.declare(1L).getError());
+        assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").error(), "the user can't choose the opposition's bowler");
+        assertNotNull(aliceStomp.declare(1L).error());
         state = batInnings(aliceStomp, 1L);
-        assertTrue(state.isInningsComplete());
+        assertTrue(state.inningsComplete());
 
         HttpResponse<String> result = alice.post("/afterInnings", "matchId=1");
         assertTrue(result.body().contains("Match end"), "the match should be over");
@@ -190,14 +191,14 @@ class MatchFlowIntegrationTest {
      */
     private static MatchState batInnings(Stomp stomp, long matchId, List<String> breaks) throws InterruptedException {
         MatchState state = stomp.nextOver(matchId);
-        while (!state.isInningsComplete()) {
-            assertNull(state.getError());
-            if (state.isNeedsBatter()) {
-                assertNull(state.getStriker(), "the batter out has gone");
-                assertFalse(state.getBatterChoices().isEmpty());
-                state = stomp.nextBatter(matchId, state.getBatterChoices().getFirst().name());
+        while (!state.inningsComplete()) {
+            assertNull(state.error());
+            if (state.needsBatter()) {
+                assertNull(state.striker(), "the batter out has gone");
+                assertFalse(state.batterChoices().isEmpty());
+                state = stomp.nextBatter(matchId, state.batterChoices().getFirst().name());
             } else {
-                assertNotNull(state.getNextBowler(), "the user should be told who bowls next");
+                assertNotNull(state.nextBowler(), "the user should be told who bowls next");
                 recordBreak(state, breaks);
                 state = stomp.nextOver(matchId);
             }
@@ -217,17 +218,17 @@ class MatchFlowIntegrationTest {
         int over = 0;
         do {
             state = stomp.bowl(matchId, bowlers.get(over++ % 2));
-            assertNull(state.getError());
+            assertNull(state.error());
             recordBreak(state, breaks);
-        } while (!state.isInningsComplete());
+        } while (!state.inningsComplete());
         return state;
     }
 
     private static void recordBreak(MatchState state, List<String> breaks) {
-        if (breaks != null && state.getIntervalTitle() != null) {
-            breaks.add(state.getIntervalTitle());
-            String resume = state.getIntervalTitle().startsWith("Stumps") ? "Start day " + state.getDay() : "Resume play";
-            assertEquals(resume, state.getResumeLabel(), state.getIntervalTitle());
+        if (breaks != null && state.intervalTitle() != null) {
+            breaks.add(state.intervalTitle());
+            String resume = state.intervalTitle().startsWith("Stumps") ? "Start day " + state.day() : "Resume play";
+            assertEquals(resume, state.resumeLabel(), state.intervalTitle());
         }
     }
 
@@ -282,71 +283,71 @@ class MatchFlowIntegrationTest {
         String page = jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
         assertTrue(page.contains("id=\"declare\" class=\"btn btn-outline-danger\""), "a Test innings can be declared");
         Stomp stomp = jo.connectStomp();
-        assertNotNull(stomp.nextBatter(1L, "JE Root").getError(), "nobody is out yet");
+        assertNotNull(stomp.nextBatter(1L, "JE Root").error(), "nobody is out yet");
 
         // Each batter at the crease can be told how to play; it lasts until changed
         MatchState opening = stomp.state(1L);
-        assertEquals(BattingAggression.NEUTRAL, opening.getStrikerAggression());
-        MatchState told = stomp.aggression(1L, opening.getStriker(), BattingAggression.ATTACK);
-        assertNull(told.getError());
-        assertEquals(BattingAggression.ATTACK, told.getStrikerAggression());
-        assertEquals(BattingAggression.NEUTRAL, told.getNonStrikerAggression());
+        assertEquals(BattingAggression.NEUTRAL, opening.strikerAggression());
+        MatchState told = stomp.aggression(1L, opening.striker(), BattingAggression.ATTACK);
+        assertNull(told.error());
+        assertEquals(BattingAggression.ATTACK, told.strikerAggression());
+        assertEquals(BattingAggression.NEUTRAL, told.nonStrikerAggression());
         assertEquals(BattingAggression.DEFEND,
-                stomp.aggression(1L, opening.getNonStriker(), BattingAggression.DEFEND).getNonStrikerAggression());
-        assertEquals("JE Root isn't at the crease", stomp.aggression(1L, "JE Root", BattingAggression.ATTACK).getError());
-        assertEquals("HM Amla isn't at the crease", stomp.aggression(1L, "HM Amla", BattingAggression.ATTACK).getError());
-        assertNotNull(stomp.aggression(1L, opening.getStriker(), null).getError());
-        assertEquals(BattingAggression.ATTACK, stomp.state(1L).getStrikerAggression(), "a refused change keeps what was set");
+                stomp.aggression(1L, opening.nonStriker(), BattingAggression.DEFEND).nonStrikerAggression());
+        assertEquals("JE Root isn't at the crease", stomp.aggression(1L, "JE Root", BattingAggression.ATTACK).error());
+        assertEquals("HM Amla isn't at the crease", stomp.aggression(1L, "HM Amla", BattingAggression.ATTACK).error());
+        assertNotNull(stomp.aggression(1L, opening.striker(), null).error());
+        assertEquals(BattingAggression.ATTACK, stomp.state(1L).strikerAggression(), "a refused change keeps what was set");
 
         // Bowl until a wicket falls, then send in the last batter offered rather than the next in the order
         MatchState state = stomp.nextOver(1L);
-        while (!state.isNeedsBatter()) {
-            assertNull(state.getError());
-            assertTrue(state.isCanDeclare());
-            assertEquals(6, state.getThisOver().size(), "a whole over is bowled when nobody is out");
+        while (!state.needsBatter()) {
+            assertNull(state.error());
+            assertTrue(state.canDeclare());
+            assertEquals(6, state.thisOver().size(), "a whole over is bowled when nobody is out");
             state = stomp.nextOver(1L);
         }
-        assertFalse(state.isCanDeclare(), "not in the middle of an over");
-        assertEquals("W", state.getThisOver().getLast(), "the over stops at the wicket");
-        assertNotNull(stomp.nextOver(1L).getError(), "the next batter must come in first");
+        assertFalse(state.canDeclare(), "not in the middle of an over");
+        assertEquals("W", state.thisOver().getLast(), "the over stops at the wicket");
+        assertNotNull(stomp.nextOver(1L).error(), "the next batter must come in first");
 
         // A page that lost the reply catches up when it connects again, or when it's refreshed
         MatchState caughtUp = jo.connectStomp().state(1L);
-        assertTrue(caughtUp.isNeedsBatter());
-        assertEquals(state.getWicket(), caughtUp.getWicket());
-        assertEquals(state.getRuns(), caughtUp.getRuns());
+        assertTrue(caughtUp.needsBatter());
+        assertEquals(state.wicket(), caughtUp.wicket());
+        assertEquals(state.runs(), caughtUp.runs());
         HttpResponse<String> refreshed = jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
         assertEquals(200, refreshed.statusCode(), "refreshing the page posts the form again");
         assertTrue(refreshed.body().contains("<span id=\"wickets\">1</span>"), "it shows the innings so far");
         assertTrue(refreshed.body().contains("id=\"striker\" class=\"fw-semibold\">New batter<"));
-        assertNotNull(stomp.declare(1L).getError(), "nor can the side declare");
-        List<String> outAlready = state.getScorecard().batters().stream()
+        assertNotNull(stomp.declare(1L).error(), "nor can the side declare");
+        List<String> outAlready = state.scorecard().batters().stream()
                 .filter(b -> !b.dismissal().equals("not out")).map(Scorecard.Batter::name).toList();
         assertEquals(1, outAlready.size());
-        assertTrue(state.getWicket().startsWith(outAlready.getFirst() + " "), state.getWicket());
-        assertTrue(state.getBatterChoices().stream().noneMatch(c -> c.name().equals(outAlready.getFirst())));
-        assertNotNull(stomp.nextBatter(1L, outAlready.getFirst()).getError(), "the batter out can't come back");
+        assertTrue(state.wicket().startsWith(outAlready.getFirst() + " "), state.wicket());
+        assertTrue(state.batterChoices().stream().noneMatch(c -> c.name().equals(outAlready.getFirst())));
+        assertNotNull(stomp.nextBatter(1L, outAlready.getFirst()).error(), "the batter out can't come back");
         assertEquals("Nobody isn't in the England 2016 XI! Please choose someone still to bat",
-                stomp.nextBatter(1L, "Nobody").getError());
+                stomp.nextBatter(1L, "Nobody").error());
         assertEquals("HM Amla isn't in the England 2016 XI! Please choose someone still to bat",
-                stomp.nextBatter(1L, "HM Amla").getError(), "an opposition player can't bat");
+                stomp.nextBatter(1L, "HM Amla").error(), "an opposition player can't bat");
 
-        String chosen = state.getBatterChoices().getLast().name();
+        String chosen = state.batterChoices().getLast().name();
         state = stomp.nextBatter(1L, chosen, BattingAggression.DEFEND);
-        assertNull(state.getError());
+        assertNull(state.error());
         // The new batter plays as chosen, if still in after the rest of the over
-        if (chosen.equals(state.getStriker())) {
-            assertEquals(BattingAggression.DEFEND, state.getStrikerAggression());
-        } else if (chosen.equals(state.getNonStriker())) {
-            assertEquals(BattingAggression.DEFEND, state.getNonStrikerAggression());
+        if (chosen.equals(state.striker())) {
+            assertEquals(BattingAggression.DEFEND, state.strikerAggression());
+        } else if (chosen.equals(state.nonStriker())) {
+            assertEquals(BattingAggression.DEFEND, state.nonStrikerAggression());
         }
-        while (state.isNeedsBatter()) {
-            state = stomp.nextBatter(1L, state.getBatterChoices().getFirst().name());
+        while (state.needsBatter()) {
+            state = stomp.nextBatter(1L, state.batterChoices().getFirst().name());
         }
-        assertTrue(state.getScorecard().batters().stream().anyMatch(b -> b.name().equals(chosen)),
+        assertTrue(state.scorecard().batters().stream().anyMatch(b -> b.name().equals(chosen)),
                 chosen + " should have come in");
 
-        assertTrue(stomp.declare(1L).isInningsComplete());
+        assertTrue(stomp.declare(1L).inningsComplete());
         String after = jo.post("/afterInnings", "matchId=1").body();
         assertTrue(after.contains(" dec</span>"), "the scorecard should show the declaration");
         assertTrue(after.contains("startInnings(1, 1, 2)"), "the opposition bats next");
@@ -415,11 +416,11 @@ class MatchFlowIntegrationTest {
         assertFalse(bowlers.contains("ST Finn"), "a dropped player shouldn't bowl");
         assertFalse(bowlers.contains("JC Buttler"), "the wicketkeeper doesn't bowl");
         Stomp stomp = frank.connectStomp();
-        assertEquals("ST Finn isn't in the England 2016 XI! Please choose someone else", stomp.bowl(1L, "ST Finn").getError(),
+        assertEquals("ST Finn isn't in the England 2016 XI! Please choose someone else", stomp.bowl(1L, "ST Finn").error(),
                 "a dropped player can't be sent on to bowl");
-        assertEquals("HM Amla isn't in the England 2016 XI! Please choose someone else", stomp.bowl(1L, "HM Amla").getError(),
+        assertEquals("HM Amla isn't in the England 2016 XI! Please choose someone else", stomp.bowl(1L, "HM Amla").error(),
                 "nor can a batting-side player");
-        assertNull(stomp.bowl(1L, "JM Anderson").getError());
+        assertNull(stomp.bowl(1L, "JM Anderson").error());
     }
 
     @Test

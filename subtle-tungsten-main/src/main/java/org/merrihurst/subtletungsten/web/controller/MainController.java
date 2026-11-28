@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
@@ -11,11 +10,11 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
-import org.merrihurst.subtletungsten.web.Scorecard;
 import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -179,7 +178,6 @@ public class MainController {
     private static void putInningsInPlay(Match match, Innings innings, Map<String, Object> model) {
         Team battingTeam = innings.getBattingTeam();
         Team bowlingTeam = innings.getBowlingTeam();
-        Map<String, Integer> scores = new InningsState(innings, null, null, null, false, null).getPlayerToScore();
         model.put("matchId", match.id());
         model.put("battingTeam", battingTeam.name());
         Player striker = innings.nextStriker();
@@ -187,10 +185,10 @@ public class MainController {
         // While a wicket waits for the next batter there's nobody on strike; the page then asks for one
         model.put("striker", striker == null ? "New batter" : striker.name());
         model.put("strikerHand", striker == null ? "" : striker.battingAttributes().hand().description());
-        model.put("strikerScore", striker == null ? "" : scores.get(striker.name()));
+        model.put("strikerScore", striker == null ? "" : MatchStateController.runsScored(innings, striker));
         model.put("nonStriker", nonStriker.name());
         model.put("nonStrikerHand", nonStriker.battingAttributes().hand().description());
-        model.put("nonStrikerScore", scores.get(nonStriker.name()));
+        model.put("nonStrikerScore", MatchStateController.runsScored(innings, nonStriker));
         model.put("bowlingTeam", bowlingTeam.name());
         if (battingTeam.equals(match.playerTeam())) {
             Player bowler = innings.getPartOver() != null ? innings.getPartOver().bowler()
