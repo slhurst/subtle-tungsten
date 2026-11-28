@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -29,17 +30,17 @@ class DesBallCalculatorTest {
         DesBallCalculator des = new DesBallCalculator(MatchType.TEST, 3);
         AttributeBasedBallCalculator direct = new AttributeBasedBallCalculator(3);
         for (int i = 0; i < 1_000; i++) {
-            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST),
-                    des.calculateBall(BOWLER, BATTER, MatchType.TEST));
+            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL),
+                    des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL));
         }
     }
 
     @Test
     void usesTheGivenOutcomeCalculator() {
         BallResult dot = new BallResult(0, false, BATTER, null);
-        BallCalculator alwaysDot = (bowler, batter, matchType) -> dot;
+        BallCalculator alwaysDot = (bowler, batter, matchType, aggression) -> dot;
         DesBallCalculator des = new DesBallCalculator(MatchType.TEST, alwaysDot);
         assertSame(alwaysDot, des.getOutcomeCalculator());
-        assertSame(dot, des.calculateBall(BOWLER, BATTER, MatchType.TEST));
+        assertSame(dot, des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL));
     }
 }

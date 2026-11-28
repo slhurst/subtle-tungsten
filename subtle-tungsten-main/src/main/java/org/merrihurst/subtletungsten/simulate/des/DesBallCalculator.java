@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 public class DesBallCalculator implements BallCalculator {
@@ -12,6 +13,7 @@ public class DesBallCalculator implements BallCalculator {
     private final BallCalculator outcomeCalculator;
     private Player currentBowler;
     private Player currentBatter;
+    private BattingAggression currentAggression;
     private final MatchType matchType;
 
     /**
@@ -28,9 +30,10 @@ public class DesBallCalculator implements BallCalculator {
     }
 
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
         this.currentBowler = bowler;
         this.currentBatter = batter;
+        this.currentAggression = aggression;
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();
@@ -44,6 +47,13 @@ public class DesBallCalculator implements BallCalculator {
 
     public Player getCurrentBatter() {
         return currentBatter;
+    }
+
+    /**
+     * @return how the batter facing the current ball has been told to play
+     */
+    public BattingAggression getCurrentAggression() {
+        return currentAggression;
     }
 
     public MatchType getMatchType() {

@@ -61,11 +61,6 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
-        return calculateBall(bowler, batter, matchType, BattingAggression.NEUTRAL);
-    }
-
-    @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
         BallOdds odds = BallOdds.of(matchType);
 

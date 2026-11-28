@@ -25,11 +25,6 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         this.random = RandomGeneratorFactory.getDefault().create(seed);
     }
 
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
-        return calculateBall(bowler, batter, matchType, BattingAggression.NEUTRAL);
-    }
-
     /**
      * Only overall ratings count here, so the batter's overall rating decides how well they attack or defend.
      */
