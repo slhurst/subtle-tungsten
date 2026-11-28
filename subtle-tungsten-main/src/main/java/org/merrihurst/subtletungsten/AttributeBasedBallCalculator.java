@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
+import static org.merrihurst.subtletungsten.BallOdds.NEUTRAL_EDGE;
+
 /**
  * Like {@link ProbabilityBasedBallCalculator}, but matches the batter's specific abilities against the kind of bowler
  * they're facing rather than only comparing overall ratings:
@@ -28,14 +30,8 @@ import java.util.random.RandomGeneratorFactory;
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
 public class AttributeBasedBallCalculator implements BallCalculator {
     /**
-     * The batting rating minus the bowling rating in an average match-up. The odds below are tuned to average cricket,
-     * so a match-up with this edge gets them unchanged; this value was picked to keep the simulated averages where they
-     * were under {@link ProbabilityBasedBallCalculator}, whose specific abilities don't count.
-     */
-    static final int NEUTRAL_EDGE = -3;
-
-    /**
-     * Bowling rating points per mph above the bowler's typical speed.
+     * Bowling rating points per mph above the bowler's typical speed. Not clamped: speeds are bounded in practice, and
+     * the edge's effect on the odds is clamped in {@link BallOdds}.
      */
     private static final double RATING_PER_MPH = 0.5;
 
@@ -49,59 +45,41 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         this.random = RandomGeneratorFactory.getDefault().create(seed);
     }
 
-    private record Odds(int ballsPerWicket, int[] runThresholds, double aggression) {
+    /**
+     * How far staying in depends on aggressive rather than defensive ability: 0 is all defence, 1 all aggression.
+     */
+    static double aggression(MatchType matchType) {
+        return switch (matchType) {
+            case TEST -> 0.2;
+            case FIFTY_OVER -> 0.5;
+            case TWENTY_OVER -> 0.8;
+        };
     }
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
-        Odds odds = switch (matchType) {
-            case TEST -> new Odds(60, new int[]{4, 118, 2, 32, 34, 54}, 0.2);
-            case FIFTY_OVER -> new Odds(36, new int[]{2, 150, 8, 53, 8, 45}, 0.5);
-            case TWENTY_OVER -> new Odds(17, new int[]{2, 80, 8, 30, 1, 20}, 0.8);
-        };
+        BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
         double bowlingRating = bowlingRating(bowling);
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
-        double approach = batting.defensiveAbility() + (batting.aggressiveAbility() - batting.defensiveAbility()) * odds.aggression();
+        double approach = batting.defensiveAbility()
+                + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
 
-        // Positive when the batter is better than the bowler, relative to an average match-up
+        // Positive when the batter is better than the bowler, relative to an average match-up. Technique against
+        // this kind of bowling and the batter's approach are weighted equally: neither obviously dominates, and an
+        // equal split keeps a flat-ability player's edge equal to their overall rating's.
         double survivalEdge = (againstStyle + approach) / 2 - bowlingRating - NEUTRAL_EDGE;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 - bowlingRating - NEUTRAL_EDGE;
 
-        if (wicket(odds.ballsPerWicket(), survivalEdge)) {
+        if (odds.wicket(random, survivalEdge)) {
             return new BallResult(0, true, batter, getWicketType(random));
         }
-        return new BallResult(runs(odds.runThresholds(), scoringEdge), false, batter, null);
+        return new BallResult(odds.runs(random, scoringEdge), false, batter, null);
     }
 
     private static double bowlingRating(BowlingAttributes bowling) {
         return bowling.overallRating() + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
-    }
-
-    private boolean wicket(int ballsPerWicket, double edge) {
-        double skillFactor = Math.clamp(1 - edge / 100.0, 0.4, 2.0); // better batters get out less often
-        return random.nextDouble() < skillFactor / ballsPerWicket;
-    }
-
-    private int runs(int[] numbers, double edge) {
-        double skillFactor = Math.clamp(1 + edge / 200.0, 0.7, 1.3); // better batters score off more balls
-        if (random.nextDouble() < skillFactor / numbers[0]) {
-            int numberOfRunsDecider = random.nextInt(numbers[1]);
-            if (numberOfRunsDecider < numbers[2]) {
-                return 6;
-            } else if (numberOfRunsDecider < numbers[3]) {
-                return 4;
-            } else if (numberOfRunsDecider < numbers[4]) {
-                return 3;
-            } else if (numberOfRunsDecider < numbers[5]) {
-                return 2;
-            } else {
-                return 1;
-            }
-        } else {
-            return 0;
-        }
     }
 }

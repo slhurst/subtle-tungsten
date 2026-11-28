@@ -88,4 +88,26 @@ class AttributeBasedBallCalculatorTest {
         Totals typical = bowl(SEAMER, batter, MatchType.TEST);
         assertTrue(quicker.wickets() > typical.wickets(), "quicker " + quicker + " vs typical " + typical);
     }
+
+    @Test
+    void fiftyOverWeighsDefenceAndAggressionEqually() {
+        assertEquals(0.5, AttributeBasedBallCalculator.aggression(MatchType.FIFTY_OVER));
+        Totals defensive = bowl(SEAMER, batter(70, 70, 50, 95), MatchType.FIFTY_OVER);
+        Totals aggressive = bowl(SEAMER, batter(70, 70, 95, 50), MatchType.FIFTY_OVER);
+        // Same approach score, so survival should match to within sampling noise; scoring still favours aggression
+        assertEquals(defensive.wickets(), aggressive.wickets(), defensive.wickets() * 0.1,
+                "defensive " + defensive + " vs aggressive " + aggressive);
+        assertTrue(aggressive.runs() > defensive.runs(), "defensive " + defensive + " vs aggressive " + aggressive);
+    }
+
+    @Test
+    void strongSeamPlayGivesAMeaningfulEdge() {
+        // A 25-point edge on both survival and scoring: about 25% fewer wickets and 12.5% more scoring balls
+        Totals strong = bowl(SEAMER, batter(95, 70, 95, 95), MatchType.TEST);
+        Totals average = bowl(SEAMER, batter(70, 70, 70, 70), MatchType.TEST);
+        double wicketRatio = (double) strong.wickets() / average.wickets();
+        double runRatio = (double) strong.runs() / average.runs();
+        assertTrue(wicketRatio > 0.65 && wicketRatio < 0.85, "wicket ratio " + wicketRatio);
+        assertTrue(runRatio > 1.07 && runRatio < 1.18, "run ratio " + runRatio);
+    }
 }
