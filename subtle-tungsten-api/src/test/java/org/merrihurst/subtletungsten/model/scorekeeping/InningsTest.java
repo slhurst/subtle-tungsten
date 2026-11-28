@@ -101,17 +101,8 @@ class InningsTest {
     @Test
     void rejectsOversOnceComplete() {
         Innings innings = innings(MatchType.TEST);
-        innings.setStatus(InningsStatus.COMPLETE);
+        innings.declare();
         assertThrows(UnsupportedOperationException.class, () -> innings.addOver(over(0)));
-    }
-
-    @Test
-    void setOversKeepsItsOwnCopy() {
-        Innings innings = innings(MatchType.TEST);
-        java.util.List<Over> overs = new java.util.ArrayList<>(java.util.List.of(over(0)));
-        innings.setOvers(overs);
-        overs.add(over(0));
-        assertEquals(1, innings.getOvers().size());
     }
 
     @Test

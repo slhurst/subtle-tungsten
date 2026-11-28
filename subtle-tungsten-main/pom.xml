@@ -128,6 +128,13 @@
             <groupId>org.merrihurst</groupId>
             <artifactId>subtle-tungsten-api</artifactId>
         </dependency>
+        <!-- Test fixtures, e.g. InningsFixtures -->
+        <dependency>
+            <groupId>org.merrihurst</groupId>
+            <artifactId>subtle-tungsten-api</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

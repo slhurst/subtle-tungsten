@@ -17,23 +17,24 @@ import java.util.function.Function;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
 
+/**
+ * One side's innings. Its runs and wickets are worked out from the overs (and any part-over) bowled, and its status
+ * moves on as they're added, so build one up with {@link #addOver} and {@link #setPartOver}.
+ */
 public class Innings {
     private int runs;
     private int wickets;
-    private List<Over> overs;
+    private final List<Over> overs;
     private InningsStatus status;
-    private Team battingTeam;
-    private Team bowlingTeam;
-    private Function<ImmutableList<Over>, Boolean> shouldDeclare;
-    private MatchType matchType;
+    private final Team battingTeam;
+    private final Team bowlingTeam;
+    private final Function<ImmutableList<Over>, Boolean> shouldDeclare;
+    private final MatchType matchType;
     private Integer runsToWin;
     private Integer maxOvers;
     private PartOver partOver;
     private boolean declared;
     private final Map<Player, BattingAggression> aggression = new HashMap<>();
-
-    public Innings() {
-    }
 
     public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType) {
         this.bowlingTeam = bowlingTeam;
@@ -67,6 +68,12 @@ public class Innings {
         return runs;
     }
 
+    /**
+     * Overrides the runs worked out from the overs, until the next over or part-over is added.
+     *
+     * @deprecated only for {@code DeclareWarningTest}, until it builds its innings with {@code InningsFixtures}; removed in #51
+     */
+    @Deprecated(forRemoval = true)
     public void setRuns(int runs) {
         this.runs = runs;
     }
@@ -75,22 +82,19 @@ public class Innings {
         return wickets;
     }
 
-    public void setWickets(int wickets) {
-        this.wickets = wickets;
-    }
-
     public ImmutableList<Over> getOvers() {
         return ImmutableList.copyOf(overs);
-    }
-
-    public void setOvers(List<Over> overs) {
-        this.overs = new ArrayList<>(overs);
     }
 
     public InningsStatus getStatus() {
         return status;
     }
 
+    /**
+     * @deprecated only for the tests of {@link InningsStatus#PAUSED}, which is going, and {@code DeclareWarningTest},
+     * until it builds its innings with {@code InningsFixtures}; removed in #51
+     */
+    @Deprecated(forRemoval = true)
     public void setStatus(InningsStatus status) {
         this.status = status;
     }
@@ -99,16 +103,8 @@ public class Innings {
         return battingTeam;
     }
 
-    public void setBattingTeam(Team battingTeam) {
-        this.battingTeam = battingTeam;
-    }
-
     public Team getBowlingTeam() {
         return bowlingTeam;
-    }
-
-    public void setBowlingTeam(Team bowlingTeam) {
-        this.bowlingTeam = bowlingTeam;
     }
 
     @Override

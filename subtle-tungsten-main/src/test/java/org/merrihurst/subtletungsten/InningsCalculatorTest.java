@@ -120,7 +120,7 @@ class InningsCalculatorTest {
     @Test
     void completeInningsReportsCompletionWithoutBowling() {
         Innings innings = innings(MatchType.TEST);
-        innings.setStatus(InningsStatus.COMPLETE);
+        innings.declare();
         InningsState state = calculator().calculateNextOver(innings, bowler1);
         assertNull(state.getError());
         assertTrue(state.isInningsComplete());
