@@ -26,8 +26,14 @@ you care about the numbers: JaCoCo adds to the data from earlier runs.
 ## Running
 
 ```sh
-./mvnw -pl subtle-tungsten-main -am spring-boot:run
+./mvnw install -DskipTests
+./mvnw -pl subtle-tungsten-main spring-boot:run
 ```
+
+The install is needed once (and after changing the `subtle-tungsten-api` module) so the main module can find it;
+`spring-boot:run` can't run from the parent pom, which has no main class, so don't add `-am` to it. After changing
+only the main module, `./mvnw -pl subtle-tungsten-main -am install -DskipTests` is a shortcut (`-am` is fine with
+`install`).
 
 Then open http://localhost:8080.
 
@@ -45,7 +51,7 @@ of these Spring profiles (only one at a time):
 | `wicketOnly`       | `WicketOnlyBallCalculator`                                        |
 | `wicketLikely`     | `WicketLikelyBallCalculator`                                      |
 
-For example: `./mvnw -pl subtle-tungsten-main -am spring-boot:run -Dspring-boot.run.profiles=probabilityBased`.
+For example: `./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.profiles=probabilityBased`.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 

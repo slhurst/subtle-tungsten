@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.api.dto.toserver;
+package org.merrihurst.subtletungsten.web;
 
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;

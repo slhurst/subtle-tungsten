@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten;
+package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;

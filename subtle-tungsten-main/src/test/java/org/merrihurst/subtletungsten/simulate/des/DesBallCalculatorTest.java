@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.simulate.des;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.AttributeBasedBallCalculator;
-import org.merrihurst.subtletungsten.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;

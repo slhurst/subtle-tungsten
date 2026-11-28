@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.repository;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;

@@ -1,11 +1,11 @@
-package org.merrihurst.subtletungsten.web;
+package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.BallCalculator;
-import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.InningsCalculator;
-import org.merrihurst.subtletungsten.OverCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
