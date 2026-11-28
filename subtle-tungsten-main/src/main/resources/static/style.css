@@ -101,6 +101,13 @@ body {
 
 .scorecard th, .scorecard td { padding-left: 1rem; padding-right: 1rem; }
 
+/* Innings scorecards open on a click of their summary line */
+.innings-card > summary { list-style: none; cursor: pointer; border-bottom: 0; }
+.innings-card > summary::-webkit-details-marker { display: none; }
+.innings-card > summary::after { content: "\25BE"; margin-left: .75rem; transition: transform .15s; }
+.innings-card[open] > summary { border-bottom: var(--bs-card-border-width) solid var(--bs-card-border-color); }
+.innings-card[open] > summary::after { transform: rotate(180deg); }
+
 .squad th, .squad td { padding-left: 1rem; padding-right: 1rem; }
 
 .squad .rating {

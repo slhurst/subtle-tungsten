@@ -13,6 +13,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScorecardTest {
@@ -88,6 +90,21 @@ class ScorecardTest {
         assertEquals("not out", scorecard.batters().get(1).dismissal());
         assertEquals(1, scorecard.bowlers().getFirst().wickets());
         assertFalse(scorecard.declared());
+    }
+
+    @Test
+    void battersAreListedInTheOrderTheyBatted() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player first = batting.players().get(1);   // A2 is planned to bat second but goes in first
+        Player second = batting.players().get(0); // A1 is at the non-striker's end
+        Player bowler = bowling.players().get(0);
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TWENTY_OVER);
+        innings.addOver(new Over(bowler, ImmutableList.of(new BallResult(0, false, first, null)), first, second));
+
+        Scorecard scorecard = Scorecard.of(innings);
+        assertEquals(List.of("A2", "A1"), scorecard.batters().stream().map(Scorecard.Batter::name).toList());
+        assertEquals(List.of("A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"), scorecard.didNotBat());
     }
 
     @Test

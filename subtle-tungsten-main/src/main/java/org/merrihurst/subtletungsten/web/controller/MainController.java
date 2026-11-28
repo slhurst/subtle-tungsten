@@ -29,6 +29,8 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -252,6 +254,34 @@ public class MainController {
         }
     }
 
+    /**
+     * Scorecards for each innings, each with the lead its batting side held once that innings was over.
+     */
+    static List<Scorecard> scorecardsWithLeads(List<Innings> innings) {
+        Map<String, Integer> runsByTeam = new LinkedHashMap<>();
+        List<Scorecard> cards = new ArrayList<>();
+        for (Innings inningsDone : innings) {
+            runsByTeam.merge(inningsDone.getBattingTeam().name(), inningsDone.getRuns(), Integer::sum);
+            cards.add(Scorecard.of(inningsDone).withLead(lead(runsByTeam)));
+        }
+        return cards;
+    }
+
+    private static String lead(Map<String, Integer> runsByTeam) {
+        if (runsByTeam.size() < 2) {
+            return "";
+        }
+        Iterator<Map.Entry<String, Integer>> teams = runsByTeam.entrySet().iterator();
+        Map.Entry<String, Integer> first = teams.next();
+        Map.Entry<String, Integer> second = teams.next();
+        int difference = first.getValue() - second.getValue();
+        if (difference == 0) {
+            return "Scores are level";
+        }
+        Map.Entry<String, Integer> leader = difference > 0 ? first : second;
+        return leader.getKey() + " lead by " + Math.abs(difference);
+    }
+
     private static void putInterval(Match match, Map<String, Object> model) {
         // Mustache treats a missing value as false, so the templates can test for the break with {{#interval}}
         Interval interval = match.currentInterval();
@@ -273,7 +303,7 @@ public class MainController {
         requireLatestInningsComplete(m);
         MatchDto match = MatchDto.fromMatch(clientId, m);
         List<Innings> innings = match.innings;
-        model.put("innings", innings.stream().map(Scorecard::of).toList());
+        model.put("innings", scorecardsWithLeads(innings));
         model.put("matchId", match.matchId);
         MatchResult result = m.result();
         if (result != null) {

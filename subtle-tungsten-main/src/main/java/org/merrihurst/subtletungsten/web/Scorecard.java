@@ -16,7 +16,7 @@ import java.util.Map;
  * A view of one innings for display: batting card and bowling figures.
  */
 public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs,
-                        List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers, boolean declared) {
+                        List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers, boolean declared, String lead) {
 
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
     }
@@ -103,20 +103,26 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
         }
 
+        // In the order they batted: the map is keyed in the order each batter first came in
         List<Batter> batters = new ArrayList<>();
+        batting.forEach((name, b) -> batters.add(new Batter(name, dismissals.getOrDefault(name, ""), b[0], b[1], b[2], b[3])));
         List<String> didNotBat = new ArrayList<>();
         for (Player p : innings.getBattingTeam().players()) {
-            int[] b = batting.get(p.name());
-            if (b == null) {
+            if (!batting.containsKey(p.name())) {
                 didNotBat.add(p.name());
-            } else {
-                batters.add(new Batter(p.name(), dismissals.getOrDefault(p.name(), ""), b[0], b[1], b[2], b[3]));
             }
         }
         List<Bowler> bowlers = new ArrayList<>();
         bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3])));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
-                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls), batters, didNotBat, bowlers, innings.isDeclared());
+                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls), batters, didNotBat, bowlers, innings.isDeclared(), "");
+    }
+
+    /**
+     * @return a copy showing the lead after this innings, e.g. {@code Essex lead by 12}, or empty if there is none to show
+     */
+    public Scorecard withLead(String lead) {
+        return new Scorecard(battingTeamName, bowlingTeamName, runs, wickets, overs, batters, didNotBat, bowlers, declared, lead);
     }
 }
