@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+A cricket simulator: a Spring Boot web app plus a batch innings simulator. See `README.md` for running it and for the
+ball calculator profiles.
+
+## Layout
+
+- `subtle-tungsten-api`: the domain model (`model`) and the client DTOs (`api.dto`). Despite the name it isn't only the
+  API. Its test-jar is shared with the main module.
+- `subtle-tungsten-main`, under `org.merrihurst.subtletungsten`:
+  - `engine`: bowling an over and an innings (`OverCalculator`, `InningsCalculator`, bowler choosers).
+  - `engine.ball`: deciding one ball (`BallCalculator`, `BallOdds` and the four calculators, picked by Spring profile).
+  - `match`: the match rules (`MatchService`) and the `InningsView` snapshot that replies are built from.
+  - `web`: controllers, `ClientSession`, `MatchDto`, the WebSocket config. `repository`: in-memory matches and the
+    read-only database. `simulate`: the batch simulator, including the discrete-event experiment in `simulate.des`.
+
+## Building and testing
+
+- **Build first.** `./mvnw verify` generates the SQLite database
+  (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql` and `teams.sql`) and the jOOQ
+  classes. Neither is checked in, so nothing compiles in an IDE before a build.
+- **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
+- **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. Use `clean verify` for accurate
+  numbers, because JaCoCo adds to the data from earlier runs. Excluded: jOOQ code, `api.dto`, `web.MatchDto`,
+  `Application` and `InningsSimulatorRunner` (see the root `pom.xml`).
+- **Running the app:** `spring-boot:run` fails from the parent pom. Install first; the README has the commands.
+
+## Things that aren't obvious
+
+- **Determinism.** `InningsSimulatorDeterminismTest` pins seeded simulator results, so changes must not alter how
+  random numbers are drawn.
+  - A neutral batting approach must draw exactly as it did before approaches existed (`BallOdds.runs`).
+  - Fielders are picked with `ThreadLocalRandom`, so they don't use up the seeded stream (`OverCalculator.withFielder`).
+- **Equality.** `Player` equality is by name only; `Team` by id only.
+- **Concurrency.** `Innings` is mutable, and `MatchService` is the only place that locks one. The lock order is the
+  match's (via `MatchRepository.update`), then the innings'. `InningsView` is a snapshot, safe to read after the lock
+  is released.
+- **Tests.** Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
+  setters for runs, wickets or status.
+- **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains
+  why and what to change before ever writing to it.
+- **Domain.** A part-over together with `needsBatter` means a wicket has stopped the over until the batting side
+  chooses who goes in. Multi-day matches have sessions (lunch, tea, stumps).
+
+## CI and pull requests
+
+- The Java CI workflow runs on pull requests into `master` and on pushes to `master`.
+- The Claude review action fetches the PR's base branch. With stacked PRs, point the next PR at `master` before
+  pushing to it and before deleting the merged base branch, or the review run fails and CI doesn't run.
+- Changing a PR's base doesn't trigger CI; a new push does.
+- PRs are squash-merged.
+
+## Style
+
+- Comments and Javadoc are full sentences that explain why, not what.
+- Java 25 features are fine: records, sealed types, pattern `switch`, unnamed `_` patterns.
