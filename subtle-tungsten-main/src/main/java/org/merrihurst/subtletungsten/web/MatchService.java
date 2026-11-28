@@ -125,6 +125,8 @@ public class MatchService {
      * @throws RequestRefused if there's no such match, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+        // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
+        // removed in between
         match(clientId, matchId);
         Match started;
         try {

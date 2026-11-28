@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -151,9 +152,10 @@ class MatchServiceTest {
     @Test
     void aMatchThatVanishesWhileStartingAnInningsIsNotFound() {
         long id = newMatch();
+        // Simulates the match being removed after it was looked up. Matches are never removed today
         MatchRepository vanishing = new MatchRepository() {
             @Override
-            public Match update(UUID clientId, long matchId, java.util.function.UnaryOperator<Match> update) {
+            public Match update(UUID clientId, long matchId, UnaryOperator<Match> update) {
                 throw new MatchNotFoundException(matchId);
             }
         };
