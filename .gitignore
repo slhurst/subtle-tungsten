@@ -7,3 +7,4 @@ target/
 **/src/main/resources/db/static-data.db
 **/src/test/resources/db/static-data.db
 **/src/test/resources/db/test-static-data.db
+.claude/
