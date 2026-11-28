@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.easymock.EasyMock.*;
 
@@ -55,8 +56,11 @@ class OverCalculatorTest {
     private Over bowlOver(Team bowlingTeam, Player bowler, Player striker, Player nonStriker, Integer runsNeeded) {
         int lowest = Math.max(team.players().indexOf(striker), team.players().indexOf(nonStriker));
         List<Player> yetToBat = team.players().subList(lowest + 1, team.players().size());
-        return objUnderTest.bowl(bowlingTeam, PartOver.start(bowler, striker, nonStriker), MATCH_TYPE, runsNeeded, yetToBat,
-                false).over();
+        OptionalInt needed = runsNeeded == null ? OptionalInt.empty() : OptionalInt.of(runsNeeded);
+        OverCalculator.Result result = objUnderTest.bowl(PartOver.start(bowler, striker, nonStriker),
+                new OverCalculator.Conditions(MATCH_TYPE, yetToBat, bowlingTeam, needed, OverCalculator.OnWicket.SEND_IN_NEXT,
+                        p -> BattingAggression.NEUTRAL));
+        return ((OverCalculator.Result.Finished) result).over();
     }
 
     @Test
@@ -297,9 +301,10 @@ class OverCalculatorTest {
                 .andReturn(new BallResult(0, false, player2, null)).times(5);
 
         mocksControl.replay();
-        OverCalculator.Result result = objUnderTest.bowl(null, start, MATCH_TYPE, null, List.of(), false,
-                p -> p.equals(player1) ? BattingAggression.ATTACK : BattingAggression.DEFEND);
-        Assertions.assertEquals(6, result.over().ballResults().size());
+        OverCalculator.Result result = objUnderTest.bowl(start, new OverCalculator.Conditions(MATCH_TYPE, List.of(), null,
+                OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT,
+                p -> p.equals(player1) ? BattingAggression.ATTACK : BattingAggression.DEFEND));
+        Assertions.assertEquals(6, ((OverCalculator.Result.Finished) result).over().ballResults().size());
         mocksControl.verify();
     }
 }
