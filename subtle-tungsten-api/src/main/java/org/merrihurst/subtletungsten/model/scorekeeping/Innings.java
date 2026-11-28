@@ -68,16 +68,6 @@ public class Innings {
         return runs;
     }
 
-    /**
-     * Overrides the runs worked out from the overs, until the next over or part-over is added.
-     *
-     * @deprecated only for {@code DeclareWarningTest}, until it builds its innings with {@code InningsFixtures}; removed in #51
-     */
-    @Deprecated(forRemoval = true)
-    public void setRuns(int runs) {
-        this.runs = runs;
-    }
-
     public int getWickets() {
         return wickets;
     }
@@ -88,15 +78,6 @@ public class Innings {
 
     public InningsStatus getStatus() {
         return status;
-    }
-
-    /**
-     * @deprecated only for the tests of {@link InningsStatus#PAUSED}, which is going, and {@code DeclareWarningTest},
-     * until it builds its innings with {@code InningsFixtures}; removed in #51
-     */
-    @Deprecated(forRemoval = true)
-    public void setStatus(InningsStatus status) {
-        this.status = status;
     }
 
     public Team getBattingTeam() {

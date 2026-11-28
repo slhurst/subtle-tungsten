@@ -10,10 +10,9 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
-import org.merrihurst.subtletungsten.web.Scorecard;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -22,11 +21,9 @@ import java.util.concurrent.*;
 @Component
 public class InningsSimulator {
     private final TeamRepository teamRepository;
-    private final MatchRepository matchRepository;
 
-    public InningsSimulator(TeamRepository teamRepository, MatchRepository matchRepository) {
+    public InningsSimulator(TeamRepository teamRepository) {
         this.teamRepository = teamRepository;
-        this.matchRepository = matchRepository;
     }
 
     /**
@@ -38,8 +35,6 @@ public class InningsSimulator {
 
     public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam)
             throws ExecutionException, InterruptedException {
-        UUID clientId = UUID.randomUUID();
-        matchRepository.createMatch(clientId, bowlingTeam, battingTeam, MatchType.TEST);
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
         int[] overs = new int[bound];
@@ -94,7 +89,7 @@ public class InningsSimulator {
         }, matchType);
         do {
             Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
-            innings = inningsCalculator.calculateNextOver(innings, bowler).getInnings();
+            inningsCalculator.calculateNextOver(innings, bowler);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }

@@ -1,10 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
-import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
-import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -13,12 +9,12 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import jakarta.servlet.http.HttpSession;
-import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
-import org.merrihurst.subtletungsten.web.Scorecard;
-import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
+import org.merrihurst.subtletungsten.web.InningsView;
+import org.merrihurst.subtletungsten.web.MatchService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -35,27 +31,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
-
-import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COMPLETE;
 
 @RestController
 public class MainController {
 
     private final ClientSession clientSession;
     private final TeamRepository teamRepository;
-    private final MatchRepository matchRepository;
+    private final MatchService matchService;
 
-    public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchRepository matchRepository) {
+    public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
-        this.matchRepository = matchRepository;
+        this.matchService = matchService;
     }
 
     @GetMapping("/")
     public ModelAndView home(HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
-        List<MatchDto> incompleteMatches = matchRepository.getMatches(clientId).stream()
+        List<MatchDto> incompleteMatches = matchService.matches(clientId).stream()
                 .filter(m -> !m.isComplete())
                 .map(m -> MatchDto.fromMatch(clientId, m))
                 .toList();
@@ -96,7 +91,7 @@ public class MainController {
             return selectXi(playerSquad, oppositionSquad, type, picked, e.getMessage(), model);
         }
         UUID clientId = clientSession.clientId(session);
-        Match match = matchRepository.createMatch(clientId, playerTeam, oppositionSquad.defaultTeam(), type);
+        Match match = matchService.createMatch(clientId, playerTeam, oppositionSquad.defaultTeam(), type);
         model.put("playerTeam", match.playerTeam().name());
         model.put("oppositionTeam", match.opposingTeam().name());
         model.put("playerTeamId", match.playerTeam().id());
@@ -163,96 +158,41 @@ public class MainController {
     @PostMapping("/startInnings")
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
-        Match match = findMatch(clientId, form.matchId());
-        Innings latest = match.getLatestInnings();
-        boolean alreadyStarted = latest != null && !COMPLETE.equals(latest.getStatus())
-                && latest.getBattingTeam().id() == form.battingTeamId() && latest.getBowlingTeam().id() == form.bowlingTeamId();
-        if (!alreadyStarted) {
-            StartInnings body = new StartInnings();
-            body.clientId = clientId;
-            body.matchId = form.matchId();
-            body.battingTeamId = form.battingTeamId();
-            body.bowlingTeamId = form.bowlingTeamId();
-            this.startInnings(body);
-            match = findMatch(clientId, form.matchId());
-        }
-        Innings innings = match.getLatestInnings();
-        synchronized (innings) {
-            putInningsInPlay(match, innings, model);
-        }
-        return new ModelAndView("blah", model);
+        putInningsInPlay(refusalAsHttpError(() -> matchService.startInnings(clientId, form.matchId(),
+                form.battingTeamId(), form.bowlingTeamId())), model);
+        return new ModelAndView("innings", model);
     }
 
-    private static void putInningsInPlay(Match match, Innings innings, Map<String, Object> model) {
-        Team battingTeam = innings.getBattingTeam();
-        Team bowlingTeam = innings.getBowlingTeam();
-        Map<String, Integer> scores = new InningsState(innings, null, null, null, false, null).getPlayerToScore();
-        model.put("matchId", match.id());
-        model.put("battingTeam", battingTeam.name());
-        Player striker = innings.nextStriker();
-        Player nonStriker = innings.nextNonStriker();
+    private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
+        model.put("matchId", view.matchId());
+        model.put("battingTeam", view.battingTeam());
         // While a wicket waits for the next batter there's nobody on strike; the page then asks for one
+        InningsView.Batter striker = view.striker();
         model.put("striker", striker == null ? "New batter" : striker.name());
-        model.put("strikerHand", striker == null ? "" : striker.battingAttributes().hand().description());
-        model.put("strikerScore", striker == null ? "" : scores.get(striker.name()));
-        model.put("nonStriker", nonStriker.name());
-        model.put("nonStrikerHand", nonStriker.battingAttributes().hand().description());
-        model.put("nonStrikerScore", scores.get(nonStriker.name()));
-        model.put("bowlingTeam", bowlingTeam.name());
-        if (battingTeam.equals(match.playerTeam())) {
-            Player bowler = innings.getPartOver() != null ? innings.getPartOver().bowler()
-                    : new BasedOnPreviousSpellBowlerChooser().apply(bowlingTeam, innings.getOvers());
+        model.put("strikerHand", striker == null ? "" : striker.hand());
+        model.put("strikerScore", striker == null ? "" : striker.score());
+        model.put("nonStriker", view.nonStriker().name());
+        model.put("nonStrikerHand", view.nonStriker().hand());
+        model.put("nonStrikerScore", view.nonStriker().score());
+        model.put("bowlingTeam", view.bowlingTeam());
+        if (view.playerBatting()) {
             model.put("playerBatting", true);
-            model.put("nextBowler", bowler.name());
-            model.put("nextBowlerType", bowler.bowlingAttributes().bowlingType());
-            model.put("canDeclare", innings.canDeclare());
-            String warning = innings.canDeclare() ? MatchStateController.declareWarning(match) : null;
-            if (warning != null) {
-                model.put("declareWarning", warning);
+            model.put("nextBowler", view.nextBowler().name());
+            model.put("nextBowlerType", view.nextBowler().bowlingAttributes().bowlingType());
+            model.put("canDeclare", view.canDeclare());
+            if (view.declareWarning() != null) {
+                model.put("declareWarning", view.declareWarning());
             }
         } else {
-            model.put("bowlers", bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList());
+            model.put("bowlers", view.bowlers());
         }
-        model.put("runs", innings.getRuns());
-        model.put("wickets", innings.getWickets());
-        model.put("overs", Scorecard.of(innings).overs());
-        model.put("summary", match.situation());
-        model.put("multiDay", match.type().isMultiDay());
-        model.put("day", match.day());
-        model.put("nextBreak", match.nextBreakSummary());
-    }
-
-    private void startInnings(StartInnings startInnings) {
-        Match match = findMatch(startInnings.clientId, startInnings.matchId);
-        if (match.isComplete()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Match " + startInnings.matchId + " is over");
-        }
-        requireLatestInningsComplete(match);
-
-        Team bowlingTeam = teamInMatch(match, startInnings.bowlingTeamId);
-        Team battingTeam = teamInMatch(match, startInnings.battingTeamId);
-        if (bowlingTeam.equals(battingTeam)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A team can't bowl to itself");
-        }
-        Team due = match.nextBattingTeam();
-        if (due != null && !due.equals(battingTeam)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
-        }
-        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
-        if (match.isFinalInningsNext()) {
-            // Only the last innings of a match can end early, as soon as the batting side has passed the target
-            innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);
-        }
-        // The innings can't outlast the match
-        innings.setMaxOvers(match.maxOversForNextInnings());
-        matchRepository.addInnings(startInnings.clientId, startInnings.matchId, innings);
-    }
-
-    private static void requireLatestInningsComplete(Match match) {
-        Innings latest = match.getLatestInnings();
-        if (latest != null && !COMPLETE.equals(latest.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "An innings is still in progress in match " + match.id());
-        }
+        model.put("runs", view.runs());
+        model.put("wickets", view.wickets());
+        model.put("overs", view.scorecard().overs());
+        model.put("summary", view.summary());
+        model.put("multiDay", view.multiDay());
+        model.put("day", view.day());
+        model.put("nextBreak", view.nextBreak());
     }
 
     /**
@@ -297,11 +237,7 @@ public class MainController {
     }
 
     private ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
-        Match m = findMatch(clientId, matchId);
-        if (m.getLatestInnings() == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "No innings has been played in match " + matchId);
-        }
-        requireLatestInningsComplete(m);
+        Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
         List<Innings> innings = match.innings;
         model.put("innings", scorecardsWithLeads(innings));
@@ -329,8 +265,6 @@ public class MainController {
             model.put("margin", result.margin());
             return new ModelAndView("endMatchWin", model);
         }
-        Team playerTeam = m.playerTeam();
-        Team oppositionTeam = m.opposingTeam();
         // We should never get here with an empty list
         long lastBattingTeamId = innings.getLast().getBattingTeam().id();
         long playerTeamId = match.playerTeamId;
@@ -346,30 +280,17 @@ public class MainController {
         return new ModelAndView("betweenInnings", model);
     }
 
-    /**
-     * @return the XI the side is playing in this match, which can differ from the squad's default XI
-     */
-    private static Team teamInMatch(Match match, long teamId) {
-        if (match.playerTeam().id() == teamId) {
-            return match.playerTeam();
+    private static <T> T refusalAsHttpError(Supplier<T> request) {
+        try {
+            return request.get();
+        } catch (MatchService.RequestRefused e) {
+            HttpStatus status = switch (e.reason()) {
+                case NOT_FOUND -> HttpStatus.NOT_FOUND;
+                case BAD_REQUEST -> HttpStatus.BAD_REQUEST;
+                case CONFLICT -> HttpStatus.CONFLICT;
+            };
+            throw new ResponseStatusException(status, e.getMessage(), e);
         }
-        if (match.opposingTeam().id() == teamId) {
-            return match.opposingTeam();
-        }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Team " + teamId + " isn't playing in match " + match.id());
-    }
-
-    private Match findMatch(UUID clientId, long matchId) {
-        Match match = matchRepository.getMatch(clientId, matchId);
-        if (match == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No match " + matchId + " for this session");
-        }
-        return match;
-    }
-
-    @PostMapping("/newmatch")
-    public String newMatchConfirmed(@ModelAttribute MatchStarted matchStarted) {
-        return Long.toString(matchStarted.matchId);
     }
 
     private record TeamsForm(String team1, String team2, String type) {
