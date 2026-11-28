@@ -1,0 +1,334 @@
+package org.merrihurst.subtletungsten.web;
+
+import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.BowlerChooser;
+import org.merrihurst.subtletungsten.InningsCalculator;
+import org.merrihurst.subtletungsten.OverOutcome;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
+
+/**
+ * What the user can do to their matches, from the HTML pages and over STOMP. Each client only ever sees its own
+ * matches; the controllers take the client id from the session, never from the request.
+ * <p>
+ * An {@link Innings} is mutable, so everything that reads or changes one holds its lock, here and nowhere else. That
+ * way two requests can't bowl in the same innings at once, and a reply describes the innings as its request left it.
+ */
+@Service
+public class MatchService {
+
+    private final MatchRepository matchRepository;
+    private final InningsCalculator inningsCalculator;
+    private final BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator) {
+        this.matchRepository = matchRepository;
+        this.inningsCalculator = inningsCalculator;
+    }
+
+    /**
+     * A request from a page that can't be carried out. The controller turns it into an HTTP error.
+     */
+    public static final class RequestRefused extends RuntimeException {
+        public enum Reason {
+            NOT_FOUND, BAD_REQUEST, CONFLICT
+        }
+
+        private final Reason reason;
+
+        RequestRefused(Reason reason, String message) {
+            super(message);
+            this.reason = reason;
+        }
+
+        public Reason reason() {
+            return reason;
+        }
+    }
+
+    /**
+     * The answer to a request about the innings in progress.
+     */
+    public sealed interface Reply {
+        /**
+         * The request didn't get as far as the innings, e.g. because there's no such match, or it's for the other side.
+         */
+        record Refused(String reason) implements Reply {
+        }
+
+        /**
+         * The innings refused the request, e.g. because a bowler can't bowl two overs running.
+         */
+        record Rejected(long matchId, String reason) implements Reply {
+        }
+
+        /**
+         * The innings is over, whether it ended just now or already had.
+         */
+        record InningsComplete(long matchId) implements Reply {
+        }
+
+        /**
+         * Where the innings has got to.
+         */
+        record InPlay(InningsView view) implements Reply {
+        }
+    }
+
+    public List<Match> matches(UUID clientId) {
+        return matchRepository.getMatches(clientId);
+    }
+
+    public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
+        return matchRepository.createMatch(clientId, playerTeam, oppositionTeam, type);
+    }
+
+    /**
+     * @throws RequestRefused if this client has no such match
+     */
+    public Match match(UUID clientId, long matchId) {
+        Match match = matchRepository.getMatch(clientId, matchId);
+        if (match == null) {
+            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
+        }
+        return match;
+    }
+
+    /**
+     * @return the match, once at least one innings has been played in it and the latest is over
+     * @throws RequestRefused if there's no such match, or no innings has finished yet
+     */
+    public Match afterInnings(UUID clientId, long matchId) {
+        Match match = match(clientId, matchId);
+        if (match.getLatestInnings() == null) {
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, "No innings has been played in match " + matchId);
+        }
+        requireLatestInningsComplete(match);
+        return match;
+    }
+
+    /**
+     * Starts the next innings of the match. If that innings has already started, e.g. because the page was refreshed,
+     * which posts the form again, it's left as it is.
+     *
+     * @return where the innings has got to
+     * @throws RequestRefused if there's no such match, or it isn't that side's turn to bat
+     */
+    public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+        Match match = match(clientId, matchId);
+        Innings latest = match.getLatestInnings();
+        boolean alreadyStarted = latest != null && latest.getStatus() != InningsStatus.COMPLETE
+                && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
+        if (!alreadyStarted) {
+            addInnings(clientId, match, battingTeamId, bowlingTeamId);
+            match = match(clientId, matchId);
+        }
+        Match started = match;
+        return locked(started.getLatestInnings(), () -> InningsView.of(started, bowlerChooser));
+    }
+
+    private void addInnings(UUID clientId, Match match, long battingTeamId, long bowlingTeamId) {
+        if (match.isComplete()) {
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, "Match " + match.id() + " is over");
+        }
+        requireLatestInningsComplete(match);
+
+        Team bowlingTeam = teamInMatch(match, bowlingTeamId);
+        Team battingTeam = teamInMatch(match, battingTeamId);
+        if (bowlingTeam.equals(battingTeam)) {
+            throw new RequestRefused(RequestRefused.Reason.BAD_REQUEST, "A team can't bowl to itself");
+        }
+        Team due = match.nextBattingTeam();
+        if (due != null && !due.equals(battingTeam)) {
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT,
+                    battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
+        }
+        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
+        if (match.isFinalInningsNext()) {
+            // Only the last innings of a match can end early, as soon as the batting side has passed the target
+            innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);
+        }
+        // The innings can't outlast the match
+        innings.setMaxOvers(match.maxOversForNextInnings());
+        matchRepository.addInnings(clientId, match.id(), innings);
+    }
+
+    private static void requireLatestInningsComplete(Match match) {
+        Innings latest = match.getLatestInnings();
+        if (latest != null && latest.getStatus() != InningsStatus.COMPLETE) {
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, "An innings is still in progress in match " + match.id());
+        }
+    }
+
+    /**
+     * @return the XI the side is playing in this match, which can differ from the squad's default XI
+     */
+    private static Team teamInMatch(Match match, long teamId) {
+        if (match.playerTeam().id() == teamId) {
+            return match.playerTeam();
+        }
+        if (match.opposingTeam().id() == teamId) {
+            return match.opposingTeam();
+        }
+        throw new RequestRefused(RequestRefused.Reason.BAD_REQUEST,
+                "Team " + teamId + " isn't playing in match " + match.id());
+    }
+
+    /**
+     * Bowls the next over, with the bowler the user has chosen for their side.
+     *
+     * @param clientId {@code null} if the session has never had one, so has no matches
+     */
+    public Reply bowl(UUID clientId, Long matchId, String bowlerName) {
+        return inInnings(clientId, matchId, (match, innings) -> {
+            if (isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side is batting! The bowlers are chosen for you");
+            }
+            Player bowler = inXi(innings.getBowlingTeam(), bowlerName);
+            if (bowler == null) {
+                return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
+                        + " XI! Please choose someone else");
+            }
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler));
+        });
+    }
+
+    /**
+     * Bowls the next over at the user's side, with the bowler chosen for the opposition. It stops when a wicket falls,
+     * so the user can choose who goes in next.
+     */
+    public Reply nextOver(UUID clientId, Long matchId) {
+        return inInnings(clientId, matchId, (match, innings) -> {
+            if (!isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side is bowling! Please choose a bowler");
+            }
+            Player bowler = bowlerChooser.apply(innings.getBowlingTeam(), innings.getOvers());
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true));
+        });
+    }
+
+    /**
+     * Sends in the user's choice of batter after a wicket, then bowls the rest of the over.
+     *
+     * @param aggression how the new batter should play, or {@code null} to leave it as it was
+     */
+    public Reply nextBatter(UUID clientId, Long matchId, String batterName, BattingAggression aggression) {
+        return inInnings(clientId, matchId, (match, innings) -> {
+            if (!isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side isn't batting");
+            }
+            Player batter = inXi(innings.getBattingTeam(), batterName);
+            if (batter == null) {
+                return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
+                        + " XI! Please choose someone still to bat");
+            }
+            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression));
+        });
+    }
+
+    /**
+     * Tells one of the user's batters at the crease how to play, from the next ball on.
+     */
+    public Reply setAggression(UUID clientId, Long matchId, String batterName, BattingAggression aggression) {
+        return inInnings(clientId, matchId, (match, innings) -> {
+            if (!isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side isn't batting");
+            }
+            if (innings.getStatus() == InningsStatus.COMPLETE) {
+                return new Reply.InningsComplete(match.id());
+            }
+            if (aggression == null) {
+                return new Reply.Refused("Please choose attack, neutral or defend");
+            }
+            Player batter = inXi(innings.getBattingTeam(), batterName);
+            if (batter == null || !(batter.equals(innings.nextStriker()) || batter.equals(innings.nextNonStriker()))) {
+                return new Reply.Refused(batterName + " isn't at the crease");
+            }
+            innings.setAggression(batter, aggression);
+            return inPlay(match);
+        });
+    }
+
+    /**
+     * Declares the user's innings closed.
+     */
+    public Reply declare(UUID clientId, Long matchId) {
+        return inInnings(clientId, matchId, (match, innings) -> {
+            if (!isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side isn't batting");
+            }
+            return reply(match, inningsCalculator.declare(innings));
+        });
+    }
+
+    /**
+     * Says where the innings has got to, without changing it.
+     */
+    public Reply state(UUID clientId, Long matchId) {
+        return inInnings(clientId, matchId, (match, innings) ->
+                innings.getStatus() == InningsStatus.COMPLETE ? new Reply.InningsComplete(match.id()) : inPlay(match));
+    }
+
+    /**
+     * Runs {@code action} on the latest innings of the client's match, holding the innings' lock throughout.
+     */
+    private Reply inInnings(UUID clientId, Long matchId, BiFunction<Match, Innings, Reply> action) {
+        if (clientId == null || matchId == null) {
+            return new Reply.Refused("No match in progress. Please start a match from the home page");
+        }
+        Match match = matchRepository.getMatch(clientId, matchId);
+        if (match == null || match.getLatestInnings() == null) {
+            return new Reply.Refused("No innings in progress for match " + matchId);
+        }
+        Innings innings = match.getLatestInnings();
+        return locked(innings, () -> action.apply(match, innings));
+    }
+
+    /**
+     * The one place an innings is locked.
+     */
+    private static <T> T locked(Innings innings, Supplier<T> action) {
+        synchronized (innings) {
+            return action.get();
+        }
+    }
+
+    private Reply reply(Match match, OverOutcome outcome) {
+        return switch (outcome) {
+            case OverOutcome.Complete ignored -> new Reply.InningsComplete(match.id());
+            case OverOutcome.Rejected rejected -> new Reply.Rejected(match.id(), rejected.reason());
+            case OverOutcome.Bowled ignored -> inPlay(match);
+            case OverOutcome.NeedsBatter ignored -> inPlay(match);
+        };
+    }
+
+    private Reply inPlay(Match match) {
+        return new Reply.InPlay(InningsView.of(match, bowlerChooser));
+    }
+
+    /**
+     * Looks the name up in the XI playing this match, rather than among every player, so the player used is the one
+     * in the match, and a namesake on another side can't be picked by mistake.
+     *
+     * @return the player, or {@code null} if nobody in the XI has that name
+     */
+    private static Player inXi(Team team, String name) {
+        return name == null ? null : team.players().stream().filter(p -> p.name().equals(name)).findFirst().orElse(null);
+    }
+
+    private static boolean isPlayerBatting(Match match, Innings innings) {
+        return innings.getBattingTeam().equals(match.playerTeam());
+    }
+}

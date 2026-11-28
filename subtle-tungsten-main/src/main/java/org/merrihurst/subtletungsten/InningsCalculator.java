@@ -13,6 +13,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.OptionalInt;
 
+/**
+ * Plays an innings on over by over. An {@link Innings} is mutable and this doesn't lock it, so a caller that might
+ * share one between threads must hold the innings' lock (as {@code MatchService} does).
+ */
 @Component
 public class InningsCalculator {
 
@@ -35,11 +39,8 @@ public class InningsCalculator {
      *                      from, or nobody needs to come in because the innings is over
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters) {
-        // Innings is mutable; stop two requests adding overs to the same innings at once
-        synchronized (innings) {
-            return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE
-                    : doOverCalculation(innings, bowler, chooseBatters);
-        }
+        return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE
+                : doOverCalculation(innings, bowler, chooseBatters);
     }
 
     /**
@@ -53,38 +54,34 @@ public class InningsCalculator {
      * @param aggression how the new batter should play, or {@code null} to leave it as it was
      */
     public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression) {
-        synchronized (innings) {
-            if (innings.getStatus() == InningsStatus.COMPLETE) {
-                return OverOutcome.COMPLETE;
-            }
-            PartOver partOver = innings.getPartOver();
-            if (partOver == null || !partOver.needsBatter()) {
-                return rejected("No batter is needed at the moment");
-            }
-            if (!innings.yetToBat().contains(batter)) {
-                return rejected(batter.name() + " can't come in! Please choose someone still to bat");
-            }
-            if (aggression != null) {
-                innings.setAggression(batter, aggression);
-            }
-            return bowl(innings, partOver.withStriker(batter), true);
+        if (innings.getStatus() == InningsStatus.COMPLETE) {
+            return OverOutcome.COMPLETE;
         }
+        PartOver partOver = innings.getPartOver();
+        if (partOver == null || !partOver.needsBatter()) {
+            return rejected("No batter is needed at the moment");
+        }
+        if (!innings.yetToBat().contains(batter)) {
+            return rejected(batter.name() + " can't come in! Please choose someone still to bat");
+        }
+        if (aggression != null) {
+            innings.setAggression(batter, aggression);
+        }
+        return bowl(innings, partOver.withStriker(batter), true);
     }
 
     /**
      * Ends the innings by declaring.
      */
     public OverOutcome declare(Innings innings) {
-        synchronized (innings) {
-            if (innings.getStatus() == InningsStatus.COMPLETE) {
-                return OverOutcome.COMPLETE;
-            }
-            if (!innings.canDeclare()) {
-                return rejected("You can't declare now");
-            }
-            innings.declare();
+        if (innings.getStatus() == InningsStatus.COMPLETE) {
             return OverOutcome.COMPLETE;
         }
+        if (!innings.canDeclare()) {
+            return rejected("You can't declare now");
+        }
+        innings.declare();
+        return OverOutcome.COMPLETE;
     }
 
     private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters) {
