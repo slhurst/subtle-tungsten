@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
@@ -95,6 +97,14 @@ class BallOddsTest {
 
         assertEquals(BallOdds.Approach.of(BattingAggression.ATTACK, 100), BallOdds.Approach.of(BattingAggression.ATTACK, 150),
                 "abilities outside 0-100 are clamped");
+    }
+
+    @Test
+    void eachApproachUsesTheAbilityThatSuitsIt() {
+        BattingAttributes batting = new BattingAttributes(50, 50, 50, 90, 10, BattingHand.RIGHT);
+        assertEquals(BallOdds.Approach.of(BattingAggression.ATTACK, 90), BallOdds.Approach.of(BattingAggression.ATTACK, batting));
+        assertEquals(BallOdds.Approach.of(BattingAggression.DEFEND, 10), BallOdds.Approach.of(BattingAggression.DEFEND, batting));
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, batting));
     }
 
     /** Scaling the boundaries' share leaves the other outcomes in the same proportions to each other */

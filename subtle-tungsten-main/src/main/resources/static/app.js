@@ -84,9 +84,9 @@ function chooseAggression() {
 
 function showAggression(role, batter, aggression) {
     battersAtCrease[role] = batter;
-    var group = $(".aggression[data-batter=" + role + "]");
+    var group = $('.aggression[data-batter="' + role + '"]');
     group.toggleClass("invisible", !batter);
-    group.find("input[value=" + (aggression || "NEUTRAL") + "]").prop("checked", true);
+    group.find('input[value="' + (aggression || "NEUTRAL") + '"]').prop("checked", true);
 }
 
 function declare() {

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten;
 
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 
 import java.util.random.RandomGenerator;
 
@@ -103,6 +104,11 @@ final class BallOdds {
     /**
      * Draws a number from 0 to {@code outOf} like {@code random.nextInt(outOf)}, but with the 6s' and 4s' share of it
      * scaled by {@code boundaryFactor}, and the rest left as it is.
+     * <p>
+     * It draws from a line stretched to fit the bigger (or smaller) boundary share, then maps the draw back onto the
+     * usual 0 to {@code outOf}: a draw in the stretched boundary part is shrunk back into 0 to {@code fourBelow}, and
+     * one beyond it is shifted down by the stretch, so it lands where it would have without one. The result isn't
+     * always a whole number, but only its place among the thresholds matters.
      */
     private double boundaryWeighted(RandomGenerator random, double boundaryFactor) {
         int boundaries = runOdds.fourBelow();
@@ -135,6 +141,14 @@ final class BallOdds {
                 case NEUTRAL -> NEUTRAL;
                 case DEFEND -> new Approach(0.8 - 0.3 * skill, 0.6 + 0.2 * skill, 0.5 + 0.3 * skill);
             };
+        }
+
+        /**
+         * Like {@link #of(BattingAggression, int)}, with the ability that suits the approach: the batter's aggressive
+         * ability when attacking (or playing neutral, when it doesn't matter), and defensive ability when defending.
+         */
+        static Approach of(BattingAggression aggression, BattingAttributes batting) {
+            return of(aggression, aggression == BattingAggression.DEFEND ? batting.defensiveAbility() : batting.aggressiveAbility());
         }
     }
 }

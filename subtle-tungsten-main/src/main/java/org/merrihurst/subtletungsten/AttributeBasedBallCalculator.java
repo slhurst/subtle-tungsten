@@ -82,8 +82,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double survivalEdge = (againstStyle + approach) / 2 - bowlingRating - NEUTRAL_EDGE;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 - bowlingRating - NEUTRAL_EDGE;
 
-        BallOdds.Approach chosen = BallOdds.Approach.of(aggression,
-                aggression == BattingAggression.DEFEND ? batting.defensiveAbility() : batting.aggressiveAbility());
+        BallOdds.Approach chosen = BallOdds.Approach.of(aggression, batting);
 
         if (odds.wicket(random, survivalEdge, chosen)) {
             return new BallResult(0, true, batter, getWicketType(random));
