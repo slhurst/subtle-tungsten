@@ -13,7 +13,7 @@ import java.util.List;
  * @param error                why the request was refused, or {@code null}
  * @param inningsComplete      whether the innings is over, in which case the page moves on to the end of the innings
  * @param overs                the overs finished, not counting one stopped part way through
- * @param requiredRunRate     while a side is chasing, the runs it needs per remaining over, e.g. {@code "7.10"}, or
+ * @param requiredRunRate      while a side is chasing, the runs it needs per remaining over, e.g. {@code "7.10"}, or
  *                             {@code null} otherwise
  * @param thisOver             the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
  * @param striker              who faces the next ball, or {@code null} if a new batter is needed
@@ -40,7 +40,8 @@ import java.util.List;
  * @param resumeLabel          what to call restarting play after the break, or {@code null} if there isn't one
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
-                         int runs, int wickets, int overs, Scorecard scorecard, String summary, String requiredRunRate, List<String> thisOver,
+                         int runs, int wickets, int overs, Scorecard scorecard, String summary,
+                         String requiredRunRate, List<String> thisOver,
                          String striker, String strikerHand, int strikerScore, BattingAggression strikerAggression,
                          String nonStriker, String nonStrikerHand, int nonStrikerScore, BattingAggression nonStrikerAggression,
                          boolean needsBatter, List<Candidate> batterChoices, String wicket,

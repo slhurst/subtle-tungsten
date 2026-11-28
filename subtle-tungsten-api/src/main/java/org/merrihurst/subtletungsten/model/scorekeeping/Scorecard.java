@@ -12,8 +12,9 @@ import java.util.Map;
 /**
  * A view of one innings for display: batting card and bowling figures.
  */
-public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs, String runsPerOver,
-                        List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers, boolean declared, String lead) {
+public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs,
+                        String runsPerOver, List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers,
+                        boolean declared, String lead) {
 
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
     }

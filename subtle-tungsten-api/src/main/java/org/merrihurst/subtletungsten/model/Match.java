@@ -118,7 +118,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         }
         Team chasing = latest.getBattingTeam();
         Team defending = chasing.equals(playerTeam) ? opposingTeam : playerTeam;
-        int needed = runsFor(defending) - runsFor(chasing) + 1;
+        int needed = runsNeeded(chasing, defending);
         int inningsOversLeft = latest.getMaxOvers() - latest.getOvers().size();
         int oversLeft = type.isMultiDay() ? Math.min(inningsOversLeft, oversLeftInMatch()) : inningsOversLeft;
         // The over being bowled is part of the overs left, so the balls already bowled in it come off the total
@@ -130,8 +130,15 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return Scorecard.formatRunsPerOver(needed, ballsLeft);
     }
 
+    /**
+     * @return the runs the chasing side must score to pass the defending side's total, which may be zero or less once it has
+     */
+    private int runsNeeded(Team chasing, Team defending) {
+        return runsFor(defending) - runsFor(chasing) + 1;
+    }
+
     private String needs(Team chasing, Team defending) {
-        int needed = runsFor(defending) - runsFor(chasing) + 1;
+        int needed = runsNeeded(chasing, defending);
         return chasing.name() + " need " + plural(needed, "run") + " to win";
     }
 
