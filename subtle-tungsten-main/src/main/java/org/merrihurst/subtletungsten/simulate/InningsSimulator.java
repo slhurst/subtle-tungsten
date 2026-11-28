@@ -149,12 +149,7 @@ public class InningsSimulator {
     }
 
     private static BallCalculator getBallCalculator(int seed, MatchType matchType) {
-        boolean classic = false;
-        if (classic) {
-            return new ProbabilityBasedBallCalculator(seed);
-        } else {
-            return new DesBallCalculator(matchType, seed);
-        }
+        return new DesBallCalculator(matchType, seed);
     }
 
     private record SimulationResult(int seed, Innings innings) {

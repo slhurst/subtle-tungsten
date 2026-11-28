@@ -33,6 +33,22 @@ Then open http://localhost:8080.
 
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 
+### Ball calculators
+
+The app decides each ball with `AttributeBasedBallCalculator` by default. It weighs the batter's seam, spin,
+aggressive and defensive abilities against the bowler's style and speed. To use a different calculator, activate one
+of these Spring profiles (only one at a time):
+
+| Profile            | Calculator                                                        |
+|--------------------|-------------------------------------------------------------------|
+| `probabilityBased` | `ProbabilityBasedBallCalculator`: overall ratings only (the default before attribute-based calculation) |
+| `wicketOnly`       | `WicketOnlyBallCalculator`                                        |
+| `wicketLikely`     | `WicketLikelyBallCalculator`                                      |
+
+For example: `./mvnw -pl subtle-tungsten-main -am spring-boot:run -Dspring-boot.run.profiles=probabilityBased`.
+
+The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
+
 ## Plans
 
 - expose API such that a front-end could be a cricket game
