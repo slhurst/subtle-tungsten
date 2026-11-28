@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;
@@ -11,6 +12,14 @@ import static org.merrihurst.subtletungsten.model.WicketType.*;
 
 public interface BallCalculator {
     BallResult calculateBall(Player bowler, Player batter, MatchType matchType);
+
+    /**
+     * Like {@link #calculateBall(Player, Player, MatchType)}, with the batter playing as told. Calculators that don't
+     * model aggression ignore it.
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
+        return calculateBall(bowler, batter, matchType);
+    }
 
     default WicketType getWicketType(RandomGenerator random) {
 //        17% bowled/lbw each

@@ -49,6 +49,14 @@ For example: `./mvnw -pl subtle-tungsten-main -am spring-boot:run -Dspring-boot.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 
+### Batting aggression
+
+When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter
+can be sent in with a choice). Attacking scores more, with a bigger share of 4s and 6s, but gets out more; defending
+the reverse. The batter's aggressive ability (when attacking) or defensive ability (when defending) decides how much
+they gain and how little it costs; `BallOdds.Approach` has the numbers. The probability-based calculator uses the
+overall rating instead.
+
 ## Plans
 
 - expose API such that a front-end could be a cricket game

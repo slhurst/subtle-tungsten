@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.BowlerChooser;
 import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
+import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
@@ -93,7 +94,32 @@ public class MatchStateController {
                 return MatchState.error(nextBatter.batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return toMatchState(match, inningsCalculator.sendInBatter(innings, batter));
+            return toMatchState(match, inningsCalculator.sendInBatter(innings, batter, nextBatter.aggression));
+        });
+    }
+
+    /**
+     * Tells one of the user's batters at the crease how to play, from the next ball on.
+     */
+    @MessageMapping("/aggression")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState aggression(@Payload BatterAggression request, SimpMessageHeaderAccessor headers) {
+        return inInnings(headers, request.matchId, (match, innings) -> {
+            if (!isPlayerBatting(match, innings)) {
+                return MatchState.error("Your side isn't batting");
+            }
+            if (innings.getStatus() == InningsStatus.COMPLETE) {
+                return toMatchState(match, new InningsState(innings, null, null, null, true, null));
+            }
+            if (request.aggression == null) {
+                return MatchState.error("Please choose attack, neutral or defend");
+            }
+            Player batter = inXi(innings.getBattingTeam(), request.batterName);
+            if (batter == null || !(batter.equals(innings.nextStriker()) || batter.equals(innings.nextNonStriker()))) {
+                return MatchState.error(request.batterName + " isn't at the crease");
+            }
+            innings.setAggression(batter, request.aggression);
+            return toMatchState(match, new InningsState(innings, innings.nextStriker(), innings.nextNonStriker(), null, false, null));
         });
     }
 
@@ -191,10 +217,12 @@ public class MatchStateController {
             matchState.setStriker(striker.name());
             matchState.setStrikerHand(striker.battingAttributes().hand().description());
             matchState.setStrikerScore(playerToScore.get(striker.name()));
+            matchState.setStrikerAggression(innings.getAggression(striker));
         }
         matchState.setNonStriker(nonStriker.name());
         matchState.setNonStrikerHand(nonStriker.battingAttributes().hand().description());
         matchState.setNonStrikerScore(playerToScore.get(nonStriker.name()));
+        matchState.setNonStrikerAggression(innings.getAggression(nonStriker));
         matchState.setRuns(innings.getRuns());
         matchState.setWickets(innings.getWickets());
         matchState.setOvers(innings.getOvers().size());

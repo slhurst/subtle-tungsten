@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 @Component
 public class OverCalculator {
@@ -60,6 +62,16 @@ public class OverCalculator {
      * @return the finished over, or the part-over waiting for a batter
      */
     public Result bowl(Team bowlingTeam, PartOver start, MatchType matchType, Integer runsNeeded, List<Player> yetToBat, boolean stopAtWicket) {
+        return bowl(bowlingTeam, start, matchType, runsNeeded, yetToBat, stopAtWicket, p -> BattingAggression.NEUTRAL);
+    }
+
+    /**
+     * Like {@link #bowl(Team, PartOver, MatchType, Integer, List, boolean)}, with each batter playing as told.
+     *
+     * @param aggression how each batter has been told to play
+     */
+    public Result bowl(Team bowlingTeam, PartOver start, MatchType matchType, Integer runsNeeded, List<Player> yetToBat,
+                       boolean stopAtWicket, Function<Player, BattingAggression> aggression) {
         if (start.needsBatter()) {
             throw new IllegalArgumentException("A batter is needed on strike");
         }
@@ -70,7 +82,7 @@ public class OverCalculator {
         Player nonStriker = start.nonStriker();
         int runsInOver = 0;
         while (balls.size() < 6) {
-            BallResult ballResult = ballCalculator.calculateBall(bowler, striker, matchType);
+            BallResult ballResult = ballCalculator.calculateBall(bowler, striker, matchType, aggression.apply(striker));
             ballResult = withFielder(ballResult, bowlingTeam, bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();

@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -227,6 +228,24 @@ class InningsCalculatorTest {
         assertEquals(5, innings.getRuns(), "five singles around the wicket");
         assertEquals(batting.players().get(2), innings.yetToBat().getFirst(), "Bat3 is still to come");
         assertFalse(innings.yetToBat().contains(chosen));
+    }
+
+    @Test
+    void aNewBatterKeepsHowTheyWereToldToPlayUnlessToldAgain() {
+        wicketsOnBalls(3);
+        Innings innings = innings(MatchType.TEST);
+        InningsCalculator calculator = calculator();
+        calculator.calculateNextOver(innings, bowler1, true);
+        Player chosen = batting.players().get(6);
+        innings.setAggression(chosen, BattingAggression.ATTACK);
+        assertNull(calculator.sendInBatter(innings, chosen, null).getError());
+        assertEquals(BattingAggression.ATTACK, innings.getAggression(chosen), "no choice leaves it as it was");
+
+        wicketsOnBalls(1);
+        calculator.calculateNextOver(innings, bowler2, true);
+        Player next = innings.yetToBat().getFirst();
+        assertNull(calculator.sendInBatter(innings, next, BattingAggression.DEFEND).getError());
+        assertEquals(BattingAggression.DEFEND, innings.getAggression(next));
     }
 
     @Test

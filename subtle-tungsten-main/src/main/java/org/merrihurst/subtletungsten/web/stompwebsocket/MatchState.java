@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.web.Scorecard;
 
 import java.util.List;
@@ -32,6 +33,8 @@ public class MatchState {
     List<String> thisOver = List.of();
     boolean canDeclare;
     String declareWarning;
+    BattingAggression strikerAggression;
+    BattingAggression nonStrikerAggression;
 
     /**
      * A batter who could go in next.
@@ -117,6 +120,25 @@ public class MatchState {
 
     public void setCanDeclare(boolean canDeclare) {
         this.canDeclare = canDeclare;
+    }
+
+    /**
+     * @return how the striker has been told to play, or {@code null} if a new batter is needed
+     */
+    public BattingAggression getStrikerAggression() {
+        return strikerAggression;
+    }
+
+    public void setStrikerAggression(BattingAggression strikerAggression) {
+        this.strikerAggression = strikerAggression;
+    }
+
+    public BattingAggression getNonStrikerAggression() {
+        return nonStrikerAggression;
+    }
+
+    public void setNonStrikerAggression(BattingAggression nonStrikerAggression) {
+        this.nonStrikerAggression = nonStrikerAggression;
     }
 
     /**

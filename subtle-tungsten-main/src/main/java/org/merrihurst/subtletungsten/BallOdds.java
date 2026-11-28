@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten;
 
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 
 import java.util.random.RandomGenerator;
 
@@ -63,19 +65,29 @@ final class BallOdds {
      * @param edge positive when the batter is better than the bowler, relative to an average match-up
      */
     boolean wicket(RandomGenerator random, double edge) {
+        return wicket(random, edge, Approach.NEUTRAL);
+    }
+
+    boolean wicket(RandomGenerator random, double edge, Approach approach) {
         double skillFactor = Math.clamp(1 - edge / 100.0, 0.4, 2.0); // better batters get out less often
-        return random.nextDouble() < skillFactor / ballsPerWicket;
+        return random.nextDouble() < skillFactor * approach.wicketFactor() / ballsPerWicket;
     }
 
     /**
      * @param edge positive when the batter is better than the bowler, relative to an average match-up
      */
     int runs(RandomGenerator random, double edge) {
+        return runs(random, edge, Approach.NEUTRAL);
+    }
+
+    int runs(RandomGenerator random, double edge, Approach approach) {
         double skillFactor = Math.clamp(1 + edge / 200.0, 0.7, 1.3); // better batters score off more balls
-        if (random.nextDouble() >= skillFactor / runOdds.scoringOneIn()) {
+        if (random.nextDouble() >= skillFactor * approach.scoringFactor() / runOdds.scoringOneIn()) {
             return 0;
         }
-        int numberOfRunsDecider = random.nextInt(runOdds.outOf());
+        // A neutral approach draws exactly as before, so seeded results don't change
+        double numberOfRunsDecider = approach.boundaryFactor() == 1 ? random.nextInt(runOdds.outOf())
+                : boundaryWeighted(random, approach.boundaryFactor());
         if (numberOfRunsDecider < runOdds.sixBelow()) {
             return 6;
         } else if (numberOfRunsDecider < runOdds.fourBelow()) {
@@ -86,6 +98,57 @@ final class BallOdds {
             return 2;
         } else {
             return 1;
+        }
+    }
+
+    /**
+     * Draws a number from 0 to {@code outOf} like {@code random.nextInt(outOf)}, but with the 6s' and 4s' share of it
+     * scaled by {@code boundaryFactor}, and the rest left as it is.
+     * <p>
+     * It draws from a line stretched to fit the bigger (or smaller) boundary share, then maps the draw back onto the
+     * usual 0 to {@code outOf}: a draw in the stretched boundary part is shrunk back into 0 to {@code fourBelow}, and
+     * one beyond it is shifted down by the stretch, so it lands where it would have without one. The result isn't
+     * always a whole number, but only its place among the thresholds matters.
+     */
+    private double boundaryWeighted(RandomGenerator random, double boundaryFactor) {
+        int boundaries = runOdds.fourBelow();
+        double decider = random.nextDouble() * (boundaries * boundaryFactor + runOdds.outOf() - boundaries);
+        return decider < boundaries * boundaryFactor ? decider / boundaryFactor : decider - boundaries * (boundaryFactor - 1);
+    }
+
+    /**
+     * How a batter's {@link BattingAggression} scales the odds, on top of the batter's edge over the bowler.
+     *
+     * @param wicketFactor   multiplies the chance of a wicket
+     * @param scoringFactor  multiplies the chance of scoring off a ball
+     * @param boundaryFactor multiplies the share of scoring balls that go for 4 or 6
+     */
+    record Approach(double wicketFactor, double scoringFactor, double boundaryFactor) {
+        static final Approach NEUTRAL = new Approach(1, 1, 1);
+
+        /**
+         * Attacking scores more, especially in boundaries, and gets out more; defending the reverse. The better the
+         * batter's ability at that approach, the more it gains and the less it costs: a 100-rated attacker scores
+         * faster than a 0-rated one and gets out less often doing it; a 100-rated defender is harder to dismiss and
+         * gives up fewer runs.
+         *
+         * @param ability the batter's aggressive ability when attacking, or defensive ability when defending, 0–100
+         */
+        static Approach of(BattingAggression aggression, int ability) {
+            double skill = Math.clamp(ability / 100.0, 0, 1);
+            return switch (aggression) {
+                case ATTACK -> new Approach(1.8 - 0.6 * skill, 1.1 + 0.15 * skill, 1.3 + 0.5 * skill);
+                case NEUTRAL -> NEUTRAL;
+                case DEFEND -> new Approach(0.8 - 0.3 * skill, 0.6 + 0.2 * skill, 0.5 + 0.3 * skill);
+            };
+        }
+
+        /**
+         * Like {@link #of(BattingAggression, int)}, with the ability that suits the approach: the batter's aggressive
+         * ability when attacking (or playing neutral, when it doesn't matter), and defensive ability when defending.
+         */
+        static Approach of(BattingAggression aggression, BattingAttributes batting) {
+            return of(aggression, aggression == BattingAggression.DEFEND ? batting.defensiveAbility() : batting.aggressiveAbility());
         }
     }
 }
