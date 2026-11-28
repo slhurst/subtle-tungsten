@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web;
 
+import org.jooq.DSLContext;
+import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
@@ -46,6 +48,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.merrihurst.subtletungsten.jooq.Tables.PLAYER;
 
 /**
  * Drives a match end to end against a running server, the way the browser pages do: HTML form posts over HTTP,
@@ -62,6 +65,9 @@ class MatchFlowIntegrationTest {
     @Autowired
     PlayerRepository playerRepository;
 
+    @Autowired
+    DSLContext db;
+
     private final List<StompSession> stompSessions = new ArrayList<>();
 
     @AfterEach
@@ -76,6 +82,12 @@ class MatchFlowIntegrationTest {
         assertEquals(BowlingStyle.FINGER_SPIN, elgar.style());
         assertEquals(BowlingStyle.FINGER_SPIN.typicalSpeedInMph(), elgar.speedInMph());
         assertEquals(BowlingStyle.WRIST_SPIN, playerRepository.getPlayerByName("F du Plessis").bowlingAttributes().style());
+    }
+
+    @Test
+    void theStaticDataCantBeChanged() {
+        assertThrows(DataAccessException.class, () -> db.update(PLAYER).set(PLAYER.BATTING_ABILITY, 0).execute());
+        assertEquals(BattingHand.LEFT, playerRepository.getPlayerByName("AN Cook").battingAttributes().hand());
     }
 
     @Test
