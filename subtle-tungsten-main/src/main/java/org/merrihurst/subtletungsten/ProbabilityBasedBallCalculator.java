@@ -10,7 +10,7 @@ import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
 @Component
-@Profile("!wicketOnly & !wicketLikely")
+@Profile("probabilityBased")
 public class ProbabilityBasedBallCalculator implements BallCalculator {
     private final RandomGenerator random;
 

@@ -9,6 +9,6 @@ public final class BatterMeetsBallEvent extends Event {
     @Override
     public Event execute() {
         DesBallCalculator manager = getManager();
-        return new BallResultEvent(getEventTime(), manager, manager.getProbabilityBasedBallCalculator().calculateBall(manager.getCurrentBowler(), manager.getCurrentBatter(), manager.getMatchType()));
+        return new BallResultEvent(getEventTime(), manager, manager.getOutcomeCalculator().calculateBall(manager.getCurrentBowler(), manager.getCurrentBatter(), manager.getMatchType()));
     }
 }

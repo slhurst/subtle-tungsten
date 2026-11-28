@@ -1,21 +1,22 @@
 package org.merrihurst.subtletungsten.simulate.des;
 
 import org.merrihurst.subtletungsten.BallCalculator;
-import org.merrihurst.subtletungsten.ProbabilityBasedBallCalculator;
+import org.merrihurst.subtletungsten.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 public class DesBallCalculator implements BallCalculator {
 
-    private final ProbabilityBasedBallCalculator probabilityBasedBallCalculator;
+    /** Decides what happens when the batter meets the ball */
+    private final BallCalculator outcomeCalculator;
     private Player currentBowler;
     private Player currentBatter;
     private final MatchType matchType;
 
     public DesBallCalculator(MatchType matchType, int seed) {
         this.matchType = matchType;
-        this.probabilityBasedBallCalculator = new ProbabilityBasedBallCalculator(seed);
+        this.outcomeCalculator = new AttributeBasedBallCalculator(seed);
     }
 
     @Override
@@ -41,7 +42,7 @@ public class DesBallCalculator implements BallCalculator {
         return matchType;
     }
 
-    public ProbabilityBasedBallCalculator getProbabilityBasedBallCalculator() {
-        return probabilityBasedBallCalculator;
+    public BallCalculator getOutcomeCalculator() {
+        return outcomeCalculator;
     }
 }
