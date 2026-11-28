@@ -18,8 +18,13 @@ import java.util.List;
 /**
  * Where the latest innings of a match has got to, as the user sees it, both on the innings page when it loads and in
  * each {@link MatchState} reply after that. Build it while holding the innings' lock, so it doesn't catch the innings
- * part way through a change.
+ * part way through a change. It's a snapshot: it holds no reference to the mutable {@link Innings}, so it can be read
+ * after the lock is released, and still describes the innings as it was.
  *
+ * @param oversBowled    the overs finished so far, not counting one stopped part way through
+ * @param summary        where the match stands, as {@link Match#situation()} puts it
+ * @param day            the day the next over will be bowled on, or 0 if the match isn't split into days
+ * @param nextBreak      the next break and how far off it is, or an empty string if the match isn't split into days
  * @param striker        who faces the next ball, or {@code null} if a new batter is needed
  * @param nextBowler     when the user's side is batting, who will bowl the next over, or who is bowling the over in
  *                       progress; otherwise {@code null}
@@ -35,7 +40,9 @@ import java.util.List;
  *                       behind
  * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
  */
-public record InningsView(Match match, Innings innings, boolean playerBatting, Batter striker, Batter nonStriker,
+public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
+                          boolean canDeclare, String summary, boolean multiDay, int day, String nextBreak,
+                          boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
                           List<String> thisOver, List<Player> batterChoices, String wicket, String declareWarning,
                           Interval interval) {
@@ -93,7 +100,10 @@ public record InningsView(Match match, Innings innings, boolean playerBatting, B
         // A break can only come at the end of an over. One that fell between innings was shown before this one began
         Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
 
-        return new InningsView(match, innings, playerBatting, batter(innings, innings.nextStriker()),
+        return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
+                innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
+                match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
                 thisOver, batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
     }
@@ -147,21 +157,21 @@ public record InningsView(Match match, Innings innings, boolean playerBatting, B
      */
     public MatchState toMatchState() {
         MatchState.Builder state = MatchState.builder()
-                .matchId(match.id())
-                .runs(innings.getRuns())
-                .wickets(innings.getWickets())
-                .overs(innings.getOvers().size())
+                .matchId(matchId)
+                .runs(runs)
+                .wickets(wickets)
+                .overs(oversBowled)
                 .scorecard(scorecard)
-                .summary(match.situation())
+                .summary(summary)
                 .thisOver(thisOver)
                 .nonStriker(nonStriker.name())
                 .nonStrikerHand(nonStriker.hand())
                 .nonStrikerScore(nonStriker.score())
                 .nonStrikerAggression(nonStriker.aggression())
-                .canDeclare(innings.canDeclare())
+                .canDeclare(canDeclare)
                 .declareWarning(declareWarning)
-                .day(match.day())
-                .nextBreak(match.nextBreakSummary());
+                .day(day)
+                .nextBreak(nextBreak);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

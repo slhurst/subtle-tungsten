@@ -164,10 +164,8 @@ public class MainController {
     }
 
     private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
-        Match match = view.match();
-        Innings innings = view.innings();
-        model.put("matchId", match.id());
-        model.put("battingTeam", innings.getBattingTeam().name());
+        model.put("matchId", view.matchId());
+        model.put("battingTeam", view.battingTeam());
         // While a wicket waits for the next batter there's nobody on strike; the page then asks for one
         InningsView.Batter striker = view.striker();
         model.put("striker", striker == null ? "New batter" : striker.name());
@@ -176,25 +174,25 @@ public class MainController {
         model.put("nonStriker", view.nonStriker().name());
         model.put("nonStrikerHand", view.nonStriker().hand());
         model.put("nonStrikerScore", view.nonStriker().score());
-        model.put("bowlingTeam", innings.getBowlingTeam().name());
+        model.put("bowlingTeam", view.bowlingTeam());
         if (view.playerBatting()) {
             model.put("playerBatting", true);
             model.put("nextBowler", view.nextBowler().name());
             model.put("nextBowlerType", view.nextBowler().bowlingAttributes().bowlingType());
-            model.put("canDeclare", innings.canDeclare());
+            model.put("canDeclare", view.canDeclare());
             if (view.declareWarning() != null) {
                 model.put("declareWarning", view.declareWarning());
             }
         } else {
             model.put("bowlers", view.bowlers());
         }
-        model.put("runs", innings.getRuns());
-        model.put("wickets", innings.getWickets());
+        model.put("runs", view.runs());
+        model.put("wickets", view.wickets());
         model.put("overs", view.scorecard().overs());
-        model.put("summary", match.situation());
-        model.put("multiDay", match.type().isMultiDay());
-        model.put("day", match.day());
-        model.put("nextBreak", match.nextBreakSummary());
+        model.put("summary", view.summary());
+        model.put("multiDay", view.multiDay());
+        model.put("day", view.day());
+        model.put("nextBreak", view.nextBreak());
     }
 
     /**
