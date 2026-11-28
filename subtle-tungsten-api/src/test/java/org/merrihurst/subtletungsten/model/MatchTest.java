@@ -26,7 +26,10 @@ class MatchTest {
         return new Team(players.build(), name, id);
     }
 
-    /** A complete innings, unless {@link #inProgress} says otherwise, in as few overs as the score fits into. */
+    /**
+     * @return a builder for a complete innings, in as few overs as the score fits into; {@link #inProgress} and
+     * {@link #bowled} change that
+     */
     private InningsFixtures.Builder innings(Team batting, Team bowling, MatchType type, int runs, int wickets) {
         return InningsFixtures.innings(batting, bowling, type).runs(runs).wickets(wickets);
     }

@@ -103,6 +103,10 @@ public final class InningsFixtures {
             }
             List<BallResult> balls = balls();
             int oversToBowl = overs != null ? overs : (balls.size() + BALLS_PER_OVER - 1) / BALLS_PER_OVER;
+            if (oversToBowl > type.getMaxOvers()) {
+                throw new IllegalArgumentException("A " + type + " innings has at most " + type.getMaxOvers() + " overs, not "
+                        + oversToBowl);
+            }
             if (balls.size() > oversToBowl * BALLS_PER_OVER) {
                 throw new IllegalArgumentException(runs + "/" + wickets + " doesn't fit into " + oversToBowl + " overs");
             }
@@ -120,8 +124,12 @@ public final class InningsFixtures {
                 innings.declare();
             }
 
+            if (innings.getOvers().size() != oversToBowl) {
+                throw new IllegalArgumentException("A " + type + " innings of " + runs + "/" + wickets + " ended after "
+                        + innings.getOvers().size() + " of its " + oversToBowl + " overs");
+            }
             boolean complete = innings.getStatus() == InningsStatus.COMPLETE;
-            if (complete != (end != End.IN_PROGRESS) || innings.getOvers().size() != oversToBowl) {
+            if (complete != (end != End.IN_PROGRESS)) {
                 throw new IllegalArgumentException("A " + type + " innings of " + runs + "/" + wickets + " in "
                         + oversToBowl + " overs can't be left " + end);
             }

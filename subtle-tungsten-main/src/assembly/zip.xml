@@ -6,12 +6,6 @@
         <format>zip</format>
     </formats>
     <includeBaseDirectory>false</includeBaseDirectory>
-    <files>
-        <file>
-            <source>src/main/resources/db/static-data.db</source>
-            <outputDirectory>src/main/resources/db/</outputDirectory>
-        </file>
-    </files>
     <fileSets>
         <fileSet>
             <directory>${project.build.directory}</directory>
