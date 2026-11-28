@@ -10,7 +10,16 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
     public BowlingAttributes {
         Objects.requireNonNull(arm, "arm");
         Objects.requireNonNull(style, "style");
+        if (speedInMph < MIN_SPEED_IN_MPH || speedInMph > MAX_SPEED_IN_MPH) {
+            throw new IllegalArgumentException("speedInMph must be between " + MIN_SPEED_IN_MPH + " and "
+                    + MAX_SPEED_IN_MPH + ": " + speedInMph);
+        }
     }
+
+    /** Slower than the slowest spinners */
+    public static final int MIN_SPEED_IN_MPH = 30;
+    /** Quicker than the fastest recorded delivery (about 100mph) */
+    public static final int MAX_SPEED_IN_MPH = 105;
 
     /**
      * A bowler of the given type who bowls at that type's typical speed.

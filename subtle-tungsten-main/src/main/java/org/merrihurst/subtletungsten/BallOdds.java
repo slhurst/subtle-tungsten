@@ -17,17 +17,32 @@ final class BallOdds {
      */
     static final int NEUTRAL_EDGE = -3;
 
-    private static final BallOdds TEST = new BallOdds(60, new int[]{4, 118, 2, 32, 34, 54});
-    private static final BallOdds FIFTY_OVER = new BallOdds(36, new int[]{2, 150, 8, 53, 8, 45});
-    private static final BallOdds TWENTY_OVER = new BallOdds(17, new int[]{2, 80, 8, 30, 1, 20});
+    /**
+     * The odds of runs off a ball that isn't a wicket.
+     *
+     * @param scoringOneIn 1 in this many balls scores, for an average match-up
+     * @param outOf        a scoring ball draws a number below this
+     * @param sixBelow     below this it's a 6
+     * @param fourBelow    then below this it's a 4
+     * @param threeBelow   then below this a 3
+     * @param twoBelow     then below this a 2, and otherwise a 1
+     */
+    private record RunOdds(int scoringOneIn, int outOf, int sixBelow, int fourBelow, int threeBelow, int twoBelow) {
+    }
+
+    // P(wicket) 1/60; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
+    private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54));
+    // P(wicket) 1/36; P(runs) 1/2, of which P(6) 8/150, P(4) 45/150, P(3) 0, P(2) 0, P(1) 97/150
+    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 53, 8, 45));
+    // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 22/80, P(3) 0, P(2) 0, P(1) 50/80
+    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 30, 1, 20));
 
     private final int ballsPerWicket;
-    /** 1 in [0] balls scores; then of [1], below [2] is a 6, [3] a 4, [4] a 3, [5] a 2, and the rest a 1 */
-    private final int[] runThresholds;
+    private final RunOdds runOdds;
 
-    private BallOdds(int ballsPerWicket, int[] runThresholds) {
+    private BallOdds(int ballsPerWicket, RunOdds runOdds) {
         this.ballsPerWicket = ballsPerWicket;
-        this.runThresholds = runThresholds;
+        this.runOdds = runOdds;
     }
 
     static BallOdds of(MatchType matchType) {
@@ -51,17 +66,17 @@ final class BallOdds {
      */
     int runs(RandomGenerator random, double edge) {
         double skillFactor = Math.clamp(1 + edge / 200.0, 0.7, 1.3); // better batters score off more balls
-        if (random.nextDouble() >= skillFactor / runThresholds[0]) {
+        if (random.nextDouble() >= skillFactor / runOdds.scoringOneIn()) {
             return 0;
         }
-        int numberOfRunsDecider = random.nextInt(runThresholds[1]);
-        if (numberOfRunsDecider < runThresholds[2]) {
+        int numberOfRunsDecider = random.nextInt(runOdds.outOf());
+        if (numberOfRunsDecider < runOdds.sixBelow()) {
             return 6;
-        } else if (numberOfRunsDecider < runThresholds[3]) {
+        } else if (numberOfRunsDecider < runOdds.fourBelow()) {
             return 4;
-        } else if (numberOfRunsDecider < runThresholds[4]) {
+        } else if (numberOfRunsDecider < runOdds.threeBelow()) {
             return 3;
-        } else if (numberOfRunsDecider < runThresholds[5]) {
+        } else if (numberOfRunsDecider < runOdds.twoBelow()) {
             return 2;
         } else {
             return 1;

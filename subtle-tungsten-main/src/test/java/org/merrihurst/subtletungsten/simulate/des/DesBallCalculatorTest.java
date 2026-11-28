@@ -1,0 +1,45 @@
+package org.merrihurst.subtletungsten.simulate.des;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.BallCalculator;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+class DesBallCalculatorTest {
+
+    private static final Player BOWLER = new Player("Bowler", new BattingAttributes(10), new BowlingAttributes(70));
+    private static final Player BATTER = new Player("Batter", new BattingAttributes(70), new BowlingAttributes(5));
+
+    @Test
+    void usesTheAttributeBasedCalculatorByDefault() {
+        assertInstanceOf(AttributeBasedBallCalculator.class,
+                new DesBallCalculator(MatchType.TEST, 1).getOutcomeCalculator());
+    }
+
+    @Test
+    void matchesTheAttributeBasedCalculatorWithTheSameSeed() {
+        DesBallCalculator des = new DesBallCalculator(MatchType.TEST, 3);
+        AttributeBasedBallCalculator direct = new AttributeBasedBallCalculator(3);
+        for (int i = 0; i < 1_000; i++) {
+            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST),
+                    des.calculateBall(BOWLER, BATTER, MatchType.TEST));
+        }
+    }
+
+    @Test
+    void usesTheGivenOutcomeCalculator() {
+        BallResult dot = new BallResult(0, false, BATTER, null);
+        BallCalculator alwaysDot = (bowler, batter, matchType) -> dot;
+        DesBallCalculator des = new DesBallCalculator(MatchType.TEST, alwaysDot);
+        assertSame(alwaysDot, des.getOutcomeCalculator());
+        assertSame(dot, des.calculateBall(BOWLER, BATTER, MatchType.TEST));
+    }
+}

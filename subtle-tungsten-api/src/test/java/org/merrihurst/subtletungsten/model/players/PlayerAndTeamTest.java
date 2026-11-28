@@ -67,6 +67,12 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void implausibleSpeedsAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 0));
+        assertThrows(IllegalArgumentException.class, () -> new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 150));
+    }
+
+    @Test
     void bowlingTypeIsDescribed() {
         assertEquals("Left-arm finger spin", new BowlingAttributes(50, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN).bowlingType());
         assertEquals("Right-arm fast-medium", new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).bowlingType());

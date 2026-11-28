@@ -8,18 +8,23 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 public class DesBallCalculator implements BallCalculator {
 
-    /**
-     * Decides what happens when the batter meets the ball. Always the attribute-based calculator: simulations build
-     * their own seeded calculators, so the Spring profiles that pick the {@link BallCalculator} bean don't apply here.
-     */
+    /** Decides what happens when the batter meets the ball */
     private final BallCalculator outcomeCalculator;
     private Player currentBowler;
     private Player currentBatter;
     private final MatchType matchType;
 
+    /**
+     * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
+     * profiles that pick the {@link BallCalculator} bean don't apply here; use the other constructor to choose.
+     */
     public DesBallCalculator(MatchType matchType, int seed) {
+        this(matchType, new AttributeBasedBallCalculator(seed));
+    }
+
+    public DesBallCalculator(MatchType matchType, BallCalculator outcomeCalculator) {
         this.matchType = matchType;
-        this.outcomeCalculator = new AttributeBasedBallCalculator(seed);
+        this.outcomeCalculator = outcomeCalculator;
     }
 
     @Override

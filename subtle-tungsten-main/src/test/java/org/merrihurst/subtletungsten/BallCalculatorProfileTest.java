@@ -23,4 +23,24 @@ class BallCalculatorProfileTest {
                 .run(context -> assertThat(context).getBean(BallCalculator.class)
                         .isInstanceOf(ProbabilityBasedBallCalculator.class));
     }
+
+    @Test
+    void wicketOnlyUnderItsProfile() {
+        runner.withPropertyValues("spring.profiles.active=wicketOnly")
+                .run(context -> assertThat(context).getBean(BallCalculator.class)
+                        .isInstanceOf(WicketOnlyBallCalculator.class));
+    }
+
+    @Test
+    void wicketLikelyUnderItsProfile() {
+        runner.withPropertyValues("spring.profiles.active=wicketLikely")
+                .run(context -> assertThat(context).getBean(BallCalculator.class)
+                        .isInstanceOf(WicketLikelyBallCalculator.class));
+    }
+
+    @Test
+    void choosingTwoCalculatorsMakesTheBeanAmbiguous() {
+        runner.withPropertyValues("spring.profiles.active=wicketOnly,probabilityBased")
+                .run(context -> assertThat(context).getBeans(BallCalculator.class).hasSize(2));
+    }
 }
