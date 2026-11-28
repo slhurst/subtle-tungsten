@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
@@ -41,14 +42,8 @@ class InningsViewTest {
      * @param complete whether the side declares on that score, or is still batting
      */
     private static Innings innings(Team batting, Team bowling, int runs, boolean complete) {
-        Innings innings = innings(batting, bowling);
-        Player opener = batting.players().getFirst();
-        innings.addOver(new Over(bowling.players().get(10), ImmutableList.of(new BallResult(runs, false, opener, null)),
-                opener, batting.players().get(1)));
-        if (complete) {
-            innings.declare();
-        }
-        return innings;
+        InningsFixtures.Builder innings = InningsFixtures.innings(batting, bowling, MatchType.TEST).runs(runs);
+        return complete ? innings.declared().build() : innings.inProgress().build();
     }
 
     private Match match(Innings... inningses) {

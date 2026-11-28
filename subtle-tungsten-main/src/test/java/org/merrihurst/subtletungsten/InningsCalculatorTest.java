@@ -208,13 +208,13 @@ class InningsCalculatorTest {
         calculator.calculateNextOver(innings, bowler1, true);
         Player chosen = batting.players().get(6);
         innings.setAggression(chosen, BattingAggression.ATTACK);
-        assertNull(calculator.sendInBatter(innings, chosen, null).getError());
+        assertFalse(calculator.sendInBatter(innings, chosen, null) instanceof OverOutcome.Rejected);
         assertEquals(BattingAggression.ATTACK, innings.getAggression(chosen), "no choice leaves it as it was");
 
         wicketsOnBalls(1);
         calculator.calculateNextOver(innings, bowler2, true);
         Player next = innings.yetToBat().getFirst();
-        assertNull(calculator.sendInBatter(innings, next, BattingAggression.DEFEND).getError());
+        assertFalse(calculator.sendInBatter(innings, next, BattingAggression.DEFEND) instanceof OverOutcome.Rejected);
         assertEquals(BattingAggression.DEFEND, innings.getAggression(next));
     }
 
