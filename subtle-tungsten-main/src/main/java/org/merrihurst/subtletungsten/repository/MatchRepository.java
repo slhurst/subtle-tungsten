@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.repository;
 
-import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -52,14 +51,31 @@ public class MatchRepository {
      * with {@link Match#withInnings}. It's atomic: no other update to the same match runs at the same time, so
      * {@code update} can check the match and change it without another request getting in between. If
      * {@code update} throws, the match is left as it was.
+     * <p>
+     * {@code update} runs while the match's slot in the map is locked, so it must be quick, must not block on
+     * anything slow, and must not call back into this repository. The one exception is taking the latest innings'
+     * lock briefly to check it, as {@code MatchService.startInnings} does. That's safe because the locks are always
+     * taken in the same order: the match's, then the innings'. So nothing that holds an innings' lock may update a
+     * match.
      *
      * @return the match as updated
-     * @throws IllegalArgumentException if there's no such match
+     * @throws MatchNotFoundException if there's no such match
      */
     public Match update(UUID clientId, long matchId, UnaryOperator<Match> update) {
         Match updated = forClient(clientId).matchesById().computeIfPresent(matchId, (id, match) -> update.apply(match));
-        Preconditions.checkArgument(updated != null, "Can't update a match that doesn't exist");
+        if (updated == null) {
+            throw new MatchNotFoundException(matchId);
+        }
         return updated;
+    }
+
+    /**
+     * Thrown when asked to update a match that doesn't exist.
+     */
+    public static final class MatchNotFoundException extends RuntimeException {
+        public MatchNotFoundException(long matchId) {
+            super("Can't update match " + matchId + ", which doesn't exist");
+        }
     }
 
     public List<Match> getMatches(UUID clientId) {
