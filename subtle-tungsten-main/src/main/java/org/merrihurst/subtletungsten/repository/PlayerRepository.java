@@ -8,20 +8,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Component
 public class PlayerRepository {
-    private final Map<Long, Player> playersById;
-    private final Map<String, Player> playersByName;
-    private final AtomicLong idCreator;
-
-    public PlayerRepository() {
-        playersById = new ConcurrentHashMap<>();
-        playersByName = new ConcurrentHashMap<>();
-        idCreator = new AtomicLong();
-    }
-
+    private final Map<String, Player> playersByName = new ConcurrentHashMap<>();
 
     public void createPlayer(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes) {
         createPlayer(name, battingAttributes, bowlingAttributes, false);
@@ -29,17 +19,10 @@ public class PlayerRepository {
 
     public synchronized void createPlayer(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes, boolean wicketkeeper) {
         Preconditions.checkArgument(!playersByName.containsKey(name), "Can't create a player that already exists!");
-        long id = idCreator.incrementAndGet();
-        Player player = new Player(name, battingAttributes, bowlingAttributes, wicketkeeper);
-        playersById.put(id, player);
-        playersByName.put(name, player);
+        playersByName.put(name, new Player(name, battingAttributes, bowlingAttributes, wicketkeeper));
     }
 
     public Player getPlayerByName(String name) {
         return playersByName.get(name);
     }
-    public Player getPlayerById(Long id) {
-        return playersById.get(id);
-    }
-
 }

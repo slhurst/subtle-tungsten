@@ -2,9 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
-import org.merrihurst.subtletungsten.api.dto.toclient.MatchStarted;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
-import org.merrihurst.subtletungsten.api.dto.toserver.StartInnings;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -168,19 +166,14 @@ public class MainController {
         boolean alreadyStarted = latest != null && !COMPLETE.equals(latest.getStatus())
                 && latest.getBattingTeam().id() == form.battingTeamId() && latest.getBowlingTeam().id() == form.bowlingTeamId();
         if (!alreadyStarted) {
-            StartInnings body = new StartInnings();
-            body.clientId = clientId;
-            body.matchId = form.matchId();
-            body.battingTeamId = form.battingTeamId();
-            body.bowlingTeamId = form.bowlingTeamId();
-            this.startInnings(body);
+            startInnings(clientId, match, form.battingTeamId(), form.bowlingTeamId());
             match = findMatch(clientId, form.matchId());
         }
         Innings innings = match.getLatestInnings();
         synchronized (innings) {
             putInningsInPlay(match, innings, model);
         }
-        return new ModelAndView("blah", model);
+        return new ModelAndView("innings", model);
     }
 
     private static void putInningsInPlay(Match match, Innings innings, Map<String, Object> model) {
@@ -222,15 +215,14 @@ public class MainController {
         model.put("nextBreak", match.nextBreakSummary());
     }
 
-    private void startInnings(StartInnings startInnings) {
-        Match match = findMatch(startInnings.clientId, startInnings.matchId);
+    private void startInnings(UUID clientId, Match match, long battingTeamId, long bowlingTeamId) {
         if (match.isComplete()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Match " + startInnings.matchId + " is over");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Match " + match.id() + " is over");
         }
         requireLatestInningsComplete(match);
 
-        Team bowlingTeam = teamInMatch(match, startInnings.bowlingTeamId);
-        Team battingTeam = teamInMatch(match, startInnings.battingTeamId);
+        Team bowlingTeam = teamInMatch(match, bowlingTeamId);
+        Team battingTeam = teamInMatch(match, battingTeamId);
         if (bowlingTeam.equals(battingTeam)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A team can't bowl to itself");
         }
@@ -245,7 +237,7 @@ public class MainController {
         }
         // The innings can't outlast the match
         innings.setMaxOvers(match.maxOversForNextInnings());
-        matchRepository.addInnings(startInnings.clientId, startInnings.matchId, innings);
+        matchRepository.addInnings(clientId, match.id(), innings);
     }
 
     private static void requireLatestInningsComplete(Match match) {
@@ -365,11 +357,6 @@ public class MainController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No match " + matchId + " for this session");
         }
         return match;
-    }
-
-    @PostMapping("/newmatch")
-    public String newMatchConfirmed(@ModelAttribute MatchStarted matchStarted) {
-        return Long.toString(matchStarted.matchId);
     }
 
     private record TeamsForm(String team1, String team2, String type) {

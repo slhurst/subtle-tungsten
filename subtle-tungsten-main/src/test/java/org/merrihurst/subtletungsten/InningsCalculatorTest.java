@@ -106,16 +106,6 @@ class InningsCalculatorTest {
         assertTrue(innings.getOvers().isEmpty());
     }
 
-    @Test
-    void pausedInningsRejectsOvers() {
-        Innings innings = innings(MatchType.TEST);
-        innings.setStatus(InningsStatus.PAUSED);
-        InningsState state = calculator().calculateNextOver(innings, bowler1);
-        assertNotNull(state.getError());
-        assertFalse(state.isInningsComplete());
-        assertTrue(innings.getOvers().isEmpty());
-    }
-
     /** The client moves on to the end of the innings when told it's complete, so say so rather than send an error. */
     @Test
     void completeInningsReportsCompletionWithoutBowling() {
@@ -335,8 +325,6 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.FIFTY_OVER);
         assertNotNull(calculator().declare(innings).getError());
         assertFalse(innings.isDeclared());
-        innings.setStatus(InningsStatus.PAUSED);
-        assertNotNull(calculator().sendInBatter(innings, batting.players().get(2)).getError());
     }
 
     @Test

@@ -127,18 +127,6 @@ class InningsTest {
         assertEquals(4, innings.getRuns());
     }
 
-    /**
-     * Innings itself doesn't refuse overs while paused; InningsCalculator does. Pinned so that changing either is deliberate.
-     */
-    @Test
-    void addingAnOverResumesAPausedInnings() {
-        Innings innings = innings(MatchType.TEST);
-        innings.addOver(over(0));
-        innings.setStatus(InningsStatus.PAUSED);
-        innings.addOver(over(0));
-        assertEquals(InningsStatus.IN_PROGRESS, innings.getStatus());
-    }
-
     @Test
     void knowsItsTeamsAndMatchType() {
         Innings innings = innings(MatchType.FIFTY_OVER);

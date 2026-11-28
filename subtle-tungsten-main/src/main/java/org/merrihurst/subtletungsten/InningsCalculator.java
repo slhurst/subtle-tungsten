@@ -40,7 +40,6 @@ public class InningsCalculator {
         synchronized (innings) {
             return switch (innings.getStatus()) {
                 case NEW, IN_PROGRESS -> doOverCalculation(innings, bowler, chooseBatters);
-                case PAUSED -> paused();
                 // Report completion rather than an error, so the client moves on to the end of the innings
                 case COMPLETE -> complete(innings);
             };
@@ -73,7 +72,6 @@ public class InningsCalculator {
                     }
                     yield bowl(innings, partOver.withStriker(batter), true);
                 }
-                case PAUSED -> paused();
                 case COMPLETE -> complete(innings);
             };
         }
@@ -150,10 +148,6 @@ public class InningsCalculator {
 
     private static InningsState error(String message) {
         return new InningsState(null, null, null, null, false, message);
-    }
-
-    private static InningsState paused() {
-        return error("Innings is paused! Please resume via main menu");
     }
 
     private static InningsState complete(Innings innings) {
