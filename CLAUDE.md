@@ -21,8 +21,7 @@ ball calculator profiles.
   classes. Neither is checked in, so nothing compiles in an IDE before a build.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. Use `clean verify` for accurate
-  numbers, because JaCoCo adds to the data from earlier runs. Excluded: jOOQ code, `api.dto`, `web.MatchDto`,
-  `Application` and `InningsSimulatorRunner` (see the root `pom.xml`).
+  numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.
 - **Running the app:** `spring-boot:run` fails from the parent pom. Install first; the README has the commands.
 
 ## Things that aren't obvious
@@ -54,3 +53,7 @@ ball calculator profiles.
 
 - Comments and Javadoc are full sentences that explain why, not what.
 - Java 25 features are fine: records, sealed types, pattern `switch`, unnamed `_` patterns.
+- Four-space indentation. There's no formatter or line-length check, so match the surrounding code.
+- Spring components take their dependencies through the constructor, into `final` fields.
+- Test method names are short sentences about behaviour (`wicketkeeperCannotBowl`, `openersBatFirst`). Tests use
+  JUnit's `Assertions`; only one test class uses AssertJ.
