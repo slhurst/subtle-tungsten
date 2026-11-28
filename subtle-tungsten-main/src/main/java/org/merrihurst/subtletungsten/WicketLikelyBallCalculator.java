@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.random.RandomGenerator;
 
+/** For testing: most balls take a wicket, whatever the batter's approach. */
 @Component
 @Profile("wicketLikely")
 public class WicketLikelyBallCalculator implements BallCalculator {

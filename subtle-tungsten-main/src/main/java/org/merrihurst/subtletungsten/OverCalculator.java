@@ -89,11 +89,11 @@ public class OverCalculator {
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression) {
         public Conditions {
-            Objects.requireNonNull(matchType);
-            yetToBat = List.copyOf(yetToBat);
-            Objects.requireNonNull(runsNeeded);
-            Objects.requireNonNull(onWicket);
-            Objects.requireNonNull(aggression);
+            Objects.requireNonNull(matchType, "matchType");
+            yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));
+            Objects.requireNonNull(runsNeeded, "runsNeeded");
+            Objects.requireNonNull(onWicket, "onWicket");
+            Objects.requireNonNull(aggression, "aggression");
         }
     }
 

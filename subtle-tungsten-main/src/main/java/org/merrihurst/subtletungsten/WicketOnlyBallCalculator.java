@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+/** For testing: every ball takes a wicket, whatever the batter's approach. */
 @Component
 @Profile("wicketOnly")
 public class WicketOnlyBallCalculator implements BallCalculator {

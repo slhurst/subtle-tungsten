@@ -22,12 +22,12 @@ class DesBallCalculatorTest {
     @Test
     void usesTheAttributeBasedCalculatorByDefault() {
         assertInstanceOf(AttributeBasedBallCalculator.class,
-                new DesBallCalculator(MatchType.TEST, 1).getOutcomeCalculator());
+                new DesBallCalculator(1).getOutcomeCalculator());
     }
 
     @Test
     void matchesTheAttributeBasedCalculatorWithTheSameSeed() {
-        DesBallCalculator des = new DesBallCalculator(MatchType.TEST, 3);
+        DesBallCalculator des = new DesBallCalculator(3);
         AttributeBasedBallCalculator direct = new AttributeBasedBallCalculator(3);
         for (int i = 0; i < 1_000; i++) {
             assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL),
@@ -39,7 +39,7 @@ class DesBallCalculatorTest {
     void usesTheGivenOutcomeCalculator() {
         BallResult dot = new BallResult(0, false, BATTER, null);
         BallCalculator alwaysDot = (bowler, batter, matchType, aggression) -> dot;
-        DesBallCalculator des = new DesBallCalculator(MatchType.TEST, alwaysDot);
+        DesBallCalculator des = new DesBallCalculator(alwaysDot);
         assertSame(alwaysDot, des.getOutcomeCalculator());
         assertSame(dot, des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL));
     }
@@ -47,7 +47,7 @@ class DesBallCalculatorTest {
     @Test
     void passesTheBattersApproachToTheOutcomeCalculator() {
         BattingAggression[] seen = new BattingAggression[1];
-        DesBallCalculator des = new DesBallCalculator(MatchType.TEST, (bowler, batter, matchType, aggression) -> {
+        DesBallCalculator des = new DesBallCalculator((bowler, batter, matchType, aggression) -> {
             seen[0] = aggression;
             return new BallResult(0, false, batter, null);
         });
@@ -55,5 +55,18 @@ class DesBallCalculatorTest {
         assertEquals(BattingAggression.ATTACK, seen[0]);
         des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.DEFEND);
         assertEquals(BattingAggression.DEFEND, seen[0]);
+    }
+
+    @Test
+    void usesTheMatchTypeOfEachBall() {
+        MatchType[] seen = new MatchType[1];
+        DesBallCalculator des = new DesBallCalculator((bowler, batter, matchType, aggression) -> {
+            seen[0] = matchType;
+            return new BallResult(0, false, batter, null);
+        });
+        des.calculateBall(BOWLER, BATTER, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL);
+        assertEquals(MatchType.TWENTY_OVER, seen[0]);
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL);
+        assertEquals(MatchType.TEST, seen[0]);
     }
 }

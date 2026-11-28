@@ -149,7 +149,7 @@ public class InningsSimulator {
     }
 
     private static BallCalculator getBallCalculator(int seed, MatchType matchType) {
-        return new DesBallCalculator(matchType, seed);
+        return new DesBallCalculator(seed);
     }
 
     private record SimulationResult(int seed, Innings innings) {
