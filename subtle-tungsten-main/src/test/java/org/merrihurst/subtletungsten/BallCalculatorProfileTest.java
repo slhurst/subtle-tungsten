@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.NoUniqueBeanDefinitionException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class BallCalculatorProfileTest {
 
@@ -41,6 +43,7 @@ class BallCalculatorProfileTest {
     @Test
     void choosingTwoCalculatorsMakesTheBeanAmbiguous() {
         runner.withPropertyValues("spring.profiles.active=wicketOnly,probabilityBased")
-                .run(context -> assertThat(context).getBeans(BallCalculator.class).hasSize(2));
+                .run(context -> assertThatThrownBy(() -> context.getBean(BallCalculator.class))
+                        .isInstanceOf(NoUniqueBeanDefinitionException.class));
     }
 }

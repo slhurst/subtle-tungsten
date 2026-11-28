@@ -30,8 +30,9 @@ import static org.merrihurst.subtletungsten.BallOdds.NEUTRAL_EDGE;
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
 public class AttributeBasedBallCalculator implements BallCalculator {
     /**
-     * Bowling rating points per mph above the bowler's typical speed. Not clamped: speeds are bounded in practice, and
-     * the edge's effect on the odds is clamped in {@link BallOdds}.
+     * Bowling rating points per mph above the bowler's typical speed. Not clamped here: {@link BowlingAttributes}
+     * limits speeds to 30–105 mph, so the adjustment ranges from -30 (a fast bowler at 30 mph) to +27.5 (a wrist
+     * spinner at 105 mph), and {@link BallOdds} clamps the edge's final effect on the odds.
      */
     private static final double RATING_PER_MPH = 0.5;
 
