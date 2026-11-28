@@ -5,10 +5,12 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
 import java.util.List;
 
+@Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
     private static final Comparator<Player> BEST_BOWLER_FIRST =

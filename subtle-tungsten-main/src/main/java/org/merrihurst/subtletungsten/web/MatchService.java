@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.web;
 
-import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.BowlerChooser;
 import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.OverOutcome;
@@ -34,11 +33,12 @@ public class MatchService {
 
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
-    private final BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+    private final BowlerChooser bowlerChooser;
 
-    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator) {
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
+        this.bowlerChooser = bowlerChooser;
     }
 
     /**
@@ -66,18 +66,10 @@ public class MatchService {
      */
     public sealed interface Reply {
         /**
-         * The request didn't get as far as the innings, e.g. because there's no such match, or it's for the other side.
-         * <p>
-         * TODO: merge with {@link Rejected}. They're kept apart because the page has always had a {@code matchId} of 0
-         * in these replies and the real one in those, though nothing relies on the difference.
+         * The request can't be carried out, e.g. because there's no such match, it's for the other side, or the
+         * innings won't allow it, such as a bowler bowling two overs running. The innings is left as it was.
          */
         record Refused(String reason) implements Reply {
-        }
-
-        /**
-         * The innings refused the request, e.g. because a bowler can't bowl two overs running.
-         */
-        record Rejected(long matchId, String reason) implements Reply {
         }
 
         /**
@@ -133,12 +125,20 @@ public class MatchService {
      * @throws RequestRefused if there's no such match, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+        // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
+        // removed in between
         match(clientId, matchId);
-        Match started = matchRepository.update(clientId, matchId, match -> {
-            Innings latest = match.getLatestInnings();
-            return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId)
-                    : locked(latest, () -> withNextInnings(match, battingTeamId, bowlingTeamId));
-        });
+        Match started;
+        try {
+            started = matchRepository.update(clientId, matchId, match -> {
+                Innings latest = match.getLatestInnings();
+                return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId)
+                        : locked(latest, () -> withNextInnings(match, battingTeamId, bowlingTeamId));
+            });
+        } catch (MatchRepository.MatchNotFoundException e) {
+            // Matches are never removed today, so this can't happen yet
+            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
+        }
         return view(started);
     }
 
@@ -269,9 +269,6 @@ public class MatchService {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side isn't batting");
             }
-            if (innings.getStatus() == InningsStatus.COMPLETE) {
-                return new Reply.InningsComplete(match.id());
-            }
             if (aggression == null) {
                 return new Reply.Refused("Please choose attack, neutral or defend");
             }
@@ -303,12 +300,12 @@ public class MatchService {
      * Says where the innings has got to, without changing it.
      */
     public Reply state(UUID clientId, Long matchId) {
-        return inInnings(clientId, matchId, (match, innings) ->
-                innings.getStatus() == InningsStatus.COMPLETE ? new Reply.InningsComplete(match.id()) : inPlay(match));
+        return inInnings(clientId, matchId, (match, innings) -> inPlay(match));
     }
 
     /**
-     * Runs {@code action} on the latest innings of the client's match, holding the innings' lock throughout.
+     * Runs {@code action} on the latest innings of the client's match, holding the innings' lock throughout. If the
+     * innings is over, the action isn't run: whatever the request, the reply says so.
      */
     private Reply inInnings(UUID clientId, Long matchId, BiFunction<Match, Innings, Reply> action) {
         if (clientId == null || matchId == null) {
@@ -319,13 +316,15 @@ public class MatchService {
         if (innings == null) {
             return new Reply.Refused("No innings in progress for match " + matchId);
         }
-        // A new innings may have started since the match was looked up. If so, this one is over, and the action
-        // reports that rather than changing it
-        return locked(innings, () -> action.apply(match, innings));
+        // A new innings may have started since the match was looked up. If so, this one is over, so it's checked
+        // here, once the lock is held, rather than by each action
+        return locked(innings, () -> innings.getStatus() == InningsStatus.COMPLETE
+                ? new Reply.InningsComplete(match.id()) : action.apply(match, innings));
     }
 
     /**
-     * The one place an innings is locked.
+     * The one place an innings is locked. {@code action} must never update a match, as the match's lock is always
+     * taken before the innings'.
      */
     private static <T> T locked(Innings innings, Supplier<T> action) {
         synchronized (innings) {
@@ -336,7 +335,7 @@ public class MatchService {
     private Reply reply(Match match, OverOutcome outcome) {
         return switch (outcome) {
             case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id());
-            case OverOutcome.Rejected rejected -> new Reply.Rejected(match.id(), rejected.reason());
+            case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
             case OverOutcome.Bowled _, OverOutcome.NeedsBatter _ -> inPlay(match);
         };
     }

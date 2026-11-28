@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.BallCalculator;
+import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.InningsCalculator;
 import org.merrihurst.subtletungsten.OverCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -14,6 +15,8 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
 import java.util.ArrayList;
@@ -24,6 +27,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,7 +44,7 @@ class MatchServiceTest {
 
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator((bowler, batter, type, aggression) ->
-                    ballCalculator.calculateBall(bowler, batter, type, aggression))));
+                    ballCalculator.calculateBall(bowler, batter, type, aggression))), new BasedOnPreviousSpellBowlerChooser());
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -120,8 +125,7 @@ class MatchServiceTest {
     void theInningsRejectsWhatItsRulesDontAllow() {
         long bowling = youBowling();
         assertInstanceOf(MatchService.Reply.InPlay.class, service.bowl(client, bowling, "You2"));
-        assertEquals(new MatchService.Reply.Rejected(bowling, "You2 bowled the last over! Please choose someone else"),
-                service.bowl(client, bowling, "You2"));
+        assertEquals("You2 bowled the last over! Please choose someone else", refusal(service.bowl(client, bowling, "You2")));
     }
 
     @Test
@@ -146,6 +150,22 @@ class MatchServiceTest {
     }
 
     @Test
+    void aMatchThatVanishesWhileStartingAnInningsIsNotFound() {
+        // Simulates the match being removed after it was looked up. Matches are never removed today
+        MatchRepository vanishing = new MatchRepository() {
+            @Override
+            public Match update(UUID clientId, long matchId, UnaryOperator<Match> update) {
+                throw new MatchNotFoundException(matchId);
+            }
+        };
+        long id = vanishing.createMatch(client, you, them, MatchType.TEST).id();
+        MatchService racing = new MatchService(vanishing,
+                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser());
+        assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
+                refusedToStart(() -> racing.startInnings(client, id, you.id(), them.id())));
+    }
+
+    @Test
     void noInningsStartsOnceTheMatchIsOver() {
         long id = newMatch(MatchType.TWENTY_OVER);
         service.startInnings(client, id, them.id(), you.id());
@@ -161,6 +181,96 @@ class MatchServiceTest {
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
                 refusedToStart(() -> service.startInnings(client, id, them.id(), you.id())));
         assertEquals(2, matchRepository.getMatch(client, id).inningses().size());
+    }
+
+    private long completedWhileBatting() {
+        long id = youBatting();
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.declare(client, id));
+        return id;
+    }
+
+    private long completedWhileBowling() {
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        service.bowl(client, id, "You2");
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You3"), "all out for 0");
+        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, false, batter, null);
+        return id;
+    }
+
+    /**
+     * A request can land on an innings that has just finished, because a new one started after the match was looked up.
+     * Each action must then report the innings as complete without changing it.
+     */
+    private void assertCompleteAndUnchanged(long id, Supplier<MatchService.Reply> action) {
+        assertCompleteAndUnchanged(id, action, "");
+    }
+
+    private void assertCompleteAndUnchanged(long id, Supplier<MatchService.Reply> action, String message) {
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        List<?> oversBefore = List.copyOf(innings.getOvers());
+        Object partOverBefore = innings.getPartOver();
+        // Every ball would be a four, so any change to the innings would show up in the overs
+        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(4, false, batter, null);
+
+        assertEquals(new MatchService.Reply.InningsComplete(id), action.get(), message);
+
+        assertEquals(oversBefore, innings.getOvers());
+        assertEquals(partOverBefore, innings.getPartOver());
+        assertEquals(InningsStatus.COMPLETE, innings.getStatus());
+    }
+
+    @Test
+    void bowlingOnACompletedInningsChangesNothing() {
+        long id = completedWhileBowling();
+        assertCompleteAndUnchanged(id, () -> service.bowl(client, id, "You4"));
+    }
+
+    @Test
+    void nextOverOnACompletedInningsChangesNothing() {
+        long id = completedWhileBatting();
+        assertCompleteAndUnchanged(id, () -> service.nextOver(client, id));
+    }
+
+    @Test
+    void sendingInABatterToACompletedInningsChangesNothing() {
+        long id = completedWhileBatting();
+        assertCompleteAndUnchanged(id, () -> service.nextBatter(client, id, "You3", BattingAggression.ATTACK));
+    }
+
+    @Test
+    void settingAggressionInACompletedInningsChangesNothing() {
+        long id = completedWhileBatting();
+        assertCompleteAndUnchanged(id, () -> service.setAggression(client, id, "You1", BattingAggression.ATTACK));
+    }
+
+    @Test
+    void declaringACompletedInningsChangesNothing() {
+        long id = completedWhileBatting();
+        assertCompleteAndUnchanged(id, () -> service.declare(client, id));
+    }
+
+    @Test
+    void aCompletedInningsIsReportedWhateverTheRequest() {
+        long batting = completedWhileBatting();
+        assertCompleteAndUnchanged(batting, () -> service.nextBatter(client, batting, null, null));
+        assertCompleteAndUnchanged(batting, () -> service.nextBatter(client, batting, "Them3", null));
+        assertCompleteAndUnchanged(batting, () -> service.setAggression(client, batting, null, null));
+        assertCompleteAndUnchanged(batting, () -> service.setAggression(client, batting, "You5", BattingAggression.ATTACK));
+
+        long bowling = completedWhileBowling();
+        assertCompleteAndUnchanged(bowling, () -> service.bowl(client, bowling, null));
+        assertCompleteAndUnchanged(bowling, () -> service.bowl(client, bowling, "Them2"));
+        assertCompleteAndUnchanged(bowling, () -> service.nextOver(client, bowling), "the wrong side");
+        assertCompleteAndUnchanged(bowling, () -> service.declare(client, bowling), "the wrong side");
+        assertCompleteAndUnchanged(batting, () -> service.bowl(client, batting, "You2"), "the wrong side");
+    }
+
+    @Test
+    void askingAboutACompletedInningsSaysItIsComplete() {
+        long id = completedWhileBatting();
+        assertCompleteAndUnchanged(id, () -> service.state(client, id));
     }
 
     @Test
