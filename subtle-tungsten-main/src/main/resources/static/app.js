@@ -91,6 +91,7 @@ function updateState(newState, catchingUp) {
         $("#runs").text(newState.runs);
         $("#wickets").text(newState.wickets);
         $("#overs").text(newState.scorecard ? newState.scorecard.overs : newState.overs);
+        $("#nextBreak").text(newState.nextBreak);
         $("#striker").text(newState.striker || "New batter");
         $("#strikerHand").text(newState.strikerHand || "");
         $("#strikerScore").text(newState.striker ? newState.strikerScore : "");

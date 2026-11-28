@@ -225,6 +225,32 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return new Interval(kinds[session % kinds.length], session / kinds.length + 1);
     }
 
+    /**
+     * @return how many overs of play are left before the next break, or 0 if the match isn't split into days or is over
+     */
+    public int oversUntilBreak() {
+        if (!type.isMultiDay() || isComplete()) {
+            return 0;
+        }
+        int oversPerSession = oversPerSession();
+        int overs = oversElapsed();
+        return (overs / oversPerSession + 1) * oversPerSession - overs;
+    }
+
+    /**
+     * @return the next break and how far off it is, e.g. {@code "Lunch in 12 overs"}, or an empty string if the match
+     * isn't split into days or is over
+     */
+    public String nextBreakSummary() {
+        if (!type.isMultiDay() || isComplete()) {
+            return "";
+        }
+        Interval.Kind[] kinds = Interval.Kind.values();
+        // The next break ends the session after the one now being played, so its index is the overs elapsed per session
+        Interval.Kind kind = kinds[(oversElapsed() / oversPerSession()) % kinds.length];
+        return kind.label() + " in " + plural(oversUntilBreak(), "over");
+    }
+
     private int oversPerSession() {
         return type.getOversPerDay() / Interval.Kind.values().length;
     }

@@ -21,6 +21,7 @@ public class MatchState {
     Scorecard scorecard;
     String summary;
     int day;
+    String nextBreak = "";
     String intervalTitle;
     String resumeLabel;
     String nextBowler;
@@ -138,6 +139,18 @@ public class MatchState {
 
     public void setDay(int day) {
         this.day = day;
+    }
+
+    /**
+     * @return the next break and how many overs away it is, e.g. {@code "Lunch in 12 overs"}, or an empty string if
+     * the match isn't split into days
+     */
+    public String getNextBreak() {
+        return nextBreak;
+    }
+
+    public void setNextBreak(String nextBreak) {
+        this.nextBreak = nextBreak;
     }
 
     /**

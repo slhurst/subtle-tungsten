@@ -219,6 +219,7 @@ public class MainController {
         model.put("summary", match.situation());
         model.put("multiDay", match.type().isMultiDay());
         model.put("day", match.day());
+        model.put("nextBreak", match.nextBreakSummary());
     }
 
     private void startInnings(StartInnings startInnings) {

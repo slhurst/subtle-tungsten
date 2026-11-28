@@ -231,6 +231,27 @@ class MatchTest {
     }
 
     @Test
+    void oversUntilTheNextBreak() {
+        assertEquals(30, testMatchAfter(0).oversUntilBreak());
+        assertEquals(29, testMatchAfter(1).oversUntilBreak());
+        assertEquals(1, testMatchAfter(29).oversUntilBreak());
+        assertEquals(30, testMatchAfter(30).oversUntilBreak(), "a break that's just been reached is followed by a full session");
+        assertEquals(1, testMatchAfter(89).oversUntilBreak());
+        assertEquals(30, testMatchAfter(90).oversUntilBreak(), "stumps on day 1, so the next break is lunch on day 2");
+        assertEquals(0, match(MatchType.TWENTY_OVER, bowled(innings(a, b, MatchType.TWENTY_OVER, 150, 6), 20)).oversUntilBreak());
+    }
+
+    @Test
+    void nextBreakNamesTheSessionAfterThePlayedOne() {
+        assertEquals("Lunch in 30 overs", testMatchAfter(0).nextBreakSummary());
+        assertEquals("Lunch in 1 over", testMatchAfter(29).nextBreakSummary());
+        assertEquals("Tea in 30 overs", testMatchAfter(30).nextBreakSummary());
+        assertEquals("Stumps in 1 over", testMatchAfter(89).nextBreakSummary());
+        assertEquals("Lunch in 30 overs", testMatchAfter(90).nextBreakSummary(), "stumps on day 1, so lunch on day 2");
+        assertEquals("", match(MatchType.TWENTY_OVER, bowled(innings(a, b, MatchType.TWENTY_OVER, 150, 6), 20)).nextBreakSummary());
+    }
+
+    @Test
     void breaksCountOversAcrossInnings() {
         MatchType t = MatchType.TEST;
         Match endOfDay1 = match(t, bowled(innings(a, b, t, 300, 10), 78), inProgress(bowled(innings(b, a, t, 50, 1), 10)));

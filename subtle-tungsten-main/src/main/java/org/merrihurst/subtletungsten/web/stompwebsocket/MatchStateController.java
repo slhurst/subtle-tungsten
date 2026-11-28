@@ -201,6 +201,7 @@ public class MatchStateController {
         matchState.setScorecard(Scorecard.of(innings));
         matchState.setSummary(match.situation());
         matchState.setDay(match.day());
+        matchState.setNextBreak(match.nextBreakSummary());
         matchState.setCanDeclare(innings.canDeclare());
         if (innings.canDeclare()) {
             matchState.setDeclareWarning(declareWarning(match));
