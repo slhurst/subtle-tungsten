@@ -9,25 +9,20 @@ import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
-import org.merrihurst.subtletungsten.model.BallResult;
-import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
-import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
-import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.merrihurst.subtletungsten.web.InningsView;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.BiFunction;
 import java.util.UUID;
 
@@ -210,100 +205,7 @@ public class MatchStateController {
         return MatchState.builder().matchId(match.id()).inningsComplete(true).build();
     }
 
-    /**
-     * @return where the latest innings of the match has got to
-     */
     private MatchState toMatchState(Match match) {
-        Innings innings = match.getLatestInnings();
-        MatchState.Builder matchState = MatchState.builder().matchId(match.id());
-        Player striker = innings.nextStriker();
-        Player nonStriker = innings.nextNonStriker();
-        if (striker != null) {
-            matchState.striker(striker.name())
-                    .strikerHand(striker.battingAttributes().hand().description())
-                    .strikerScore(runsScored(innings, striker))
-                    .strikerAggression(innings.getAggression(striker));
-        }
-        matchState.nonStriker(nonStriker.name())
-                .nonStrikerHand(nonStriker.battingAttributes().hand().description())
-                .nonStrikerScore(runsScored(innings, nonStriker))
-                .nonStrikerAggression(innings.getAggression(nonStriker))
-                .runs(innings.getRuns())
-                .wickets(innings.getWickets())
-                .overs(innings.getOvers().size())
-                .scorecard(Scorecard.of(innings))
-                .summary(match.situation())
-                .day(match.day())
-                .nextBreak(match.nextBreakSummary())
-                .canDeclare(innings.canDeclare());
-        if (innings.canDeclare()) {
-            matchState.declareWarning(declareWarning(match));
-        }
-
-        PartOver partOver = innings.getPartOver();
-        List<BallResult> thisOver = partOver != null ? partOver.balls()
-                : innings.getOvers().isEmpty() ? List.of() : innings.getOvers().getLast().ballResults();
-        matchState.thisOver(thisOver.stream().map(MatchStateController::symbol).toList());
-        if (isPlayerBatting(match, innings)) {
-            Player bowler = partOver != null ? partOver.bowler() : bowlerChooser.apply(innings.getBowlingTeam(), innings.getOvers());
-            matchState.nextBowler(bowler.name()).nextBowlerType(bowler.bowlingAttributes().bowlingType());
-        } else {
-            Player lastFromThisEnd = innings.bowlerTwoOversAgo();
-            matchState.defaultBowler(lastFromThisEnd == null ? null : lastFromThisEnd.name());
-        }
-        if (partOver != null && partOver.needsBatter()) {
-            BallResult out = partOver.balls().getLast();
-            matchState.needsBatter(true)
-                    .batterChoices(innings.yetToBat().stream()
-                            .map(p -> new MatchState.Candidate(p.name(), p.battingAttributes().hand().description())).toList())
-                    .wicket(out.batter().name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " "
-                            + runsScored(innings, out.batter()));
-        }
-        // A break can only come at the end of an over. One that fell between innings was shown before this one began
-        Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
-        if (interval != null) {
-            matchState.intervalTitle(interval.title()).resumeLabel(interval.resumeLabel());
-        }
-        return matchState.build();
-    }
-
-    /**
-     * @return the runs the batter has scored so far this innings, counting an over stopped part way through
-     */
-    public static int runsScored(Innings innings, Player batter) {
-        List<BallResult> balls = new ArrayList<>();
-        innings.getOvers().forEach(o -> balls.addAll(o.ballResults()));
-        if (innings.getPartOver() != null) {
-            balls.addAll(innings.getPartOver().balls());
-        }
-        return balls.stream().filter(b -> b.batter().equals(batter)).mapToInt(BallResult::runs).sum();
-    }
-
-    /**
-     * Warns the batting side if declaring now would leave it behind: in its second innings that loses the match by an
-     * innings straight away; in its first, it hands the other side a lead.
-     *
-     * @return the warning, or {@code null} if the batting side is level or ahead
-     */
-    public static String declareWarning(Match match) {
-        Innings innings = match.getLatestInnings();
-        Team batting = innings.getBattingTeam();
-        Team other = batting.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
-        int behind = match.runsFor(other) - match.runsFor(batting);
-        if (behind <= 0) {
-            return null;
-        }
-        String runs = behind + (behind == 1 ? " run" : " runs");
-        boolean secondInnings = match.inningses().stream().filter(i -> i.getBattingTeam().equals(batting)).count() > 1;
-        if (secondInnings) {
-            return "You're " + runs + " behind. Declaring now loses the match: " + other.name()
-                    + " win by an innings and " + runs + ".";
-        }
-        return "You're " + runs + " behind on first innings. If you declare now, " + other.name()
-                + " will start their second innings " + runs + " ahead.";
-    }
-
-    private static String symbol(BallResult ball) {
-        return ball.wicket() ? "W" : ball.runs() == 0 ? "." : Integer.toString(ball.runs());
+        return InningsView.of(match, bowlerChooser).toMatchState();
     }
 }

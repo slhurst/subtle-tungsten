@@ -1,0 +1,188 @@
+package org.merrihurst.subtletungsten.web;
+
+import org.merrihurst.subtletungsten.BowlerChooser;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Interval;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Where the latest innings of a match has got to, as the user sees it, both on the innings page when it loads and in
+ * each {@link MatchState} reply after that. Build it while holding the innings' lock, so it doesn't catch the innings
+ * part way through a change.
+ *
+ * @param striker        who faces the next ball, or {@code null} if a new batter is needed
+ * @param nextBowler     when the user's side is batting, who will bowl the next over, or who is bowling the over in
+ *                       progress; otherwise {@code null}
+ * @param defaultBowler  when the user's side is bowling, who bowled the last over from this end, to offer first;
+ *                       otherwise {@code null}
+ * @param bowlers        when the user's side is bowling, who it can choose to bowl: everyone but the wicketkeeper;
+ *                       otherwise empty
+ * @param thisOver       the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
+ * @param batterChoices  who could go in next, in batting order; empty unless a wicket has stopped the over
+ * @param wicket         the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} unless a
+ *                       wicket has stopped the over
+ * @param declareWarning what declaring now would cost the batting side, or {@code null} if it can't declare or isn't
+ *                       behind
+ * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
+ */
+public record InningsView(Match match, Innings innings, boolean playerBatting, Batter striker, Batter nonStriker,
+                          Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
+                          List<String> thisOver, List<Player> batterChoices, String wicket, String declareWarning,
+                          Interval interval) {
+
+    /**
+     * A batter at the crease.
+     *
+     * @param score      the runs they've scored so far this innings
+     * @param aggression how they've been told to play
+     */
+    public record Batter(Player player, int score, BattingAggression aggression) {
+        public String name() {
+            return player.name();
+        }
+
+        /**
+         * @return e.g. "Left-handed"
+         */
+        public String hand() {
+            return player.battingAttributes().hand().description();
+        }
+    }
+
+    /**
+     * @param bowlerChooser picks the opposition's bowler when the user's side is batting
+     */
+    public static InningsView of(Match match, BowlerChooser bowlerChooser) {
+        Innings innings = match.getLatestInnings();
+        Team bowlingTeam = innings.getBowlingTeam();
+        boolean playerBatting = innings.getBattingTeam().equals(match.playerTeam());
+        PartOver partOver = innings.getPartOver();
+
+        Player nextBowler = null;
+        Player defaultBowler = null;
+        List<Player> bowlers = List.of();
+        if (playerBatting) {
+            nextBowler = partOver != null ? partOver.bowler() : bowlerChooser.apply(bowlingTeam, innings.getOvers());
+        } else {
+            defaultBowler = innings.bowlerTwoOversAgo();
+            bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
+        }
+
+        List<BallResult> balls = partOver != null ? partOver.balls()
+                : innings.getOvers().isEmpty() ? List.of() : innings.getOvers().getLast().ballResults();
+        List<String> thisOver = balls.stream().map(InningsView::symbol).toList();
+
+        List<Player> batterChoices = List.of();
+        String wicket = null;
+        if (partOver != null && partOver.needsBatter()) {
+            batterChoices = innings.yetToBat();
+            BallResult out = partOver.balls().getLast();
+            wicket = out.batter().name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " " + runsScored(innings, out.batter());
+        }
+
+        // A break can only come at the end of an over. One that fell between innings was shown before this one began
+        Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
+
+        return new InningsView(match, innings, playerBatting, batter(innings, innings.nextStriker()),
+                batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
+                thisOver, batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
+    }
+
+    private static Batter batter(Innings innings, Player player) {
+        return player == null ? null : new Batter(player, runsScored(innings, player), innings.getAggression(player));
+    }
+
+    /**
+     * @return the runs the batter has scored so far this innings, counting an over stopped part way through
+     */
+    static int runsScored(Innings innings, Player batter) {
+        List<BallResult> balls = new ArrayList<>();
+        innings.getOvers().forEach(o -> balls.addAll(o.ballResults()));
+        if (innings.getPartOver() != null) {
+            balls.addAll(innings.getPartOver().balls());
+        }
+        return balls.stream().filter(b -> b.batter().equals(batter)).mapToInt(BallResult::runs).sum();
+    }
+
+    /**
+     * Warns the batting side if declaring now would leave it behind: in its second innings that loses the match by an
+     * innings straight away; in its first, it hands the other side a lead.
+     *
+     * @return the warning, or {@code null} if the batting side is level or ahead
+     */
+    static String declareWarning(Match match) {
+        Innings innings = match.getLatestInnings();
+        Team batting = innings.getBattingTeam();
+        Team other = batting.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+        int behind = match.runsFor(other) - match.runsFor(batting);
+        if (behind <= 0) {
+            return null;
+        }
+        String runs = behind + (behind == 1 ? " run" : " runs");
+        boolean secondInnings = match.inningses().stream().filter(i -> i.getBattingTeam().equals(batting)).count() > 1;
+        if (secondInnings) {
+            return "You're " + runs + " behind. Declaring now loses the match: " + other.name()
+                    + " win by an innings and " + runs + ".";
+        }
+        return "You're " + runs + " behind on first innings. If you declare now, " + other.name()
+                + " will start their second innings " + runs + " ahead.";
+    }
+
+    private static String symbol(BallResult ball) {
+        return ball.wicket() ? "W" : ball.runs() == 0 ? "." : Integer.toString(ball.runs());
+    }
+
+    /**
+     * @return the reply describing this view to the page
+     */
+    public MatchState toMatchState() {
+        MatchState.Builder state = MatchState.builder()
+                .matchId(match.id())
+                .runs(innings.getRuns())
+                .wickets(innings.getWickets())
+                .overs(innings.getOvers().size())
+                .scorecard(scorecard)
+                .summary(match.situation())
+                .thisOver(thisOver)
+                .nonStriker(nonStriker.name())
+                .nonStrikerHand(nonStriker.hand())
+                .nonStrikerScore(nonStriker.score())
+                .nonStrikerAggression(nonStriker.aggression())
+                .canDeclare(innings.canDeclare())
+                .declareWarning(declareWarning)
+                .day(match.day())
+                .nextBreak(match.nextBreakSummary());
+        if (striker != null) {
+            state.striker(striker.name())
+                    .strikerHand(striker.hand())
+                    .strikerScore(striker.score())
+                    .strikerAggression(striker.aggression());
+        }
+        if (nextBowler != null) {
+            state.nextBowler(nextBowler.name()).nextBowlerType(nextBowler.bowlingAttributes().bowlingType());
+        }
+        if (defaultBowler != null) {
+            state.defaultBowler(defaultBowler.name());
+        }
+        if (wicket != null) {
+            state.needsBatter(true)
+                    .batterChoices(batterChoices.stream()
+                            .map(p -> new MatchState.Candidate(p.name(), p.battingAttributes().hand().description())).toList())
+                    .wicket(wicket);
+        }
+        if (interval != null) {
+            state.intervalTitle(interval.title()).resumeLabel(interval.resumeLabel());
+        }
+        return state.build();
+    }
+}

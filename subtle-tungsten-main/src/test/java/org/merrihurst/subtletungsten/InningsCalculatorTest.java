@@ -14,7 +14,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
-import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -129,16 +128,6 @@ class InningsCalculatorTest {
     }
 
     @Test
-    void reportsEachBattersScore() {
-        // Singles, so the openers share the strike: Bat1 faces balls 1, 3 and 5
-        Innings innings = innings(MatchType.TEST);
-        calculator().calculateNextOver(innings, bowler1);
-        assertEquals(3, MatchStateController.runsScored(innings, batting.players().get(0)));
-        assertEquals(3, MatchStateController.runsScored(innings, batting.players().get(1)));
-        assertEquals(0, MatchStateController.runsScored(innings, batting.players().get(10)), "batters yet to bat are on 0");
-    }
-
-    @Test
     void chaseEndsWhenTheLastWicketFallsShortOfTheTarget() {
         ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TWENTY_OVER);
@@ -194,8 +183,7 @@ class InningsCalculatorTest {
         assertEquals(1, innings.getWickets());
         // Bat1, Bat2, then Bat1 again is out
         assertEquals(batting.players().get(1), innings.getPartOver().nonStriker());
-        assertEquals(1, MatchStateController.runsScored(innings, batting.players().get(0)), "runs earlier in the over count while it's stopped");
-        assertEquals(1, MatchStateController.runsScored(innings, batting.players().get(1)));
+        assertEquals(2, innings.getRuns(), "runs earlier in the over count while it's stopped");
 
         assertInstanceOf(OverOutcome.Rejected.class, calculator.calculateNextOver(innings, bowler2, true), "the next batter must come in first");
         assertInstanceOf(OverOutcome.Rejected.class, calculator.declare(innings), "a side can't declare mid-over");

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.BowlerChooser;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
@@ -15,7 +16,7 @@ import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
-import org.merrihurst.subtletungsten.web.stompwebsocket.MatchStateController;
+import org.merrihurst.subtletungsten.web.InningsView;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -38,6 +39,8 @@ import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.COM
 
 @RestController
 public class MainController {
+
+    private static final BowlerChooser BOWLER_CHOOSER = new BasedOnPreviousSpellBowlerChooser();
 
     private final ClientSession clientSession;
     private final TeamRepository teamRepository;
@@ -170,43 +173,39 @@ public class MainController {
         }
         Innings innings = match.getLatestInnings();
         synchronized (innings) {
-            putInningsInPlay(match, innings, model);
+            putInningsInPlay(InningsView.of(match, BOWLER_CHOOSER), model);
         }
         return new ModelAndView("innings", model);
     }
 
-    private static void putInningsInPlay(Match match, Innings innings, Map<String, Object> model) {
-        Team battingTeam = innings.getBattingTeam();
-        Team bowlingTeam = innings.getBowlingTeam();
+    private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
+        Match match = view.match();
+        Innings innings = view.innings();
         model.put("matchId", match.id());
-        model.put("battingTeam", battingTeam.name());
-        Player striker = innings.nextStriker();
-        Player nonStriker = innings.nextNonStriker();
+        model.put("battingTeam", innings.getBattingTeam().name());
         // While a wicket waits for the next batter there's nobody on strike; the page then asks for one
+        InningsView.Batter striker = view.striker();
         model.put("striker", striker == null ? "New batter" : striker.name());
-        model.put("strikerHand", striker == null ? "" : striker.battingAttributes().hand().description());
-        model.put("strikerScore", striker == null ? "" : MatchStateController.runsScored(innings, striker));
-        model.put("nonStriker", nonStriker.name());
-        model.put("nonStrikerHand", nonStriker.battingAttributes().hand().description());
-        model.put("nonStrikerScore", MatchStateController.runsScored(innings, nonStriker));
-        model.put("bowlingTeam", bowlingTeam.name());
-        if (battingTeam.equals(match.playerTeam())) {
-            Player bowler = innings.getPartOver() != null ? innings.getPartOver().bowler()
-                    : new BasedOnPreviousSpellBowlerChooser().apply(bowlingTeam, innings.getOvers());
+        model.put("strikerHand", striker == null ? "" : striker.hand());
+        model.put("strikerScore", striker == null ? "" : striker.score());
+        model.put("nonStriker", view.nonStriker().name());
+        model.put("nonStrikerHand", view.nonStriker().hand());
+        model.put("nonStrikerScore", view.nonStriker().score());
+        model.put("bowlingTeam", innings.getBowlingTeam().name());
+        if (view.playerBatting()) {
             model.put("playerBatting", true);
-            model.put("nextBowler", bowler.name());
-            model.put("nextBowlerType", bowler.bowlingAttributes().bowlingType());
+            model.put("nextBowler", view.nextBowler().name());
+            model.put("nextBowlerType", view.nextBowler().bowlingAttributes().bowlingType());
             model.put("canDeclare", innings.canDeclare());
-            String warning = innings.canDeclare() ? MatchStateController.declareWarning(match) : null;
-            if (warning != null) {
-                model.put("declareWarning", warning);
+            if (view.declareWarning() != null) {
+                model.put("declareWarning", view.declareWarning());
             }
         } else {
-            model.put("bowlers", bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList());
+            model.put("bowlers", view.bowlers());
         }
         model.put("runs", innings.getRuns());
         model.put("wickets", innings.getWickets());
-        model.put("overs", Scorecard.of(innings).overs());
+        model.put("overs", view.scorecard().overs());
         model.put("summary", match.situation());
         model.put("multiDay", match.type().isMultiDay());
         model.put("day", match.day());
