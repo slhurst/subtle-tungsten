@@ -56,4 +56,4 @@ ball calculator profiles.
 - Four-space indentation. There's no formatter or line-length check, so match the surrounding code.
 - Spring components take their dependencies through the constructor, into `final` fields.
 - Test method names are short sentences about behaviour (`wicketkeeperCannotBowl`, `openersBatFirst`). Tests use
-  JUnit's `Assertions`; only one test class uses AssertJ.
+  JUnit's `Assertions` by default.
