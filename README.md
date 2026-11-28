@@ -31,7 +31,9 @@ you care about the numbers: JaCoCo adds to the data from earlier runs.
 ```
 
 The install is needed once (and after changing the `subtle-tungsten-api` module) so the main module can find it;
-`spring-boot:run` can't run from the parent pom, which has no main class.
+`spring-boot:run` can't run from the parent pom, which has no main class, so don't add `-am` to it. After changing
+only the main module, `./mvnw -pl subtle-tungsten-main -am install -DskipTests` is a shortcut (`-am` is fine with
+`install`).
 
 Then open http://localhost:8080.
 
