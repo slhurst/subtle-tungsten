@@ -2,9 +2,11 @@ package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -129,6 +131,8 @@ class MatchFlowIntegrationTest {
         assertNotNull(aliceStomp.nextOver(1L).getError(), "Alice's side is bowling, so she must choose the bowler");
         assertNotNull(aliceStomp.nextBatter(1L, "AN Cook").getError(), "nor choose batters");
         assertNotNull(aliceStomp.declare(1L).getError(), "nor declare");
+        assertEquals("Your side isn't batting", aliceStomp.aggression(1L, "AN Cook", BattingAggression.ATTACK).getError(),
+                "nor tell batters how to play");
         assertEquals(1, aliceStomp.state(1L).getOvers(), "asking where play has got to changes nothing");
         assertNotNull(bobStomp.state(1L).getError(), "Bob can't see Alice's match");
         assertEquals(404, bob.post("/afterInnings", "matchId=1").statusCode());
@@ -268,6 +272,20 @@ class MatchFlowIntegrationTest {
         Stomp stomp = jo.connectStomp();
         assertNotNull(stomp.nextBatter(1L, "JE Root").getError(), "nobody is out yet");
 
+        // Each batter at the crease can be told how to play; it lasts until changed
+        MatchState opening = stomp.state(1L);
+        assertEquals(BattingAggression.NEUTRAL, opening.getStrikerAggression());
+        MatchState told = stomp.aggression(1L, opening.getStriker(), BattingAggression.ATTACK);
+        assertNull(told.getError());
+        assertEquals(BattingAggression.ATTACK, told.getStrikerAggression());
+        assertEquals(BattingAggression.NEUTRAL, told.getNonStrikerAggression());
+        assertEquals(BattingAggression.DEFEND,
+                stomp.aggression(1L, opening.getNonStriker(), BattingAggression.DEFEND).getNonStrikerAggression());
+        assertEquals("JE Root isn't at the crease", stomp.aggression(1L, "JE Root", BattingAggression.ATTACK).getError());
+        assertEquals("HM Amla isn't at the crease", stomp.aggression(1L, "HM Amla", BattingAggression.ATTACK).getError());
+        assertNotNull(stomp.aggression(1L, opening.getStriker(), null).getError());
+        assertEquals(BattingAggression.ATTACK, stomp.state(1L).getStrikerAggression(), "a refused change keeps what was set");
+
         // Bowl until a wicket falls, then send in the last batter offered rather than the next in the order
         MatchState state = stomp.nextOver(1L);
         while (!state.isNeedsBatter()) {
@@ -302,8 +320,14 @@ class MatchFlowIntegrationTest {
                 stomp.nextBatter(1L, "HM Amla").getError(), "an opposition player can't bat");
 
         String chosen = state.getBatterChoices().getLast().name();
-        state = stomp.nextBatter(1L, chosen);
+        state = stomp.nextBatter(1L, chosen, BattingAggression.DEFEND);
         assertNull(state.getError());
+        // The new batter plays as chosen, if still in after the rest of the over
+        if (chosen.equals(state.getStriker())) {
+            assertEquals(BattingAggression.DEFEND, state.getStrikerAggression());
+        } else if (chosen.equals(state.getNonStriker())) {
+            assertEquals(BattingAggression.DEFEND, state.getNonStrikerAggression());
+        }
         while (state.isNeedsBatter()) {
             state = stomp.nextBatter(1L, state.getBatterChoices().getFirst().name());
         }
@@ -516,10 +540,23 @@ class MatchFlowIntegrationTest {
         }
 
         MatchState nextBatter(Long matchId, String batterName) throws InterruptedException {
+            return nextBatter(matchId, batterName, null);
+        }
+
+        MatchState nextBatter(Long matchId, String batterName, BattingAggression aggression) throws InterruptedException {
             NextBatter nextBatter = new NextBatter();
             nextBatter.matchId = matchId;
             nextBatter.batterName = batterName;
+            nextBatter.aggression = aggression;
             return send("/match/nextBatter", nextBatter);
+        }
+
+        MatchState aggression(Long matchId, String batterName, BattingAggression aggression) throws InterruptedException {
+            BatterAggression request = new BatterAggression();
+            request.matchId = matchId;
+            request.batterName = batterName;
+            request.aggression = aggression;
+            return send("/match/aggression", request);
         }
 
         private static MatchAction action(Long matchId) {

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
@@ -69,5 +70,51 @@ class BallOddsTest {
             balls.append(odds.wicket(random, edge) ? 'W' : (char) ('0' + odds.runs(random, edge)));
         }
         return balls.toString();
+    }
+
+    @Test
+    void neutralApproachChangesNothing() {
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, 0));
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, 100));
+    }
+
+    @Test
+    void abilityDecidesHowMuchAnApproachHelpsOrCosts() {
+        BallOdds.Approach poorAttack = BallOdds.Approach.of(BattingAggression.ATTACK, 0);
+        BallOdds.Approach goodAttack = BallOdds.Approach.of(BattingAggression.ATTACK, 100);
+        assertTrue(goodAttack.wicketFactor() < poorAttack.wicketFactor() && poorAttack.wicketFactor() > 1);
+        assertTrue(goodAttack.wicketFactor() > 1, "even the best attackers get out more");
+        assertTrue(goodAttack.scoringFactor() > poorAttack.scoringFactor() && poorAttack.scoringFactor() > 1);
+        assertTrue(goodAttack.boundaryFactor() > poorAttack.boundaryFactor() && poorAttack.boundaryFactor() > 1);
+
+        BallOdds.Approach poorDefence = BallOdds.Approach.of(BattingAggression.DEFEND, 0);
+        BallOdds.Approach goodDefence = BallOdds.Approach.of(BattingAggression.DEFEND, 100);
+        assertTrue(goodDefence.wicketFactor() < poorDefence.wicketFactor() && poorDefence.wicketFactor() < 1);
+        assertTrue(goodDefence.scoringFactor() > poorDefence.scoringFactor() && goodDefence.scoringFactor() < 1);
+        assertTrue(goodDefence.boundaryFactor() > poorDefence.boundaryFactor() && goodDefence.boundaryFactor() < 1);
+
+        assertEquals(BallOdds.Approach.of(BattingAggression.ATTACK, 100), BallOdds.Approach.of(BattingAggression.ATTACK, 150),
+                "abilities outside 0-100 are clamped");
+    }
+
+    /** Scaling the boundaries' share leaves the other outcomes in the same proportions to each other */
+    @Test
+    void boundaryFactorScalesOnlyFoursAndSixes() {
+        BallOdds.Approach doubleBoundaries = new BallOdds.Approach(1, 1, 2);
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(17);
+        int[] counts = new int[7];
+        int scoring = 0;
+        for (int i = 0; i < 400_000; i++) {
+            int runs = BallOdds.of(MatchType.TEST).runs(random, 0, doubleBoundaries);
+            if (runs > 0) {
+                counts[runs]++;
+                scoring++;
+            }
+        }
+        // TEST: 6s 2, 4s 30, 3s 2, 2s 20, 1s 64 out of 118; doubled boundaries make it 4, 60, 2, 20, 64 out of 150
+        int[] expected = {0, 64, 20, 2, 60, 0, 4};
+        for (int runs : new int[]{1, 2, 3, 4, 6}) {
+            assertEquals(expected[runs] / 150.0, (double) counts[runs] / scoring, 0.01, runs + "s");
+        }
     }
 }

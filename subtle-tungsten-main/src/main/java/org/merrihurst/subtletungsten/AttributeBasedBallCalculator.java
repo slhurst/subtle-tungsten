@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -22,6 +23,8 @@ import static org.merrihurst.subtletungsten.BallOdds.NEUTRAL_EDGE;
  *     take more risks</li>
  *     <li>scoring depends on aggressive ability</li>
  *     <li>a bowler quicker than is typical for their style is a little harder to face, and a slower one a little easier</li>
+ *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
+ *     ability (see {@link BallOdds.Approach})</li>
  * </ul>
  * A player whose specific abilities all equal their overall rating, bowling at their style's typical speed, gets the
  * same odds as from {@link ProbabilityBasedBallCalculator}.
@@ -59,6 +62,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
+        return calculateBall(bowler, batter, matchType, BattingAggression.NEUTRAL);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
@@ -74,10 +82,13 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double survivalEdge = (againstStyle + approach) / 2 - bowlingRating - NEUTRAL_EDGE;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 - bowlingRating - NEUTRAL_EDGE;
 
-        if (odds.wicket(random, survivalEdge)) {
+        BallOdds.Approach chosen = BallOdds.Approach.of(aggression,
+                aggression == BattingAggression.DEFEND ? batting.defensiveAbility() : batting.aggressiveAbility());
+
+        if (odds.wicket(random, survivalEdge, chosen)) {
             return new BallResult(0, true, batter, getWicketType(random));
         }
-        return new BallResult(odds.runs(random, scoringEdge), false, batter, null);
+        return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }
 
     private static double bowlingRating(BowlingAttributes bowling) {

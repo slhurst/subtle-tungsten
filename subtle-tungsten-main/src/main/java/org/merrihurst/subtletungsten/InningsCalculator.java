@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.toclient.InningsState;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -49,6 +50,13 @@ public class InningsCalculator {
      * Sends in a batter after a wicket, then bowls the rest of the over, stopping again if another wicket falls.
      */
     public InningsState sendInBatter(Innings innings, Player batter) {
+        return sendInBatter(innings, batter, null);
+    }
+
+    /**
+     * @param aggression how the new batter should play, or {@code null} to leave it as it was
+     */
+    public InningsState sendInBatter(Innings innings, Player batter, BattingAggression aggression) {
         synchronized (innings) {
             return switch (innings.getStatus()) {
                 case NEW, IN_PROGRESS -> {
@@ -58,6 +66,9 @@ public class InningsCalculator {
                     }
                     if (!innings.yetToBat().contains(batter)) {
                         yield error(batter.name() + " can't come in! Please choose someone still to bat");
+                    }
+                    if (aggression != null) {
+                        innings.setAggression(batter, aggression);
                     }
                     yield bowl(innings, partOver.withStriker(batter), true);
                 }
@@ -113,7 +124,7 @@ public class InningsCalculator {
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
             Integer runsNeeded = innings.getRunsToWin() == null ? null : innings.getRunsToWin() - runsSoFar;
             OverCalculator.Result result = overCalculator.bowl(innings.getBowlingTeam(), state, innings.getMatchType(),
-                    runsNeeded, innings.yetToBat(state), chooseBatters);
+                    runsNeeded, innings.yetToBat(state), chooseBatters, innings::getAggression);
             if (result.over() != null) {
                 Over over = result.over();
                 innings.addOver(over);

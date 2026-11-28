@@ -3,12 +3,15 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -27,6 +30,7 @@ public class Innings {
     private Integer maxOvers;
     private PartOver partOver;
     private boolean declared;
+    private final Map<Player, BattingAggression> aggression = new HashMap<>();
 
     public Innings() {
     }
@@ -268,5 +272,16 @@ public class Innings {
 
     public boolean isDeclared() {
         return declared;
+    }
+
+    /**
+     * @return how the batter has been told to play this innings; {@link BattingAggression#NEUTRAL} until told otherwise
+     */
+    public BattingAggression getAggression(Player batter) {
+        return aggression.getOrDefault(batter, BattingAggression.NEUTRAL);
+    }
+
+    public void setAggression(Player batter, BattingAggression batterAggression) {
+        aggression.put(batter, batterAggression);
     }
 }

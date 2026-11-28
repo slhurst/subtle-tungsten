@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -26,14 +27,24 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType) {
+        return calculateBall(bowler, batter, matchType, BattingAggression.NEUTRAL);
+    }
+
+    /**
+     * Only overall ratings count here, so the batter's overall rating decides how well they attack or defend.
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
         BallOdds odds = BallOdds.of(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up
         int edge = batter.battingAttributes().overallRating() - bowler.bowlingAttributes().overallRating() - NEUTRAL_EDGE;
 
-        if (odds.wicket(random, edge)) {
+        BallOdds.Approach approach = BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating());
+
+        if (odds.wicket(random, edge, approach)) {
             return new BallResult(0, true, batter, getWicketType(random));
         }
-        return new BallResult(odds.runs(random, edge), false, batter, null);
+        return new BallResult(odds.runs(random, edge, approach), false, batter, null);
     }
 }

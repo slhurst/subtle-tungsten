@@ -1,5 +1,8 @@
 // Plays an innings over by over. The page is either for bowling (#bowling: the user picks each bowler) or for
 // batting (#batting: the bowler is picked for the opposition, and the user picks each new batter and can declare).
+// Everything that sends a request, disabled while waiting for a reply
+var CONTROLS = "#sendBowler, #bowlNextOver, #declare, #sendBatter, .aggression input";
+
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
     onConnect: function () {
@@ -35,7 +38,7 @@ function connect() {
 }
 
 function setConnected(connected) {
-    $("#sendBowler, #bowlNextOver, #declare, #sendBatter").prop("disabled", !connected);
+    $(CONTROLS).prop("disabled", !connected);
 }
 
 // Where the last request went, so a reply can be matched to it
@@ -52,7 +55,7 @@ function send(destination, body) {
         body: JSON.stringify(body)
     });
     // Wait for the reply before allowing another request
-    $("#sendBowler, #bowlNextOver, #declare, #sendBatter").prop("disabled", true);
+    $(CONTROLS).prop("disabled", true);
 }
 
 function requestState() {
@@ -68,7 +71,22 @@ function bowlNextOver() {
 }
 
 function sendInBatter() {
-    send("/match/nextBatter", { batterName: $("#nextBatter").val() });
+    send("/match/nextBatter", { batterName: $("#nextBatter").val(), aggression: $("#nextBatterAggression").val() });
+}
+
+// Batter names by role ("striker" or "nonStriker"), so a change of aggression goes to whoever is at that end now
+var battersAtCrease = {};
+
+function chooseAggression() {
+    var role = $(this).closest(".aggression").data("batter");
+    send("/match/aggression", { batterName: battersAtCrease[role], aggression: $(this).val() });
+}
+
+function showAggression(role, batter, aggression) {
+    battersAtCrease[role] = batter;
+    var group = $(".aggression[data-batter=" + role + "]");
+    group.toggleClass("invisible", !batter);
+    group.find("input[value=" + (aggression || "NEUTRAL") + "]").prop("checked", true);
 }
 
 function declare() {
@@ -114,7 +132,7 @@ function updateState(newState, catchingUp) {
             showInterval(newState);
         }
     }
-    $("#sendBowler, #bowlNextOver, #declare, #sendBatter").prop("disabled", false);
+    $(CONTROLS).prop("disabled", false);
 }
 
 // Shows either the next over, or the choice of who goes in after a wicket
@@ -122,6 +140,8 @@ function updateBatting(state) {
     if (!$("#batting").length) {
         return;
     }
+    showAggression("striker", state.striker, state.strikerAggression);
+    showAggression("nonStriker", state.nonStriker, state.nonStrikerAggression);
     $("#nextBowler").text(state.nextBowler || "");
     $("#nextBowlerType").text(state.nextBowlerType || "");
     // Invisible rather than hidden, so the Bowl next over button doesn't move when Declare appears or goes
@@ -135,6 +155,7 @@ function updateBatting(state) {
     $("#batterControls").toggleClass("hidden", !state.needsBatter);
     if (state.needsBatter) {
         $("#wicket").text("Wicket! " + state.wicket);
+        $("#nextBatterAggression").val("NEUTRAL");
         $("#nextBatter").empty().append(state.batterChoices.map(function (b) {
             return $("<option>").val(b.name).text(b.name + " (" + b.hand + ")");
         }));
@@ -195,5 +216,6 @@ $(function () {
     $("#bowlNextOver").on("click", bowlNextOver);
     $("#sendBatter").on("click", sendInBatter);
     $("#declare").on("click", declare);
+    $(".aggression input").on("change", chooseAggression);
     $("#resumePlay").on("click", resumePlay);
 });

@@ -42,13 +42,37 @@
             <div class="card mb-4">
                 <div id="creaseHeader" class="card-header bg-transparent small text-body-secondary">At the start of the next over</div>
                 <ul class="list-group list-group-flush">
-                    <li class="list-group-item d-flex justify-content-between py-3">
-                        <span><span id="striker" class="fw-semibold">{{striker}}</span> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-success ms-1">on strike</span></span>
-                        <span id="strikerScore" class="fw-semibold">{{strikerScore}}</span>
+                    <li class="list-group-item py-3">
+                        <div class="d-flex justify-content-between">
+                            <span><span id="striker" class="fw-semibold">{{striker}}</span> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-success ms-1">on strike</span></span>
+                            <span id="strikerScore" class="fw-semibold">{{strikerScore}}</span>
+                        </div>
+                        {{#playerBatting}}
+                        <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How striker plays" data-batter="striker">
+                            <input type="radio" class="btn-check" name="strikerAggression" id="strikerAttack" value="ATTACK" autocomplete="off" disabled>
+                            <label class="btn btn-outline-danger" for="strikerAttack">Attack</label>
+                            <input type="radio" class="btn-check" name="strikerAggression" id="strikerNeutral" value="NEUTRAL" autocomplete="off" checked disabled>
+                            <label class="btn btn-outline-secondary" for="strikerNeutral">Neutral</label>
+                            <input type="radio" class="btn-check" name="strikerAggression" id="strikerDefend" value="DEFEND" autocomplete="off" disabled>
+                            <label class="btn btn-outline-primary" for="strikerDefend">Defend</label>
+                        </div>
+                        {{/playerBatting}}
                     </li>
-                    <li class="list-group-item d-flex justify-content-between py-3">
-                        <span><span id="nonStriker">{{nonStriker}}</span> <span id="nonStrikerHand" class="small text-body-secondary">{{nonStrikerHand}}</span></span>
-                        <span id="nonStrikerScore">{{nonStrikerScore}}</span>
+                    <li class="list-group-item py-3">
+                        <div class="d-flex justify-content-between">
+                            <span><span id="nonStriker">{{nonStriker}}</span> <span id="nonStrikerHand" class="small text-body-secondary">{{nonStrikerHand}}</span></span>
+                            <span id="nonStrikerScore">{{nonStrikerScore}}</span>
+                        </div>
+                        {{#playerBatting}}
+                        <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How nonStriker plays" data-batter="nonStriker">
+                            <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerAttack" value="ATTACK" autocomplete="off" disabled>
+                            <label class="btn btn-outline-danger" for="nonStrikerAttack">Attack</label>
+                            <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerNeutral" value="NEUTRAL" autocomplete="off" checked disabled>
+                            <label class="btn btn-outline-secondary" for="nonStrikerNeutral">Neutral</label>
+                            <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerDefend" value="DEFEND" autocomplete="off" disabled>
+                            <label class="btn btn-outline-primary" for="nonStrikerDefend">Defend</label>
+                        </div>
+                        {{/playerBatting}}
                     </li>
                 </ul>
             </div>
@@ -85,6 +109,11 @@
                         <label for="nextBatter" class="form-label">Next batter</label>
                         <div class="input-group">
                             <select id="nextBatter" class="form-select"></select>
+                            <select id="nextBatterAggression" class="form-select flex-grow-0 w-auto" aria-label="How the next batter plays">
+                                <option value="ATTACK">Attack</option>
+                                <option value="NEUTRAL" selected>Neutral</option>
+                                <option value="DEFEND">Defend</option>
+                            </select>
                             <button id="sendBatter" class="btn btn-primary px-4" type="submit" disabled>Send in</button>
                         </div>
                         <div class="form-text"><span id="partOverBowler"></span> to finish the over</div>
