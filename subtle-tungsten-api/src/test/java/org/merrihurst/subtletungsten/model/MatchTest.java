@@ -27,8 +27,8 @@ class MatchTest {
     }
 
     /**
-     * @return a builder for a complete innings, in as few overs as the score fits into; {@link #inProgress} and
-     * {@link #bowled} change that
+     * @return a builder for a complete innings, in as few overs as the score fits into; {@link #inProgress} and the
+     * builder's {@code overs} change that
      */
     private InningsFixtures.Builder innings(Team batting, Team bowling, MatchType type, int runs, int wickets) {
         return InningsFixtures.innings(batting, bowling, type).runs(runs).wickets(wickets);
