@@ -123,7 +123,8 @@ function updateBatting(state) {
     }
     $("#nextBowler").text(state.nextBowler || "");
     $("#nextBowlerType").text(state.nextBowlerType || "");
-    $("#declare").toggleClass("hidden", !state.canDeclare);
+    // Invisible rather than hidden, so the Bowl next over button doesn't move when Declare appears or goes
+    $("#declare").toggleClass("invisible", !state.canDeclare);
     if (state.declareWarning) {
         $("#declare").attr("data-warning", state.declareWarning);
     } else {

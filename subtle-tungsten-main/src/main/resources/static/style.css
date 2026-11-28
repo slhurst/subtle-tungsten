@@ -18,6 +18,21 @@ body {
     max-width: 720px;
 }
 
+/* Mid-innings uses the width of a laptop screen: scoreboard on the left, controls and scorecard on the right */
+.st-container.st-wide {
+    max-width: 1280px;
+}
+
+/* On a phone the controls stay at the bottom of the screen, so they don't move as the scoreboard changes */
+@media (max-width: 991.98px) {
+    .action-card {
+        position: sticky;
+        bottom: 0;
+        z-index: 1020;
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, .12);
+    }
+}
+
 .st-navbar {
     background: var(--st-green);
 }
