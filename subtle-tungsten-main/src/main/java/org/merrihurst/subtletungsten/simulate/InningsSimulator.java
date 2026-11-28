@@ -2,6 +2,11 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
+import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;

@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten;
+package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;

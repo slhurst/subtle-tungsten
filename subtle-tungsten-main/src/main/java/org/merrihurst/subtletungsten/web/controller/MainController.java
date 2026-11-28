@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.api.dto.toserver.MatchDto;
+import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -13,8 +13,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import jakarta.servlet.http.HttpSession;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
-import org.merrihurst.subtletungsten.web.InningsView;
-import org.merrihurst.subtletungsten.web.MatchService;
+import org.merrihurst.subtletungsten.match.InningsView;
+import org.merrihurst.subtletungsten.match.MatchService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;

@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten;
+package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;

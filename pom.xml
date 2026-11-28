@@ -64,6 +64,7 @@
                         <exclude>org/merrihurst/subtletungsten/jooq/**</exclude>
                         <!-- plain data holders for the web layer; exercised by subtle-tungsten-main's tests, where JaCoCo can't count them -->
                         <exclude>org/merrihurst/subtletungsten/api/dto/**</exclude>
+                        <exclude>org/merrihurst/subtletungsten/web/MatchDto*</exclude>
                         <!-- entry points, run by hand -->
                         <exclude>org/merrihurst/subtletungsten/Application*</exclude>
                         <exclude>org/merrihurst/subtletungsten/simulate/InningsSimulatorRunner*</exclude>

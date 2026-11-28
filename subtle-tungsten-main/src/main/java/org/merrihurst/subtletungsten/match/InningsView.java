@@ -1,6 +1,6 @@
-package org.merrihurst.subtletungsten.web;
+package org.merrihurst.subtletungsten.match;
 
-import org.merrihurst.subtletungsten.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Interval;

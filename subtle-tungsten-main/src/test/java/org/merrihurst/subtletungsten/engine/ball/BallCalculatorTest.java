@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten;
+package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;

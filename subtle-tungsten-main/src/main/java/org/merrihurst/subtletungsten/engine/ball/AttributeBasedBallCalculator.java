@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten;
+package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
-import static org.merrihurst.subtletungsten.BallOdds.NEUTRAL_EDGE;
+import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
 
 /**
  * Like {@link ProbabilityBasedBallCalculator}, but matches the batter's specific abilities against the kind of bowler
