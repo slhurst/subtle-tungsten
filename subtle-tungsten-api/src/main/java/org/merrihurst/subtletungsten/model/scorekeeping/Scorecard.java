@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * A view of one innings for display: batting card and bowling figures.
  */
-public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs,
+public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs, String runsPerOver,
                         List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers, boolean declared, String lead) {
 
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
@@ -30,6 +30,14 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
     public static String formatOvers(int balls) {
         int partial = balls % BALLS_PER_OVER;
         return partial == 0 ? Integer.toString(balls / BALLS_PER_OVER) : balls / BALLS_PER_OVER + "." + partial;
+    }
+
+    /**
+     * @return the runs scored per over bowled, to two decimal places, e.g. {@code 7.50} for 15 runs in 2 overs, or
+     * {@code -} if no balls have been bowled yet
+     */
+    public static String formatRunsPerOver(int runs, int balls) {
+        return balls == 0 ? "-" : String.format(Locale.ROOT, "%.2f", runs * (double) BALLS_PER_OVER / balls);
     }
 
     /**
@@ -129,13 +137,14 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3])));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
-                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls), batters, didNotBat, bowlers, innings.isDeclared(), "");
+                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls),
+                formatRunsPerOver(innings.getRuns(), totalBalls), batters, didNotBat, bowlers, innings.isDeclared(), "");
     }
 
     /**
      * @return a copy showing the lead after this innings, e.g. {@code Essex lead by 12}, or empty if there is none to show
      */
     public Scorecard withLead(String lead) {
-        return new Scorecard(battingTeamName, bowlingTeamName, runs, wickets, overs, batters, didNotBat, bowlers, declared, lead);
+        return new Scorecard(battingTeamName, bowlingTeamName, runs, wickets, overs, runsPerOver, batters, didNotBat, bowlers, declared, lead);
     }
 }

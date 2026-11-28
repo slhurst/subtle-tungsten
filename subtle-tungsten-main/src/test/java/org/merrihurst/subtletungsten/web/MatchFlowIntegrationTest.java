@@ -273,6 +273,8 @@ class MatchFlowIntegrationTest {
         }
         assertTrue(breaks.size() <= 14, "play ends at the close of the fifth day, with no stumps");
         assertTrue(page.body().contains("won by") || page.body().contains("tie") || page.body().contains("Match drawn"));
+        int inningsShown = page.body().split("innings-card", -1).length - 1;
+        assertEquals(inningsShown, page.body().split("R\\.P\\.O\\. ", -1).length - 1, "every innings shows its R.P.O.");
     }
 
     @Test

@@ -35,6 +35,14 @@ class ScorecardTest {
     }
 
     @Test
+    void runsPerOverAreToTwoPlaces() {
+        assertEquals("-", Scorecard.formatRunsPerOver(0, 0));
+        assertEquals("0.00", Scorecard.formatRunsPerOver(0, 12));
+        assertEquals("7.50", Scorecard.formatRunsPerOver(15, 12));
+        assertEquals("4.33", Scorecard.formatRunsPerOver(13, 18));
+    }
+
+    @Test
     void bowledIsShownAsBAndTheBowler() {
         Player batter = team("A", 1).players().get(0);
         Player bowler = team("B", 2).players().get(0);
