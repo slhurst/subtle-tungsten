@@ -28,14 +28,20 @@ final class BallOdds {
      * @param twoBelow     then below this a 2, and otherwise a 1
      */
     private record RunOdds(int scoringOneIn, int outOf, int sixBelow, int fourBelow, int threeBelow, int twoBelow) {
+        private RunOdds {
+            if (!(0 < sixBelow && sixBelow < fourBelow && fourBelow < threeBelow && threeBelow < twoBelow
+                    && twoBelow < outOf)) {
+                throw new IllegalArgumentException("thresholds must be cumulative so every number of runs can happen");
+            }
+        }
     }
 
     // P(wicket) 1/60; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
     private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54));
-    // P(wicket) 1/36; P(runs) 1/2, of which P(6) 8/150, P(4) 45/150, P(3) 0, P(2) 0, P(1) 97/150
-    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 53, 8, 45));
-    // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 22/80, P(3) 0, P(2) 0, P(1) 50/80
-    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 30, 1, 20));
+    // P(wicket) 1/36; P(runs) 1/2, of which P(6) 8/150, P(4) 35/150, P(3) 5/150, P(2) 20/150, P(1) 82/150
+    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 43, 48, 68));
+    // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
+    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38));
 
     private final int ballsPerWicket;
     private final RunOdds runOdds;
