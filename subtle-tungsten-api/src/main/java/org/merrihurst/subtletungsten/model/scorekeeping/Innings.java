@@ -19,8 +19,7 @@ import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
 
 /**
  * One side's innings. Its runs and wickets are worked out from the overs (and any part-over) bowled, and its status
- * moves on as they're added, so build one up with {@link #addOver} and {@link #setPartOver}. Tests can use
- * {@code InningsFixtures} (in this module's test-jar) to get an innings with a given score.
+ * moves on as they're added, so build one up with {@link #addOver} and {@link #setPartOver}.
  */
 public class Innings {
     private int runs;

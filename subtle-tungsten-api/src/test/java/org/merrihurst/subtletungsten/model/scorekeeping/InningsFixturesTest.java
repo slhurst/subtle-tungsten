@@ -69,6 +69,8 @@ class InningsFixturesTest {
                 "17 scoring balls don't fit in one over");
         assertThrows(IllegalArgumentException.class, () -> innings(a, b, MatchType.TEST).wickets(10).inProgress().build(),
                 "an innings that's all out is over");
+        assertThrows(IllegalArgumentException.class, () -> innings(a, b, MatchType.TEST).wickets(10).declared().build(),
+                "a side that's all out can't declare");
         assertThrows(IllegalArgumentException.class, () -> innings(a, b, MatchType.TEST).build(),
                 "nothing bowled and nobody out can't be complete");
         assertThrows(IllegalArgumentException.class, () -> innings(a, b, MatchType.TWENTY_OVER).overs(21).build(),
