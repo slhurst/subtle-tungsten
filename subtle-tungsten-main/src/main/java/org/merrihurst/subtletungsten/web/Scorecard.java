@@ -103,9 +103,25 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
         }
 
-        // In the order they batted: the map is keyed in the order each batter first came in
+        // In the order they came in: the two openers first, then each new batter. A new batter always faces the
+        // next ball, so for them the first ball faced is when they came in
+        List<String> arrivals = new ArrayList<>();
+        List<Player> openers = innings.getBattingTeam().players();
+        for (Player opener : openers.subList(0, Math.min(2, openers.size()))) {
+            if (batting.containsKey(opener.name())) {
+                arrivals.add(opener.name());
+            }
+        }
+        for (String name : batting.keySet()) {
+            if (!arrivals.contains(name)) {
+                arrivals.add(name);
+            }
+        }
         List<Batter> batters = new ArrayList<>();
-        batting.forEach((name, b) -> batters.add(new Batter(name, dismissals.getOrDefault(name, ""), b[0], b[1], b[2], b[3])));
+        for (String name : arrivals) {
+            int[] b = batting.get(name);
+            batters.add(new Batter(name, dismissals.getOrDefault(name, ""), b[0], b[1], b[2], b[3]));
+        }
         List<String> didNotBat = new ArrayList<>();
         for (Player p : innings.getBattingTeam().players()) {
             if (!batting.containsKey(p.name())) {

@@ -96,15 +96,35 @@ class ScorecardTest {
     void battersAreListedInTheOrderTheyBatted() {
         Team batting = team("A", 1);
         Team bowling = team("B", 2);
-        Player first = batting.players().get(1);   // A2 is planned to bat second but goes in first
-        Player second = batting.players().get(0); // A1 is at the non-striker's end
+        Player first = batting.players().get(0);  // A1 is on strike and faces the first ball
+        Player second = batting.players().get(1); // A2 is at the non-striker's end, yet to face
         Player bowler = bowling.players().get(0);
         Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TWENTY_OVER);
         innings.addOver(new Over(bowler, ImmutableList.of(new BallResult(0, false, first, null)), first, second));
 
         Scorecard scorecard = Scorecard.of(innings);
-        assertEquals(List.of("A2", "A1"), scorecard.batters().stream().map(Scorecard.Batter::name).toList());
+        assertEquals(List.of("A1", "A2"), scorecard.batters().stream().map(Scorecard.Batter::name).toList());
         assertEquals(List.of("A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"), scorecard.didNotBat());
+    }
+
+    @Test
+    void aNewBatterIsListedAfterTheOpenerAtTheOtherEnd() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player opener = batting.players().get(0);
+        Player nonStriker = batting.players().get(1);
+        Player newBatter = batting.players().get(2);
+        Player bowler = bowling.players().get(0);
+        // The first ball is a wicket, so A3 comes in and faces the rest of the over while A2 is still at the other end
+        ImmutableList<BallResult> balls = ImmutableList.of(
+                new BallResult(0, true, opener, WicketType.BOWLED),
+                new BallResult(0, false, newBatter, null), new BallResult(0, false, newBatter, null),
+                new BallResult(0, false, newBatter, null), new BallResult(0, false, newBatter, null),
+                new BallResult(0, false, newBatter, null));
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TWENTY_OVER);
+        innings.addOver(new Over(bowler, balls, newBatter, nonStriker));
+
+        assertEquals(List.of("A1", "A2", "A3"), Scorecard.of(innings).batters().stream().map(Scorecard.Batter::name).toList());
     }
 
     @Test
