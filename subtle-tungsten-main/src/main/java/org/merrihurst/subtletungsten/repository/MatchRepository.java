@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.UnaryOperator;
 
 @Component
 public class MatchRepository {
@@ -46,10 +47,19 @@ public class MatchRepository {
         return clientMatches == null ? null : clientMatches.matchesById().get(id);
     }
 
-    // Creates new immutable match with same id and added innings. Replaces in the map
-    public void addInnings(UUID clientId, long matchId, Innings innings) {
-        Match updated = forClient(clientId).matchesById().computeIfPresent(matchId, (id, match) -> match.withInnings(innings));
-        Preconditions.checkArgument(updated != null, "Can't add innings to a match that doesn't exist");
+    /**
+     * Replaces the match with what {@code update} makes of it. Matches are immutable, so this is how one changes, e.g.
+     * with {@link Match#withInnings}. It's atomic: no other update to the same match runs at the same time, so
+     * {@code update} can check the match and change it without another request getting in between. If
+     * {@code update} throws, the match is left as it was.
+     *
+     * @return the match as updated
+     * @throws IllegalArgumentException if there's no such match
+     */
+    public Match update(UUID clientId, long matchId, UnaryOperator<Match> update) {
+        Match updated = forClient(clientId).matchesById().computeIfPresent(matchId, (id, match) -> update.apply(match));
+        Preconditions.checkArgument(updated != null, "Can't update a match that doesn't exist");
+        return updated;
     }
 
     public List<Match> getMatches(UUID clientId) {

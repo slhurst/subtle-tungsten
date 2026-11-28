@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.BasedOnPreviousSpellBowlerChooser;
@@ -17,7 +19,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -123,5 +127,19 @@ class InningsViewTest {
         assertEquals(10, view.bowlers().size());
         assertFalse(view.bowlers().contains(you.wicketkeeper()));
         assertNull(view.toMatchState().nextBowler());
+    }
+
+    /** The keys app.js reads from each reply. Their order doesn't matter, but they must all be there */
+    @Test
+    void theReplyHasEveryKeyThePageReads() {
+        Innings innings = innings(you, them);
+        JsonNode json = JsonMapper.builder().build()
+                .valueToTree(InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState());
+        Set<String> keys = new HashSet<>(json.propertyNames());
+        assertTrue(keys.containsAll(Set.of("batterChoices", "canDeclare", "day", "declareWarning", "defaultBowler", "error",
+                "inningsComplete", "intervalTitle", "matchId", "needsBatter", "nextBowler", "nextBowlerType", "nextBreak",
+                "nonStriker", "nonStrikerAggression", "nonStrikerHand", "nonStrikerScore", "overs", "resumeLabel", "runs",
+                "scorecard", "striker", "strikerAggression", "strikerHand", "strikerScore", "summary", "thisOver", "wicket",
+                "wickets")), keys::toString);
     }
 }

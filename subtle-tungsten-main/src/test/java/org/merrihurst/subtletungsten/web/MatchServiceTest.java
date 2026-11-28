@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.OverCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -49,7 +50,11 @@ class MatchServiceTest {
     }
 
     private long newMatch() {
-        return matchRepository.createMatch(client, you, them, MatchType.TEST).id();
+        return newMatch(MatchType.TEST);
+    }
+
+    private long newMatch(MatchType type) {
+        return matchRepository.createMatch(client, you, them, type).id();
     }
 
     private long youBatting() {
@@ -137,6 +142,24 @@ class MatchServiceTest {
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
                 refusedToStart(() -> service.startInnings(client, id, you.id(), them.id())), "You batted last");
         service.startInnings(client, id, them.id(), you.id());
+        assertEquals(2, matchRepository.getMatch(client, id).inningses().size());
+    }
+
+    @Test
+    void noInningsStartsOnceTheMatchIsOver() {
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        service.bowl(client, id, "You2");
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You3"), "all out for 0");
+
+        service.startInnings(client, id, you.id(), them.id());
+        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(1, false, batter, null);
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.nextOver(client, id), "won off the first ball");
+        assertTrue(matchRepository.getMatch(client, id).isComplete());
+
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
+                refusedToStart(() -> service.startInnings(client, id, them.id(), you.id())));
         assertEquals(2, matchRepository.getMatch(client, id).inningses().size());
     }
 

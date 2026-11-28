@@ -16,8 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
@@ -27,7 +25,9 @@ import java.util.function.Supplier;
  * <p>
  * An {@link Innings} is mutable, so everything that reads or changes one holds its lock, here and nowhere else. That
  * way two requests can't bowl in the same innings at once, and a reply describes the innings as its request left it.
- * Starting an innings holds a lock on the match instead, so two requests can't both start one.
+ * Starting an innings updates the match atomically in the repository, holding the latest innings' lock while it
+ * checks it, so two requests can't both start one. The locks are always taken in that order: the match's, then the
+ * innings'. Nothing that holds an innings' lock updates a match.
  */
 @Service
 public class MatchService {
@@ -35,10 +35,6 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
     private final BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
-    private final ConcurrentMap<MatchKey, Object> matchLocks = new ConcurrentHashMap<>();
-
-    private record MatchKey(UUID clientId, long matchId) {
-    }
 
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator) {
         this.matchRepository = matchRepository;
@@ -137,27 +133,30 @@ public class MatchService {
      * @throws RequestRefused if there's no such match, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
-        Match match;
-        synchronized (matchLocks.computeIfAbsent(new MatchKey(clientId, matchId), key -> new Object())) {
-            match = match(clientId, matchId);
-            if (!isInPlay(match.getLatestInnings(), battingTeamId, bowlingTeamId)) {
-                addInnings(clientId, match, battingTeamId, bowlingTeamId);
-                match = match(clientId, matchId);
-            }
-        }
-        return view(match);
+        match(clientId, matchId);
+        Match started = matchRepository.update(clientId, matchId, match -> {
+            Innings latest = match.getLatestInnings();
+            return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId)
+                    : locked(latest, () -> withNextInnings(match, battingTeamId, bowlingTeamId));
+        });
+        return view(started);
     }
 
-    private static boolean isInPlay(Innings innings, long battingTeamId, long bowlingTeamId) {
-        return innings != null && innings.getStatus() != InningsStatus.COMPLETE
-                && innings.getBattingTeam().id() == battingTeamId && innings.getBowlingTeam().id() == bowlingTeamId;
+    /**
+     * @return the match as it is if that innings is already in play, otherwise with the innings added
+     */
+    private static Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId) {
+        Innings latest = match.getLatestInnings();
+        boolean inPlay = latest != null && latest.getStatus() != InningsStatus.COMPLETE
+                && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
+        return inPlay ? match : match.withInnings(nextInnings(match, battingTeamId, bowlingTeamId));
     }
 
     private InningsView view(Match match) {
         return locked(match.getLatestInnings(), () -> InningsView.of(match, bowlerChooser));
     }
 
-    private void addInnings(UUID clientId, Match match, long battingTeamId, long bowlingTeamId) {
+    private static Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
         if (match.isComplete()) {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT, "Match " + match.id() + " is over");
         }
@@ -180,7 +179,7 @@ public class MatchService {
         }
         // The innings can't outlast the match
         innings.setMaxOvers(match.maxOversForNextInnings());
-        matchRepository.addInnings(clientId, match.id(), innings);
+        return innings;
     }
 
     private static void requireLatestInningsComplete(Match match) {
@@ -320,6 +319,8 @@ public class MatchService {
         if (innings == null) {
             return new Reply.Refused("No innings in progress for match " + matchId);
         }
+        // A new innings may have started since the match was looked up. If so, this one is over, and the action
+        // reports that rather than changing it
         return locked(innings, () -> action.apply(match, innings));
     }
 
@@ -334,10 +335,9 @@ public class MatchService {
 
     private Reply reply(Match match, OverOutcome outcome) {
         return switch (outcome) {
-            case OverOutcome.Complete ignored -> new Reply.InningsComplete(match.id());
+            case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id());
             case OverOutcome.Rejected rejected -> new Reply.Rejected(match.id(), rejected.reason());
-            case OverOutcome.Bowled ignored -> inPlay(match);
-            case OverOutcome.NeedsBatter ignored -> inPlay(match);
+            case OverOutcome.Bowled _, OverOutcome.NeedsBatter _ -> inPlay(match);
         };
     }
 
