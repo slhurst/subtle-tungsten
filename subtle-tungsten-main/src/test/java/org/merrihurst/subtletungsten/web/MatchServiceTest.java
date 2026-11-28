@@ -1,0 +1,207 @@
+package org.merrihurst.subtletungsten.web;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.BallCalculator;
+import org.merrihurst.subtletungsten.InningsCalculator;
+import org.merrihurst.subtletungsten.OverCalculator;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.repository.MatchRepository;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MatchServiceTest {
+
+    private final Team you = team("You", 1);
+    private final Team them = team("Them", 2);
+    private final UUID client = UUID.randomUUID();
+    private final MatchRepository matchRepository = new MatchRepository();
+
+    /** Every ball is a dot unless the test says otherwise. */
+    private BallCalculator ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, false, batter, null);
+
+    private final MatchService service = new MatchService(matchRepository,
+            new InningsCalculator(new OverCalculator((bowler, batter, type, aggression) ->
+                    ballCalculator.calculateBall(bowler, batter, type, aggression))));
+
+    private static Team team(String name, long id) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 1; i <= 11; i++) {
+            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1));
+        }
+        return new Team(players.build(), name, id);
+    }
+
+    private long newMatch() {
+        return matchRepository.createMatch(client, you, them, MatchType.TEST).id();
+    }
+
+    private long youBatting() {
+        long id = newMatch();
+        service.startInnings(client, id, you.id(), them.id());
+        return id;
+    }
+
+    private long youBowling() {
+        long id = newMatch();
+        service.startInnings(client, id, them.id(), you.id());
+        return id;
+    }
+
+    private static String refusal(MatchService.Reply reply) {
+        return assertInstanceOf(MatchService.Reply.Refused.class, reply).reason();
+    }
+
+    private static MatchService.RequestRefused.Reason refusedToStart(Runnable start) {
+        return assertThrows(MatchService.RequestRefused.class, start::run).reason();
+    }
+
+    @Test
+    void refusesRequestsWithoutAClientOrMatch() {
+        String noMatch = "No match in progress. Please start a match from the home page";
+        assertEquals(noMatch, refusal(service.state(null, 1L)));
+        assertEquals(noMatch, refusal(service.state(client, null)));
+        assertEquals("No innings in progress for match 99", refusal(service.state(client, 99L)));
+        assertEquals("No innings in progress for match " + newMatch(), refusal(service.state(client, 1L)),
+                "a match with no innings yet");
+        assertEquals("No innings in progress for match 1", refusal(service.state(UUID.randomUUID(), 1L)),
+                "another client's match");
+    }
+
+    @Test
+    void eachSideOnlyDoesWhatItsTurnAllows() {
+        long batting = youBatting();
+        assertEquals("Your side is batting! The bowlers are chosen for you", refusal(service.bowl(client, batting, "You2")));
+
+        long bowling = youBowling();
+        assertEquals("Your side is bowling! Please choose a bowler", refusal(service.nextOver(client, bowling)));
+        assertEquals("Your side isn't batting", refusal(service.nextBatter(client, bowling, "You3", null)));
+        assertEquals("Your side isn't batting", refusal(service.setAggression(client, bowling, "Them1", BattingAggression.ATTACK)));
+        assertEquals("Your side isn't batting", refusal(service.declare(client, bowling)));
+    }
+
+    @Test
+    void refusesMissingOrUnknownNames() {
+        long bowling = youBowling();
+        assertEquals("Please choose a bowler", refusal(service.bowl(client, bowling, null)));
+        assertEquals("Them2 isn't in the You XI! Please choose someone else", refusal(service.bowl(client, bowling, "Them2")));
+
+        long batting = youBatting();
+        assertEquals("Please choose who goes in next", refusal(service.nextBatter(client, batting, null, null)));
+        assertEquals("Them3 isn't in the You XI! Please choose someone still to bat",
+                refusal(service.nextBatter(client, batting, "Them3", null)));
+        assertEquals("Please say which batter", refusal(service.setAggression(client, batting, null, BattingAggression.ATTACK)));
+        assertEquals("Please choose attack, neutral or defend", refusal(service.setAggression(client, batting, "You1", null)));
+        assertEquals("You5 isn't at the crease", refusal(service.setAggression(client, batting, "You5", BattingAggression.ATTACK)));
+    }
+
+    @Test
+    void theInningsRejectsWhatItsRulesDontAllow() {
+        long bowling = youBowling();
+        assertInstanceOf(MatchService.Reply.InPlay.class, service.bowl(client, bowling, "You2"));
+        assertEquals(new MatchService.Reply.Rejected(bowling, "You2 bowled the last over! Please choose someone else"),
+                service.bowl(client, bowling, "You2"));
+    }
+
+    @Test
+    void startingAnInningsChecksWhoseTurnItIs() {
+        long id = newMatch();
+        assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND, refusedToStart(() -> service.startInnings(client, 99, 1, 2)));
+        assertEquals(MatchService.RequestRefused.Reason.BAD_REQUEST, refusedToStart(() -> service.startInnings(client, id, 1, 1)),
+                "a team can't bowl to itself");
+        assertEquals(MatchService.RequestRefused.Reason.BAD_REQUEST, refusedToStart(() -> service.startInnings(client, id, 1, 3)),
+                "team 3 isn't playing");
+
+        InningsView first = service.startInnings(client, id, you.id(), them.id());
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
+                refusedToStart(() -> service.startInnings(client, id, them.id(), you.id())), "the first innings is still going");
+        assertEquals(first, service.startInnings(client, id, you.id(), them.id()), "starting it again shows it as it is");
+
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.declare(client, id));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
+                refusedToStart(() -> service.startInnings(client, id, you.id(), them.id())), "You batted last");
+        service.startInnings(client, id, them.id(), you.id());
+        assertEquals(2, matchRepository.getMatch(client, id).inningses().size());
+    }
+
+    @Test
+    void theViewIsASnapshotOfTheInnings() {
+        long id = youBatting();
+        InningsView before = assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id)).view();
+        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(1, false, batter, null);
+        service.nextOver(client, id);
+        assertEquals(0, before.runs(), "bowling on doesn't change a view already taken");
+        assertEquals(0, before.oversBowled());
+        assertEquals(6, assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id)).view().runs());
+    }
+
+    @Test
+    void onlyOneInningsStartsWhenRequestsRace() throws Exception {
+        long id = newMatch();
+        int requests = 16;
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<InningsView>> started = new ArrayList<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(requests)) {
+            for (int i = 0; i < requests; i++) {
+                started.add(executor.submit(() -> {
+                    go.await();
+                    return service.startInnings(client, id, you.id(), them.id());
+                }));
+            }
+            go.countDown();
+            for (Future<InningsView> view : started) {
+                assertNotNull(view.get());
+            }
+        }
+        Match match = matchRepository.getMatch(client, id);
+        assertEquals(1, match.inningses().size());
+    }
+
+    @Test
+    void twoRequestsNeverBowlInTheSameInningsAtOnce() throws Exception {
+        long id = youBatting();
+        AtomicInteger bowling = new AtomicInteger();
+        AtomicInteger overlaps = new AtomicInteger();
+        ballCalculator = (bowler, batter, type, aggression) -> {
+            if (bowling.incrementAndGet() > 1) {
+                overlaps.incrementAndGet();
+            }
+            Thread.onSpinWait();
+            bowling.decrementAndGet();
+            return new BallResult(0, false, batter, null);
+        };
+        int requests = 8;
+        CountDownLatch go = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newFixedThreadPool(requests)) {
+            List<Future<MatchService.Reply>> replies = new ArrayList<>();
+            for (int i = 0; i < requests; i++) {
+                replies.add(executor.submit(() -> {
+                    go.await();
+                    return service.nextOver(client, id);
+                }));
+            }
+            go.countDown();
+            for (Future<MatchService.Reply> reply : replies) {
+                assertInstanceOf(MatchService.Reply.InPlay.class, reply.get());
+            }
+        }
+        assertEquals(0, overlaps.get());
+        assertEquals(requests, matchRepository.getMatch(client, id).getLatestInnings().getOvers().size());
+    }
+}

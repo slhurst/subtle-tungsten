@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
@@ -25,6 +27,7 @@ import java.util.function.Supplier;
  * <p>
  * An {@link Innings} is mutable, so everything that reads or changes one holds its lock, here and nowhere else. That
  * way two requests can't bowl in the same innings at once, and a reply describes the innings as its request left it.
+ * Starting an innings holds a lock on the match instead, so two requests can't both start one.
  */
 @Service
 public class MatchService {
@@ -32,6 +35,10 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
     private final BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+    private final ConcurrentMap<MatchKey, Object> matchLocks = new ConcurrentHashMap<>();
+
+    private record MatchKey(UUID clientId, long matchId) {
+    }
 
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator) {
         this.matchRepository = matchRepository;
@@ -64,6 +71,9 @@ public class MatchService {
     public sealed interface Reply {
         /**
          * The request didn't get as far as the innings, e.g. because there's no such match, or it's for the other side.
+         * <p>
+         * TODO: merge with {@link Rejected}. They're kept apart because the page has always had a {@code matchId} of 0
+         * in these replies and the real one in those, though nothing relies on the difference.
          */
         record Refused(String reason) implements Reply {
         }
@@ -127,16 +137,24 @@ public class MatchService {
      * @throws RequestRefused if there's no such match, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
-        Match match = match(clientId, matchId);
-        Innings latest = match.getLatestInnings();
-        boolean alreadyStarted = latest != null && latest.getStatus() != InningsStatus.COMPLETE
-                && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
-        if (!alreadyStarted) {
-            addInnings(clientId, match, battingTeamId, bowlingTeamId);
+        Match match;
+        synchronized (matchLocks.computeIfAbsent(new MatchKey(clientId, matchId), key -> new Object())) {
             match = match(clientId, matchId);
+            if (!isInPlay(match.getLatestInnings(), battingTeamId, bowlingTeamId)) {
+                addInnings(clientId, match, battingTeamId, bowlingTeamId);
+                match = match(clientId, matchId);
+            }
         }
-        Match started = match;
-        return locked(started.getLatestInnings(), () -> InningsView.of(started, bowlerChooser));
+        return view(match);
+    }
+
+    private static boolean isInPlay(Innings innings, long battingTeamId, long bowlingTeamId) {
+        return innings != null && innings.getStatus() != InningsStatus.COMPLETE
+                && innings.getBattingTeam().id() == battingTeamId && innings.getBowlingTeam().id() == bowlingTeamId;
+    }
+
+    private InningsView view(Match match) {
+        return locked(match.getLatestInnings(), () -> InningsView.of(match, bowlerChooser));
     }
 
     private void addInnings(UUID clientId, Match match, long battingTeamId, long bowlingTeamId) {
@@ -196,6 +214,9 @@ public class MatchService {
             if (isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side is batting! The bowlers are chosen for you");
             }
+            if (bowlerName == null) {
+                return new Reply.Refused("Please choose a bowler");
+            }
             Player bowler = inXi(innings.getBowlingTeam(), bowlerName);
             if (bowler == null) {
                 return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
@@ -229,6 +250,9 @@ public class MatchService {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side isn't batting");
             }
+            if (batterName == null) {
+                return new Reply.Refused("Please choose who goes in next");
+            }
             Player batter = inXi(innings.getBattingTeam(), batterName);
             if (batter == null) {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
@@ -251,6 +275,9 @@ public class MatchService {
             }
             if (aggression == null) {
                 return new Reply.Refused("Please choose attack, neutral or defend");
+            }
+            if (batterName == null) {
+                return new Reply.Refused("Please say which batter");
             }
             Player batter = inXi(innings.getBattingTeam(), batterName);
             if (batter == null || !(batter.equals(innings.nextStriker()) || batter.equals(innings.nextNonStriker()))) {
@@ -289,10 +316,10 @@ public class MatchService {
             return new Reply.Refused("No match in progress. Please start a match from the home page");
         }
         Match match = matchRepository.getMatch(clientId, matchId);
-        if (match == null || match.getLatestInnings() == null) {
+        Innings innings = match == null ? null : match.getLatestInnings();
+        if (innings == null) {
             return new Reply.Refused("No innings in progress for match " + matchId);
         }
-        Innings innings = match.getLatestInnings();
         return locked(innings, () -> action.apply(match, innings));
     }
 
