@@ -104,7 +104,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     /**
      * What the side chasing the target needs to score per remaining over, e.g. {@code 7.10}. The overs left are those
      * the chasing side can still bowl: its innings' limit, less the overs bowled, or in a multi-day match the time
-     * left in the match if that is less.
+     * left in the match if that is less. The rate can be large, or a curiosity in a Test with plenty of time left, and
+     * it isn't adjusted for wickets in hand or how far the target is out of reach.
      *
      * @return the required rate, or {@code null} if nobody is chasing a target that can still be reached
      */
@@ -119,6 +120,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         Team chasing = latest.getBattingTeam();
         Team defending = chasing.equals(playerTeam) ? opposingTeam : playerTeam;
         int needed = runsNeeded(chasing, defending);
+        // A Test's innings limit is Integer.MAX_VALUE, so this difference is only safe to multiply by six once the
+        // multi-day match's time left caps it below. Don't drop that min
         int inningsOversLeft = latest.getMaxOvers() - latest.getOvers().size();
         int oversLeft = type.isMultiDay() ? Math.min(inningsOversLeft, oversLeftInMatch()) : inningsOversLeft;
         // The over being bowled is part of the overs left, so the balls already bowled in it come off the total

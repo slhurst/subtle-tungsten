@@ -258,8 +258,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         }
 
         public MatchState build() {
-            return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary, requiredRunRate, thisOver,
-                    striker, strikerHand, strikerScore, strikerAggression,
+            return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
+                    requiredRunRate, thisOver, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel);

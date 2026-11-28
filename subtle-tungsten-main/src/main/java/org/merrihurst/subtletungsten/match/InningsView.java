@@ -103,8 +103,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
 
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
-                innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(), match.requiredRunRate(),
-                match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
+                match.requiredRunRate(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
                 thisOver, batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
