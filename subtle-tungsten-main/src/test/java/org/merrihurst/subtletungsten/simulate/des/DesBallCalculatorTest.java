@@ -43,4 +43,17 @@ class DesBallCalculatorTest {
         assertSame(alwaysDot, des.getOutcomeCalculator());
         assertSame(dot, des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL));
     }
+
+    @Test
+    void passesTheBattersApproachToTheOutcomeCalculator() {
+        BattingAggression[] seen = new BattingAggression[1];
+        DesBallCalculator des = new DesBallCalculator(MatchType.TEST, (bowler, batter, matchType, aggression) -> {
+            seen[0] = aggression;
+            return new BallResult(0, false, batter, null);
+        });
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.ATTACK);
+        assertEquals(BattingAggression.ATTACK, seen[0]);
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.DEFEND);
+        assertEquals(BattingAggression.DEFEND, seen[0]);
+    }
 }

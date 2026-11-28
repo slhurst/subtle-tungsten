@@ -307,4 +307,46 @@ class OverCalculatorTest {
         Assertions.assertEquals(6, ((OverCalculator.Result.Finished) result).over().ballResults().size());
         mocksControl.verify();
     }
+
+    private OverCalculator.Result bowlStoppingAtWickets(Player striker, Player nonStriker, List<Player> yetToBat, Integer runsNeeded) {
+        OptionalInt needed = runsNeeded == null ? OptionalInt.empty() : OptionalInt.of(runsNeeded);
+        return objUnderTest.bowl(PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), striker, nonStriker),
+                new OverCalculator.Conditions(MATCH_TYPE, yetToBat, null, needed, OverCalculator.OnWicket.STOP,
+                        p -> BattingAggression.NEUTRAL));
+    }
+
+    @Test
+    void stoppingAtWicketsLeavesTheOverWaitingForTheNextBatter() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
+                .andReturn(new BallResult(0, false, player1, null))
+                .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
+        mocksControl.replay();
+        OverCalculator.Result result = bowlStoppingAtWickets(player1, player2, List.of(player3), null);
+        PartOver stopped = Assertions.assertInstanceOf(OverCalculator.Result.Stopped.class, result).partOver();
+        Assertions.assertEquals(2, stopped.balls().size());
+        Assertions.assertTrue(stopped.needsBatter());
+        Assertions.assertEquals(player2, stopped.nonStriker());
+        mocksControl.verify();
+    }
+
+    @Test
+    void stoppingAtWicketsDoesntStopWhenNobodyIsLeftToComeIn() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
+                .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
+        mocksControl.replay();
+        Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
+                bowlStoppingAtWickets(player1, player2, List.of(), null)).over();
+        Assertions.assertEquals(1, over.ballResults().size(), "all out on the first ball");
+        Assertions.assertNull(over.nextOverStriker());
+    }
+
+    @Test
+    void stoppingAtWicketsDoesntStopWhenTheWicketBallWinsTheMatch() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
+                .andReturn(new BallResult(1, true, player1, WicketType.RUN_OUT));
+        mocksControl.replay();
+        Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
+                bowlStoppingAtWickets(player1, player2, List.of(player3), 1)).over();
+        Assertions.assertEquals(1, over.ballResults().size(), "the over stops on the winning ball");
+    }
 }

@@ -45,13 +45,14 @@ public class OverCalculator {
         Player striker = start.striker();
         Player nonStriker = start.nonStriker();
         int runsInOver = 0;
+        OptionalInt runsNeeded = conditions.runsNeeded();
         while (balls.size() < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker));
             ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();
-            boolean won = conditions.runsNeeded().isPresent() && runsInOver >= conditions.runsNeeded().getAsInt();
+            boolean won = runsNeeded.isPresent() && runsInOver >= runsNeeded.getAsInt();
             // The striker is always the one out, and the batters never cross on a wicket ball.
             // TODO: model run outs (runs completed first, either batter out) and crossing while out caught (#45)
             if (ballResult.wicket()) {

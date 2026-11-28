@@ -7,10 +7,13 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.Objects;
+
 public class DesBallCalculator implements BallCalculator {
 
     /** Decides what happens when the batter meets the ball */
     private final BallCalculator outcomeCalculator;
+    // The ball being bowled. Only set during calculateBall, the only time the events that read them run
     private Player currentBowler;
     private Player currentBatter;
     private BattingAggression currentAggression;
@@ -33,7 +36,7 @@ public class DesBallCalculator implements BallCalculator {
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
         this.currentBowler = bowler;
         this.currentBatter = batter;
-        this.currentAggression = aggression;
+        this.currentAggression = Objects.requireNonNull(aggression);
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();
