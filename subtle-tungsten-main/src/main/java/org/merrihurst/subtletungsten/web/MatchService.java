@@ -323,7 +323,8 @@ public class MatchService {
     }
 
     /**
-     * The one place an innings is locked.
+     * The one place an innings is locked. {@code action} must never update a match, as the match's lock is always
+     * taken before the innings'.
      */
     private static <T> T locked(Innings innings, Supplier<T> action) {
         synchronized (innings) {

@@ -151,7 +151,6 @@ class MatchServiceTest {
 
     @Test
     void aMatchThatVanishesWhileStartingAnInningsIsNotFound() {
-        long id = newMatch();
         // Simulates the match being removed after it was looked up. Matches are never removed today
         MatchRepository vanishing = new MatchRepository() {
             @Override
@@ -159,9 +158,9 @@ class MatchServiceTest {
                 throw new MatchNotFoundException(matchId);
             }
         };
-        vanishing.createMatch(client, you, them, MatchType.TEST);
-        MatchService racing = new MatchService(vanishing, new InningsCalculator(new OverCalculator(ballCalculator)),
-                new BasedOnPreviousSpellBowlerChooser());
+        long id = vanishing.createMatch(client, you, them, MatchType.TEST).id();
+        MatchService racing = new MatchService(vanishing,
+                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser());
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
                 refusedToStart(() -> racing.startInnings(client, id, you.id(), them.id())));
     }
