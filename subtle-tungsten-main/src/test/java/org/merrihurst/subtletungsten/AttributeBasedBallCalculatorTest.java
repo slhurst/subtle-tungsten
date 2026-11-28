@@ -56,8 +56,8 @@ class AttributeBasedBallCalculatorTest {
             AttributeBasedBallCalculator attributeBased = new AttributeBasedBallCalculator(7);
             ProbabilityBasedBallCalculator probabilityBased = new ProbabilityBasedBallCalculator(7);
             for (int i = 0; i < 10_000; i++) {
-                assertEquals(probabilityBased.calculateBall(SEAMER, batter, matchType),
-                        attributeBased.calculateBall(SEAMER, batter, matchType));
+                assertEquals(probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL),
+                        attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL));
             }
         }
     }
@@ -125,17 +125,6 @@ class AttributeBasedBallCalculatorTest {
         double runRatio = (double) strong.runs() / average.runs();
         assertTrue(wicketRatio > 0.65 && wicketRatio < 0.85, "wicket ratio " + wicketRatio);
         assertTrue(runRatio > 1.07 && runRatio < 1.18, "run ratio " + runRatio);
-    }
-
-    @Test
-    void neutralIsTheDefault() {
-        Player batter = batter(70, 60, 80, 50);
-        AttributeBasedBallCalculator withDefault = new AttributeBasedBallCalculator(3);
-        AttributeBasedBallCalculator neutral = new AttributeBasedBallCalculator(3);
-        for (int i = 0; i < 10_000; i++) {
-            assertEquals(withDefault.calculateBall(SEAMER, batter, MatchType.FIFTY_OVER),
-                    neutral.calculateBall(SEAMER, batter, MatchType.FIFTY_OVER, BattingAggression.NEUTRAL));
-        }
     }
 
     @Test

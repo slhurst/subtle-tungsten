@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 @Component
 public class InningsCalculator {
@@ -122,24 +123,28 @@ public class InningsCalculator {
         PartOver state = start;
         while (true) {
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
-            Integer runsNeeded = innings.getRunsToWin() == null ? null : innings.getRunsToWin() - runsSoFar;
-            OverCalculator.Result result = overCalculator.bowl(innings.getBowlingTeam(), state, innings.getMatchType(),
-                    runsNeeded, innings.yetToBat(state), chooseBatters, innings::getAggression);
-            if (result.over() != null) {
-                Over over = result.over();
-                innings.addOver(over);
-                return new InningsState(innings, over.nextOverStriker(), over.nextOverNonStriker(), over.bowler(),
-                        innings.getStatus() == InningsStatus.COMPLETE, null);
+            OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
+                    : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
+            OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
+                    innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
+                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT, innings::getAggression));
+            switch (result) {
+                case OverCalculator.Result.Finished(Over over) -> {
+                    innings.addOver(over);
+                    return new InningsState(innings, over.nextOverStriker(), over.nextOverNonStriker(), over.bowler(),
+                            innings.getStatus() == InningsStatus.COMPLETE, null);
+                }
+                case OverCalculator.Result.Stopped(PartOver stopped) -> {
+                    List<Player> choices = innings.yetToBat(stopped);
+                    boolean lastBallOfInnings = stopped.balls().size() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
+                    if (choices.size() > 1 && !lastBallOfInnings) {
+                        innings.setPartOver(stopped);
+                        return new InningsState(innings, null, stopped.nonStriker(), stopped.bowler(), false, null);
+                    }
+                    // Nothing to choose: send in the next batter and carry on
+                    state = stopped.withStriker(choices.getFirst());
+                }
             }
-            PartOver stopped = result.partOver();
-            List<Player> choices = innings.yetToBat(stopped);
-            boolean lastBallOfInnings = stopped.balls().size() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
-            if (choices.size() > 1 && !lastBallOfInnings) {
-                innings.setPartOver(stopped);
-                return new InningsState(innings, null, stopped.nonStriker(), stopped.bowler(), false, null);
-            }
-            // Nothing to choose: send in the next batter and carry on
-            state = stopped.withStriker(choices.getFirst());
         }
     }
 

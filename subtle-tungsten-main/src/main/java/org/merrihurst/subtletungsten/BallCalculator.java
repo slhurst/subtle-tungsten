@@ -11,15 +11,12 @@ import java.util.random.RandomGenerator;
 import static org.merrihurst.subtletungsten.model.WicketType.*;
 
 public interface BallCalculator {
-    BallResult calculateBall(Player bowler, Player batter, MatchType matchType);
-
     /**
-     * Like {@link #calculateBall(Player, Player, MatchType)}, with the batter playing as told. Calculators that don't
-     * model aggression ignore it.
+     * Decides what happens off one ball.
+     *
+     * @param aggression how the batter has been told to play. Calculators that don't model aggression ignore it
      */
-    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
-        return calculateBall(bowler, batter, matchType);
-    }
+    BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression);
 
     default WicketType getWicketType(RandomGenerator random) {
 //        17% bowled/lbw each

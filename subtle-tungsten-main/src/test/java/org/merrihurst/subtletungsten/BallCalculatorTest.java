@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class BallCalculatorTest {
 
-    private final BallCalculator calculator = (bowler, batter, type) -> null;
+    private final BallCalculator calculator = (bowler, batter, type, aggression) -> null;
 
     /** Returns the given values from {@code nextInt}, in order. */
     private static RandomGenerator ints(int... values) {

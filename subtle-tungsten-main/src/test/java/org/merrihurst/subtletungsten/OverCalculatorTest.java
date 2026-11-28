@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.List;
+import java.util.OptionalInt;
 
 import static org.easymock.EasyMock.*;
 
@@ -48,12 +49,26 @@ class OverCalculatorTest {
 
     }
 
+    /**
+     * Bowls a whole over to {@link #team}. When a wicket falls the next batter in the order comes in: everyone below
+     * whichever of the two batters in is lower in the order.
+     */
+    private Over bowlOver(Team bowlingTeam, Player bowler, Player striker, Player nonStriker, Integer runsNeeded) {
+        int lowest = Math.max(team.players().indexOf(striker), team.players().indexOf(nonStriker));
+        List<Player> yetToBat = team.players().subList(lowest + 1, team.players().size());
+        OptionalInt needed = runsNeeded == null ? OptionalInt.empty() : OptionalInt.of(runsNeeded);
+        OverCalculator.Result result = objUnderTest.bowl(PartOver.start(bowler, striker, nonStriker),
+                new OverCalculator.Conditions(MATCH_TYPE, yetToBat, bowlingTeam, needed, OverCalculator.OnWicket.SEND_IN_NEXT,
+                        p -> BattingAggression.NEUTRAL));
+        return ((OverCalculator.Result.Finished) result).over();
+    }
+
     @Test
     void testCalculateOver_maiden() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andStubReturn(new BallResult(0, false, player1, null));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), MATCH_TYPE);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), null);
         Assertions.assertEquals("Bowler 1", over.bowler().name(), "Wrong bowler");
 
         for (BallResult ballResult : over.ballResults()) {
@@ -78,7 +93,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andReturn(new BallResult(0, true, player3, WicketType.BOWLED)).andStubReturn(new BallResult(0, false, player3, null));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, bowlingTeam, bowler, team.players().get(0), team.players().get(1), MATCH_TYPE);
+        Over over = bowlOver(bowlingTeam, bowler, team.players().get(0), team.players().get(1), null);
 
         BallResult caught = over.ballResults().get(0);
         Assertions.assertNotNull(caught.fielder(), "a catch needs a fielder");
@@ -102,7 +117,7 @@ class OverCalculatorTest {
             expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andReturn(new BallResult(0, true, player1, WicketType.STUMPED));
             expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andStubReturn(new BallResult(0, false, player3, null));
             mocksControl.replay();
-            Over over = objUnderTest.calculateOver(team, bowlingTeam, bowler, team.players().get(0), team.players().get(1), MATCH_TYPE);
+            Over over = bowlOver(bowlingTeam, bowler, team.players().get(0), team.players().get(1), null);
             Assertions.assertEquals(keeper, over.ballResults().get(0).fielder());
         }
     }
@@ -125,7 +140,7 @@ class OverCalculatorTest {
             expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andReturn(new BallResult(0, true, player1, WicketType.CAUGHT));
             expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andStubReturn(new BallResult(0, false, player3, null));
             mocksControl.replay();
-            Over over = objUnderTest.calculateOver(team, bowlingTeam, bowler, team.players().get(0), team.players().get(1), MATCH_TYPE);
+            Over over = bowlOver(bowlingTeam, bowler, team.players().get(0), team.players().get(1), null);
             Player fielder = over.ballResults().get(0).fielder();
             if (fielder.equals(keeper)) keeperCatches++;
             if (fielder.equals(bowler)) bowlerCatches++;
@@ -141,7 +156,7 @@ class OverCalculatorTest {
 
         mocksControl.replay();
         // 10 needed: 4 + 4 isn't enough, the third four wins it
-        Over over = objUnderTest.calculateOver(team, null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), MATCH_TYPE, 10);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), 10);
         Assertions.assertEquals(3, over.ballResults().size());
     }
 
@@ -150,7 +165,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andStubReturn(new BallResult(1, false, player1, null));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), MATCH_TYPE, 10);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), 10);
         Assertions.assertEquals(6, over.ballResults().size());
     }
 
@@ -160,7 +175,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andStubReturn(new BallResult(0, false, player3, null));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), MATCH_TYPE);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), null);
         Assertions.assertEquals("Bowler 1", over.bowler().name(), "Wrong bowler");
 
         BallResult ballResult = over.ballResults().get(0);
@@ -185,7 +200,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), MATCH_TYPE);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), null);
         Assertions.assertEquals("Bowler 1", over.bowler().name(), "Wrong bowler");
 
         for (int i = 0; i < over.ballResults().size() - 1; i++) {
@@ -208,7 +223,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player11), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andReturn(new BallResult(0, true, player11, WicketType.BOWLED));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(10), team.players().get(0), MATCH_TYPE);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(10), team.players().get(0), null);
         Assertions.assertEquals("Bowler 1", over.bowler().name(), "Wrong bowler");
 
         Assertions.assertEquals(1, over.ballResults().size(), "Should only be one ball");
@@ -230,7 +245,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class))).andReturn(new BallResult(0, false, player1, null));
 
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), MATCH_TYPE);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), team.players().get(0), team.players().get(1), null);
         Assertions.assertEquals("Bowler 1", over.bowler().name(), "Wrong bowler");
 
         BallResult ballResult = over.ballResults().get(0);
@@ -270,7 +285,7 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
                 .andStubReturn(new BallResult(0, false, player3, null));
         mocksControl.replay();
-        Over over = objUnderTest.calculateOver(team, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, MATCH_TYPE);
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
         Assertions.assertEquals(player3, over.ballResults().get(1).batter(), "the new batter faces the next ball");
         Assertions.assertEquals(player2, over.nextOverStriker(), "six balls, so the ends change at the end of the over");
         Assertions.assertEquals(player3, over.nextOverNonStriker());
@@ -286,9 +301,52 @@ class OverCalculatorTest {
                 .andReturn(new BallResult(0, false, player2, null)).times(5);
 
         mocksControl.replay();
-        OverCalculator.Result result = objUnderTest.bowl(null, start, MATCH_TYPE, null, List.of(), false,
-                p -> p.equals(player1) ? BattingAggression.ATTACK : BattingAggression.DEFEND);
-        Assertions.assertEquals(6, result.over().ballResults().size());
+        OverCalculator.Result result = objUnderTest.bowl(start, new OverCalculator.Conditions(MATCH_TYPE, List.of(), null,
+                OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT,
+                p -> p.equals(player1) ? BattingAggression.ATTACK : BattingAggression.DEFEND));
+        Assertions.assertEquals(6, ((OverCalculator.Result.Finished) result).over().ballResults().size());
         mocksControl.verify();
+    }
+
+    private OverCalculator.Result bowlStoppingAtWickets(Player striker, Player nonStriker, List<Player> yetToBat, Integer runsNeeded) {
+        OptionalInt needed = runsNeeded == null ? OptionalInt.empty() : OptionalInt.of(runsNeeded);
+        return objUnderTest.bowl(PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), striker, nonStriker),
+                new OverCalculator.Conditions(MATCH_TYPE, yetToBat, null, needed, OverCalculator.OnWicket.STOP,
+                        p -> BattingAggression.NEUTRAL));
+    }
+
+    @Test
+    void stoppingAtWicketsLeavesTheOverWaitingForTheNextBatter() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
+                .andReturn(new BallResult(0, false, player1, null))
+                .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
+        mocksControl.replay();
+        OverCalculator.Result result = bowlStoppingAtWickets(player1, player2, List.of(player3), null);
+        PartOver stopped = Assertions.assertInstanceOf(OverCalculator.Result.Stopped.class, result).partOver();
+        Assertions.assertEquals(2, stopped.balls().size());
+        Assertions.assertTrue(stopped.needsBatter());
+        Assertions.assertEquals(player2, stopped.nonStriker());
+        mocksControl.verify();
+    }
+
+    @Test
+    void stoppingAtWicketsDoesntStopWhenNobodyIsLeftToComeIn() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
+                .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
+        mocksControl.replay();
+        Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
+                bowlStoppingAtWickets(player1, player2, List.of(), null)).over();
+        Assertions.assertEquals(1, over.ballResults().size(), "all out on the first ball");
+        Assertions.assertNull(over.nextOverStriker());
+    }
+
+    @Test
+    void stoppingAtWicketsDoesntStopWhenTheWicketBallWinsTheMatch() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE), anyObject(BattingAggression.class)))
+                .andReturn(new BallResult(1, true, player1, WicketType.RUN_OUT));
+        mocksControl.replay();
+        Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
+                bowlStoppingAtWickets(player1, player2, List.of(player3), 1)).over();
+        Assertions.assertEquals(1, over.ballResults().size(), "the over stops on the winning ball");
     }
 }

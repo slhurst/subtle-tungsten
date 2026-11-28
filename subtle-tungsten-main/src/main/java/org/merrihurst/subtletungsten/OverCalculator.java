@@ -15,6 +15,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 
@@ -27,74 +29,38 @@ public class OverCalculator {
         this.ballCalculator = ballCalculator;
     }
 
-    public Over calculateOver(Team battingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
-        return calculateOver(battingTeam, null, bowler, firstBatter, otherBatter, matchType, null);
-    }
-
-    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType) {
-        return calculateOver(battingTeam, bowlingTeam, bowler, firstBatter, otherBatter, matchType, null);
-    }
-
-    /**
-     * Bowls a whole over. When a wicket falls the next batter in the order comes in.
-     *
-     * @param bowlingTeam where fielders for dismissals are picked from; if {@code null} no fielders are assigned
-     * @param runsNeeded  the runs the batting side still needs to win, or {@code null} if it isn't chasing. The over
-     *                    stops on the ball that gets them there
-     */
-    public Over calculateOver(Team battingTeam, Team bowlingTeam, Player bowler, final Player firstBatter, final Player otherBatter, MatchType matchType, Integer runsNeeded) {
-        // Whoever is lower in the order of the two batters in, everyone below them is still to come
-        int lowest = Math.max(battingTeam.players().indexOf(firstBatter), battingTeam.players().indexOf(otherBatter));
-        List<Player> yetToBat = battingTeam.players().subList(lowest + 1, battingTeam.players().size());
-        return bowl(bowlingTeam, PartOver.start(bowler, firstBatter, otherBatter), matchType, runsNeeded, yetToBat, false).over();
-    }
-
     /**
      * Bowls the rest of an over.
      *
-     * @param start          the over so far, with a batter on strike
-     * @param runsNeeded     the runs the batting side still needs to win, not counting those already scored in
-     *                       {@code start}, or {@code null} if it isn't chasing. The over stops on the ball that gets them there
-     * @param yetToBat       who comes in next when a wicket falls, in order
-     * @param stopAtWicket   whether to stop the over when a wicket falls, so the next batter can be chosen, rather than
-     *                       sending in the first of {@code yetToBat}. It doesn't stop if nobody is left to come in, or
-     *                       the wicket fell on the ball that won the match
+     * @param start the over so far, with a batter on strike
      * @return the finished over, or the part-over waiting for a batter
      */
-    public Result bowl(Team bowlingTeam, PartOver start, MatchType matchType, Integer runsNeeded, List<Player> yetToBat, boolean stopAtWicket) {
-        return bowl(bowlingTeam, start, matchType, runsNeeded, yetToBat, stopAtWicket, p -> BattingAggression.NEUTRAL);
-    }
-
-    /**
-     * Like {@link #bowl(Team, PartOver, MatchType, Integer, List, boolean)}, with each batter playing as told.
-     *
-     * @param aggression how each batter has been told to play
-     */
-    public Result bowl(Team bowlingTeam, PartOver start, MatchType matchType, Integer runsNeeded, List<Player> yetToBat,
-                       boolean stopAtWicket, Function<Player, BattingAggression> aggression) {
+    public Result bowl(PartOver start, Conditions conditions) {
         if (start.needsBatter()) {
             throw new IllegalArgumentException("A batter is needed on strike");
         }
         Player bowler = start.bowler();
         List<BallResult> balls = new ArrayList<>(start.balls());
-        Deque<Player> waiting = new ArrayDeque<>(yetToBat);
+        Deque<Player> waiting = new ArrayDeque<>(conditions.yetToBat());
         Player striker = start.striker();
         Player nonStriker = start.nonStriker();
         int runsInOver = 0;
+        OptionalInt runsNeeded = conditions.runsNeeded();
         while (balls.size() < 6) {
-            BallResult ballResult = ballCalculator.calculateBall(bowler, striker, matchType, aggression.apply(striker));
-            ballResult = withFielder(ballResult, bowlingTeam, bowler);
+            BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
+                    conditions.aggression().apply(striker));
+            ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();
-            boolean won = runsNeeded != null && runsInOver >= runsNeeded;
+            boolean won = runsNeeded.isPresent() && runsInOver >= runsNeeded.getAsInt();
             // The striker is always the one out, and the batters never cross on a wicket ball.
             // TODO: model run outs (runs completed first, either batter out) and crossing while out caught (#45)
             if (ballResult.wicket()) {
                 if (waiting.isEmpty()) {
-                    return Result.of(new Over(bowler, ImmutableList.copyOf(balls), null, nonStriker));
+                    return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), null, nonStriker));
                 }
-                if (stopAtWicket && !won) {
-                    return Result.of(new PartOver(bowler, ImmutableList.copyOf(balls), null, nonStriker));
+                if (conditions.onWicket() == OnWicket.STOP && !won) {
+                    return new Result.Stopped(new PartOver(bowler, ImmutableList.copyOf(balls), null, nonStriker));
                 }
                 striker = waiting.poll();
             } else if (ballResult.runs() % 2 == 1) {
@@ -106,19 +72,58 @@ public class OverCalculator {
                 break;
             }
         }
-        return Result.of(new Over(bowler, ImmutableList.copyOf(balls), nonStriker, striker));
+        return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), nonStriker, striker));
+    }
+
+    /**
+     * What an over is bowled under, apart from how far it has got.
+     *
+     * @param matchType   sets the odds of each ball
+     * @param yetToBat    who comes in next when a wicket falls, in order
+     * @param bowlingTeam where fielders for dismissals are picked from; if {@code null} no fielders are assigned
+     * @param runsNeeded  the runs the batting side still needs to win, not counting those already scored in the over
+     *                    so far, or empty if it isn't chasing. The over stops on the ball that gets them there
+     * @param onWicket    what happens when a wicket falls
+     * @param aggression  how each batter has been told to play
+     */
+    public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
+                             OnWicket onWicket, Function<Player, BattingAggression> aggression) {
+        public Conditions {
+            Objects.requireNonNull(matchType, "matchType");
+            yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));
+            Objects.requireNonNull(runsNeeded, "runsNeeded");
+            Objects.requireNonNull(onWicket, "onWicket");
+            Objects.requireNonNull(aggression, "aggression");
+        }
+    }
+
+    /**
+     * What happens when a wicket falls part way through an over.
+     */
+    public enum OnWicket {
+        /** The first of {@link Conditions#yetToBat()} comes in and the over carries on */
+        SEND_IN_NEXT,
+        /**
+         * The over stops so the next batter can be chosen. It doesn't stop if nobody is left to come in, or the
+         * wicket fell on the ball that won the match
+         */
+        STOP
     }
 
     /**
      * Either a finished over, or one stopped part way through.
      */
-    public record Result(Over over, PartOver partOver) {
-        static Result of(Over over) {
-            return new Result(over, null);
+    public sealed interface Result {
+        /**
+         * The over was bowled to its end, or until the match was won or the batting side was all out.
+         */
+        record Finished(Over over) implements Result {
         }
 
-        static Result of(PartOver partOver) {
-            return new Result(null, partOver);
+        /**
+         * A wicket has stopped the over, which waits for the next batter.
+         */
+        record Stopped(PartOver partOver) implements Result {
         }
     }
 
