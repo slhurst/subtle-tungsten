@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -26,7 +27,8 @@ class ProbabilityBasedBallCalculatorTest {
         int wickets = 0;
         int runs = 0;
         for (int i = 0; i < BALLS; i++) {
-            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL);
+            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY);
             runs += ball.runs();
             if (ball.wicket()) wickets++;
         }

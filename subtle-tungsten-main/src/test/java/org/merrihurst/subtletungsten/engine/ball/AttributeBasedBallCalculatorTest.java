@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -36,12 +37,21 @@ class AttributeBasedBallCalculatorTest {
     }
 
     private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
+        return bowl(bowler, batter, matchType, aggression, PitchAttributes.MIDWAY);
+    }
+
+    private static Totals bowl(Player bowler, Player batter, PitchAttributes pitch) {
+        return bowl(bowler, batter, MatchType.TEST, BattingAggression.NEUTRAL, pitch);
+    }
+
+    private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                               PitchAttributes pitch) {
         AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
         int wickets = 0;
         int runs = 0;
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
-            BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression);
+            BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression, pitch);
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -56,8 +66,11 @@ class AttributeBasedBallCalculatorTest {
             AttributeBasedBallCalculator attributeBased = new AttributeBasedBallCalculator(7);
             ProbabilityBasedBallCalculator probabilityBased = new ProbabilityBasedBallCalculator(7);
             for (int i = 0; i < 10_000; i++) {
-                assertEquals(probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL),
-                        attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL));
+                assertEquals(
+                        probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
+                                PitchAttributes.MIDWAY),
+                        attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
+                                PitchAttributes.MIDWAY));
             }
         }
     }
@@ -94,6 +107,47 @@ class AttributeBasedBallCalculatorTest {
         Totals quicker = bowl(quick, batter, MatchType.TEST);
         Totals typical = bowl(SEAMER, batter, MatchType.TEST);
         assertTrue(quicker.wickets() > typical.wickets(), "quicker " + quicker + " vs typical " + typical);
+    }
+
+    @Test
+    void spinnersTakeMoreWicketsTheMoreWornThePitch() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals fresh = bowl(SPINNER, batter, PitchAttributes.FRESH);
+        Totals midway = bowl(SPINNER, batter, PitchAttributes.MIDWAY);
+        Totals worn = bowl(SPINNER, batter, PitchAttributes.WORN);
+        assertTrue(fresh.wickets() < midway.wickets() && midway.wickets() < worn.wickets(),
+                "fresh " + fresh + ", midway " + midway + ", worn " + worn);
+        assertTrue(fresh.runs() > midway.runs() && midway.runs() > worn.runs(),
+                "fresh " + fresh + ", midway " + midway + ", worn " + worn);
+    }
+
+    @Test
+    void seamersDontCareHowWornThePitchIs() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowl(SEAMER, batter, PitchAttributes.FRESH), bowl(SEAMER, batter, PitchAttributes.WORN));
+    }
+
+    /**
+     * Each pitch is bowled on with the same seed, so most of the sampling noise is shared and the totals only differ
+     * by how the pitch shifts the odds. Those shifts are linear in the pitch's spin, so over a pitch wearing evenly
+     * from fresh to worn they cancel out.
+     */
+    @Test
+    void spinnersDoAboutAsWellOverAWholeMatchAsOnAMidwayPitch() {
+        Player batter = batter(70, 70, 70, 70);
+        int wickets = 0;
+        int runs = 0;
+        int stages = 11;
+        for (int i = 0; i < stages; i++) {
+            Totals totals = bowl(SPINNER, batter, PitchAttributes.at(i / (stages - 1.0)));
+            wickets += totals.wickets();
+            runs += totals.runs();
+        }
+        Totals midway = bowl(SPINNER, batter, PitchAttributes.MIDWAY);
+        double wicketRatio = (double) wickets / (stages * midway.wickets());
+        double runRatio = (double) runs / (stages * midway.runs());
+        assertTrue(wicketRatio > 0.97 && wicketRatio < 1.03, "wicket ratio " + wicketRatio);
+        assertTrue(runRatio > 0.99 && runRatio < 1.01, "run ratio " + runRatio);
     }
 
     @Test

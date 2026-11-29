@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -13,7 +14,8 @@ import org.springframework.stereotype.Component;
 @Profile("wicketOnly")
 public class WicketOnlyBallCalculator implements BallCalculator {
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                  PitchAttributes pitch) {
         return new BallResult(0, true, batter, WicketType.BOWLED);
     }
 }

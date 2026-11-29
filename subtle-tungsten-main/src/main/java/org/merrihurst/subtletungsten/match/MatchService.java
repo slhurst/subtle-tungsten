@@ -221,7 +221,7 @@ public class MatchService {
                 return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                         + " XI! Please choose someone else");
             }
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler));
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch()));
         });
     }
 
@@ -235,7 +235,7 @@ public class MatchService {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
             Player bowler = bowlerChooser.apply(innings.getBowlingTeam(), innings.getOvers());
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true));
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch()));
         });
     }
 
@@ -257,7 +257,7 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression));
+            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch()));
         });
     }
 

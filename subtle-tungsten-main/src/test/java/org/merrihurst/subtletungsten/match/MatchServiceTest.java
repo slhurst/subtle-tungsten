@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -40,11 +41,13 @@ class MatchServiceTest {
     private final MatchRepository matchRepository = new MatchRepository();
 
     /** Every ball is a dot unless the test says otherwise. */
-    private BallCalculator ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, false, batter, null);
+    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch) ->
+            new BallResult(0, false, batter, null);
 
     private final MatchService service = new MatchService(matchRepository,
-            new InningsCalculator(new OverCalculator((bowler, batter, type, aggression) ->
-                    ballCalculator.calculateBall(bowler, batter, type, aggression))), new BasedOnPreviousSpellBowlerChooser());
+            new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch) ->
+                    ballCalculator.calculateBall(bowler, batter, type, aggression, pitch))),
+            new BasedOnPreviousSpellBowlerChooser());
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -169,12 +172,13 @@ class MatchServiceTest {
     void noInningsStartsOnceTheMatchIsOver() {
         long id = newMatch(MatchType.TWENTY_OVER);
         service.startInnings(client, id, them.id(), you.id());
-        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         service.bowl(client, id, "You2");
         assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You3"), "all out for 0");
 
         service.startInnings(client, id, you.id(), them.id());
-        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(1, false, batter, null);
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(1, false, batter, null);
         assertInstanceOf(MatchService.Reply.InningsComplete.class, service.nextOver(client, id), "won off the first ball");
         assertTrue(matchRepository.getMatch(client, id).isComplete());
 
@@ -192,10 +196,11 @@ class MatchServiceTest {
     private long completedWhileBowling() {
         long id = newMatch(MatchType.TWENTY_OVER);
         service.startInnings(client, id, them.id(), you.id());
-        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         service.bowl(client, id, "You2");
         assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You3"), "all out for 0");
-        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(0, false, batter, null);
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, false, batter, null);
         return id;
     }
 
@@ -212,7 +217,7 @@ class MatchServiceTest {
         List<?> oversBefore = List.copyOf(innings.getOvers());
         Object partOverBefore = innings.getPartOver();
         // Every ball would be a four, so any change to the innings would show up in the overs
-        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(4, false, batter, null);
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(4, false, batter, null);
 
         assertEquals(new MatchService.Reply.InningsComplete(id), action.get(), message);
 
@@ -277,11 +282,45 @@ class MatchServiceTest {
     void theViewIsASnapshotOfTheInnings() {
         long id = youBatting();
         InningsView before = assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id)).view();
-        ballCalculator = (bowler, batter, type, aggression) -> new BallResult(1, false, batter, null);
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(1, false, batter, null);
         service.nextOver(client, id);
         assertEquals(0, before.runs(), "bowling on doesn't change a view already taken");
         assertEquals(0, before.oversBowled());
         assertEquals(6, assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id)).view().runs());
+    }
+
+    @Test
+    void ballsAreBowledOnTheMatchsPitchAsItWears() {
+        List<PitchAttributes> seen = new ArrayList<>();
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> {
+            seen.add(pitch);
+            return new BallResult(0, false, batter, null);
+        };
+        long batting = youBatting();
+        for (int over = 0; over < 10; over++) {
+            PitchAttributes expected = service.match(client, batting).pitch();
+            service.nextOver(client, batting);
+            assertEquals(expected, seen.getLast());
+        }
+        assertEquals(PitchAttributes.FRESH, seen.getFirst());
+        assertTrue(seen.getLast().spin() > PitchAttributes.FRESH.spin(), "the pitch wears as overs are bowled");
+
+        seen.clear();
+        service.bowl(client, youBowling(), "You2");
+        assertEquals(List.of(PitchAttributes.FRESH), seen.stream().distinct().toList(), "bowling");
+
+        // A wicket off the first ball stops the over, and the new batter faces the rest of it
+        seen.clear();
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> {
+            seen.add(pitch);
+            return seen.size() == 1 ? new BallResult(0, true, batter, WicketType.BOWLED)
+                    : new BallResult(0, false, batter, null);
+        };
+        long chosen = youBatting();
+        service.nextOver(client, chosen);
+        service.nextBatter(client, chosen, "You3", null);
+        assertEquals(6, seen.size());
+        assertEquals(List.of(PitchAttributes.FRESH), seen.stream().distinct().toList(), "sending in a batter");
     }
 
     @Test
@@ -311,7 +350,7 @@ class MatchServiceTest {
         long id = youBatting();
         AtomicInteger bowling = new AtomicInteger();
         AtomicInteger overlaps = new AtomicInteger();
-        ballCalculator = (bowler, batter, type, aggression) -> {
+        ballCalculator = (bowler, batter, type, aggression, pitch) -> {
             if (bowling.incrementAndGet() > 1) {
                 overlaps.incrementAndGet();
             }
