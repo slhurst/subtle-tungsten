@@ -29,6 +29,7 @@
                         <div class="text-end">
                             <div class="label">Overs</div>
                             <div id="overs" class="h3 mb-0">{{overs}}</div>
+                            <div class="small text-body-secondary">R.P.O. <span id="runsPerOver">{{runsPerOver}}</span><span id="requiredRpo"{{^requiredRunRate}} class="hidden"{{/requiredRunRate}}> · Required <span id="requiredRunRate">{{requiredRunRate}}</span></span></div>
                             {{#multiDay}}<div class="small text-body-secondary"><span id="nextBreak">{{nextBreak}}</span></div>{{/multiDay}}
                         </div>
                     </div>

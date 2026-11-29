@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
 
@@ -62,6 +63,62 @@ class MatchTest {
         MatchType t = MatchType.TWENTY_OVER;
         assertEquals("B need 71 runs to win", match(t, innings(a, b, t, 150, 6), inProgress(innings(b, a, t, 80, 2))).situation());
         assertEquals("B need 1 run to win", match(t, innings(a, b, t, 150, 6), inProgress(innings(b, a, t, 150, 2))).situation());
+    }
+
+    @Test
+    void chasingSideNeedsARateOfRunsPerRemainingOver() {
+        MatchType t = MatchType.TWENTY_OVER;
+        // 71 needed from the 10 overs left in a 20-over innings: 7.10 an over
+        assertEquals("7.10", match(t, innings(a, b, t, 150, 6), inProgress(innings(b, a, t, 80, 2).overs(10))).requiredRunRate());
+        // 71 needed from the 11 overs left after 9: 6.45 an over
+        assertEquals("6.45", match(t, innings(a, b, t, 150, 6), inProgress(innings(b, a, t, 80, 2).overs(9))).requiredRunRate());
+    }
+
+    @Test
+    void noRequiredRateWhenNobodyIsChasing() {
+        MatchType t = MatchType.TWENTY_OVER;
+        assertNull(match(t, inProgress(innings(a, b, t, 80, 2))).requiredRunRate());
+        assertNull(match(t, innings(a, b, t, 150, 6)).requiredRunRate());
+        assertNull(match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10)).requiredRunRate());
+    }
+
+    @Test
+    void noRequiredRateOnceThePassIsMade() {
+        MatchType t = MatchType.TWENTY_OVER;
+        // Already 151 against a total of 150: nothing is needed, so there's no rate to ask for
+        assertNull(match(t, innings(a, b, t, 150, 6), inProgress(innings(b, a, t, 151, 2))).requiredRunRate());
+    }
+
+    @Test
+    void multiDayChaseUsesTheTimeLeftInTheMatch() {
+        MatchType t = MatchType.TEST;
+        // Four innings of 80, 80, 80 and 15 overs, with changes of innings in between: 261 overs used, so 189 are left.
+        // 101 needed from them, not from the innings' unlimited overs: 0.53 an over
+        Match match = match(t, innings(a, b, t, 300, 10).overs(80), innings(b, a, t, 250, 10).overs(80),
+                innings(a, b, t, 100, 10).overs(80), inProgress(innings(b, a, t, 50, 1).overs(15)));
+        assertEquals("0.53", match.requiredRunRate());
+    }
+
+    @Test
+    void noRequiredRateWhenTheMatchHasNoTimeLeft() {
+        MatchType t = MatchType.TEST;
+        // Both sides have used up the 450 scheduled overs between them, so the chase has no overs left
+        assertNull(match(t, innings(a, b, t, 300, 10).overs(440), innings(b, a, t, 250, 10).overs(440),
+                innings(a, b, t, 0, 0).overs(1), inProgress(innings(b, a, t, 50, 1).overs(2))).requiredRunRate());
+    }
+
+    @Test
+    void partOverBallsComeOffTheBallsLeft() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Innings chase = innings(b, a, t, 80, 2).overs(9).inProgress().build();
+        Player bowler = a.players().get(0);
+        Player striker = b.players().get(0);
+        Player nonStriker = b.players().get(1);
+        chase.setPartOver(new PartOver(bowler, ImmutableList.of(new BallResult(0, false, striker, null),
+                new BallResult(0, false, striker, null), new BallResult(0, false, striker, null)), striker, nonStriker));
+        Match match = new Match(1, ImmutableList.of(innings(a, b, t, 150, 6).build(), chase), a, b, t);
+        // 71 needed from 11 overs less the 3 balls already bowled in the over: 6.76 an over
+        assertEquals("6.76", match.requiredRunRate());
     }
 
     @Test

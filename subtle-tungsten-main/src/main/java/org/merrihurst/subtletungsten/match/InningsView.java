@@ -23,6 +23,7 @@ import java.util.List;
  *
  * @param oversBowled    the overs finished so far, not counting one stopped part way through
  * @param summary        where the match stands, as {@link Match#situation()} puts it
+ * @param requiredRunRate while a side is chasing, the runs it needs per remaining over, or {@code null} otherwise
  * @param day            the day the next over will be bowled on, or 0 if the match isn't split into days
  * @param nextBreak      the next break and how far off it is, or an empty string if the match isn't split into days
  * @param striker        who faces the next ball, or {@code null} if a new batter is needed
@@ -41,7 +42,8 @@ import java.util.List;
  * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
-                          boolean canDeclare, String summary, boolean multiDay, int day, String nextBreak,
+                          boolean canDeclare, String summary, String requiredRunRate, boolean multiDay, int day,
+                          String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
                           List<String> thisOver, List<Player> batterChoices, String wicket, String declareWarning,
@@ -102,7 +104,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
-                match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                match.requiredRunRate(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
                 thisOver, batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
@@ -163,6 +165,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .overs(oversBowled)
                 .scorecard(scorecard)
                 .summary(summary)
+                .requiredRunRate(requiredRunRate)
                 .thisOver(thisOver)
                 .nonStriker(nonStriker.name())
                 .nonStrikerHand(nonStriker.hand())

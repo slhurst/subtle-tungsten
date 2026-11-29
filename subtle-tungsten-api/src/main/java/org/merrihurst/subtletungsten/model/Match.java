@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
 
@@ -100,8 +101,47 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return leader.name() + " lead " + trailer.name() + " by " + Math.abs(difference);
     }
 
+    /**
+     * What the side chasing the target needs to score per remaining over, e.g. {@code 7.10}. The overs left are those
+     * the chasing side can still bowl: its innings' limit, less the overs bowled, or in a multi-day match the time
+     * left in the match if that is less. The rate can be large, or a curiosity in a Test with plenty of time left, and
+     * it isn't adjusted for wickets in hand or how far the target is out of reach.
+     *
+     * @return the required rate, or {@code null} if nobody is chasing a target that can still be reached
+     */
+    public String requiredRunRate() {
+        if (inningses.isEmpty() || inningses.size() != totalInningses()) {
+            return null;
+        }
+        Innings latest = getLatestInnings();
+        if (latest.getStatus() == InningsStatus.COMPLETE) {
+            return null;
+        }
+        Team chasing = latest.getBattingTeam();
+        Team defending = chasing.equals(playerTeam) ? opposingTeam : playerTeam;
+        int needed = runsNeeded(chasing, defending);
+        // A Test's innings limit is Integer.MAX_VALUE, so this difference is only safe to multiply by six once the
+        // multi-day match's time left caps it below. Don't drop that min
+        int inningsOversLeft = latest.getMaxOvers() - latest.getOvers().size();
+        int oversLeft = type.isMultiDay() ? Math.min(inningsOversLeft, oversLeftInMatch()) : inningsOversLeft;
+        // The over being bowled is part of the overs left, so the balls already bowled in it come off the total
+        int partOverBalls = latest.getPartOver() == null ? 0 : latest.getPartOver().balls().size();
+        int ballsLeft = oversLeft * 6 - partOverBalls;
+        if (needed <= 0 || ballsLeft <= 0) {
+            return null;
+        }
+        return Scorecard.formatRunsPerOver(needed, ballsLeft);
+    }
+
+    /**
+     * @return the runs the chasing side must score to pass the defending side's total, which may be zero or less once it has
+     */
+    private int runsNeeded(Team chasing, Team defending) {
+        return runsFor(defending) - runsFor(chasing) + 1;
+    }
+
     private String needs(Team chasing, Team defending) {
-        int needed = runsFor(defending) - runsFor(chasing) + 1;
+        int needed = runsNeeded(chasing, defending);
         return chasing.name() + " need " + plural(needed, "run") + " to win";
     }
 

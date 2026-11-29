@@ -129,6 +129,20 @@ class InningsViewTest {
         assertNull(view.toMatchState().nextBowler());
     }
 
+    @Test
+    void theReplyCarriesTheRequiredRateWhileChasing() {
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).runs(150).wickets(6).build(),
+                InningsFixtures.innings(them, you, MatchType.TWENTY_OVER).runs(50).wickets(1).overs(10).inProgress().build()),
+                you, them, MatchType.TWENTY_OVER);
+        // 101 needed from the 10 overs left: 10.10 an over
+        MatchState state = InningsView.of(match, new BasedOnPreviousSpellBowlerChooser()).toMatchState();
+        assertEquals("10.10", state.requiredRunRate());
+
+        JsonNode json = JsonMapper.builder().build().valueToTree(state);
+        assertEquals("10.10", json.get("requiredRunRate").asString());
+    }
+
     /** The keys app.js reads from each reply. Their order doesn't matter, but they must all be there */
     @Test
     void theReplyHasEveryKeyThePageReads() {

@@ -189,6 +189,9 @@ public class MainController {
         model.put("runs", view.runs());
         model.put("wickets", view.wickets());
         model.put("overs", view.scorecard().overs());
+        model.put("runsPerOver", view.scorecard().runsPerOver());
+        // Empty rather than absent, so the template can always resolve it
+        model.put("requiredRunRate", view.requiredRunRate() == null ? "" : view.requiredRunRate());
         model.put("summary", view.summary());
         model.put("multiDay", view.multiDay());
         model.put("day", view.day());

@@ -232,6 +232,10 @@ class MatchFlowIntegrationTest {
         }
     }
 
+    private static int count(String text, String part) {
+        return (text.length() - text.replace(part, "").length()) / part.length();
+    }
+
     private static final Pattern NEXT_INNINGS = Pattern.compile("startInnings\\((\\d+), (\\d+), (\\d+)\\)");
 
     @Test
@@ -273,6 +277,8 @@ class MatchFlowIntegrationTest {
         }
         assertTrue(breaks.size() <= 14, "play ends at the close of the fifth day, with no stumps");
         assertTrue(page.body().contains("won by") || page.body().contains("tie") || page.body().contains("Match drawn"));
+        int inningsShown = count(page.body(), "<details class=\"card mb-4 innings-card\">");
+        assertEquals(inningsShown, count(page.body(), "ov, R.P.O. "), "every innings shows its R.P.O.");
     }
 
     @Test

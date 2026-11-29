@@ -109,6 +109,9 @@ function updateState(newState, catchingUp) {
         $("#runs").text(newState.runs);
         $("#wickets").text(newState.wickets);
         $("#overs").text(newState.scorecard ? newState.scorecard.overs : newState.overs);
+        $("#runsPerOver").text(newState.scorecard ? newState.scorecard.runsPerOver : "-");
+        $("#requiredRunRate").text(newState.requiredRunRate || "");
+        $("#requiredRpo").toggleClass("hidden", !newState.requiredRunRate);
         $("#nextBreak").text(newState.nextBreak);
         $("#striker").text(newState.striker || "New batter");
         $("#strikerHand").text(newState.strikerHand || "");
