@@ -331,12 +331,19 @@ class MatchTest {
     }
 
     @Test
+    void seamMovementFollowsTheDaysOfATest() {
+        assertEquals(54, testMatchAfter(89).pitch().seamMovement(), "before the last over of day 1");
+        assertEquals(62, testMatchAfter(90).pitch().seamMovement(), "start of day 2, lower than day 1's 70");
+        assertEquals(37, testMatchAfter(360).pitch().seamMovement(), "start of day 5");
+    }
+
+    @Test
     void changesOfInningsWearThePitch() {
         MatchType t = MatchType.TEST;
         // Only the overs matter here; the score just has to fit into one over (10 wickets in one over can't happen)
         Match match = match(t, innings(a, b, t, 10, 4).overs(1), inProgress(innings(b, a, t, 5, 0).overs(1)));
         assertEquals(4, match.oversElapsed());
-        assertEquals(new PitchAttributes(70, 10, 11), match.pitch(), "spin is 10.53 after 4 overs, but 10.27 after 2");
+        assertEquals(11, match.pitch().spin(), "spin is 10.53 after 4 overs, but 10.27 after 2");
     }
 
     @Test

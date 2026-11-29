@@ -218,12 +218,13 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     /**
      * The pitch wears as the match goes on, in proportion to how much of the match's scheduled overs have elapsed.
      * A limited-overs match is scheduled for every innings to run its full length, so one that finishes early ends
-     * before the pitch is fully worn.
+     * before the pitch is fully worn. In a multi-day match the seam movement also follows the days (see
+     * {@link PitchAttributes#at(double, int)}).
      *
      * @return how the pitch is playing now
      */
     public PitchAttributes pitch() {
-        return PitchAttributes.at((double) oversElapsed() / scheduledOvers());
+        return PitchAttributes.at((double) oversElapsed() / scheduledOvers(), type.isMultiDay() ? type.getDays() : 1);
     }
 
     private int scheduledOvers() {

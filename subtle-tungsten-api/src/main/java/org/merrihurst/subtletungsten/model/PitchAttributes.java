@@ -3,8 +3,6 @@ package org.merrihurst.subtletungsten.model;
 /**
  * How the pitch is playing, with each attribute rated from 0 to 100. A fresh pitch helps the seamers, and as it wears
  * it loses that and offers more uneven bounce and spin instead.
- * <p>
- * Only {@link #unevenBounce()} and {@link #spin()} affect the simulation so far.
  */
 public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
 
@@ -18,14 +16,47 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
     public static final PitchAttributes MIDWAY = at(0.5);
 
     /**
-     * @param progress how far through the match it is, from 0 at the start to 1 at the end; values outside that range
-     *                 are clamped to it
-     * @return the pitch at that point, moving steadily from {@link #FRESH} to {@link #WORN}
+     * How much of a day's fall in seam movement comes back overnight, as moisture gets back into the pitch. Half
+     * means each day starts lower than the one before, but higher than the previous day ended, giving a sawtooth.
+     */
+    private static final double OVERNIGHT_SEAM_RECOVERY = 0.5;
+
+    /**
+     * The pitch for a match played in a single day.
+     *
+     * @see #at(double, int)
      */
     public static PitchAttributes at(double progress) {
+        return at(progress, 1);
+    }
+
+    /**
+     * Uneven bounce and spin rise steadily over the match. Seam movement falls through each day and partly recovers
+     * overnight, so each day starts with less than the day before. It still runs from {@link #FRESH} at the start to
+     * {@link #WORN} at the end, and over the match it averages out to {@link #MIDWAY}'s, whatever the number of days,
+     * so seamers do about as well over a whole match as before the days counted.
+     *
+     * @param progress how far through the match it is, from 0 at the start to 1 at the end; values outside that range
+     *                 are clamped to it
+     * @param days     how many days the match is scheduled for, each taking an equal share of the progress; 1 for a
+     *                 match that isn't split into days
+     * @return the pitch at that point
+     */
+    public static PitchAttributes at(double progress, int days) {
+        if (days < 1) {
+            throw new IllegalArgumentException("days must be at least 1, not " + days);
+        }
         double p = Math.clamp(progress, 0, 1);
+        // The last day runs right up to the end of the match, rather than a new day starting at the very end
+        int day = Math.min((int) (p * days), days - 1);
+        double throughDay = p * days - day;
+        // Each day falls by dailyFall, and the night gives back OVERNIGHT_SEAM_RECOVERY of it, so over the match the
+        // seam falls by dailyFall * (days - (days - 1) * recovery), which must be the whole way from fresh to worn
+        double dailyFall = (FRESH.seamMovement - WORN.seamMovement)
+                / (days - (days - 1) * OVERNIGHT_SEAM_RECOVERY);
+        double seam = FRESH.seamMovement - dailyFall * (day * (1 - OVERNIGHT_SEAM_RECOVERY) + throughDay);
         return new PitchAttributes(
-                interpolate(FRESH.seamMovement, WORN.seamMovement, p),
+                (int) Math.round(seam),
                 interpolate(FRESH.unevenBounce, WORN.unevenBounce, p),
                 interpolate(FRESH.spin, WORN.spin, p));
     }

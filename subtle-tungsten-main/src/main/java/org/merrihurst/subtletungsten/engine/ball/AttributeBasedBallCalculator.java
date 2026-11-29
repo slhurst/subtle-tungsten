@@ -25,6 +25,7 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>scoring depends on aggressive ability</li>
  *     <li>a bowler quicker than is typical for their style is a little harder to face, and a slower one a little easier</li>
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
+ *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
@@ -58,6 +59,14 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * {@link #RATING_PER_SPIN_POINT} only by coincidence; the two are tuned independently.
      */
     static final double RATING_PER_BOUNCE_POINT = 0.4;
+
+    /**
+     * Bowling rating points a seamer gains per point of {@link PitchAttributes#seamMovement()} above a midway pitch's,
+     * or loses per point below. Seam movement falls steadily over a match, so seamers gain early on what they lose
+     * late on and do about as well over a whole match as they did before the pitch counted. A fresh pitch gives a
+     * seamer 10 points and a fully worn one costs them 10. Like the other pitch rates, it's tuned independently.
+     */
+    static final double RATING_PER_SEAM_POINT = 0.4;
 
     private final RandomGenerator random;
 
@@ -112,9 +121,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double rating = bowling.overallRating()
                 + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH
                 + (pitch.unevenBounce() - PitchAttributes.MIDWAY.unevenBounce()) * RATING_PER_BOUNCE_POINT;
-        if (!bowling.style().isSpin()) {
-            return rating;
+        if (bowling.style().isSpin()) {
+            return rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT;
         }
-        return rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT;
+        return rating + (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT;
     }
 }

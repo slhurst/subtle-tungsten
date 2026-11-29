@@ -122,6 +122,26 @@ class AttributeBasedBallCalculatorTest {
     }
 
     @Test
+    void seamersTakeMoreWicketsTheFresherThePitch() {
+        Player batter = batter(70, 70, 70, 70);
+        // Uneven bounce and spin held at midway, so only seam movement changes
+        Totals worn = bowl(SEAMER, batter, new PitchAttributes(20, 35, 40));
+        Totals midway = bowl(SEAMER, batter, PitchAttributes.MIDWAY);
+        Totals fresh = bowl(SEAMER, batter, new PitchAttributes(70, 35, 40));
+        assertTrue(worn.wickets() < midway.wickets() && midway.wickets() < fresh.wickets(),
+                "worn " + worn + ", midway " + midway + ", fresh " + fresh);
+        assertTrue(worn.runs() > midway.runs() && midway.runs() > fresh.runs(),
+                "worn " + worn + ", midway " + midway + ", fresh " + fresh);
+    }
+
+    @Test
+    void spinnersDontCareHowMuchThePitchSeams() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowl(SPINNER, batter, new PitchAttributes(20, 35, 40)),
+                bowl(SPINNER, batter, new PitchAttributes(70, 35, 40)));
+    }
+
+    @Test
     void seamersDontCareHowMuchThePitchTurns() {
         Player batter = batter(70, 70, 70, 70);
         assertEquals(bowl(SEAMER, batter, new PitchAttributes(45, 35, 10)),
@@ -154,7 +174,7 @@ class AttributeBasedBallCalculatorTest {
 
     /**
      * Each pitch is bowled on with the same seed, so most of the sampling noise is shared and the totals only differ
-     * by how the pitch shifts the odds. Those shifts are linear in the pitch's uneven bounce and spin, so over a pitch
+     * by how the pitch shifts the odds. Those shifts are linear in the pitch's attributes, so over a pitch
      * wearing evenly from fresh to worn they cancel out.
      */
     private static void assertAboutAsGoodOverAWholeMatch(Player bowler) {
