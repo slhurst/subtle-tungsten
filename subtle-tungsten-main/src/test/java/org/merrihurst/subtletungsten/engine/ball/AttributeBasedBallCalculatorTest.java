@@ -122,32 +122,56 @@ class AttributeBasedBallCalculatorTest {
     }
 
     @Test
-    void seamersDontCareHowWornThePitchIs() {
+    void seamersDontCareHowMuchThePitchTurns() {
         Player batter = batter(70, 70, 70, 70);
-        assertEquals(bowl(SEAMER, batter, PitchAttributes.FRESH), bowl(SEAMER, batter, PitchAttributes.WORN));
+        assertEquals(bowl(SEAMER, batter, new PitchAttributes(45, 35, 10)),
+                bowl(SEAMER, batter, new PitchAttributes(45, 35, 70)));
+    }
+
+    @Test
+    void battingIsHarderTheMoreUnevenTheBounce() {
+        Player batter = batter(70, 70, 70, 70);
+        for (Player bowler : new Player[]{SEAMER, SPINNER}) {
+            Totals even = bowl(bowler, batter, new PitchAttributes(45, 10, 40));
+            Totals midway = bowl(bowler, batter, PitchAttributes.MIDWAY);
+            Totals uneven = bowl(bowler, batter, new PitchAttributes(45, 60, 40));
+            assertTrue(even.wickets() < midway.wickets() && midway.wickets() < uneven.wickets(),
+                    bowler.name() + ": even " + even + ", midway " + midway + ", uneven " + uneven);
+            assertTrue(even.runs() > midway.runs() && midway.runs() > uneven.runs(),
+                    bowler.name() + ": even " + even + ", midway " + midway + ", uneven " + uneven);
+        }
+    }
+
+    @Test
+    void seamersDoAboutAsWellOverAWholeMatchAsOnAMidwayPitch() {
+        assertAboutAsGoodOverAWholeMatch(SEAMER);
+    }
+
+    @Test
+    void spinnersDoAboutAsWellOverAWholeMatchAsOnAMidwayPitch() {
+        assertAboutAsGoodOverAWholeMatch(SPINNER);
     }
 
     /**
      * Each pitch is bowled on with the same seed, so most of the sampling noise is shared and the totals only differ
-     * by how the pitch shifts the odds. Those shifts are linear in the pitch's spin, so over a pitch wearing evenly
-     * from fresh to worn they cancel out.
+     * by how the pitch shifts the odds. Those shifts are linear in the pitch's uneven bounce and spin, so over a pitch
+     * wearing evenly from fresh to worn they cancel out.
      */
-    @Test
-    void spinnersDoAboutAsWellOverAWholeMatchAsOnAMidwayPitch() {
+    private static void assertAboutAsGoodOverAWholeMatch(Player bowler) {
         Player batter = batter(70, 70, 70, 70);
         int wickets = 0;
         int runs = 0;
         int stages = 11;
         for (int i = 0; i < stages; i++) {
-            Totals totals = bowl(SPINNER, batter, PitchAttributes.at(i / (stages - 1.0)));
+            Totals totals = bowl(bowler, batter, PitchAttributes.at(i / (stages - 1.0)));
             wickets += totals.wickets();
             runs += totals.runs();
         }
-        Totals midway = bowl(SPINNER, batter, PitchAttributes.MIDWAY);
+        Totals midway = bowl(bowler, batter, PitchAttributes.MIDWAY);
         double wicketRatio = (double) wickets / (stages * midway.wickets());
         double runRatio = (double) runs / (stages * midway.runs());
-        assertTrue(wicketRatio > 0.97 && wicketRatio < 1.03, "wicket ratio " + wicketRatio);
-        assertTrue(runRatio > 0.99 && runRatio < 1.01, "run ratio " + runRatio);
+        assertTrue(wicketRatio > 0.97 && wicketRatio < 1.03, bowler.name() + " wicket ratio " + wicketRatio);
+        assertTrue(runRatio > 0.99 && runRatio < 1.01, bowler.name() + " run ratio " + runRatio);
     }
 
     @Test
