@@ -1,0 +1,37 @@
+package org.merrihurst.subtletungsten.engine;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class MatchStageTest {
+
+    private static Team team(long id) {
+        return new Team(IntStream.range(0, 11)
+                .mapToObj(i -> new Player(id + "-" + i, new BattingAttributes(50), new BowlingAttributes(50)))
+                .collect(ImmutableList.toImmutableList()), "Team " + id, id);
+    }
+
+    private static MatchStage atStart(MatchType type) {
+        return MatchStage.of(new Match(1, ImmutableList.of(), team(1), team(2), type));
+    }
+
+    @Test
+    void aTestStartsInTheMorningSession() {
+        assertEquals(new MatchStage(0, true), atStart(MatchType.TEST));
+    }
+
+    @Test
+    void aOneDayMatchHasNoMorningSession() {
+        assertEquals(new MatchStage(0, false), atStart(MatchType.FIFTY_OVER));
+    }
+}

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -234,7 +235,7 @@ public class MatchService {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
-            Player bowler = bowlerChooser.apply(innings.getBowlingTeam(), innings.getOvers());
+            Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(), MatchStage.of(match));
             return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch()));
         });
     }

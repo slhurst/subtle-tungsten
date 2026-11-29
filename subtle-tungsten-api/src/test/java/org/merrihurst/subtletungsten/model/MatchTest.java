@@ -331,6 +331,25 @@ class MatchTest {
     }
 
     @Test
+    void progressIsTheShareOfScheduledOversElapsed() {
+        assertEquals(0, match(MatchType.TEST).progress());
+        assertEquals(0.5, testMatchAfter(225).progress());
+        assertEquals(1, testMatchAfter(450).progress());
+    }
+
+    @Test
+    void firstSessionRunsUntilLunchEachDay() {
+        assertTrue(match(MatchType.TEST).isFirstSessionOfDay());
+        assertTrue(testMatchAfter(29).isFirstSessionOfDay(), "the last over before lunch");
+        assertFalse(testMatchAfter(30).isFirstSessionOfDay(), "after lunch");
+        assertFalse(testMatchAfter(89).isFirstSessionOfDay(), "the last over of day 1");
+        assertTrue(testMatchAfter(90).isFirstSessionOfDay(), "the start of day 2");
+        assertTrue(testMatchAfter(180).isFirstSessionOfDay(), "the start of day 3");
+        assertFalse(testMatchAfter(210).isFirstSessionOfDay(), "after lunch on day 3");
+        assertFalse(match(MatchType.FIFTY_OVER).isFirstSessionOfDay(), "one-day matches have no sessions");
+    }
+
+    @Test
     void seamMovementFollowsTheDaysOfATest() {
         assertEquals(54, testMatchAfter(89).pitch().seamMovement(), "before the last over of day 1");
         assertEquals(62, testMatchAfter(90).pitch().seamMovement(), "start of day 2, lower than day 1's 70");

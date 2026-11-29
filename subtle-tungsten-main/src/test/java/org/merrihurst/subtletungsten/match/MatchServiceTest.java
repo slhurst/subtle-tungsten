@@ -4,7 +4,9 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
@@ -287,6 +289,26 @@ class MatchServiceTest {
         assertEquals(0, before.runs(), "bowling on doesn't change a view already taken");
         assertEquals(0, before.oversBowled());
         assertEquals(6, assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id)).view().runs());
+    }
+
+    @Test
+    void theOppositionChoosesItsBowlerForTheStageOfTheMatch() {
+        List<MatchStage> seen = new ArrayList<>();
+        BowlerChooser recording = (team, overs, stage) -> {
+            seen.add(stage);
+            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, stage);
+        };
+        MatchService recorded = new MatchService(matchRepository,
+                new InningsCalculator(new OverCalculator(ballCalculator)), recording);
+        long id = newMatch();
+        recorded.startInnings(client, id, you.id(), them.id());
+        assertEquals(List.of(new MatchStage(0, true)), seen, "the first over of a Test");
+
+        seen.clear();
+        recorded.nextOver(client, id);
+        Match match = recorded.match(client, id);
+        assertEquals(new MatchStage(0, true), seen.getFirst(), "choosing who bowls the over");
+        assertEquals(new MatchStage(match.progress(), true), seen.getLast(), "choosing who bowls the next one");
     }
 
     @Test
