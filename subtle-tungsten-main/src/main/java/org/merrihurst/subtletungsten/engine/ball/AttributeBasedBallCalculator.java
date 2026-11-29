@@ -54,7 +54,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * Bowling rating points every bowler gains per point of {@link PitchAttributes#unevenBounce()} above a midway
      * pitch's, or loses per point below. As with spin, uneven bounce rises steadily over a match, so batting is harder
      * late on and easier early on but about as hard over a whole match as before the pitch counted. A fresh pitch
-     * costs a bowler 10 points and a fully worn one gives them 10.
+     * costs a bowler 10 points and a fully worn one gives them 10. It shares its value with
+     * {@link #RATING_PER_SPIN_POINT} only by coincidence; the two are tuned independently.
      */
     static final double RATING_PER_BOUNCE_POINT = 0.4;
 
