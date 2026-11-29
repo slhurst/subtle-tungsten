@@ -19,7 +19,7 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
      * How much of a day's fall in seam movement comes back overnight, as moisture gets back into the pitch. Half
      * means each day starts lower than the one before, but higher than the previous day ended, giving a sawtooth.
      */
-    static final double OVERNIGHT_SEAM_RECOVERY = 0.5;
+    private static final double OVERNIGHT_SEAM_RECOVERY = 0.5;
 
     /**
      * The pitch for a match played in a single day.
