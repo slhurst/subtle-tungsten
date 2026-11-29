@@ -44,7 +44,7 @@ public class DesBallCalculator implements BallCalculator {
         this.currentBatter = batter;
         this.currentAggression = Objects.requireNonNull(aggression);
         this.currentMatchType = matchType;
-        this.currentPitch = pitch;
+        this.currentPitch = Objects.requireNonNull(pitch);
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();

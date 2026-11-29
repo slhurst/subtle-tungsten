@@ -98,8 +98,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch) {
         double rating = bowling.overallRating() + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
+        if (!bowling.style().isSpin()) {
+            return rating;
+        }
         // Adding nothing on a midway pitch leaves the rating exactly as it was, so seeded simulations don't change
-        return bowling.style().isSpin() ? rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT
-                : rating;
+        return rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT;
     }
 }
