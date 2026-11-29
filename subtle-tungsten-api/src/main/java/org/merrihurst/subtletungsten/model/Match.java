@@ -224,7 +224,17 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return how the pitch is playing now
      */
     public PitchAttributes pitch() {
-        return PitchAttributes.at((double) oversElapsed() / scheduledOvers(), type.isMultiDay() ? type.getDays() : 1);
+        return PitchAttributes.at(progress(), type.isMultiDay() ? type.getDays() : 1);
+    }
+
+    /**
+     * How far through its scheduled time the match is: the overs elapsed as a share of the overs it's scheduled for.
+     * Anyone watching can see this, unlike {@link #pitch()}, so the computer's captain can judge the conditions by it.
+     *
+     * @return from 0 at the start to 1 at the end
+     */
+    public double progress() {
+        return (double) oversElapsed() / scheduledOvers();
     }
 
     private int scheduledOvers() {
@@ -264,6 +274,14 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         Interval.Kind[] kinds = Interval.Kind.values();
         int session = overs / oversPerSession - 1;
         return new Interval(kinds[session % kinds.length], session / kinds.length + 1);
+    }
+
+    /**
+     * @return whether the next over will be bowled in the first session of a day, before lunch; always {@code false}
+     * if the match isn't split into days
+     */
+    public boolean isFirstSessionOfDay() {
+        return type.isMultiDay() && oversElapsed() % type.getOversPerDay() < oversPerSession();
     }
 
     /**

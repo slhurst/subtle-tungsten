@@ -10,14 +10,34 @@ import org.springframework.stereotype.Component;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * Keeps a bowler on for a spell of five overs, one more for each wicket they take in it, then brings on the best
+ * bowler who didn't bowl either of the last two overs or the last spell from this end.
+ * <p>
+ * Who counts as best follows the cricketer's rule of thumb that a pitch helps the seamers while it's fresh, and the
+ * spinners once it's worn, late in the match, and the other that seamers should bowl first thing in the morning, while
+ * there's still moisture in the pitch. It's a judgement from the stage of the match, not from the pitch itself, so it
+ * can be wrong about the conditions, as a real captain can.
+ */
 @Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
-    private static final Comparator<Player> BEST_BOWLER_FIRST =
-            Comparator.comparingInt((Player p) -> p.bowlingAttributes().overallRating()).reversed();
+    /**
+     * Rating points the chooser credits a spinner with for each unit of match progress beyond halfway, and debits a
+     * seamer with, so at the very start a seamer is preferred over an equally rated spinner by this many points, and
+     * at the very end the reverse. Halfway through it credits nobody, so a choice outside a match is just by rating.
+     */
+    static final double PREFERENCE_PER_PROGRESS = 20;
+
+    /**
+     * Rating points the chooser credits a seamer with in the first session of a day. It's smaller than the swing over
+     * the match, as the morning only freshens the pitch a little, so late in a Test a spinner still bowls in the
+     * morning unless the seamer is close to as good.
+     */
+    static final double MORNING_SEAM_PREFERENCE = 5;
 
     @Override
-    public Player apply(Team team, ImmutableList<Over> previousOvers) {
+    public Player choose(Team team, ImmutableList<Over> previousOvers, MatchStage stage) {
         int size = previousOvers.size();
         Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
@@ -26,7 +46,7 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
         if (!newBowlerNeeded(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;
         }
-        return sortTeamByBowling(team).stream()
+        return sortTeamByBowling(team, stage).stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && !player.equals(lastBowlerThisEnd)
@@ -54,7 +74,24 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
         return spell.size() >= 5 + wickets;
     }
 
-    private List<Player> sortTeamByBowling(Team team) {
-        return team.players().stream().sorted(BEST_BOWLER_FIRST).toList();
+    /**
+     * The sort is stable, so bowlers the chooser rates equally stay in team order.
+     */
+    private static List<Player> sortTeamByBowling(Team team, MatchStage stage) {
+        Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage)).reversed();
+        return team.players().stream().sorted(bestFirst).toList();
+    }
+
+    /**
+     * How good the chooser expects the bowler to be at this stage of the match.
+     */
+    static double expectedRating(Player bowler, MatchStage stage) {
+        double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
+                * PREFERENCE_PER_PROGRESS;
+        int rating = bowler.bowlingAttributes().overallRating();
+        if (bowler.bowlingAttributes().style().isSpin()) {
+            return rating + spinFavoured;
+        }
+        return rating - spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
     }
 }

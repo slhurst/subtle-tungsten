@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -84,5 +86,64 @@ class BasedOnPreviousSpellBowlerChooserTest {
         assertEquals(players.get(0), objUnderTest.apply(team, tenOvers), "Should choose the best bowler for over 11");
         assertEquals(players.get(2), objUnderTest.apply(team, append(tenOvers, overBowler1)), "Should choose the best bowler for over 12");
         assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler1, overBowler3)), "Should choose the best bowler for over 13");
+    }
+
+    /** A side with one seamer and one spinner worth bowling, and nine others who barely bowl. */
+    private Team seamerAndSpinner(int seamerRating, int spinnerRating) {
+        Player seamer = new Player("Seamer", new BattingAttributes(0), new BowlingAttributes(seamerRating));
+        Player spinner = new Player("Spinner", new BattingAttributes(0),
+                new BowlingAttributes(spinnerRating, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN));
+        ImmutableList.Builder<Player> side = ImmutableList.<Player>builder().add(seamer, spinner);
+        IntStream.range(0, 9).forEach(i -> side.add(new Player("Rest " + i, new BattingAttributes(0), new BowlingAttributes(0))));
+        return new Team(side.build(), "Bob", 1);
+    }
+
+    @Test
+    void seamerOpensOnAFreshPitchAheadOfABetterSpinner() {
+        Team side = seamerAndSpinner(65, 70);
+        assertEquals("Seamer", objUnderTest.choose(side, ImmutableList.of(), afterLunch(0)).name());
+    }
+
+    @Test
+    void spinnerIsPreferredLateInTheMatchAheadOfABetterSeamer() {
+        Team side = seamerAndSpinner(70, 65);
+        assertEquals("Spinner", objUnderTest.choose(side, ImmutableList.of(), afterLunch(1)).name());
+    }
+
+    @Test
+    void halfwayThroughTheBetterRatedBowlerIsPreferred() {
+        assertEquals("Spinner", objUnderTest.choose(seamerAndSpinner(69, 70), ImmutableList.of(), afterLunch(0.5)).name());
+        assertEquals("Seamer", objUnderTest.apply(seamerAndSpinner(70, 69), ImmutableList.of()).name());
+    }
+
+    @Test
+    void aMuchBetterSpinnerStillOpensOnAFreshPitch() {
+        assertEquals("Spinner", objUnderTest.choose(seamerAndSpinner(60, 85), ImmutableList.of(), afterLunch(0)).name());
+    }
+
+    @Test
+    void progressOutsideTheMatchIsTreatedAsItsStartOrEnd() {
+        Player spinner = seamerAndSpinner(50, 50).players().get(1);
+        assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(0)),
+                BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(-1)));
+        assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(1)),
+                BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(2)));
+    }
+
+    @Test
+    void seamerIsPreferredFirstThingInTheMorningIfNearlyAsGood() {
+        Team side = seamerAndSpinner(66, 70);
+        assertEquals("Seamer", objUnderTest.choose(side, ImmutableList.of(), new MatchStage(0.5, true)).name());
+        assertEquals("Spinner", objUnderTest.choose(side, ImmutableList.of(), afterLunch(0.5)).name());
+    }
+
+    @Test
+    void theMorningDoesNotOutweighAWornPitch() {
+        Team side = seamerAndSpinner(70, 65);
+        assertEquals("Spinner", objUnderTest.choose(side, ImmutableList.of(), new MatchStage(1, true)).name());
+    }
+
+    private static MatchStage afterLunch(double progress) {
+        return new MatchStage(progress, false);
     }
 }

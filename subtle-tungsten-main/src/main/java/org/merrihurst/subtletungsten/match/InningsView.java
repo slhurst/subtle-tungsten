@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Interval;
@@ -81,7 +82,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Player defaultBowler = null;
         List<Player> bowlers = List.of();
         if (playerBatting) {
-            nextBowler = partOver != null ? partOver.bowler() : bowlerChooser.apply(bowlingTeam, innings.getOvers());
+            nextBowler = partOver != null ? partOver.bowler() : bowlerChooser.choose(bowlingTeam, innings.getOvers(), MatchStage.of(match));
         } else {
             defaultBowler = innings.bowlerTwoOversAgo();
             bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
