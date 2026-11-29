@@ -6,8 +6,8 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -141,6 +141,13 @@ class BasedOnPreviousSpellBowlerChooserTest {
     void theMorningDoesNotOutweighAWornPitch() {
         Team side = seamerAndSpinner(70, 65);
         assertEquals("Spinner", objUnderTest.choose(side, ImmutableList.of(), new MatchStage(1, true)).name());
+    }
+
+    @Test
+    void outsideAMatchItChoosesAsIfHalfwayAndAfterLunch() {
+        BowlerChooser recording = (team, overs, stage) -> stage.firstSession() ? players.get(0) : players.get(1);
+        assertEquals(players.get(1), recording.apply(team, ImmutableList.of()));
+        assertEquals(new MatchStage(0.5, false), MatchStage.NO_MATCH);
     }
 
     private static MatchStage afterLunch(double progress) {

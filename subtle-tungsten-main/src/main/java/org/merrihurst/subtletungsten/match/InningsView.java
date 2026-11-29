@@ -82,7 +82,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Player defaultBowler = null;
         List<Player> bowlers = List.of();
         if (playerBatting) {
-            nextBowler = partOver != null ? partOver.bowler() : bowlerChooser.choose(bowlingTeam, innings.getOvers(), MatchStage.of(match));
+            nextBowler = partOver != null ? partOver.bowler()
+                    : bowlerChooser.choose(bowlingTeam, innings.getOvers(), MatchStage.of(match));
         } else {
             defaultBowler = innings.bowlerTwoOversAgo();
             bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
