@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -28,20 +29,30 @@ public class InningsCalculator {
     }
 
     /**
-     * Bowls the next over, sending in the next batter in the order whenever a wicket falls.
+     * Bowls the next over on a {@link PitchAttributes#MIDWAY} pitch, sending in the next batter in the order whenever
+     * a wicket falls.
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler) {
         return calculateNextOver(innings, bowler, false);
     }
 
     /**
+     * Bowls the next over on a {@link PitchAttributes#MIDWAY} pitch.
+     */
+    public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters) {
+        return calculateNextOver(innings, bowler, chooseBatters, PitchAttributes.MIDWAY);
+    }
+
+    /**
      * @param chooseBatters whether to stop the over when a wicket falls, so the batting side can choose who goes in
      *                      next with {@link #sendInBatter}. It doesn't stop when there's only one batter left to choose
      *                      from, or nobody needs to come in because the innings is over
+     * @param pitch         how the pitch is playing. It's taken as the same for the whole over, as the match's pitch
+     *                      only changes between overs
      */
-    public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters) {
+    public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch) {
         return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE
-                : doOverCalculation(innings, bowler, chooseBatters);
+                : doOverCalculation(innings, bowler, chooseBatters, pitch);
     }
 
     /**
@@ -52,9 +63,18 @@ public class InningsCalculator {
     }
 
     /**
-     * @param aggression how the new batter should play, or {@code null} to leave it as it was
+     * Sends in a batter on a {@link PitchAttributes#MIDWAY} pitch.
      */
     public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression) {
+        return sendInBatter(innings, batter, aggression, PitchAttributes.MIDWAY);
+    }
+
+    /**
+     * @param aggression how the new batter should play, or {@code null} to leave it as it was
+     * @param pitch      how the pitch is playing for the rest of the over
+     */
+    public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
+                                    PitchAttributes pitch) {
         if (innings.getStatus() == InningsStatus.COMPLETE) {
             return OverOutcome.COMPLETE;
         }
@@ -68,7 +88,7 @@ public class InningsCalculator {
         if (aggression != null) {
             innings.setAggression(batter, aggression);
         }
-        return bowl(innings, partOver.withStriker(batter), true);
+        return bowl(innings, partOver.withStriker(batter), true, pitch);
     }
 
     /**
@@ -85,7 +105,7 @@ public class InningsCalculator {
         return OverOutcome.COMPLETE;
     }
 
-    private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters) {
+    private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch) {
         if (innings.getPartOver() != null) {
             return rejected("Please choose the next batter first");
         }
@@ -101,14 +121,14 @@ public class InningsCalculator {
         if (bowler.equals(innings.getBowlingTeam().wicketkeeper())) {
             return rejected(bowler.name() + " is the wicketkeeper and can't bowl! Please choose someone else");
         }
-        return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters);
+        return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters, pitch);
     }
 
     /**
      * Bowls on from {@code start}. The innings is only changed once the over has finished or stopped again, so if
      * anything goes wrong on the way, the part-over it had is kept.
      */
-    private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters) {
+    private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters, PitchAttributes pitch) {
         int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum();
         PartOver state = start;
         while (true) {
@@ -117,7 +137,8 @@ public class InningsCalculator {
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
-                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT, innings::getAggression));
+                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT, innings::getAggression,
+                    pitch));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

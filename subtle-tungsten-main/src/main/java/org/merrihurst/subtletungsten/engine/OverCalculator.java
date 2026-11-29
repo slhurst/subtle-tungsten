@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -49,7 +50,7 @@ public class OverCalculator {
         OptionalInt runsNeeded = conditions.runsNeeded();
         while (balls.size() < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
-                    conditions.aggression().apply(striker));
+                    conditions.aggression().apply(striker), conditions.pitch());
             ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();
@@ -86,15 +87,18 @@ public class OverCalculator {
      *                    so far, or empty if it isn't chasing. The over stops on the ball that gets them there
      * @param onWicket    what happens when a wicket falls
      * @param aggression  how each batter has been told to play
+     * @param pitch       how the pitch is playing
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
-                             OnWicket onWicket, Function<Player, BattingAggression> aggression) {
+                             OnWicket onWicket, Function<Player, BattingAggression> aggression,
+                             PitchAttributes pitch) {
         public Conditions {
             Objects.requireNonNull(matchType, "matchType");
             yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));
             Objects.requireNonNull(runsNeeded, "runsNeeded");
             Objects.requireNonNull(onWicket, "onWicket");
             Objects.requireNonNull(aggression, "aggression");
+            Objects.requireNonNull(pitch, "pitch");
         }
     }
 

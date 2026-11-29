@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -15,8 +16,10 @@ public interface BallCalculator {
      * Decides what happens off one ball.
      *
      * @param aggression how the batter has been told to play. Calculators that don't model aggression ignore it
+     * @param pitch      how the pitch is playing. Calculators that don't model the pitch ignore it
      */
-    BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression);
+    BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                             PitchAttributes pitch);
 
     default WicketType getWicketType(RandomGenerator random) {
 //        17% bowled/lbw each

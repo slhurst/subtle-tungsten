@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -23,11 +24,12 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     take more risks</li>
  *     <li>scoring depends on aggressive ability</li>
  *     <li>a bowler quicker than is typical for their style is a little harder to face, and a slower one a little easier</li>
+ *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
  * </ul>
- * A player whose specific abilities all equal their overall rating, bowling at their style's typical speed, gets the
- * same odds as from {@link ProbabilityBasedBallCalculator}.
+ * A player whose specific abilities all equal their overall rating, bowling at their style's typical speed on a
+ * {@link PitchAttributes#MIDWAY} pitch, gets the same odds as from {@link ProbabilityBasedBallCalculator}.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
@@ -38,6 +40,14 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * spinner at 105 mph), and {@link BallOdds} clamps the edge's final effect on the odds.
      */
     private static final double RATING_PER_MPH = 0.5;
+
+    /**
+     * Bowling rating points a spinner gains per point of {@link PitchAttributes#spin()} above a midway pitch's, or
+     * loses per point below. The pitch's spin rises steadily over a match, so the gains late on cancel out the losses
+     * early on and spinners do about as well over a whole match as they did before the pitch counted. A fresh pitch
+     * costs a spinner 12 points and a fully worn one gives them 12.
+     */
+    static final double RATING_PER_SPIN_POINT = 0.4;
 
     private final RandomGenerator random;
 
@@ -61,12 +71,13 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                  PitchAttributes pitch) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
-        double bowlingRating = bowlingRating(bowling);
+        double bowlingRating = bowlingRating(bowling, pitch);
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -85,7 +96,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }
 
-    private static double bowlingRating(BowlingAttributes bowling) {
-        return bowling.overallRating() + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
+    private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch) {
+        double rating = bowling.overallRating() + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
+        // Adding nothing on a midway pitch leaves the rating exactly as it was, so seeded simulations don't change
+        return bowling.style().isSpin() ? rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT
+                : rating;
     }
 }

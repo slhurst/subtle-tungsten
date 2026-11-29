@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
@@ -29,7 +30,8 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
      * Only overall ratings count here, so the batter's overall rating decides how well they attack or defend.
      */
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                  PitchAttributes pitch) {
         BallOdds odds = BallOdds.of(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up

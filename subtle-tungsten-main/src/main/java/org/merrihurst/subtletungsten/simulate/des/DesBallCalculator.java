@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -22,6 +23,7 @@ public class DesBallCalculator implements BallCalculator {
     private Player currentBatter;
     private BattingAggression currentAggression;
     private MatchType currentMatchType;
+    private PitchAttributes currentPitch;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -36,11 +38,13 @@ public class DesBallCalculator implements BallCalculator {
     }
 
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression) {
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                  PitchAttributes pitch) {
         this.currentBowler = bowler;
         this.currentBatter = batter;
         this.currentAggression = Objects.requireNonNull(aggression);
         this.currentMatchType = matchType;
+        this.currentPitch = pitch;
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();
@@ -68,6 +72,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public MatchType getMatchType() {
         return currentMatchType;
+    }
+
+    /**
+     * @return how the pitch is playing for the current ball
+     */
+    public PitchAttributes getPitch() {
+        return currentPitch;
     }
 
     public BallCalculator getOutcomeCalculator() {
