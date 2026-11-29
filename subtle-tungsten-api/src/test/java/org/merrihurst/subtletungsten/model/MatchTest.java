@@ -344,6 +344,8 @@ class MatchTest {
         assertFalse(testMatchAfter(30).isFirstSessionOfDay(), "after lunch");
         assertFalse(testMatchAfter(89).isFirstSessionOfDay(), "the last over of day 1");
         assertTrue(testMatchAfter(90).isFirstSessionOfDay(), "the start of day 2");
+        assertTrue(testMatchAfter(180).isFirstSessionOfDay(), "the start of day 3");
+        assertFalse(testMatchAfter(210).isFirstSessionOfDay(), "after lunch on day 3");
         assertFalse(match(MatchType.FIFTY_OVER).isFirstSessionOfDay(), "one-day matches have no sessions");
     }
 

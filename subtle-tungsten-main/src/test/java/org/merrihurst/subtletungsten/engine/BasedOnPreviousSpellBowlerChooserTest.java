@@ -52,19 +52,19 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     @Test
     void testChoose_firstOver() {
-        assertEquals(players.get(0), objUnderTest.apply(team, ImmutableList.of()), "Should choose the best bowler for over 1");
+        assertEquals(players.get(0), objUnderTest.choose(team, ImmutableList.of(), MatchStage.NO_MATCH), "Should choose the best bowler for over 1");
     }
 
     @Test
     void testChoose_secondOver() {
-        assertEquals(players.get(1), objUnderTest.apply(team, ImmutableList.of(overBowler1)), "Should choose the best bowler for over 2");
+        assertEquals(players.get(1), objUnderTest.choose(team, ImmutableList.of(overBowler1), MatchStage.NO_MATCH), "Should choose the best bowler for over 2");
     }
 
     @Test
     void testChoose_thirdOverAndFourthOvers() {
-        assertEquals(players.get(0), objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2)),
+        assertEquals(players.get(0), objUnderTest.choose(team, ImmutableList.of(overBowler1, overBowler2), MatchStage.NO_MATCH),
                 "Should choose the best bowler for over 3");
-        assertEquals(players.get(1), objUnderTest.apply(team, ImmutableList.of(overBowler1, overBowler2, overBowler1)),
+        assertEquals(players.get(1), objUnderTest.choose(team, ImmutableList.of(overBowler1, overBowler2, overBowler1), MatchStage.NO_MATCH),
                 "Should choose the best bowler for over 4");
     }
 
@@ -72,10 +72,10 @@ class BasedOnPreviousSpellBowlerChooserTest {
     void testChoose_endOfSpellNoWickets() {
         ImmutableList<Over> tenOvers = twoFiveOverSpells(overBowler1);
 
-        assertEquals(players.get(2), objUnderTest.apply(team, tenOvers), "Should choose the best bowler for over 11");
-        assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler3)), "Should choose the best bowler for over 12");
-        assertEquals(players.get(2), objUnderTest.apply(team, append(tenOvers, overBowler3, overBowler4)), "Should choose the best bowler for over 13");
-        assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler3, overBowler4, overBowler3)), "Should choose the best bowler for over 14");
+        assertEquals(players.get(2), objUnderTest.choose(team, tenOvers, MatchStage.NO_MATCH), "Should choose the best bowler for over 11");
+        assertEquals(players.get(3), objUnderTest.choose(team, append(tenOvers, overBowler3), MatchStage.NO_MATCH), "Should choose the best bowler for over 12");
+        assertEquals(players.get(2), objUnderTest.choose(team, append(tenOvers, overBowler3, overBowler4), MatchStage.NO_MATCH), "Should choose the best bowler for over 13");
+        assertEquals(players.get(3), objUnderTest.choose(team, append(tenOvers, overBowler3, overBowler4, overBowler3), MatchStage.NO_MATCH), "Should choose the best bowler for over 14");
     }
 
     @Test
@@ -83,9 +83,9 @@ class BasedOnPreviousSpellBowlerChooserTest {
         // Bowler 1's most recent over took a wicket, which earns one more over in the spell
         ImmutableList<Over> tenOvers = append(twoFiveOverSpells(overBowler1).subList(0, 8), over(0, true), overBowler2);
 
-        assertEquals(players.get(0), objUnderTest.apply(team, tenOvers), "Should choose the best bowler for over 11");
-        assertEquals(players.get(2), objUnderTest.apply(team, append(tenOvers, overBowler1)), "Should choose the best bowler for over 12");
-        assertEquals(players.get(3), objUnderTest.apply(team, append(tenOvers, overBowler1, overBowler3)), "Should choose the best bowler for over 13");
+        assertEquals(players.get(0), objUnderTest.choose(team, tenOvers, MatchStage.NO_MATCH), "Should choose the best bowler for over 11");
+        assertEquals(players.get(2), objUnderTest.choose(team, append(tenOvers, overBowler1), MatchStage.NO_MATCH), "Should choose the best bowler for over 12");
+        assertEquals(players.get(3), objUnderTest.choose(team, append(tenOvers, overBowler1, overBowler3), MatchStage.NO_MATCH), "Should choose the best bowler for over 13");
     }
 
     /** A side with one seamer and one spinner worth bowling, and nine others who barely bowl. */
@@ -113,7 +113,7 @@ class BasedOnPreviousSpellBowlerChooserTest {
     @Test
     void halfwayThroughTheBetterRatedBowlerIsPreferred() {
         assertEquals("Spinner", objUnderTest.choose(seamerAndSpinner(69, 70), ImmutableList.of(), afterLunch(0.5)).name());
-        assertEquals("Seamer", objUnderTest.apply(seamerAndSpinner(70, 69), ImmutableList.of()).name());
+        assertEquals("Seamer", objUnderTest.choose(seamerAndSpinner(70, 69), ImmutableList.of(), MatchStage.NO_MATCH).name());
     }
 
     @Test
@@ -144,10 +144,10 @@ class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
-    void outsideAMatchItChoosesAsIfHalfwayAndAfterLunch() {
-        BowlerChooser recording = (team, overs, stage) -> stage.firstSession() ? players.get(0) : players.get(1);
-        assertEquals(players.get(1), recording.apply(team, ImmutableList.of()));
-        assertEquals(new MatchStage(0.5, false), MatchStage.NO_MATCH);
+    void outsideAMatchEveryBowlerIsJudgedByRatingAlone() {
+        Team side = seamerAndSpinner(60, 70);
+        assertEquals(60, BasedOnPreviousSpellBowlerChooser.expectedRating(side.players().get(0), MatchStage.NO_MATCH));
+        assertEquals(70, BasedOnPreviousSpellBowlerChooser.expectedRating(side.players().get(1), MatchStage.NO_MATCH));
     }
 
     private static MatchStage afterLunch(double progress) {

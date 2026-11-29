@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -93,7 +94,7 @@ public class InningsSimulator {
             return (total >= 550 && overs.size() >=190) || total >=650;
         }, matchType);
         do {
-            Player bowler = bowlerChooser.apply(bowlingTeam, innings.getOvers());
+            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), MatchStage.NO_MATCH);
             inningsCalculator.calculateNextOver(innings, bowler);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;

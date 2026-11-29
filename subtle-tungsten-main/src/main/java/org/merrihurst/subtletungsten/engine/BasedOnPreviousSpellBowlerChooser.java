@@ -14,18 +14,20 @@ import java.util.List;
  * Keeps a bowler on for a spell of five overs, one more for each wicket they take in it, then brings on the best
  * bowler who didn't bowl either of the last two overs or the last spell from this end.
  * <p>
- * Who counts as best follows the cricketer's rule of thumb that a pitch helps the seamers while it's fresh, and the
- * spinners once it's worn, late in the match, and the other that seamers should bowl first thing in the morning, while
- * there's still moisture in the pitch. It's a judgement from the stage of the match, not from the pitch itself, so it
- * can be wrong about the conditions, as a real captain can.
+ * Who counts as best follows two cricketers' rules of thumb. A pitch helps the seamers while it's fresh, early in
+ * the match, and the spinners once it's worn, late on. And seamers should bowl first thing in the morning, while
+ * there's still moisture in the pitch. These are judgements from the stage of the match, not from the pitch itself,
+ * so the chooser can be wrong about the conditions, as a real captain can.
  */
 @Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
     /**
-     * Rating points the chooser credits a spinner with for each unit of match progress beyond halfway, and debits a
-     * seamer with, so at the very start a seamer is preferred over an equally rated spinner by this many points, and
-     * at the very end the reverse. Halfway through it credits nobody, so a choice outside a match is just by rating.
+     * How far the chooser's preference swings between seam and spin over the match, in rating points. It scales with
+     * the distance from halfway: at the start a seamer is credited with half of this, 10 points, and a spinner
+     * debited with the same, and at the end the reverse. So at either end a bowler of the favoured style is preferred
+     * over one rated up to this many points higher. Halfway through it credits nobody, so a choice outside a match is
+     * just by rating.
      */
     static final double PREFERENCE_PER_PROGRESS = 20;
 
