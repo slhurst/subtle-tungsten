@@ -4,7 +4,7 @@ package org.merrihurst.subtletungsten.model;
  * How the pitch is playing, with each attribute rated from 0 to 100. A fresh pitch helps the seamers, and as it wears
  * it loses that and offers more uneven bounce and spin instead.
  * <p>
- * Only {@link #spin()} affects the simulation so far.
+ * Only {@link #unevenBounce()} and {@link #spin()} affect the simulation so far.
  */
 public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
 
@@ -12,7 +12,8 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
     public static final PitchAttributes WORN = new PitchAttributes(20, 60, 70);
     /**
      * Halfway between {@link #FRESH} and {@link #WORN}, so it's the pitch a whole match averages out to. An innings
-     * played outside a match, such as in the batch simulator, uses this so that it favours neither seam nor spin.
+     * played outside a match, such as in the batch simulator, uses this so that it favours neither seam nor spin, nor
+     * bat nor ball.
      */
     public static final PitchAttributes MIDWAY = at(0.5);
 

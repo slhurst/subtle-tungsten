@@ -25,6 +25,7 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>scoring depends on aggressive ability</li>
  *     <li>a bowler quicker than is typical for their style is a little harder to face, and a slower one a little easier</li>
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
+ *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
  * </ul>
@@ -48,6 +49,15 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * costs a spinner 12 points and a fully worn one gives them 12.
      */
     static final double RATING_PER_SPIN_POINT = 0.4;
+
+    /**
+     * Bowling rating points every bowler gains per point of {@link PitchAttributes#unevenBounce()} above a midway
+     * pitch's, or loses per point below. As with spin, uneven bounce rises steadily over a match, so batting is harder
+     * late on and easier early on but about as hard over a whole match as before the pitch counted. A fresh pitch
+     * costs a bowler 10 points and a fully worn one gives them 10. It shares its value with
+     * {@link #RATING_PER_SPIN_POINT} only by coincidence; the two are tuned independently.
+     */
+    static final double RATING_PER_BOUNCE_POINT = 0.4;
 
     private final RandomGenerator random;
 
@@ -97,12 +107,14 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch) {
+        // The pitch adjustments add nothing on a midway pitch, leaving the rating exactly as it was, so seeded
+        // simulations don't change
         double rating = bowling.overallRating()
-                + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
+                + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH
+                + (pitch.unevenBounce() - PitchAttributes.MIDWAY.unevenBounce()) * RATING_PER_BOUNCE_POINT;
         if (!bowling.style().isSpin()) {
             return rating;
         }
-        // Adding nothing on a midway pitch leaves the rating exactly as it was, so seeded simulations don't change
         return rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT;
     }
 }

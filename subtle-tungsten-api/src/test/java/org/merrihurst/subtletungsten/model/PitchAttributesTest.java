@@ -23,5 +23,7 @@ class PitchAttributesTest {
     void midwayIsHalfwayThroughTheMatch() {
         assertEquals(PitchAttributes.at(0.5), PitchAttributes.MIDWAY);
         assertEquals((PitchAttributes.FRESH.spin() + PitchAttributes.WORN.spin()) / 2, PitchAttributes.MIDWAY.spin());
+        assertEquals((PitchAttributes.FRESH.unevenBounce() + PitchAttributes.WORN.unevenBounce()) / 2,
+                PitchAttributes.MIDWAY.unevenBounce());
     }
 }
