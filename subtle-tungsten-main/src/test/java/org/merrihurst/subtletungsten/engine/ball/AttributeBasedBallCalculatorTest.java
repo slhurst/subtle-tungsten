@@ -66,8 +66,11 @@ class AttributeBasedBallCalculatorTest {
             AttributeBasedBallCalculator attributeBased = new AttributeBasedBallCalculator(7);
             ProbabilityBasedBallCalculator probabilityBased = new ProbabilityBasedBallCalculator(7);
             for (int i = 0; i < 10_000; i++) {
-                assertEquals(probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY),
-                        attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY));
+                assertEquals(
+                        probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
+                                PitchAttributes.MIDWAY),
+                        attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
+                                PitchAttributes.MIDWAY));
             }
         }
     }

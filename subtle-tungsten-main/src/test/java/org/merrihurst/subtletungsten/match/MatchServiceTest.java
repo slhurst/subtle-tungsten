@@ -41,11 +41,13 @@ class MatchServiceTest {
     private final MatchRepository matchRepository = new MatchRepository();
 
     /** Every ball is a dot unless the test says otherwise. */
-    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, false, batter, null);
+    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch) ->
+            new BallResult(0, false, batter, null);
 
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch) ->
-                    ballCalculator.calculateBall(bowler, batter, type, aggression, pitch))), new BasedOnPreviousSpellBowlerChooser());
+                    ballCalculator.calculateBall(bowler, batter, type, aggression, pitch))),
+            new BasedOnPreviousSpellBowlerChooser());
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -170,7 +172,8 @@ class MatchServiceTest {
     void noInningsStartsOnceTheMatchIsOver() {
         long id = newMatch(MatchType.TWENTY_OVER);
         service.startInnings(client, id, them.id(), you.id());
-        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         service.bowl(client, id, "You2");
         assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You3"), "all out for 0");
 
@@ -193,7 +196,8 @@ class MatchServiceTest {
     private long completedWhileBowling() {
         long id = newMatch(MatchType.TWENTY_OVER);
         service.startInnings(client, id, them.id(), you.id());
-        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         service.bowl(client, id, "You2");
         assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You3"), "all out for 0");
         ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, false, batter, null);

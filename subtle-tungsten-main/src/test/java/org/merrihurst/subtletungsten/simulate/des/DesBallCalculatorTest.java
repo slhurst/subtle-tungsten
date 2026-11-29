@@ -31,8 +31,9 @@ class DesBallCalculatorTest {
         DesBallCalculator des = new DesBallCalculator(3);
         AttributeBasedBallCalculator direct = new AttributeBasedBallCalculator(3);
         for (int i = 0; i < 1_000; i++) {
-            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY),
-                    des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY));
+            PitchAttributes pitch = PitchAttributes.MIDWAY;
+            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, pitch),
+                    des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, pitch));
         }
     }
 
@@ -42,7 +43,8 @@ class DesBallCalculatorTest {
         BallCalculator alwaysDot = (bowler, batter, matchType, aggression, pitch) -> dot;
         DesBallCalculator des = new DesBallCalculator(alwaysDot);
         assertSame(alwaysDot, des.getOutcomeCalculator());
-        assertSame(dot, des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY));
+        assertSame(dot,
+                des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY));
     }
 
     @Test

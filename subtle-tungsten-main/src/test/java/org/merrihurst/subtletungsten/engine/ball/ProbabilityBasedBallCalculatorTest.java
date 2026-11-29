@@ -27,7 +27,8 @@ class ProbabilityBasedBallCalculatorTest {
         int wickets = 0;
         int runs = 0;
         for (int i = 0; i < BALLS; i++) {
-            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY);
+            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY);
             runs += ball.runs();
             if (ball.wicket()) wickets++;
         }

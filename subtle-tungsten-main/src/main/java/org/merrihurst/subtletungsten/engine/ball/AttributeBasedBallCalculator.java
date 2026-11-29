@@ -97,7 +97,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch) {
-        double rating = bowling.overallRating() + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
+        double rating = bowling.overallRating()
+                + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH;
         if (!bowling.style().isSpin()) {
             return rating;
         }

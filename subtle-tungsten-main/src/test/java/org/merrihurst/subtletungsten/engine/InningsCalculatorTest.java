@@ -30,7 +30,8 @@ class InningsCalculatorTest {
     private final Player keeper = bowling.wicketkeeper();
 
     /** Every ball is a single unless the test says otherwise. */
-    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(1, false, batter, null);
+    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch) ->
+            new BallResult(1, false, batter, null);
     private final List<Player> battersFaced = new ArrayList<>();
 
     private static Team team(String name, long id, boolean withKeeper) {
@@ -130,7 +131,8 @@ class InningsCalculatorTest {
 
     @Test
     void chaseEndsWhenTheLastWicketFallsShortOfTheTarget() {
-        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.setRunsToWin(50);
         InningsCalculator calculator = calculator();
@@ -141,7 +143,8 @@ class InningsCalculatorTest {
 
     @Test
     void reportsCompletionWhenTheSideIsAllOut() {
-        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
         assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, bowler1), "six wickets in the first over");
@@ -249,7 +252,8 @@ class InningsCalculatorTest {
 
     @Test
     void theLastBatterLeftComesInWithoutBeingChosen() {
-        ballCalculator = (bowler, batter, type, aggression, pitch) -> new BallResult(0, true, batter, WicketType.BOWLED);
+        ballCalculator = (bowler, batter, type, aggression, pitch) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
         int choices = 0;

@@ -105,7 +105,8 @@ public class InningsCalculator {
         return OverOutcome.COMPLETE;
     }
 
-    private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch) {
+    private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters,
+                                          PitchAttributes pitch) {
         if (innings.getPartOver() != null) {
             return rejected("Please choose the next batter first");
         }
@@ -121,7 +122,8 @@ public class InningsCalculator {
         if (bowler.equals(innings.getBowlingTeam().wicketkeeper())) {
             return rejected(bowler.name() + " is the wicketkeeper and can't bowl! Please choose someone else");
         }
-        return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters, pitch);
+        return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters,
+                pitch);
     }
 
     /**
@@ -137,8 +139,8 @@ public class InningsCalculator {
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
-                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT, innings::getAggression,
-                    pitch));
+                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
+                    innings::getAggression, pitch));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
