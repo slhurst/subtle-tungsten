@@ -196,7 +196,7 @@ public class MainController {
         // Empty rather than absent, so the template can always resolve it
         model.put("requiredRunRate", view.requiredRunRate() == null ? "" : view.requiredRunRate());
         model.put("summary", view.summary());
-        model.put("format", view.format());
+        model.put("format", view.format().getLabel());
         model.put("multiDay", view.multiDay());
         model.put("day", view.day());
         model.put("nextBreak", view.nextBreak());
