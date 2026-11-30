@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{status}} {{error}} · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+{{! Spring Boot shows this for any error, in place of its own plain page. The message is the reason a request was
+    refused, e.g. "No team 99", which application.properties lets through. }}
+<main class="container st-container">
+    <div class="card text-center">
+        <div class="card-body p-4">
+            <div class="display-6 mb-2" aria-hidden="true">&#129414;</div>
+            <h1 class="h3">{{error}}</h1>
+            <p class="text-body-secondary mb-4">{{#message}}{{message}}{{/message}}{{^message}}Something went wrong ({{status}}).{{/message}}</p>
+            <a class="btn btn-primary btn-lg px-4" href="/">Back to the start</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

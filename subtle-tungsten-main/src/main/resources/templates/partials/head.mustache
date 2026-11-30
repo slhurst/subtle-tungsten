@@ -1,4 +1,42 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="color-scheme" content="light dark"/>
+{{! Follows the system's light or dark setting unless the user has picked light or dark with the toggle in the header. It runs
+    before the stylesheets load, so the page doesn't flash the wrong theme. }}
+<script>
+    (function () {
+        var system = window.matchMedia("(prefers-color-scheme: dark)");
+        var root = document.documentElement;
+        // Storage can be unavailable, e.g. in a private window, in which case the choice lasts for the page only
+        var choice = null;
+        try {
+            choice = localStorage.getItem("theme");
+        } catch (e) {
+            // Follow the system until the toggle is used
+        }
+        // choice: "light", "dark", or null to follow the system
+        var apply = function () {
+            root.setAttribute("data-theme-choice", choice || "system");
+            root.setAttribute("data-bs-theme", choice || (system.matches ? "dark" : "light"));
+        };
+        apply();
+        system.addEventListener("change", apply);
+        // Cycles through following the system, light and dark
+        window.toggleTheme = function () {
+            choice = choice === null ? "light" : choice === "light" ? "dark" : null;
+            try {
+                if (choice) {
+                    localStorage.setItem("theme", choice);
+                } else {
+                    localStorage.removeItem("theme");
+                }
+            } catch (e) {
+                // The choice isn't remembered, but still applies to this page
+            }
+            apply();
+        };
+    })();
+</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127951;</text></svg>">
 <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="/style.css" rel="stylesheet">

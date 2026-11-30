@@ -22,7 +22,10 @@
             <form action="/continueMatch" method="post" class="list-group-item p-0">
                 <input type="hidden" name="continueMatch" value="{{matchId}}">
                 <button type="submit" class="btn w-100 text-start d-flex justify-content-between align-items-center px-3 py-3">
-                    <span>{{playerTeamName}} <span class="vs text-body-secondary mx-1">vs</span> {{oppositionTeamName}}</span>
+                    <span>
+                        <span class="d-block">{{playerTeamName}} <span class="vs text-body-secondary mx-1">vs</span> {{oppositionTeamName}}</span>
+                        <span class="small text-body-secondary">{{format}} · {{progress}}</span>
+                    </span>
                     <span class="text-body-secondary">Continue &rsaquo;</span>
                 </button>
             </form>

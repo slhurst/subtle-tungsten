@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>{{battingTeam}} batting · Subtle Tungsten</title>
+    <title>{{battingTeam}} {{runs}}/{{wickets}} · Subtle Tungsten</title>
     {{> partials/head}}
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
@@ -15,13 +15,15 @@
         <div class="alert alert-danger">This page needs JavaScript to talk to the match server. Please enable it and reload.</div>
     </noscript>
 
+    <div id="connectionLost" class="alert alert-warning hidden" role="status">Lost touch with the match server. Reconnecting&hellip;</div>
+
     <div class="row g-4">
         <div class="col-lg-6">
             <div class="card scoreboard mb-4">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between">
                         <div class="label">Batting</div>
-                        {{#multiDay}}<div class="label">Day <span id="day">{{day}}</span></div>{{/multiDay}}
+                        <div class="label">{{format}}{{#multiDay}} · Day <span id="day">{{day}}</span>{{/multiDay}}</div>
                     </div>
                     <h1 id="battingTeam" class="h4 mb-3">{{battingTeam}}</h1>
                     <div class="d-flex align-items-end justify-content-between">
@@ -29,8 +31,8 @@
                         <div class="text-end">
                             <div class="label">Overs</div>
                             <div id="overs" class="h3 mb-0">{{overs}}</div>
-                            <div class="small text-body-secondary">R.P.O. <span id="runsPerOver">{{runsPerOver}}</span><span id="requiredRpo"{{^requiredRunRate}} class="hidden"{{/requiredRunRate}}> · Required <span id="requiredRunRate">{{requiredRunRate}}</span></span></div>
-                            {{#multiDay}}<div class="small text-body-secondary"><span id="nextBreak">{{nextBreak}}</span></div>{{/multiDay}}
+                            <div class="muted">R.P.O. <span id="runsPerOver">{{runsPerOver}}</span><span id="requiredRpo"{{^requiredRunRate}} class="hidden"{{/requiredRunRate}}> · Required <span id="requiredRunRate">{{requiredRunRate}}</span></span></div>
+                            {{#multiDay}}<div class="muted"><span id="nextBreak">{{nextBreak}}</span></div>{{/multiDay}}
                         </div>
                     </div>
                     <div id="summary" class="mt-3{{^summary}} hidden{{/summary}}">{{summary}}</div>
@@ -45,11 +47,11 @@
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item py-3">
                         <div class="d-flex justify-content-between">
-                            <span><span id="striker" class="fw-semibold">{{striker}}</span> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-success ms-1">on strike</span></span>
-                            <span id="strikerScore" class="fw-semibold">{{strikerScore}}</span>
+                            <span><span id="striker" class="fw-semibold">{{striker}}</span> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-st ms-1">on strike</span></span>
+                            <span><span id="strikerScore" class="fw-semibold">{{strikerScore}}</span> <span id="strikerBalls" class="small text-body-secondary">{{strikerBalls}}</span></span>
                         </div>
                         {{#playerBatting}}
-                        <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How striker plays" data-batter="striker">
+                        <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How the striker plays" data-batter="striker">
                             <input type="radio" class="btn-check" name="strikerAggression" id="strikerAttack" value="ATTACK" autocomplete="off" disabled>
                             <label class="btn btn-outline-danger" for="strikerAttack">Attack</label>
                             <input type="radio" class="btn-check" name="strikerAggression" id="strikerNeutral" value="NEUTRAL" autocomplete="off" checked disabled>
@@ -62,10 +64,10 @@
                     <li class="list-group-item py-3">
                         <div class="d-flex justify-content-between">
                             <span><span id="nonStriker">{{nonStriker}}</span> <span id="nonStrikerHand" class="small text-body-secondary">{{nonStrikerHand}}</span></span>
-                            <span id="nonStrikerScore">{{nonStrikerScore}}</span>
+                            <span><span id="nonStrikerScore">{{nonStrikerScore}}</span> <span id="nonStrikerBalls" class="small text-body-secondary">{{nonStrikerBalls}}</span></span>
                         </div>
                         {{#playerBatting}}
-                        <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How nonStriker plays" data-batter="nonStriker">
+                        <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How the non-striker plays" data-batter="nonStriker">
                             <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerAttack" value="ATTACK" autocomplete="off" disabled>
                             <label class="btn btn-outline-danger" for="nonStrikerAttack">Attack</label>
                             <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerNeutral" value="NEUTRAL" autocomplete="off" checked disabled>
@@ -77,19 +79,19 @@
                     </li>
                 </ul>
             </div>
+        </div>
 
-            <div id="interval" class="card text-center hidden mb-4">
+        <div class="col-lg-6">
+            {{! The action sits at the top of the column, so its buttons stay put as the scoreboard changes.
+                On a phone it sticks to the bottom of the screen instead. }}
+            {{! A break for lunch, tea or stumps takes the action's place until play resumes. }}
+            <div id="interval" class="card text-center hidden mb-4 action-card">
                 <div class="card-body p-4">
                     <h2 id="intervalTitle" class="h4"></h2>
                     <p id="intervalSummary" class="lead mb-4"></p>
                     <button id="resumePlay" type="button" class="btn btn-primary btn-lg px-4"></button>
                 </div>
             </div>
-        </div>
-
-        <div class="col-lg-6">
-            {{! The action sits at the top of the column, so its buttons stay put as the scoreboard changes.
-                On a phone it sticks to the bottom of the screen instead. }}
             {{#playerBatting}}
             <div id="batting" class="card mb-4 action-card">
                 <div class="card-body p-4">
@@ -142,7 +144,7 @@
             </div>
             {{/playerBatting}}
 
-            <div id="scorecard" class="card mb-4 hidden">
+            <div id="scorecard" class="card mb-4">
                 <div class="card-header bg-transparent fw-semibold py-3">Scorecard</div>
                 <div class="table-responsive">
                     <table class="table table-sm mb-0 align-middle scorecard">
@@ -151,10 +153,21 @@
                             <th>Batter</th><th></th><th class="text-end">R</th><th class="text-end">B</th><th class="text-end">4s</th><th class="text-end">6s</th>
                         </tr>
                         </thead>
-                        <tbody id="battingRows"></tbody>
+                        <tbody id="battingRows">
+                        {{#scorecard.batters}}
+                        <tr>
+                            <td class="fw-semibold">{{name}}</td>
+                            <td class="text-body-secondary small">{{dismissal}}</td>
+                            <td class="text-end fw-semibold">{{runs}}</td>
+                            <td class="text-end">{{balls}}</td>
+                            <td class="text-end">{{fours}}</td>
+                            <td class="text-end">{{sixes}}</td>
+                        </tr>
+                        {{/scorecard.batters}}
+                        </tbody>
                     </table>
                 </div>
-                <div id="didNotBat" class="px-3 py-2 small text-body-secondary border-top"></div>
+                <div id="didNotBat" class="px-3 py-2 small text-body-secondary border-top{{^scorecard.didNotBat}} hidden{{/scorecard.didNotBat}}">{{#scorecard.didNotBat}}{{#-first}}Did not bat: {{/-first}}{{.}}{{^-last}}, {{/-last}}{{/scorecard.didNotBat}}</div>
                 <div class="table-responsive border-top">
                     <table class="table table-sm mb-0 align-middle scorecard">
                         <thead>
@@ -162,7 +175,17 @@
                             <th>Bowler ({{bowlingTeam}})</th><th class="text-end">O</th><th class="text-end">M</th><th class="text-end">R</th><th class="text-end">W</th>
                         </tr>
                         </thead>
-                        <tbody id="bowlingRows"></tbody>
+                        <tbody id="bowlingRows">
+                        {{#scorecard.bowlers}}
+                        <tr>
+                            <td>{{name}}</td>
+                            <td class="text-end">{{overs}}</td>
+                            <td class="text-end">{{maidens}}</td>
+                            <td class="text-end">{{runs}}</td>
+                            <td class="text-end fw-semibold">{{wickets}}</td>
+                        </tr>
+                        {{/scorecard.bowlers}}
+                        </tbody>
                     </table>
                 </div>
             </div>

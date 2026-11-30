@@ -39,6 +39,7 @@ function connect() {
 
 function setConnected(connected) {
     $(CONTROLS).prop("disabled", !connected);
+    $("#connectionLost").toggleClass("hidden", connected);
 }
 
 // Where the last request went, so a reply can be matched to it
@@ -119,6 +120,9 @@ function updateState(newState, catchingUp) {
         $("#nonStriker").text(newState.nonStriker);
         $("#nonStrikerHand").text(newState.nonStrikerHand);
         $("#nonStrikerScore").text(newState.nonStrikerScore);
+        $("#strikerBalls").text(newState.striker ? ballsFaced(newState.scorecard, newState.striker) : "");
+        $("#nonStrikerBalls").text(ballsFaced(newState.scorecard, newState.nonStriker));
+        document.title = $("#battingTeam").text() + " " + newState.runs + "/" + newState.wickets + " · Subtle Tungsten";
         $("#creaseHeader").text(newState.needsBatter ? "At the crease" : "At the start of the next over");
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderThisOver(newState.thisOver || []);
@@ -164,6 +168,14 @@ function updateBatting(state) {
         }));
         $("#partOverBowler").text(state.nextBowler);
     }
+}
+
+// The balls a batter has faced, in brackets as they follow the runs, e.g. "(12)"
+function ballsFaced(scorecard, name) {
+    var batter = scorecard && scorecard.batters.find(function (b) {
+        return b.name === name;
+    });
+    return "(" + (batter ? batter.balls : 0) + ")";
 }
 
 function renderThisOver(balls) {

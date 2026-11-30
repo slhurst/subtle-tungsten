@@ -110,6 +110,7 @@ class MatchFlowIntegrationTest {
         assertTrue(newMatch.body().contains("startInnings(1, 1, 2)"), "new match page should offer to start match 1");
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
+        assertTrue(home.contains("T20 · Toss to come"), "home page should say what format match 1 is and how far it's got");
 
         HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(200, innings.statusCode());
@@ -121,6 +122,11 @@ class MatchFlowIntegrationTest {
                 "the opening striker (S van Zyl) should be shown as left-handed");
         assertTrue(innings.body().contains("<span id=\"nonStrikerHand\" class=\"small text-body-secondary\">Left-handed</span>"),
                 "the opening non-striker (D Elgar) should be shown as left-handed");
+        assertTrue(innings.body().contains("<span id=\"strikerBalls\" class=\"small text-body-secondary\">(0)</span>"),
+                "the opening striker shouldn't have faced a ball yet");
+        assertTrue(innings.body().contains("<title>") && innings.body().contains(" 0/0 · Subtle Tungsten</title>"),
+                "the tab title should show the score");
+        assertTrue(innings.body().contains("<div class=\"label\">T20</div>"), "the scoreboard should show the format");
 
         Stomp aliceStomp = alice.connectStomp();
 
@@ -178,9 +184,12 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> result = alice.post("/afterInnings", "matchId=1");
         assertTrue(result.body().contains("Match end"), "the match should be over");
         assertTrue(result.body().contains("won by") || result.body().contains("tie"), "the result should be shown");
+        assertTrue(result.body().indexOf("New match") < result.body().indexOf("<details"),
+                "the result should come before the scorecards");
         assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
-        assertEquals(409, alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode(),
-                "a finished match can't have another innings");
+        HttpResponse<String> refused = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
+        assertEquals(409, refused.statusCode(), "a finished match can't have another innings");
+        assertTrue(refused.body().contains("Back to the start"), "the refusal should be shown on the app's own error page");
     }
 
     /**
@@ -477,11 +486,15 @@ class MatchFlowIntegrationTest {
 
     /** An HTTP client with its own cookie jar, i.e. its own server session. */
     private class Browser {
+        // Asks for pages as a browser does, so an error comes back as the error page rather than as JSON
+        private static final String HTML = "text/html";
+
         private final CookieManager cookies = new CookieManager();
         private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
 
         HttpResponse<String> get(String path) throws IOException, InterruptedException {
-            return http.send(HttpRequest.newBuilder(uri(path)).build(), HttpResponse.BodyHandlers.ofString());
+            return http.send(HttpRequest.newBuilder(uri(path)).header("Accept", HTML).build(),
+                    HttpResponse.BodyHandlers.ofString());
         }
 
         /** Chooses England against South Africa and plays the default XI. */
@@ -494,6 +507,7 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> post(String path, String form) throws IOException, InterruptedException {
             HttpRequest request = HttpRequest.newBuilder(uri(path))
                     .header("Content-Type", "application/x-www-form-urlencoded")
+                    .header("Accept", HTML)
                     .POST(HttpRequest.BodyPublishers.ofString(form))
                     .build();
             return http.send(request, HttpResponse.BodyHandlers.ofString());
