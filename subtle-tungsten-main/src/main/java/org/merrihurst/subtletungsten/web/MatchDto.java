@@ -40,7 +40,8 @@ public class MatchDto {
     }
 
     /**
-     * @return how far a match has got from how many innings have started: {@code Toss to come} if none
+     * @return how far a match has got from how many innings have started: {@code Toss to come} if none. A match has
+     * at most four innings (two each in a Test), so the general case only needs to cover the 4th.
      */
     static String progress(int inningsStarted) {
         return switch (inningsStarted) {

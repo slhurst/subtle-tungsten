@@ -190,6 +190,11 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> refused = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(409, refused.statusCode(), "a finished match can't have another innings");
         assertTrue(refused.body().contains("Back to the start"), "the refusal should be shown on the app's own error page");
+        assertFalse(refused.body().contains("Something went wrong"), "the error page should give the reason for the refusal");
+        HttpResponse<String> notFound = alice.get("/nowhere");
+        assertEquals(404, notFound.statusCode());
+        assertTrue(notFound.body().contains("Something went wrong (404)."),
+                "an error the app didn't raise on purpose shouldn't show its message");
     }
 
     /**
