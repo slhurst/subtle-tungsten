@@ -174,6 +174,9 @@ public class MainController {
         model.put("nonStriker", view.nonStriker().name());
         model.put("nonStrikerHand", view.nonStriker().hand());
         model.put("nonStrikerScore", view.nonStriker().score());
+        model.put("strikerBalls", striker == null ? "" : ballsFaced(view.scorecard(), striker.name()));
+        model.put("nonStrikerBalls", ballsFaced(view.scorecard(), view.nonStriker().name()));
+        model.put("scorecard", view.scorecard());
         model.put("bowlingTeam", view.bowlingTeam());
         if (view.playerBatting()) {
             model.put("playerBatting", true);
@@ -193,9 +196,19 @@ public class MainController {
         // Empty rather than absent, so the template can always resolve it
         model.put("requiredRunRate", view.requiredRunRate() == null ? "" : view.requiredRunRate());
         model.put("summary", view.summary());
+        model.put("format", view.format().getLabel());
         model.put("multiDay", view.multiDay());
         model.put("day", view.day());
         model.put("nextBreak", view.nextBreak());
+    }
+
+    /**
+     * @return the balls a batter has faced, in brackets as they follow the runs, e.g. {@code (12)}
+     */
+    static String ballsFaced(Scorecard scorecard, String batter) {
+        int balls = scorecard.batters().stream().filter(b -> b.name().equals(batter))
+                .mapToInt(Scorecard.Batter::balls).findFirst().orElse(0);
+        return "(" + balls + ")";
     }
 
     /**

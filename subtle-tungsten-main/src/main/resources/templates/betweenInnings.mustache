@@ -11,13 +11,13 @@
 {{> partials/header}}
 <main class="container st-container">
     <h1 class="h3 mb-3">Innings end{{#interval}} · {{title}}{{/interval}}</h1>
-    {{> partials/inningsSummary}}
-    <div class="card text-center">
+    <div class="card text-center mb-4">
         <div class="card-body p-4">
             <p class="lead mb-4">{{summary}}</p>
             <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}})">{{#interval}}{{resumeLabel}}{{/interval}}{{^interval}}Start the next innings{{/interval}}</button>
         </div>
     </div>
+    {{> partials/inningsSummary}}
 </main>
 </body>
 </html>

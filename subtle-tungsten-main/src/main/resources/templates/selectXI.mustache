@@ -36,8 +36,8 @@
                     {{#players}}
                     <tr>
                         <td class="text-nowrap">
-                            <button type="button" class="btn btn-sm btn-link p-0 move-up" aria-label="Move {{player.name}} up">▲</button>
-                            <button type="button" class="btn btn-sm btn-link p-0 move-down" aria-label="Move {{player.name}} down">▼</button>
+                            <button type="button" class="btn btn-sm btn-link move move-up" aria-label="Move {{player.name}} up">▲</button>
+                            <button type="button" class="btn btn-sm btn-link move move-down" aria-label="Move {{player.name}} down">▼</button>
                         </td>
                         <td><input type="hidden" class="pick" name="players" value="{{player.name}}"
                                    data-keeper="{{player.wicketkeeper}}" {{#selected}}data-selected{{/selected}}><span class="fw-semibold">{{player.name}}</span>

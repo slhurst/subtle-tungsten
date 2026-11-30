@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -43,7 +44,7 @@ import java.util.List;
  * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
-                          boolean canDeclare, String summary, String requiredRunRate, boolean multiDay, int day,
+                          boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
@@ -106,7 +107,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
-                match.requiredRunRate(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
                 thisOver, batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);

@@ -1,24 +1,33 @@
 package org.merrihurst.subtletungsten.model;
 
 public enum MatchType {
-    TEST(Integer.MAX_VALUE, 2, 5, 90),
-    FIFTY_OVER(50, 1),
-    TWENTY_OVER(20, 1);
+    TEST("Test", Integer.MAX_VALUE, 2, 5, 90),
+    FIFTY_OVER("50 overs", 50, 1),
+    TWENTY_OVER("T20", 20, 1);
 
+    private final String label;
     private final int maxOvers;
     private final int maxInningsesPerTeam;
     private final int days;
     private final int oversPerDay;
 
-    MatchType(int maxOvers, int maxInningsesPerTeam) {
-        this(maxOvers, maxInningsesPerTeam, 0, 0);
+    MatchType(String label, int maxOvers, int maxInningsesPerTeam) {
+        this(label, maxOvers, maxInningsesPerTeam, 0, 0);
     }
 
-    MatchType(int maxOvers, int maxInningsesPerTeam, int days, int oversPerDay) {
+    MatchType(String label, int maxOvers, int maxInningsesPerTeam, int days, int oversPerDay) {
+        this.label = label;
         this.maxOvers = maxOvers;
         this.maxInningsesPerTeam = maxInningsesPerTeam;
         this.days = days;
         this.oversPerDay = oversPerDay;
+    }
+
+    /**
+     * @return the format as people call it, for display, e.g. {@code T20}
+     */
+    public String getLabel() {
+        return label;
     }
 
     public int getMaxOvers() {

@@ -1,12 +1,32 @@
-:root {
+:root,
+[data-bs-theme=light] {
     --st-green: #1f5f3f;
     --st-green-dark: #164430;
-    --st-cream: #f7f4ec;
+    /* The green for text and outlines on the page background, as opposed to fills behind white text */
+    --st-green-text: #1f5f3f;
+    --st-green-rgb: 31, 95, 63;
+    --st-page-bg: #f7f4ec;
     --bs-link-color-rgb: 31, 95, 63;
+    --bs-link-hover-color-rgb: 22, 68, 48;
+}
+
+/* The dark green would vanish against a dark page, so text, links and outlines use a lighter one */
+[data-bs-theme=dark] {
+    --st-green-text: #7cc49b;
+    --st-green-rgb: 124, 196, 155;
+    --st-page-bg: #141a17;
+    --bs-body-bg: #141a17;
+    --bs-tertiary-bg: #1c2420;
+    --bs-link-color-rgb: 124, 196, 155;
+    --bs-link-hover-color-rgb: 163, 216, 185;
+}
+
+[data-bs-theme=dark] .card {
+    --bs-card-bg: #1c2420;
 }
 
 body {
-    background: var(--st-cream);
+    background: var(--st-page-bg);
     min-height: 100vh;
 }
 
@@ -57,14 +77,38 @@ body {
     --bs-btn-disabled-border-color: var(--st-green);
 }
 
-.form-select:focus, .btn:focus-visible {
-    border-color: var(--st-green);
-    box-shadow: 0 0 0 .25rem rgba(31, 95, 63, .25);
+.btn-outline-primary {
+    --bs-btn-color: var(--st-green-text);
+    --bs-btn-border-color: var(--st-green-text);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--st-green);
+    --bs-btn-hover-border-color: var(--st-green);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--st-green);
+    --bs-btn-active-border-color: var(--st-green);
+    --bs-btn-disabled-color: var(--st-green-text);
+    --bs-btn-disabled-border-color: var(--st-green-text);
+}
+
+.form-select:focus, .form-control:focus, .btn:focus-visible, .btn-check:focus-visible + .btn {
+    border-color: var(--st-green-text);
+    box-shadow: 0 0 0 .25rem rgba(var(--st-green-rgb), .25);
+}
+
+.text-bg-st {
+    background: var(--st-green) !important;
+    color: #fff !important;
 }
 
 .scoreboard {
     background: var(--st-green);
     color: #fff;
+}
+
+/* Secondary figures on the scoreboard, muted like the labels but readable on the green */
+.scoreboard .muted {
+    font-size: .875rem;
+    opacity: .75;
 }
 
 .scoreboard .score {
@@ -130,6 +174,55 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* Big enough to tap on a phone */
+.squad .move {
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: .25rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.squad .move:disabled { visibility: hidden; }
+
 .squad tbody tr[draggable=true] { cursor: grab; }
 .squad tbody tr.dragging { opacity: .4; }
 .squad tbody tr.xi-last > td { border-bottom: 2px solid var(--bs-body-color); }
+
+/* The header's theme toggle shows the current choice: half a circle for the system's setting, a sun or a moon */
+.theme-toggle {
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+    --bs-btn-hover-bg: rgba(255, 255, 255, .15);
+    --bs-btn-active-bg: rgba(255, 255, 255, .25);
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+/* The toggle names itself after the one choice displayed */
+.theme-toggle > span {
+    display: none;
+}
+
+[data-theme-choice=system] .theme-toggle .for-system,
+[data-theme-choice=light] .theme-toggle .for-light,
+[data-theme-choice=dark] .theme-toggle .for-dark {
+    display: inline;
+}
+
+/* The coin spinning while the toss is in the air */
+.coin {
+    font-size: 3rem;
+    line-height: 1;
+    animation: coin-spin .4s linear infinite;
+}
+
+@keyframes coin-spin {
+    from { transform: rotateY(0); }
+    to { transform: rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .coin { animation: none; }
+}

@@ -12,6 +12,9 @@ function updateXi() {
             hasKeeper = true;
         }
         $(this).toggleClass("xi-last", i === XI_SIZE - 1);
+        // The top player can't go up, nor the bottom one down
+        $(this).find("button.move-up").prop("disabled", i === 0);
+        $(this).find("button.move-down").prop("disabled", i === rows.length - 1);
     });
     $("#xiStatus").text(hasKeeper ? "" : "Your XI needs a wicketkeeper").toggleClass("text-danger", !hasKeeper);
     $("#confirmXi").prop("disabled", !hasKeeper);
