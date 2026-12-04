@@ -54,9 +54,7 @@ public class TeamRepository {
                         record.getBattingAggressiveAbility(),
                         record.getBattingDefensiveAbility(),
                         BattingHand.valueOf(record.getBattingHand())),
-                new BowlingAttributes(record.getBowlingAbility(),
-                        BowlingArm.valueOf(record.getBowlingArm()),
-                        BowlingStyle.valueOf(record.getBowlingStyle())),
+                bowlingAttributes(record),
                 record.getWicketkeeper() != 0));
 
         Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).orderBy(TEAM_PLAYER.SQUAD_POSITION).fetch();
@@ -70,6 +68,14 @@ public class TeamRepository {
                     members.stream().map(m -> playerRepository.getPlayerByName(m.getPlayerName())).toList(),
                     members.stream().filter(m -> m.getDefaultXi() != 0).map(TeamPlayerRecord::getPlayerName).collect(Collectors.toSet()));
         });
+    }
+
+    private static BowlingAttributes bowlingAttributes(PlayerRecord record) {
+        BowlingStyle style = BowlingStyle.valueOf(record.getBowlingStyle());
+        // Only regular bowlers have a recorded speed; anyone else bowls at their style's typical speed, which leaves
+        // their bowling rating unadjusted
+        int speed = record.getBowlingSpeedMph() == null ? style.typicalSpeedInMph() : record.getBowlingSpeedMph();
+        return new BowlingAttributes(record.getBowlingAbility(), BowlingArm.valueOf(record.getBowlingArm()), style, speed);
     }
 
     /**
