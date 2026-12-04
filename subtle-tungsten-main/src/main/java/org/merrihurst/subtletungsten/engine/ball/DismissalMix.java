@@ -58,9 +58,9 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
 
     /**
      * The dismissal for a roll out of the {@link #COMMON_ROLLS}, laid out in the same order as before the mix
-     * depended on context: bowled, LBW, caught, stumped, run out. The bounds are fractional on purpose,
-     * so the weights can scale smoothly: a whole-number roll rounds each share to whole rolls, but over many wickets
-     * each dismissal still comes up about as often as its weight.
+     * depended on context: bowled, LBW, caught, stumped, run out. The bounds are fractional on
+     * purpose, so the weights can scale smoothly: a whole-number roll rounds each share to whole rolls, but over many
+     * wickets each dismissal still comes up about as often as its weight.
      */
     WicketType pick(int roll) {
         double bound = bowled;

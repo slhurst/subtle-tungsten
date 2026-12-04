@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -53,6 +55,23 @@ class DismissalMixTest {
 
     private static Map<WicketType, Double> shares(BowlingStyle style) {
         return shares(style, NEUTRAL);
+    }
+
+    /**
+     * An attacking batter facing a finger spinner on a midway pitch has fractional bounds: bowled below 10.2, LBW
+     * below 23.7, caught below 87, stumped below 96 and run out up to 99. Rolls right on a whole-number bound are
+     * left out, since floating-point sums could land either side of it.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "0, BOWLED", "10, BOWLED",
+            "11, LBW", "23, LBW",
+            "24, CAUGHT", "86, CAUGHT",
+            "88, STUMPED", "95, STUMPED",
+            "97, RUN_OUT", "98, RUN_OUT",
+    })
+    void fractionalBoundsRoundEachShareToWholeRolls(int roll, WicketType expected) {
+        assertEquals(expected, DismissalMix.of(FINGER_SPIN, ATTACK, PitchAttributes.MIDWAY).pick(roll));
     }
 
     @Test
@@ -166,9 +185,9 @@ class DismissalMixTest {
         Map<WicketType, Double> spin = shares(FINGER_SPIN);
         Map<WicketType, Double> mix = new EnumMap<>(WicketType.class);
         seam.forEach((type, share) -> mix.put(type, 0.7 * share + 0.3 * spin.get(type)));
-        assertEquals(60, mix.get(CAUGHT), 2, mix::toString);
-        assertEquals(17, mix.get(BOWLED), 2, mix::toString);
-        assertEquals(16, mix.get(LBW), 2, mix::toString);
+        assertEquals(59, mix.get(CAUGHT), 2, mix::toString);
+        assertEquals(18, mix.get(BOWLED), 2, mix::toString);
+        assertEquals(17, mix.get(LBW), 2, mix::toString);
         assertEquals(3, mix.get(RUN_OUT), 1, mix::toString);
         assertEquals(2, mix.get(STUMPED), 1, mix::toString);
     }
