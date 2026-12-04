@@ -5,6 +5,8 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.List;
+
 /**
  * Chooses the computer's bowler for the next over, from its team and the overs bowled so far in the innings.
  * <p>
@@ -18,7 +20,11 @@ public interface BowlerChooser {
      * @param maxOversPerBowler the most overs one bowler may bowl in the innings, as
      *                          {@code Innings.getMaxOversPerBowler()} gives it; the chooser never picks a bowler who
      *                          has bowled them all
+     * @param batters           the batters at the crease for the start of the over, as
+     *                          {@code Innings.battersAtTheCrease()} gives them, so the chooser can pick a bowler who
+     *                          suits them
      * @return the bowler for the next over
      */
-    Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage);
+    Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
+                  List<Player> batters);
 }

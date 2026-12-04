@@ -236,7 +236,7 @@ public class MatchService {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
-                    innings.getMaxOversPerBowler(), MatchStage.of(match));
+                    innings.getMaxOversPerBowler(), MatchStage.of(match), innings.battersAtTheCrease());
             return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch()));
         });
     }
