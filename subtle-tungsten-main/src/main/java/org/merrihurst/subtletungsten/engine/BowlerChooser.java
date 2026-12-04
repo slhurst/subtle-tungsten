@@ -22,7 +22,7 @@ public interface BowlerChooser {
      *                          has bowled them all
      * @param batters           the batters at the crease for the start of the over, as
      *                          {@code Innings.battersAtTheCrease()} gives them, so the chooser can pick a bowler who
-     *                          suits them
+     *                          suits them. It may be empty (once the side is all out, say), and then no matchup counts
      * @return the bowler for the next over
      */
     Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,

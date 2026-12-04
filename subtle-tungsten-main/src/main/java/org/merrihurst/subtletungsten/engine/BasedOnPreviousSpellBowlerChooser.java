@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -117,10 +118,11 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
     static double expectedRating(Player bowler, MatchStage stage, List<Player> batters) {
         double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
                 * PREFERENCE_PER_PROGRESS;
-        int rating = bowler.bowlingAttributes().overallRating();
-        if (bowler.bowlingAttributes().style().isSpin()) {
+        BowlingAttributes bowling = bowler.bowlingAttributes();
+        int rating = bowling.overallRating();
+        if (bowling.style().isSpin()) {
             long turnedAwayFrom = batters.stream()
-                    .filter(batter -> bowler.bowlingAttributes().turnsAwayFrom(batter.battingAttributes().hand()))
+                    .filter(batter -> bowling.turnsAwayFrom(batter.battingAttributes().hand()))
                     .count();
             return rating + spinFavoured + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
