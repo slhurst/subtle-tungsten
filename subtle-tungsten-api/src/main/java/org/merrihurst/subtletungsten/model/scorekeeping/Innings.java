@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -223,6 +224,14 @@ public class Innings {
             return partOver.nonStriker();
         }
         return overs.isEmpty() ? battingTeam.players().get(1) : overs.getLast().nextOverNonStriker();
+    }
+
+    /**
+     * @return the batters at the crease for the next ball, striker first. A striker still to come in after a wicket
+     * isn't there yet, so is left out, as is anyone once the side is all out
+     */
+    public List<Player> battersAtTheCrease() {
+        return Stream.of(nextStriker(), nextNonStriker()).filter(Objects::nonNull).toList();
     }
 
     /**

@@ -85,7 +85,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
                     : bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.of(match));
+                    MatchStage.of(match), innings.battersAtTheCrease());
         } else {
             // Offering a bowler who has bowled out would only get the user's choice refused
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();

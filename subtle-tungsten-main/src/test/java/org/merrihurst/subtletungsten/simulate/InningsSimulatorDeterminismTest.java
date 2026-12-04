@@ -75,12 +75,12 @@ class InningsSimulatorDeterminismTest {
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(304.376, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(99.327, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(661, Arrays.stream(runs).max().getAsInt());
-        assertEquals(200, Arrays.stream(overs).max().getAsInt());
-        assertEquals(59, Arrays.stream(runs).min().getAsInt());
-        assertEquals(23, Arrays.stream(overs).min().getAsInt());
+        assertEquals(300.518, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(97.836, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(655, Arrays.stream(runs).max().getAsInt());
+        assertEquals(197, Arrays.stream(overs).max().getAsInt());
+        assertEquals(67, Arrays.stream(runs).min().getAsInt());
+        assertEquals(25, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
@@ -90,12 +90,12 @@ class InningsSimulatorDeterminismTest {
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(344.619, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(47.746, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(464, Arrays.stream(runs).max().getAsInt());
+        assertEquals(344.893, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(47.899, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(476, Arrays.stream(runs).max().getAsInt());
         assertEquals(50, Arrays.stream(overs).max().getAsInt());
-        assertEquals(59, Arrays.stream(runs).min().getAsInt());
-        assertEquals(17, Arrays.stream(overs).min().getAsInt());
+        assertEquals(65, Arrays.stream(runs).min().getAsInt());
+        assertEquals(19, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
@@ -105,12 +105,12 @@ class InningsSimulatorDeterminismTest {
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(154.465, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(19.638, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(229, Arrays.stream(runs).max().getAsInt());
+        assertEquals(155.039, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(19.675, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(230, Arrays.stream(runs).max().getAsInt());
         assertEquals(20, Arrays.stream(overs).max().getAsInt());
-        assertEquals(34, Arrays.stream(runs).min().getAsInt());
-        assertEquals(10, Arrays.stream(overs).min().getAsInt());
+        assertEquals(33, Arrays.stream(runs).min().getAsInt());
+        assertEquals(9, Arrays.stream(overs).min().getAsInt());
     }
 
 }
