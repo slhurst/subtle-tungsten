@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -146,6 +148,45 @@ public class MainController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No team " + id);
         }
         return squad;
+    }
+
+    /**
+     * Tosses the coin with the user's call. The match start page asks for this in the background while the coin
+     * spins, so the answer is data for it to show rather than a page.
+     */
+    @PostMapping("/toss")
+    public TossResult toss(@ModelAttribute TossForm form, HttpSession session) {
+        Toss.Coin call;
+        try {
+            call = Toss.Coin.valueOf(String.valueOf(form.call()).toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please call heads or tails");
+        }
+        UUID clientId = clientSession.clientId(session);
+        return TossResult.of(refusalAsHttpError(() -> matchService.toss(clientId, form.matchId(), call)));
+    }
+
+    /**
+     * How the toss went, for the match start page.
+     *
+     * @param won           whether the user won the toss, so chooses whether to bat or bowl
+     * @param battingTeamId the side the opposition chose to bat first, or {@code null} if the user won
+     * @param bowlingTeamId the other side, or {@code null} if the user won
+     */
+    public record TossResult(String landed, boolean won, String message, Long battingTeamId, Long bowlingTeamId) {
+
+        static TossResult of(Match match) {
+            Toss toss = match.toss();
+            String landed = "It's " + toss.landed().label() + ". ";
+            if (toss.winner().equals(match.playerTeam())) {
+                return new TossResult(toss.landed().label(), true,
+                        landed + "You won the toss! Do you want to bat or bowl first?", null, null);
+            }
+            Team batting = toss.battingFirst();
+            Team bowling = batting.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+            return new TossResult(toss.landed().label(), false, landed + toss.summary() + " first.",
+                    batting.id(), bowling.id());
+        }
     }
 
     /**
@@ -325,6 +366,9 @@ public class MainController {
     }
 
     private record Fixture(Squad player, Squad opposition, MatchType type) {
+    }
+
+    private record TossForm(long matchId, String call) {
     }
 
     private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId) {

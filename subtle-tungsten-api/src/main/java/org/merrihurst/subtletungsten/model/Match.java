@@ -6,12 +6,23 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
-public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
+/**
+ * @param toss the toss, or {@code null} until the coin has been tossed
+ */
+public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                    Toss toss) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
      */
     public static final int CHANGEOVER_OVERS = 2;
+
+    /**
+     * A match before the toss.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
+        this(id, inningses, playerTeam, opposingTeam, type, null);
+    }
 
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
@@ -22,7 +33,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss);
+    }
+
+    public Match withToss(Toss toss) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss);
     }
 
     /**
@@ -146,16 +161,16 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * The sides take turns to bat, except that a side made to follow on bats twice running. The user's captain decides
-     * whether to enforce the follow-on. The computer's always does: a big first-innings lead is its best chance of
-     * winning, and it has no tired bowlers to rest.
+     * The first innings is up to whoever won the toss. After that the sides take turns to bat, except that a side made
+     * to follow on bats twice running. The user's captain decides whether to enforce the follow-on. The computer's
+     * always does: a big first-innings lead is its best chance of winning, and it has no tired bowlers to rest.
      *
-     * @return the side due to bat next, or {@code null} when either may: before the first innings, or when the user's
-     * side can enforce the follow-on
+     * @return the side due to bat next, or {@code null} when either may: before the toss, once the user has won it
+     * and has yet to choose, or when the user's side can enforce the follow-on
      */
     public Team nextBattingTeam() {
         if (inningses.isEmpty()) {
-            return null;
+            return toss == null ? null : toss.battingFirst();
         }
         if (isFollowOnAvailable()) {
             return inningses.getFirst().getBattingTeam().equals(playerTeam) ? null : playerTeam;

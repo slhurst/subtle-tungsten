@@ -72,6 +72,21 @@ and four-fifths as likely to score as once set. The effect fades over their firs
 A set batter is a little better than the format's average odds, so innings totals stay about where they were before
 getting set counted. `BallOdds` has the numbers.
 
+### Handedness
+
+A spinner turning the ball away from the bat is a little harder to face: an off-spinner or left-arm wrist spinner to a
+left-hander, a slow left-armer or leg-spinner to a right-hander. It's worth 5 bowling rating points in the
+attribute-based calculator. When the computer brings on a new bowler, it credits a spinner with half that for each
+batter at the crease the ball turns away from.
+
+### Form
+
+Each match draws every player's form: a few rating points up or down, added to all their batting abilities and their
+bowling rating for that match. It's centred on zero with a spread of 6 points and never goes beyond 15, so the same XI
+plays a little differently from one match to the next. The batch simulator draws form for each innings from its own
+seeded generator, so its results are still the same every run. The wicket-only and wicket-likely calculators
+ignore form. `Form` has the numbers.
+
 ## Plans
 
 - expose API such that a front-end could be a cricket game
