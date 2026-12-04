@@ -13,7 +13,8 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
  *     <li>Chasing, a side attacks when the rate it needs is well above a normal scoring rate for the format, and
  *     takes no risks when it's well below and only the tail is left.</li>
  *     <li>In a Test a draw is worth saving, so a side chasing a target it can't reach, or can only reach by risking
- *     its last few wickets, bats the time out instead.</li>
+ *     its last few wickets, bats the time out instead. A target that's well within reach, though, is worth chasing
+ *     normally even with only the tail left, as defending would throw away a likely win.</li>
  *     <li>In limited-overs cricket a side attacks in the death overs, the last fifth of the innings, as wickets lost
  *     then cost few runs. Before that, with only the tail left, it defends so as to last the overs.</li>
  * </ul>
@@ -57,8 +58,9 @@ public class SituationalBattingApproachChooser implements BattingApproachChooser
         long oversLeft = (long) innings.getMaxOvers() - innings.getOvers().size();
         Integer runsToWin = innings.getRunsToWin();
         if (runsToWin != null) {
-            // The required rate as a share of the normal rate. Overs left is never 0 while the innings is in play
-            double share = (double) (runsToWin - innings.getRuns()) / oversLeft / parRate(type);
+            // The required rate as a share of the normal rate. Overs left is never 0 while the innings is in play, but
+            // the floor keeps the rate finite if the chooser is ever asked about a finished innings
+            double share = (double) (runsToWin - innings.getRuns()) / Math.max(1, oversLeft) / parRate(type);
             if (type.isMultiDay()) {
                 boolean tooFewWickets = (share > BEHIND && wicketsInHand < WICKETS_TO_CHASE)
                         || (share > AHEAD && wicketsInHand <= TAIL);
