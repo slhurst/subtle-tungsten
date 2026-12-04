@@ -156,6 +156,23 @@ class InningsTest {
         assertEquals(20, innings.getMaxOvers());
     }
 
+    @Test
+    void eachBowlerMayBowlAFifthOfTheOvers() {
+        assertEquals(10, innings(MatchType.FIFTY_OVER).getMaxOversPerBowler());
+        assertEquals(4, innings(MatchType.TWENTY_OVER).getMaxOversPerBowler());
+        Innings shortened = innings(MatchType.FIFTY_OVER);
+        shortened.setMaxOvers(23);
+        assertEquals(5, shortened.getMaxOversPerBowler(), "rounded up when the overs don't divide by five");
+    }
+
+    @Test
+    void testBowlersHaveNoLimit() {
+        Innings innings = innings(MatchType.TEST);
+        assertEquals(Integer.MAX_VALUE, innings.getMaxOversPerBowler());
+        innings.setMaxOvers(20);
+        assertEquals(Integer.MAX_VALUE, innings.getMaxOversPerBowler(), "even when time is running out");
+    }
+
     /** The first ball bowls the striker, and the over waits for the next batter. */
     private PartOver wicketFirstBall() {
         return new PartOver(bowler, ImmutableList.of(new BallResult(0, true, striker, WicketType.BOWLED)), null, nonStriker);

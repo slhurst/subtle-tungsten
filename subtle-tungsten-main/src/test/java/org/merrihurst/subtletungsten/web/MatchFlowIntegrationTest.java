@@ -156,10 +156,10 @@ class MatchFlowIntegrationTest {
         assertNotNull(bobStomp.state(1L).error(), "Bob can't see Alice's match");
         assertEquals(404, bob.post("/afterInnings", "matchId=1").statusCode());
 
-        // A T20 innings ends within 20 overs, whoever is out
+        // A T20 innings ends within 20 overs, whoever is out. Five bowlers share them, as each may only bowl four
         MatchState state = firstOver;
         for (int over = 2; over <= 20 && !state.inningsComplete(); over++) {
-            state = aliceStomp.bowl(1L, bowlers.get((over - 1) % 2));
+            state = aliceStomp.bowl(1L, bowlers.get((over - 1) % 5));
             assertNull(state.error(), "over " + over);
         }
         assertTrue(state.inningsComplete());

@@ -130,6 +130,23 @@ class InningsViewTest {
     }
 
     @Test
+    void aBowlerWhoHasBowledOutIsNotOfferedFirst() {
+        Innings innings = new Innings(you, them, overs -> false, MatchType.TWENTY_OVER);
+        Player first = them.players().get(0);
+        Player second = them.players().get(1);
+        for (int i = 0; i < 8; i++) {
+            Player bowler = you.players().get(i % 2 == 0 ? 10 : 9);
+            innings.addOver(new Over(bowler, ImmutableList.of(ball(0, first), ball(0, first), ball(0, first),
+                    ball(0, first), ball(0, first), ball(0, first)), second, first));
+            Player twoOversAgo = innings.bowlerTwoOversAgo();
+            InningsView view = InningsView.of(new Match(1, ImmutableList.of(innings), you, them, MatchType.TWENTY_OVER),
+                    new BasedOnPreviousSpellBowlerChooser());
+            // The eighth over is the first bowler's fourth, which is all they get in a T20
+            assertEquals(i < 7 ? twoOversAgo : null, view.defaultBowler(), "after " + (i + 1) + " overs");
+        }
+    }
+
+    @Test
     void theReplyCarriesTheRequiredRateWhileChasing() {
         Match match = new Match(1, ImmutableList.of(
                 InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).runs(150).wickets(6).build(),

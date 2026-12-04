@@ -294,9 +294,9 @@ class MatchServiceTest {
     @Test
     void theOppositionChoosesItsBowlerForTheStageOfTheMatch() {
         List<MatchStage> seen = new ArrayList<>();
-        BowlerChooser recording = (team, overs, stage) -> {
+        BowlerChooser recording = (team, overs, maxOversPerBowler, stage) -> {
             seen.add(stage);
-            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, stage);
+            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage);
         };
         MatchService recorded = new MatchService(matchRepository,
                 new InningsCalculator(new OverCalculator(ballCalculator)), recording);

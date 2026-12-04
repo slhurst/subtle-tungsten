@@ -124,6 +124,11 @@ public class InningsCalculator {
         if (bowler.equals(innings.getBowlingTeam().wicketkeeper())) {
             return rejected(bowler.name() + " is the wicketkeeper and can't bowl! Please choose someone else");
         }
+        if (innings.hasBowledOutAllowance(bowler)) {
+            int allowance = innings.getMaxOversPerBowler();
+            return rejected(bowler.name() + " has bowled their " + allowance + (allowance == 1 ? " over" : " overs")
+                    + "! Please choose someone else");
+        }
         return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters,
                 pitch);
     }
