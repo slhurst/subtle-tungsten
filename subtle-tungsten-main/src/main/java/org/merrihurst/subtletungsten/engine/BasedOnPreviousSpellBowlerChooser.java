@@ -12,7 +12,9 @@ import java.util.List;
 
 /**
  * Keeps a bowler on for a spell of five overs, one more for each wicket they take in it, then brings on the best
- * bowler who didn't bowl either of the last two overs or the last spell from this end.
+ * bowler who didn't bowl either of the last two overs or the last spell from this end. In limited-overs cricket it
+ * takes a bowler off as soon as they've bowled their allowance, and if that leaves nobody fresh, it brings back the
+ * best bowler who still has overs left.
  * <p>
  * Who counts as best follows two cricketers' rules of thumb. A pitch helps the seamers while it's fresh, early in
  * the match, and the spinners once it's worn, late on. And seamers should bowl first thing in the morning, while
@@ -39,22 +41,31 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
     static final double MORNING_SEAM_PREFERENCE = 5;
 
     @Override
-    public Player choose(Team team, ImmutableList<Over> previousOvers, MatchStage stage) {
+    public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage) {
         int size = previousOvers.size();
         Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
         Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).bowler() : null;
 
-        if (!newBowlerNeeded(previousOvers, lastBowlerThisEnd)) {
-            return lastBowlerThisEnd;
-        }
-        return sortTeamByBowling(team, stage).stream()
+        // A bowler who has used up their overs comes off, even part way through a spell
+        List<Player> available = sortTeamByBowling(team, stage).stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
-                        && !player.equals(lastBowlerThisEnd)
-                        && !player.equals(lastButOneBowlerThisEnd))
+                        && oversBowled(player, previousOvers) < maxOversPerBowler)
+                .toList();
+        if (!newBowlerNeeded(previousOvers, lastBowlerThisEnd) && available.contains(lastBowlerThisEnd)) {
+            return lastBowlerThisEnd;
+        }
+        // Late in a limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if
+        // they've just come off. As the list is best first, that brings on part-timers in order of rating
+        return available.stream()
+                .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
                 .findFirst()
-                .orElse(null);
+                .orElse(available.isEmpty() ? null : available.getFirst());
+    }
+
+    private static long oversBowled(Player bowler, ImmutableList<Over> previousOvers) {
+        return previousOvers.stream().filter(over -> over.bowler().equals(bowler)).count();
     }
 
     private boolean newBowlerNeeded(ImmutableList<Over> previousOvers, Player lastBowler) {

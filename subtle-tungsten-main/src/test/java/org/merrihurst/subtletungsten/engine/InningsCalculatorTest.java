@@ -108,6 +108,60 @@ class InningsCalculatorTest {
         assertTrue(innings.getOvers().isEmpty());
     }
 
+    /** Bowls {@code overs} overs, alternating between the two bowlers, starting with {@code bowler1}. */
+    private void alternate(InningsCalculator calculator, Innings innings, int overs) {
+        for (int i = 0; i < overs; i++) {
+            assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, i % 2 == 0 ? bowler1 : bowler2));
+        }
+    }
+
+    @Test
+    void bowlerCannotExceedTenOversInFiftyOverMatch() {
+        Innings innings = innings(MatchType.FIFTY_OVER);
+        InningsCalculator calculator = calculator();
+        alternate(calculator, innings, 20);
+        calculator.calculateNextOver(innings, bowling.players().get(5));
+        assertEquals(new OverOutcome.Rejected("Bowl10 has bowled their 10 overs! Please choose someone else"),
+                calculator.calculateNextOver(innings, bowler1));
+        assertEquals(21, innings.getOvers().size(), "the rejected over shouldn't be bowled");
+    }
+
+    @Test
+    void bowlerCannotExceedFourOversInT20() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        InningsCalculator calculator = calculator();
+        alternate(calculator, innings, 8);
+        calculator.calculateNextOver(innings, bowling.players().get(5));
+        assertInstanceOf(OverOutcome.Rejected.class, calculator.calculateNextOver(innings, bowler1));
+    }
+
+    @Test
+    void aShortenedInningsHasAFifthOfItsOversPerBowlerRoundedUp() {
+        Innings innings = innings(MatchType.FIFTY_OVER);
+        innings.setMaxOvers(6);
+        InningsCalculator calculator = calculator();
+        alternate(calculator, innings, 4);
+        assertEquals(new OverOutcome.Rejected("Bowl10 has bowled their 2 overs! Please choose someone else"),
+                calculator.calculateNextOver(innings, bowler1));
+    }
+
+    @Test
+    void aFiveOverInningsAllowsEachBowlerOneOver() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        innings.setMaxOvers(5);
+        InningsCalculator calculator = calculator();
+        alternate(calculator, innings, 2);
+        assertEquals(new OverOutcome.Rejected("Bowl10 has bowled their 1 over! Please choose someone else"),
+                calculator.calculateNextOver(innings, bowler1));
+    }
+
+    @Test
+    void testBowlersHaveNoLimit() {
+        Innings innings = innings(MatchType.TEST);
+        alternate(calculator(), innings, 60);
+        assertEquals(60, innings.getOvers().size(), "each bowled thirty overs");
+    }
+
     /** The client moves on to the end of the innings when told it's complete, so say so rather than send an error. */
     @Test
     void completeInningsReportsCompletionWithoutBowling() {

@@ -94,7 +94,8 @@ public class InningsSimulator {
             return (total >= 550 && overs.size() >=190) || total >=650;
         }, matchType);
         do {
-            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), MatchStage.NO_MATCH);
+            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
+                    MatchStage.NO_MATCH);
             inningsCalculator.calculateNextOver(innings, bowler);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;

@@ -31,8 +31,8 @@ import java.util.List;
  * @param striker        who faces the next ball, or {@code null} if a new batter is needed
  * @param nextBowler     when the user's side is batting, who will bowl the next over, or who is bowling the over in
  *                       progress; otherwise {@code null}
- * @param defaultBowler  when the user's side is bowling, who bowled the last over from this end, to offer first;
- *                       otherwise {@code null}
+ * @param defaultBowler  when the user's side is bowling, who bowled the last over from this end, to offer first,
+ *                       unless they've bowled all their overs; otherwise {@code null}
  * @param bowlers        when the user's side is bowling, who it can choose to bowl: everyone but the wicketkeeper;
  *                       otherwise empty
  * @param thisOver       the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
@@ -84,9 +84,13 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         List<Player> bowlers = List.of();
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
-                    : bowlerChooser.choose(bowlingTeam, innings.getOvers(), MatchStage.of(match));
+                    : bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
+                    MatchStage.of(match));
         } else {
-            defaultBowler = innings.bowlerTwoOversAgo();
+            // Offering a bowler who has bowled out would only get the user's choice refused
+            Player lastFromThisEnd = innings.bowlerTwoOversAgo();
+            defaultBowler = lastFromThisEnd == null || innings.hasBowledOutAllowance(lastFromThisEnd) ? null
+                    : lastFromThisEnd;
             bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
         }
 

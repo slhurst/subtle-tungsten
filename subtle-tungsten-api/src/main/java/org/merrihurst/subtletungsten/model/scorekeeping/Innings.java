@@ -153,6 +153,21 @@ public class Innings {
         this.maxOvers = Math.min(maxOvers, matchType.getMaxOvers());
     }
 
+    /**
+     * @return the most overs one bowler may bowl in this innings, worked out from its {@linkplain #getMaxOvers() overs}
+     * so that an innings cut short by time has a lower limit, or {@link Integer#MAX_VALUE} if there's no limit
+     */
+    public int getMaxOversPerBowler() {
+        return matchType.maxOversPerBowler(getMaxOvers());
+    }
+
+    /**
+     * @return whether the bowler has bowled all the overs they're allowed in this innings
+     */
+    public boolean hasBowledOutAllowance(Player bowler) {
+        return overs.stream().filter(o -> o.bowler().equals(bowler)).count() >= getMaxOversPerBowler();
+    }
+
     public MatchType getMatchType() {
         return this.matchType;
     }

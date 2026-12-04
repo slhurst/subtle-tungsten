@@ -34,6 +34,18 @@ public enum MatchType {
         return maxOvers;
     }
 
+    /**
+     * The laws of limited-overs cricket let each bowler bowl a fifth of the innings' overs, with one more when they
+     * don't divide by five, so a side can always get through the innings with five bowlers. A Test has no limit, even
+     * when time running out has capped the innings' overs.
+     *
+     * @param inningsOvers the most overs the innings can last, which may be fewer than the format's when time is short
+     * @return the most overs one bowler may bowl in the innings, or {@link Integer#MAX_VALUE} if there's no limit
+     */
+    public int maxOversPerBowler(int inningsOvers) {
+        return isMultiDay() ? Integer.MAX_VALUE : Math.ceilDiv(inningsOvers, 5);
+    }
+
     public int getMaxInningsesPerTeam() {
         return maxInningsesPerTeam;
     }

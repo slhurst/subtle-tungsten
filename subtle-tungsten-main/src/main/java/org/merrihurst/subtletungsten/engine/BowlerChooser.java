@@ -15,7 +15,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 public interface BowlerChooser {
 
     /**
+     * @param maxOversPerBowler the most overs one bowler may bowl in the innings, as
+     *                          {@code Innings.getMaxOversPerBowler()} gives it; the chooser never picks a bowler who
+     *                          has bowled them all
      * @return the bowler for the next over
      */
-    Player choose(Team team, ImmutableList<Over> previousOvers, MatchStage stage);
+    Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage);
 }
