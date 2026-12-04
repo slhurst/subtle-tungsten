@@ -7,12 +7,7 @@ ball calculator profiles.
 
 - `subtle-tungsten-api`: the domain model (`model`) and the client DTOs (`api.dto`). Despite the name it isn't only the
   API. Its test-jar is shared with the main module.
-- `subtle-tungsten-main`, under `org.merrihurst.subtletungsten`:
-  - `engine`: bowling an over and an innings (`OverCalculator`, `InningsCalculator`, bowler choosers).
-  - `engine.ball`: deciding one ball (`BallCalculator`, `BallOdds` and the four calculators, picked by Spring profile).
-  - `match`: the match rules (`MatchService`) and the `InningsView` snapshot that replies are built from.
-  - `web`: controllers, `ClientSession`, `MatchDto`, the WebSocket config. `repository`: in-memory matches and the
-    read-only database. `simulate`: the batch simulator, including the discrete-event experiment in `simulate.des`.
+- `subtle-tungsten-main`, `engine.ball`: deciding one ball (`BallCalculator`, `BallOdds` and the four calculators, picked by Spring profile).
 
 ## Building and testing
 
