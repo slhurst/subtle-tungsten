@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
 
@@ -242,6 +243,16 @@ public class Innings {
         batted.add(current.striker());
         batted.add(current.nonStriker());
         return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet
+     * @return how many balls the batter has faced this innings, in the finished overs and {@code current}
+     */
+    public int ballsFaced(Player batter, PartOver current) {
+        Stream<BallResult> balls = Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()),
+                current.balls().stream());
+        return (int) balls.filter(b -> batter.equals(b.batter())).count();
     }
 
     /**

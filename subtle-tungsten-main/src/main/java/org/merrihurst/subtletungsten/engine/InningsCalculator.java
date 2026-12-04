@@ -12,7 +12,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 
 /**
@@ -139,13 +141,17 @@ public class InningsCalculator {
         int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum();
         PartOver state = start;
         while (true) {
+            PartOver current = state;
+            // Counting means going through the whole innings, so do it once per batter rather than once per ball
+            Map<Player, Integer> ballsFaced = new HashMap<>();
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
                     chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
-                    innings::getAggression, pitch));
+                    innings::getAggression, pitch,
+                    batter -> ballsFaced.computeIfAbsent(batter, b -> innings.ballsFaced(b, current))));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

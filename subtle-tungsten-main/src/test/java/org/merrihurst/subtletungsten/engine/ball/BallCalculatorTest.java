@@ -2,18 +2,33 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Pins the boundaries of the dismissal distribution in {@link BallCalculator#getWicketType}.
+ * Pins the boundaries of the dismissal distribution in {@link BallCalculator#getWicketType}, for a medium pacer bowling
+ * to a neutral batter on a midway pitch, whose mix is all whole numbers.
  */
 class BallCalculatorTest {
 
-    private final BallCalculator calculator = (bowler, batter, type, aggression, pitch) -> null;
+    private static final Player MEDIUM_PACER = new Player("Bowler", new BattingAttributes(10),
+            new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM));
+
+    private final BallCalculator calculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> null;
+
+    private WicketType wicketType(RandomGenerator random) {
+        return calculator.getWicketType(random, MEDIUM_PACER, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY);
+    }
 
     /** Returns the given values from {@code nextInt}, in order. */
     private static RandomGenerator ints(int... values) {
@@ -36,13 +51,13 @@ class BallCalculatorTest {
     @ParameterizedTest
     @CsvSource({
             "0, BOWLED", "16, BOWLED",
-            "17, LBW", "33, LBW",
-            "34, CAUGHT", "93, CAUGHT",
-            "94, STUMPED", "95, STUMPED",
+            "17, LBW", "32, LBW",
+            "33, CAUGHT", "94, CAUGHT",
+            "95, STUMPED",
             "96, RUN_OUT", "98, RUN_OUT",
     })
     void commonDismissals(int roll, WicketType expected) {
-        assertEquals(expected, calculator.getWicketType(ints(roll)));
+        assertEquals(expected, wicketType(ints(roll)));
     }
 
     @ParameterizedTest
@@ -54,6 +69,6 @@ class BallCalculatorTest {
             "99, TIMED_OUT",
     })
     void rareDismissals(int roll, WicketType expected) {
-        assertEquals(expected, calculator.getWicketType(ints(99, roll)));
+        assertEquals(expected, wicketType(ints(99, roll)));
     }
 }

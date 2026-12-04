@@ -91,7 +91,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch) {
+                                  PitchAttributes pitch, int ballsFaced) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
@@ -107,10 +107,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double survivalEdge = (againstStyle + approach) / 2 - bowlingRating - NEUTRAL_EDGE;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 - bowlingRating - NEUTRAL_EDGE;
 
-        BallOdds.Approach chosen = BallOdds.Approach.of(aggression, batting);
+        BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), ballsFaced);
 
         if (odds.wicket(random, survivalEdge, chosen)) {
-            return new BallResult(0, true, batter, getWicketType(random));
+            return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         }
         return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }
