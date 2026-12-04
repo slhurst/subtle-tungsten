@@ -116,9 +116,11 @@ public final class InningsFixtures {
             }
             padded.addAll(balls);
 
-            // An innings that isn't all out ends once its last over is bowled, as if the batting side ran out of time
-            boolean endsAfterLastOver = end == End.COMPLETE && wickets < allOut;
-            Innings innings = new Innings(bowling, batting, bowled -> endsAfterLastOver && bowled.size() == oversToBowl, type);
+            Innings innings = new Innings(bowling, batting, _ -> false, type);
+            if (end == End.COMPLETE && wickets < allOut) {
+                // An innings that isn't all out ends once its last over is bowled, as if the batting side ran out of time
+                innings.setMaxOvers(oversToBowl);
+            }
             bowl(innings, padded);
             if (end == End.DECLARED) {
                 innings.declare();

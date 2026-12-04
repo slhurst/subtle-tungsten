@@ -312,6 +312,29 @@ class MatchServiceTest {
     }
 
     @Test
+    void theOppositionDeclaresOnABigTotal() {
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(6, false, batter, null);
+        long id = youBowling();
+        // 36 an over passes the big total for the start of a Test in the 18th over
+        for (int over = 1; over < 18; over++) {
+            assertInstanceOf(MatchService.Reply.InPlay.class, service.bowl(client, id, "You" + (10 + over % 2)));
+        }
+        assertEquals(new MatchService.Reply.InningsComplete(id), service.bowl(client, id, "You10"));
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        assertTrue(innings.isDeclared());
+        assertEquals(648, innings.getRuns());
+    }
+
+    @Test
+    void theUsersSideIsNeverDeclaredForThem() {
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(6, false, batter, null);
+        long id = youBatting();
+        for (int over = 1; over <= 30; over++) {
+            assertInstanceOf(MatchService.Reply.InPlay.class, service.nextOver(client, id));
+        }
+    }
+
+    @Test
     void ballsAreBowledOnTheMatchsPitchAsItWears() {
         List<PitchAttributes> seen = new ArrayList<>();
         ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> {

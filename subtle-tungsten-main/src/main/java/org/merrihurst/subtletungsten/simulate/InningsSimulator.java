@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
@@ -92,10 +93,7 @@ public class InningsSimulator {
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
-        Innings innings = new Innings(bowlingTeam, battingTeam, (overs) -> {
-            int total = overs.stream().mapToInt(o -> o.ballResults().stream().mapToInt(BallResult::runs).sum()).sum();
-            return (total >= 550 && overs.size() >=190) || total >=650;
-        }, matchType);
+        Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forSingleInnings(matchType), matchType);
         do {
             Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
                     MatchStage.NO_MATCH);

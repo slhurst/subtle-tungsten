@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.match;
 
+import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
@@ -11,12 +13,14 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -173,7 +177,10 @@ public class MatchService {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT,
                     battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
-        Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
+        // The user declares their own side's innings when they choose; the computer's captain decides for its side
+        Function<ImmutableList<Over>, Boolean> shouldDeclare = battingTeam.equals(match.playerTeam()) ? _ -> false
+                : DeclarationRule.forNextInnings(match, battingTeam);
+        Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare, match.type());
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);

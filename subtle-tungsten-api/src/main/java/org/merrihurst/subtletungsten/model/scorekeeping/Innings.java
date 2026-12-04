@@ -37,6 +37,10 @@ public class Innings {
     private boolean declared;
     private final Map<Player, BattingAggression> aggression = new HashMap<>();
 
+    /**
+     * @param shouldDeclare asked after each over whether the batting side declares, given the overs bowled so far. It's
+     *                      only asked when the side {@linkplain #canDeclare() could declare}, so it needn't check that
+     */
     public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType) {
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
@@ -109,8 +113,10 @@ public class Innings {
         this.partOver = null;
         this.overs.add(over);
         this.extractRunsAndWickets();
-        if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin)) {
             this.status = COMPLETE;
+        } else if (canDeclare() && shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+            declare();
         }
 
     }
