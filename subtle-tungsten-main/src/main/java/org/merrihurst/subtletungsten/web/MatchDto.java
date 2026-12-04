@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
 import java.util.List;
@@ -26,7 +27,7 @@ public class MatchDto {
     public String progress;
     public MatchDto() {}
 
-    private MatchDto(UUID clientId, long matchId, long playerTeamId, long oppositionTeamId, String playerTeamName, String oppositionTeamName, List<Innings> innings, boolean isComplete, String format) {
+    private MatchDto(UUID clientId, long matchId, long playerTeamId, long oppositionTeamId, String playerTeamName, String oppositionTeamName, List<Innings> innings, boolean isComplete, String format, Toss toss) {
         this.clientId = clientId;
         this.matchId = matchId;
         this.playerTeamId = playerTeamId;
@@ -36,16 +37,17 @@ public class MatchDto {
         this.innings = innings;
         this.complete = isComplete;
         this.format = format;
-        this.progress = progress(innings.size());
+        this.progress = progress(innings.size(), toss);
     }
 
     /**
-     * @return how far a match has got from how many innings have started: {@code Toss to come} if none. A match has
-     * at most four innings (two each in a Test), so the general case only needs to cover the 4th.
+     * @param toss the match's toss, or {@code null} if the coin hasn't been tossed
+     * @return how far a match has got from how many innings have started: {@code Toss to come} or the toss if none.
+     * A match has at most four innings (two each in a Test), so the general case only needs to cover the 4th.
      */
-    static String progress(int inningsStarted) {
+    static String progress(int inningsStarted, Toss toss) {
         return switch (inningsStarted) {
-            case 0 -> "Toss to come";
+            case 0 -> toss == null ? "Toss to come" : toss.summary();
             case 1 -> "1st innings";
             case 2 -> "2nd innings";
             case 3 -> "3rd innings";
@@ -56,6 +58,6 @@ public class MatchDto {
     public static MatchDto fromMatch(UUID clientId, Match match) {
         return new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(),
                 match.playerTeam().name(), match.opposingTeam().name(), match.inningses(), match.isComplete(),
-                match.type().getLabel());
+                match.type().getLabel(), match.toss());
     }
 }
