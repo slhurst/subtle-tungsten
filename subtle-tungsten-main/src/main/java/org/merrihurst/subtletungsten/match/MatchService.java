@@ -170,8 +170,9 @@ public class MatchService {
         }
         Team due = match.nextBattingTeam();
         if (due != null && !due.equals(battingTeam)) {
-            throw new RequestRefused(RequestRefused.Reason.CONFLICT,
-                    battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, match.isFollowOnAvailable()
+                    ? due.name() + " must follow on"
+                    : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
         Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
         if (match.isFinalInningsNext()) {

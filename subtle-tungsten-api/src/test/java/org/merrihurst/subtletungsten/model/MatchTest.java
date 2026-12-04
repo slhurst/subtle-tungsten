@@ -530,4 +530,82 @@ class MatchTest {
         assertEquals(b, match(t, innings(a, b, t, 300, 10)).nextBattingTeam());
         assertEquals(a, match(t, innings(a, b, t, 300, 10), innings(b, a, t, 200, 10)).nextBattingTeam());
     }
+
+    @Test
+    void followOnIsOfferedFromALeadOf200() {
+        MatchType t = MatchType.TEST;
+        Match atThreshold = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 200, 10));
+        assertTrue(atThreshold.isFollowOnAvailable());
+        assertNull(atThreshold.nextBattingTeam(), "the user's side chooses whether to enforce it");
+        assertEquals("A lead B by 200", atThreshold.situation());
+
+        Match below = match(t, innings(a, b, t, 399, 10), innings(b, a, t, 200, 10));
+        assertFalse(below.isFollowOnAvailable());
+        assertEquals(a, below.nextBattingTeam());
+    }
+
+    @Test
+    void followOnNeedsBothFirstInningsesFinished() {
+        MatchType t = MatchType.TEST;
+        assertFalse(match(t, innings(a, b, t, 400, 10)).isFollowOnAvailable());
+        assertFalse(match(t, innings(a, b, t, 400, 10), inProgress(innings(b, a, t, 100, 5))).isFollowOnAvailable());
+        assertFalse(match(t, innings(a, b, t, 400, 10), innings(b, a, t, 150, 10), inProgress(innings(b, a, t, 50, 1)))
+                .isFollowOnAvailable(), "only straight after the second innings");
+    }
+
+    @Test
+    void followOnCanBeEnforcedAfterADeclaration() {
+        MatchType t = MatchType.TEST;
+        assertTrue(match(t, innings(a, b, t, 400, 10), declared(b, a, 150)).isFollowOnAvailable());
+    }
+
+    @Test
+    void noFollowOnOnceTimeHasRunOut() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 400, 10).overs(200), innings(b, a, t, 100, 3).overs(250));
+        assertTrue(match.isComplete());
+        assertFalse(match.isFollowOnAvailable());
+    }
+
+    @Test
+    void limitedOversMatchesHaveNoFollowOn() {
+        MatchType t = MatchType.FIFTY_OVER;
+        assertEquals(0, t.getFollowOnLead());
+        assertFalse(match(t, innings(a, b, t, 400, 10), inProgress(innings(b, a, t, 100, 5))).isFollowOnAvailable());
+    }
+
+    @Test
+    void theComputerAlwaysEnforcesTheFollowOn() {
+        MatchType t = MatchType.TEST;
+        assertEquals(a, match(t, innings(b, a, t, 400, 10), innings(a, b, t, 200, 10)).nextBattingTeam());
+    }
+
+    @Test
+    void sideFollowingOnCanLoseByAnInnings() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 150, 10), innings(b, a, t, 200, 10));
+        assertTrue(match.isComplete());
+        assertEquals(a, match.result().winner());
+        assertEquals("by an innings and 50 runs", match.result().margin());
+    }
+
+    @Test
+    void sideFollowingOnCanSetATarget() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 150, 10), innings(b, a, t, 350, 10));
+        assertFalse(match.isComplete());
+        assertTrue(match.isFinalInningsNext());
+        assertEquals(a, match.nextBattingTeam());
+        assertEquals("A need 101 runs to win", match.situation());
+
+        Match won = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 150, 10), innings(b, a, t, 350, 10),
+                innings(a, b, t, 101, 2));
+        assertEquals(a, won.result().winner());
+        assertEquals("by 8 wickets", won.result().margin());
+
+        Match lost = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 150, 10), innings(b, a, t, 350, 10),
+                innings(a, b, t, 90, 10));
+        assertEquals(b, lost.result().winner());
+        assertEquals("by 10 runs", lost.result().margin());
+    }
 }

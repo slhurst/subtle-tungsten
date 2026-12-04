@@ -14,7 +14,13 @@
     <div class="card text-center mb-4">
         <div class="card-body p-4">
             <p class="lead mb-4">{{summary}}</p>
+            {{#followOnChoice}}
+            <button id="enforceFollowOn" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Enforce the follow-on</button>
+            <button id="batAgain" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}})">Bat again</button>
+            {{/followOnChoice}}
+            {{^followOnChoice}}
             <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}})">{{#interval}}{{resumeLabel}}{{/interval}}{{^interval}}Start the next innings{{/interval}}</button>
+            {{/followOnChoice}}
         </div>
     </div>
     {{> partials/inningsSummary}}

@@ -252,7 +252,7 @@ public class MainController {
         return afterInnings(form.matchId(), clientSession.clientId(session), model);
     }
 
-    private ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
+    ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
         Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
         List<Innings> innings = match.innings;
@@ -281,17 +281,23 @@ public class MainController {
             model.put("margin", result.margin());
             return new ModelAndView("endMatchWin", model);
         }
-        // We should never get here with an empty list
-        long lastBattingTeamId = innings.getLast().getBattingTeam().id();
-        long playerTeamId = match.playerTeamId;
-        if (lastBattingTeamId == playerTeamId) {
-            model.put("nextBattingTeamId", match.oppositionTeamId);
-            model.put("nextBowlingTeamId", playerTeamId);
+        String summary = m.situation();
+        Team next = m.nextBattingTeam();
+        if (next == null) {
+            // Only the follow-on leaves the choice open once the match has begun, and the user's side has it
+            model.put("followOnChoice", true);
+            model.put("playerTeamId", match.playerTeamId);
+            model.put("oppositionTeamId", match.oppositionTeamId);
+            summary += ". You can enforce the follow-on";
         } else {
-            model.put("nextBattingTeamId", playerTeamId);
-            model.put("nextBowlingTeamId", match.oppositionTeamId);
+            Team bowling = next.equals(m.playerTeam()) ? m.opposingTeam() : m.playerTeam();
+            model.put("nextBattingTeamId", next.id());
+            model.put("nextBowlingTeamId", bowling.id());
+            if (m.isFollowOnAvailable()) {
+                summary += ". " + bowling.name() + " enforce the follow-on";
+            }
         }
-        model.put("summary", m.situation());
+        model.put("summary", summary);
         putInterval(m, model);
         return new ModelAndView("betweenInnings", model);
     }
