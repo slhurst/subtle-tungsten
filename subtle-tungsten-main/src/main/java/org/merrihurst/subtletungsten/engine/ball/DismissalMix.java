@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingStyle;
  * The chances of each common way of getting out, in percent, given who's bowling, how the batter is playing and how
  * the pitch is behaving. They share the 99 rolls out of 100 that aren't a rare dismissal, and caught takes whatever
  * the others leave. Averaged over a typical Test, with seam bowling most of the overs, they come out close to the real
- * mix: about 60% caught, 17% bowled, 16% LBW, 3% run out and 2% stumped.
+ * mix: about 59% caught, 18% bowled, 17% LBW, 3% run out and 2% stumped.
  *
  * @param bowled  the chance of being bowled
  * @param lbw     the chance of being out LBW
@@ -23,15 +23,16 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
 
     /**
      * How much more often the ball beats the bat and hits the stumps or pads per point of
-     * {@link PitchAttributes#unevenBounce()} above a midway pitch's, or less often per point below. A fully worn pitch
-     * gives 15% more bowleds and LBWs than a midway one, and a fresh one 15% fewer.
+     * {@link PitchAttributes#unevenBounce()} above a midway pitch's, or less often per point below. That's 15% per 25
+     * points, so a {@link PitchAttributes#WORN} pitch gives 15% more bowleds and LBWs than a midway one, and a
+     * {@link PitchAttributes#FRESH} one 15% fewer.
      */
     static final double BEATEN_PER_BOUNCE_POINT = 0.006;
 
     static DismissalMix of(BowlingStyle style, BattingAggression aggression, PitchAttributes pitch) {
         // Fast bowlers hit the stumps more often and, with the keeper standing back, never get stumpings. Spinners
         // draw the batter forward, so they get stumpings and more catches and LBWs but hit the stumps less. The keeper
-        // only occasionally stands up to medium pace
+        // only occasionally stands up to medium pace.
         DismissalMix mix = switch (style) {
             case FAST, FAST_MEDIUM -> new DismissalMix(21, 16, 0, 3);
             case MEDIUM_FAST -> new DismissalMix(19, 16, 0, 3);
@@ -40,7 +41,7 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
             case WRIST_SPIN -> new DismissalMix(11, 17, 8, 3);
         };
         // An attacking batter plays more shots, so more get caught or leave the crease and get stumped, and fewer
-        // balls are left to hit the stumps or pads. A defending one is the opposite
+        // balls are left to hit the stumps or pads. A defending one is the opposite.
         mix = switch (aggression) {
             case ATTACK -> mix.scaled(0.85, 0.75, 1.5);
             case NEUTRAL -> mix;
@@ -57,7 +58,9 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
 
     /**
      * The dismissal for a roll out of the {@link #COMMON_ROLLS}, laid out in the same order as before the mix
-     * depended on context: bowled, LBW, caught, stumped, run out.
+     * depended on context: bowled, LBW, caught, stumped, run out. The bounds are fractional on purpose,
+     * so the weights can scale smoothly: a whole-number roll rounds each share to whole rolls, but over many wickets
+     * each dismissal still comes up about as often as its weight.
      */
     WicketType pick(int roll) {
         double bound = bowled;
@@ -68,6 +71,8 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
         if (roll < bound) return WicketType.CAUGHT;
         bound += stumped;
         if (roll < bound) return WicketType.STUMPED;
+        // Run out can take every roll left only because caught() is worked out from the same total, so the run-out
+        // share ends exactly at COMMON_ROLLS.
         return WicketType.RUN_OUT;
     }
 

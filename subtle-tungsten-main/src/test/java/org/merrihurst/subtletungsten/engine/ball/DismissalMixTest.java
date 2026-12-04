@@ -149,7 +149,7 @@ class DismissalMixTest {
             for (BattingAggression aggression : BattingAggression.values()) {
                 for (int bounce : new int[]{0, 100}) {
                     DismissalMix mix = DismissalMix.of(style, aggression, new PitchAttributes(50, bounce, 50));
-                    assertTrue(Math.min(Math.min(mix.bowled(), mix.lbw()), mix.caught()) >= 0,
+                    assertTrue(Math.min(Math.min(mix.bowled(), mix.lbw()), Math.min(mix.caught(), mix.stumped())) >= 0,
                             style + " " + aggression + " " + mix);
                 }
             }
