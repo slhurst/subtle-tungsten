@@ -32,7 +32,7 @@ class ProbabilityBasedBallCalculatorTest {
         int runs = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
-                    PitchAttributes.MIDWAY, ballsFaced);
+                    PitchAttributes.MIDWAY, ballsFaced, 0);
             runs += ball.runs();
             if (ball.wicket()) wickets++;
         }

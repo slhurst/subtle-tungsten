@@ -31,7 +31,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch, int ballsFaced) {
+                                  PitchAttributes pitch, int ballsFaced, int ballAge) {
         BallOdds odds = BallOdds.of(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up

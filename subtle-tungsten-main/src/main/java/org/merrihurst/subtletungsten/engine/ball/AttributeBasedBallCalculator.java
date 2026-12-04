@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -27,11 +28,14 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
+ *     <li>a seamer is harder to face with a new ball and easier with a soft one, and a fast or fast-medium one is
+ *     harder again with an old ball that reverse swings (see {@link #ballAgeRating})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
  * </ul>
  * A player whose specific abilities all equal their overall rating, bowling at their style's typical speed on a
- * {@link PitchAttributes#MIDWAY} pitch, gets the same odds as from {@link ProbabilityBasedBallCalculator}.
+ * {@link PitchAttributes#MIDWAY} pitch with a ball {@link #NEW_BALL_OVERS} overs old, gets the same odds as from
+ * {@link ProbabilityBasedBallCalculator}.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
@@ -68,6 +72,48 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      */
     static final double RATING_PER_SEAM_POINT = 0.4;
 
+    /**
+     * Bowling rating points a seamer gains with a brand-new ball, while it's hard and shiny and swings. The bonus
+     * fades evenly to nothing by the time the ball is {@link #NEW_BALL_OVERS} overs old.
+     */
+    static final double NEW_BALL_RATING = 10;
+
+    /**
+     * How many overs the new ball helps seamers for. The new-ball spell is commonly reckoned to be about 15 overs.
+     */
+    static final int NEW_BALL_OVERS = 15;
+
+    /**
+     * Bowling rating points a seamer loses once the ball has gone soft, the easiest time to bat. The ball softens
+     * evenly over the {@link #SOFT_BALL_OVERS} overs after the new ball has stopped helping. The penalty roughly
+     * balances the new ball's help over a Test innings, so averages stay near where they were before the ball's age
+     * counted.
+     */
+    static final double SOFT_BALL_RATING = 4;
+
+    /**
+     * How many overs the ball takes to go soft once it's no longer new.
+     */
+    static final int SOFT_BALL_OVERS = 10;
+
+    /**
+     * How many overs old the ball must be before it starts to reverse swing for fast bowlers. Only a Test ball lasts
+     * that long: a 50-over innings uses a ball from each end, so neither gets old enough, and a T20 is too short.
+     */
+    static final int REVERSE_SWING_FROM = 40;
+
+    /**
+     * Bowling rating points a fast or fast-medium bowler gains once the old ball reverse swings fully. The bonus builds
+     * evenly from nothing at {@link #REVERSE_SWING_FROM} overs to all of it {@link #REVERSE_SWING_BUILDS_OVER} overs
+     * later, as one side of the ball gets rougher.
+     */
+    static final double REVERSE_SWING_RATING = 6;
+
+    /**
+     * How many overs reverse swing takes to build to its full effect.
+     */
+    static final int REVERSE_SWING_BUILDS_OVER = 20;
+
     private final RandomGenerator random;
 
     public AttributeBasedBallCalculator() {
@@ -91,12 +137,12 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch, int ballsFaced) {
+                                  PitchAttributes pitch, int ballsFaced, int ballAge) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
-        double bowlingRating = bowlingRating(bowling, pitch);
+        double bowlingRating = bowlingRating(bowling, pitch, ballAge);
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -115,7 +161,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }
 
-    private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch) {
+    private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch, int ballAge) {
         // The pitch adjustments add nothing on a midway pitch, leaving the rating exactly as it was, so seeded
         // simulations don't change
         double rating = bowling.overallRating()
@@ -124,6 +170,22 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (bowling.style().isSpin()) {
             return rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT;
         }
-        return rating + (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT;
+        return rating + (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT
+                + ballAgeRating(bowling.style(), ballAge);
+    }
+
+    /**
+     * What the ball's age is worth to a seamer: the new ball swings and seams, a soft one does neither, and an old one
+     * reverse swings for the quicker bowlers. A ball just {@link #NEW_BALL_OVERS} overs old gives nothing, which leaves
+     * the rating as it was before the ball's age counted. Spinners don't care how old the ball is.
+     */
+    static double ballAgeRating(BowlingStyle style, int ballAge) {
+        double newBall = NEW_BALL_RATING * Math.clamp(1 - ballAge / (double) NEW_BALL_OVERS, 0, 1);
+        double soft = SOFT_BALL_RATING * Math.clamp((ballAge - NEW_BALL_OVERS) / (double) SOFT_BALL_OVERS, 0, 1);
+        if (style != BowlingStyle.FAST && style != BowlingStyle.FAST_MEDIUM) {
+            return newBall - soft;
+        }
+        return newBall - soft + REVERSE_SWING_RATING
+                * Math.clamp((ballAge - REVERSE_SWING_FROM) / (double) REVERSE_SWING_BUILDS_OVER, 0, 1);
     }
 }

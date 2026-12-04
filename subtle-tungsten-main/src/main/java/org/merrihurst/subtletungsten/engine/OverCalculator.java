@@ -52,7 +52,7 @@ public class OverCalculator {
         while (balls.size() < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
-                    ballsFaced(striker, conditions, balls, start.balls().size()));
+                    ballsFaced(striker, conditions, balls, start.balls().size()), conditions.ballAge());
             ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();
@@ -102,10 +102,12 @@ public class OverCalculator {
      * @param pitch       how the pitch is playing
      * @param ballsFaced  how many balls each batter has faced this innings up to the start of the (part-)over being
      *                    bowled, so how set they are
+     * @param ballAge     how many overs old the ball is; the same for the whole over, as a new one is only taken
+     *                    between overs
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                             PitchAttributes pitch, ToIntFunction<Player> ballsFaced) {
+                             PitchAttributes pitch, ToIntFunction<Player> ballsFaced, int ballAge) {
         public Conditions {
             Objects.requireNonNull(matchType, "matchType");
             yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));

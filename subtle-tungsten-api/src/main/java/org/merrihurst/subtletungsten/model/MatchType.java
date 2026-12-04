@@ -5,6 +5,11 @@ public enum MatchType {
     FIFTY_OVER("50 overs", 50, 1),
     TWENTY_OVER("T20", 20, 1);
 
+    /**
+     * How many overs a Test ball must bowl before the fielding side may take a new one.
+     */
+    public static final int OVERS_PER_TEST_BALL = 80;
+
     private final String label;
     private final int maxOvers;
     private final int maxInningsesPerTeam;
@@ -44,6 +49,25 @@ public enum MatchType {
      */
     public int maxOversPerBowler(int inningsOvers) {
         return isMultiDay() ? Integer.MAX_VALUE : Math.ceilDiv(inningsOvers, 5);
+    }
+
+    /**
+     * How many overs old the ball is at the start of an over. Every innings starts with a new ball, and:
+     * <ul>
+     *     <li>in a Test the fielding side may take another once the old one has bowled {@link #OVERS_PER_TEST_BALL}
+     *     overs. Captains nearly always take it as soon as it's due, so it's taken then;</li>
+     *     <li>a 50-over innings uses a new ball from each end, so each has bowled half the innings' overs;</li>
+     *     <li>a T20 innings uses one ball throughout.</li>
+     * </ul>
+     *
+     * @param oversBowled how many overs of the innings have been bowled
+     */
+    public int ballAge(int oversBowled) {
+        return switch (this) {
+            case TEST -> oversBowled % OVERS_PER_TEST_BALL;
+            case FIFTY_OVER -> oversBowled / 2;
+            case TWENTY_OVER -> oversBowled;
+        };
     }
 
     public int getMaxInningsesPerTeam() {

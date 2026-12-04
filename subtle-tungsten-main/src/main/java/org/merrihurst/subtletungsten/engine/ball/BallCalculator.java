@@ -19,9 +19,11 @@ public interface BallCalculator {
      * @param pitch      how the pitch is playing. Calculators that don't model the pitch ignore it
      * @param ballsFaced how many balls the batter has already faced this innings, so how set they are. Calculators
      *                   that don't model getting set ignore it
+     * @param ballAge    how many overs old the ball is (see {@link MatchType#ballAge}). Calculators that don't model
+     *                   the ball ignore it
      */
     BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                             PitchAttributes pitch, int ballsFaced);
+                             PitchAttributes pitch, int ballsFaced, int ballAge);
 
     /**
      * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch

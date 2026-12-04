@@ -30,7 +30,7 @@ class InningsCalculatorTest {
     private final Player keeper = bowling.wicketkeeper();
 
     /** Every ball is a single unless the test says otherwise. */
-    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) ->
             new BallResult(1, false, batter, null);
     private final List<Player> battersFaced = new ArrayList<>();
 
@@ -43,9 +43,9 @@ class InningsCalculatorTest {
     }
 
     private InningsCalculator calculator() {
-        BallCalculator recording = (bowler, batter, type, aggression, pitch, ballsFaced) -> {
+        BallCalculator recording = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> {
             battersFaced.add(batter);
-            return ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced);
+            return ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced, ballAge);
         };
         return new InningsCalculator(new OverCalculator(recording));
     }
@@ -67,7 +67,7 @@ class InningsCalculatorTest {
 
     @Test
     void batterOnStrikeAtTheEndOfAnOverFacesTheNext() {
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null);
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> new BallResult(0, false, batter, null);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
         calculator.calculateNextOver(innings, bowler1);
@@ -87,7 +87,7 @@ class InningsCalculatorTest {
         List<Integer> openerFaced = new ArrayList<>();
         List<Integer> newBatterFaced = new ArrayList<>();
         // Dots throughout, so the openers take an over each, until the first opener is out to the eighth ball they face
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> {
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> {
             if (batter.equals(opener)) openerFaced.add(ballsFaced);
             if (batter.equals(newBatter)) newBatterFaced.add(ballsFaced);
             boolean out = batter.equals(opener) && ballsFaced == 7;
@@ -136,6 +136,18 @@ class InningsCalculatorTest {
         for (int i = 0; i < overs; i++) {
             assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, i % 2 == 0 ? bowler1 : bowler2));
         }
+    }
+
+    @Test
+    void aTestTakesTheSecondNewBallAfterEightyOvers() {
+        List<Integer> ballAges = new ArrayList<>();
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> {
+            ballAges.add(ballAge);
+            return new BallResult(1, false, batter, null);
+        };
+        alternate(calculator(), innings(MatchType.TEST), 82);
+        assertEquals(List.of(0, 0, 0, 0, 0, 0, 1), ballAges.subList(0, 7));
+        assertEquals(List.of(79, 0, 1), List.of(ballAges.get(79 * 6), ballAges.get(80 * 6), ballAges.get(81 * 6)));
     }
 
     @Test
@@ -208,7 +220,7 @@ class InningsCalculatorTest {
 
     @Test
     void chaseEndsWhenTheLastWicketFallsShortOfTheTarget() {
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) ->
                 new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.setRunsToWin(50);
@@ -220,7 +232,7 @@ class InningsCalculatorTest {
 
     @Test
     void reportsCompletionWhenTheSideIsAllOut() {
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) ->
                 new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
@@ -246,7 +258,7 @@ class InningsCalculatorTest {
     private void wicketsOnBalls(Integer... balls) {
         List<Integer> wicketBalls = List.of(balls);
         int[] bowled = {0};
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> wicketBalls.contains(++bowled[0])
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> wicketBalls.contains(++bowled[0])
                 ? new BallResult(0, true, batter, WicketType.BOWLED) : new BallResult(1, false, batter, null);
     }
 
@@ -329,7 +341,7 @@ class InningsCalculatorTest {
 
     @Test
     void theLastBatterLeftComesInWithoutBeingChosen() {
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) ->
                 new BallResult(0, true, batter, WicketType.BOWLED);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
@@ -393,7 +405,7 @@ class InningsCalculatorTest {
         InningsCalculator calculator = calculator();
         calculator.calculateNextOver(innings, bowler1, true);
         PartOver stopped = innings.getPartOver();
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> {
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> {
             throw new IllegalStateException("broken");
         };
         assertThrows(IllegalStateException.class, () -> calculator.sendInBatter(innings, batting.players().get(4)));

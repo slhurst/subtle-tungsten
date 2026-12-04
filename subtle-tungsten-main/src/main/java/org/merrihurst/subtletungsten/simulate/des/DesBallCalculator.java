@@ -25,6 +25,7 @@ public class DesBallCalculator implements BallCalculator {
     private MatchType currentMatchType;
     private PitchAttributes currentPitch;
     private int currentBallsFaced;
+    private int currentBallAge;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -40,13 +41,14 @@ public class DesBallCalculator implements BallCalculator {
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch, int ballsFaced) {
+                                  PitchAttributes pitch, int ballsFaced, int ballAge) {
         this.currentBowler = bowler;
         this.currentBatter = batter;
         this.currentAggression = Objects.requireNonNull(aggression);
         this.currentMatchType = matchType;
         this.currentPitch = Objects.requireNonNull(pitch);
         this.currentBallsFaced = ballsFaced;
+        this.currentBallAge = ballAge;
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();
@@ -88,6 +90,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public int getBallsFaced() {
         return currentBallsFaced;
+    }
+
+    /**
+     * @return how many overs old the ball being bowled is
+     */
+    public int getBallAge() {
+        return currentBallAge;
     }
 
     public BallCalculator getOutcomeCalculator() {
