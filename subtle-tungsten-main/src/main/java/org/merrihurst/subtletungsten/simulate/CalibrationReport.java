@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Figures from many simulated innings, set against what real cricket looks like, so that tuning the odds can be measured
@@ -81,6 +82,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         private int innings;
         private int runs;
         private int balls;
+        /** Times out for a batter, or wickets taken for a bowler. */
         private int wickets;
     }
 
@@ -118,6 +120,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                     }
                     if (ball.wicket()) {
                         batter.wickets++;
+                        // The mix would be wrong if any wicket were left out of it, so every one needs a type
+                        Objects.requireNonNull(ball.wicketType(), "wicketType");
                         dismissals.merge(ball.wicketType(), 1, Integer::sum);
                         if (ball.wicketType().bowlerCredit) {
                             bowler.wickets++;

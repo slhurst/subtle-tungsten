@@ -42,7 +42,10 @@ class CalibrationReportTest {
         assertTrue(report.format().contains("Runs per innings"));
     }
 
-    /** Loose bounds, so a change to the odds that re-pins the determinism test still can't drift far unnoticed. */
+    /**
+     * Loose bounds, so a change to the odds that re-pins the determinism test still can't drift far unnoticed. Only a
+     * retune that means to move average innings outside them should widen them.
+     */
     @Test
     void averageInningsStaysInLooseBounds() throws ExecutionException, InterruptedException {
         assertBetween(250, 380, simulate(MatchType.TEST));
@@ -62,6 +65,15 @@ class CalibrationReportTest {
         assertTrue(new CalibrationReport.Measure("m", 5, 1, 10).onTarget());
         assertFalse(new CalibrationReport.Measure("m", 0, 1, 10).onTarget());
         assertFalse(new CalibrationReport.Measure("m", 11, 1, 10).onTarget());
+    }
+
+    @Test
+    void eachFormatHasItsOwnTargets() throws ExecutionException, InterruptedException {
+        CalibrationReport.Measure runs = simulate(MatchType.FIFTY_OVER).report().measures().getFirst();
+
+        assertEquals("Runs per innings", runs.name());
+        assertEquals(270, runs.low());
+        assertEquals(300, runs.high());
     }
 
     @Test
