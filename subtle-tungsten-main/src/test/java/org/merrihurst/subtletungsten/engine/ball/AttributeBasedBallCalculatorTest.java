@@ -46,12 +46,21 @@ class AttributeBasedBallCalculatorTest {
 
     private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                PitchAttributes pitch) {
+        return bowl(bowler, batter, matchType, aggression, pitch, BallOdds.BALLS_TO_GET_SET);
+    }
+
+    private static Totals bowl(Player bowler, Player batter, int ballsFaced) {
+        return bowl(bowler, batter, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, ballsFaced);
+    }
+
+    private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                               PitchAttributes pitch, int ballsFaced) {
         AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
         int wickets = 0;
         int runs = 0;
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
-            BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression, pitch);
+            BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced);
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -68,9 +77,9 @@ class AttributeBasedBallCalculatorTest {
             for (int i = 0; i < 10_000; i++) {
                 assertEquals(
                         probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
-                                PitchAttributes.MIDWAY),
+                                PitchAttributes.MIDWAY, i % 40),
                         attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
-                                PitchAttributes.MIDWAY));
+                                PitchAttributes.MIDWAY, i % 40));
             }
         }
     }
@@ -276,5 +285,41 @@ class AttributeBasedBallCalculatorTest {
         Totals poorDefend = bowl(SEAMER, poor, MatchType.TEST, BattingAggression.DEFEND);
         assertTrue((double) goodDefend.wickets() / goodNeutral.wickets() < (double) poorDefend.wickets() / poorNeutral.wickets());
         assertTrue((double) goodDefend.runs() / goodNeutral.runs() > (double) poorDefend.runs() / poorNeutral.runs());
+    }
+
+    @Test
+    void newBatterIsMoreLikelyToGetOut() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals firstBall = bowl(SEAMER, batter, 0);
+        Totals tenthBall = bowl(SEAMER, batter, 9);
+        Totals set = bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET);
+        assertTrue(firstBall.wickets() > tenthBall.wickets() && tenthBall.wickets() > set.wickets(),
+                "first " + firstBall + ", tenth " + tenthBall + ", set " + set);
+    }
+
+    @Test
+    void setBatterScoresFaster() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals firstBall = bowl(SEAMER, batter, 0);
+        Totals tenthBall = bowl(SEAMER, batter, 9);
+        Totals set = bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET);
+        assertTrue(firstBall.runs() < tenthBall.runs() && tenthBall.runs() < set.runs(),
+                "first " + firstBall + ", tenth " + tenthBall + ", set " + set);
+    }
+
+    @Test
+    void facingMoreBallsOnceSetChangesNothing() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET), bowl(SEAMER, batter, 200));
+    }
+
+    @Test
+    void gettingSetComesOnTopOfTheChosenApproach() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals newAttacker = bowl(SEAMER, batter, MatchType.TEST, BattingAggression.ATTACK, PitchAttributes.MIDWAY, 0);
+        Totals setAttacker = bowl(SEAMER, batter, MatchType.TEST, BattingAggression.ATTACK, PitchAttributes.MIDWAY,
+                BallOdds.BALLS_TO_GET_SET);
+        assertTrue(newAttacker.wickets() > setAttacker.wickets(), "new " + newAttacker + " vs set " + setAttacker);
+        assertTrue(newAttacker.runs() < setAttacker.runs(), "new " + newAttacker + " vs set " + setAttacker);
     }
 }

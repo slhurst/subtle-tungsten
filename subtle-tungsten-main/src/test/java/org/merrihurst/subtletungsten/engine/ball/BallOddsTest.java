@@ -10,6 +10,7 @@ import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BallOddsTest {
@@ -126,5 +127,45 @@ class BallOddsTest {
         for (int runs : new int[]{1, 2, 3, 4, 6}) {
             assertEquals(expected[runs] / 150.0, (double) counts[runs] / scoring, 0.01, runs + "s");
         }
+    }
+
+    @Test
+    void gettingSetFadesOverTheFirstThirtyBalls() {
+        for (MatchType matchType : MatchType.values()) {
+            BallOdds odds = BallOdds.of(matchType);
+            BallOdds.Approach firstBall = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
+            BallOdds.Approach fifteenthBall = odds.whenFaced(BallOdds.Approach.NEUTRAL, 14);
+            BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.BALLS_TO_GET_SET);
+            assertEquals(BallOdds.NEW_BATTER_WICKET_RISK, firstBall.wicketFactor() / set.wicketFactor(), 1e-9);
+            assertEquals(BallOdds.NEW_BATTER_SCORING, firstBall.scoringFactor() / set.scoringFactor(), 1e-9);
+            assertTrue(firstBall.wicketFactor() > fifteenthBall.wicketFactor()
+                    && fifteenthBall.wicketFactor() > set.wicketFactor(), matchType.toString());
+            assertTrue(firstBall.scoringFactor() < fifteenthBall.scoringFactor()
+                    && fifteenthBall.scoringFactor() < set.scoringFactor(), matchType.toString());
+            assertEquals(set, odds.whenFaced(BallOdds.Approach.NEUTRAL, 500));
+            assertEquals(1, firstBall.boundaryFactor());
+        }
+    }
+
+    @Test
+    void setBattersAreBetterThanAverageAndNewOnesWorse() {
+        for (MatchType matchType : MatchType.values()) {
+            BallOdds odds = BallOdds.of(matchType);
+            BallOdds.Approach firstBall = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
+            BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.BALLS_TO_GET_SET);
+            assertTrue(set.wicketFactor() < 1 && firstBall.wicketFactor() > 1, matchType + ": " + firstBall + ", " + set);
+            assertTrue(set.scoringFactor() > 1 && firstBall.scoringFactor() < 1, matchType + ": " + firstBall + ", " + set);
+        }
+    }
+
+    @Test
+    void gettingSetScalesTheChosenApproach() {
+        BallOdds odds = BallOdds.of(MatchType.TEST);
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        BallOdds.Approach newNeutral = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
+        BallOdds.Approach newAttacker = odds.whenFaced(attack, 0);
+        assertEquals(attack.wicketFactor() * newNeutral.wicketFactor(), newAttacker.wicketFactor(), 1e-9);
+        assertEquals(attack.scoringFactor() * newNeutral.scoringFactor(), newAttacker.scoringFactor(), 1e-9);
+        assertEquals(attack.boundaryFactor(), newAttacker.boundaryFactor());
     }
 }

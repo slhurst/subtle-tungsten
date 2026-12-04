@@ -189,6 +189,19 @@ class InningsTest {
     }
 
     @Test
+    void countsTheBallsEachBatterHasFacedIncludingTheOverBeingBowled() {
+        Innings innings = innings(MatchType.TEST);
+        innings.addOver(over(0));
+        innings.addOver(over(1));
+        PartOver current = new PartOver(bowler, ImmutableList.of(
+                new BallResult(1, false, striker, null),
+                new BallResult(0, false, nonStriker, null)), nonStriker, striker);
+        assertEquals(13, innings.ballsFaced(striker, current));
+        assertEquals(1, innings.ballsFaced(nonStriker, current));
+        assertEquals(0, innings.ballsFaced(batting.players().get(2), current));
+    }
+
+    @Test
     void finishingTheOverClearsThePartOver() {
         Innings innings = innings(MatchType.TEST);
         innings.setPartOver(wicketFirstBall());
