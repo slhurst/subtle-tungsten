@@ -77,7 +77,7 @@ class AttributeBasedBallCalculatorTest {
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced,
-                    ballAge);
+                    ballAge, 0);
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -94,11 +94,41 @@ class AttributeBasedBallCalculatorTest {
             for (int i = 0; i < 10_000; i++) {
                 assertEquals(
                         probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
-                                PitchAttributes.MIDWAY, i % 40, NEUTRAL_BALL),
+                                PitchAttributes.MIDWAY, i % 40),
                         attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
-                                PitchAttributes.MIDWAY, i % 40, NEUTRAL_BALL));
+                                PitchAttributes.MIDWAY, i % 40, NEUTRAL_BALL, 0));
             }
         }
+    }
+
+    private static Totals bowlTired(Player bowler, Player batter, double fatigue) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        int wickets = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TEST, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY, BallOdds.BALLS_TO_GET_SET, NEUTRAL_BALL, fatigue);
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) wickets++;
+        }
+        return new Totals(wickets, runs, boundaries);
+    }
+
+    @Test
+    void tiredBowlerTakesFewerWicketsAndConcedesMore() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals fresh = bowlTired(SEAMER, batter, 0);
+        Totals tired = bowlTired(SEAMER, batter, 10);
+        assertTrue(tired.wickets() < fresh.wickets(), "tired " + tired + " vs fresh " + fresh);
+        assertTrue(tired.runs() > fresh.runs(), "tired " + tired + " vs fresh " + fresh);
+    }
+
+    @Test
+    void freshBowlerBowlsAsBeforeFatigueCounted() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET), bowlTired(SEAMER, batter, 0));
     }
 
     @Test

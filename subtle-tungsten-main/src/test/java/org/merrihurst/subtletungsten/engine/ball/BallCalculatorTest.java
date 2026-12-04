@@ -24,7 +24,7 @@ class BallCalculatorTest {
     private static final Player MEDIUM_PACER = new Player("Bowler", new BattingAttributes(10),
             new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM));
 
-    private final BallCalculator calculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> null;
+    private final BallCalculator calculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> null;
 
     private WicketType wicketType(RandomGenerator random) {
         return calculator.getWicketType(random, MEDIUM_PACER, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY);

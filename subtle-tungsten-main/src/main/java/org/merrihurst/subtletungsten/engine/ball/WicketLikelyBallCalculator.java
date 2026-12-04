@@ -17,7 +17,7 @@ public class WicketLikelyBallCalculator implements BallCalculator {
     private final RandomGenerator random = RandomGenerator.getDefault();
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch, int ballsFaced, int ballAge) {
+                                  PitchAttributes pitch, int ballsFaced) {
         if (random.nextInt(10) < 8) {
             return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         } else {

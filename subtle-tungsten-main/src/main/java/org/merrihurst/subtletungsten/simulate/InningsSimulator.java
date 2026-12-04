@@ -5,11 +5,14 @@ import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -105,15 +108,15 @@ public class InningsSimulator {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         BattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
-        Innings innings = new Innings(bowlingTeam, battingTeam, (overs) -> {
-            int total = overs.stream().mapToInt(o -> o.ballResults().stream().mapToInt(BallResult::runs).sum()).sum();
-            return (total >= 550 && overs.size() >=190) || total >=650;
-        }, matchType);
+        Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forSingleInnings(matchType), matchType);
+        // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
+        // the breaks a real one would
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType));
         do {
-            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.NO_MATCH, innings.battersAtTheCrease());
+            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
+                    innings.battersAtTheCrease());
             battingApproachChooser.applyTo(innings);
-            inningsCalculator.calculateNextOver(innings, bowler);
+            inningsCalculator.calculateNextOver(innings, bowler, false, PitchAttributes.MIDWAY, stage.workload());
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }

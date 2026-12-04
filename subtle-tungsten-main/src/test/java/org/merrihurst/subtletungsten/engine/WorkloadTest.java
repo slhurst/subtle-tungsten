@@ -1,0 +1,144 @@
+package org.merrihurst.subtletungsten.engine;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class WorkloadTest {
+
+    private static final Player QUICK = bowler("Quick", BowlingStyle.FAST);
+    private static final Player SPINNER = bowler("Spinner", BowlingStyle.FINGER_SPIN);
+    private static final Player OTHER = bowler("Other", BowlingStyle.MEDIUM);
+
+    private static Player bowler(String name, BowlingStyle style) {
+        return new Player(name, new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT, style));
+    }
+
+    private static Over over(Player bowler) {
+        return new Over(bowler, ImmutableList.of(), null, null);
+    }
+
+    /** A spell of {@code overs} by the bowler from one end, with {@link #OTHER} bowling from the other. */
+    private static List<Over> spell(Player bowler, int overs) {
+        List<Over> spell = new ArrayList<>();
+        for (int i = 0; i < overs; i++) {
+            spell.add(over(bowler));
+            spell.add(over(OTHER));
+        }
+        return spell;
+    }
+
+    private static List<Over> then(List<Over> overs, List<Over> more) {
+        List<Over> all = new ArrayList<>(overs);
+        all.addAll(more);
+        return all;
+    }
+
+    private static List<Over> rest(int overs) {
+        return IntStream.range(0, overs).mapToObj(_ -> over(OTHER)).toList();
+    }
+
+    @Test
+    void aFreshBowlerLosesNothing() {
+        assertEquals(0, Workload.NONE.ratingCost(QUICK, List.of()));
+        assertEquals(0, Workload.NONE.ratingCost(QUICK, spell(QUICK, 2)), "third over of a spell");
+    }
+
+    @Test
+    void aFastBowlerTiresThroughASpell() {
+        double fifth = Workload.NONE.ratingCost(QUICK, spell(QUICK, 4));
+        double seventh = Workload.NONE.ratingCost(QUICK, spell(QUICK, 6));
+        assertTrue(fifth > 0, "fifth over " + fifth);
+        assertTrue(seventh > fifth + 3, "seventh over " + seventh + " vs fifth " + fifth);
+    }
+
+    @Test
+    void aSpinnerTiresMoreSlowlyThanAFastBowler() {
+        assertTrue(Workload.NONE.tiredness(SPINNER, spell(SPINNER, 6)).total()
+                < Workload.NONE.tiredness(QUICK, spell(QUICK, 6)).total());
+        assertEquals(0, Workload.NONE.ratingCost(SPINNER, spell(SPINNER, 5)), "sixth over of a spinner's spell");
+    }
+
+    @Test
+    void restingWearsOffTheSpellButNotTheDaysWork() {
+        Workload.Tiredness afterSpell = Workload.NONE.tiredness(QUICK, spell(QUICK, 6));
+        Workload.Tiredness rested = Workload.NONE.tiredness(QUICK, then(spell(QUICK, 6), rest(20)));
+        assertTrue(rested.spell() < afterSpell.spell());
+        assertEquals(0, rested.spell());
+        assertEquals(6, rested.workload(), 1e-9);
+    }
+
+    @Test
+    void lunchWearsOffASpell() {
+        // The spell ends with the 30th over, after which a Test breaks for lunch
+        List<Over> toLunch = then(rest(18), spell(QUICK, 6));
+        Workload test = Workload.freshAtStartOf(MatchType.TEST);
+        assertEquals(0, test.tiredness(QUICK, toLunch).spell());
+        assertTrue(Workload.NONE.tiredness(QUICK, toLunch).spell() > 0, "no break outside a match");
+    }
+
+    @Test
+    void theNextMorningOnlyHalfTheDaysWorkIsLeft() {
+        List<Over> day = then(spell(QUICK, 20), rest(50));
+        Workload test = Workload.freshAtStartOf(MatchType.TEST);
+        Workload.Tiredness nextMorning = test.tiredness(QUICK, day);
+        assertEquals(0, nextMorning.spell());
+        assertEquals(10, nextMorning.workload(), 1e-9);
+    }
+
+    @Test
+    void limitedOversMatchesHaveNoBreaks() {
+        assertEquals(Workload.NONE, Workload.freshAtStartOf(MatchType.FIFTY_OVER));
+        assertEquals(0, Workload.freshAtStartOf(MatchType.TEST).startElapsed());
+    }
+
+    private static Team team(String name, long id) {
+        return new Team(IntStream.range(0, 11)
+                .mapToObj(i -> new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50)))
+                .collect(ImmutableList.toImmutableList()), name, id);
+    }
+
+    @Test
+    void aMatchStartsWithEveryoneFresh() {
+        Match match = new Match(1, ImmutableList.of(), team("A", 1), team("B", 2), MatchType.TEST);
+        assertEquals(Workload.freshAtStartOf(MatchType.TEST), Workload.of(match));
+    }
+
+    @Test
+    void bowlersCarryTheirWorkFromEarlierInningsIntoTheNextOne() {
+        Team a = team("A", 1);
+        Team b = team("B", 2);
+        MatchType t = MatchType.TEST;
+        // B's last two players bowl all 20 overs of the first innings, ten each. With the change of innings, B's
+        // batting takes them past lunch, which wears off their spells
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(a, b, t).runs(50).wickets(10).overs(20).build(),
+                InningsFixtures.innings(b, a, t).runs(30).wickets(10).overs(10).build(),
+                InningsFixtures.innings(a, b, t).inProgress().overs(0).build()), a, b, t);
+        Workload workload = Workload.of(match);
+
+        assertEquals(34, workload.startElapsed());
+        Workload.Tiredness carried = workload.carried().get(b.players().get(10));
+        assertEquals(0, carried.spell());
+        assertEquals(10 * Workload.effort(BowlingStyle.MEDIUM_FAST), carried.workload(), 1e-9);
+        assertFalse(workload.carried().containsKey(b.players().get(0)), "didn't bowl, so is fresh");
+        assertEquals(workload.carried().get(b.players().get(10)), workload.tiredness(b.players().get(10), List.of()));
+    }
+}

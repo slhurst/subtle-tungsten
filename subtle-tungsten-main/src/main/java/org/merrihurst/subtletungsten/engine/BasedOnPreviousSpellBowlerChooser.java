@@ -10,12 +10,16 @@ import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Keeps a bowler on for a spell of five overs, one more for each wicket they take in it, then brings on the best
- * bowler who didn't bowl either of the last two overs or the last spell from this end. In limited-overs cricket it
- * takes a bowler off as soon as they've bowled their allowance, and if that leaves nobody fresh, it brings back the
- * best bowler who still has overs left.
+ * Keeps a bowler on until they're tired (see {@link Workload}), bowling through a little more tiredness for each
+ * wicket they take in the spell, then brings on the best rested bowler who didn't bowl either of the last two overs or
+ * the last spell from this end. If nobody is rested, it brings on whoever it expects to bowl best, tiredness and all.
+ * In limited-overs cricket it takes a bowler off as soon as they've bowled their allowance, and if that leaves nobody
+ * fresh, it brings back the best bowler who still has overs left.
  * <p>
  * Who counts as best follows two cricketers' rules of thumb. A pitch helps the seamers while it's fresh, early in
  * the match, and the spinners once it's worn, late on. And seamers should bowl first thing in the morning, while
@@ -46,6 +50,25 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
     static final double MORNING_SEAM_PREFERENCE = 5;
 
     /**
+     * How tired (see {@link Workload}) a bowler gets before the chooser takes them off: after five overs for a fresh
+     * fast bowler, six for a medium-fast one, and eleven for a spinner, who puts less into each over.
+     */
+    static final double REST_AT = 2.5;
+
+    /**
+     * How much more tiredness the chooser lets a bowler bowl through for each wicket they've taken in the spell, as a
+     * captain keeps a bowler on while they're taking wickets: about one more over for a fast bowler.
+     */
+    static final double WICKET_LEEWAY = 0.5;
+
+    /**
+     * How far a bowler's last spell must have worn off (see {@link Workload.Tiredness#spell()}) before the chooser
+     * starts a new one with them: three overs' rest after a fast bowler's five-over spell, or just a lunch or tea
+     * break. Only the spell counts, so a bowler who has bowled a lot today still comes back, but tires sooner.
+     */
+    static final double RESTED_AT = 1;
+
+    /**
      * Rating points the chooser credits a spinner with when they turn the ball away from both batters at the crease,
      * or half that when only one. It matches what turning the ball away is worth in
      * {@code AttributeBasedBallCalculator}, so the captain judges the matchup about right; with the other calculators
@@ -60,22 +83,31 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
         Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
         Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).bowler() : null;
+        Workload workload = stage.workload();
+        Map<Player, Workload.Tiredness> tiredness = team.players().stream().collect(Collectors.toMap(Function.identity(),
+                p -> workload.tiredness(p, previousOvers)));
 
         // A bowler who has used up their overs comes off, even part way through a spell
-        List<Player> available = sortTeamByBowling(team, stage, batters).stream()
+        List<Player> available = sortTeamByBowling(team, stage, batters, tiredness).stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && oversBowled(player, previousOvers) < maxOversPerBowler)
                 .toList();
-        if (!newBowlerNeeded(previousOvers, lastBowlerThisEnd) && available.contains(lastBowlerThisEnd)) {
+        if (lastBowlerThisEnd != null && available.contains(lastBowlerThisEnd)
+                && tiredness.get(lastBowlerThisEnd).total() < REST_AT + WICKET_LEEWAY * wicketsInSpell(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;
         }
-        // Late in a limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if
-        // they've just come off. As the list is best first, that brings on part-timers in order of rating. Someone is
-        // always left: ten non-keepers allowed a fifth of the overs each could bowl twice as many as there are
-        return available.stream()
+        List<Player> notJustOff = available.stream()
                 .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
+                .toList();
+        // If nobody is rested, whoever is expected to bowl best, tiredness and all, comes on. Late in a
+        // limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if they've
+        // just come off. As the list is best first, that brings on part-timers in order of rating. Someone is always
+        // left: ten non-keepers allowed a fifth of the overs each could bowl twice as many as there are
+        return notJustOff.stream()
+                .filter(player -> tiredness.get(player).spell() <= RESTED_AT)
                 .findFirst()
+                .or(() -> notJustOff.stream().findFirst())
                 .or(() -> available.stream().findFirst())
                 .orElseThrow(() -> new IllegalStateException("Nobody in " + team.name() + " can bowl the next over"));
     }
@@ -84,31 +116,25 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
         return previousOvers.stream().filter(over -> over.bowler().equals(bowler)).count();
     }
 
-    private boolean newBowlerNeeded(ImmutableList<Over> previousOvers, Player lastBowler) {
-        if (lastBowler == null) {
-            return true;
+    /**
+     * @return the wickets the bowler has taken in their current spell from this end
+     */
+    private static long wicketsInSpell(ImmutableList<Over> previousOvers, Player bowler) {
+        long wickets = 0;
+        for (int i = previousOvers.size() - 2; i >= 0 && previousOvers.get(i).bowler().equals(bowler); i -= 2) {
+            wickets += previousOvers.get(i).ballResults().stream().filter(BallResult::wicket).count();
         }
-        ImmutableList.Builder<Over> spellBuilder = ImmutableList.builder();
-        for (int i = previousOvers.size() - 2; i >= 0; i -= 2) {
-            Over over = previousOvers.get(i);
-            if (!over.bowler().equals(lastBowler)) {
-                break;
-            }
-            spellBuilder.add(over);
-        }
-        ImmutableList<Over> spell = spellBuilder.build();
-
-        long wickets = spell.stream().flatMap(o -> o.ballResults().stream()).filter(BallResult::wicket).count();
-
-        return spell.size() >= 5 + wickets;
+        return wickets;
     }
 
     /**
-     * The sort is stable, so bowlers the chooser rates equally stay in team order.
+     * Best first, by how well each is expected to bowl the next over, tiredness included. The sort is stable, so
+     * bowlers the chooser rates equally stay in team order.
      */
-    private static List<Player> sortTeamByBowling(Team team, MatchStage stage, List<Player> batters) {
-        Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters))
-                .reversed();
+    private static List<Player> sortTeamByBowling(Team team, MatchStage stage, List<Player> batters,
+                                                  Map<Player, Workload.Tiredness> tiredness) {
+        Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
+                - Workload.ratingCost(tiredness.get(p).total())).reversed();
         return team.players().stream().sorted(bestFirst).toList();
     }
 
