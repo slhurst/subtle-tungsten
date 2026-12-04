@@ -89,8 +89,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         } else {
             // Offering a bowler who has bowled out would only get the user's choice refused
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();
-            defaultBowler = lastFromThisEnd == null || innings.hasBowledOutAllowance(lastFromThisEnd) ? null
-                    : lastFromThisEnd;
+            if (lastFromThisEnd != null && !innings.hasBowledOutAllowance(lastFromThisEnd)) {
+                defaultBowler = lastFromThisEnd;
+            }
             bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
         }
 

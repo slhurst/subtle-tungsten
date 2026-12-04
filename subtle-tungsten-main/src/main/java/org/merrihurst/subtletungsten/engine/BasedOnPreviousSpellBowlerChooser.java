@@ -57,11 +57,13 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
             return lastBowlerThisEnd;
         }
         // Late in a limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if
-        // they've just come off. As the list is best first, that brings on part-timers in order of rating
+        // they've just come off. As the list is best first, that brings on part-timers in order of rating. Someone is
+        // always left: ten non-keepers allowed a fifth of the overs each could bowl twice as many as there are
         return available.stream()
                 .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
                 .findFirst()
-                .orElse(available.isEmpty() ? null : available.getFirst());
+                .or(() -> available.stream().findFirst())
+                .orElseThrow(() -> new IllegalStateException("Nobody in " + team.name() + " can bowl the next over"));
     }
 
     private static long oversBowled(Player bowler, ImmutableList<Over> previousOvers) {

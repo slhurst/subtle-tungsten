@@ -162,6 +162,10 @@ public class Innings {
     }
 
     /**
+     * Lowering the innings' overs with {@link #setMaxOvers} lowers the allowance too, so a bowler can be bowled out
+     * by it part way through a spell. {@code MatchService} only sets the overs as the innings starts, though.
+     *
+     * @param bowler a player on the bowling side
      * @return whether the bowler has bowled all the overs they're allowed in this innings
      */
     public boolean hasBowledOutAllowance(Player bowler) {

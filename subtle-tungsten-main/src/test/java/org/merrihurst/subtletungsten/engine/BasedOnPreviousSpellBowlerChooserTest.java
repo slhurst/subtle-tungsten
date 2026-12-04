@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BasedOnPreviousSpellBowlerChooserTest {
 
@@ -81,6 +82,13 @@ class BasedOnPreviousSpellBowlerChooserTest {
         // this end, so would normally be rested
         ImmutableList<Over> overs = overs(0, 0, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 10, 1, 9, 10);
         assertEquals(players.get(1), objUnderTest.choose(team, overs, 2, MatchStage.NO_MATCH));
+    }
+
+    @Test
+    void runningOutOfBowlersFailsLoudly() {
+        // A real innings can't get here, but if it did, a null bowler would only fail later and less clearly
+        ImmutableList<Over> everyoneOnce = overs(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThrows(IllegalStateException.class, () -> objUnderTest.choose(team, everyoneOnce, 1, MatchStage.NO_MATCH));
     }
 
     @Test
