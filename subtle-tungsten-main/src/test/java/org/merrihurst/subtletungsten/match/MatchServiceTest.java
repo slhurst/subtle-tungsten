@@ -88,6 +88,16 @@ class MatchServiceTest {
     }
 
     @Test
+    void eachMatchDrawsItsPlayersForm() {
+        Match match = service.createMatch(client, you, them, MatchType.TEST);
+        assertEquals(you.players(), match.playerTeam().players());
+        assertEquals(them.players(), match.opposingTeam().players());
+        assertTrue(match.playerTeam().players().stream().anyMatch(p -> p.form() != 0), "someone is in or out of form");
+        assertTrue(match.opposingTeam().players().stream().anyMatch(p -> p.form() != 0), "someone is in or out of form");
+        assertEquals(match, service.match(client, match.id()));
+    }
+
+    @Test
     void refusesRequestsWithoutAClientOrMatch() {
         String noMatch = "No match in progress. Please start a match from the home page";
         assertEquals(noMatch, refusal(service.state(null, 1L)));
