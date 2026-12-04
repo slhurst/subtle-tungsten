@@ -20,6 +20,22 @@ final class BallOdds {
     static final int NEUTRAL_EDGE = -3;
 
     /**
+     * How many balls a batter takes to get set, after which facing more makes no difference.
+     */
+    static final int BALLS_TO_GET_SET = 30;
+
+    /**
+     * How many times more likely a batter is to get out on the first ball they face than once set. Batters are
+     * commonly reckoned to be around one and a half to twice as vulnerable early in an innings.
+     */
+    static final double NEW_BATTER_WICKET_RISK = 1.9;
+
+    /**
+     * How likely a batter is to score off the first ball they face, as a share of how likely once set.
+     */
+    static final double NEW_BATTER_SCORING = 0.8;
+
+    /**
      * The odds of runs off a ball that isn't a wicket.
      *
      * @param scoringOneIn 1 in this many balls scores, for an average match-up
@@ -39,18 +55,55 @@ final class BallOdds {
     }
 
     // P(wicket) 1/60; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
-    private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54));
+    private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05));
     // P(wicket) 1/36; P(runs) 1/2, of which P(6) 8/150, P(4) 35/150, P(3) 5/150, P(2) 20/150, P(1) 82/150
-    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 43, 48, 68));
+    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 43, 48, 68), new GettingSet(0.78, 1.05));
     // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
-    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38));
+    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11));
 
     private final int ballsPerWicket;
     private final RunOdds runOdds;
+    private final GettingSet gettingSet;
 
-    private BallOdds(int ballsPerWicket, RunOdds runOdds) {
+    private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet) {
         this.ballsPerWicket = ballsPerWicket;
         this.runOdds = runOdds;
+        this.gettingSet = gettingSet;
+    }
+
+    /**
+     * The odds above are tuned to average cricket, new batters and set ones together, so a set batter is safer and
+     * scores more than them, and a new one less. These factors say how much, for a set batter; a new one's follow
+     * from {@link #NEW_BATTER_WICKET_RISK} and {@link #NEW_BATTER_SCORING}. They were picked to keep the simulated
+     * averages where they were before getting set counted. The shorter the format, the sooner batters get out, so the
+     * more of their balls are faced while still getting set, and the further a set batter is from average.
+     *
+     * @param setWicketFactor  multiplies the chance of a set batter getting out
+     * @param setScoringFactor multiplies the chance of a set batter scoring off a ball
+     */
+    private record GettingSet(double setWicketFactor, double setScoringFactor) {
+        /**
+         * The effect fades with the square of the balls still to go before the batter is set, so it's strongest over
+         * their first ten or so balls and has mostly gone by twenty.
+         */
+        Approach apply(Approach approach, int ballsFaced) {
+            double unsettled = Math.pow(Math.clamp(1 - ballsFaced / (double) BALLS_TO_GET_SET, 0, 1), 2);
+            double wicketFactor = setWicketFactor * (1 + (NEW_BATTER_WICKET_RISK - 1) * unsettled);
+            double scoringFactor = setScoringFactor * (1 - (1 - NEW_BATTER_SCORING) * unsettled);
+            return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor() * scoringFactor,
+                    approach.boundaryFactor());
+        }
+    }
+
+    /**
+     * Adjusts an approach for how set the batter is. A new batter hasn't got their eye in, so is more likely to get
+     * out and less likely to score, until they've faced {@link #BALLS_TO_GET_SET} balls. Only the odds change, not how
+     * many numbers are drawn, so seeded simulations stay deterministic.
+     *
+     * @param ballsFaced how many balls the batter has already faced this innings
+     */
+    Approach whenFaced(Approach approach, int ballsFaced) {
+        return gettingSet.apply(approach, ballsFaced);
     }
 
     static BallOdds of(MatchType matchType) {

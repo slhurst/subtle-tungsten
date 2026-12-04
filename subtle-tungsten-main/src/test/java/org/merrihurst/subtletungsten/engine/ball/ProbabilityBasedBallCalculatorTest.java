@@ -23,12 +23,16 @@ class ProbabilityBasedBallCalculatorTest {
     }
 
     private static Totals bowl(Player bowler, Player batter) {
+        return bowl(bowler, batter, BallOdds.BALLS_TO_GET_SET);
+    }
+
+    private static Totals bowl(Player bowler, Player batter, int ballsFaced) {
         ProbabilityBasedBallCalculator calculator = new ProbabilityBasedBallCalculator(42);
         int wickets = 0;
         int runs = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
-                    PitchAttributes.MIDWAY);
+                    PitchAttributes.MIDWAY, ballsFaced);
             runs += ball.runs();
             if (ball.wicket()) wickets++;
         }
@@ -51,5 +55,15 @@ class ProbabilityBasedBallCalculatorTest {
         Totals poor = bowl(player("Poor", 5, 10), batter);
         assertTrue(good.wickets() > poor.wickets(), "good " + good + " vs poor " + poor);
         assertTrue(good.runs() < poor.runs(), "good " + good + " vs poor " + poor);
+    }
+
+    @Test
+    void newBatterIsMoreLikelyToGetOutAndLessLikelyToScore() {
+        Player bowler = player("Bowler", 10, 60);
+        Player batter = player("Batter", 70, 5);
+        Totals fresh = bowl(bowler, batter, 0);
+        Totals set = bowl(bowler, batter);
+        assertTrue(fresh.wickets() > set.wickets(), "new " + fresh + " vs set " + set);
+        assertTrue(fresh.runs() < set.runs(), "new " + fresh + " vs set " + set);
     }
 }

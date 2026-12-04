@@ -63,6 +63,13 @@ the reverse. The batter's aggressive ability (when attacking) or defensive abili
 they gain and how little it costs; `BallOdds.Approach` has the numbers. The probability-based calculator uses the
 overall rating instead.
 
+### Getting set
+
+A new batter is more likely to get out and less likely to score: on their first ball, about twice as likely to get out
+and four-fifths as likely to score as once set. The effect fades over their first 30 balls, most of it in the first 15.
+A set batter is a little better than the format's average odds, so innings totals stay about where they were before
+getting set counted. `BallOdds` has the numbers.
+
 ## Plans
 
 - expose API such that a front-end could be a cricket game

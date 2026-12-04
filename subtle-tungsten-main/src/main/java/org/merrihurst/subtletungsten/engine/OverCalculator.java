@@ -21,6 +21,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 @Component
 public class OverCalculator {
@@ -50,7 +51,8 @@ public class OverCalculator {
         OptionalInt runsNeeded = conditions.runsNeeded();
         while (balls.size() < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
-                    conditions.aggression().apply(striker), conditions.pitch());
+                    conditions.aggression().apply(striker), conditions.pitch(),
+                    ballsFaced(striker, conditions, balls, start.balls().size()));
             ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();
@@ -78,6 +80,16 @@ public class OverCalculator {
     }
 
     /**
+     * @param bowledSoFar every ball of the over so far, including the {@code fromStart} that were bowled before
+     *                    {@link #bowl} was called and so already counted by {@link Conditions#ballsFaced()}
+     */
+    private static int ballsFaced(Player batter, Conditions conditions, List<BallResult> bowledSoFar, int fromStart) {
+        int thisCall = (int) bowledSoFar.subList(fromStart, bowledSoFar.size()).stream()
+                .filter(b -> batter.equals(b.batter())).count();
+        return conditions.ballsFaced().applyAsInt(batter) + thisCall;
+    }
+
+    /**
      * What an over is bowled under, apart from how far it has got.
      *
      * @param matchType   sets the odds of each ball
@@ -88,10 +100,12 @@ public class OverCalculator {
      * @param onWicket    what happens when a wicket falls
      * @param aggression  how each batter has been told to play
      * @param pitch       how the pitch is playing
+     * @param ballsFaced  how many balls each batter has faced this innings up to the start of the (part-)over being
+     *                    bowled, so how set they are
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                             PitchAttributes pitch) {
+                             PitchAttributes pitch, ToIntFunction<Player> ballsFaced) {
         public Conditions {
             Objects.requireNonNull(matchType, "matchType");
             yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));
@@ -99,6 +113,7 @@ public class OverCalculator {
             Objects.requireNonNull(onWicket, "onWicket");
             Objects.requireNonNull(aggression, "aggression");
             Objects.requireNonNull(pitch, "pitch");
+            Objects.requireNonNull(ballsFaced, "ballsFaced");
         }
     }
 

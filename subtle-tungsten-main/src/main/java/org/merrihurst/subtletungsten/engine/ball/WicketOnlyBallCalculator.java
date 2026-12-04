@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class WicketOnlyBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch) {
+                                  PitchAttributes pitch, int ballsFaced) {
         return new BallResult(0, true, batter, WicketType.BOWLED);
     }
 }
