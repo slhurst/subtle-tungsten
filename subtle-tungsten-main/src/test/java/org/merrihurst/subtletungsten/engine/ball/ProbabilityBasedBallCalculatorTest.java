@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProbabilityBasedBallCalculatorTest {
@@ -65,5 +66,13 @@ class ProbabilityBasedBallCalculatorTest {
         Totals set = bowl(bowler, batter);
         assertTrue(fresh.wickets() > set.wickets(), "new " + fresh + " vs set " + set);
         assertTrue(fresh.runs() < set.runs(), "new " + fresh + " vs set " + set);
+    }
+
+    @Test
+    void formCountsLikeTheSameRiseInRating() {
+        assertEquals(bowl(player("Bowler", 10, 60), player("Batter", 80, 5)),
+                bowl(player("Bowler", 10, 60), player("Batter", 70, 5).withForm(10)));
+        assertEquals(bowl(player("Bowler", 10, 70), player("Batter", 70, 5)),
+                bowl(player("Bowler", 10, 60).withForm(10), player("Batter", 70, 5)));
     }
 }
