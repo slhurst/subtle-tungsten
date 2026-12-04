@@ -9,6 +9,8 @@ import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.match.CoinToss;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -18,7 +20,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -58,6 +63,23 @@ import static org.merrihurst.subtletungsten.jooq.Tables.PLAYER;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MatchFlowIntegrationTest {
 
+    /**
+     * The coin always lands heads, so a browser that calls heads wins the toss and can bat or bowl as the test needs.
+     */
+    @TestConfiguration
+    static class HeadsEveryTime {
+        @Bean
+        @Primary
+        CoinToss heads() {
+            return new CoinToss() {
+                @Override
+                public Toss.Coin flip() {
+                    return Toss.Coin.HEADS;
+                }
+            };
+        }
+    }
+
     private static final Pattern BOWLER_OPTION = Pattern.compile("<option value=\"([^\"]+)\">");
 
     @LocalServerPort
@@ -86,6 +108,13 @@ class MatchFlowIntegrationTest {
     }
 
     @Test
+    void loadsRegularBowlersSpeedsFromTheDatabase() {
+        assertEquals(89, playerRepository.getPlayerByName("DW Steyn").speedInMph());
+        assertEquals(78, playerRepository.getPlayerByName("VD Philander").speedInMph());
+        assertEquals(51, playerRepository.getPlayerByName("AU Rashid").speedInMph());
+    }
+
+    @Test
     void theStaticDataCantBeChanged() {
         assertThrows(DataAccessException.class, () -> db.update(PLAYER).set(PLAYER.BATTING_ABILITY, 0).execute());
         assertEquals(BattingHand.LEFT, playerRepository.getPlayerByName("AN Cook").battingAttributes().hand());
@@ -111,6 +140,13 @@ class MatchFlowIntegrationTest {
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
         assertTrue(home.contains("T20 · Toss to come"), "home page should say what format match 1 is and how far it's got");
+        assertEquals(409, alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode(),
+                "the coin must be tossed first");
+
+        HttpResponse<String> toss = alice.toss(1, "heads");
+        assertEquals(200, toss.statusCode());
+        assertTrue(toss.body().contains("\"won\":true") && toss.body().contains("You won the toss!"), toss.body());
+        assertTrue(alice.get("/").body().contains("T20 · England 2016 won the toss"), "home page should say who won the toss");
 
         HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(200, innings.statusCode());
@@ -155,6 +191,7 @@ class MatchFlowIntegrationTest {
         assertEquals(1, aliceStomp.state(1L).overs(), "asking where play has got to changes nothing");
         assertNotNull(bobStomp.state(1L).error(), "Bob can't see Alice's match");
         assertEquals(404, bob.post("/afterInnings", "matchId=1").statusCode());
+        assertEquals(404, bob.toss(1, "heads").statusCode(), "Bob can't toss in Alice's match");
 
         // A T20 innings ends within 20 overs, whoever is out. Five bowlers share them, as each may only bowl four
         MatchState state = firstOver;
@@ -256,7 +293,7 @@ class MatchFlowIntegrationTest {
     void testMatchBreaksForLunchTeaAndStumpsEach30Overs() throws Exception {
         Browser carol = new Browser();
         carol.get("/");
-        carol.startMatch("TEST");
+        carol.startMatchAndWinToss("TEST");
         Stomp stomp = carol.connectStomp();
 
         // Carol bats first, then the sides take turns until the match is over
@@ -299,7 +336,7 @@ class MatchFlowIntegrationTest {
     void theBattingSideChoosesItsBattersAndCanDeclare() throws Exception {
         Browser jo = new Browser();
         jo.get("/");
-        jo.startMatch("TEST");
+        jo.startMatchAndWinToss("TEST");
         String page = jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
         assertTrue(page.contains("id=\"declare\" class=\"btn btn-outline-danger\""), "a Test innings can be declared");
         Stomp stomp = jo.connectStomp();
@@ -380,7 +417,7 @@ class MatchFlowIntegrationTest {
     void rejectsRequestsThatDontFitTheStateOfPlay() throws Exception {
         Browser erin = new Browser();
         erin.get("/");
-        erin.startMatch("TWENTY_OVER");
+        erin.startMatchAndWinToss("TWENTY_OVER");
         assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "no innings has been played yet");
 
         erin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
@@ -389,7 +426,24 @@ class MatchFlowIntegrationTest {
                 "one innings at a time");
     }
 
-    private static final Pattern PICKED = Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*data-selected>");
+    @Test
+    void theOppositionChoosesWhenTheUserLosesTheToss() throws Exception {
+        Browser kim = new Browser();
+        kim.startMatch("TWENTY_OVER");
+        assertEquals(400, kim.toss(1, "edge").statusCode(), "the call must be heads or tails");
+
+        String lost = kim.toss(1, "tails").body();
+        assertTrue(lost.contains("\"won\":false") && lost.contains("\"battingTeamId\":1") && lost.contains("\"bowlingTeamId\":2"),
+                lost);
+        assertTrue(lost.contains("It's heads. South Africa 2016 won the toss and chose to bowl first."), lost);
+        assertEquals(lost, kim.toss(1, "heads").body(), "the coin is only tossed once");
+
+        assertEquals(409, kim.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode(),
+                "the opposition chose to bowl");
+        assertEquals(200, kim.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").statusCode());
+    }
+
+    private static final Pattern PICKED =Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*data-selected>");
     private static final Pattern SQUAD_MEMBER = Pattern.compile("name=\"players\" value=\"([^\"]+)\"");
 
     private static List<String> picked(String html) {
@@ -430,6 +484,7 @@ class MatchFlowIntegrationTest {
         xi.set(xi.indexOf("ST Finn"), "JM Anderson");
         xi.set(xi.indexOf("JM Bairstow"), "JC Buttler");
         assertTrue(frank.post("/selectXI", xiForm("TWENTY_OVER", xi)).body().contains("startInnings(1, 1, 2)"));
+        frank.toss(1, "heads");
         List<String> bowlers = bowlerNames(frank.post("/startInnings",
                 "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
         assertTrue(bowlers.contains("JM Anderson"), "the picked XI should take the field");
@@ -450,6 +505,7 @@ class MatchFlowIntegrationTest {
         xi.remove("JWA Taylor");
         xi.add("JC Buttler");
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
+        hal.toss(1, "heads");
         List<String> bowlers = bowlerNames(hal.post("/startInnings",
                 "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
         assertFalse(bowlers.contains("JM Bairstow"), "Bairstow is higher in the order, so keeps");
@@ -463,6 +519,7 @@ class MatchFlowIntegrationTest {
         Collections.reverse(xi);
         String body = ivy.post("/selectXI", xiForm("TWENTY_OVER", xi)).body();
         assertTrue(body.contains("startInnings("), "the reordered XI should be accepted");
+        ivy.toss(1, "heads");
         String batting = ivy.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
         assertTrue(batting.contains("id=\"striker\" class=\"fw-semibold\">" + xi.get(0) + "<"), "the first in the new order should open");
     }
@@ -507,6 +564,23 @@ class MatchFlowIntegrationTest {
             HttpResponse<String> selection = post("/teams", "team1=1&team2=2&type=" + type);
             assertEquals(200, selection.statusCode());
             return post("/selectXI", xiForm(type, picked(selection.body())));
+        }
+
+        /** Chooses England against South Africa, then wins the toss so either side may bat first. */
+        HttpResponse<String> startMatchAndWinToss(String type) throws IOException, InterruptedException {
+            HttpResponse<String> page = startMatch(type);
+            assertEquals(200, toss(1, "heads").statusCode());
+            return page;
+        }
+
+        /** Calls the toss as the match start page does, in the background. */
+        HttpResponse<String> toss(long matchId, String call) throws IOException, InterruptedException {
+            HttpRequest request = HttpRequest.newBuilder(uri("/toss"))
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("matchId=" + matchId + "&call=" + call))
+                    .build();
+            return http.send(request, HttpResponse.BodyHandlers.ofString());
         }
 
         HttpResponse<String> post(String path, String form) throws IOException, InterruptedException {

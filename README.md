@@ -76,9 +76,17 @@ getting set counted. `BallOdds` has the numbers.
 
 Each innings starts with a new ball, which helps seamers for its first 15 overs. Over the next 10 it goes soft, which
 helps the batters. In a Test the fielding side takes a second new ball as soon as it's due, after 80 overs. Once a Test
-ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers, fully so by 60 overs. A 50-over innings uses a new ball from each end, so each is only 25 overs
-old by the end, and neither reverses. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the
-ball.
+ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers, fully so by 60 overs. A 50-over
+innings uses a new ball from each end, so each is only 25 overs old by the end, and neither reverses.
+`AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
+
+### Form
+
+Each match draws every player's form: a few rating points up or down, added to all their batting abilities and their
+bowling rating for that match. It's centred on zero with a spread of 6 points and never goes beyond 15, so the same XI
+plays a little differently from one match to the next. The batch simulator draws form for each innings from its own
+seeded generator, so its results are still the same every run. The wicket-only and wicket-likely calculators
+ignore form. `Form` has the numbers.
 
 ## Plans
 
