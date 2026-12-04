@@ -85,7 +85,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
                     : bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.of(match));
+                    MatchStage.of(match), innings.battersAtTheCrease());
         } else {
             // Offering a bowler who has bowled out would only get the user's choice refused
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();
@@ -137,7 +137,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     /**
      * Warns the batting side if declaring now would leave it behind: in its second innings that loses the match by an
-     * innings straight away; in its first, it hands the other side a lead.
+     * innings straight away; in its first, it hands the other side a lead, which may be big enough to make it follow on.
      *
      * @return the warning, or {@code null} if the batting side is level or ahead
      */
@@ -154,6 +154,11 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         if (secondInnings) {
             return "You're " + runs + " behind. Declaring now loses the match: " + other.name()
                     + " win by an innings and " + runs + ".";
+        }
+        int followOnLead = match.type().getFollowOnLead();
+        if (followOnLead > 0 && behind >= followOnLead) {
+            return "You're " + runs + " behind on first innings. If you declare now, " + other.name()
+                    + " can make you follow on.";
         }
         return "You're " + runs + " behind on first innings. If you declare now, " + other.name()
                 + " will start their second innings " + runs + " ahead.";

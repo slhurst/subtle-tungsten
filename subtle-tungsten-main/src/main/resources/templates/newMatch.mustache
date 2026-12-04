@@ -26,8 +26,9 @@
             </div>
             <div id="call">
                 <p class="mb-3">Call the toss</p>
-                <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss('heads')">Heads</button>
-                <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss('tails')">Tails</button>
+                <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss({{matchId}}, 'heads')">Heads</button>
+                <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss({{matchId}}, 'tails')">Tails</button>
+                <p id="tossError" class="text-danger mt-3 mb-0 hidden" role="alert">The coin couldn't be tossed. Please try again.</p>
             </div>
             <div id="tossing" class="hidden" role="status">
                 <div class="coin mx-auto mb-3" aria-hidden="true">&#129689;</div>
@@ -39,7 +40,7 @@
                     <button id="batFirst" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}})">Bat first</button>
                     <button id="bowlFirst" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Bowl first</button>
                 </div>
-                <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4 hidden" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Start the innings</button>
+                <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4 hidden">Start the innings</button>
             </div>
         </div>
     </div>

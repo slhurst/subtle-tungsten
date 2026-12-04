@@ -1,0 +1,108 @@
+package org.merrihurst.subtletungsten.engine;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.DeclarationRule.Situation;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.Collections;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.merrihurst.subtletungsten.engine.DeclarationRule.shouldDeclare;
+import static org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures.innings;
+
+class DeclarationRuleTest {
+
+    private static final Team US = team(1);
+    private static final Team THEM = team(2);
+
+    private static Team team(long id) {
+        return new Team(IntStream.range(0, 11)
+                .mapToObj(i -> new Player(id + "-" + i, new BattingAttributes(50), new BowlingAttributes(50)))
+                .collect(ImmutableList.toImmutableList()), "Team " + id, id);
+    }
+
+    /**
+     * @return {@code count} overs, each scoring {@code runsPerOver} off its first ball
+     */
+    private static ImmutableList<Over> overs(int count, int runsPerOver) {
+        Player batter = US.players().getFirst();
+        Player bowler = THEM.players().getLast();
+        ImmutableList.Builder<BallResult> balls = ImmutableList.builder();
+        balls.add(new BallResult(runsPerOver, false, batter, null));
+        Collections.nCopies(5, new BallResult(0, false, batter, null)).forEach(balls::add);
+        Over over = new Over(bowler, balls.build(), batter, US.players().get(1));
+        return ImmutableList.copyOf(Collections.nCopies(count, over));
+    }
+
+    @Test
+    void aSideBattingFirstBatsOnToABigTotal() {
+        assertFalse(shouldDeclare(new Situation(1, 500, 500, 340, 0.25)));
+        assertTrue(shouldDeclare(new Situation(1, 650, 650, 340, 0.25)));
+    }
+
+    @Test
+    void aSideSettlesForLessAsThePitchWears() {
+        assertFalse(shouldDeclare(new Situation(1, 480, 480, 340, 0.25)));
+        assertTrue(shouldDeclare(new Situation(1, 480, 480, 220, 0.5)));
+    }
+
+    @Test
+    void aSideBattingSecondOnlyDeclaresWellAhead() {
+        assertFalse(shouldDeclare(new Situation(2, 600, 100, 200, 0.55)), "a lead of 100 isn't enough");
+        assertTrue(shouldDeclare(new Situation(2, 600, 200, 200, 0.55)));
+    }
+
+    @Test
+    void aSideSettingATargetLeavesTimeToBowlTheOtherSideOut() {
+        assertFalse(shouldDeclare(new Situation(3, 200, 300, 100, 0.75)), "they could score 3 an over");
+        assertTrue(shouldDeclare(new Situation(3, 300, 400, 100, 0.75)), "they'd need 4 an over");
+        assertTrue(shouldDeclare(new Situation(3, 300, 450, 200, 0.55)), "nobody chases 450");
+    }
+
+    @Test
+    void aSideSettingATargetWithNoTimeLeftBatsOn() {
+        assertFalse(shouldDeclare(new Situation(3, 300, 400, 19, 0.95)));
+    }
+
+    @Test
+    void aSideBehindNeverDeclares() {
+        assertFalse(shouldDeclare(new Situation(3, 100, -50, 200, 0.55)));
+    }
+
+    @Test
+    void theSideBattingLastNeverDeclares() {
+        assertFalse(shouldDeclare(new Situation(4, 700, 300, 200, 0.55)));
+    }
+
+    @Test
+    void aOneDayMatchIsNeverDeclared() {
+        Match match = new Match(1, ImmutableList.of(), US, THEM, MatchType.FIFTY_OVER);
+        assertFalse(DeclarationRule.forNextInnings(match, US).apply(overs(49, 36)));
+        assertFalse(DeclarationRule.forSingleInnings(MatchType.TWENTY_OVER).apply(overs(19, 36)));
+    }
+
+    @Test
+    void theRuleForAMatchCountsTheRunsAlreadyScored() {
+        // They made 100 in 60 overs, so after 130 overs of our reply we're 290 or 420 ahead
+        Match match = new Match(1, ImmutableList.of(innings(THEM, US, MatchType.TEST).runs(100).wickets(10).overs(60).build()),
+                US, THEM, MatchType.TEST);
+        assertFalse(DeclarationRule.forNextInnings(match, US).apply(overs(130, 3)), "390 is short of the big total");
+        assertTrue(DeclarationRule.forNextInnings(match, US).apply(overs(130, 4)));
+    }
+
+    @Test
+    void aSingleInningsIsTakenAsTheFirstOfAMatch() {
+        assertFalse(DeclarationRule.forSingleInnings(MatchType.TEST).apply(overs(100, 5)));
+        assertTrue(DeclarationRule.forSingleInnings(MatchType.TEST).apply(overs(130, 5)));
+    }
+}

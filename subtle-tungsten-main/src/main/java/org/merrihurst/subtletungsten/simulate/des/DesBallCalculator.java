@@ -25,6 +25,8 @@ public class DesBallCalculator implements BallCalculator {
     private MatchType currentMatchType;
     private PitchAttributes currentPitch;
     private int currentBallsFaced;
+    private int currentBallAge;
+    private double currentFatigue;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -41,12 +43,22 @@ public class DesBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                   PitchAttributes pitch, int ballsFaced) {
+        // A ball of this age makes no difference to the attribute-based calculator, as when it's called this way
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced,
+                AttributeBasedBallCalculator.NEW_BALL_OVERS, 0);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
+        this.currentFatigue = fatigue;
         this.currentBowler = bowler;
         this.currentBatter = batter;
         this.currentAggression = Objects.requireNonNull(aggression);
         this.currentMatchType = matchType;
         this.currentPitch = Objects.requireNonNull(pitch);
         this.currentBallsFaced = ballsFaced;
+        this.currentBallAge = ballAge;
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();
@@ -88,6 +100,20 @@ public class DesBallCalculator implements BallCalculator {
      */
     public int getBallsFaced() {
         return currentBallsFaced;
+    }
+
+    /**
+     * @return how many overs old the ball being bowled is
+     */
+    public int getBallAge() {
+        return currentBallAge;
+    }
+
+    /**
+     * @return the bowling rating points the bowler of the current ball has lost to tiredness
+     */
+    public double getFatigue() {
+        return currentFatigue;
     }
 
     public BallCalculator getOutcomeCalculator() {

@@ -97,6 +97,17 @@ class InningsTest {
         assertEquals(InningsStatus.IN_PROGRESS, innings.getStatus());
         innings.addOver(over(0));
         assertEquals(InningsStatus.COMPLETE, innings.getStatus());
+        assertTrue(innings.isDeclared());
+    }
+
+    @Test
+    void onlyAsksWhetherToDeclareWhenTheSideCan() {
+        Innings oneDay = new Innings(bowling, batting, _ -> fail("a one-day innings can't be declared"), MatchType.FIFTY_OVER);
+        oneDay.addOver(over(0));
+        Innings chase = new Innings(bowling, batting, _ -> fail("a chase can't be declared"), MatchType.TEST);
+        chase.setRunsToWin(100);
+        chase.addOver(over(0));
+        assertEquals(InningsStatus.IN_PROGRESS, chase.getStatus());
     }
 
     @Test
@@ -184,7 +195,15 @@ class InningsTest {
         Innings innings = innings(MatchType.TEST);
         assertEquals(striker, innings.nextStriker());
         assertEquals(nonStriker, innings.nextNonStriker());
+        assertEquals(List.of(striker, nonStriker), innings.battersAtTheCrease());
         assertEquals(batting.players().subList(2, 11), innings.yetToBat());
+    }
+
+    @Test
+    void aBatterStillToComeInIsNotAtTheCrease() {
+        Innings innings = innings(MatchType.TEST);
+        innings.setPartOver(wicketFirstBall());
+        assertEquals(List.of(nonStriker), innings.battersAtTheCrease());
     }
 
     @Test

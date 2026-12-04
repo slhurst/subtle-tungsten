@@ -25,6 +25,18 @@ public interface BallCalculator {
                              PitchAttributes pitch, int ballsFaced);
 
     /**
+     * Decides what happens off one ball, given the ball's age and how tired the bowler is. Calculators that don't
+     * model the ball or fatigue ignore them, which is what this default does.
+     *
+     * @param ballAge how many overs old the ball is (see {@link MatchType#ballAge})
+     * @param fatigue the bowling rating points the bowler has lost to tiredness
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced);
+    }
+
+    /**
      * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch
      * (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once more for the rare
      * dismissals, as it did before the mix depended on context, so seeded simulations draw the same numbers.

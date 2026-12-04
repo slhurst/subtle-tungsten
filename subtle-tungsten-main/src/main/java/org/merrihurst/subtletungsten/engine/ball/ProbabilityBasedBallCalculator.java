@@ -36,7 +36,8 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         BallOdds odds = BallOdds.of(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up
-        int edge = batter.battingAttributes().overallRating() - bowler.bowlingAttributes().overallRating() - NEUTRAL_EDGE;
+        int edge = batter.battingAttributes().overallRating() + batter.form()
+                - bowler.bowlingAttributes().overallRating() - bowler.form() - NEUTRAL_EDGE;
 
         BallOdds.Approach approach = odds.whenFaced(
                 BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating()), ballsFaced);

@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -149,6 +151,45 @@ public class MainController {
     }
 
     /**
+     * Tosses the coin with the user's call. The match start page asks for this in the background while the coin
+     * spins, so the answer is data for it to show rather than a page.
+     */
+    @PostMapping("/toss")
+    public TossResult toss(@ModelAttribute TossForm form, HttpSession session) {
+        Toss.Coin call;
+        try {
+            call = Toss.Coin.valueOf(String.valueOf(form.call()).toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please call heads or tails");
+        }
+        UUID clientId = clientSession.clientId(session);
+        return TossResult.of(refusalAsHttpError(() -> matchService.toss(clientId, form.matchId(), call)));
+    }
+
+    /**
+     * How the toss went, for the match start page.
+     *
+     * @param won           whether the user won the toss, so chooses whether to bat or bowl
+     * @param battingTeamId the side the opposition chose to bat first, or {@code null} if the user won
+     * @param bowlingTeamId the other side, or {@code null} if the user won
+     */
+    public record TossResult(String landed, boolean won, String message, Long battingTeamId, Long bowlingTeamId) {
+
+        static TossResult of(Match match) {
+            Toss toss = match.toss();
+            String landed = "It's " + toss.landed().label() + ". ";
+            if (toss.winner().equals(match.playerTeam())) {
+                return new TossResult(toss.landed().label(), true,
+                        landed + "You won the toss! Do you want to bat or bowl first?", null, null);
+            }
+            Team batting = toss.battingFirst();
+            Team bowling = batting.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+            return new TossResult(toss.landed().label(), false, landed + toss.summary() + " first.",
+                    batting.id(), bowling.id());
+        }
+    }
+
+    /**
      * Starts the next innings and shows it in play. Whichever side the user's team is on, they play it over by over:
      * choosing their bowlers, or batting against bowlers chosen for the opposition.
      * <p>
@@ -252,7 +293,7 @@ public class MainController {
         return afterInnings(form.matchId(), clientSession.clientId(session), model);
     }
 
-    private ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
+    ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
         Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
         List<Innings> innings = match.innings;
@@ -281,17 +322,23 @@ public class MainController {
             model.put("margin", result.margin());
             return new ModelAndView("endMatchWin", model);
         }
-        // We should never get here with an empty list
-        long lastBattingTeamId = innings.getLast().getBattingTeam().id();
-        long playerTeamId = match.playerTeamId;
-        if (lastBattingTeamId == playerTeamId) {
-            model.put("nextBattingTeamId", match.oppositionTeamId);
-            model.put("nextBowlingTeamId", playerTeamId);
+        String summary = m.situation();
+        Team next = m.nextBattingTeam();
+        if (next == null) {
+            // Only the follow-on leaves the choice open once the match has begun, and the user's side has it
+            model.put("followOnChoice", true);
+            model.put("playerTeamId", match.playerTeamId);
+            model.put("oppositionTeamId", match.oppositionTeamId);
+            summary += ". You can enforce the follow-on";
         } else {
-            model.put("nextBattingTeamId", playerTeamId);
-            model.put("nextBowlingTeamId", match.oppositionTeamId);
+            Team bowling = next.equals(m.playerTeam()) ? m.opposingTeam() : m.playerTeam();
+            model.put("nextBattingTeamId", next.id());
+            model.put("nextBowlingTeamId", bowling.id());
+            if (m.isFollowOnAvailable()) {
+                summary += ". " + bowling.name() + " enforce the follow-on";
+            }
         }
-        model.put("summary", m.situation());
+        model.put("summary", summary);
         putInterval(m, model);
         return new ModelAndView("betweenInnings", model);
     }
@@ -319,6 +366,9 @@ public class MainController {
     }
 
     private record Fixture(Squad player, Squad opposition, MatchType type) {
+    }
+
+    private record TossForm(long matchId, String call) {
     }
 
     private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId) {

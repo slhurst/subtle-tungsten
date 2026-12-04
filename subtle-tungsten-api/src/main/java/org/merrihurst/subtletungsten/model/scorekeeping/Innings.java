@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -37,6 +38,10 @@ public class Innings {
     private boolean declared;
     private final Map<Player, BattingAggression> aggression = new HashMap<>();
 
+    /**
+     * @param shouldDeclare asked after each over whether the batting side declares, given the overs bowled so far. It's
+     *                      only asked when the side {@linkplain #canDeclare() could declare}, so it needn't check that
+     */
     public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType) {
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
@@ -109,8 +114,10 @@ public class Innings {
         this.partOver = null;
         this.overs.add(over);
         this.extractRunsAndWickets();
-        if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin) || shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin)) {
             this.status = COMPLETE;
+        } else if (canDeclare() && shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+            declare();
         }
 
     }
@@ -223,6 +230,14 @@ public class Innings {
             return partOver.nonStriker();
         }
         return overs.isEmpty() ? battingTeam.players().get(1) : overs.getLast().nextOverNonStriker();
+    }
+
+    /**
+     * @return the batters at the crease for the next ball, striker first. A striker still to come in after a wicket
+     * isn't there yet, so is left out, as is anyone once the side is all out
+     */
+    public List<Player> battersAtTheCrease() {
+        return Stream.of(nextStriker(), nextNonStriker()).filter(Objects::nonNull).toList();
     }
 
     /**
