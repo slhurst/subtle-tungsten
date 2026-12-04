@@ -116,7 +116,7 @@ class InningsCalculatorTest {
 
             @Override
             public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
-                                            PitchAttributes pitch, int ballsFaced, double bowlerFatigue) {
+                                            PitchAttributes pitch, int ballsFaced, int ballAge, double bowlerFatigue) {
                 if (bowler.equals(bowler1)) fatigue.add(bowlerFatigue);
                 // The first ball of bowler 1's seventh over is a wicket
                 boolean out = bowler.equals(bowler1) && fatigue.size() == 37;
@@ -173,6 +173,28 @@ class InningsCalculatorTest {
         for (int i = 0; i < overs; i++) {
             assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, i % 2 == 0 ? bowler1 : bowler2));
         }
+    }
+
+    @Test
+    void aTestTakesTheSecondNewBallAfterEightyOvers() {
+        List<Integer> ballAges = new ArrayList<>();
+        BallCalculator recordingBallAge = new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the ball's age should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
+                ballAges.add(ballAge);
+                return new BallResult(1, false, batter, null);
+            }
+        };
+        alternate(new InningsCalculator(new OverCalculator(recordingBallAge)), innings(MatchType.TEST), 82);
+        assertEquals(List.of(0, 0, 0, 0, 0, 0, 1), ballAges.subList(0, 7));
+        assertEquals(List.of(79, 0, 1), List.of(ballAges.get(79 * 6), ballAges.get(80 * 6), ballAges.get(81 * 6)));
     }
 
     @Test

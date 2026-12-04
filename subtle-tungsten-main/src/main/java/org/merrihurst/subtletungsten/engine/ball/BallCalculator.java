@@ -24,13 +24,14 @@ public interface BallCalculator {
                              PitchAttributes pitch, int ballsFaced);
 
     /**
-     * Decides what happens off one ball bowled by a tired bowler.
+     * Decides what happens off one ball, given the ball's age and how tired the bowler is. Calculators that don't
+     * model the ball or fatigue ignore them, which is what this default does.
      *
-     * @param fatigue the bowling rating points the bowler has lost to tiredness. Calculators that don't model
-     *                fatigue ignore it, which is what this default does
+     * @param ballAge how many overs old the ball is (see {@link MatchType#ballAge})
+     * @param fatigue the bowling rating points the bowler has lost to tiredness
      */
     default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                     PitchAttributes pitch, int ballsFaced, double fatigue) {
+                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
         return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced);
     }
 

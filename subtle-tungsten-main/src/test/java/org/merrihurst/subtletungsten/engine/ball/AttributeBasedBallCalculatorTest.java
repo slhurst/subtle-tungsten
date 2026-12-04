@@ -19,6 +19,12 @@ class AttributeBasedBallCalculatorTest {
 
     private static final int BALLS = 100_000;
 
+    /** No longer new and not yet soft, so the ball's age makes no difference. */
+    private static final int NEUTRAL_BALL = AttributeBasedBallCalculator.NEW_BALL_OVERS;
+
+    /** Soft, but not yet old enough to reverse swing. */
+    private static final int SOFT_BALL = 30;
+
     private static final Player SEAMER = new Player("Seamer", new BattingAttributes(10),
             new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM));
     private static final Player SPINNER = new Player("Spinner", new BattingAttributes(10),
@@ -55,12 +61,23 @@ class AttributeBasedBallCalculatorTest {
 
     private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                PitchAttributes pitch, int ballsFaced) {
+        return bowl(bowler, batter, matchType, aggression, pitch, ballsFaced, NEUTRAL_BALL);
+    }
+
+    private static Totals bowlWithBall(Player bowler, Player batter, int ballAge) {
+        return bowl(bowler, batter, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
+                BallOdds.BALLS_TO_GET_SET, ballAge);
+    }
+
+    private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                               PitchAttributes pitch, int ballsFaced, int ballAge) {
         AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
         int wickets = 0;
         int runs = 0;
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
-            BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced);
+            BallResult ball = calculator.calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced,
+                    ballAge, 0);
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -79,7 +96,7 @@ class AttributeBasedBallCalculatorTest {
                         probabilityBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
                                 PitchAttributes.MIDWAY, i % 40),
                         attributeBased.calculateBall(SEAMER, batter, matchType, BattingAggression.NEUTRAL,
-                                PitchAttributes.MIDWAY, i % 40));
+                                PitchAttributes.MIDWAY, i % 40, NEUTRAL_BALL, 0));
             }
         }
     }
@@ -91,7 +108,7 @@ class AttributeBasedBallCalculatorTest {
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TEST, BattingAggression.NEUTRAL,
-                    PitchAttributes.MIDWAY, BallOdds.BALLS_TO_GET_SET, fatigue);
+                    PitchAttributes.MIDWAY, BallOdds.BALLS_TO_GET_SET, NEUTRAL_BALL, fatigue);
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -370,6 +387,73 @@ class AttributeBasedBallCalculatorTest {
                 BallOdds.BALLS_TO_GET_SET);
         assertTrue(newAttacker.wickets() > setAttacker.wickets(), "new " + newAttacker + " vs set " + setAttacker);
         assertTrue(newAttacker.runs() < setAttacker.runs(), "new " + newAttacker + " vs set " + setAttacker);
+    }
+
+    @Test
+    void seamersTakeMoreWicketsWithTheNewBall() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals brandNew = bowlWithBall(SEAMER, batter, 0);
+        Totals sevenOvers = bowlWithBall(SEAMER, batter, 7);
+        Totals noLongerNew = bowlWithBall(SEAMER, batter, NEUTRAL_BALL);
+        assertTrue(brandNew.wickets() > sevenOvers.wickets() && sevenOvers.wickets() > noLongerNew.wickets(),
+                "new " + brandNew + ", seven overs " + sevenOvers + ", no longer new " + noLongerNew);
+        assertTrue(brandNew.runs() < sevenOvers.runs() && sevenOvers.runs() < noLongerNew.runs(),
+                "new " + brandNew + ", seven overs " + sevenOvers + ", no longer new " + noLongerNew);
+    }
+
+    @Test
+    void aSoftBallIsEasierToFace() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals noLongerNew = bowlWithBall(SEAMER, batter, NEUTRAL_BALL);
+        Totals soft = bowlWithBall(SEAMER, batter, SOFT_BALL);
+        assertTrue(soft.wickets() < noLongerNew.wickets(), "no longer new " + noLongerNew + ", soft " + soft);
+        assertTrue(soft.runs() > noLongerNew.runs(), "no longer new " + noLongerNew + ", soft " + soft);
+    }
+
+    @Test
+    void spinnersDontCareHowOldTheBallIs() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowlWithBall(SPINNER, batter, 0), bowlWithBall(SPINNER, batter, 79));
+    }
+
+    @Test
+    void fastBowlersReverseSwingTheOldBall() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals soft = bowlWithBall(SEAMER, batter, SOFT_BALL);
+        Totals reversing = bowlWithBall(SEAMER, batter, 50);
+        Totals old = bowlWithBall(SEAMER, batter, 79);
+        assertTrue(soft.wickets() < reversing.wickets() && reversing.wickets() < old.wickets(),
+                "soft " + soft + ", reversing " + reversing + ", old " + old);
+    }
+
+    @Test
+    void mediumPacersDontReverseSwing() {
+        Player batter = batter(70, 70, 70, 70);
+        Player medium = new Player("Medium", new BattingAttributes(10),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM));
+        assertEquals(bowlWithBall(medium, batter, SOFT_BALL), bowlWithBall(medium, batter, 79));
+    }
+
+    @Test
+    void theBallsAgeIsWorthMostWhenNewAndLeastWhenSoft() {
+        BowlingStyle medium = BowlingStyle.MEDIUM;
+        assertEquals(10, AttributeBasedBallCalculator.ballAgeRating(medium, 0));
+        assertEquals(6, AttributeBasedBallCalculator.ballAgeRating(medium, 6), 1e-9);
+        assertEquals(0, AttributeBasedBallCalculator.ballAgeRating(medium, 15));
+        assertEquals(-2, AttributeBasedBallCalculator.ballAgeRating(medium, 20));
+        assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(medium, 25));
+        assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(medium, 79));
+    }
+
+    @Test
+    void reverseSwingBuildsFromFortyToSixtyOversForTheQuickest() {
+        for (BowlingStyle quick : new BowlingStyle[]{BowlingStyle.FAST, BowlingStyle.FAST_MEDIUM}) {
+            assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(quick, 40));
+            assertEquals(-1, AttributeBasedBallCalculator.ballAgeRating(quick, 50));
+            assertEquals(2, AttributeBasedBallCalculator.ballAgeRating(quick, 60));
+            assertEquals(2, AttributeBasedBallCalculator.ballAgeRating(quick, 79));
+        }
+        assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(BowlingStyle.MEDIUM_FAST, 79));
     }
 
     @Test

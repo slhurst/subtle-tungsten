@@ -170,7 +170,8 @@ public class InningsCalculator {
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
                     chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
                     innings::getAggression, pitch,
-                    batter -> ballsFaced.computeIfAbsent(batter, b -> innings.ballsFaced(b, current)), fatigue));
+                    batter -> ballsFaced.computeIfAbsent(batter, b -> innings.ballsFaced(b, current)),
+                    innings.getMatchType().ballAge(innings.getOvers().size()), fatigue));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

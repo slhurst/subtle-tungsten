@@ -25,6 +25,7 @@ public class DesBallCalculator implements BallCalculator {
     private MatchType currentMatchType;
     private PitchAttributes currentPitch;
     private int currentBallsFaced;
+    private int currentBallAge;
     private double currentFatigue;
 
     /**
@@ -42,12 +43,14 @@ public class DesBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                   PitchAttributes pitch, int ballsFaced) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, 0);
+        // A ball of this age makes no difference to the attribute-based calculator, as when it's called this way
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced,
+                AttributeBasedBallCalculator.NEW_BALL_OVERS, 0);
     }
 
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, int ballsFaced, double fatigue) {
+                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
         this.currentFatigue = fatigue;
         this.currentBowler = bowler;
         this.currentBatter = batter;
@@ -55,6 +58,7 @@ public class DesBallCalculator implements BallCalculator {
         this.currentMatchType = matchType;
         this.currentPitch = Objects.requireNonNull(pitch);
         this.currentBallsFaced = ballsFaced;
+        this.currentBallAge = ballAge;
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
             nextEvent = nextEvent.execute();
@@ -96,6 +100,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public int getBallsFaced() {
         return currentBallsFaced;
+    }
+
+    /**
+     * @return how many overs old the ball being bowled is
+     */
+    public int getBallAge() {
+        return currentBallAge;
     }
 
     /**

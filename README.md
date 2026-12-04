@@ -78,6 +78,14 @@ and four-fifths as likely to score as once set. The effect fades over their firs
 A set batter is a little better than the format's average odds, so innings totals stay about where they were before
 getting set counted. `BallOdds` has the numbers.
 
+### The ball
+
+Each innings starts with a new ball, which helps seamers for its first 15 overs. Over the next 10 it goes soft, which
+helps the batters. In a Test the fielding side takes a second new ball as soon as it's due, after 80 overs. Once a Test
+ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers, fully so by 60 overs. A 50-over
+innings uses a new ball from each end, so each is only 25 overs old by the end, and neither reverses.
+`AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
+
 ### Handedness
 
 A spinner turning the ball away from the bat is a little harder to face: an off-spinner or left-arm wrist spinner to a

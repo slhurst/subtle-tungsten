@@ -32,8 +32,8 @@ class DesBallCalculatorTest {
         AttributeBasedBallCalculator direct = new AttributeBasedBallCalculator(3);
         for (int i = 0; i < 1_000; i++) {
             PitchAttributes pitch = PitchAttributes.MIDWAY;
-            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, pitch, i % 40),
-                    des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, pitch, i % 40));
+            assertEquals(direct.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, pitch, i % 40, i % 90, i % 3),
+                    des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, pitch, i % 40, i % 90, i % 3));
         }
     }
 
@@ -93,5 +93,29 @@ class DesBallCalculatorTest {
         });
         des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 17);
         assertEquals(17, seen[0]);
+    }
+
+    @Test
+    void passesTheBallAgeAndFatigueToTheOutcomeCalculator() {
+        double[] seen = new double[2];
+        DesBallCalculator des = new DesBallCalculator(new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the ball's age and the bowler's fatigue should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch, int ballsFaced,
+                                            int ballAge, double fatigue) {
+                seen[0] = ballAge;
+                seen[1] = fatigue;
+                return new BallResult(0, false, batter, null);
+            }
+        });
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 0, 63, 2.5);
+        assertEquals(63, seen[0]);
+        assertEquals(2.5, seen[1]);
     }
 }
