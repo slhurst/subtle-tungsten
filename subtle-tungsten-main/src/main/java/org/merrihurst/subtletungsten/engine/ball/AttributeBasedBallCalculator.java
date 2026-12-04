@@ -32,10 +32,12 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     {@link BowlingAttributes#turnsAwayFrom})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
+ *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
+ *     bowling rating</li>
  * </ul>
- * A player whose specific abilities all equal their overall rating, bowling at their style's typical speed on a
- * {@link PitchAttributes#MIDWAY} pitch, gets the same odds as from {@link ProbabilityBasedBallCalculator}, unless
- * they're a spinner turning the ball away from the batter.
+ * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
+ * speed on a {@link PitchAttributes#MIDWAY} pitch, gets the same odds as from {@link ProbabilityBasedBallCalculator},
+ * unless they're a spinner turning the ball away from the batter.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
@@ -108,16 +110,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
-        double bowlingRating = bowlingRating(bowling, pitch, batting.hand());
+        double bowlingRating = bowlingRating(bowling, pitch, batting.hand()) + bowler.form();
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up. Technique against
         // this kind of bowling and the batter's approach are weighted equally: neither obviously dominates, and an
-        // equal split keeps a flat-ability player's edge equal to their overall rating's.
-        double survivalEdge = (againstStyle + approach) / 2 - bowlingRating - NEUTRAL_EDGE;
-        double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 - bowlingRating - NEUTRAL_EDGE;
+        // equal split keeps a flat-ability player's edge equal to their overall rating's. Form lifts every ability
+        // alike, so it adds to both edges in full.
+        double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
+        double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
 
         BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), ballsFaced);
 
