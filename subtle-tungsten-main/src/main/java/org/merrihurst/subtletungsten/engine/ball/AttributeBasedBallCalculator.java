@@ -207,7 +207,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     /**
      * What the ball's age is worth to a seamer: the new ball swings and seams, a soft one does neither, and an old one
      * reverse swings for the quicker bowlers. A ball just {@link #NEW_BALL_OVERS} overs old gives nothing, which leaves
-     * the rating as it was before the ball's age counted. Spinners don't care how old the ball is.
+     * the rating as it was before the ball's age counted. Spinners don't care how old the ball is, so it's only applied
+     * to seamers, and {@code style} only decides whether they reverse it.
      */
     static double ballAgeRating(BowlingStyle style, int ballAge) {
         double newBall = NEW_BALL_RATING * Math.clamp(1 - ballAge / (double) NEW_BALL_OVERS, 0, 1);

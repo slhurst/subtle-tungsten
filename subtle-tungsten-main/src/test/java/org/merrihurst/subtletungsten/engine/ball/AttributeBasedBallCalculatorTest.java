@@ -435,6 +435,28 @@ class AttributeBasedBallCalculatorTest {
     }
 
     @Test
+    void theBallsAgeIsWorthMostWhenNewAndLeastWhenSoft() {
+        BowlingStyle medium = BowlingStyle.MEDIUM;
+        assertEquals(10, AttributeBasedBallCalculator.ballAgeRating(medium, 0));
+        assertEquals(6, AttributeBasedBallCalculator.ballAgeRating(medium, 6), 1e-9);
+        assertEquals(0, AttributeBasedBallCalculator.ballAgeRating(medium, 15));
+        assertEquals(-2, AttributeBasedBallCalculator.ballAgeRating(medium, 20));
+        assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(medium, 25));
+        assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(medium, 79));
+    }
+
+    @Test
+    void reverseSwingBuildsFromFortyToSixtyOversForTheQuickest() {
+        for (BowlingStyle quick : new BowlingStyle[]{BowlingStyle.FAST, BowlingStyle.FAST_MEDIUM}) {
+            assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(quick, 40));
+            assertEquals(-1, AttributeBasedBallCalculator.ballAgeRating(quick, 50));
+            assertEquals(2, AttributeBasedBallCalculator.ballAgeRating(quick, 60));
+            assertEquals(2, AttributeBasedBallCalculator.ballAgeRating(quick, 79));
+        }
+        assertEquals(-4, AttributeBasedBallCalculator.ballAgeRating(BowlingStyle.MEDIUM_FAST, 79));
+    }
+
+    @Test
     void formCountsLikeTheSameRiseInEveryBattingAbility() {
         assertEquals(bowl(SEAMER, batter(80, 80, 80, 80), MatchType.TEST),
                 bowl(SEAMER, batter(70, 70, 70, 70).withForm(10), MatchType.TEST));
