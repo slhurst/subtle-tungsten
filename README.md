@@ -65,12 +65,33 @@ the reverse. The batter's aggressive ability (when attacking) or defensive abili
 they gain and how little it costs; `BallOdds.Approach` has the numbers. The probability-based calculator uses the
 overall rating instead.
 
+The computer's side, and both sides in the batch simulator, choose their approach before each over from the match
+situation (`SituationalBattingApproachChooser`). They attack when a chase needs well above a normal rate for the
+format and in the death overs (the last fifth) of a limited-overs innings. They defend when only the tail is left with
+plenty of overs to bat, and in a Test when the target is out of reach or the wickets to chase it are gone, to save the
+draw.
+
 ### Getting set
 
 A new batter is more likely to get out and less likely to score: on their first ball, about twice as likely to get out
 and four-fifths as likely to score as once set. The effect fades over their first 30 balls, most of it in the first 15.
 A set batter is a little better than the format's average odds, so innings totals stay about where they were before
 getting set counted. `BallOdds` has the numbers.
+
+### Handedness
+
+A spinner turning the ball away from the bat is a little harder to face: an off-spinner or left-arm wrist spinner to a
+left-hander, a slow left-armer or leg-spinner to a right-hander. It's worth 5 bowling rating points in the
+attribute-based calculator. When the computer brings on a new bowler, it credits a spinner with half that for each
+batter at the crease the ball turns away from.
+
+### Form
+
+Each match draws every player's form: a few rating points up or down, added to all their batting abilities and their
+bowling rating for that match. It's centred on zero with a spread of 6 points and never goes beyond 15, so the same XI
+plays a little differently from one match to the next. The batch simulator draws form for each innings from its own
+seeded generator, so its results are still the same every run. The wicket-only and wicket-likely calculators
+ignore form. `Form` has the numbers.
 
 ## Plans
 

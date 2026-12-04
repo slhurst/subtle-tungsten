@@ -6,12 +6,23 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
-public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
+/**
+ * @param toss the toss, or {@code null} until the coin has been tossed
+ */
+public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                    Toss toss) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
      */
     public static final int CHANGEOVER_OVERS = 2;
+
+    /**
+     * A match before the toss.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
+        this(id, inningses, playerTeam, opposingTeam, type, null);
+    }
 
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
@@ -22,7 +33,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss);
+    }
+
+    public Match withToss(Toss toss) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss);
     }
 
     /**
@@ -30,7 +45,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * ahead after the other side has finished batting (an innings victory), so it need not bat again. A multi-day
      * match is also over once its last day's overs have been bowled.
      */
-    public boolean isComplete() { //TODO: follow-ons (#44)
+    public boolean isComplete() {
         return isDecided() || isOutOfTime();
     }
 
@@ -146,15 +161,34 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * The sides take turns to bat. (There are no follow-ons yet, so a side never bats twice running.)
+     * The first innings is up to whoever won the toss. After that the sides take turns to bat, except that a side made
+     * to follow on bats twice running. The user's captain decides whether to enforce the follow-on. The computer's
+     * always does: a big first-innings lead is its best chance of winning, and it has no tired bowlers to rest.
      *
-     * @return the side due to bat next, or {@code null} before the first innings, when either may
+     * @return the side due to bat next, or {@code null} when either may: before the toss, once the user has won it
+     * and has yet to choose, or when the user's side can enforce the follow-on
      */
     public Team nextBattingTeam() {
         if (inningses.isEmpty()) {
-            return null;
+            return toss == null ? null : toss.battingFirst();
+        }
+        if (isFollowOnAvailable()) {
+            return inningses.getFirst().getBattingTeam().equals(playerTeam) ? null : playerTeam;
         }
         return getLatestInnings().getBattingTeam().equals(playerTeam) ? opposingTeam : playerTeam;
+    }
+
+    /**
+     * The side that batted first may make the other follow on, batting again straight away, once both have finished
+     * their first innings and it leads by at least {@link MatchType#getFollowOnLead()}.
+     */
+    public boolean isFollowOnAvailable() {
+        int lead = type.getFollowOnLead();
+        if (lead == 0 || inningses.size() != 2 || isComplete()) {
+            return false;
+        }
+        Innings second = inningses.getLast();
+        return second.getStatus() == InningsStatus.COMPLETE && inningses.getFirst().getRuns() - second.getRuns() >= lead;
     }
 
     /**
@@ -186,12 +220,22 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return the overs elapsed, which is just the overs bowled if the match isn't split into days
      */
     public int oversElapsed() {
+        return oversElapsedBefore(inningses.size());
+    }
+
+    /**
+     * How much of the match's time had gone when an innings started, counted as {@link #oversElapsed()} counts it.
+     *
+     * @param inningsIndex the innings, counting from 0. The number of inningses so far gives the time gone now
+     * @return the overs elapsed before that innings
+     */
+    public int oversElapsedBefore(int inningsIndex) {
         if (!type.isMultiDay()) {
-            return oversBowled();
+            return inningses.subList(0, inningsIndex).stream().mapToInt(i -> i.getOvers().size()).sum();
         }
         int oversPerSession = oversPerSession();
         int elapsed = 0;
-        for (int i = 0; i < inningses.size(); i++) {
+        for (int i = 0; i < inningsIndex; i++) {
             Innings innings = inningses.get(i);
             elapsed += innings.getOvers().size();
             boolean anotherInningsFollows = innings.getStatus() == InningsStatus.COMPLETE
@@ -310,7 +354,13 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return kind.label() + " in " + plural(oversUntilBreak(), "over");
     }
 
-    private int oversPerSession() {
+    /**
+     * @return how many overs each session of a day lasts, or 0 if the match isn't split into days
+     */
+    public int oversPerSession() {
+        if (!type.isMultiDay()) {
+            return 0;
+        }
         return type.getOversPerDay() / Interval.Kind.values().length;
     }
 

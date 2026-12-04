@@ -1,13 +1,18 @@
 package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
+import org.merrihurst.subtletungsten.engine.TossChooser;
+import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -19,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -39,11 +45,16 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
     private final BowlerChooser bowlerChooser;
+    private final BattingApproachChooser battingApproachChooser;
+    private final CoinToss coinToss;
 
-    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser) {
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
+                        BattingApproachChooser battingApproachChooser, CoinToss coinToss) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.bowlerChooser = bowlerChooser;
+        this.battingApproachChooser = battingApproachChooser;
+        this.coinToss = coinToss;
     }
 
     /**
@@ -94,8 +105,14 @@ public class MatchService {
         return matchRepository.getMatches(clientId);
     }
 
+    /**
+     * Creates a match with each player's form drawn for it. The form comes from {@link ThreadLocalRandom}, not the
+     * ball calculator's generator, so drawing it doesn't use up numbers that decide balls.
+     */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
-        return matchRepository.createMatch(clientId, playerTeam, oppositionTeam, type);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        return matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random), Form.drawFor(oppositionTeam, random),
+                type);
     }
 
     /**
@@ -123,11 +140,43 @@ public class MatchService {
     }
 
     /**
+     * Tosses the coin for the match, with the user's call. If the opposition wins, it chooses straight away whether to
+     * bat or bowl; if the user wins, they choose by starting the first innings. A match is only tossed for once, so
+     * asking again, e.g. because the page was refreshed, leaves the toss as it was, whatever the call.
+     *
+     * @return the match with its toss
+     * @throws RequestRefused if there's no such match, or there's no call
+     */
+    public Match toss(UUID clientId, long matchId, Toss.Coin call) {
+        if (call == null) {
+            throw new RequestRefused(RequestRefused.Reason.BAD_REQUEST, "Please call heads or tails");
+        }
+        match(clientId, matchId);
+        try {
+            return matchRepository.update(clientId, matchId,
+                    match -> match.toss() != null ? match : match.withToss(toss(match, call, coinToss.flip())));
+        } catch (MatchRepository.MatchNotFoundException e) {
+            // Matches are never removed today, so this can't happen yet
+            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
+        }
+    }
+
+    private static Toss toss(Match match, Toss.Coin call, Toss.Coin landed) {
+        if (call == landed) {
+            return new Toss(landed, match.playerTeam(), null);
+        }
+        Team opposition = match.opposingTeam();
+        // Nothing has been bowled, so this is the pitch as it is at the start
+        boolean batsFirst = TossChooser.batsFirst(match.type(), match.pitch());
+        return new Toss(landed, opposition, batsFirst ? opposition : match.playerTeam());
+    }
+
+    /**
      * Starts the next innings of the match. If that innings has already started, e.g. because the page was refreshed,
      * which posts the form again, it's left as it is.
      *
      * @return where the innings has got to
-     * @throws RequestRefused if there's no such match, or it isn't that side's turn to bat
+     * @throws RequestRefused if there's no such match, the coin hasn't been tossed, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
         // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
@@ -166,6 +215,9 @@ public class MatchService {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT, "Match " + match.id() + " is over");
         }
         requireLatestInningsComplete(match);
+        if (match.toss() == null) {
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, "The coin hasn't been tossed in match " + match.id());
+        }
 
         Team bowlingTeam = teamInMatch(match, bowlingTeamId);
         Team battingTeam = teamInMatch(match, battingTeamId);
@@ -174,8 +226,11 @@ public class MatchService {
         }
         Team due = match.nextBattingTeam();
         if (due != null && !due.equals(battingTeam)) {
-            throw new RequestRefused(RequestRefused.Reason.CONFLICT,
-                    battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, match.inningses().isEmpty()
+                    ? match.toss().summary()
+                    : match.isFollowOnAvailable()
+                    ? due.name() + " must follow on"
+                    : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
         // The user declares their own side's innings when they choose; the computer's captain decides for its side
         Function<ImmutableList<Over>, Boolean> shouldDeclare = battingTeam.equals(match.playerTeam()) ? _ -> false
@@ -212,7 +267,8 @@ public class MatchService {
     }
 
     /**
-     * Bowls the next over, with the bowler the user has chosen for their side.
+     * Bowls the next over, with the bowler the user has chosen for their side. The opposition's batters play it as the
+     * situation suggests, judged afresh each over.
      *
      * @param clientId {@code null} if the session has never had one, so has no matches
      */
@@ -229,7 +285,10 @@ public class MatchService {
                 return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                         + " XI! Please choose someone else");
             }
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch()));
+            // The approach depends only on the innings, so if the over is refused, the next one gets the same
+            battingApproachChooser.applyTo(innings);
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
+                    Workload.of(match)));
         });
     }
 
@@ -242,9 +301,11 @@ public class MatchService {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
+            MatchStage stage = MatchStage.of(match);
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
-                    innings.getMaxOversPerBowler(), MatchStage.of(match));
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch()));
+                    innings.getMaxOversPerBowler(), stage, innings.battersAtTheCrease());
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
+                    stage.workload()));
         });
     }
 
@@ -266,7 +327,8 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch()));
+            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
+                    Workload.of(match)));
         });
     }
 

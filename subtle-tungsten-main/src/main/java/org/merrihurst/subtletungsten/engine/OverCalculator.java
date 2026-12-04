@@ -52,7 +52,7 @@ public class OverCalculator {
         while (balls.size() < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
-                    ballsFaced(striker, conditions, balls, start.balls().size()));
+                    ballsFaced(striker, conditions, balls, start.balls().size()), conditions.fatigue());
             ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             runsInOver += ballResult.runs();
@@ -102,10 +102,21 @@ public class OverCalculator {
      * @param pitch       how the pitch is playing
      * @param ballsFaced  how many balls each batter has faced this innings up to the start of the (part-)over being
      *                    bowled, so how set they are
+     * @param fatigue     the bowling rating points the bowler has lost to tiredness. It's the same for the whole over,
+     *                    as tiredness only changes between overs
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                             PitchAttributes pitch, ToIntFunction<Player> ballsFaced) {
+                             PitchAttributes pitch, ToIntFunction<Player> ballsFaced, double fatigue) {
+        /**
+         * Conditions for a fresh bowler.
+         */
+        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
+                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
+                          PitchAttributes pitch, ToIntFunction<Player> ballsFaced) {
+            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, ballsFaced, 0);
+        }
+
         public Conditions {
             Objects.requireNonNull(matchType, "matchType");
             yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));

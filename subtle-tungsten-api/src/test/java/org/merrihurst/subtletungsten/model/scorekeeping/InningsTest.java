@@ -194,7 +194,15 @@ class InningsTest {
         Innings innings = innings(MatchType.TEST);
         assertEquals(striker, innings.nextStriker());
         assertEquals(nonStriker, innings.nextNonStriker());
+        assertEquals(List.of(striker, nonStriker), innings.battersAtTheCrease());
         assertEquals(batting.players().subList(2, 11), innings.yetToBat());
+    }
+
+    @Test
+    void aBatterStillToComeInIsNotAtTheCrease() {
+        Innings innings = innings(MatchType.TEST);
+        innings.setPartOver(wicketFirstBall());
+        assertEquals(List.of(nonStriker), innings.battersAtTheCrease());
     }
 
     @Test

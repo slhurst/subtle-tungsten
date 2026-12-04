@@ -1,10 +1,12 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -12,6 +14,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,9 +24,14 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     private static final int[] BOWLING_RATINGS = {90, 80, 70, 70, 60, 50, 40, 30, 20, 10, 10};
 
+    /** For choices where who's batting doesn't matter, so no matchup can tip them. */
+    private static final List<Player> NO_BATTERS = List.of();
+
     private final BasedOnPreviousSpellBowlerChooser objUnderTest = new BasedOnPreviousSpellBowlerChooser();
     private final ImmutableList<Player> players = IntStream.range(0, BOWLING_RATINGS.length)
-            .mapToObj(i -> new Player(Integer.toString(i + 1), new BattingAttributes(0), new BowlingAttributes(BOWLING_RATINGS[i])))
+            // Fast bowlers, who tire after a five-over spell
+            .mapToObj(i -> new Player(Integer.toString(i + 1), new BattingAttributes(0),
+                    new BowlingAttributes(BOWLING_RATINGS[i], BowlingArm.RIGHT, BowlingStyle.FAST)))
             .collect(ImmutableList.toImmutableList());
     private final Team team = new Team(players, "Bob", 1);
     private final Player batter = new Player("Batter", new BattingAttributes(0), new BowlingAttributes(0));
@@ -53,7 +61,7 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     /** Chooses as in a Test, where a bowler can bowl any number of overs. */
     private Player unlimited(Team side, ImmutableList<Over> previousOvers, MatchStage stage) {
-        return objUnderTest.choose(side, previousOvers, Integer.MAX_VALUE, stage);
+        return objUnderTest.choose(side, previousOvers, Integer.MAX_VALUE, stage, NO_BATTERS);
     }
 
     /** Overs by {@code players.get(i)} for each index, in order. */
@@ -65,14 +73,14 @@ class BasedOnPreviousSpellBowlerChooserTest {
     void computerRestsBowlerWhoHasBowledFourOversInT20() {
         ImmutableList<Over> eightOvers = overs(0, 1, 0, 1, 0, 1, 0, 1);
         assertEquals(players.get(0), unlimited(team, eightOvers, MatchStage.NO_MATCH), "four overs into a spell");
-        assertEquals(players.get(2), objUnderTest.choose(team, eightOvers, 4, MatchStage.NO_MATCH),
+        assertEquals(players.get(2), objUnderTest.choose(team, eightOvers, 4, MatchStage.NO_MATCH, NO_BATTERS),
                 "the spell ends early once the bowler has bowled out");
     }
 
     @Test
     void partTimerBowlsOnceTheFrontLineHaveBowledOut() {
         ImmutableList<Over> overs = overs(0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 4);
-        assertEquals(players.get(5), objUnderTest.choose(team, overs, 4, MatchStage.NO_MATCH),
+        assertEquals(players.get(5), objUnderTest.choose(team, overs, 4, MatchStage.NO_MATCH, NO_BATTERS),
                 "the best bowler left who didn't bowl either of the last two overs");
     }
 
@@ -81,14 +89,14 @@ class BasedOnPreviousSpellBowlerChooserTest {
         // Everyone but the second-best bowler has bowled both their overs, and they bowled the last over but one from
         // this end, so would normally be rested
         ImmutableList<Over> overs = overs(0, 0, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 10, 1, 9, 10);
-        assertEquals(players.get(1), objUnderTest.choose(team, overs, 2, MatchStage.NO_MATCH));
+        assertEquals(players.get(1), objUnderTest.choose(team, overs, 2, MatchStage.NO_MATCH, NO_BATTERS));
     }
 
     @Test
     void runningOutOfBowlersFailsLoudly() {
         // A real innings can't get here, but if it did, a null bowler would only fail later and less clearly
         ImmutableList<Over> everyoneOnce = overs(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThrows(IllegalStateException.class, () -> objUnderTest.choose(team, everyoneOnce, 1, MatchStage.NO_MATCH));
+        assertThrows(IllegalStateException.class, () -> objUnderTest.choose(team, everyoneOnce, 1, MatchStage.NO_MATCH, NO_BATTERS));
     }
 
     @Test
@@ -129,6 +137,27 @@ class BasedOnPreviousSpellBowlerChooserTest {
         assertEquals(players.get(3), unlimited(team, append(tenOvers, overBowler1, overBowler3), MatchStage.NO_MATCH), "Should choose the best bowler for over 13");
     }
 
+    @Test
+    void aSpinnerBowlsALongerSpellThanASeamer() {
+        Team side = seamerAndSpinner(70, 70);
+        ImmutableList.Builder<Over> builder = ImmutableList.builder();
+        for (int i = 0; i < 8; i++) {
+            builder.add(new Over(side.players().get(0), ImmutableList.of(), batter, batter),
+                    new Over(side.players().get(1), ImmutableList.of(), batter, batter));
+        }
+        ImmutableList<Over> eightEach = builder.build();
+        assertEquals("Spinner", unlimited(side, eightEach.subList(0, 15), MatchStage.NO_MATCH).name(),
+                "the spinner carries on into a ninth over");
+        assertEquals("Rest 0", unlimited(side, eightEach, MatchStage.NO_MATCH).name(),
+                "the seamer comes off after eight");
+    }
+
+    @Test
+    void aBowlerStillTiredFromTheirLastSpellIsRested() {
+        Workload tiredBest = new Workload(ImmutableMap.of(players.get(0), new Workload.Tiredness(2, 0)), 0, 0);
+        assertEquals(players.get(1), unlimited(team, ImmutableList.of(), MatchStage.NO_MATCH.withWorkload(tiredBest)));
+    }
+
     /** A side with one seamer and one spinner worth bowling, and nine others who barely bowl. */
     private Team seamerAndSpinner(int seamerRating, int spinnerRating) {
         Player seamer = new Player("Seamer", new BattingAttributes(0), new BowlingAttributes(seamerRating));
@@ -165,10 +194,10 @@ class BasedOnPreviousSpellBowlerChooserTest {
     @Test
     void progressOutsideTheMatchIsTreatedAsItsStartOrEnd() {
         Player spinner = seamerAndSpinner(50, 50).players().get(1);
-        assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(0)),
-                BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(-1)));
-        assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(1)),
-                BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(2)));
+        assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(0), NO_BATTERS),
+                BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(-1), NO_BATTERS));
+        assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(1), NO_BATTERS),
+                BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, afterLunch(2), NO_BATTERS));
     }
 
     @Test
@@ -187,8 +216,62 @@ class BasedOnPreviousSpellBowlerChooserTest {
     @Test
     void outsideAMatchEveryBowlerIsJudgedByRatingAlone() {
         Team side = seamerAndSpinner(60, 70);
-        assertEquals(60, BasedOnPreviousSpellBowlerChooser.expectedRating(side.players().get(0), MatchStage.NO_MATCH));
-        assertEquals(70, BasedOnPreviousSpellBowlerChooser.expectedRating(side.players().get(1), MatchStage.NO_MATCH));
+        assertEquals(60, BasedOnPreviousSpellBowlerChooser.expectedRating(side.players().get(0), MatchStage.NO_MATCH, NO_BATTERS));
+        assertEquals(70, BasedOnPreviousSpellBowlerChooser.expectedRating(side.players().get(1), MatchStage.NO_MATCH, NO_BATTERS));
+    }
+
+    private static Player batter(String name, BattingHand hand) {
+        return new Player(name, new BattingAttributes(50, hand), new BowlingAttributes(0));
+    }
+
+    private static final Player LEFT_HANDER = batter("Lefty", BattingHand.LEFT);
+    private static final Player OTHER_LEFT_HANDER = batter("Other lefty", BattingHand.LEFT);
+    private static final Player RIGHT_HANDER = batter("Righty", BattingHand.RIGHT);
+
+    @Test
+    void offSpinnerIsPreferredToLeftHandersAheadOfASlightlyBetterSeamer() {
+        // The test side's spinner is a right-arm off-spinner, who turns the ball away from left-handers
+        Team side = seamerAndSpinner(72, 70);
+        assertEquals("Seamer", objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(RIGHT_HANDER, RIGHT_HANDER)).name());
+        assertEquals("Spinner", objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(LEFT_HANDER, OTHER_LEFT_HANDER)).name());
+    }
+
+    @Test
+    void eachBatterTheBallTurnsAwayFromCountsForHalfTheMatchup() {
+        Player offSpinner = seamerAndSpinner(50, 50).players().get(1);
+        double none = BasedOnPreviousSpellBowlerChooser.expectedRating(offSpinner, MatchStage.NO_MATCH,
+                List.of(RIGHT_HANDER, RIGHT_HANDER));
+        double one = BasedOnPreviousSpellBowlerChooser.expectedRating(offSpinner, MatchStage.NO_MATCH,
+                List.of(LEFT_HANDER, RIGHT_HANDER));
+        double both = BasedOnPreviousSpellBowlerChooser.expectedRating(offSpinner, MatchStage.NO_MATCH,
+                List.of(LEFT_HANDER, OTHER_LEFT_HANDER));
+        assertEquals(50, none);
+        assertEquals(50 + BasedOnPreviousSpellBowlerChooser.TURNING_AWAY_PREFERENCE / 2, one);
+        assertEquals(50 + BasedOnPreviousSpellBowlerChooser.TURNING_AWAY_PREFERENCE, both);
+    }
+
+    @Test
+    void seamersAreJudgedTheSameWhoeverIsBatting() {
+        Player seamer = seamerAndSpinner(50, 50).players().getFirst();
+        assertEquals(50, BasedOnPreviousSpellBowlerChooser.expectedRating(seamer, MatchStage.NO_MATCH,
+                List.of(LEFT_HANDER, OTHER_LEFT_HANDER)));
+    }
+
+    @Test
+    void aMatchupDoesNotEndASpellEarly() {
+        // The seamer is two overs into a spell from this end when two left-handers come together
+        Team side = seamerAndSpinner(72, 70);
+        Player seamer = side.players().get(0);
+        Player rest = side.players().get(2);
+        ImmutableList<Over> overs = ImmutableList.of(
+                new Over(seamer, ImmutableList.of(), LEFT_HANDER, OTHER_LEFT_HANDER),
+                new Over(rest, ImmutableList.of(), LEFT_HANDER, OTHER_LEFT_HANDER),
+                new Over(seamer, ImmutableList.of(), LEFT_HANDER, OTHER_LEFT_HANDER),
+                new Over(rest, ImmutableList.of(), LEFT_HANDER, OTHER_LEFT_HANDER));
+        assertEquals(seamer, objUnderTest.choose(side, overs, Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(LEFT_HANDER, OTHER_LEFT_HANDER)));
     }
 
     private static MatchStage afterLunch(double progress) {

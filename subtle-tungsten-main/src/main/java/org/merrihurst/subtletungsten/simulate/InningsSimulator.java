@@ -3,11 +3,16 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -89,15 +94,29 @@ public class InningsSimulator {
         return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin, CalibrationReport.of(completed));
     }
 
-    private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType, BallCalculator ballCalculator) {
+    /**
+     * Simulates one innings, as if it were a match of its own, so each player's form is drawn for it. The form comes
+     * from a generator of its own, seeded from the same seed but with a different algorithm from the ball
+     * calculator's, so the innings is still the same every time for a seed and the balls draw the same numbers as
+     * they would without form.
+     */
+    private static Innings calculateParticularSeed(Team bowlingXi, Team battingXi, int seed, MatchType matchType, BallCalculator ballCalculator) {
+        SplittableRandom formRandom = new SplittableRandom(seed);
+        Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
+        Team battingTeam = Form.drawFor(battingXi, formRandom);
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+        BattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
         Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forSingleInnings(matchType), matchType);
+        // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
+        // the breaks a real one would
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType));
         do {
-            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.NO_MATCH);
-            inningsCalculator.calculateNextOver(innings, bowler);
+            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
+                    innings.battersAtTheCrease());
+            battingApproachChooser.applyTo(innings);
+            inningsCalculator.calculateNextOver(innings, bowler, false, PitchAttributes.MIDWAY, stage.workload());
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }
