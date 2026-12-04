@@ -32,7 +32,7 @@ class InningsSimulatorDeterminismTest {
 
     // The teams are fixed here, rather than read from the squads in the database, so editing the squads or their ratings
     // doesn't move the numbers. These are England 2016 and South Africa 2016 as they were when the squads were added.
-    private static final Team ENGLAND = new Team(List.of(
+    static final Team ENGLAND = new Team(List.of(
             player("AN Cook", 95, LEFT, 10, RIGHT_ARM, FINGER_SPIN),
             player("AD Hales", 70, RIGHT, 10, RIGHT_ARM, MEDIUM),
             player("NRD Compton", 80, RIGHT, 5, RIGHT_ARM, FINGER_SPIN),
@@ -44,7 +44,7 @@ class InningsSimulatorDeterminismTest {
             player("CR Woakes", 60, RIGHT, 70, RIGHT_ARM, FAST_MEDIUM),
             player("SCJ Broad", 45, LEFT, 90, RIGHT_ARM, FAST_MEDIUM),
             player("ST Finn", 10, RIGHT, 85, RIGHT_ARM, FAST)), "England 2016", 1);
-    private static final Team SOUTH_AFRICA = new Team(List.of(
+    static final Team SOUTH_AFRICA = new Team(List.of(
             player("S van Zyl", 70, LEFT, 50, RIGHT_ARM, MEDIUM),
             player("D Elgar", 85, LEFT, 45, LEFT_ARM, FINGER_SPIN),
             player("HM Amla", 95, RIGHT, 10, RIGHT_ARM, MEDIUM),

@@ -37,5 +37,7 @@ public class InningsSimulatorRunner {
 
         System.out.println("Seed for max: " + resultWrapper.seedForMax());
         System.out.println("Seed for min: " + resultWrapper.seedForMin());
+        System.out.println();
+        System.out.println(resultWrapper.report().format());
     }
 }

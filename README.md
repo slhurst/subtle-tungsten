@@ -38,6 +38,8 @@ only the main module, `./mvnw -pl subtle-tungsten-main -am install -DskipTests` 
 Then open http://localhost:8080.
 
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
+For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
+boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.
 
 ### Ball calculators
 

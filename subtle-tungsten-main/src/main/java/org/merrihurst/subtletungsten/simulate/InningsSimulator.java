@@ -45,6 +45,8 @@ public class InningsSimulator {
         int[] runs = new int[bound];
         int[] overs = new int[bound];
 
+        List<Innings> completed = new ArrayList<>(bound);
+
         int seedForMax = 0;
         int maxRuns = 0;
         int seedForMin = 0;
@@ -61,6 +63,7 @@ public class InningsSimulator {
             int seed = simulationResult.seed;
             int i = seed - 1;
             Innings innings = simulationResult.innings;
+            completed.add(innings);
             runs[i] = innings.getRuns();
             overs[i] = innings.getOvers().size();
 
@@ -82,7 +85,7 @@ public class InningsSimulator {
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, getBallCalculator(seedForMin, matchType)), battingTeam);
-        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin);
+        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin, CalibrationReport.of(completed));
     }
 
     private static Innings calculateParticularSeed(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType, BallCalculator ballCalculator) {
@@ -157,5 +160,6 @@ public class InningsSimulator {
     private record SimulationResult(int seed, Innings innings) {
     }
 
-    public record InningsSimulatorResultWrapper(int[] overs, int[] runs, int seedForMax, int seedForMin) {}
+    public record InningsSimulatorResultWrapper(int[] overs, int[] runs, int seedForMax, int seedForMin,
+                                                CalibrationReport report) {}
 }
