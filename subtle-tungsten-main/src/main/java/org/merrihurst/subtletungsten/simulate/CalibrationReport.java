@@ -18,10 +18,16 @@ import java.util.Objects;
 
 /**
  * Figures from many simulated innings, set against what real cricket looks like, so that tuning the odds can be measured
- * rather than guessed. Extras aren't reported because the simulator doesn't bowl any yet.
+ * rather than guessed.
+ *
+ * @param runs         every run, extras included
+ * @param balls        legal balls, so not counting wides and no-balls
+ * @param boundaryRuns runs off the bat in 4s and 6s
+ * @param extras       runs that weren't off the bat
  */
 public record CalibrationReport(MatchType matchType, int innings, List<Batting> batting, List<Bowling> bowling,
-                                Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns) {
+                                Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns,
+                                int extras) {
 
     public record Batting(String name, int innings, int runs, int balls, int outs) {
         /**
@@ -63,18 +69,19 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
 
     /**
      * Rough ranges from international men's cricket. They're a guide for tuning, not exact statistics. The limited-overs
-     * run ranges and the Test run range come from the tuning backlog; the rest are estimates.
+     * run ranges and the Test run range come from the tuning backlog; the rest are estimates. Extras are about one run
+     * in twenty in every format: limited-overs cricket has more wides, but Tests have more byes and leg-byes.
      */
-    private record Targets(Range inningsRuns, Range ballsPerWicket, Range boundaryShare, Range caught, Range bowled,
-                           Range lbw) {
+    private record Targets(Range inningsRuns, Range ballsPerWicket, Range boundaryShare, Range extrasShare,
+                           Range caught, Range bowled, Range lbw) {
         static Targets of(MatchType matchType) {
             return switch (matchType) {
-                case TEST -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60),
+                case TEST -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60), new Range(4, 7),
                         new Range(55, 65), new Range(15, 22), new Range(12, 20));
                 case FIFTY_OVER -> new Targets(new Range(270, 300), new Range(33, 45), new Range(42, 55),
-                        new Range(55, 68), new Range(15, 22), new Range(7, 14));
+                        new Range(4, 7), new Range(55, 68), new Range(15, 22), new Range(7, 14));
                 case TWENTY_OVER -> new Targets(new Range(140, 165), new Range(17, 24), new Range(50, 65),
-                        new Range(60, 72), new Range(15, 23), new Range(4, 10));
+                        new Range(4, 8), new Range(60, 72), new Range(15, 23), new Range(4, 10));
             };
         }
     }
@@ -100,6 +107,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         int runs = 0;
         int balls = 0;
         int boundaryRuns = 0;
+        int extras = 0;
         for (Innings innings : completed) {
             Map<String, Tally> thisInnings = new LinkedHashMap<>();
             // Listed in batting order, whoever happens to face the first ball
@@ -110,15 +118,20 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                 Tally bowler = bowling.computeIfAbsent(over.bowler().name(), _ -> new Tally());
                 for (BallResult ball : over.ballResults()) {
                     Tally batter = thisInnings.computeIfAbsent(ball.batter().name(), _ -> new Tally());
-                    batter.balls++;
-                    batter.runs += ball.runs();
-                    bowler.balls++;
-                    bowler.runs += ball.runs();
-                    balls++;
+                    if (ball.faced()) {
+                        batter.balls++;
+                    }
+                    batter.runs += ball.batterRuns();
+                    if (ball.isLegal()) {
+                        bowler.balls++;
+                        balls++;
+                    }
+                    bowler.runs += ball.bowlerRuns();
                     runs += ball.runs();
-                    // Every 4 and 6 is a boundary, as the simulator has no all-run fours or overthrows
-                    if (ball.runs() == 4 || ball.runs() == 6) {
-                        boundaryRuns += ball.runs();
+                    extras += ball.extraRuns();
+                    // Every 4 and 6 off the bat is a boundary, as the simulator has no all-run fours or overthrows
+                    if (ball.batterRuns() == 4 || ball.batterRuns() == 6) {
+                        boundaryRuns += ball.batterRuns();
                     }
                     if (ball.wicket()) {
                         batter.wickets++;
@@ -154,7 +167,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         List<Bowling> bowlers = new ArrayList<>();
         bowling.forEach((name, t) -> bowlers.add(new Bowling(name, t.balls, t.runs, t.wickets)));
         return new CalibrationReport(completed.getFirst().getMatchType(), completed.size(), List.copyOf(batters),
-                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns);
+                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras);
     }
 
     public int wickets() {
@@ -177,6 +190,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                 measure("Runs per innings", ratio(runs, innings), targets.inningsRuns()),
                 measure("Balls per wicket", ratio(balls, wickets()), targets.ballsPerWicket()),
                 measure("Runs in boundaries %", ratio(100.0 * boundaryRuns, runs), targets.boundaryShare()),
+                measure("Extras %", ratio(100.0 * extras, runs), targets.extrasShare()),
                 measure("Caught %", dismissalShare(WicketType.CAUGHT), targets.caught()),
                 measure("Bowled %", dismissalShare(WicketType.BOWLED), targets.bowled()),
                 measure("LBW %", dismissalShare(WicketType.LBW), targets.lbw()));

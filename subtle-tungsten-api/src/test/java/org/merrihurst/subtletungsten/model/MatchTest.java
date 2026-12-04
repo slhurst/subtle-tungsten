@@ -122,6 +122,18 @@ class MatchTest {
     }
 
     @Test
+    void aWideInThePartOverAddsARunButNoBall() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Innings chase = innings(b, a, t, 80, 2).overs(9).inProgress().build();
+        Player striker = b.players().get(0);
+        chase.setPartOver(new PartOver(a.players().get(0), ImmutableList.of(BallResult.extra(Extra.WIDE, 1, striker),
+                new BallResult(0, false, striker, null)), striker, b.players().get(1)));
+        Match match = new Match(1, ImmutableList.of(innings(a, b, t, 150, 6).build(), chase), a, b, t);
+        // 70 needed from 11 overs less the one legal ball bowled in the over: 6.46 an over
+        assertEquals("6.46", match.requiredRunRate());
+    }
+
+    @Test
     void chasingSideSeesWhatItNeedsBetweenInnings() {
         MatchType t = MatchType.TWENTY_OVER;
         assertEquals("B need 151 runs to win", match(t, innings(a, b, t, 150, 6)).situation());

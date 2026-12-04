@@ -29,6 +29,16 @@
             </tr>
             {{/batters}}
             </tbody>
+            <tfoot>
+            {{#extras}}
+            <tr>
+                <td class="fw-semibold">Extras</td>
+                <td class="text-body-secondary small">{{detail}}</td>
+                <td class="text-end fw-semibold">{{total}}</td>
+                <td colspan="3"></td>
+            </tr>
+            {{/extras}}
+            </tfoot>
         </table>
     </div>
     {{#didNotBat}}

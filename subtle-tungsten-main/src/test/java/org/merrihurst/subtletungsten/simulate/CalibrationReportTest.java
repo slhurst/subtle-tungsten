@@ -33,9 +33,15 @@ class CalibrationReportTest {
     void playerFiguresAddUpToTheTotals() throws ExecutionException, InterruptedException {
         CalibrationReport report = simulate(MatchType.TWENTY_OVER).report();
 
-        assertEquals(report.runs(), report.batting().stream().mapToInt(CalibrationReport.Batting::runs).sum());
-        assertEquals(report.runs(), report.bowling().stream().mapToInt(CalibrationReport.Bowling::runs).sum());
-        assertEquals(report.balls(), report.batting().stream().mapToInt(CalibrationReport.Batting::balls).sum());
+        assertEquals(report.runs() - report.extras(),
+                report.batting().stream().mapToInt(CalibrationReport.Batting::runs).sum());
+        // Bowlers are charged wides and no-balls, but not byes and leg-byes
+        int bowlerRuns = report.bowling().stream().mapToInt(CalibrationReport.Bowling::runs).sum();
+        assertTrue(bowlerRuns < report.runs() && bowlerRuns > report.runs() - report.extras(), bowlerRuns + " runs");
+        assertEquals(report.balls(), report.bowling().stream().mapToInt(CalibrationReport.Bowling::balls).sum());
+        // Batters face legal balls and no-balls, and the bowlers bowl a few of those
+        int faced = report.batting().stream().mapToInt(CalibrationReport.Batting::balls).sum();
+        assertTrue(faced > report.balls() && faced < report.balls() * 1.02, faced + " balls faced");
         assertEquals(report.wickets(), report.batting().stream().mapToInt(CalibrationReport.Batting::outs).sum());
         assertEquals("AN Cook", report.batting().getFirst().name());
         assertEquals(200, report.batting().getFirst().innings());
@@ -52,6 +58,15 @@ class CalibrationReportTest {
         assertBetween(250, 380, simulate(MatchType.TEST));
         assertBetween(240, 360, simulate(MatchType.FIFTY_OVER));
         assertBetween(115, 180, simulate(MatchType.TWENTY_OVER));
+    }
+
+    @Test
+    void extrasAreAboutOneRunInTwenty() throws ExecutionException, InterruptedException {
+        for (MatchType matchType : MatchType.values()) {
+            CalibrationReport.Measure extras = simulate(matchType).report().measures().stream()
+                    .filter(m -> m.name().equals("Extras %")).findFirst().orElseThrow();
+            assertTrue(extras.value() > 3 && extras.value() < 8, matchType + ": " + extras.value());
+        }
     }
 
     @Test

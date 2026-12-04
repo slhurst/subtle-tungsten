@@ -324,7 +324,9 @@ class MatchFlowIntegrationTest {
         while (!state.needsBatter()) {
             assertNull(state.error());
             assertTrue(state.canDeclare());
-            assertEquals(6, state.thisOver().size(), "a whole over is bowled when nobody is out");
+            // Wides and no-balls, e.g. "1wd" or "5nb", are bowled again, so don't count
+            long legal = state.thisOver().stream().filter(b -> !b.endsWith("wd") && !b.endsWith("nb")).count();
+            assertEquals(6, legal, "a whole over is bowled when nobody is out");
             state = stomp.nextOver(1L);
         }
         assertFalse(state.canDeclare(), "not in the middle of an over");

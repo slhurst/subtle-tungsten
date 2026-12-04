@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.HashSet;
 import java.util.List;
@@ -93,6 +95,21 @@ class InningsViewTest {
         assertEquals(5, InningsView.runsScored(innings, first), "1, 0 and 1, then 3 in the over stopped for a batter");
         assertEquals(7, InningsView.runsScored(innings, second));
         assertEquals(0, InningsView.runsScored(innings, you.players().get(10)), "batters yet to bat are on 0");
+    }
+
+    @Test
+    void extrasAreShownInTheOverButArentTheBattersRuns() {
+        Innings innings = innings(you, them);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        innings.addOver(new Over(them.players().get(10), ImmutableList.of(BallResult.extra(Extra.WIDE, 1, first),
+                BallResult.extra(Extra.NO_BALL, 5, first), BallResult.extra(Extra.LEG_BYE, 1, first), ball(0, second),
+                ball(0, second), ball(0, second), ball(0, second), ball(4, second)), second, first));
+        InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
+        assertEquals(List.of("1wd", "5nb", "1lb", ".", ".", ".", ".", "4"), view.thisOver());
+        assertEquals(4, InningsView.runsScored(innings, first), "only the four off the no-ball");
+        assertEquals(11, view.runs());
+        assertEquals(new Scorecard.Extras(3, "lb 1, w 1, nb 1"), view.toMatchState().scorecard().extras());
     }
 
     @Test

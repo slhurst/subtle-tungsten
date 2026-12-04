@@ -1,25 +1,51 @@
 package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * A view of one innings for display: batting card and bowling figures.
+ * A view of one innings for display: batting card, extras and bowling figures.
  */
 public record Scorecard(String battingTeamName, String bowlingTeamName, int runs, int wickets, String overs,
-                        String runsPerOver, List<Batter> batters, List<String> didNotBat, List<Bowler> bowlers,
-                        boolean declared, String lead) {
+                        String runsPerOver, List<Batter> batters, List<String> didNotBat, Extras extras,
+                        List<Bowler> bowlers, boolean declared, String lead) {
 
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
     }
 
     public record Bowler(String name, String overs, int maidens, int runs, int wickets) {
+    }
+
+    /**
+     * The runs not scored off the bat. Both parts are worked out up front, rather than in methods, so they reach the
+     * page in the JSON as well as in the templates.
+     *
+     * @param total  every extra run
+     * @param detail the kinds that make up the total, in the usual scorecard order, e.g. {@code b 1, lb 4, w 6, nb 2},
+     *               leaving out any with none; empty if there are no extras
+     */
+    public record Extras(int total, String detail) {
+        public static final Extras NONE = new Extras(0, "");
+
+        public static Extras of(int byes, int legByes, int wides, int noBalls) {
+            List<String> parts = new ArrayList<>();
+            int[] runs = {byes, legByes, wides, noBalls};
+            String[] symbols = {"b", "lb", "w", "nb"};
+            for (int i = 0; i < runs.length; i++) {
+                if (runs[i] > 0) {
+                    parts.add(symbols[i] + " " + runs[i]);
+                }
+            }
+            return new Extras(byes + legByes + wides + noBalls, String.join(", ", parts));
+        }
     }
 
     private static final int BALLS_PER_OVER = 6;
@@ -73,19 +99,24 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         Map<String, int[]> batting = new LinkedHashMap<>(); // runs, balls, fours, sixes
         Map<String, String> dismissals = new LinkedHashMap<>();
         Map<String, int[]> bowling = new LinkedHashMap<>(); // balls, maidens, runs, wickets
+        Map<Extra, Integer> extras = new EnumMap<>(Extra.class);
         int totalBalls = 0;
         for (Over over : overs) {
             int[] figures = bowling.computeIfAbsent(over.bowler().name(), k -> new int[4]);
             int overRuns = 0;
-            figures[0] += over.ballResults().size();
-            totalBalls += over.ballResults().size();
+            figures[0] += over.legalBalls();
+            totalBalls += over.legalBalls();
             for (BallResult ball : over.ballResults()) {
+                // A batter who has only been bowled wides has still come in, so is listed with no balls faced
                 int[] b = batting.computeIfAbsent(ball.batter().name(), k -> new int[4]);
-                b[0] += ball.runs();
-                b[1]++;
-                if (ball.runs() == 4) b[2]++;
-                if (ball.runs() == 6) b[3]++;
-                overRuns += ball.runs();
+                b[0] += ball.batterRuns();
+                if (ball.faced()) b[1]++;
+                if (ball.batterRuns() == 4) b[2]++;
+                if (ball.batterRuns() == 6) b[3]++;
+                if (ball.extra() != null) {
+                    extras.merge(ball.extra(), ball.extraRuns(), Integer::sum);
+                }
+                overRuns += ball.bowlerRuns();
                 if (ball.wicket()) {
                     String how = dismissal(ball, over.bowler());
                     if (ball.wicketType() != null && ball.wicketType().bowlerCredit) {
@@ -95,7 +126,8 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 }
             }
             figures[2] += overRuns;
-            if (overRuns == 0 && over.ballResults().size() == BALLS_PER_OVER) figures[1]++; // a part-over can't be a maiden
+            // A part-over can't be a maiden, but byes and leg-byes don't spoil one, as they aren't charged to the bowler
+            if (overRuns == 0 && over.legalBalls() == BALLS_PER_OVER) figures[1]++;
         }
 
         // Batters still in at the end of the innings (not out)
@@ -139,13 +171,17 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
                 innings.getRuns(), innings.getWickets(), formatOvers(totalBalls),
-                formatRunsPerOver(innings.getRuns(), totalBalls), batters, didNotBat, bowlers, innings.isDeclared(), "");
+                formatRunsPerOver(innings.getRuns(), totalBalls), batters, didNotBat,
+                Extras.of(extras.getOrDefault(Extra.BYE, 0), extras.getOrDefault(Extra.LEG_BYE, 0),
+                        extras.getOrDefault(Extra.WIDE, 0), extras.getOrDefault(Extra.NO_BALL, 0)),
+                bowlers, innings.isDeclared(), "");
     }
 
     /**
      * @return a copy showing the lead after this innings, e.g. {@code Essex lead by 12}, or empty if there is none to show
      */
     public Scorecard withLead(String lead) {
-        return new Scorecard(battingTeamName, bowlingTeamName, runs, wickets, overs, runsPerOver, batters, didNotBat, bowlers, declared, lead);
+        return new Scorecard(battingTeamName, bowlingTeamName, runs, wickets, overs, runsPerOver, batters, didNotBat,
+                extras, bowlers, declared, lead);
     }
 }

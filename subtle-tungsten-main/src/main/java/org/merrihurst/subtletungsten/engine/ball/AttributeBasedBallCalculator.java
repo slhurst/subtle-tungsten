@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -29,6 +30,7 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
+ *     <li>a few deliveries are extras, fast bowlers' a little more often (see {@link BallOdds#extra})</li>
  * </ul>
  * A player whose specific abilities all equal their overall rating, bowling at their style's typical speed on a
  * {@link PitchAttributes#MIDWAY} pitch, gets the same odds as from {@link ProbabilityBasedBallCalculator}.
@@ -109,6 +111,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
         BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), ballsFaced);
 
+        Extra extra = odds.extra(random, bowling.style());
+        if (extra != null) {
+            return odds.extraBall(random, extra, batter, scoringEdge, chosen);
+        }
         if (odds.wicket(random, survivalEdge, chosen)) {
             return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         }

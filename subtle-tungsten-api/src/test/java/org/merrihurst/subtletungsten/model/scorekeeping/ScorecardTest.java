@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -137,5 +138,54 @@ class ScorecardTest {
         Innings innings = new Innings(team("B", 2), team("A", 1), overs -> false, MatchType.TEST);
         innings.declare();
         assertTrue(Scorecard.of(innings).declared());
+    }
+
+    @Test
+    void extrasAreKeptApartFromTheBattersRuns() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player striker = batting.players().get(0);
+        Player nonStriker = batting.players().get(1);
+        Player bowler = bowling.players().get(0);
+        // A wide, a no-ball hit for four, then four byes, a leg-bye and four dots: eight deliveries, six legal
+        ImmutableList<BallResult> balls = ImmutableList.of(
+                BallResult.extra(Extra.WIDE, 1, striker), BallResult.extra(Extra.NO_BALL, 5, striker),
+                BallResult.extra(Extra.BYE, 4, striker), BallResult.extra(Extra.LEG_BYE, 1, striker),
+                new BallResult(0, false, nonStriker, null), new BallResult(0, false, nonStriker, null),
+                new BallResult(0, false, nonStriker, null), new BallResult(0, false, nonStriker, null));
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TWENTY_OVER);
+        innings.addOver(new Over(bowler, balls, striker, nonStriker));
+
+        Scorecard scorecard = Scorecard.of(innings);
+        assertEquals(11, scorecard.runs());
+        assertEquals("1", scorecard.overs());
+        assertEquals(new Scorecard.Extras(7, "b 4, lb 1, w 1, nb 1"), scorecard.extras());
+        assertEquals(new Scorecard.Batter("A1", "not out", 4, 3, 1, 0), scorecard.batters().get(0),
+                "the no-ball's four, and every ball faced but the wide");
+        assertEquals(new Scorecard.Bowler("B1", "1", 0, 6, 0), scorecard.bowlers().getFirst(),
+                "charged the wide and no-ball, but not the byes or leg-byes");
+    }
+
+    @Test
+    void byesDontSpoilAMaiden() {
+        Team batting = team("A", 1);
+        Player batter = batting.players().get(0);
+        ImmutableList.Builder<BallResult> balls = ImmutableList.builder();
+        balls.add(BallResult.extra(Extra.BYE, 4, batter), BallResult.extra(Extra.LEG_BYE, 2, batter));
+        for (int i = 0; i < 4; i++) {
+            balls.add(new BallResult(0, false, batter, null));
+        }
+        Innings innings = new Innings(team("B", 2), batting, overs -> false, MatchType.TEST);
+        innings.addOver(new Over(team("B", 2).players().getFirst(), balls.build(), batting.players().get(1), batter));
+
+        assertEquals(1, Scorecard.of(innings).bowlers().getFirst().maidens());
+        assertEquals(6, Scorecard.of(innings).runs());
+    }
+
+    @Test
+    void anInningsWithNoExtrasShowsNone() {
+        Innings innings = new Innings(team("B", 2), team("A", 1), overs -> false, MatchType.TEST);
+        assertEquals(Scorecard.Extras.NONE, Scorecard.of(innings).extras());
+        assertEquals(new Scorecard.Extras(3, "w 3"), Scorecard.Extras.of(0, 0, 3, 0));
     }
 }

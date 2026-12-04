@@ -1,0 +1,92 @@
+package org.merrihurst.subtletungsten.model;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BallResultTest {
+
+    private static final Player BATTER = new Player("A", new BattingAttributes(50), new BowlingAttributes(50));
+
+    @Test
+    void runsOffTheBatAreAllTheBattersAndTheBowlers() {
+        BallResult four = new BallResult(4, false, BATTER, null);
+        assertTrue(four.isLegal());
+        assertTrue(four.faced());
+        assertEquals(4, four.batterRuns());
+        assertEquals(0, four.extraRuns());
+        assertEquals(4, four.bowlerRuns());
+        assertEquals(4, four.runsRun());
+    }
+
+    @Test
+    void aWideIsBowledAgainAndNotFaced() {
+        BallResult wide = BallResult.extra(Extra.WIDE, 2, BATTER);
+        assertFalse(wide.isLegal());
+        assertFalse(wide.faced());
+        assertEquals(0, wide.batterRuns());
+        assertEquals(2, wide.extraRuns());
+        assertEquals(2, wide.bowlerRuns());
+        assertEquals(1, wide.runsRun(), "the penalty isn't run");
+    }
+
+    @Test
+    void theBatterScoresOffANoBallButItIsBowledAgain() {
+        BallResult noBall = BallResult.extra(Extra.NO_BALL, 7, BATTER);
+        assertFalse(noBall.isLegal());
+        assertTrue(noBall.faced());
+        assertEquals(6, noBall.batterRuns());
+        assertEquals(1, noBall.extraRuns());
+        assertEquals(7, noBall.bowlerRuns());
+        assertEquals(6, noBall.runsRun());
+    }
+
+    @Test
+    void byesAndLegByesCountButAreNobodysRuns() {
+        for (Extra extra : new Extra[]{Extra.BYE, Extra.LEG_BYE}) {
+            BallResult ball = BallResult.extra(extra, 3, BATTER);
+            assertTrue(ball.isLegal());
+            assertTrue(ball.faced());
+            assertEquals(0, ball.batterRuns());
+            assertEquals(3, ball.extraRuns());
+            assertEquals(0, ball.bowlerRuns());
+            assertEquals(3, ball.runsRun());
+        }
+    }
+
+    @Test
+    void aWideOrNoBallCostsAtLeastThePenalty() {
+        assertThrows(IllegalArgumentException.class, () -> BallResult.extra(Extra.WIDE, 0, BATTER));
+        assertThrows(IllegalArgumentException.class, () -> BallResult.extra(Extra.NO_BALL, 0, BATTER));
+        assertEquals(0, BallResult.extra(Extra.BYE, 0, BATTER).runs());
+    }
+
+    @Test
+    void addingAFielderKeepsTheExtra() {
+        Player fielder = new Player("F", new BattingAttributes(50), new BowlingAttributes(50));
+        BallResult ball = BallResult.extra(Extra.LEG_BYE, 1, BATTER).withFielder(fielder);
+        assertEquals(Extra.LEG_BYE, ball.extra());
+        assertEquals(fielder, ball.fielder());
+    }
+
+    @Test
+    void onlyLegalBallsCountTowardsTheOver() {
+        PartOver partOver = new PartOver(BATTER, ImmutableList.of(BallResult.extra(Extra.WIDE, 1, BATTER),
+                BallResult.extra(Extra.NO_BALL, 1, BATTER), BallResult.extra(Extra.BYE, 1, BATTER),
+                new BallResult(0, false, BATTER, null)), BATTER, null);
+        assertEquals(2, partOver.legalBalls());
+    }
+
+    @Test
+    void extrasHaveScorecardSymbols() {
+        assertEquals("wd", Extra.WIDE.symbol());
+        assertEquals("nb", Extra.NO_BALL.symbol());
+        assertEquals("b", Extra.BYE.symbol());
+        assertEquals("lb", Extra.LEG_BYE.symbol());
+    }
+}
