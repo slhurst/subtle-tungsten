@@ -6,12 +6,23 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
-public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
+/**
+ * @param toss the toss, or {@code null} until the coin has been tossed
+ */
+public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                    Toss toss) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
      */
     public static final int CHANGEOVER_OVERS = 2;
+
+    /**
+     * A match before the toss.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type) {
+        this(id, inningses, playerTeam, opposingTeam, type, null);
+    }
 
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
@@ -22,7 +33,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss);
+    }
+
+    public Match withToss(Toss toss) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss);
     }
 
     /**
@@ -146,13 +161,15 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * The sides take turns to bat. (There are no follow-ons yet, so a side never bats twice running.)
+     * The sides take turns to bat. (There are no follow-ons yet, so a side never bats twice running.) The first
+     * innings is up to whoever won the toss.
      *
-     * @return the side due to bat next, or {@code null} before the first innings, when either may
+     * @return the side due to bat next, or {@code null} before the first innings while either may: before the toss,
+     * or once the user has won it and has yet to choose
      */
     public Team nextBattingTeam() {
         if (inningses.isEmpty()) {
-            return null;
+            return toss == null ? null : toss.battingFirst();
         }
         return getLatestInnings().getBattingTeam().equals(playerTeam) ? opposingTeam : playerTeam;
     }

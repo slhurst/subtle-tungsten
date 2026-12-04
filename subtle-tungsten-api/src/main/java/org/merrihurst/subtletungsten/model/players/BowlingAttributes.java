@@ -36,6 +36,21 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
     }
 
     /**
+     * Whether this bowler's stock ball turns away from a batter of the given hand, towards the slips. That's harder to
+     * play than one turning in, as it finds the edge more often and is harder to score off. Finger spin turns away
+     * from batters who bat with the other hand to the bowling arm (an off-spinner to a left-hander, a slow left-armer
+     * to a right-hander), and wrist spin from those who bat with the same hand. Seamers don't turn the ball.
+     */
+    public boolean turnsAwayFrom(BattingHand hand) {
+        boolean sameSide = (arm == BowlingArm.LEFT) == (hand == BattingHand.LEFT);
+        return switch (style) {
+            case FINGER_SPIN -> !sameSide;
+            case WRIST_SPIN -> sameSide;
+            case FAST, FAST_MEDIUM, MEDIUM_FAST, MEDIUM -> false;
+        };
+    }
+
+    /**
      * @return e.g. "Right-arm fast-medium"
      */
     public String bowlingType() {

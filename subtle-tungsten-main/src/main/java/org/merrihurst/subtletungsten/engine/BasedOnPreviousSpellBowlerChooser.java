@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -24,6 +25,10 @@ import java.util.stream.Collectors;
  * the match, and the spinners once it's worn, late on. And seamers should bowl first thing in the morning, while
  * there's still moisture in the pitch. These are judgements from the stage of the match, not from the pitch itself,
  * so the chooser can be wrong about the conditions, as a real captain can.
+ * <p>
+ * It also prefers a spinner who turns the ball away from the batters at the crease, as captains bring on an
+ * off-spinner to left-handers. That only counts when a new bowler comes on: a bowler isn't taken off mid-spell
+ * because the batters have changed.
  */
 @Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
@@ -63,8 +68,17 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      */
     static final double RESTED_AT = 1;
 
+    /**
+     * Rating points the chooser credits a spinner with when they turn the ball away from both batters at the crease,
+     * or half that when only one. It matches what turning the ball away is worth in
+     * {@code AttributeBasedBallCalculator}, so the captain judges the matchup about right; with the other calculators
+     * it's only a captain's hunch.
+     */
+    static final double TURNING_AWAY_PREFERENCE = 5;
+
     @Override
-    public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage) {
+    public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
+                         List<Player> batters) {
         int size = previousOvers.size();
         Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
@@ -74,7 +88,7 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
                 p -> workload.tiredness(p, previousOvers)));
 
         // A bowler who has used up their overs comes off, even part way through a spell
-        List<Player> available = sortTeamByBowling(team, stage, tiredness).stream()
+        List<Player> available = sortTeamByBowling(team, stage, batters, tiredness).stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && oversBowled(player, previousOvers) < maxOversPerBowler)
@@ -117,21 +131,26 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      * Best first, by how well each is expected to bowl the next over, tiredness included. The sort is stable, so
      * bowlers the chooser rates equally stay in team order.
      */
-    private static List<Player> sortTeamByBowling(Team team, MatchStage stage, Map<Player, Workload.Tiredness> tiredness) {
-        Comparator<Player> bestFirst = Comparator.comparingDouble(
-                (Player p) -> expectedRating(p, stage) - Workload.ratingCost(tiredness.get(p).total())).reversed();
+    private static List<Player> sortTeamByBowling(Team team, MatchStage stage, List<Player> batters,
+                                                  Map<Player, Workload.Tiredness> tiredness) {
+        Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
+                - Workload.ratingCost(tiredness.get(p).total())).reversed();
         return team.players().stream().sorted(bestFirst).toList();
     }
 
     /**
-     * How good the chooser expects the bowler to be at this stage of the match.
+     * How good the chooser expects the bowler to be at this stage of the match, against these batters.
      */
-    static double expectedRating(Player bowler, MatchStage stage) {
+    static double expectedRating(Player bowler, MatchStage stage, List<Player> batters) {
         double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
                 * PREFERENCE_PER_PROGRESS;
-        int rating = bowler.bowlingAttributes().overallRating();
-        if (bowler.bowlingAttributes().style().isSpin()) {
-            return rating + spinFavoured;
+        BowlingAttributes bowling = bowler.bowlingAttributes();
+        int rating = bowling.overallRating();
+        if (bowling.style().isSpin()) {
+            long turnedAwayFrom = batters.stream()
+                    .filter(batter -> bowling.turnsAwayFrom(batter.battingAttributes().hand()))
+                    .count();
+            return rating + spinFavoured + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
         return rating - spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
     }

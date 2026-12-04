@@ -201,6 +201,25 @@ class AttributeBasedBallCalculatorTest {
         }
     }
 
+    private static Player batter(BattingHand hand) {
+        return new Player("Batter", new BattingAttributes(70, hand), new BowlingAttributes(5));
+    }
+
+    @Test
+    void spinnersAreHarderToFaceWhenTurningTheBallAway() {
+        // The off-spinner turns the ball away from the left-hander and into the right-hander
+        Totals away = bowl(SPINNER, batter(BattingHand.LEFT), MatchType.TEST);
+        Totals in = bowl(SPINNER, batter(BattingHand.RIGHT), MatchType.TEST);
+        assertTrue(away.wickets() > in.wickets(), "away " + away + " vs in " + in);
+        assertTrue(away.runs() < in.runs(), "away " + away + " vs in " + in);
+    }
+
+    @Test
+    void seamersDontCareWhichHandTheBatterUses() {
+        assertEquals(bowl(SEAMER, batter(BattingHand.LEFT), MatchType.TEST),
+                bowl(SEAMER, batter(BattingHand.RIGHT), MatchType.TEST));
+    }
+
     @Test
     void seamersDoAboutAsWellOverAWholeMatchAsOnAMidwayPitch() {
         assertAboutAsGoodOverAWholeMatch(SEAMER);
@@ -351,5 +370,34 @@ class AttributeBasedBallCalculatorTest {
                 BallOdds.BALLS_TO_GET_SET);
         assertTrue(newAttacker.wickets() > setAttacker.wickets(), "new " + newAttacker + " vs set " + setAttacker);
         assertTrue(newAttacker.runs() < setAttacker.runs(), "new " + newAttacker + " vs set " + setAttacker);
+    }
+
+    @Test
+    void formCountsLikeTheSameRiseInEveryBattingAbility() {
+        assertEquals(bowl(SEAMER, batter(80, 80, 80, 80), MatchType.TEST),
+                bowl(SEAMER, batter(70, 70, 70, 70).withForm(10), MatchType.TEST));
+        assertEquals(bowl(SEAMER, batter(80, 60, 75, 65), MatchType.TWENTY_OVER),
+                bowl(SEAMER, batter(70, 50, 65, 55).withForm(10), MatchType.TWENTY_OVER));
+    }
+
+    @Test
+    void batterInFormGetsOutLessAndScoresMore() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals inForm = bowl(SEAMER, batter.withForm(10), MatchType.TEST);
+        Totals outOfForm = bowl(SEAMER, batter.withForm(-10), MatchType.TEST);
+        assertTrue(inForm.wickets() < outOfForm.wickets(), "in form " + inForm + " vs out of form " + outOfForm);
+        assertTrue(inForm.runs() > outOfForm.runs(), "in form " + inForm + " vs out of form " + outOfForm);
+    }
+
+    @Test
+    void bowlerInFormTakesMoreWicketsAndConcedesLess() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals inForm = bowl(SPINNER.withForm(10), batter, MatchType.TEST);
+        Totals outOfForm = bowl(SPINNER.withForm(-10), batter, MatchType.TEST);
+        assertTrue(inForm.wickets() > outOfForm.wickets(), "in form " + inForm + " vs out of form " + outOfForm);
+        assertTrue(inForm.runs() < outOfForm.runs(), "in form " + inForm + " vs out of form " + outOfForm);
+        assertEquals(bowl(new Player("Spinner", new BattingAttributes(10),
+                        new BowlingAttributes(80, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN)), batter, MatchType.TEST),
+                inForm, "form counts like the same rise in the bowling rating");
     }
 }

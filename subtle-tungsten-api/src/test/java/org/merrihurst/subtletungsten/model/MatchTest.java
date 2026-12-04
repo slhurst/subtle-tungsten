@@ -549,4 +549,16 @@ class MatchTest {
         assertEquals(b, match(t, innings(a, b, t, 300, 10)).nextBattingTeam());
         assertEquals(a, match(t, innings(a, b, t, 300, 10), innings(b, a, t, 200, 10)).nextBattingTeam());
     }
+
+    @Test
+    void theTossDecidesWhoBatsFirst() {
+        MatchType t = MatchType.TEST;
+        assertNull(match(t).withToss(new Toss(Toss.Coin.HEADS, a, null)).nextBattingTeam(),
+                "the user won the toss, so either side may bat first until they choose");
+        Match chosen = match(t).withToss(new Toss(Toss.Coin.TAILS, b, a));
+        assertEquals(a, chosen.nextBattingTeam(), "the winner chose to bowl first");
+        Match started = chosen.withInnings(innings(a, b, t, 300, 10).build());
+        assertEquals(chosen.toss(), started.toss(), "the toss stays with the match");
+        assertEquals(b, started.nextBattingTeam());
+    }
 }
