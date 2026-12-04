@@ -62,7 +62,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
     }
 
     /**
-     * Rough ranges from international men's cricket. They're a guide for tuning, not exact statistics.
+     * Rough ranges from international men's cricket. They're a guide for tuning, not exact statistics. The limited-overs
+     * run ranges and the Test run range come from the tuning backlog; the rest are estimates.
      */
     private record Targets(Range inningsRuns, Range ballsPerWicket, Range boundaryShare, Range caught, Range bowled,
                            Range lbw) {
@@ -115,6 +116,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                     bowler.runs += ball.runs();
                     balls++;
                     runs += ball.runs();
+                    // Every 4 and 6 is a boundary, as the simulator has no all-run fours or overthrows
                     if (ball.runs() == 4 || ball.runs() == 6) {
                         boundaryRuns += ball.runs();
                     }
@@ -130,10 +132,13 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                 }
             }
             // A batter who is left not out without facing a ball has still had an innings
-            Over last = innings.getOvers().getLast();
-            for (Player player : new Player[]{last.nextOverStriker(), last.nextOverNonStriker()}) {
-                if (player != null) {
-                    thisInnings.computeIfAbsent(player.name(), _ -> new Tally());
+            // An innings declared before a ball is bowled has no overs, and nobody has batted in it
+            if (!innings.getOvers().isEmpty()) {
+                Over last = innings.getOvers().getLast();
+                for (Player player : new Player[]{last.nextOverStriker(), last.nextOverNonStriker()}) {
+                    if (player != null) {
+                        thisInnings.computeIfAbsent(player.name(), _ -> new Tally());
+                    }
                 }
             }
             thisInnings.forEach((name, tally) -> {

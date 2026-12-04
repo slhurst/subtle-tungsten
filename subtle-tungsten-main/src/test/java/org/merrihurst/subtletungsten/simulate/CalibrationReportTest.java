@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -74,6 +75,19 @@ class CalibrationReportTest {
         assertEquals("Runs per innings", runs.name());
         assertEquals(270, runs.low());
         assertEquals(300, runs.high());
+    }
+
+    @Test
+    void inningsDeclaredBeforeABallIsBowledCounts() {
+        Innings innings = new Innings(InningsSimulatorDeterminismTest.SOUTH_AFRICA,
+                InningsSimulatorDeterminismTest.ENGLAND, _ -> false, MatchType.TEST);
+        innings.declare();
+
+        CalibrationReport report = CalibrationReport.of(List.of(innings));
+
+        assertEquals(1, report.innings());
+        assertEquals(0, report.batting().getFirst().innings());
+        assertTrue(report.format().contains("OFF"));
     }
 
     @Test
