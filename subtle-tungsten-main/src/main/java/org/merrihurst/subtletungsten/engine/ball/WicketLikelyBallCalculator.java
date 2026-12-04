@@ -19,7 +19,7 @@ public class WicketLikelyBallCalculator implements BallCalculator {
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                   PitchAttributes pitch) {
         if (random.nextInt(10) < 8) {
-            return new BallResult(0, true, batter, getWicketType(random));
+            return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         } else {
             return new BallResult(1, false, batter, null);
         }

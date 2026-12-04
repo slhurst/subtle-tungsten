@@ -21,26 +21,17 @@ public interface BallCalculator {
     BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                              PitchAttributes pitch);
 
-    default WicketType getWicketType(RandomGenerator random) {
-//        17% bowled/lbw each
-//        60% caught
-//        2% stumped
-//        3% run out
-//        1% other
-
+    /**
+     * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch
+     * (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once more for the rare
+     * dismissals, as it did before the mix depended on context, so seeded simulations draw the same numbers.
+     */
+    default WicketType getWicketType(RandomGenerator random, Player bowler, BattingAggression aggression,
+                                     PitchAttributes pitch) {
         int indicator = random.nextInt(100);
-        if (indicator < 17)
-            return BOWLED;
-        else if (indicator < 34)
-            return LBW;
-        else if (indicator < 94)
-            return CAUGHT;
-        else if (indicator < 96)
-            return STUMPED;
-        else if (indicator < 99)
-            return RUN_OUT;
-        else
+        if (indicator >= DismissalMix.COMMON_ROLLS)
             return calculateRareDismissal(random);
+        return DismissalMix.of(bowler.bowlingAttributes().style(), aggression, pitch).pick(indicator);
     }
 
     default WicketType calculateRareDismissal(RandomGenerator random) {

@@ -110,7 +110,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         BallOdds.Approach chosen = BallOdds.Approach.of(aggression, batting);
 
         if (odds.wicket(random, survivalEdge, chosen)) {
-            return new BallResult(0, true, batter, getWicketType(random));
+            return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         }
         return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }

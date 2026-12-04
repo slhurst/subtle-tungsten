@@ -40,7 +40,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         BallOdds.Approach approach = BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating());
 
         if (odds.wicket(random, edge, approach)) {
-            return new BallResult(0, true, batter, getWicketType(random));
+            return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         }
         return new BallResult(odds.runs(random, edge, approach), false, batter, null);
     }
