@@ -108,7 +108,7 @@ public class InningsSimulator {
         }, matchType);
         do {
             Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.NO_MATCH);
+                    MatchStage.NO_MATCH, innings.battersAtTheCrease());
             inningsCalculator.calculateNextOver(innings, bowler);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;

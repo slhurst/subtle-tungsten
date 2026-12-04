@@ -378,9 +378,9 @@ class MatchServiceTest {
     @Test
     void theOppositionChoosesItsBowlerForTheStageOfTheMatch() {
         List<MatchStage> seen = new ArrayList<>();
-        BowlerChooser recording = (team, overs, maxOversPerBowler, stage) -> {
+        BowlerChooser recording = (team, overs, maxOversPerBowler, stage, batters) -> {
             seen.add(stage);
-            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage);
+            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
         };
         MatchService recorded = new MatchService(matchRepository,
                 new InningsCalculator(new OverCalculator(ballCalculator)), recording, coin);
@@ -393,6 +393,20 @@ class MatchServiceTest {
         Match match = recorded.match(client, id);
         assertEquals(new MatchStage(0, true), seen.getFirst(), "choosing who bowls the over");
         assertEquals(new MatchStage(match.progress(), true), seen.getLast(), "choosing who bowls the next one");
+    }
+
+    @Test
+    void theOppositionChoosesItsBowlerForTheBattersAtTheCrease() {
+        List<List<Player>> seen = new ArrayList<>();
+        BowlerChooser recording = (team, overs, maxOversPerBowler, stage, batters) -> {
+            seen.add(batters);
+            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
+        };
+        MatchService recorded = new MatchService(matchRepository,
+                new InningsCalculator(new OverCalculator(ballCalculator)), recording);
+        long id = newMatch();
+        recorded.startInnings(client, id, you.id(), them.id());
+        assertEquals(List.of(you.players().subList(0, 2)), seen, "the openers");
     }
 
     @Test
