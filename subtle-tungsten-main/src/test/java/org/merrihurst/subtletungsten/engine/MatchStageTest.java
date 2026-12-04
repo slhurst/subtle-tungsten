@@ -27,7 +27,7 @@ class MatchStageTest {
 
     @Test
     void aTestStartsInTheMorningSession() {
-        assertEquals(new MatchStage(0, true), atStart(MatchType.TEST));
+        assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST)), atStart(MatchType.TEST));
     }
 
     @Test

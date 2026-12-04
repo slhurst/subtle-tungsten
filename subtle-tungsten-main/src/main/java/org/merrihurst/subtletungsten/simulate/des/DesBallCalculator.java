@@ -25,6 +25,7 @@ public class DesBallCalculator implements BallCalculator {
     private MatchType currentMatchType;
     private PitchAttributes currentPitch;
     private int currentBallsFaced;
+    private double currentFatigue;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -41,6 +42,13 @@ public class DesBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                   PitchAttributes pitch, int ballsFaced) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, 0);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, int ballsFaced, double fatigue) {
+        this.currentFatigue = fatigue;
         this.currentBowler = bowler;
         this.currentBatter = batter;
         this.currentAggression = Objects.requireNonNull(aggression);
@@ -88,6 +96,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public int getBallsFaced() {
         return currentBallsFaced;
+    }
+
+    /**
+     * @return the bowling rating points the bowler of the current ball has lost to tiredness
+     */
+    public double getFatigue() {
+        return currentFatigue;
     }
 
     public BallCalculator getOutcomeCalculator() {

@@ -262,6 +262,25 @@ class MatchTest {
         assertNull(match.currentInterval());
     }
 
+    @Test
+    void eachInningsStartsOnceTheTimeOfTheEarlierOnesHasGone() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 300, 10).overs(80), inProgress(innings(b, a, t, 50, 1).overs(15)));
+        assertEquals(0, match.oversElapsedBefore(0));
+        assertEquals(82, match.oversElapsedBefore(1), "the change of innings takes two overs");
+        assertEquals(match.oversElapsed(), match.oversElapsedBefore(2));
+        assertEquals(30, match.oversPerSession());
+    }
+
+    @Test
+    void limitedOversInningsFollowOnStraightAwayWithNoSessions() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Match match = match(t, innings(a, b, t, 150, 6).overs(20), inProgress(innings(b, a, t, 50, 1).overs(5)));
+        assertEquals(20, match.oversElapsedBefore(1));
+        assertEquals(25, match.oversElapsed());
+        assertEquals(0, match.oversPerSession());
+    }
+
     private Match testMatchAfter(int overs) {
         MatchType t = MatchType.TEST;
         // Only the overs matter, and with no score the innings fits into any number of them, even 0
