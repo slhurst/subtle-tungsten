@@ -108,6 +108,13 @@ class MatchFlowIntegrationTest {
     }
 
     @Test
+    void loadsRegularBowlersSpeedsFromTheDatabase() {
+        assertEquals(89, playerRepository.getPlayerByName("DW Steyn").speedInMph());
+        assertEquals(78, playerRepository.getPlayerByName("VD Philander").speedInMph());
+        assertEquals(51, playerRepository.getPlayerByName("AU Rashid").speedInMph());
+    }
+
+    @Test
     void theStaticDataCantBeChanged() {
         assertThrows(DataAccessException.class, () -> db.update(PLAYER).set(PLAYER.BATTING_ABILITY, 0).execute());
         assertEquals(BattingHand.LEFT, playerRepository.getPlayerByName("AN Cook").battingAttributes().hand());

@@ -34,6 +34,18 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void formChangesNothingElseAboutAPlayer() {
+        Player player = player("JE Root", 95, true);
+        assertEquals(0, player.form());
+        Player inForm = player.withForm(7);
+        assertEquals(7, inForm.form());
+        assertEquals(player, inForm);
+        assertEquals(player.battingAttributes(), inForm.battingAttributes());
+        assertEquals(player.bowlingAttributes(), inForm.bowlingAttributes());
+        assertTrue(inForm.wicketkeeper());
+    }
+
+    @Test
     void playerSpeedComesFromBowlingAttributes() {
         assertEquals(new BowlingAttributes(50).speedInMph(), player("P", 50, false).speedInMph());
     }

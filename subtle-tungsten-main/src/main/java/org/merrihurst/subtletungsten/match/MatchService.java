@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
@@ -95,8 +97,14 @@ public class MatchService {
         return matchRepository.getMatches(clientId);
     }
 
+    /**
+     * Creates a match with each player's form drawn for it. The form comes from {@link ThreadLocalRandom}, not the
+     * ball calculator's generator, so drawing it doesn't use up numbers that decide balls.
+     */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
-        return matchRepository.createMatch(clientId, playerTeam, oppositionTeam, type);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        return matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random), Form.drawFor(oppositionTeam, random),
+                type);
     }
 
     /**
