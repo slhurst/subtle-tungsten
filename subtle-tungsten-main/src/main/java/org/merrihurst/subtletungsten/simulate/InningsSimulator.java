@@ -3,11 +3,13 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -102,13 +104,15 @@ public class InningsSimulator {
         OverCalculator overCalculator = new OverCalculator(ballCalculator);
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+        BattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
         Innings innings = new Innings(bowlingTeam, battingTeam, (overs) -> {
             int total = overs.stream().mapToInt(o -> o.ballResults().stream().mapToInt(BallResult::runs).sum()).sum();
             return (total >= 550 && overs.size() >=190) || total >=650;
         }, matchType);
         do {
             Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.NO_MATCH);
+                    MatchStage.NO_MATCH, innings.battersAtTheCrease());
+            battingApproachChooser.applyTo(innings);
             inningsCalculator.calculateNextOver(innings, bowler);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;

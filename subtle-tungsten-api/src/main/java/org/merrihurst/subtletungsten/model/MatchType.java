@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.model;
 
 public enum MatchType {
-    TEST("Test", Integer.MAX_VALUE, 2, 5, 90),
+    TEST("Test", Integer.MAX_VALUE, 2, 5, 90, 200),
     FIFTY_OVER("50 overs", 50, 1),
     TWENTY_OVER("T20", 20, 1);
 
@@ -15,17 +15,29 @@ public enum MatchType {
     private final int maxInningsesPerTeam;
     private final int days;
     private final int oversPerDay;
+    private final int followOnLead;
 
     MatchType(String label, int maxOvers, int maxInningsesPerTeam) {
-        this(label, maxOvers, maxInningsesPerTeam, 0, 0);
+        this(label, maxOvers, maxInningsesPerTeam, 0, 0, 0);
     }
 
-    MatchType(String label, int maxOvers, int maxInningsesPerTeam, int days, int oversPerDay) {
+    MatchType(String label, int maxOvers, int maxInningsesPerTeam, int days, int oversPerDay, int followOnLead) {
         this.label = label;
         this.maxOvers = maxOvers;
         this.maxInningsesPerTeam = maxInningsesPerTeam;
         this.days = days;
         this.oversPerDay = oversPerDay;
+        this.followOnLead = followOnLead;
+    }
+
+    /**
+     * The first-innings lead that lets the side batting first make the other follow on. The laws scale it with the
+     * length of the match: 200 runs for five days or more, 150 for three or four, 100 for two and 75 for one.
+     *
+     * @return the lead in runs, or 0 if the format has no follow-on because each side bats only once
+     */
+    public int getFollowOnLead() {
+        return followOnLead;
     }
 
     /**

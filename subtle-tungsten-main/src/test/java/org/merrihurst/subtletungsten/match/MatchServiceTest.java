@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -20,6 +21,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
@@ -60,7 +62,7 @@ class MatchServiceTest {
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced, ballAge) ->
                     ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced, ballAge))),
-            new BasedOnPreviousSpellBowlerChooser(), coin);
+            new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), coin);
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -184,6 +186,44 @@ class MatchServiceTest {
         assertEquals(2, matchRepository.getMatch(client, id).inningses().size());
     }
 
+    /**
+     * @return a Test in which both sides are all out in their first innings, {@code first} batting first
+     */
+    private long afterFirstInningses(Team first, int firstRuns, int secondRuns) {
+        long id = newMatch();
+        Team second = first.equals(you) ? them : you;
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(first, second, MatchType.TEST).runs(firstRuns).wickets(10).build())
+                .withInnings(InningsFixtures.innings(second, first, MatchType.TEST).runs(secondRuns).wickets(10).build()));
+        return id;
+    }
+
+    private Team latestBattingTeam(long id) {
+        return matchRepository.getMatch(client, id).getLatestInnings().getBattingTeam();
+    }
+
+    @Test
+    void theUsersSideChoosesWhetherToEnforceTheFollowOn() {
+        long enforced = afterFirstInningses(you, 400, 200);
+        service.startInnings(client, enforced, them.id(), you.id());
+        assertEquals(them, latestBattingTeam(enforced), "Them follow on");
+
+        long declined = afterFirstInningses(you, 400, 200);
+        service.startInnings(client, declined, you.id(), them.id());
+        assertEquals(you, latestBattingTeam(declined), "You bat again");
+    }
+
+    @Test
+    void theComputerMakesTheUsersSideFollowOn() {
+        long id = afterFirstInningses(them, 400, 200);
+        MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
+                () -> service.startInnings(client, id, them.id(), you.id()));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
+        assertEquals("You must follow on", refused.getMessage());
+        service.startInnings(client, id, you.id(), them.id());
+        assertEquals(you, latestBattingTeam(id));
+    }
+
     @Test
     void aMatchThatVanishesWhileStartingAnInningsIsNotFound() {
         // Simulates the match being removed after it was looked up. Matches are never removed today
@@ -195,7 +235,8 @@ class MatchServiceTest {
         };
         long id = vanishing.createMatch(client, you, them, MatchType.TEST).id();
         MatchService racing = new MatchService(vanishing,
-                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser(), coin);
+                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser(),
+                new SituationalBattingApproachChooser(), coin);
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
                 refusedToStart(() -> racing.startInnings(client, id, you.id(), them.id())));
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
@@ -378,12 +419,13 @@ class MatchServiceTest {
     @Test
     void theOppositionChoosesItsBowlerForTheStageOfTheMatch() {
         List<MatchStage> seen = new ArrayList<>();
-        BowlerChooser recording = (team, overs, maxOversPerBowler, stage) -> {
+        BowlerChooser recording = (team, overs, maxOversPerBowler, stage, batters) -> {
             seen.add(stage);
-            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage);
+            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
         };
         MatchService recorded = new MatchService(matchRepository,
-                new InningsCalculator(new OverCalculator(ballCalculator)), recording, coin);
+                new InningsCalculator(new OverCalculator(ballCalculator)), recording,
+                new SituationalBattingApproachChooser(), coin);
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         assertEquals(List.of(new MatchStage(0, true)), seen, "the first over of a Test");
@@ -393,6 +435,41 @@ class MatchServiceTest {
         Match match = recorded.match(client, id);
         assertEquals(new MatchStage(0, true), seen.getFirst(), "choosing who bowls the over");
         assertEquals(new MatchStage(match.progress(), true), seen.getLast(), "choosing who bowls the next one");
+    }
+
+    @Test
+    void theOppositionBatsAsTheSituationSuggests() {
+        List<BattingAggression> seen = new ArrayList<>();
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced, ballAge) -> {
+            seen.add(aggression);
+            return new BallResult(0, false, batter, null);
+        };
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        // Five bowlers in turn, as each may bowl only four overs in a T20
+        for (int over = 0; over < 17; over++) {
+            service.bowl(client, id, "You" + (over % 5 + 2));
+        }
+        assertEquals(List.of(BattingAggression.NEUTRAL), seen.subList(0, 16 * 6).stream().distinct().toList());
+        assertEquals(List.of(BattingAggression.ATTACK), seen.subList(16 * 6, 17 * 6).stream().distinct().toList(),
+                "the death overs");
+        InningsView view = assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id)).view();
+        assertEquals(BattingAggression.ATTACK, view.striker().aggression(), "the view shows how they're playing");
+    }
+
+    @Test
+    void theOppositionChoosesItsBowlerForTheBattersAtTheCrease() {
+        List<List<Player>> seen = new ArrayList<>();
+        BowlerChooser recording = (team, overs, maxOversPerBowler, stage, batters) -> {
+            seen.add(batters);
+            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
+        };
+        MatchService recorded = new MatchService(matchRepository,
+                new InningsCalculator(new OverCalculator(ballCalculator)), recording,
+                new SituationalBattingApproachChooser(), coin);
+        long id = newMatch();
+        recorded.startInnings(client, id, you.id(), them.id());
+        assertEquals(List.of(you.players().subList(0, 2)), seen, "the openers");
     }
 
     @Test

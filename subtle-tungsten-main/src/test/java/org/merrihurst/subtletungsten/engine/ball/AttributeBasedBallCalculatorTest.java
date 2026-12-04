@@ -188,6 +188,25 @@ class AttributeBasedBallCalculatorTest {
         }
     }
 
+    private static Player batter(BattingHand hand) {
+        return new Player("Batter", new BattingAttributes(70, hand), new BowlingAttributes(5));
+    }
+
+    @Test
+    void spinnersAreHarderToFaceWhenTurningTheBallAway() {
+        // The off-spinner turns the ball away from the left-hander and into the right-hander
+        Totals away = bowl(SPINNER, batter(BattingHand.LEFT), MatchType.TEST);
+        Totals in = bowl(SPINNER, batter(BattingHand.RIGHT), MatchType.TEST);
+        assertTrue(away.wickets() > in.wickets(), "away " + away + " vs in " + in);
+        assertTrue(away.runs() < in.runs(), "away " + away + " vs in " + in);
+    }
+
+    @Test
+    void seamersDontCareWhichHandTheBatterUses() {
+        assertEquals(bowl(SEAMER, batter(BattingHand.LEFT), MatchType.TEST),
+                bowl(SEAMER, batter(BattingHand.RIGHT), MatchType.TEST));
+    }
+
     @Test
     void seamersDoAboutAsWellOverAWholeMatchAsOnAMidwayPitch() {
         assertAboutAsGoodOverAWholeMatch(SEAMER);

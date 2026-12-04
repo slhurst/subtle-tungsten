@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -39,13 +40,15 @@ public class MatchService {
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
     private final BowlerChooser bowlerChooser;
+    private final BattingApproachChooser battingApproachChooser;
     private final CoinToss coinToss;
 
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
-                        CoinToss coinToss) {
+                        BattingApproachChooser battingApproachChooser, CoinToss coinToss) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.bowlerChooser = bowlerChooser;
+        this.battingApproachChooser = battingApproachChooser;
         this.coinToss = coinToss;
     }
 
@@ -220,6 +223,8 @@ public class MatchService {
         if (due != null && !due.equals(battingTeam)) {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT, match.inningses().isEmpty()
                     ? match.toss().summary()
+                    : match.isFollowOnAvailable()
+                    ? due.name() + " must follow on"
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
         Innings innings = new Innings(bowlingTeam, battingTeam, overs -> false, match.type());
@@ -254,7 +259,8 @@ public class MatchService {
     }
 
     /**
-     * Bowls the next over, with the bowler the user has chosen for their side.
+     * Bowls the next over, with the bowler the user has chosen for their side. The opposition's batters play it as the
+     * situation suggests, judged afresh each over.
      *
      * @param clientId {@code null} if the session has never had one, so has no matches
      */
@@ -271,6 +277,8 @@ public class MatchService {
                 return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                         + " XI! Please choose someone else");
             }
+            // The approach depends only on the innings, so if the over is refused, the next one gets the same
+            battingApproachChooser.applyTo(innings);
             return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch()));
         });
     }
@@ -285,7 +293,7 @@ public class MatchService {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
-                    innings.getMaxOversPerBowler(), MatchStage.of(match));
+                    innings.getMaxOversPerBowler(), MatchStage.of(match), innings.battersAtTheCrease());
             return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch()));
         });
     }

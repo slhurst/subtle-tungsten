@@ -98,6 +98,39 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void fingerSpinTurnsAwayFromBattersOfTheOtherHand() {
+        BowlingAttributes offSpinner = new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN);
+        BowlingAttributes slowLeftArmer = new BowlingAttributes(50, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN);
+        assertTrue(offSpinner.turnsAwayFrom(BattingHand.LEFT));
+        assertFalse(offSpinner.turnsAwayFrom(BattingHand.RIGHT));
+        assertTrue(slowLeftArmer.turnsAwayFrom(BattingHand.RIGHT));
+        assertFalse(slowLeftArmer.turnsAwayFrom(BattingHand.LEFT));
+    }
+
+    @Test
+    void wristSpinTurnsAwayFromBattersOfTheSameHand() {
+        BowlingAttributes legSpinner = new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.WRIST_SPIN);
+        BowlingAttributes leftArmWristSpinner = new BowlingAttributes(50, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN);
+        assertTrue(legSpinner.turnsAwayFrom(BattingHand.RIGHT));
+        assertFalse(legSpinner.turnsAwayFrom(BattingHand.LEFT));
+        assertTrue(leftArmWristSpinner.turnsAwayFrom(BattingHand.LEFT));
+        assertFalse(leftArmWristSpinner.turnsAwayFrom(BattingHand.RIGHT));
+    }
+
+    @Test
+    void seamersDoNotTurnTheBall() {
+        for (BowlingStyle style : BowlingStyle.values()) {
+            if (!style.isSpin()) {
+                for (BowlingArm arm : BowlingArm.values()) {
+                    for (BattingHand hand : BattingHand.values()) {
+                        assertFalse(new BowlingAttributes(50, arm, style).turnsAwayFrom(hand), arm + " " + style + " to " + hand);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void bowlingAttributesNeedAnArmAndStyle() {
         assertThrows(NullPointerException.class, () -> new BowlingAttributes(50, null, BowlingStyle.FAST));
         assertThrows(NullPointerException.class, () -> new BowlingAttributes(50, BowlingArm.LEFT, null));
