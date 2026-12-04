@@ -65,6 +65,12 @@ the reverse. The batter's aggressive ability (when attacking) or defensive abili
 they gain and how little it costs; `BallOdds.Approach` has the numbers. The probability-based calculator uses the
 overall rating instead.
 
+The computer's side, and both sides in the batch simulator, choose their approach before each over from the match
+situation (`SituationalBattingApproachChooser`). They attack when a chase needs well above a normal rate for the
+format and in the death overs (the last fifth) of a limited-overs innings. They defend when only the tail is left with
+plenty of overs to bat, and in a Test when the target is out of reach or the wickets to chase it are gone, to save the
+draw.
+
 ### Getting set
 
 A new batter is more likely to get out and less likely to score: on their first ball, about twice as likely to get out

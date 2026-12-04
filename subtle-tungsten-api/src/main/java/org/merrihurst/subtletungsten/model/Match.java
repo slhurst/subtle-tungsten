@@ -45,7 +45,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * ahead after the other side has finished batting (an innings victory), so it need not bat again. A multi-day
      * match is also over once its last day's overs have been bowled.
      */
-    public boolean isComplete() { //TODO: follow-ons (#44)
+    public boolean isComplete() {
         return isDecided() || isOutOfTime();
     }
 
@@ -161,17 +161,34 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * The sides take turns to bat. (There are no follow-ons yet, so a side never bats twice running.) The first
-     * innings is up to whoever won the toss.
+     * The first innings is up to whoever won the toss. After that the sides take turns to bat, except that a side made
+     * to follow on bats twice running. The user's captain decides whether to enforce the follow-on. The computer's
+     * always does: a big first-innings lead is its best chance of winning, and it has no tired bowlers to rest.
      *
-     * @return the side due to bat next, or {@code null} before the first innings while either may: before the toss,
-     * or once the user has won it and has yet to choose
+     * @return the side due to bat next, or {@code null} when either may: before the toss, once the user has won it
+     * and has yet to choose, or when the user's side can enforce the follow-on
      */
     public Team nextBattingTeam() {
         if (inningses.isEmpty()) {
             return toss == null ? null : toss.battingFirst();
         }
+        if (isFollowOnAvailable()) {
+            return inningses.getFirst().getBattingTeam().equals(playerTeam) ? null : playerTeam;
+        }
         return getLatestInnings().getBattingTeam().equals(playerTeam) ? opposingTeam : playerTeam;
+    }
+
+    /**
+     * The side that batted first may make the other follow on, batting again straight away, once both have finished
+     * their first innings and it leads by at least {@link MatchType#getFollowOnLead()}.
+     */
+    public boolean isFollowOnAvailable() {
+        int lead = type.getFollowOnLead();
+        if (lead == 0 || inningses.size() != 2 || isComplete()) {
+            return false;
+        }
+        Innings second = inningses.getLast();
+        return second.getStatus() == InningsStatus.COMPLETE && inningses.getFirst().getRuns() - second.getRuns() >= lead;
     }
 
     /**
