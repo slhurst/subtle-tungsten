@@ -33,7 +33,7 @@ public final class Form {
      * @return a form, in rating points
      */
     public static int draw(RandomGenerator random) {
-        return (int) Math.clamp(Math.round(random.nextGaussian() * SPREAD), -LIMIT, LIMIT);
+        return Math.clamp(Math.round(random.nextGaussian() * SPREAD), -LIMIT, LIMIT);
     }
 
     /**
