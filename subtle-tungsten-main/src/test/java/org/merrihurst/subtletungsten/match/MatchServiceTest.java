@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
@@ -183,6 +184,44 @@ class MatchServiceTest {
                 refusedToStart(() -> service.startInnings(client, id, you.id(), them.id())), "You batted last");
         service.startInnings(client, id, them.id(), you.id());
         assertEquals(2, matchRepository.getMatch(client, id).inningses().size());
+    }
+
+    /**
+     * @return a Test in which both sides are all out in their first innings, {@code first} batting first
+     */
+    private long afterFirstInningses(Team first, int firstRuns, int secondRuns) {
+        long id = newMatch();
+        Team second = first.equals(you) ? them : you;
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(first, second, MatchType.TEST).runs(firstRuns).wickets(10).build())
+                .withInnings(InningsFixtures.innings(second, first, MatchType.TEST).runs(secondRuns).wickets(10).build()));
+        return id;
+    }
+
+    private Team latestBattingTeam(long id) {
+        return matchRepository.getMatch(client, id).getLatestInnings().getBattingTeam();
+    }
+
+    @Test
+    void theUsersSideChoosesWhetherToEnforceTheFollowOn() {
+        long enforced = afterFirstInningses(you, 400, 200);
+        service.startInnings(client, enforced, them.id(), you.id());
+        assertEquals(them, latestBattingTeam(enforced), "Them follow on");
+
+        long declined = afterFirstInningses(you, 400, 200);
+        service.startInnings(client, declined, you.id(), them.id());
+        assertEquals(you, latestBattingTeam(declined), "You bat again");
+    }
+
+    @Test
+    void theComputerMakesTheUsersSideFollowOn() {
+        long id = afterFirstInningses(them, 400, 200);
+        MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
+                () -> service.startInnings(client, id, them.id(), you.id()));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
+        assertEquals("You must follow on", refused.getMessage());
+        service.startInnings(client, id, you.id(), them.id());
+        assertEquals(you, latestBattingTeam(id));
     }
 
     @Test
