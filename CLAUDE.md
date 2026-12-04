@@ -7,7 +7,8 @@ ball calculator profiles.
 
 - `subtle-tungsten-api`: the domain model (`model`) and the client DTOs (`api.dto`). Despite the name it isn't only the
   API. Its test-jar is shared with the main module.
-- `subtle-tungsten-main`, `engine.ball`: deciding one ball (`BallCalculator`, `BallOdds` and the four calculators, picked by Spring profile).
+- `subtle-tungsten-main`, under `org.merrihurst.subtletungsten`: `engine.ball` decides one ball (`BallCalculator`,
+  `BallOdds` and the four calculators, picked by Spring profile).
 
 ## Building and testing
 
