@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -23,7 +24,9 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     private final BasedOnPreviousSpellBowlerChooser objUnderTest = new BasedOnPreviousSpellBowlerChooser();
     private final ImmutableList<Player> players = IntStream.range(0, BOWLING_RATINGS.length)
-            .mapToObj(i -> new Player(Integer.toString(i + 1), new BattingAttributes(0), new BowlingAttributes(BOWLING_RATINGS[i])))
+            // Fast bowlers, who tire after a five-over spell
+            .mapToObj(i -> new Player(Integer.toString(i + 1), new BattingAttributes(0),
+                    new BowlingAttributes(BOWLING_RATINGS[i], BowlingArm.RIGHT, BowlingStyle.FAST)))
             .collect(ImmutableList.toImmutableList());
     private final Team team = new Team(players, "Bob", 1);
     private final Player batter = new Player("Batter", new BattingAttributes(0), new BowlingAttributes(0));
@@ -127,6 +130,27 @@ class BasedOnPreviousSpellBowlerChooserTest {
         assertEquals(players.get(0), unlimited(team, tenOvers, MatchStage.NO_MATCH), "Should choose the best bowler for over 11");
         assertEquals(players.get(2), unlimited(team, append(tenOvers, overBowler1), MatchStage.NO_MATCH), "Should choose the best bowler for over 12");
         assertEquals(players.get(3), unlimited(team, append(tenOvers, overBowler1, overBowler3), MatchStage.NO_MATCH), "Should choose the best bowler for over 13");
+    }
+
+    @Test
+    void aSpinnerBowlsALongerSpellThanASeamer() {
+        Team side = seamerAndSpinner(70, 70);
+        ImmutableList.Builder<Over> builder = ImmutableList.builder();
+        for (int i = 0; i < 8; i++) {
+            builder.add(new Over(side.players().get(0), ImmutableList.of(), batter, batter),
+                    new Over(side.players().get(1), ImmutableList.of(), batter, batter));
+        }
+        ImmutableList<Over> eightEach = builder.build();
+        assertEquals("Spinner", unlimited(side, eightEach.subList(0, 15), MatchStage.NO_MATCH).name(),
+                "the spinner carries on into a ninth over");
+        assertEquals("Rest 0", unlimited(side, eightEach, MatchStage.NO_MATCH).name(),
+                "the seamer comes off after eight");
+    }
+
+    @Test
+    void aBowlerStillTiredFromTheirLastSpellIsRested() {
+        Workload tiredBest = new Workload(ImmutableMap.of(players.get(0), new Workload.Tiredness(2, 0)), 0, 0);
+        assertEquals(players.get(1), unlimited(team, ImmutableList.of(), MatchStage.NO_MATCH.withWorkload(tiredBest)));
     }
 
     /** A side with one seamer and one spinner worth bowling, and nine others who barely bowl. */

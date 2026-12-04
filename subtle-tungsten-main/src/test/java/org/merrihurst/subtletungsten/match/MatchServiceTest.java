@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -302,13 +303,15 @@ class MatchServiceTest {
                 new InningsCalculator(new OverCalculator(ballCalculator)), recording);
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
-        assertEquals(List.of(new MatchStage(0, true)), seen, "the first over of a Test");
+        // Nobody bowled before this innings, so the bowlers carry nothing into it
+        Workload fresh = Workload.freshAtStartOf(MatchType.TEST);
+        assertEquals(List.of(new MatchStage(0, true, fresh)), seen, "the first over of a Test");
 
         seen.clear();
         recorded.nextOver(client, id);
         Match match = recorded.match(client, id);
-        assertEquals(new MatchStage(0, true), seen.getFirst(), "choosing who bowls the over");
-        assertEquals(new MatchStage(match.progress(), true), seen.getLast(), "choosing who bowls the next one");
+        assertEquals(new MatchStage(0, true, fresh), seen.getFirst(), "choosing who bowls the over");
+        assertEquals(new MatchStage(match.progress(), true, fresh), seen.getLast(), "choosing who bowls the next one");
     }
 
     @Test

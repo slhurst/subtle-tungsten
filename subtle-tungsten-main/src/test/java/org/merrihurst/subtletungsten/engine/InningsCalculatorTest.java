@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -101,6 +102,42 @@ class InningsCalculatorTest {
         calculator.sendInBatter(innings, newBatter);
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7), openerFaced);
         assertEquals(List.of(0, 1, 2, 3), newBatterFaced);
+    }
+
+    @Test
+    void theBowlerTiresThroughASpellAndStaysAsTiredForTheRestOfAStoppedOver() {
+        List<Double> fatigue = new ArrayList<>();
+        BallCalculator recordingFatigue = new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the bowler's fatigue should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced, double bowlerFatigue) {
+                if (bowler.equals(bowler1)) fatigue.add(bowlerFatigue);
+                // The first ball of bowler 1's seventh over is a wicket
+                boolean out = bowler.equals(bowler1) && fatigue.size() == 37;
+                return new BallResult(0, out, batter, out ? WicketType.BOWLED : null);
+            }
+        };
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingFatigue));
+        Innings innings = innings(MatchType.TEST);
+        for (int i = 0; i < 6; i++) {
+            calculator.calculateNextOver(innings, bowler1, true, PitchAttributes.MIDWAY, Workload.NONE);
+            calculator.calculateNextOver(innings, bowler2, true, PitchAttributes.MIDWAY, Workload.NONE);
+        }
+        assertInstanceOf(OverOutcome.NeedsBatter.class,
+                calculator.calculateNextOver(innings, bowler1, true, PitchAttributes.MIDWAY, Workload.NONE));
+        calculator.sendInBatter(innings, batting.players().get(5), null, PitchAttributes.MIDWAY, Workload.NONE);
+
+        assertEquals(0, fatigue.getFirst(), "fresh for the first over");
+        double seventhOver = Workload.NONE.ratingCost(bowler1, innings.getOvers().subList(0, 12));
+        assertTrue(seventhOver > 0);
+        assertEquals(List.of(seventhOver, seventhOver, seventhOver, seventhOver, seventhOver, seventhOver),
+                fatigue.subList(36, 42), "the same for the whole over, before and after the wicket");
     }
 
     @Test

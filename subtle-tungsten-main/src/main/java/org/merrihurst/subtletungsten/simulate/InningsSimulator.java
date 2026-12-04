@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -96,10 +98,12 @@ public class InningsSimulator {
             int total = overs.stream().mapToInt(o -> o.ballResults().stream().mapToInt(BallResult::runs).sum()).sum();
             return (total >= 550 && overs.size() >=190) || total >=650;
         }, matchType);
+        // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
+        // the breaks a real one would
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType));
         do {
-            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.NO_MATCH);
-            inningsCalculator.calculateNextOver(innings, bowler);
+            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(), stage);
+            inningsCalculator.calculateNextOver(innings, bowler, false, PitchAttributes.MIDWAY, stage.workload());
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }

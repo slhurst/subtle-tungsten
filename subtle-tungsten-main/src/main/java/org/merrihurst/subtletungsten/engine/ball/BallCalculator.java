@@ -24,6 +24,17 @@ public interface BallCalculator {
                              PitchAttributes pitch, int ballsFaced);
 
     /**
+     * Decides what happens off one ball bowled by a tired bowler.
+     *
+     * @param fatigue the bowling rating points the bowler has lost to tiredness. Calculators that don't model
+     *                fatigue ignore it, which is what this default does
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, int ballsFaced, double fatigue) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced);
+    }
+
+    /**
      * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch
      * (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once more for the rare
      * dismissals, as it did before the mix depended on context, so seeded simulations draw the same numbers.

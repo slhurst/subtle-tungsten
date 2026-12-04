@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
+import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -222,7 +223,8 @@ public class MatchService {
                 return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                         + " XI! Please choose someone else");
             }
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch()));
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
+                    Workload.of(match)));
         });
     }
 
@@ -235,9 +237,11 @@ public class MatchService {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
+            MatchStage stage = MatchStage.of(match);
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
-                    innings.getMaxOversPerBowler(), MatchStage.of(match));
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch()));
+                    innings.getMaxOversPerBowler(), stage);
+            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
+                    stage.workload()));
         });
     }
 
@@ -259,7 +263,8 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch()));
+            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
+                    Workload.of(match)));
         });
     }
 

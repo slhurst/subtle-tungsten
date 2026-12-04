@@ -27,6 +27,7 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
+ *     <li>a tired bowler is easier to face (see {@code Workload})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
  * </ul>
@@ -92,11 +93,20 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                   PitchAttributes pitch, int ballsFaced) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, 0);
+    }
+
+    /**
+     * @param fatigue taken straight off the bowler's rating, so a tired bowler is easier to face in every way
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, int ballsFaced, double fatigue) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
-        double bowlingRating = bowlingRating(bowling, pitch);
+        double bowlingRating = bowlingRating(bowling, pitch) - fatigue;
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);

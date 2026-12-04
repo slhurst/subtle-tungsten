@@ -186,12 +186,22 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return the overs elapsed, which is just the overs bowled if the match isn't split into days
      */
     public int oversElapsed() {
+        return oversElapsedBefore(inningses.size());
+    }
+
+    /**
+     * How much of the match's time had gone when an innings started, counted as {@link #oversElapsed()} counts it.
+     *
+     * @param inningsIndex the innings, counting from 0. The number of inningses so far gives the time gone now
+     * @return the overs elapsed before that innings
+     */
+    public int oversElapsedBefore(int inningsIndex) {
         if (!type.isMultiDay()) {
-            return oversBowled();
+            return inningses.subList(0, inningsIndex).stream().mapToInt(i -> i.getOvers().size()).sum();
         }
         int oversPerSession = oversPerSession();
         int elapsed = 0;
-        for (int i = 0; i < inningses.size(); i++) {
+        for (int i = 0; i < inningsIndex; i++) {
             Innings innings = inningses.get(i);
             elapsed += innings.getOvers().size();
             boolean anotherInningsFollows = innings.getStatus() == InningsStatus.COMPLETE
@@ -310,7 +320,13 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return kind.label() + " in " + plural(oversUntilBreak(), "over");
     }
 
-    private int oversPerSession() {
+    /**
+     * @return how many overs each session of a day lasts, or 0 if the match isn't split into days
+     */
+    public int oversPerSession() {
+        if (!type.isMultiDay()) {
+            return 0;
+        }
         return type.getOversPerDay() / Interval.Kind.values().length;
     }
 

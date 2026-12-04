@@ -53,8 +53,16 @@ public class InningsCalculator {
      *                      only changes between overs
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch) {
+        return calculateNextOver(innings, bowler, chooseBatters, pitch, Workload.NONE);
+    }
+
+    /**
+     * @param workload how much the bowling side has bowled, so how tired the bowler is
+     */
+    public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch,
+                                         Workload workload) {
         return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE
-                : doOverCalculation(innings, bowler, chooseBatters, pitch);
+                : doOverCalculation(innings, bowler, chooseBatters, pitch, workload);
     }
 
     /**
@@ -77,6 +85,14 @@ public class InningsCalculator {
      */
     public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
                                     PitchAttributes pitch) {
+        return sendInBatter(innings, batter, aggression, pitch, Workload.NONE);
+    }
+
+    /**
+     * @param workload how much the bowling side has bowled, so how tired the bowler of the over is
+     */
+    public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
+                                    PitchAttributes pitch, Workload workload) {
         if (innings.getStatus() == InningsStatus.COMPLETE) {
             return OverOutcome.COMPLETE;
         }
@@ -90,7 +106,7 @@ public class InningsCalculator {
         if (aggression != null) {
             innings.setAggression(batter, aggression);
         }
-        return bowl(innings, partOver.withStriker(batter), true, pitch);
+        return bowl(innings, partOver.withStriker(batter), true, pitch, workload);
     }
 
     /**
@@ -108,7 +124,7 @@ public class InningsCalculator {
     }
 
     private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters,
-                                          PitchAttributes pitch) {
+                                          PitchAttributes pitch, Workload workload) {
         if (innings.getPartOver() != null) {
             return rejected("Please choose the next batter first");
         }
@@ -130,14 +146,17 @@ public class InningsCalculator {
                     + "! Please choose someone else");
         }
         return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters,
-                pitch);
+                pitch, workload);
     }
 
     /**
      * Bowls on from {@code start}. The innings is only changed once the over has finished or stopped again, so if
      * anything goes wrong on the way, the part-over it had is kept.
      */
-    private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters, PitchAttributes pitch) {
+    private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters, PitchAttributes pitch,
+                             Workload workload) {
+        // The innings' overs don't include this one, so the bowler is as tired as when it started
+        double fatigue = workload.ratingCost(start.bowler(), innings.getOvers());
         int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum();
         PartOver state = start;
         while (true) {
@@ -151,7 +170,7 @@ public class InningsCalculator {
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
                     chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
                     innings::getAggression, pitch,
-                    batter -> ballsFaced.computeIfAbsent(batter, b -> innings.ballsFaced(b, current))));
+                    batter -> ballsFaced.computeIfAbsent(batter, b -> innings.ballsFaced(b, current)), fatigue));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
