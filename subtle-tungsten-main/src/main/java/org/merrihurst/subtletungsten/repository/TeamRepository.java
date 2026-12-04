@@ -71,11 +71,13 @@ public class TeamRepository {
     }
 
     private static BowlingAttributes bowlingAttributes(PlayerRecord record) {
+        BowlingArm arm = BowlingArm.valueOf(record.getBowlingArm());
         BowlingStyle style = BowlingStyle.valueOf(record.getBowlingStyle());
         // Only regular bowlers have a recorded speed; anyone else bowls at their style's typical speed, which leaves
         // their bowling rating unadjusted
-        int speed = record.getBowlingSpeedMph() == null ? style.typicalSpeedInMph() : record.getBowlingSpeedMph();
-        return new BowlingAttributes(record.getBowlingAbility(), BowlingArm.valueOf(record.getBowlingArm()), style, speed);
+        return record.getBowlingSpeedMph() == null
+                ? new BowlingAttributes(record.getBowlingAbility(), arm, style)
+                : new BowlingAttributes(record.getBowlingAbility(), arm, style, record.getBowlingSpeedMph());
     }
 
     /**

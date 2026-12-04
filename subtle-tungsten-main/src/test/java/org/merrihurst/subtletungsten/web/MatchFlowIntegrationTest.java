@@ -89,6 +89,7 @@ class MatchFlowIntegrationTest {
     void loadsRegularBowlersSpeedsFromTheDatabase() {
         assertEquals(89, playerRepository.getPlayerByName("DW Steyn").speedInMph());
         assertEquals(78, playerRepository.getPlayerByName("VD Philander").speedInMph());
+        assertEquals(51, playerRepository.getPlayerByName("AU Rashid").speedInMph());
     }
 
     @Test
