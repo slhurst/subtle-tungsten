@@ -74,6 +74,21 @@ class InningsViewTest {
     }
 
     @Test
+    void farEnoughBehindOnFirstInningsRisksTheFollowOn() {
+        assertEquals("You're 200 runs behind on first innings. If you declare now, Them can make you follow on.",
+                InningsView.declareWarning(match(innings(them, you, 400, true), innings(you, them, 200, false))));
+        assertEquals("You're 199 runs behind on first innings. If you declare now, Them will start their second innings 199 runs ahead.",
+                InningsView.declareWarning(match(innings(them, you, 400, true), innings(you, them, 201, false))));
+    }
+
+    @Test
+    void declaringBehindWhileFollowingOnLosesByAnInnings() {
+        String warning = InningsView.declareWarning(match(
+                innings(them, you, 400, true), innings(you, them, 150, true), innings(you, them, 100, false)));
+        assertEquals("You're 150 runs behind. Declaring now loses the match: Them win by an innings and 150 runs.", warning);
+    }
+
+    @Test
     void behindInTheSecondInningsLosesByAnInnings() {
         String warning = InningsView.declareWarning(match(
                 innings(you, them, 200, true), innings(them, you, 400, true), innings(you, them, 150, false)));
