@@ -66,8 +66,9 @@ The batch simulator always uses the attribute-based calculator. The profiles don
 ### Main menu, and between innings
 
 The app opens on a main menu: start a new match, or pick an earlier one from the list to carry on with it or look back at
-its result. Every other page has a **Main menu** button. Matches are held in memory for your browser session, so they're
-lost when the server restarts.
+its result. Every other page has a **Main menu** button. Matches belong to your browser, which a cookie identifies for a
+year after its latest visit, so closing the browser doesn't lose them. They're held in memory, so they're lost when the
+server restarts.
 
 The toss page lists both XIs. The page after an innings shows its score and best players, and the target when the chase
 is next; the result page shows each side's scores and the match's best batting and bowling.

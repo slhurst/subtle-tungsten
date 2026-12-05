@@ -19,7 +19,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
-import org.springframework.mock.web.MockHttpSession;
+import jakarta.servlet.http.Cookie;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,8 +63,14 @@ class SaveRetryPagesTest {
             new MatchSaver(store, 1));
     private final ClientSession clientSession = new ClientSession();
     private final MainController controller = new MainController(clientSession, null, service);
-    private final MockHttpSession session = new MockHttpSession();
-    private final UUID client = clientSession.clientId(session);
+    private final UUID client = UUID.randomUUID();
+    private final MockHttpServletRequest request = browser(client);
+
+    private static MockHttpServletRequest browser(UUID client) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        request.setCookies(new Cookie(ClientSession.CLIENT_ID_COOKIE, client.toString()));
+        return request;
+    }
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -84,7 +92,7 @@ class SaveRetryPagesTest {
 
     private Map<String, Object> show(long id) {
         Map<String, Object> model = new HashMap<>();
-        controller.showMatch(id, false, false, session, model);
+        controller.showMatch(id, false, false, request, new MockHttpServletResponse(), model);
         return model;
     }
 
@@ -106,8 +114,8 @@ class SaveRetryPagesTest {
         written.clear();
 
         Map<String, Object> model = new HashMap<>();
-        controller.home(session, model);
-        controller.home(session, new HashMap<>());
+        controller.home(request, new MockHttpServletResponse(), model);
+        controller.home(request, new MockHttpServletResponse(), new HashMap<>());
 
         assertEquals(List.of(first, second), written.stream().sorted().toList());
         assertEquals(List.of(), model.get("unsaved"));
@@ -124,8 +132,8 @@ class SaveRetryPagesTest {
         show(id);
         assertEquals(List.of(), written);
         Map<String, Object> model = new HashMap<>();
-        assertEquals("endMatch", controller.showAfterInnings(id, false, session, model).getViewName());
-        controller.showAfterInnings(id, false, session, new HashMap<>());
+        assertEquals("endMatch", controller.showAfterInnings(id, false, request, new MockHttpServletResponse(), model).getViewName());
+        controller.showAfterInnings(id, false, request, new MockHttpServletResponse(), new HashMap<>());
 
         assertEquals(List.of(id), written);
         assertNull(model.get("saveWarning"));

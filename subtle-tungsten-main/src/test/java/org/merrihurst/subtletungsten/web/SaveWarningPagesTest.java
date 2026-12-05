@@ -14,7 +14,9 @@ import org.merrihurst.subtletungsten.web.controller.MainController;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.mock.web.MockHttpSession;
+import jakarta.servlet.http.Cookie;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -87,9 +89,6 @@ class SaveWarningPagesTest {
     @Autowired
     MainController controller;
 
-    @Autowired
-    ClientSession clientSession;
-
     private final HttpClient http = HttpClient.newBuilder()
             .cookieHandler(new CookieManager())
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -138,8 +137,9 @@ class SaveWarningPagesTest {
 
     @Test
     void thePagesAfterAnInningsCarryTheWarning() {
-        MockHttpSession session = new MockHttpSession();
-        UUID client = clientSession.clientId(session);
+        UUID client = UUID.randomUUID();
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
+        request.setCookies(new Cookie(ClientSession.CLIENT_ID_COOKIE, client.toString()));
         Match match = matchService.createMatch(client, teamRepository.getTeamByName("eng2016"),
                 teamRepository.getTeamByName("sa2016"), MatchType.TWENTY_OVER);
         long id = match.id();
@@ -149,16 +149,16 @@ class SaveWarningPagesTest {
 
         playOut(client, id, you, them);
         Map<String, Object> between = new HashMap<>();
-        assertEquals("betweenInnings", controller.showAfterInnings(id, false, session, between).getViewName());
+        assertEquals("betweenInnings", controller.showAfterInnings(id, false, request, new MockHttpServletResponse(), between).getViewName());
         assertNotNull(between.get("saveWarning"));
 
         playOut(client, id, them, you);
         Map<String, Object> result = new HashMap<>();
-        assertEquals("endMatch", controller.showAfterInnings(id, false, session, result).getViewName());
+        assertEquals("endMatch", controller.showAfterInnings(id, false, request, new MockHttpServletResponse(), result).getViewName());
         assertNotNull(result.get("saveWarning"));
 
         Map<String, Object> menu = new HashMap<>();
-        controller.home(session, menu);
+        controller.home(request, new MockHttpServletResponse(), menu);
         assertEquals(1, ((List<?>) menu.get("unsaved")).size(), "finished matches are warned about too");
     }
 

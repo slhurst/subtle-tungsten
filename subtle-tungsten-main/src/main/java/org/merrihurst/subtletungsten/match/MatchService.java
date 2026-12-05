@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 
 /**
  * What the user can do to their matches, from the HTML pages and over STOMP. Each client only ever sees its own
- * matches; the controllers take the client id from the session, never from the request.
+ * matches; the controllers take the client id from the browser's cookie, never from the request.
  * <p>
  * An {@link Innings} is mutable, so everything that reads or changes one holds its lock, here and nowhere else. That
  * way two requests can't bowl in the same innings at once, and a reply describes the innings as its request left it.
@@ -373,7 +373,7 @@ public class MatchService {
      * Bowls the next over, with the bowler the user has chosen for their side. The opposition's batters play it as the
      * situation suggests, judged afresh each over.
      *
-     * @param clientId {@code null} if the session has never had one, so has no matches
+     * @param clientId {@code null} if the browser sent none, so has no matches
      */
     public Reply bowl(UUID clientId, Long matchId, Position position, String bowlerName) {
         return play(clientId, matchId, position, (match, innings) -> {
