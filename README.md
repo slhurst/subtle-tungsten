@@ -98,6 +98,20 @@ batting, the bowling, the fall of wickets, a worm (total runs over by over, ever
 rate. Each chart can also be read with a pointer or the arrow keys, or as a table. Like the scorecard, all of this
 waits for a replay to end.
 
+### Controls
+
+"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a break, a
+milestone (a batter reaching a multiple of 50, or the side a multiple of 100), the end of the innings, or when you press
+Stop. When your side is bowling, your chosen bowler takes the first of those overs and the computer's captain picks for
+the rest.
+
+The bowler list shows each bowler's figures, the overs they have left in a limited-overs innings, how tired they are
+(and what that takes off their bowling rating), and who the captain would bowl. On a narrow screen it opens from
+"Choose a bowler".
+
+The innings page has keyboard shortcuts, e.g. N for the next over, P to play several and S to skip a replay. Press ?
+to see them all, or to switch the single keys off.
+
 ### Atmosphere
 
 A picture of the ground shows where each ball of the over went, with the latest picked out. The match doesn't model

@@ -11,6 +11,11 @@
     <script src="/insight.js"></script>
     <script src="/replay.js"></script>
     <script src="/commentary.js"></script>
+    <script src="/bowlerPicker.js"></script>
+    <script src="/playOvers.js"></script>
+    <script src="/declareDialog.js"></script>
+    <script src="/shortcuts.js"></script>
+    <link href="/controls.css" rel="stylesheet">
     <script src="/app.js"></script>
     <link href="/atmosphere.css" rel="stylesheet">
     <script src="/ground.js"></script>
@@ -114,10 +119,11 @@
                                 <div><span id="nextBowler" class="fw-semibold">{{nextBowler}}</span> <span id="nextBowlerType" class="small text-body-secondary">{{nextBowlerType}}</span></div>
                             </div>
                             <div class="d-flex gap-2">
-                                <button id="declare" class="btn btn-outline-danger{{^canDeclare}} invisible{{/canDeclare}}" type="button"{{#declareWarning}} data-warning="{{declareWarning}}"{{/declareWarning}} disabled>Declare</button>
-                                <button id="bowlNextOver" class="btn btn-primary px-4" type="button" disabled>Bowl next over</button>
+                                <button id="declare" class="btn btn-outline-danger{{^canDeclare}} invisible{{/canDeclare}}" type="button"{{#declareWarning}} data-warning="{{declareWarning}}"{{/declareWarning}} aria-haspopup="dialog" aria-keyshortcuts="D" disabled>Declare</button>
+                                <button id="bowlNextOver" class="btn btn-primary px-4" type="button" aria-keyshortcuts="N" disabled>Bowl next over</button>
                             </div>
                         </div>
+                        {{> partials/playOvers}}
                     </div>
                     <form id="batterControls" class="hidden">
                         <div id="wicket" class="alert alert-warning" role="status"></div>
@@ -141,22 +147,18 @@
             {{^playerBatting}}
             <div id="bowling" class="card mb-4 action-card">
                 <div class="card-body p-4">
-                    <form>
-                        <label for="bowler" class="form-label">Next bowler</label>
-                        <div class="input-group">
-                            <select id="bowler" class="form-select">
-                                {{#bowlers}}
-                                <option value="{{name}}">{{name}} ({{bowlingAttributes.bowlingType}})</option>
-                                {{/bowlers}}
-                            </select>
-                            <button id="sendBowler" class="btn btn-primary px-4" type="submit" disabled>Bowl over</button>
-                        </div>
+                    <form id="bowlerControls">
+                        {{> partials/bowlerPicker}}
                     </form>
                     <div id="bowlerError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>
                 </div>
                 {{> partials/replayControls}}
             </div>
             {{/playerBatting}}
+
+            <div class="text-end mb-2">
+                <button id="showShortcuts" type="button" class="btn btn-link btn-sm shortcuts-link" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts</button>
+            </div>
 
             {{! Below the action, as anything above it on a phone would push the buttons off the first screen }}
             {{> partials/ground}}
@@ -239,5 +241,6 @@
         </div>
     </div>
 </main>
+{{> partials/controlDialogs}}
 </body>
 </html>

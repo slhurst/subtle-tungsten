@@ -44,6 +44,7 @@ import java.util.List;
  *                             {@code null} if play goes straight on
  * @param resumeLabel          what to call restarting play after the break, or {@code null} if there isn't one
  * @param insight              the partnership, recent overs, charts and conditions
+ * @param controls             what helps the user choose a bowler, or play several overs in a row
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -54,7 +55,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String nextBowler, String nextBowlerType, String defaultBowler,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
-                         MatchInsight insight) {
+                         MatchInsight insight, PlayControls controls) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -180,6 +181,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String intervalTitle;
         private String resumeLabel;
         private MatchInsight insight;
+        private PlayControls controls;
 
         private Builder() {
         }
@@ -344,13 +346,18 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder controls(PlayControls controls) {
+            this.controls = controls;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel,
-                    insight);
+                    insight, controls);
         }
     }
 }
