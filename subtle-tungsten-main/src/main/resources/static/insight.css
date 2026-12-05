@@ -1,0 +1,159 @@
+/* The innings page's insight: partnership, conditions, last overs, scorecard tabs and charts */
+
+/* On a wide screen the scoreboard and the insight stack on the left, beside the action and the scorecard. Floats
+   rather than the grid's flex, so that on a phone the insight can come last and leave the action within reach */
+@media (min-width: 992px) {
+    .insight-layout {
+        display: flow-root;
+    }
+
+    .insight-layout > .col-lg-6 {
+        float: left;
+    }
+
+    .insight-layout > .insight-right {
+        float: right;
+    }
+
+    /* The card above already leaves the space, without the grid's gutter too */
+    .insight-layout > .insight-below {
+        clear: left;
+        margin-top: 0;
+    }
+}
+
+/* The sides' colours in the charts, checked for colour blindness against each theme's cards */
+:root,
+[data-bs-theme=light] {
+    --st-series-you: #257de0;
+    --st-series-them: #f47230;
+}
+
+[data-bs-theme=dark] {
+    --st-series-you: #338ced;
+    --st-series-them: #e76624;
+}
+
+.recent-overs li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .25rem .75rem;
+    padding: .35rem 0;
+}
+
+.recent-runs {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.recent-balls {
+    grid-column: 1 / -1;
+}
+
+.recent-balls > span {
+    display: inline-block;
+    min-width: 1.6rem;
+    padding: 0 .3rem;
+    margin-bottom: .15rem;
+    border-radius: 1rem;
+    border: 1px solid var(--bs-border-color);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.recent-balls > .boundary {
+    font-weight: 700;
+    border-color: currentColor;
+}
+
+.recent-balls > .wicket {
+    font-weight: 700;
+    color: #fff;
+    background: #c0392b;
+    border-color: #c0392b;
+}
+
+.scorecard-tabs .nav-link {
+    padding-left: .75rem;
+    padding-right: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* All the tabs fit on one line of a small phone */
+@media (max-width: 399.98px) {
+    .scorecard-tabs .nav-link {
+        padding-left: .4rem;
+        padding-right: .4rem;
+        font-size: .85rem;
+    }
+}
+
+.scorecard-tabs .nav-link.active {
+    font-weight: 600;
+    color: var(--st-green-text);
+    background: var(--bs-card-bg);
+}
+
+.chart-plot {
+    width: 100%;
+    min-height: 240px;
+    /* A finger dragged along the chart reads it, while one dragged down still scrolls the page */
+    touch-action: pan-y;
+}
+
+.chart-plot svg {
+    display: block;
+}
+
+.chart-plot text {
+    font-size: .7rem;
+    fill: var(--bs-secondary-color);
+    font-variant-numeric: tabular-nums;
+}
+
+.chart-plot .chart-value {
+    font-weight: 700;
+    fill: var(--bs-body-color);
+}
+
+.chart-grid {
+    stroke: var(--bs-border-color);
+    stroke-width: 1;
+}
+
+.chart-target, .chart-cursor {
+    stroke: var(--bs-secondary-color);
+    stroke-width: 1;
+}
+
+.chart-target {
+    stroke-dasharray: 2 3;
+}
+
+.chart-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.chart-line.series-you { stroke: var(--st-series-you); }
+.chart-line.series-them { stroke: var(--st-series-them); }
+.chart-line.series-second { stroke-dasharray: 6 3; }
+
+.chart-dot {
+    stroke: var(--bs-card-bg, var(--bs-body-bg));
+    stroke-width: 2;
+}
+
+.chart-dot.series-you { fill: var(--st-series-you); }
+.chart-dot.series-them { fill: var(--st-series-them); }
+
+.chart-readout {
+    min-height: 1.5em;
+}
+
+.chart-table {
+    max-height: 16rem;
+    overflow: auto;
+}
