@@ -398,6 +398,25 @@ class MatchMapperTest {
     }
 
     @Test
+    void aCurrentVersionBowlerWithoutAccuracyOrMovementIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
+        StoredMatch missing = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json().replaceFirst(",\"accuracy\":\\d+", ""), stored.inningses());
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(missing));
+    }
+
+    @Test
+    void anOldBowlerWithoutAnOverallRatingIsStillRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(3);
+        StoredMatch missing = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json().replaceFirst("\"overallRating\":21,\"arm\"", "\"arm\""),
+                stored.inningses());
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(missing));
+    }
+
+    @Test
     void bowlersAccuracyAndMovementAreSaved() {
         Player swinger = new Player("Swinger", new BattingAttributes(30),
                 new BowlingAttributes(80, BowlingArm.LEFT, BowlingStyle.FAST_MEDIUM, 84, 70, 95), false);

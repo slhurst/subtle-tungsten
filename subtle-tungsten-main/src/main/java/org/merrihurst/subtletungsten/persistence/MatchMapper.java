@@ -168,8 +168,9 @@ public final class MatchMapper {
     static JsonNode withBowlerRatings(JsonNode match) {
         for (String side : List.of("playerTeam", "opposingTeam")) {
             for (JsonNode player : match.path(side).path("players")) {
-                if (player.path("bowling") instanceof ObjectNode bowling) {
-                    JsonNode overall = bowling.path("overallRating");
+                // Without an overall rating there's nothing to copy, and the record refuses the bowler as it should
+                if (player.path("bowling") instanceof ObjectNode bowling && bowling.has("overallRating")) {
+                    JsonNode overall = bowling.get("overallRating");
                     if (!bowling.has("accuracy")) {
                         bowling.set("accuracy", overall);
                     }
