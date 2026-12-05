@@ -164,7 +164,9 @@ final class Commentator {
 
     /**
      * Follows the pressure on the batting side, and says so on the dot ball that starts to make a wicket more likely,
-     * once for each run of dot balls.
+     * once for each run of dot balls. Like the match insight's pitch and ball, it describes what the attribute-based
+     * and probability-based calculators do; the wicket-only and wicket-likely ones ignore the pressure, as they do
+     * the pitch and the ball, and the line is left in for them too.
      */
     private String pressure(BallResult ball) {
         Pressure before = pressure;
