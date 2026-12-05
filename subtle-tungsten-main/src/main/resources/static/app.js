@@ -62,6 +62,14 @@ function receive(newState) {
     var catchingUp = catchingUpAfterError;
     catchingUpAfterError = false;
     waiting = false;
+    if (newState.movedOn) {
+        // This page is for an innings that's over, so it can't simply catch up
+        location.replace("/match?matchId=" + newState.matchId + "&elsewhere=true");
+        return;
+    }
+    if (newState.position) {
+        position = newState.position;
+    }
     var balls = newState.balls || [];
 
     if (replay.active()) {
@@ -163,6 +171,10 @@ function finishReply() {
     }
 }
 
+// How far the match had been played when the server last described it, sent with each request so the server can tell if
+// another tab has played on since
+var position = null;
+
 // Where the last request went, so a reply can be matched to it
 var lastDestination = null;
 // Whether the state was asked for because a request was refused, in which case the refusal stays on screen
@@ -171,6 +183,7 @@ var catchingUpAfterError = false;
 function send(destination, body) {
     lastDestination = destination;
     body.matchId = Number(document.body.dataset.matchId);
+    body.position = position;
     stompClient.publish({
         destination: destination,
         headers: { "content-type": "application/json" },
@@ -401,6 +414,7 @@ function renderScorecard(sc) {
 }
 
 $(function () {
+    position = { innings: Number(document.body.dataset.innings), ball: Number(document.body.dataset.ball) };
     $("form").on("submit", function (e) {
         e.preventDefault();
     });

@@ -22,9 +22,10 @@
     <script src="/sound.js"></script>
     <script src="/atmosphere.js"></script>
 </head>
-<body onload="connect()" data-match-id="{{matchId}}">
+<body onload="connect()" data-match-id="{{matchId}}" data-innings="{{position.innings}}" data-ball="{{position.ball}}">
 {{> partials/header}}
 <main class="container st-container st-wide">
+    {{> partials/elsewhere}}
     <noscript>
         <div class="alert alert-danger">This page needs JavaScript to talk to the match server. Please enable it and reload.</div>
     </noscript>

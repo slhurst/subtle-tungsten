@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
@@ -30,6 +31,7 @@ import java.util.stream.Stream;
  * part way through a change. It's a snapshot: it holds no reference to the mutable {@link Innings}, so it can be read
  * after the lock is released, and still describes the innings as it was.
  *
+ * @param position       how far the match has been played
  * @param oversBowled    the overs finished so far, not counting one stopped part way through
  * @param summary        where the match stands, as {@link Match#situation()} puts it
  * @param requiredRunRate while a side is chasing, the runs it needs per remaining over, or {@code null} otherwise
@@ -59,7 +61,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, Interval interval, List<CommentaryLine> commentary,
-                          MatchInsight insight, PlayControls controls) {
+                          MatchInsight insight, PlayControls controls, Position position) {
 
     /**
      * A batter at the crease.
@@ -143,7 +145,20 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 innings.canDeclare() ? declareWarning(match) : null, interval, Commentator.recent(commentary),
                 MatchInsights.of(match),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
-                        Milestones.reached(innings)));
+                        Milestones.reached(innings)),
+                position(match));
+    }
+
+    /**
+     * @return how far the match has been played. Call it while holding the latest innings' lock
+     */
+    static Position position(Match match) {
+        Innings innings = match.getLatestInnings();
+        int balls = innings.getOvers().stream().mapToInt(o -> o.ballResults().size()).sum();
+        if (innings.getPartOver() != null) {
+            balls += innings.getPartOver().balls().size();
+        }
+        return new Position(match.inningses().size(), balls);
     }
 
     /**
@@ -334,7 +349,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .declareWarning(declareWarning)
                 .day(day)
                 .nextBreak(nextBreak)
-                .controls(controls);
+                .controls(controls)
+                .position(position);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

@@ -120,8 +120,11 @@ public class MainController {
     @GetMapping("/match")
     public ModelAndView showMatch(@RequestParam("matchId") long matchId,
                                   @RequestParam(name = "kept", defaultValue = "false") boolean kept,
+                                  @RequestParam(name = "elsewhere", defaultValue = "false") boolean elsewhere,
                                   HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
+        // Set when a page has been sent here because the match was played on without it
+        model.put("elsewhere", elsewhere);
         // An innings in play is looked for first, as reading one means holding its lock, which only the service does
         InningsView inPlay = refusalAsHttpError(() -> matchService.inningsInPlay(clientId, matchId));
         if (inPlay != null) {
@@ -133,7 +136,9 @@ public class MainController {
             TossPage.put(match, kept, model);
             return new ModelAndView("newMatch", model);
         }
-        return new ModelAndView("redirect:/afterInnings?matchId=" + matchId);
+        // Emptied so nothing in it is added to the redirect's address, which carries the notice on by itself
+        model.clear();
+        return new ModelAndView("redirect:/afterInnings?matchId=" + matchId + (elsewhere ? "&elsewhere=true" : ""));
     }
 
     private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, List<String> selected,
@@ -245,6 +250,7 @@ public class MainController {
 
     private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
         model.put("matchId", view.matchId());
+        model.put("position", view.position());
         model.put("battingTeam", view.battingTeam());
         // While a wicket waits for the next batter one end is empty; the page then asks who goes in
         putBatter(model, "striker", view.striker(), view.scorecard());
@@ -350,8 +356,10 @@ public class MainController {
      * refresh then lands here, rather than posting the form that started the innings again.
      */
     @GetMapping("/afterInnings")
-    public ModelAndView showAfterInnings(@RequestParam("matchId") long matchId, HttpSession session,
-                                         Map<String, Object> model) {
+    public ModelAndView showAfterInnings(@RequestParam("matchId") long matchId,
+                                         @RequestParam(name = "elsewhere", defaultValue = "false") boolean elsewhere,
+                                         HttpSession session, Map<String, Object> model) {
+        model.put("elsewhere", elsewhere);
         return afterInnings(matchId, clientSession.clientId(session), model);
     }
 

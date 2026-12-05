@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
@@ -79,6 +80,9 @@ public class MatchService {
         }
     }
 
+    static final String PLAYED_ELSEWHERE =
+            "Another tab is playing this match, so nothing was done. This is where it has got to";
+
     /**
      * The answer to a request about the innings in progress.
      */
@@ -97,6 +101,12 @@ public class MatchService {
          *              empty, as nothing has been bowled that the page could be waiting for
          */
         record InningsComplete(long matchId, List<MatchState.Ball> balls) implements Reply {
+        }
+
+        /**
+         * The page that asked is showing an innings that has since finished, e.g. because another tab played it out.
+         */
+        record MovedOn(long matchId) implements Reply {
         }
 
         /**
@@ -323,8 +333,8 @@ public class MatchService {
      *
      * @param clientId {@code null} if the session has never had one, so has no matches
      */
-    public Reply bowl(UUID clientId, Long matchId, String bowlerName) {
-        return inInnings(clientId, matchId, (match, innings) -> {
+    public Reply bowl(UUID clientId, Long matchId, Position position, String bowlerName) {
+        return play(clientId, matchId, position, (match, innings) -> {
             if (isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side is batting! The bowlers are chosen for you");
             }
@@ -347,8 +357,8 @@ public class MatchService {
      * Bowls the next over at the user's side, with the bowler chosen for the opposition. It stops when a wicket falls,
      * so the user can choose who goes in next.
      */
-    public Reply nextOver(UUID clientId, Long matchId) {
-        return inInnings(clientId, matchId, (match, innings) -> {
+    public Reply nextOver(UUID clientId, Long matchId, Position position) {
+        return play(clientId, matchId, position, (match, innings) -> {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
@@ -365,8 +375,9 @@ public class MatchService {
      *
      * @param aggression how the new batter should play, or {@code null} to leave it as it was
      */
-    public Reply nextBatter(UUID clientId, Long matchId, String batterName, BattingAggression aggression) {
-        return inInnings(clientId, matchId, (match, innings) -> {
+    public Reply nextBatter(UUID clientId, Long matchId, Position position, String batterName,
+                            BattingAggression aggression) {
+        return play(clientId, matchId, position, (match, innings) -> {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side isn't batting");
             }
@@ -386,8 +397,9 @@ public class MatchService {
     /**
      * Tells one of the user's batters at the crease how to play, from the next ball on.
      */
-    public Reply setAggression(UUID clientId, Long matchId, String batterName, BattingAggression aggression) {
-        return inInnings(clientId, matchId, (match, innings) -> {
+    public Reply setAggression(UUID clientId, Long matchId, Position position, String batterName,
+                               BattingAggression aggression) {
+        return play(clientId, matchId, position, (match, innings) -> {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side isn't batting");
             }
@@ -409,8 +421,8 @@ public class MatchService {
     /**
      * Declares the user's innings closed.
      */
-    public Reply declare(UUID clientId, Long matchId) {
-        return inInnings(clientId, matchId, (match, innings) -> {
+    public Reply declare(UUID clientId, Long matchId, Position position) {
+        return play(clientId, matchId, position, (match, innings) -> {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side isn't batting");
             }
@@ -422,16 +434,36 @@ public class MatchService {
 
     /**
      * Says where the innings has got to, without changing it.
+     *
+     * @param position what the page is showing, or {@code null} if it doesn't matter
      */
-    public Reply state(UUID clientId, Long matchId) {
-        return inInnings(clientId, matchId, (match, innings) -> inPlay(match));
+    public Reply state(UUID clientId, Long matchId, Position position) {
+        return inInnings(clientId, matchId, position,
+                (match, innings) -> innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match));
+    }
+
+    /**
+     * Runs a request to play on, but only if the page that sent it is up to date. Otherwise the user has chosen
+     * without seeing where the match has got to, so nothing is done.
+     * Unlike {@link #state}, it needs a position: a request without one can't show that it's up to date.
+     */
+    private Reply play(UUID clientId, Long matchId, Position position, BiFunction<Match, Innings, Reply> action) {
+        return inInnings(clientId, matchId, position, (match, innings) -> {
+            // A page only asks to play on in an innings it believes is in progress
+            if (innings.getStatus() == InningsStatus.COMPLETE) {
+                return new Reply.MovedOn(match.id());
+            }
+            return InningsView.position(match).equals(position) ? action.apply(match, innings)
+                    : new Reply.Refused(PLAYED_ELSEWHERE);
+        });
     }
 
     /**
      * Runs {@code action} on the latest innings of the client's match, holding the innings' lock throughout. If the
-     * innings is over, the action isn't run: whatever the request, the reply says so.
+     * page is showing a different innings, the action isn't run: the reply says the match has moved on.
      */
-    private Reply inInnings(UUID clientId, Long matchId, BiFunction<Match, Innings, Reply> action) {
+    private Reply inInnings(UUID clientId, Long matchId, Position position,
+                            BiFunction<Match, Innings, Reply> action) {
         if (clientId == null || matchId == null) {
             return new Reply.Refused("No match in progress. Please start a match from the home page");
         }
@@ -440,10 +472,12 @@ public class MatchService {
         if (innings == null) {
             return new Reply.Refused("No innings in progress for match " + matchId);
         }
-        // A new innings may have started since the match was looked up. If so, this one is over, so it's checked
-        // here, once the lock is held, rather than by each action
-        return locked(innings, () -> innings.getStatus() == InningsStatus.COMPLETE
-                ? alreadyComplete(match) : action.apply(match, innings));
+        if (position != null && position.innings() != match.inningses().size()) {
+            return new Reply.MovedOn(match.id());
+        }
+        // A new innings may have started since the match was looked up. If so, this one is over, so its status is
+        // checked once the lock is held
+        return locked(innings, () -> action.apply(match, innings));
     }
 
     /**
