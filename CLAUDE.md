@@ -30,8 +30,9 @@ ball calculator profiles.
     generator in the simulator.
 - **Equality.** `Player` equality is by name only; `Team` by id only.
 - **Concurrency.** `Innings` is mutable, and `MatchService` is the only place that locks one. The lock order is the
-  match's (via `MatchRepository.update`), then the innings'. `InningsView` is a snapshot, safe to read after the lock
-  is released.
+  match's (via `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then
+  the innings', so never save while holding the match's or an innings' lock. `InningsView` is a snapshot, safe to read
+  after the lock is released.
 - **Tests.** Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
   setters for runs, wickets or status.
 - **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains
