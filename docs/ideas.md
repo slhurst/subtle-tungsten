@@ -12,9 +12,9 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Players
 
-- **Bowling attributes.** The note on `BowlingAttributes` lists them: accuracy (which could replace the style-wide
-  `wayward` for wides and no-balls, and feed dot-ball pressure), swing and turn. A pace bowler and a line-and-length
-  bowler would then succeed differently.
+- **Captains who use their bowlers' strengths.** The computer's captain picks bowlers by overall rating, style and the
+  pitch. It could turn to its biggest swinger under cloud or with the new ball, and to its most accurate bowler to
+  build pressure.
 - **Batter traits.** Running between the wickets (twos and run outs), strike rotation against boundary hitting, and
   weakness against the short ball, so players with similar overall ratings play differently.
 

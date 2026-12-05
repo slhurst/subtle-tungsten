@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -23,6 +24,12 @@ final class BallOdds {
      * gets them unchanged; this value was picked to keep the simulated averages where they were before skill counted.
      */
     static final int NEUTRAL_EDGE = -3;
+
+    /**
+     * How far a bowler's accuracy must be from their overall rating to change how often they bowl wides and no-balls
+     * by the usual rate: 10 points above means a fifth fewer, and 10 below a fifth more (see {@link #inaccuracy}).
+     */
+    static final double ACCURACY_POINTS_PER_WAYWARDNESS = 50;
 
     /**
      * How many balls a batter takes to get set, after which facing more makes no difference.
@@ -327,8 +334,29 @@ final class BallOdds {
      * @return the kind of extra, or {@code null} if the ball is bowled to the batter as usual
      */
     Extra extra(RandomGenerator random, BowlingStyle style, int keeping) {
+        return extra(random, wayward(style), keeping);
+    }
+
+    /**
+     * Like {@link #extra(RandomGenerator, BowlingStyle, int)}, but a bowler more accurate than their overall rating
+     * bowls fewer wides and no-balls, and a less accurate one more (see {@link #inaccuracy}).
+     */
+    Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping) {
+        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping);
+    }
+
+    /**
+     * How many times as many wides and no-balls as is usual for their style a bowler of this accuracy bowls. It's 1
+     * when their accuracy equals their overall rating, falls by a fiftieth for each point of accuracy above it and
+     * rises by as much for each point below, between a quarter and twice as many.
+     */
+    static double inaccuracy(BowlingAttributes bowling) {
+        return Math.clamp(1 - (bowling.accuracy() - bowling.overallRating()) / ACCURACY_POINTS_PER_WAYWARDNESS,
+                0.25, 2);
+    }
+
+    private Extra extra(RandomGenerator random, double wayward, int keeping) {
         double draw = random.nextDouble();
-        double wayward = wayward(style);
         double wide = extraOdds.wide() * wayward;
         double noBall = wide + extraOdds.noBall() * wayward;
         double bye = noBall + extraOdds.bye() * byeFactor(keeping);

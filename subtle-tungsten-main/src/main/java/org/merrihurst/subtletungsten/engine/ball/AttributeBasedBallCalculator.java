@@ -39,6 +39,11 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a seamer is harder to face under cloud cover, when the ball swings, and a little easier under clear skies,
  *     when it doesn't; and every bowler is easier to face with a ball wet from the dew, a spinner most (see
  *     {@link #weatherRating})</li>
+ *     <li>a bowler more accurate than their overall rating is harder to score off and bowls fewer wides and
+ *     no-balls, and one who moves the ball more than it is harder to stay in against and makes more of the conditions
+ *     that help their movement: the new ball, cloud cover, reverse swing and seam movement for a seamer, a turning
+ *     pitch and turning it away from the bat for a spinner (see {@link #ACCURACY_WEIGHT} and
+ *     {@link #movementFactor})</li>
  *     <li>a tired bowler is easier to face (see {@code Workload})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
@@ -55,7 +60,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
  *     pitch (see {@link DismissalMix})</li>
  * </ul>
- * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
+ * A player with no form, whose specific abilities all equal their overall rating (as do a bowler's accuracy and
+ * movement), bowling at their style's typical
  * speed on a {@link PitchAttributes#MIDWAY} pitch in {@link Weather#NEUTRAL} weather with a ball
  * {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any {@link InningsPhase phase} (so in a Test, or
  * when no phase is given), gets the same odds as from {@link ProbabilityBasedBallCalculator}, unless they're a spinner
@@ -172,6 +178,24 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      */
     static final double DEW_SEAM_RATING = -4;
 
+    /**
+     * How much of the gap between a bowler's accuracy and their overall rating counts towards how hard they are to
+     * score off. It's half, as for a batter's specific abilities, which share the edge equally with another.
+     */
+    static final double ACCURACY_WEIGHT = 0.5;
+
+    /**
+     * How much of the gap between a bowler's movement and their overall rating counts towards how hard they are to
+     * stay in against, for the same reason as {@link #ACCURACY_WEIGHT}.
+     */
+    static final double MOVEMENT_WEIGHT = 0.5;
+
+    /**
+     * How far a bowler's movement must be above their overall rating to double what the conditions that help movement
+     * are worth to them, or below it to take them away entirely (see {@link #movementFactor}).
+     */
+    static final double MOVEMENT_POINTS_PER_CONDITIONS = 50;
+
     private final RandomGenerator random;
 
     public AttributeBasedBallCalculator() {
@@ -214,7 +238,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
         double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge)
-                + weatherRating(bowling.style(), delivery.weather()) + bowler.form() - delivery.fatigue();
+                + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue();
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -223,14 +247,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // this kind of bowling and the batter's approach are weighted equally: neither obviously dominates, and an
         // equal split keeps a flat-ability player's edge equal to their overall rating's. Form lifts every ability
         // alike, so it adds to both edges in full.
-        double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
-        double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
+        // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
+        double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating
+                - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE;
+        double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
+                - (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT - NEUTRAL_EDGE;
 
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
         BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase));
 
-        Extra extra = odds.extra(random, bowling.style(), delivery.keeping());
+        Extra extra = odds.extra(random, bowling, delivery.keeping());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring);
         }
@@ -244,16 +271,29 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch, BattingHand hand,
                                         int ballAge) {
         // The pitch adjustments add nothing on a midway pitch, leaving the rating exactly as it was, so seeded
-        // simulations don't change
+        // simulations don't change. Uneven bounce is the pitch's doing, not the bowler's, so movement doesn't scale it
         double rating = bowling.overallRating()
                 + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH
                 + (pitch.unevenBounce() - PitchAttributes.MIDWAY.unevenBounce()) * RATING_PER_BOUNCE_POINT;
+        // Each term is scaled on its own, rather than their sum, so that with a factor of 1 they're added in the same
+        // order as before movement counted, and the floating-point sums, and so seeded simulations, don't change
+        double movement = movementFactor(bowling);
         if (bowling.style().isSpin()) {
-            return rating + (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT
-                    + (bowling.turnsAwayFrom(hand) ? RATING_FOR_TURNING_AWAY : 0);
+            return rating + movement * (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT
+                    + movement * (bowling.turnsAwayFrom(hand) ? RATING_FOR_TURNING_AWAY : 0);
         }
-        return rating + (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT
-                + ballAgeRating(bowling.style(), ballAge);
+        return rating + movement * (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT
+                + movement * ballAgeRating(bowling.style(), ballAge);
+    }
+
+    /**
+     * How many times their usual worth the conditions that help a bowler move the ball are to this one: 1 when their
+     * movement equals their overall rating, rising to 2 when it's {@link #MOVEMENT_POINTS_PER_CONDITIONS} above it and
+     * falling to none as far below. A big swinger gets more out of a new ball or a cloudy day, and loses more when
+     * the ball goes soft or the sky clears, than a bowler who relies on line and length.
+     */
+    static double movementFactor(BowlingAttributes bowling) {
+        return Math.clamp(1 + (bowling.movement() - bowling.overallRating()) / MOVEMENT_POINTS_PER_CONDITIONS, 0, 2);
     }
 
     /**
@@ -262,6 +302,18 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * rating as it was before the weather counted, so seeded simulations don't change.
      */
     static double weatherRating(BowlingStyle style, Weather weather) {
+        return weatherRating(style, weather, 1);
+    }
+
+    /**
+     * Like {@link #weatherRating(BowlingStyle, Weather)}, but the sky's effect on a seamer's swing is scaled by how much
+     * they move the ball (see {@link #movementFactor}). Dew takes away everyone's grip alike.
+     */
+    static double weatherRating(BowlingAttributes bowling, Weather weather) {
+        return weatherRating(bowling.style(), weather, movementFactor(bowling));
+    }
+
+    private static double weatherRating(BowlingStyle style, Weather weather, double movement) {
         if (style.isSpin()) {
             return weather.dew() ? DEW_SPIN_RATING : 0;
         }
@@ -270,7 +322,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
             case CLOUDY -> 0;
             case OVERCAST -> OVERCAST_RATING;
         };
-        return sky + (weather.dew() ? DEW_SEAM_RATING : 0);
+        return sky * movement + (weather.dew() ? DEW_SEAM_RATING : 0);
     }
 
     /**

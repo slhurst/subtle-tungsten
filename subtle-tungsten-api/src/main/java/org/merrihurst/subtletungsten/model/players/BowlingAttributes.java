@@ -2,10 +2,21 @@ package org.merrihurst.subtletungsten.model.players;
 
 import java.util.Objects;
 
-/*
-Add length accuracy, line accuracy, swing, spin, run up length, release height, closeness to stumps
+/**
+ * How a player bowls. Accuracy and movement let two bowlers of the same overall rating succeed in different ways: an
+ * accurate one is hard to score off, so builds pressure and bowls few wides, while one who moves the ball a lot takes
+ * more wickets and makes more of helpful conditions, but leaks more runs if they aren't also accurate. Each is rated on
+ * the same scale as the overall rating, and a bowler whose accuracy and movement both equal it bowls exactly as before
+ * they counted.
+ *
+ * @param overallRating general bowling ability
+ * @param speedInMph    the bowler's usual speed
+ * @param accuracy      how consistently the bowler hits their line and length, from 0 to 100
+ * @param movement      how much the bowler moves the ball, from 0 to 100: swing and seam for a seamer, turn for a
+ *                      spinner
  */
-public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph) {
+public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
+                                int movement) {
 
     /** Slower than the slowest spinners */
     public static final int MIN_SPEED_IN_MPH = 30;
@@ -19,6 +30,17 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
             throw new IllegalArgumentException("speedInMph must be between " + MIN_SPEED_IN_MPH + " and "
                     + MAX_SPEED_IN_MPH + ": " + speedInMph);
         }
+        if (accuracy < 0 || accuracy > 100 || movement < 0 || movement > 100) {
+            throw new IllegalArgumentException("accuracy and movement must be between 0 and 100: " + accuracy + ", "
+                    + movement);
+        }
+    }
+
+    /**
+     * A bowler whose accuracy and movement both equal their overall rating, as for anyone nobody has rated them for.
+     */
+    public BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph) {
+        this(overallRating, arm, style, speedInMph, overallRating, overallRating);
     }
 
     /**

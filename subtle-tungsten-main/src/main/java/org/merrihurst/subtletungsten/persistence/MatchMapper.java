@@ -57,9 +57,15 @@ public final class MatchMapper {
     /**
      * The version of the format that's written, to be stored alongside the JSON. Version 1, the whole match as one
      * {@link SavedMatch}, is only read to move it into rows (see {@link #upgrade}). Version 2 is read as it is, as only
-     * its match row differs, by having no weather (see {@link SavedMatch}).
+     * its match row differs, by having no weather (see {@link SavedMatch}). Versions 1 to 3 don't hold bowlers'
+     * accuracy or movement, which are read as their overall rating (see {@link #withBowlerRatings}).
      */
-    public static final int FORMAT_VERSION = 3;
+    public static final int FORMAT_VERSION = 4;
+
+    /**
+     * The version before bowlers' accuracy and movement were saved.
+     */
+    static final int WITHOUT_BOWLER_RATINGS = 3;
 
     /**
      * The version before weather was saved, whose match rows are read with {@link MatchWeather#NEUTRAL} weather.
@@ -113,6 +119,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_BOWLER_RATINGS -> JSON.treeToValue(withBowlerRatings(JSON.readTree(stored.json())),
+                    MatchRow.class);
             case WITHOUT_WEATHER -> rowWithoutWeather(stored.json());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
@@ -141,11 +149,38 @@ public final class MatchMapper {
      * weather. Only a row of an object is given the weather, so other JSON is refused as a version 3 row would be.
      */
     private static MatchRow rowWithoutWeather(String json) {
-        JsonNode row = JSON.readTree(json);
+        JsonNode row = withBowlerRatings(JSON.readTree(json));
         if (row instanceof ObjectNode object) {
             object.set("weather", JSON.valueToTree(saved(MatchWeather.NEUTRAL)));
         }
         return JSON.treeToValue(row, MatchRow.class);
+    }
+
+    /**
+     * Gives each bowler in a match saved before version {@link #FORMAT_VERSION} the accuracy and movement they played
+     * with, which was their overall rating, as that's what the bowling played as before the two counted. Only objects
+     * are touched, so JSON of the wrong shape is still refused as it would have been.
+     *
+     * @param match a match row, or a version 1 match, either of which holds the two sides as {@code playerTeam} and
+     *              {@code opposingTeam}
+     * @return the same tree, changed in place
+     */
+    static JsonNode withBowlerRatings(JsonNode match) {
+        for (String side : List.of("playerTeam", "opposingTeam")) {
+            for (JsonNode player : match.path(side).path("players")) {
+                // Without an overall rating there's nothing to copy, and the record refuses the bowler as it should
+                if (player.path("bowling") instanceof ObjectNode bowling && bowling.has("overallRating")) {
+                    JsonNode overall = bowling.get("overallRating");
+                    if (!bowling.has("accuracy")) {
+                        bowling.set("accuracy", overall);
+                    }
+                    if (!bowling.has("movement")) {
+                        bowling.set("movement", overall);
+                    }
+                }
+            }
+        }
+        return match;
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -178,7 +213,7 @@ public final class MatchMapper {
      * @return the match saved as JSON in version 1 of the format, with each innings ready to be played on
      */
     static Match decodeVersion1(String json) {
-        return fromSaved(JSON.readValue(json, SavedMatch.class));
+        return fromSaved(JSON.treeToValue(withBowlerRatings(JSON.readTree(json)), SavedMatch.class));
     }
 
     /**
@@ -263,7 +298,8 @@ public final class MatchMapper {
         return new SavedPlayer(player.name(),
                 new SavedBatting(batting.overallRating(), batting.seamAbility(), batting.spinAbility(),
                         batting.aggressiveAbility(), batting.defensiveAbility(), batting.hand()),
-                new SavedBowling(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph()),
+                new SavedBowling(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
+                        bowling.accuracy(), bowling.movement()),
                 player.wicketkeeper(), player.form(),
                 new SavedFielding(player.fielding().fielding(), player.fielding().keeping()));
     }
@@ -351,7 +387,8 @@ public final class MatchMapper {
         return new Player(saved.name(),
                 new BattingAttributes(batting.overallRating(), batting.seamAbility(), batting.spinAbility(),
                         batting.aggressiveAbility(), batting.defensiveAbility(), batting.hand()),
-                new BowlingAttributes(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph()),
+                new BowlingAttributes(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
+                        bowling.accuracy(), bowling.movement()),
                 saved.wicketkeeper(), saved.form(),
                 new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping()));
     }

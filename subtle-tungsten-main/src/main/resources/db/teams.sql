@@ -89,3 +89,26 @@ UPDATE player SET fielding_ability = 60 WHERE name IN ('DL Piedt', 'MHA Footitt'
 UPDATE player SET keeping_ability = 85 WHERE name IN ('Q de Kock');
 UPDATE player SET keeping_ability = 80 WHERE name IN ('AB de Villiers', 'DJ Vilas', 'JC Buttler');
 UPDATE player SET keeping_ability = 70 WHERE name IN ('JM Bairstow');
+
+-- Bowlers' accuracy and movement, on the same scale as their bowling ability. Each regular bowler's two average out
+-- near their ability, so a side's bowling is about as strong as before, but bowlers of the same ability now succeed
+-- in different ways: Philander and Morkel by hitting a length, Anderson and Steyn by swinging it, Rashid by turning it
+-- and bowling the odd loose one. Part-timers aren't rated, so both equal their ability.
+UPDATE player SET bowling_accuracy = 92, bowling_movement = 98 WHERE name = 'JM Anderson';
+UPDATE player SET bowling_accuracy = 88, bowling_movement = 92 WHERE name = 'SCJ Broad';
+UPDATE player SET bowling_accuracy = 82, bowling_movement = 88 WHERE name = 'ST Finn';
+UPDATE player SET bowling_accuracy = 72, bowling_movement = 68 WHERE name = 'CR Woakes';
+UPDATE player SET bowling_accuracy = 62, bowling_movement = 78 WHERE name = 'BA Stokes';
+UPDATE player SET bowling_accuracy = 60, bowling_movement = 80 WHERE name = 'MHA Footitt';
+UPDATE player SET bowling_accuracy = 58, bowling_movement = 62 WHERE name = 'MM Ali';
+UPDATE player SET bowling_accuracy = 55, bowling_movement = 75 WHERE name = 'AU Rashid';
+UPDATE player SET bowling_accuracy = 60, bowling_movement = 50 WHERE name = 'SR Patel';
+UPDATE player SET bowling_accuracy = 92, bowling_movement = 98 WHERE name = 'DW Steyn';
+UPDATE player SET bowling_accuracy = 90, bowling_movement = 80 WHERE name = 'M Morkel';
+UPDATE player SET bowling_accuracy = 83, bowling_movement = 87 WHERE name = 'K Rabada';
+UPDATE player SET bowling_accuracy = 94, bowling_movement = 84 WHERE name = 'VD Philander';
+UPDATE player SET bowling_accuracy = 82, bowling_movement = 74 WHERE name = 'KJ Abbott';
+UPDATE player SET bowling_accuracy = 62, bowling_movement = 76 WHERE name = 'CH Morris';
+UPDATE player SET bowling_accuracy = 64, bowling_movement = 74 WHERE name = 'GC Viljoen';
+UPDATE player SET bowling_accuracy = 72, bowling_movement = 78 WHERE name = 'DL Piedt';
+UPDATE player SET bowling_accuracy = 70, bowling_movement = 62 WHERE name = 'SR Harmer';

@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -75,11 +76,13 @@ public class TeamRepository {
     private static BowlingAttributes bowlingAttributes(PlayerRecord record) {
         BowlingArm arm = BowlingArm.valueOf(record.getBowlingArm());
         BowlingStyle style = BowlingStyle.valueOf(record.getBowlingStyle());
-        // Only regular bowlers have a recorded speed; anyone else bowls at their style's typical speed, which leaves
-        // their bowling rating unadjusted
-        return record.getBowlingSpeedMph() == null
-                ? new BowlingAttributes(record.getBowlingAbility(), arm, style)
-                : new BowlingAttributes(record.getBowlingAbility(), arm, style, record.getBowlingSpeedMph());
+        // Only regular bowlers have a recorded speed, accuracy and movement; anyone else bowls at their style's typical
+        // speed, with accuracy and movement equal to their overall rating, which leaves their bowling unadjusted
+        int ability = record.getBowlingAbility();
+        int speed = Objects.requireNonNullElse(record.getBowlingSpeedMph(), style.typicalSpeedInMph());
+        return new BowlingAttributes(ability, arm, style, speed,
+                Objects.requireNonNullElse(record.getBowlingAccuracy(), ability),
+                Objects.requireNonNullElse(record.getBowlingMovement(), ability));
     }
 
     /**

@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -419,6 +420,45 @@ class BallOddsTest {
         Map<Extra, Integer> spin = extras(MatchType.FIFTY_OVER, BowlingStyle.FINGER_SPIN, 100_000);
         assertTrue(fast.get(Extra.WIDE) > spin.get(Extra.WIDE));
         assertTrue(fast.get(Extra.NO_BALL) > spin.get(Extra.NO_BALL));
+    }
+
+    private static BowlingAttributes accuracy(int accuracy) {
+        return new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST, 90, accuracy, 70);
+    }
+
+    @Test
+    void accuracyAboveTheOverallRatingMeansFewerWidesAndNoBalls() {
+        assertEquals(1, BallOdds.inaccuracy(accuracy(70)));
+        assertEquals(0.8, BallOdds.inaccuracy(accuracy(80)), 1e-9);
+        assertEquals(1.2, BallOdds.inaccuracy(accuracy(60)), 1e-9);
+        assertEquals(0.4, BallOdds.inaccuracy(accuracy(100)), 1e-9);
+        assertEquals(0.25, BallOdds.inaccuracy(new BowlingAttributes(20, BowlingArm.LEFT, BowlingStyle.MEDIUM, 75, 100,
+                20)), 1e-9, "never fewer than a quarter");
+        assertEquals(2, BallOdds.inaccuracy(accuracy(0)), 1e-9, "never more than twice as many");
+
+        Map<Extra, Integer> accurate = new EnumMap<>(Extra.class);
+        Map<Extra, Integer> wayward = new EnumMap<>(Extra.class);
+        RandomGenerator first = RandomGeneratorFactory.getDefault().create(19);
+        RandomGenerator second = RandomGeneratorFactory.getDefault().create(19);
+        for (int i = 0; i < 100_000; i++) {
+            Extra one = BallOdds.of(MatchType.FIFTY_OVER).extra(first, accuracy(90), FieldingAttributes.AVERAGE_RATING);
+            Extra other = BallOdds.of(MatchType.FIFTY_OVER).extra(second, accuracy(50),
+                    FieldingAttributes.AVERAGE_RATING);
+            if (one != null) accurate.merge(one, 1, Integer::sum);
+            if (other != null) wayward.merge(other, 1, Integer::sum);
+        }
+        assertTrue(accurate.get(Extra.WIDE) * 2 < wayward.get(Extra.WIDE), accurate + " vs " + wayward);
+        assertTrue(accurate.get(Extra.NO_BALL) * 2 < wayward.get(Extra.NO_BALL), accurate + " vs " + wayward);
+    }
+
+    @Test
+    void aBowlerAsAccurateAsTheirOverallRatingBowlsExtrasAsTheirStyleDoes() {
+        RandomGenerator byStyle = RandomGeneratorFactory.getDefault().create(29);
+        RandomGenerator byBowler = RandomGeneratorFactory.getDefault().create(29);
+        for (int i = 0; i < 10_000; i++) {
+            assertEquals(BallOdds.of(MatchType.TWENTY_OVER).extra(byStyle, BowlingStyle.FAST, i % 101),
+                    BallOdds.of(MatchType.TWENTY_OVER).extra(byBowler, accuracy(70), i % 101));
+        }
     }
 
     /** Every delivery draws one number to decide on an extra, so the draws after it don't depend on what it was */

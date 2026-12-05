@@ -104,6 +104,24 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void unratedBowlersAreAsAccurateAndMoveTheBallAsMuchAsTheirOverallRating() {
+        BowlingAttributes bowling = new BowlingAttributes(65, BowlingArm.LEFT, BowlingStyle.FAST, 90);
+        assertEquals(65, bowling.accuracy());
+        assertEquals(65, bowling.movement());
+        BowlingAttributes rated = new BowlingAttributes(65, BowlingArm.LEFT, BowlingStyle.FAST, 90, 80, 50);
+        assertEquals(80, rated.accuracy());
+        assertEquals(50, rated.movement());
+    }
+
+    @Test
+    void accuracyAndMovementAreOutOf100() {
+        assertThrows(IllegalArgumentException.class, () -> new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 90, -1, 50));
+        assertThrows(IllegalArgumentException.class, () -> new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 90, 101, 50));
+        assertThrows(IllegalArgumentException.class, () -> new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 90, 50, -1));
+        assertThrows(IllegalArgumentException.class, () -> new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST, 90, 50, 101));
+    }
+
+    @Test
     void bowlingTypeIsDescribed() {
         assertEquals("Left-arm finger spin", new BowlingAttributes(50, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN).bowlingType());
         assertEquals("Right-arm fast-medium", new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).bowlingType());
