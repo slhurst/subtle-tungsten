@@ -131,7 +131,8 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
     /**
      * Moves the matches saved in version 1, a row each in {@code saved_match}, into the current tables. A match that
      * can't be moved, because it can't be read, is left where it is and tried again at the next start, and the old
-     * table goes once it's empty. {@link #loadAll} still returns what's left, so that its ids stay taken.
+     * table goes once it's empty. {@link #loadAll} still returns what's left, so that its ids stay taken. To give up
+     * on such a match, delete its row from {@code saved_match} while the app is stopped.
      */
     private void upgradeVersion1(Connection connection) throws SQLException {
         if (!hasVersion1Table(connection)) {
@@ -314,15 +315,25 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
     }
 
     /**
-     * Runs {@code step} as one transaction. If it fails, it isn't committed, and {@link #run} closes the connection,
-     * which rolls it back.
+     * Runs {@code step} as one transaction. If it fails, it's rolled back here rather than left to {@link #run} closing
+     * the connection, so the connection is left as it was found either way.
      */
     private static <T> T inTransaction(Connection connection, Step<T> step) throws SQLException {
         connection.setAutoCommit(false);
-        T result = step.run();
-        connection.commit();
-        connection.setAutoCommit(true);
-        return result;
+        try {
+            T result = step.run();
+            connection.commit();
+            return result;
+        } catch (SQLException | RuntimeException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollback) {
+                e.addSuppressed(rollback);
+            }
+            throw e;
+        } finally {
+            connection.setAutoCommit(true);
+        }
     }
 
     /**

@@ -104,9 +104,10 @@ public class MatchSaver {
 
     /**
      * Saves the match as {@code snapshot} describes it, soon. {@code snapshot} is given how much of the match is stored
-     * already, and gives the rows to write to store the rest. It's taken while holding the match's save lock, and the lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller
-     * mustn't hold the match's or an innings' lock, as {@code snapshot} may take the innings', and with an executor
-     * that runs the write at once, does so on the caller's thread.
+     * already, and gives the rows to write to store the rest. It's taken while holding the match's save lock, and the
+     * lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller mustn't hold
+     * the match's or an innings' lock, as {@code snapshot} may take the innings', and with an executor that runs the
+     * write at once, does so on the caller's thread.
      */
     void save(UUID clientId, long matchId, Function<Progress, MatchStore.StoredMatch> snapshot) {
         Saves match = saves.computeIfAbsent(new Key(clientId, matchId), _ -> new Saves());
