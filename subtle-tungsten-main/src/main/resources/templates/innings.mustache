@@ -6,6 +6,7 @@
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
     <script src="/redirect.js"></script>
+    <script src="/replay.js"></script>
     <script src="/app.js"></script>
 </head>
 <body onload="connect()" data-match-id="{{matchId}}">
@@ -16,6 +17,9 @@
     </noscript>
 
     <div id="connectionLost" class="alert alert-warning hidden" role="status">Lost touch with the match server. Reconnecting&hellip;</div>
+
+    {{! Results are added here for screen readers. It's outside the action cards, so a break hiding them doesn't silence it }}
+    <div id="announcer" class="visually-hidden" aria-live="polite"></div>
 
     <div class="row g-4">
         <div class="col-lg-6">
@@ -123,6 +127,7 @@
                     </form>
                     <div id="battingError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>
                 </div>
+                {{> partials/replayControls}}
             </div>
             {{/playerBatting}}
             {{^playerBatting}}
@@ -141,6 +146,7 @@
                     </form>
                     <div id="bowlerError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>
                 </div>
+                {{> partials/replayControls}}
             </div>
             {{/playerBatting}}
 

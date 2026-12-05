@@ -1,0 +1,13 @@
+<div class="card-footer bg-transparent d-flex flex-wrap align-items-center gap-2 px-4">
+    <div id="lastBall" class="small flex-grow-1 last-ball"></div>
+    <div class="d-flex align-items-center gap-2 ms-auto">
+        {{! Invisible rather than hidden, so the speed setting doesn't move as a replay starts and stops }}
+        <button id="skipReplay" type="button" class="btn btn-sm btn-outline-secondary invisible">Skip</button>
+        <label for="replaySpeed" class="small text-body-secondary">Replay</label>
+        <select id="replaySpeed" class="form-select form-select-sm w-auto">
+            <option value="instant">Instant</option>
+            <option value="normal">Normal</option>
+            <option value="slow">Slow</option>
+        </select>
+    </div>
+</div>

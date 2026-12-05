@@ -1,26 +1,15 @@
 // Plays an innings over by over. The page is either for bowling (#bowling: the user picks each bowler) or for
 // batting (#batting: the bowler is picked for the opposition, and the user picks each new batter and can declare).
-// Everything that sends a request, disabled while waiting for a reply
-var CONTROLS = "#sendBowler, #bowlNextOver, #declare, #sendBatter, .aggression input";
+// Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
+// Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
+var CONTROLS = "#sendBowler, #bowler, #bowlNextOver, #declare, #sendBatter, #nextBatter, #nextBatterAggression, .aggression input";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
     onConnect: function () {
         setConnected(true);
         stompClient.subscribe("/user/queue/state", function (message) {
-            var newState = JSON.parse(message.body);
-            var catchingUp = catchingUpAfterError;
-            catchingUpAfterError = false;
-            if (newState.inningsComplete) {
-                postRedirect("/afterInnings", { matchId: newState.matchId });
-            } else {
-                updateState(newState, catchingUp);
-                // The page may be out of step with the server, e.g. if a reply was lost, so catch up
-                if (newState.error && lastDestination !== "/match/state") {
-                    catchingUpAfterError = true;
-                    requestState();
-                }
-            }
+            receive(JSON.parse(message.body));
         });
         // Catch up with anything that happened while disconnected, e.g. an over whose reply never arrived
         requestState();
@@ -37,9 +26,123 @@ function connect() {
     stompClient.activate();
 }
 
-function setConnected(connected) {
-    $(CONTROLS).prop("disabled", !connected);
+var connected = false;
+// Whether a request has been sent and not yet answered
+var waiting = false;
+
+function setConnected(isConnected) {
+    connected = isConnected;
+    // Any reply still owed was lost with the old connection
+    waiting = false;
+    updateControls();
     $("#connectionLost").toggleClass("hidden", connected);
+}
+
+function updateControls() {
+    $(CONTROLS).prop("disabled", !connected || waiting || replay.active());
+    $("#skipReplay").prop("disabled", !replay.active()).toggleClass("invisible", !replay.active());
+}
+
+var replay = createReplay(showBalls);
+// The reply that will be shown once the replay in progress ends
+var afterReplay = null;
+
+function receive(newState) {
+    // A reply to asking for the state never starts a replay: it shows how things stand now
+    var asked = lastDestination === "/match/state";
+    var catchingUp = catchingUpAfterError;
+    catchingUpAfterError = false;
+    waiting = false;
+    var balls = newState.balls || [];
+
+    if (replay.active()) {
+        // Only possible after reconnecting part way through a replay. If nothing has happened since, carry on with it
+        if (!newState.error && !replay.isNew(balls) && (!newState.inningsComplete || replay.endsInnings())) {
+            if (!newState.inningsComplete) {
+                afterReplay.state = newState;
+            }
+            updateControls();
+            return;
+        }
+        replay.cancel();
+    }
+
+    var from = replay.firstNew(balls);
+    var unseen = from < balls.length;
+    replay.markSeen(balls);
+    // A change of aggression bowls nothing, so mustn't bring back a break that play has already resumed from
+    var showStoppage = !catchingUp && lastDestination !== "/match/aggression";
+    afterReplay = { state: newState, catchingUp: catchingUp, showStoppage: showStoppage };
+    if (newState.inningsComplete) {
+        // From here a refresh should show how the innings ended, not post the form that started it again
+        history.replaceState(null, "", "/afterInnings?matchId=" + newState.matchId);
+    }
+    if (unseen && !asked) {
+        startReplay(balls, from, newState.inningsComplete);
+    } else {
+        if (unseen) {
+            // Play has moved on without a replay, so the ball last described is no longer the latest
+            $("#lastBall").text("");
+        }
+        finishReply();
+    }
+}
+
+// Gets the page ready for the balls from index `from` on, without giving away how they turn out
+function startReplay(balls, from, endsInnings) {
+    $("#bowlerError, #battingError").addClass("hidden");
+    $("#creaseHeader").text("At the crease");
+    // A batter just sent in is shown at the crease before the rest of the over
+    if (from > 0) {
+        showCrease(balls[from - 1].striker, balls[from - 1].nonStriker);
+    }
+    renderThisOver(symbols(balls.slice(0, from)));
+    $("#thisOverRow").removeClass("hidden");
+    $("#overControls").removeClass("hidden");
+    $("#batterControls").addClass("hidden");
+    replay.play(balls, from, endsInnings, finishReply);
+    updateControls();
+}
+
+// Shows the balls of an over up to index `to`, of which those from `from` are new
+function showBalls(balls, from, to) {
+    var ball = balls[to - 1];
+    $("#runs").text(ball.runs);
+    $("#wickets").text(ball.wickets);
+    $("#overs").text(ball.overs);
+    showCrease(ball.striker, ball.nonStriker);
+    renderThisOver(symbols(balls.slice(0, to)));
+    $("#lastBall").text(describeBall(ball));
+    announce(balls.slice(from, to).map(describeBall).join(". ") + ". "
+            + $("#battingTeam").text() + " " + ball.runs + " for " + ball.wickets + ".");
+}
+
+function symbols(balls) {
+    return balls.map(function (ball) {
+        return ball.symbol;
+    });
+}
+
+// Adds to what screen readers are told, keeping only the latest few messages in the page
+function announce(text) {
+    var region = $("#announcer");
+    region.append($("<p>").text(text));
+    region.children().slice(0, -3).remove();
+}
+
+// Shows everything held back until the replay ended, or moves on if the innings is over
+function finishReply() {
+    var newState = afterReplay.state;
+    if (newState.inningsComplete) {
+        postRedirect("/afterInnings", { matchId: newState.matchId });
+        return;
+    }
+    updateState(newState, afterReplay.catchingUp, afterReplay.showStoppage);
+    // The page may be out of step with the server, e.g. if a reply was lost, so catch up
+    if (newState.error && lastDestination !== "/match/state") {
+        catchingUpAfterError = true;
+        requestState();
+    }
 }
 
 // Where the last request went, so a reply can be matched to it
@@ -56,7 +159,8 @@ function send(destination, body) {
         body: JSON.stringify(body)
     });
     // Wait for the reply before allowing another request
-    $(CONTROLS).prop("disabled", true);
+    waiting = true;
+    updateControls();
 }
 
 function requestState() {
@@ -97,9 +201,10 @@ function declare() {
     }
 }
 
-// catchingUp: the state was sent to bring the page back in step after a refusal. The refusal stays on screen, and a
-// break the user may already have resumed from isn't shown again
-function updateState(newState, catchingUp) {
+// catchingUp: the state was sent to bring the page back in step after a refusal, so the refusal stays on screen.
+// showStoppage: whether to draw attention to a break or a wicket that has stopped play, which isn't wanted if the user
+// may already have dealt with it
+function updateState(newState, catchingUp, showStoppage) {
     var error = newState.error;
     if (!catchingUp) {
         $("#bowlerError, #battingError").addClass("hidden");
@@ -114,15 +219,7 @@ function updateState(newState, catchingUp) {
         $("#requiredRunRate").text(newState.requiredRunRate || "");
         $("#requiredRpo").toggleClass("hidden", !newState.requiredRunRate);
         $("#nextBreak").text(newState.nextBreak);
-        $("#striker").text(newState.striker || "New batter");
-        $("#strikerHand").text(newState.strikerHand || "");
-        $("#strikerScore").text(newState.striker ? newState.strikerScore : "");
-        // A run out can leave either end waiting for the new batter
-        $("#nonStriker").text(newState.nonStriker || "New batter");
-        $("#nonStrikerHand").text(newState.nonStrikerHand || "");
-        $("#nonStrikerScore").text(newState.nonStriker ? newState.nonStrikerScore : "");
-        $("#strikerBalls").text(newState.striker ? ballsFaced(newState.scorecard, newState.striker) : "");
-        $("#nonStrikerBalls").text(newState.nonStriker ? ballsFaced(newState.scorecard, newState.nonStriker) : "");
+        showCrease(atCrease(newState, "striker"), atCrease(newState, "nonStriker"));
         document.title = $("#battingTeam").text() + " " + newState.runs + "/" + newState.wickets + " · Subtle Tungsten";
         $("#creaseHeader").text(newState.needsBatter ? "At the crease" : "At the start of the next over");
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
@@ -136,11 +233,39 @@ function updateState(newState, catchingUp) {
         if (newState.day && !newState.intervalTitle) {
             $("#day").text(newState.day);
         }
-        if (newState.intervalTitle && !catchingUp) {
+        if (newState.intervalTitle && showStoppage) {
             showInterval(newState);
+            announce(newState.intervalTitle + ".");
+        } else if (newState.needsBatter && showStoppage) {
+            announce("Choose the next batter.");
         }
     }
-    $(CONTROLS).prop("disabled", false);
+    updateControls();
+}
+
+// The batter at one end in a state reply, in the same shape as in the replayed balls
+function atCrease(state, role) {
+    if (!state[role]) {
+        return null;
+    }
+    return {
+        name: state[role], hand: state[role + "Hand"], score: state[role + "Score"],
+        ballsFaced: ballsFaced(state.scorecard, state[role]), aggression: state[role + "Aggression"]
+    };
+}
+
+// A run out can leave either end empty, waiting for the new batter
+function showCrease(striker, nonStriker) {
+    var batters = { striker: striker, nonStriker: nonStriker };
+    Object.keys(batters).forEach(function (role) {
+        var batter = batters[role];
+        $("#" + role).text(batter ? batter.name : "New batter");
+        $("#" + role + "Hand").text(batter ? batter.hand : "");
+        $("#" + role + "Score").text(batter ? batter.score : "");
+        // In brackets, as it follows the runs, e.g. "(12)"
+        $("#" + role + "Balls").text(batter ? "(" + batter.ballsFaced + ")" : "");
+        showAggression(role, batter && batter.name, batter && batter.aggression);
+    });
 }
 
 // Shows either the next over, or the choice of who goes in after a wicket
@@ -148,8 +273,6 @@ function updateBatting(state) {
     if (!$("#batting").length) {
         return;
     }
-    showAggression("striker", state.striker, state.strikerAggression);
-    showAggression("nonStriker", state.nonStriker, state.nonStrikerAggression);
     $("#nextBowler").text(state.nextBowler || "");
     $("#nextBowlerType").text(state.nextBowlerType || "");
     // Invisible rather than hidden, so the Bowl next over button doesn't move when Declare appears or goes
@@ -171,12 +294,11 @@ function updateBatting(state) {
     }
 }
 
-// The balls a batter has faced, in brackets as they follow the runs, e.g. "(12)"
 function ballsFaced(scorecard, name) {
     var batter = scorecard && scorecard.batters.find(function (b) {
         return b.name === name;
     });
-    return "(" + (batter ? batter.balls : 0) + ")";
+    return batter ? batter.balls : 0;
 }
 
 function renderThisOver(balls) {
@@ -237,4 +359,8 @@ $(function () {
     $("#declare").on("click", declare);
     $(".aggression input").on("change", chooseAggression);
     $("#resumePlay").on("click", resumePlay);
+    $("#skipReplay").on("click", replay.skip);
+    $("#replaySpeed").val(replay.speed()).on("change", function () {
+        replay.setSpeed($(this).val());
+    });
 });

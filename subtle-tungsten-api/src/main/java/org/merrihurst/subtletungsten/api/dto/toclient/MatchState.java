@@ -8,7 +8,8 @@ import java.util.List;
 /**
  * The reply to every message about the innings in progress. It is one of three kinds: a refusal, with only
  * {@code error} set (and {@code matchId}, if the match was found); news that the innings is over, with only
- * {@code inningsComplete} and {@code matchId} set; or where the innings has got to, with everything else.
+ * {@code inningsComplete}, {@code matchId} and {@code balls} set; or where the innings has got to, with everything
+ * else.
  *
  * @param error                why the request was refused, or {@code null}
  * @param inningsComplete      whether the innings is over, in which case the page moves on to the end of the innings
@@ -16,6 +17,10 @@ import java.util.List;
  * @param requiredRunRate      while a side is chasing, the runs it needs per remaining over, e.g. {@code "7.10"}, or
  *                             {@code null} otherwise
  * @param thisOver             the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
+ * @param balls                the same balls in detail, for the page to replay one at a time. It's the whole over from
+ *                             its first delivery, so the page can tell which of them it has already shown. When the
+ *                             innings is over, it's the last over if the request being answered ended the innings by
+ *                             bowling, and otherwise empty, as after a declaration
  * @param striker              who faces the next ball, or {@code null} if a new batter is needed
  * @param strikerHand          e.g. "Left-handed"
  * @param strikerAggression    how the striker has been told to play, or {@code null} if a new batter is needed
@@ -41,13 +46,50 @@ import java.util.List;
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
-                         String requiredRunRate, List<String> thisOver,
+                         String requiredRunRate, List<String> thisOver, List<Ball> balls,
                          String striker, String strikerHand, int strikerScore, BattingAggression strikerAggression,
                          String nonStriker, String nonStrikerHand, int nonStrikerScore, BattingAggression nonStrikerAggression,
                          boolean needsBatter, List<Candidate> batterChoices, String wicket,
                          String nextBowler, String nextBowlerType, String defaultBowler,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel) {
+
+    /**
+     * One delivery, and how things stood straight after it.
+     *
+     * @param over       which over of the innings it was bowled in, counting from 1
+     * @param ball       which of the over's six balls it was, counting from 1. A wide or no-ball has the same number as
+     *                   the ball that is bowled again in its place
+     * @param bowler     who bowled it
+     * @param batter     who faced it
+     * @param symbol     as in {@code thisOver}, e.g. {@code "4"}, {@code "1wd"} or {@code "W"}
+     * @param wicket     whether a batter was out
+     * @param dismissed  who was out, which after a run out may be the non-striker, or {@code null} if nobody was
+     * @param dismissal  how they were out, e.g. {@code "c Smith b Jones"}, or {@code null} if nobody was
+     * @param fielder    the fielder involved in the dismissal, or {@code null} if there wasn't one
+     * @param runs       the innings total after the ball
+     * @param wickets    the wickets down after the ball
+     * @param overs      the overs bowled after the ball, e.g. {@code "13.4"}
+     * @param striker    who was on strike after the ball, before any change of ends for the end of the over, or
+     *                   {@code null} if that end was waiting for a new batter
+     * @param nonStriker who was at the other end, or {@code null} likewise
+     */
+    public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
+                       String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
+                       AtCrease striker, AtCrease nonStriker) {
+    }
+
+    /**
+     * A batter at one end after a delivery.
+     *
+     * @param name       the batter's name
+     * @param hand       e.g. "Left-handed"
+     * @param score      the runs they had scored
+     * @param ballsFaced the balls they had faced
+     * @param aggression how they've been told to play
+     */
+    public record AtCrease(String name, String hand, int score, int ballsFaced, BattingAggression aggression) {
+    }
 
     /**
      * A batter who could go in next.
@@ -83,6 +125,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String summary;
         private String requiredRunRate;
         private List<String> thisOver = List.of();
+        private List<Ball> balls = List.of();
         private String striker;
         private String strikerHand;
         private int strikerScore;
@@ -154,6 +197,11 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
 
         public Builder thisOver(List<String> thisOver) {
             this.thisOver = thisOver;
+            return this;
+        }
+
+        public Builder balls(List<Ball> balls) {
+            this.balls = balls;
             return this;
         }
 
@@ -259,7 +307,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
 
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
-                    requiredRunRate, thisOver, striker, strikerHand, strikerScore, strikerAggression,
+                    requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel);

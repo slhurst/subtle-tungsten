@@ -57,6 +57,14 @@ For example: `./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 
+### Ball-by-ball replay
+
+The server bowls an over at once, and the innings page then plays it back a ball at a time. The score, the batters and
+the balls of the over change with each one. The scorecard, the match summary, any break and the choice of the next
+batter wait until the replay ends. The controls below the over buttons skip the rest of a replay or set its speed
+(instant, normal or slow), which the browser remembers. It starts as instant if the system asks for reduced motion.
+Refreshing or reconnecting shows where play has got to without replaying it.
+
 ### Batting aggression
 
 When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter

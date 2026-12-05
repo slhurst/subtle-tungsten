@@ -5,12 +5,15 @@ import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -24,6 +27,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -169,6 +174,162 @@ class InningsViewTest {
         assertEquals(9, state.batterChoices().size(), "the non-striker out has batted");
     }
 
+    private static String name(MatchState.AtCrease batter) {
+        return batter == null ? null : batter.name();
+    }
+
+    @Test
+    void nothingBowledLeavesNothingToReplay() {
+        assertEquals(List.of(), InningsView.replayBalls(innings(you, them)));
+    }
+
+    @Test
+    void eachBallCarriesTheScoreAndTheBattersAfterIt() {
+        Innings innings = innings(you, them);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        Player bowler = them.players().get(10);
+        BallResult dot = ball(0, first).withNonStriker(second);
+        innings.addOver(new Over(them.players().get(9), ImmutableList.of(ball(4, first).withNonStriker(second),
+                dot, dot, dot, dot, dot), second, first));
+        innings.addOver(new Over(bowler, ImmutableList.of(
+                BallResult.extra(Extra.WIDE, 1, second).withNonStriker(first),
+                ball(1, second).withNonStriker(first),
+                BallResult.extra(Extra.NO_BALL, 3, first).withNonStriker(second),
+                dot, dot, dot, dot,
+                ball(1, first).withNonStriker(second)), first, second));
+
+        List<MatchState.Ball> balls = InningsView.replayBalls(innings);
+        assertEquals(List.of(1, 1, 2, 2, 3, 4, 5, 6), balls.stream().map(MatchState.Ball::ball).toList(),
+                "wides and no-balls are bowled again under the same number");
+        assertEquals(List.of("1", "1.1", "1.1", "1.2", "1.3", "1.4", "1.5", "2"),
+                balls.stream().map(MatchState.Ball::overs).toList());
+        assertEquals(List.of(5, 6, 9, 9, 9, 9, 9, 10), balls.stream().map(MatchState.Ball::runs).toList());
+        assertTrue(balls.stream().allMatch(b -> b.over() == 2 && b.bowler().equals(bowler.name())));
+        assertEquals(new MatchState.AtCrease(second.name(), "Right-handed", 0, 0, BattingAggression.NEUTRAL),
+                balls.get(0).striker(), "a wide isn't faced");
+        assertEquals(new MatchState.AtCrease(first.name(), "Right-handed", 4, 6, BattingAggression.NEUTRAL),
+                balls.get(1).striker(), "a single changes the strike");
+        assertEquals(second.name(), name(balls.get(1).nonStriker()));
+        assertEquals(first.name(), name(balls.get(2).striker()), "two run off a no-ball keep the strike");
+        assertEquals(6, balls.get(2).striker().score(), "the runs beyond the penalty are the batter's");
+        assertEquals(second.name(), name(balls.getLast().striker()),
+                "straight after the last ball, before the ends change for the next over");
+        assertEquals(first.name(), name(balls.getLast().nonStriker()));
+        assertEquals(balls, InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState().balls());
+    }
+
+    @Test
+    void aRunOutOfTheNonStrikerLeavesTheirEndEmptyUntilTheNewBatterComes() {
+        Innings innings = innings(you, them);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        Player incoming = you.players().get(2);
+        Player bowler = them.players().get(10);
+        // Run out going for a second, after the batters had crossed for the first
+        BallResult runOut = BallResult.runOut(1, striker, true).withNonStriker(nonStriker).withFielder(them.players().get(3));
+        innings.setPartOver(new PartOver(bowler, ImmutableList.of(runOut), striker, null));
+
+        MatchState.Ball stopped = InningsView.replayBalls(innings).getFirst();
+        assertEquals("1W", stopped.symbol());
+        assertTrue(stopped.wicket());
+        assertEquals(nonStriker.name(), stopped.dismissed());
+        assertEquals("run out (Them4)", stopped.dismissal());
+        assertEquals("Them4", stopped.fielder());
+        assertEquals(1, stopped.wickets());
+        assertEquals(striker.name(), name(stopped.striker()));
+        assertNull(stopped.nonStriker());
+
+        // The new batter comes in at the empty end and the over resumes
+        innings.setPartOver(new PartOver(bowler, ImmutableList.of(runOut, ball(0, striker).withNonStriker(incoming)),
+                striker, incoming));
+        List<MatchState.Ball> resumed = InningsView.replayBalls(innings);
+        assertEquals(incoming.name(), name(resumed.get(0).nonStriker()), "who was in for the next ball");
+        assertEquals(2, resumed.get(1).ball());
+        assertNull(resumed.get(1).dismissed());
+        assertNull(resumed.get(1).fielder());
+    }
+
+    @Test
+    void aWicketOffTheLastBallBringsTheNewBatterToTheEndLeftEmpty() {
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        Player incoming = you.players().get(2);
+        Player bowler = them.players().get(10);
+        BallResult dot = ball(0, first).withNonStriker(second);
+
+        Innings bowled = innings(you, them);
+        bowled.addOver(new Over(bowler, ImmutableList.of(dot, dot, dot, dot, dot,
+                new BallResult(0, true, first, WicketType.BOWLED).withNonStriker(second)), second, incoming));
+        MatchState.Ball last = InningsView.replayBalls(bowled).getLast();
+        assertEquals(incoming.name(), name(last.striker()));
+        assertEquals(second.name(), name(last.nonStriker()));
+        assertNull(last.fielder());
+
+        Innings runOut = innings(you, them);
+        runOut.addOver(new Over(bowler, ImmutableList.of(dot, dot, dot, dot, dot,
+                BallResult.runOut(0, first, true).withNonStriker(second)), incoming, first));
+        last = InningsView.replayBalls(runOut).getLast();
+        assertEquals(first.name(), name(last.striker()));
+        assertEquals(incoming.name(), name(last.nonStriker()));
+    }
+
+    /**
+     * @return the last ball replayed after the engine bowls an over of dots ending in {@code last}, or just
+     * {@code last} if it wins the match
+     */
+    private MatchState.Ball lastBallBowled(Integer runsToWin, Function<Player, BallResult> last) {
+        Innings innings = innings(you, them);
+        innings.setRunsToWin(runsToWin);
+        AtomicInteger bowled = new AtomicInteger(runsToWin == null ? 0 : 5);
+        new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
+                bowled.incrementAndGet() < 6 ? ball(0, batter) : last.apply(batter)))
+                .calculateNextOver(innings, them.players().get(10));
+        return InningsView.replayBalls(innings).getLast();
+    }
+
+    @Test
+    void theBattersAfterAnOversLastBallMatchHowTheEngineRanIt() {
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+
+        MatchState.Ball runOut = lastBallBowled(null, batter -> BallResult.runOut(1, batter, false));
+        assertEquals(second.name(), name(runOut.striker()), "the batters crossed for the completed run");
+        assertEquals(you.players().get(2).name(), name(runOut.nonStriker()), "the new batter takes the end of the one out");
+
+        // The non-striker, who had crossed to the striker's end for the first run, is run out going for a second
+        MatchState.Ball nonStrikerRunOut = lastBallBowled(null, batter -> BallResult.runOut(1, batter, true));
+        assertEquals(you.players().get(2).name(), name(nonStrikerRunOut.striker()));
+        assertEquals(first.name(), name(nonStrikerRunOut.nonStriker()));
+
+        MatchState.Ball legBye =lastBallBowled(null, batter -> BallResult.extra(Extra.LEG_BYE, 1, batter));
+        assertEquals(second.name(), name(legBye.striker()));
+        assertEquals(first.name(), name(legBye.nonStriker()));
+
+        MatchState.Ball winningNoBall = lastBallBowled(1, batter -> BallResult.extra(Extra.NO_BALL, 2, batter));
+        assertEquals(second.name(), name(winningNoBall.striker()), "one run was run besides the penalty");
+        assertEquals(first.name(), name(winningNoBall.nonStriker()));
+    }
+
+    @Test
+    void aWicketOffTheSixthBallReplaysTheSameBeforeAndAfterTheNewBatterComesIn() {
+        Innings innings = innings(you, them);
+        AtomicInteger bowled = new AtomicInteger();
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch,
+                ballsFaced) -> bowled.incrementAndGet() < 6 ? ball(0, batter) : BallResult.runOut(1, batter, false)));
+
+        calculator.calculateNextOver(innings, them.players().get(10), true);
+        MatchState.Ball stopped = InningsView.replayBalls(innings).getLast();
+        calculator.sendInBatter(innings, you.players().get(2));
+        MatchState.Ball finished = InningsView.replayBalls(innings).getLast();
+
+        assertEquals(1, innings.getOvers().size(), "there was nothing left to bowl");
+        assertEquals(you.players().get(1).name(), name(stopped.striker()));
+        assertEquals(name(stopped.striker()), name(finished.striker()), "before the ends change for the next over");
+        assertNull(stopped.nonStriker());
+        assertEquals(you.players().get(2).name(), name(finished.nonStriker()));
+    }
+
     @Test
     void whenTheUserIsBowlingTheyChooseFromEveryoneButTheKeeper() {
         Innings innings = innings(them, you);
@@ -199,6 +360,16 @@ class InningsViewTest {
     }
 
     @Test
+    void eachReplayedBallHasEveryKeyThePageReads() {
+        JsonNode ball = JsonMapper.builder().build()
+                .valueToTree(InningsView.replayBalls(innings(you, them, 6, false)).getFirst());
+        assertTrue(ball.propertyNames().containsAll(List.of("over", "ball", "bowler", "batter", "symbol", "wicket",
+                "dismissed", "dismissal", "fielder", "runs", "wickets", "overs", "striker", "nonStriker")), ball::toString);
+        assertTrue(ball.get("striker").propertyNames().containsAll(List.of("name", "hand", "score", "ballsFaced",
+                "aggression")), ball::toString);
+    }
+
+    @Test
     void theReplyCarriesTheRequiredRateWhileChasing() {
         Match match = new Match(1, ImmutableList.of(
                 InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).runs(150).wickets(6).build(),
@@ -212,14 +383,14 @@ class InningsViewTest {
         assertEquals("10.10", json.get("requiredRunRate").asString());
     }
 
-    /** The keys app.js reads from each reply. Their order doesn't matter, but they must all be there */
+    /** The keys app.js and replay.js read from each reply. Their order doesn't matter, but they must all be there */
     @Test
     void theReplyHasEveryKeyThePageReads() {
         Innings innings = innings(you, them);
         JsonNode json = JsonMapper.builder().build()
                 .valueToTree(InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState());
         Set<String> keys = new HashSet<>(json.propertyNames());
-        assertTrue(keys.containsAll(Set.of("batterChoices", "canDeclare", "day", "declareWarning", "defaultBowler", "error",
+        assertTrue(keys.containsAll(Set.of("balls", "batterChoices", "canDeclare", "day", "declareWarning", "defaultBowler", "error",
                 "inningsComplete", "intervalTitle", "matchId", "needsBatter", "nextBowler", "nextBowlerType", "nextBreak",
                 "nonStriker", "nonStrikerAggression", "nonStrikerHand", "nonStrikerScore", "overs", "resumeLabel", "runs",
                 "scorecard", "striker", "strikerAggression", "strikerHand", "strikerScore", "summary", "thisOver", "wicket",

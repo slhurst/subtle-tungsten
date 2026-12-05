@@ -151,6 +151,11 @@ body {
     font-weight: 400;
 }
 
+/* What happened off the ball last replayed */
+.last-ball {
+    min-width: 12rem;
+}
+
 .innings-score {
     font-size: 1.75rem;
     font-weight: 700;
