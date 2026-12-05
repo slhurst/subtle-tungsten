@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -19,13 +22,41 @@ import java.util.List;
  * Keeps matches in a SQLite file of their own, outside the jar, so the static data can stay read-only and rebuildable.
  * <p>
  * It uses plain JDBC and isn't exposed as a {@code DataSource}, which would get in the way of Spring Boot setting up
- * the static data's. Each call opens its own connection, so a failure doesn't leave a broken one behind for the next.
- * Calls take turns, as SQLite only lets one write at a time.
+ * the static data's. Every match is saved after every change, so it keeps one connection open rather than paying to
+ * open one, and read the schema, for each save. If a call fails, that connection is closed and the next call opens a
+ * new one, so a broken connection is never used twice. Calls take turns, as SQLite only lets one write at a time and
+ * a JDBC connection isn't meant to be shared by threads at once.
+ * <p>
+ * The file is in write-ahead-log mode with {@code synchronous=NORMAL}, so a save appends to the log instead of
+ * rewriting pages in place, and waits for the disk only at checkpoints rather than at every commit. A crash of the app
+ * loses nothing; a power cut can lose the last few saves, but never corrupts the file. That's a fair trade, as a save
+ * that's lost is replaced by the next one, which writes the whole match.
+ * <p>
+ * As the connection stays open, the file must not be deleted or replaced while the app is running: the store would
+ * carry on writing to the file it opened, and what it wrote would be lost.
  */
 @Component
-public class SqliteMatchStore implements MatchStore {
+public class SqliteMatchStore implements MatchStore, AutoCloseable {
+
+    /**
+     * How long a call waits for the file to be unlocked, e.g. by a tool reading it, before giving up.
+     */
+    static final int BUSY_TIMEOUT_MILLIS = 5_000;
+
+    private static final Logger logger = LoggerFactory.getLogger(SqliteMatchStore.class);
+
+    /**
+     * Opens a connection to the file. It's only replaced in tests, which need to break a connection.
+     */
+    @FunctionalInterface
+    interface Opener {
+        Connection open(String url) throws SQLException;
+    }
 
     private final Path file;
+    private final Opener opener;
+    // Guarded by this. Null when no connection is open, e.g. after a failure, until the next call opens one
+    private Connection connection;
 
     /**
      * Creates the file, and the directory it's in, if they aren't there yet.
@@ -34,62 +65,142 @@ public class SqliteMatchStore implements MatchStore {
      *                             carrying on without the matches already saved would give new ones their ids, and
      *                             overwrite them
      */
+    @Autowired
     public SqliteMatchStore(@Value("${subtletungsten.matches-db}") String file) {
+        this(file, DriverManager::getConnection);
+    }
+
+    SqliteMatchStore(String file, Opener opener) {
         this.file = Path.of(file).toAbsolutePath();
+        this.opener = opener;
         try {
             Files.createDirectories(this.file.getParent());
         } catch (IOException e) {
             throw new MatchStoreException("Can't create the directory for the matches database " + this.file, e);
         }
-        try (Connection connection = connect(); Statement statement = connection.createStatement()) {
-            statement.execute("""
-                    CREATE TABLE IF NOT EXISTS saved_match (
-                        client_id TEXT NOT NULL,
-                        match_id INTEGER NOT NULL,
-                        form_token TEXT,
-                        format_version INTEGER NOT NULL,
-                        json TEXT NOT NULL,
-                        PRIMARY KEY (client_id, match_id)
-                    )""");
+        try {
+            run(connection -> {
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("""
+                            CREATE TABLE IF NOT EXISTS saved_match (
+                                client_id TEXT NOT NULL,
+                                match_id INTEGER NOT NULL,
+                                form_token TEXT,
+                                format_version INTEGER NOT NULL,
+                                json TEXT NOT NULL,
+                                PRIMARY KEY (client_id, match_id)
+                            )""");
+                }
+                return null;
+            });
         } catch (SQLException e) {
             throw new MatchStoreException("Can't open the matches database " + this.file, e);
         }
     }
 
     @Override
-    public synchronized List<StoredMatch> loadAll() {
-        try (Connection connection = connect(); Statement statement = connection.createStatement();
-             ResultSet rows = statement.executeQuery(
-                     "SELECT client_id, match_id, form_token, format_version, json FROM saved_match")) {
-            List<StoredMatch> matches = new ArrayList<>();
-            while (rows.next()) {
-                matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3), rows.getInt(4),
-                        rows.getString(5)));
-            }
-            return matches;
+    public List<StoredMatch> loadAll() {
+        try {
+            return run(connection -> {
+                try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                        "SELECT client_id, match_id, form_token, format_version, json FROM saved_match")) {
+                    List<StoredMatch> matches = new ArrayList<>();
+                    while (rows.next()) {
+                        matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3),
+                                rows.getInt(4), rows.getString(5)));
+                    }
+                    return matches;
+                }
+            });
         } catch (SQLException e) {
             throw new MatchStoreException("Can't read the matches database " + file, e);
         }
     }
 
     @Override
-    public synchronized void write(StoredMatch match) {
-        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement("""
-                INSERT INTO saved_match (client_id, match_id, form_token, format_version, json) VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT (client_id, match_id) DO UPDATE SET form_token = excluded.form_token,
-                    format_version = excluded.format_version, json = excluded.json""")) {
-            statement.setString(1, match.clientId());
-            statement.setLong(2, match.matchId());
-            statement.setString(3, match.formToken());
-            statement.setInt(4, match.formatVersion());
-            statement.setString(5, match.json());
-            statement.executeUpdate();
+    public void write(StoredMatch match) {
+        try {
+            run(connection -> {
+                try (PreparedStatement statement = connection.prepareStatement("""
+                        INSERT INTO saved_match (client_id, match_id, form_token, format_version, json)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT (client_id, match_id) DO UPDATE SET form_token = excluded.form_token,
+                            format_version = excluded.format_version, json = excluded.json""")) {
+                    statement.setString(1, match.clientId());
+                    statement.setLong(2, match.matchId());
+                    statement.setString(3, match.formToken());
+                    statement.setInt(4, match.formatVersion());
+                    statement.setString(5, match.json());
+                    statement.executeUpdate();
+                }
+                return null;
+            });
         } catch (SQLException e) {
             throw new MatchStoreException("Can't write to the matches database " + file, e);
         }
     }
 
-    private Connection connect() throws SQLException {
-        return DriverManager.getConnection("jdbc:sqlite:" + file);
+    /**
+     * Closes the connection, which Spring does when the app stops. The last connection to close also folds the log back
+     * into the file and deletes it, so the file can be copied on its own. A call after this opens a new connection.
+     */
+    @Override
+    public synchronized void close() {
+        discard();
+    }
+
+    @FunctionalInterface
+    private interface Work<T> {
+        T on(Connection connection) throws SQLException;
+    }
+
+    /**
+     * Does {@code work} on the open connection, opening one first if need be. If anything fails the connection is
+     * closed, as there's no telling what state it has been left in.
+     */
+    private synchronized <T> T run(Work<T> work) throws SQLException {
+        try {
+            if (connection == null) {
+                connection = open();
+            }
+            return work.on(connection);
+        } catch (SQLException e) {
+            discard();
+            throw e;
+        }
+    }
+
+    private Connection open() throws SQLException {
+        Connection opened = opener.open("jdbc:sqlite:" + file);
+        try (Statement statement = opened.createStatement()) {
+            // The busy timeout comes first, so that the others wait for a lock too
+            statement.execute("PRAGMA busy_timeout = " + BUSY_TIMEOUT_MILLIS);
+            // Kept in the file, so this only changes it the first time. It's also the first statement that reads the
+            // file, so it's what fails if the file isn't a database, before anything has been written to it
+            statement.execute("PRAGMA journal_mode = WAL");
+            // Applies to this connection only, so it's set every time one is opened
+            statement.execute("PRAGMA synchronous = NORMAL");
+            return opened;
+        } catch (SQLException e) {
+            closeQuietly(opened);
+            throw e;
+        }
+    }
+
+    private void discard() {
+        if (connection != null) {
+            closeQuietly(connection);
+            connection = null;
+        }
+    }
+
+    private void closeQuietly(Connection toClose) {
+        try {
+            toClose.close();
+        } catch (SQLException e) {
+            // There's nothing more to do with a connection that won't close, and whatever was being done has already
+            // failed or finished
+            logger.warn("Couldn't close a connection to the matches database {}", file, e);
+        }
     }
 }

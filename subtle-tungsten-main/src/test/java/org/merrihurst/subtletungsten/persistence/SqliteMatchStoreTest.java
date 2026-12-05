@@ -6,8 +6,16 @@ import org.merrihurst.subtletungsten.persistence.MatchStore.MatchStoreException;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
 
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -69,13 +77,153 @@ class SqliteMatchStoreTest {
     }
 
     @Test
-    void saysWhenItCanNoLongerBeReadOrWritten() throws IOException {
+    void saysWhenItCanNoLongerBeReadOrWritten() throws IOException, SQLException {
         Path file = directory.resolve("matches.db");
-        SqliteMatchStore store = store(file);
-        Files.delete(file);
+        Connections connections = new Connections();
+        SqliteMatchStore store = new SqliteMatchStore(file.toString(), connections);
+        // The open connection would carry on with the deleted file, so it's broken too, as a failing disk might
+        connections.latest().close();
+        deleteWithItsLog(file);
         Files.createDirectory(file);
 
         assertThrows(MatchStoreException.class, store::loadAll);
         assertThrows(MatchStoreException.class, () -> store.write(new StoredMatch("alice", 1, null, 1, "{}")));
+    }
+
+    @Test
+    void writesAheadToALog() throws SQLException {
+        Path file = directory.resolve("matches.db");
+        store(file).write(new StoredMatch("alice", 1, null, 1, "{}"));
+
+        try (Connection other = DriverManager.getConnection("jdbc:sqlite:" + file);
+             Statement statement = other.createStatement();
+             ResultSet mode = statement.executeQuery("PRAGMA journal_mode")) {
+            assertEquals("wal", mode.getString(1));
+        }
+    }
+
+    @Test
+    void waitsForTheDiskOnlyAtCheckpointsAndWaitsForLocks() throws SQLException {
+        Connections connections = new Connections();
+        new SqliteMatchStore(directory.resolve("matches.db").toString(), connections);
+
+        try (Statement statement = connections.latest().createStatement()) {
+            try (ResultSet synchronous = statement.executeQuery("PRAGMA synchronous")) {
+                assertEquals(1, synchronous.getInt(1), "NORMAL");
+            }
+            try (ResultSet timeout = statement.executeQuery("PRAGMA busy_timeout")) {
+                assertEquals(SqliteMatchStore.BUSY_TIMEOUT_MILLIS, timeout.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    void keepsOneConnectionOpen() {
+        Connections connections = new Connections();
+        SqliteMatchStore store = new SqliteMatchStore(directory.resolve("matches.db").toString(), connections);
+        store.write(new StoredMatch("alice", 1, null, 1, "{}"));
+        store.write(new StoredMatch("alice", 2, null, 1, "{}"));
+        store.loadAll();
+
+        assertEquals(1, connections.opened.size());
+    }
+
+    @Test
+    void opensANewConnectionAfterAFailure() throws SQLException {
+        Connections connections = new Connections();
+        SqliteMatchStore store = new SqliteMatchStore(directory.resolve("matches.db").toString(), connections);
+        Connection broken = connections.latest();
+        broken.close();
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+
+        assertThrows(MatchStoreException.class, () -> store.write(match));
+        store.write(match);
+
+        assertEquals(List.of(match), store.loadAll());
+        assertEquals(2, connections.opened.size());
+        assertNotSame(broken, connections.latest());
+    }
+
+    @Test
+    void closingFoldsTheLogIntoTheFile() {
+        Path file = directory.resolve("matches.db");
+        SqliteMatchStore store = store(file);
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        store.write(match);
+        assertTrue(Files.exists(log(file)));
+
+        store.close();
+
+        assertFalse(Files.exists(log(file)));
+        assertEquals(List.of(match), store(file).loadAll());
+    }
+
+    @Test
+    void carriesOnAfterBeingClosed() {
+        SqliteMatchStore store = store(directory.resolve("matches.db"));
+        store.close();
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        store.write(match);
+
+        assertEquals(List.of(match), store.loadAll());
+    }
+
+    @Test
+    void letsGoOfAConnectionThatWontClose() {
+        Connections connections = new Connections();
+        SqliteMatchStore store = new SqliteMatchStore(directory.resolve("matches.db").toString(),
+                url -> wontClose(connections.open(url)));
+
+        assertDoesNotThrow(store::close);
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        store.write(match);
+        assertEquals(List.of(match), store.loadAll());
+        assertEquals(2, connections.opened.size());
+    }
+
+    private static Path log(Path file) {
+        return file.resolveSibling(file.getFileName() + "-wal");
+    }
+
+    private static void deleteWithItsLog(Path file) throws IOException {
+        Files.delete(file);
+        Files.deleteIfExists(log(file));
+        Files.deleteIfExists(file.resolveSibling(file.getFileName() + "-shm"));
+    }
+
+    /**
+     * Opens real connections, and keeps them so a test can look at them or break them.
+     */
+    private static final class Connections implements SqliteMatchStore.Opener {
+        final List<Connection> opened = new ArrayList<>();
+
+        @Override
+        public Connection open(String url) throws SQLException {
+            Connection connection = DriverManager.getConnection(url);
+            opened.add(connection);
+            return connection;
+        }
+
+        Connection latest() {
+            return opened.getLast();
+        }
+    }
+
+    /**
+     * @return {@code connection}, except that closing it closes it and then fails
+     */
+    private static Connection wontClose(Connection connection) {
+        return (Connection) Proxy.newProxyInstance(Connection.class.getClassLoader(), new Class<?>[]{Connection.class},
+                (_, method, arguments) -> {
+                    try {
+                        Object result = method.invoke(connection, arguments);
+                        if (method.getName().equals("close")) {
+                            throw new SQLException("Won't close");
+                        }
+                        return result;
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
     }
 }
