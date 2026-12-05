@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.persistence;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -25,7 +27,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -372,6 +376,34 @@ class MatchMapperTest {
         String json = changed("\"battingTeamId\"\\s*:\\s*\\d+", "\"battingTeamId\": 99");
 
         assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(1, json));
+    }
+
+    @Test
+    void playerNamedTwiceInASideIsRefused() throws IOException {
+        String json = changed("\"name\"\\s*:\\s*\"You3\"", "\"name\": \"You4\"");
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> MatchMapper.decode(1, json));
+        assertEquals("You4 is in the You XI twice", refused.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"type", "playerTeam", "inningses", "players", "batting", "overs", "balls", "bowler",
+            "status", "aggression"})
+    void nullWhereAMatchNeedsAValueIsRefused(String field) throws IOException {
+        JsonMapper json = JsonMapper.builder().build();
+        JsonNode sample = json.readTree(sample());
+        ((ObjectNode) sample.findParent(field)).putNull(field);
+        String damaged = json.writeValueAsString(sample);
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, damaged));
+    }
+
+    @Test
+    void listedBatterWithoutAnAggressionIsRefused() throws IOException {
+        String json = changed("\"ATTACK\"", "null");
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
     }
 
     private static String changed(String regex, String replacement) throws IOException {

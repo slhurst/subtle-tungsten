@@ -94,7 +94,9 @@ public final class MatchMapper {
 
     /**
      * @return the match, with each innings ready to be played on
-     * @throws IllegalArgumentException if it refers to a team or player that isn't there, or is otherwise impossible
+     * @throws IllegalArgumentException if it refers to a team or player that isn't there, names a player twice in a
+     *                                  side, or holds values the domain doesn't allow. It isn't checked that the
+     *                                  inningses could have been played in that order
      */
     public static Match fromSaved(SavedMatch saved) {
         Side player = Side.of(saved.playerTeam());
@@ -178,7 +180,11 @@ public final class MatchMapper {
 
         static Side of(SavedTeam saved) {
             List<Player> players = saved.players().stream().map(MatchMapper::player).toList();
-            Map<String, Player> byName = players.stream().collect(Collectors.toMap(Player::name, Function.identity()));
+            // Players are identified by name, so two of the same name in a side couldn't be told apart
+            Map<String, Player> byName = players.stream().collect(Collectors.toMap(Player::name, Function.identity(),
+                    (first, _) -> {
+                        throw new IllegalArgumentException(first.name() + " is in the " + saved.name() + " XI twice");
+                    }));
             Player keeper = find(byName, saved.name(), saved.wicketkeeper());
             return new Side(new Team(players, saved.name(), saved.id(), keeper), byName);
         }

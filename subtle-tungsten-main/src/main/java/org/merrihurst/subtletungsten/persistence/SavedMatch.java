@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A match as it's saved. These records, rather than the domain classes, define the saved format, so that refactoring
@@ -27,10 +28,22 @@ import java.util.Map;
 public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                          List<SavedInnings> inningses) {
 
+    // The nested records and this one refuse a null that no match could have, so that decoding a damaged save fails
+    // as it's read, rather than somewhere later
+    public SavedMatch {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(playerTeam, "playerTeam");
+        Objects.requireNonNull(opposingTeam, "opposingTeam");
+        inningses = List.copyOf(inningses);
+    }
+
     /**
      * @param battingFirstTeamId {@code null} if the user won and has yet to choose
      */
     public record SavedToss(Toss.Coin landed, long winnerTeamId, Long battingFirstTeamId) {
+        public SavedToss {
+            Objects.requireNonNull(landed, "landed");
+        }
     }
 
     /**
@@ -40,17 +53,34 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param players      in batting order
      */
     public record SavedTeam(long id, String name, String wicketkeeper, List<SavedPlayer> players) {
+        public SavedTeam {
+            Objects.requireNonNull(name, "name");
+            players = List.copyOf(players);
+        }
     }
 
     public record SavedPlayer(String name, SavedBatting batting, SavedBowling bowling, boolean wicketkeeper, int form,
                               SavedFielding fielding) {
+        public SavedPlayer {
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(batting, "batting");
+            Objects.requireNonNull(bowling, "bowling");
+            Objects.requireNonNull(fielding, "fielding");
+        }
     }
 
     public record SavedBatting(int overallRating, int seamAbility, int spinAbility, int aggressiveAbility,
                                int defensiveAbility, BattingHand hand) {
+        public SavedBatting {
+            Objects.requireNonNull(hand, "hand");
+        }
     }
 
     public record SavedBowling(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph) {
+        public SavedBowling {
+            Objects.requireNonNull(arm, "arm");
+            Objects.requireNonNull(style, "style");
+        }
     }
 
     public record SavedFielding(int fielding, int keeping) {
@@ -64,12 +94,28 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
                                Map<String, BattingAggression> aggression) {
+        public SavedInnings {
+            Objects.requireNonNull(status, "status");
+            Objects.requireNonNull(aggression, "aggression");
+            overs = List.copyOf(overs);
+            if (aggression.containsValue(null)) {
+                throw new IllegalArgumentException("A batter listed needs an aggression");
+            }
+        }
     }
 
     public record SavedOver(String bowler, List<SavedBall> balls, String nextOverStriker, String nextOverNonStriker) {
+        public SavedOver {
+            Objects.requireNonNull(bowler, "bowler");
+            balls = List.copyOf(balls);
+        }
     }
 
     public record SavedPartOver(String bowler, List<SavedBall> balls, String striker, String nonStriker) {
+        public SavedPartOver {
+            Objects.requireNonNull(bowler, "bowler");
+            balls = List.copyOf(balls);
+        }
     }
 
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
@@ -77,5 +123,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedMissedChance(WicketType type, String fielder) {
+        public SavedMissedChance {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(fielder, "fielder");
+        }
     }
 }
