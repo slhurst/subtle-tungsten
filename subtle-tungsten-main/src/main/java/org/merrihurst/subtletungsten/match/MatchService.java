@@ -510,7 +510,7 @@ public class MatchService {
      * holding the match's or an innings' lock.
      */
     private void save(UUID clientId, long matchId) {
-        matchSaver.save(clientId, matchId, () -> snapshot(clientId, matchId));
+        matchSaver.save(clientId, matchId, stored -> snapshot(clientId, matchId, stored));
     }
 
     /**
@@ -518,20 +518,21 @@ public class MatchService {
      * no more changes to save it. Never call it while holding the match's or an innings' lock.
      */
     public void retryFailedSave(UUID clientId, long matchId) {
-        matchSaver.retry(clientId, matchId, () -> snapshot(clientId, matchId));
+        matchSaver.retry(clientId, matchId, stored -> snapshot(clientId, matchId, stored));
     }
 
     /**
-     * @return the match's row as the match is now. Call it while holding the match's save lock
+     * @param stored how much of the match is stored already
+     * @return the rows to write to store the match as it is now. Call it while holding the match's save lock
      */
-    private MatchStore.StoredMatch snapshot(UUID clientId, long matchId) {
+    private MatchStore.StoredMatch snapshot(UUID clientId, long matchId, MatchStore.Progress stored) {
         Match match = matchRepository.getMatch(clientId, matchId);
         UUID formToken = matchRepository.formToken(clientId, matchId);
+        String token = formToken == null ? null : formToken.toString();
         // Only the latest innings can still change
         Innings latest = match.getLatestInnings();
-        String json = latest == null ? MatchMapper.encode(match) : locked(latest, () -> MatchMapper.encode(match));
-        return new MatchStore.StoredMatch(clientId.toString(), matchId,
-                formToken == null ? null : formToken.toString(), MatchMapper.FORMAT_VERSION, json);
+        Supplier<MatchStore.StoredMatch> encode = () -> MatchMapper.encode(clientId.toString(), token, match, stored);
+        return latest == null ? encode.get() : locked(latest, encode);
     }
 
     /**

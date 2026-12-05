@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import com.google.common.base.Preconditions;
 import jakarta.annotation.PreDestroy;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
+import org.merrihurst.subtletungsten.persistence.MatchStore.Progress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,12 +20,17 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 /**
  * Writes matches to the {@link MatchStore}, and counts each match's failed saves in a row, so the user can be warned
- * about a match that isn't being saved. A failure doesn't stop play: the next save that succeeds writes the whole match.
- * That is after the next change, or a retry when the user looks at the match, which a finished one depends on.
+ * about a match that isn't being saved. A failure doesn't stop play: the next save that succeeds writes everything the
+ * failed ones would have. That is after the next change, or a retry when the user looks at the match, which a finished
+ * one depends on.
+ * <p>
+ * It remembers how much of each match it has stored, so that a save only writes what has changed since. A match it
+ * hasn't saved since the app started is written in full the first time, which costs one large write and saves keeping
+ * track of what was loaded.
  * <p>
  * Saves are written by a few worker threads rather than the request's, so a slow disk, or other users' saves, never
  * hold up play. A match has at most one write waiting at a time. Saves asked for while it waits are merged into it,
@@ -60,7 +66,9 @@ public class MatchSaver {
         // write. Above zero, the latest save failed
         private volatile int failuresInARow;
         // Every request for the same match supplies an equivalent snapshot, so whichever came last will do
-        private volatile Supplier<MatchStore.StoredMatch> snapshot;
+        private volatile Function<Progress, MatchStore.StoredMatch> snapshot;
+        // Only used while holding the lock. A write that fails leaves it as it was, so the next covers what it missed
+        private Progress stored = Progress.NOTHING;
     }
 
     /**
@@ -95,12 +103,13 @@ public class MatchSaver {
     }
 
     /**
-     * Saves the match as {@code snapshot} describes it, soon. The snapshot is taken while holding the match's save
-     * lock, and the lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller
-     * mustn't hold the match's or an innings' lock, as {@code snapshot} may take the innings', and with an executor
-     * that runs the write at once, does so on the caller's thread.
+     * Saves the match as {@code snapshot} describes it, soon. {@code snapshot} is given how much of the match is stored
+     * already, and gives the rows to write to store the rest. It's taken while holding the match's save lock, and the
+     * lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller mustn't hold
+     * the match's or an innings' lock, as {@code snapshot} may take the innings', and with an executor that runs the
+     * write at once, does so on the caller's thread.
      */
-    void save(UUID clientId, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
+    void save(UUID clientId, long matchId, Function<Progress, MatchStore.StoredMatch> snapshot) {
         Saves match = saves.computeIfAbsent(new Key(clientId, matchId), _ -> new Saves());
         match.snapshot = snapshot;
         match.changed.set(true);
@@ -112,7 +121,7 @@ public class MatchSaver {
      * other, so one that fails adds to the failures in a row. It never waits for a write, so looking at a match doesn't
      * either. The same rules about locks apply as for {@link #save}.
      */
-    void retry(UUID clientId, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
+    void retry(UUID clientId, long matchId, Function<Progress, MatchStore.StoredMatch> snapshot) {
         Saves match = saves.get(new Key(clientId, matchId));
         if (match == null || match.failuresInARow == 0) {
             return;
@@ -152,7 +161,9 @@ public class MatchSaver {
      */
     private void write(Saves match, long matchId) {
         try {
-            store.write(match.snapshot.get());
+            MatchStore.StoredMatch rows = match.snapshot.apply(match.stored);
+            store.write(rows);
+            match.stored = rows.after(match.stored);
             match.failuresInARow = 0;
         } catch (RuntimeException e) {
             match.failuresInARow++;
