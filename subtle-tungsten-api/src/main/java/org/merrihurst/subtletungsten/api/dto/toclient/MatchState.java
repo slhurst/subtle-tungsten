@@ -73,10 +73,26 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param striker    who was on strike after the ball, before any change of ends for the end of the over, or
      *                   {@code null} if that end was waiting for a new batter
      * @param nonStriker who was at the other end, or {@code null} likewise
+     * @param commentary what was said about it, or {@code null} until it has been commentated on
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
-                       AtCrease striker, AtCrease nonStriker) {
+                       AtCrease striker, AtCrease nonStriker, CommentaryLine commentary) {
+
+        /**
+         * A delivery that hasn't been commentated on.
+         */
+        public Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
+                    String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
+                    AtCrease striker, AtCrease nonStriker) {
+            this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
+                    striker, nonStriker, null);
+        }
+
+        public Ball withCommentary(CommentaryLine line) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, line);
+        }
     }
 
     /**

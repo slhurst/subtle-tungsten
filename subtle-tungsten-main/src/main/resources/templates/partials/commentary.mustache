@@ -1,0 +1,23 @@
+<div class="card mb-4">
+    <div id="commentaryHeading" class="card-header bg-transparent fw-semibold py-3">Commentary</div>
+    {{! Not a live region, as new balls are already read out through the announcer. It can be focused, so the keyboard
+        can scroll it. commentary.js adds lines marked up as these are. }}
+    <div class="commentary" tabindex="0" role="region" aria-labelledby="commentaryHeading">
+        {{^commentary}}
+        <p id="commentaryEmpty" class="small text-body-secondary px-3 py-2 mb-0">Nothing bowled yet.</p>
+        {{/commentary}}
+        <ol id="commentaryLines" class="list-unstyled small mb-0">
+            {{#commentary}}
+            <li data-over="{{over}}" data-delivery="{{delivery}}">
+                <span class="commentary-ball">{{label}}</span>
+                <div>
+                    <div>{{text}}</div>
+                    {{#callouts}}
+                    <div class="commentary-callout" data-kind="{{kind}}">{{text}}</div>
+                    {{/callouts}}
+                </div>
+            </li>
+            {{/commentary}}
+        </ol>
+    </div>
+</div>

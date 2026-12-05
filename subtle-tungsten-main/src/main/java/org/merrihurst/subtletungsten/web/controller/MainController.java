@@ -211,6 +211,8 @@ public class MainController {
         putBatter(model, "striker", view.striker(), view.scorecard());
         putBatter(model, "nonStriker", view.nonStriker(), view.scorecard());
         model.put("scorecard", view.scorecard());
+        // The feed reads newest first
+        model.put("commentary", view.commentary().reversed());
         model.put("bowlingTeam", view.bowlingTeam());
         if (view.playerBatting()) {
             model.put("playerBatting", true);
