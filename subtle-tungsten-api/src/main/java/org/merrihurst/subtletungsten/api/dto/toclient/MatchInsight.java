@@ -12,7 +12,7 @@ import java.util.List;
  *                       last is the latest
  * @param scheduledOvers the most overs this innings can last, or 0 in a multi-day match, whose charts just grow
  * @param target         the runs this innings needs to win the match, or {@code null} if it isn't a chase
- * @param conditions     how the pitch, ball and weather are for the next delivery
+ * @param conditions     how the pitch, ball, weather and field are for the next delivery
  */
 public record MatchInsight(Partnership partnership, List<FallOfWicket> fallOfWickets, List<RecentOver> recentOvers,
                            List<InningsProgress> inningses, int scheduledOvers, Integer target,
@@ -78,8 +78,10 @@ public record MatchInsight(Partnership partnership, List<FallOfWicket> fallOfWic
      * @param ballDetail    how old it is and what that does
      * @param weather       a name for the weather, e.g. {@code "Overcast"}
      * @param weatherDetail what it's doing to the bowlers, and any dew to come
+     * @param phase         the phase of a limited-overs innings, e.g. {@code "Powerplay"}, or {@code null} in a Test
+     * @param phaseDetail   what the field in that phase does, or {@code null} in a Test
      */
     public record Conditions(String pitch, String pitchDetail, String ball, String ballDetail, String weather,
-                             String weatherDetail) {
+                             String weatherDetail, String phase, String phaseDetail) {
     }
 }

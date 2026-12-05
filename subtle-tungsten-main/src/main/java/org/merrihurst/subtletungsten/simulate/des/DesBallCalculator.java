@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate.des;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -34,6 +35,7 @@ public class DesBallCalculator implements BallCalculator {
     private int currentKeeping;
     private Pressure currentPressure = Pressure.NONE;
     private Weather currentWeather = Weather.NEUTRAL;
+    private InningsPhase currentPhase = InningsPhase.NONE;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -89,6 +91,15 @@ public class DesBallCalculator implements BallCalculator {
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                     int keeping, Pressure pressure, Weather weather) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, InningsPhase.NONE);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure, Weather weather, InningsPhase phase) {
+        this.currentPhase = Objects.requireNonNull(phase);
         this.currentWeather = Objects.requireNonNull(weather);
         this.currentPressure = Objects.requireNonNull(pressure);
         this.currentKeeping = keeping;
@@ -176,6 +187,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public Weather getWeather() {
         return currentWeather;
+    }
+
+    /**
+     * @return the phase of the innings the current ball is bowled in
+     */
+    public InningsPhase getPhase() {
+        return currentPhase;
     }
 
     public BallCalculator getOutcomeCalculator() {

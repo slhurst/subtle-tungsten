@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -21,6 +22,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -278,6 +280,39 @@ class InningsCalculatorTest {
         assertEquals(List.of(new Pressure(0, 0), new Pressure(0, 1), new Pressure(1, 2), new Pressure(2, 3),
                 new Pressure(3, 4), new Pressure(4, 5), new Pressure(5, 6), new Pressure(6, 7), new Pressure(7, 8),
                 new Pressure(8, 9), new Pressure(9, 0), new Pressure(10, 1)), pressures);
+    }
+
+    @Test
+    void aT20HasAPowerplayThenTheMiddleOversThenTheDeath() {
+        List<InningsPhase> phases = new ArrayList<>();
+        BallCalculator recordingPhase = new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the phase should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                            int keeping, Pressure pressure, Weather weather, InningsPhase phase) {
+                phases.add(phase);
+                return new BallResult(1, false, batter, null);
+            }
+        };
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingPhase));
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        // Five bowlers share the 20 overs, four each
+        for (int i = 0; i < 20; i++) {
+            calculator.calculateNextOver(innings, bowling.players().get(1 + i % 5));
+        }
+        List<InningsPhase> byOver = new ArrayList<>();
+        for (int over = 0; over < 20; over++) {
+            byOver.add(phases.get(over * 6));
+        }
+        assertEquals(Collections.nCopies(6, InningsPhase.POWERPLAY), byOver.subList(0, 6));
+        assertEquals(Collections.nCopies(10, InningsPhase.MIDDLE_OVERS), byOver.subList(6, 16));
+        assertEquals(Collections.nCopies(4, InningsPhase.DEATH_OVERS), byOver.subList(16, 20));
     }
 
     @Test

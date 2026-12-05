@@ -102,7 +102,8 @@ over and delivery numbers, so a ball always reads the same, and it doesn't touch
 
 As well as the score, the innings page shows the partnership at the crease, the last five overs, and how the pitch, ball and weather
 are for the next delivery, e.g. a new ball, a soft one or one that's reversing (see [The ball](#the-ball)), or an
-overcast sky (see [Weather](#weather)). These describe what the attribute-based calculator does; the other calculators
+overcast sky (see [Weather](#weather)), and in a limited-overs match which phase the innings is in (see
+[Powerplays and phases](#powerplays-and-phases)). These describe what the attribute-based calculator does; the other calculators
 ignore them. The scorecard has tabs for the
 batting, the bowling, the fall of wickets, a worm (total runs over by over, every innings of the match) and the run
 rate. Each chart can also be read with a pointer or the arrow keys, or as a table. Like the scorecard, all of this
@@ -141,9 +142,9 @@ overall rating instead.
 
 The computer's side, and both sides in the batch simulator, choose their approach before each over from the match
 situation (`SituationalBattingApproachChooser`). They attack when a chase needs well above a normal rate for the
-format and in the death overs (the last fifth) of a limited-overs innings. They defend when only the tail is left with
-plenty of overs to bat, and in a Test when the target is out of reach or the wickets to chase it are gone, to save the
-draw.
+format and in the death overs (the last fifth) of a limited-overs innings. In a T20 the openers also attack the
+powerplay, until one of them is out. They defend when only the tail is left with plenty of overs to bat, and in a Test
+when the target is out of reach or the wickets to chase it are gone, to save the draw.
 
 ### Getting set
 
@@ -210,6 +211,17 @@ dew is the neutral weather, which plays exactly as matches did before the weathe
 load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its results
 don't change. Rain and bad light don't stop play yet, and so there are no rain-revised targets either.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+
+### Powerplays and phases
+
+A limited-overs innings has three phases (`InningsPhase`). The powerplay is the first 10 overs of a 50-over innings and
+the first 6 of a T20, with only two fielders allowed outside the circle: 30% more of the scoring shots go for 4 or 6,
+a few more balls are scored off, and 10% more batters get out, all of the extra ones caught in the ring. In the middle
+overs the field spreads, so boundaries are harder to find and scoring slows a little. The death overs, the last fifth,
+keep the middle overs' field; the batters attack (see [Batting aggression](#batting-aggression)). A shortened innings
+has a powerplay in proportion. A Test has no phases. `BallOdds` has the numbers; only the attribute-based calculator
+uses them. To make up for the powerplay's extra wickets, a T20's base odds give a wicket 1 ball in 17 rather than 16,
+which the probability-based calculator shares.
 
 ### Handedness
 

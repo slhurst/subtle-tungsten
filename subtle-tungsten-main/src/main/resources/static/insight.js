@@ -42,6 +42,10 @@ function renderPartnership(partnership) {
 }
 
 function renderConditions(conditions) {
+    // A Test has no phases
+    $("#phaseName, #phaseDetail").toggleClass("hidden", !conditions.phase);
+    $("#phaseName").text(conditions.phase || "");
+    $("#phaseDetail").text(conditions.phaseDetail || "");
     $("#pitchName").text(conditions.pitch);
     $("#pitchDetail").text(conditions.pitchDetail);
     $("#ballName").text(conditions.ball);

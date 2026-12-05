@@ -89,6 +89,73 @@ class BallOddsTest {
     }
 
     @Test
+    void aTestHasNoPhaseSoNeitherDoesAnInningsOutsideOne() {
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.inPhase(InningsPhase.NONE));
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.inPhase(InningsPhase.DEATH_OVERS),
+                "the death overs' field is the middle overs', and it's the batters who change");
+    }
+
+    @Test
+    void thePowerplayGivesMoreBoundariesAndMoreWicketsAndTheMiddleOversFewerRuns() {
+        BallOdds.Approach powerplay = BallOdds.inPhase(InningsPhase.POWERPLAY);
+        assertTrue(powerplay.boundaryFactor() > 1 && powerplay.wicketFactor() > 1 && powerplay.scoringFactor() >= 1);
+        BallOdds.Approach middle = BallOdds.inPhase(InningsPhase.MIDDLE_OVERS);
+        assertTrue(middle.boundaryFactor() < 1 && middle.scoringFactor() < 1);
+        assertEquals(1, middle.wicketFactor());
+    }
+
+    /** The single wicket draw can only add catches on top of the usual wickets, never take any away */
+    @Test
+    void noPhaseMakesWicketsLessLikely() {
+        for (InningsPhase phase : InningsPhase.values()) {
+            assertTrue(BallOdds.inPhase(phase).wicketFactor() >= 1, phase.toString());
+        }
+    }
+
+    @Test
+    void outsideThePowerplayAWicketIsDrawnAsBefore() {
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        for (InningsPhase phase : EnumSet.of(InningsPhase.NONE, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS)) {
+            RandomGenerator before = RandomGeneratorFactory.getDefault().create(19);
+            RandomGenerator withPhase = RandomGeneratorFactory.getDefault().create(19);
+            for (int i = 0; i < 10_000; i++) {
+                boolean out = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
+                assertEquals(out ? BallOdds.Wicket.OUT : BallOdds.Wicket.NOT_OUT,
+                        odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL, phase), phase.toString());
+            }
+        }
+    }
+
+    /** The powerplay keeps every wicket there would have been and adds catches, from the same one draw a ball */
+    @Test
+    void thePowerplaysExtraWicketsAreCatches() {
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        RandomGenerator before = RandomGeneratorFactory.getDefault().create(23);
+        RandomGenerator withPhase = RandomGeneratorFactory.getDefault().create(23);
+        int caught = 0;
+        int out = 0;
+        for (int i = 0; i < 100_000; i++) {
+            boolean usual = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
+            BallOdds.Wicket wicket = odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL, InningsPhase.POWERPLAY);
+            assertEquals(usual, wicket == BallOdds.Wicket.OUT);
+            if (wicket == BallOdds.Wicket.CAUGHT_IN_THE_RING) {
+                caught++;
+            } else if (wicket == BallOdds.Wicket.OUT) {
+                out++;
+            }
+        }
+        double extra = BallOdds.inPhase(InningsPhase.POWERPLAY).wicketFactor() - 1;
+        assertEquals(extra, (double) caught / out, 0.03);
+    }
+
+    @Test
+    void aFieldScalesTheScoringAndBoundariesButNotTheWickets() {
+        BallOdds.Approach attack = new BallOdds.Approach(1.5, 1.2, 1.6);
+        assertEquals(new BallOdds.Approach(1.5, 0.6, 3.2), attack.withField(new BallOdds.Approach(3, 0.5, 2)));
+        assertEquals(attack, attack.withField(BallOdds.Approach.NEUTRAL));
+    }
+
+    @Test
     void neutralApproachChangesNothing() {
         assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, 0));
         assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, 100));

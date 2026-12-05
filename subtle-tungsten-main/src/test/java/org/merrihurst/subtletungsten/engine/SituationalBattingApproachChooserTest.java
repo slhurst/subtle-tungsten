@@ -44,7 +44,15 @@ class SituationalBattingApproachChooserTest {
     @Test
     void limitedOversSidesPlayNormallyThroughTheMiddleOvers() {
         assertEquals(NEUTRAL, chooser.choose(at(FIFTY_OVER, 100, 2, 20)));
-        assertEquals(NEUTRAL, chooser.choose(at(TWENTY_OVER, 0, 0, 0)), "the first ball");
+        assertEquals(NEUTRAL, chooser.choose(at(TWENTY_OVER, 50, 0, 6)), "just after the powerplay");
+    }
+
+    @Test
+    void t20OpenersAttackThePowerplayUntilTheyArePartedAndFiftyOverOpenersPlayNormally() {
+        assertEquals(ATTACK, chooser.choose(at(TWENTY_OVER, 0, 0, 0)), "the first ball");
+        assertEquals(ATTACK, chooser.choose(at(TWENTY_OVER, 45, 0, 5)), "the last over of the powerplay");
+        assertEquals(NEUTRAL, chooser.choose(at(TWENTY_OVER, 20, 1, 3)), "a wicket down");
+        assertEquals(NEUTRAL, chooser.choose(at(FIFTY_OVER, 0, 0, 0)), "a 50-over innings is too long to risk it");
     }
 
     @Test

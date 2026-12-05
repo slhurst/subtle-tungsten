@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -14,6 +15,9 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -604,5 +608,53 @@ class AttributeBasedBallCalculatorTest {
         double average = WeatherForecast.CLEAR * AttributeBasedBallCalculator.CLEAR_SKY_RATING
                 + WeatherForecast.OVERCAST * AttributeBasedBallCalculator.OVERCAST_RATING;
         assertEquals(0, average, 1e-9);
+    }
+
+    private record InPhase(Totals totals, Map<WicketType, Integer> dismissals) {
+    }
+
+    private static InPhase bowlInPhase(InningsPhase phase) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        Player batter = batter(70, 70, 70, 70);
+        Map<WicketType, Integer> dismissals = new EnumMap<>(WicketType.class);
+        int runs = 0;
+        int boundaries = 0;
+        int wickets = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(SEAMER, batter, MatchType.FIFTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY, BatterState.faced(BallOdds.BALLS_TO_GET_SET), NEUTRAL_BALL, 0,
+                    FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, phase);
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) {
+                wickets++;
+                dismissals.merge(ball.wicketType(), 1, Integer::sum);
+            }
+        }
+        return new InPhase(new Totals(wickets, runs, boundaries), dismissals);
+    }
+
+    @Test
+    void thePowerplayGivesMoreBoundariesAndMoreCatches() {
+        InPhase middle = bowlInPhase(InningsPhase.MIDDLE_OVERS);
+        InPhase powerplay = bowlInPhase(InningsPhase.POWERPLAY);
+        assertTrue(powerplay.totals().boundaries() > middle.totals().boundaries() * 1.3, powerplay + " vs " + middle);
+        assertTrue(powerplay.totals().runs() > middle.totals().runs(), powerplay + " vs " + middle);
+        assertTrue(powerplay.dismissals().get(WicketType.CAUGHT) > middle.dismissals().get(WicketType.CAUGHT) * 1.1,
+                powerplay + " vs " + middle);
+    }
+
+    @Test
+    void outsideAnyPhaseTheBallIsBowledAsBeforePhasesCounted() {
+        Player batter = batter(70, 70, 70, 70);
+        AttributeBasedBallCalculator before = new AttributeBasedBallCalculator(3);
+        AttributeBasedBallCalculator withPhase = new AttributeBasedBallCalculator(3);
+        for (int i = 0; i < 10_000; i++) {
+            assertEquals(before.calculateBall(SEAMER, batter, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
+                            PitchAttributes.MIDWAY, i % 40, NEUTRAL_BALL, 0, FieldingAttributes.AVERAGE_RATING),
+                    withPhase.calculateBall(SEAMER, batter, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
+                            PitchAttributes.MIDWAY, BatterState.faced(i % 40), NEUTRAL_BALL, 0,
+                            FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE));
+        }
     }
 }

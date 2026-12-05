@@ -167,6 +167,21 @@ class MatchInsightsTest {
     }
 
     @Test
+    void aLimitedOversInningsShowsItsPhaseAndATestNone() {
+        Innings powerplay = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).overs(5).inProgress().build();
+        assertEquals("Powerplay", MatchInsights.of(match(MatchType.TWENTY_OVER, powerplay)).conditions().phase());
+        Innings after = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).overs(6).inProgress().build();
+        MatchInsight.Conditions middle = MatchInsights.of(match(MatchType.TWENTY_OVER, after)).conditions();
+        assertEquals("Middle overs", middle.phase());
+        assertFalse(middle.phaseDetail().isEmpty());
+
+        Innings test = InningsFixtures.innings(you, them, MatchType.TEST).overs(5).inProgress().build();
+        MatchInsight.Conditions conditions = MatchInsights.of(match(MatchType.TEST, test)).conditions();
+        assertNull(conditions.phase());
+        assertNull(conditions.phaseDetail());
+    }
+
+    @Test
     void aPartnershipCarriesOnIntoAnOverStoppedForTheOtherEnd() {
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.addOver(dots(bowler, opener, partner));
