@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.match;
 
-import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
@@ -20,7 +19,6 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
-import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.springframework.stereotype.Service;
 
@@ -293,10 +291,8 @@ public class MatchService {
                     ? due.name() + " must follow on"
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
-        // The user declares their own side's innings when they choose; the computer's captain decides for its side
-        Function<ImmutableList<Over>, Boolean> shouldDeclare = battingTeam.equals(match.playerTeam()) ? _ -> false
-                : DeclarationRule.forNextInnings(match, battingTeam);
-        Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare, match.type());
+        Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forCaptainOf(match, battingTeam),
+                match.type());
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);
