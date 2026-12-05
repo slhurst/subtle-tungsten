@@ -72,28 +72,35 @@ public class MatchRepository {
      *                                        next call tries again
      */
     private ClientMatches forClient(UUID clientId) {
-        ClientMatches clientMatches = matchesByClient.compute(clientId, (_, existing) -> {
-            ClientMatches used = existing == null ? new ClientMatches() : existing;
-            used.lastUsed = clock.instant();
-            return used;
-        });
-        if (!clientMatches.loaded) {
+        while (true) {
+            ClientMatches clientMatches = matchesByClient.compute(clientId, (_, existing) -> {
+                ClientMatches used = existing == null ? new ClientMatches() : existing;
+                used.lastUsed = clock.instant();
+                return used;
+            });
+            if (clientMatches.loaded) {
+                return clientMatches;
+            }
             // Loaded outside the map's lock, which mustn't be held while waiting on the store, but under the client's,
             // so it's loaded once however many requests arrive together
             synchronized (clientMatches) {
+                // A request that waited here while a load failed would otherwise load into, and play on, matches that
+                // are no longer in the map, so nothing it did would be saved
+                if (matchesByClient.get(clientId) != clientMatches) {
+                    continue;
+                }
                 if (!clientMatches.loaded) {
                     try {
                         store.load(clientId.toString()).forEach(stored -> load(clientMatches, stored));
                     } catch (RuntimeException e) {
-                        // Only if it's still this one, as another request may have replaced it since
                         matchesByClient.remove(clientId, clientMatches);
                         throw e;
                     }
                     clientMatches.loaded = true;
                 }
             }
+            return clientMatches;
         }
-        return clientMatches;
     }
 
     /**
@@ -136,7 +143,8 @@ public class MatchRepository {
      * since their last save is lost.
      * <p>
      * A request uses the client's matches for far less time than {@code idle}, and marks the client as used when it
-     * starts, so none is still using them when they're dropped.
+     * starts, so none is still using them when they're dropped. One that took longer, which nothing does, would carry
+     * on with matches that are no longer kept, and what it changed wouldn't be saved.
      *
      * @return whether they were dropped
      */

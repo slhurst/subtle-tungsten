@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
+import org.merrihurst.subtletungsten.persistence.MatchStore.MatchStoreException;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
 
 import java.time.Clock;
@@ -21,6 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -242,5 +246,54 @@ class MatchRepositoryLoadTest {
 
         assertFalse(repository.evictIfIdle(client, idle));
         assertEquals(Set.of(1L), ids(repository, client), "the match it made is still there");
+    }
+
+    @Test
+    void aRequestWaitingOnALoadThatFailsLoadsTheMatchesItself() throws InterruptedException {
+        CountDownLatch loading = new CountDownLatch(1);
+        CountDownLatch fail = new CountDownLatch(1);
+        List<String> loads = new CopyOnWriteArrayList<>();
+        MatchRepository repository = new MatchRepository(new MatchStore() {
+            @Override
+            public List<StoredMatch> load(String clientId) {
+                loads.add(clientId);
+                if (loads.size() == 1) {
+                    loading.countDown();
+                    await(fail);
+                    throw new MatchStoreException("Disk unreadable", null);
+                }
+                return List.of();
+            }
+
+            @Override
+            public void write(StoredMatch match) {
+            }
+        });
+        Thread failing = new Thread(() -> assertThrows(MatchStoreException.class, () -> ids(repository, client)));
+        failing.start();
+        await(loading);
+        long[] created = new long[1];
+        Thread waiting = new Thread(() -> created[0] = nextId(repository));
+        waiting.start();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (waiting.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertEquals(Thread.State.BLOCKED, waiting.getState(), "it waits for the first load");
+
+        fail.countDown();
+        failing.join();
+        waiting.join();
+
+        assertEquals(Set.of(created[0]), ids(repository, client), "the match it made is the one kept");
+        assertEquals(2, loads.size());
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
     }
 }
