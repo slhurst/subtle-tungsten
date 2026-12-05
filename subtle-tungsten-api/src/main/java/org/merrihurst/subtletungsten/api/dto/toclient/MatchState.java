@@ -83,7 +83,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * A batter at one end after a delivery.
      *
      * @param name       the batter's name
-     * @param hand      e.g. "Left-handed"
+     * @param hand       e.g. "Left-handed"
      * @param score      the runs they had scored
      * @param ballsFaced the balls they had faced
      * @param aggression how they've been told to play

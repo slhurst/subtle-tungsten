@@ -312,6 +312,25 @@ class InningsViewTest {
     }
 
     @Test
+    void aWicketOffTheSixthBallReplaysTheSameBeforeAndAfterTheNewBatterComesIn() {
+        Innings innings = innings(you, them);
+        AtomicInteger bowled = new AtomicInteger();
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch,
+                ballsFaced) -> bowled.incrementAndGet() < 6 ? ball(0, batter) : BallResult.runOut(1, batter, false)));
+
+        calculator.calculateNextOver(innings, them.players().get(10), true);
+        MatchState.Ball stopped = InningsView.replayBalls(innings).getLast();
+        calculator.sendInBatter(innings, you.players().get(2));
+        MatchState.Ball finished = InningsView.replayBalls(innings).getLast();
+
+        assertEquals(1, innings.getOvers().size(), "there was nothing left to bowl");
+        assertEquals(you.players().get(1).name(), name(stopped.striker()));
+        assertEquals(name(stopped.striker()), name(finished.striker()), "before the ends change for the next over");
+        assertNull(stopped.nonStriker());
+        assertEquals(you.players().get(2).name(), name(finished.nonStriker()));
+    }
+
+    @Test
     void whenTheUserIsBowlingTheyChooseFromEveryoneButTheKeeper() {
         Innings innings = innings(them, you);
         InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
