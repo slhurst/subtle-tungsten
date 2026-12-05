@@ -5,12 +5,13 @@ import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
-import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayDeque;
@@ -19,7 +20,6 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
@@ -27,9 +27,19 @@ import java.util.function.ToIntFunction;
 public class OverCalculator {
 
     private final BallCalculator ballCalculator;
+    private final Fielding fielding;
 
+    /**
+     * Fields with {@link Fielding#unseeded()}, as the app does.
+     */
+    @Autowired
     public OverCalculator(BallCalculator ballCalculator) {
+        this(ballCalculator, Fielding.unseeded());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding) {
         this.ballCalculator = ballCalculator;
+        this.fielding = fielding;
     }
 
     /**
@@ -54,8 +64,8 @@ public class OverCalculator {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
                     ballsFaced(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
-                    conditions.fatigue());
-            ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
+                    conditions.fatigue(), keeping(conditions.bowlingTeam()));
+            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
             if (ballResult.isLegal()) {
                 legalBalls++;
@@ -99,7 +109,9 @@ public class OverCalculator {
      *
      * @param matchType   sets the odds of each ball
      * @param yetToBat    who comes in next when a wicket falls, in order
-     * @param bowlingTeam where fielders for dismissals are picked from; if {@code null} no fielders are assigned
+     * @param bowlingTeam where fielders for dismissals are picked from, and whose keeper decides how many byes get
+     *                    through; if {@code null} no fielders are assigned, no chances are missed and the keeping is
+     *                    average
      * @param runsNeeded  the runs the batting side still needs to win, not counting those already scored in the over
      *                    so far, or empty if it isn't chasing. The over stops on the ball that gets them there
      * @param onWicket    what happens when a wicket falls
@@ -166,23 +178,11 @@ public class OverCalculator {
     }
 
     /**
-     * Picks the fielder separately from the ball calculator, so it doesn't disturb its (seeded) random stream.
-     * The wicketkeeper takes every stumping and a quarter of the catches. Bowlers can take catches (caught and bowled) but not stumpings.
+     * @return the keeping rating of the bowling side's wicketkeeper, or an average one's if there's no side or no
+     * keeper to say
      */
-    private static BallResult withFielder(BallResult ballResult, Team bowlingTeam, Player bowler) {
-        if (bowlingTeam == null || !ballResult.wicket() || ballResult.wicketType() == null || !ballResult.wicketType().fielderRequired) {
-            return ballResult;
-        }
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        WicketType type = ballResult.wicketType();
-        Player keeper = bowlingTeam.wicketkeeper();
-        if (keeper != null && (type == WicketType.STUMPED || (type == WicketType.CAUGHT && random.nextInt(4) == 0))) {
-            return ballResult.withFielder(keeper);
-        }
-        List<Player> candidates = bowlingTeam.players().stream()
-                .filter(p -> type != WicketType.STUMPED || !p.equals(bowler))
-                .filter(p -> type != WicketType.CAUGHT || keeper == null || !p.equals(keeper))
-                .toList();
-        return ballResult.withFielder(candidates.get(random.nextInt(candidates.size())));
+    private static int keeping(Team bowlingTeam) {
+        Player keeper = bowlingTeam == null ? null : bowlingTeam.wicketkeeper();
+        return keeper == null ? FieldingAttributes.AVERAGE_RATING : keeper.fielding().keeping();
     }
 }

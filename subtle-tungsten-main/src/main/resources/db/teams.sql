@@ -74,3 +74,18 @@ INSERT INTO team_player (team_name,player_name,squad_position,default_xi) VALUES
 ('sa2016','M Morkel',18,1);
 
 UPDATE player SET wicketkeeper = 1 WHERE name IN ('JM Bairstow', 'AB de Villiers', 'JC Buttler', 'Q de Kock', 'DJ Vilas');
+
+-- Fielding out of 100, where 70 is an average international fielder. Anyone not listed is average. These are rough
+-- judgements of each player's reputation in 2016, not statistics.
+UPDATE player SET fielding_ability = 95 WHERE name IN ('AB de Villiers');
+UPDATE player SET fielding_ability = 90 WHERE name IN ('BA Stokes', 'F du Plessis', 'JC Buttler');
+UPDATE player SET fielding_ability = 85 WHERE name IN ('JE Root', 'JP Duminy', 'T Bavuma', 'Q de Kock', 'JM Bairstow');
+UPDATE player SET fielding_ability = 80 WHERE name IN ('AN Cook', 'AD Hales', 'JWA Taylor', 'HM Amla', 'D Elgar', 'DJ Vilas');
+UPDATE player SET fielding_ability = 75 WHERE name IN ('SCJ Broad', 'JM Anderson', 'CR Woakes', 'K Rabada', 'CH Morris');
+UPDATE player SET fielding_ability = 65 WHERE name IN ('ST Finn', 'SR Harmer', 'VD Philander', 'GC Viljoen', 'AU Rashid');
+UPDATE player SET fielding_ability = 60 WHERE name IN ('DL Piedt', 'MHA Footitt');
+
+-- Wicketkeeping on the same scale. Bairstow was still learning the job in 2016; de Villiers had largely given it up.
+UPDATE player SET keeping_ability = 85 WHERE name IN ('Q de Kock');
+UPDATE player SET keeping_ability = 80 WHERE name IN ('AB de Villiers', 'DJ Vilas', 'JC Buttler');
+UPDATE player SET keeping_ability = 70 WHERE name IN ('JM Bairstow');

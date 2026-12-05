@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,6 +113,15 @@ class MatchFlowIntegrationTest {
         assertEquals(89, playerRepository.getPlayerByName("DW Steyn").speedInMph());
         assertEquals(78, playerRepository.getPlayerByName("VD Philander").speedInMph());
         assertEquals(51, playerRepository.getPlayerByName("AU Rashid").speedInMph());
+    }
+
+    @Test
+    void loadsFieldingAndKeepingFromTheDatabase() {
+        assertEquals(new FieldingAttributes(85, 85), playerRepository.getPlayerByName("Q de Kock").fielding());
+        assertEquals(new FieldingAttributes(60, 0), playerRepository.getPlayerByName("DL Piedt").fielding());
+        // Not rated, so average in the field
+        assertEquals(new FieldingAttributes(FieldingAttributes.AVERAGE_RATING, 0),
+                playerRepository.getPlayerByName("MM Ali").fielding());
     }
 
     @Test

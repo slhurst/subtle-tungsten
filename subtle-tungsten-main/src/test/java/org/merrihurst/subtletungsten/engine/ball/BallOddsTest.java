@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.EnumMap;
@@ -21,6 +22,7 @@ import java.util.random.RandomGeneratorFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -181,10 +183,14 @@ class BallOddsTest {
     }
 
     private static Map<Extra, Integer> extras(MatchType matchType, BowlingStyle style, int deliveries) {
+        return extras(matchType, style, FieldingAttributes.AVERAGE_RATING, deliveries);
+    }
+
+    private static Map<Extra, Integer> extras(MatchType matchType, BowlingStyle style, int keeping, int deliveries) {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(19);
         Map<Extra, Integer> counts = new EnumMap<>(Extra.class);
         for (int i = 0; i < deliveries; i++) {
-            Extra extra = BallOdds.of(matchType).extra(random, style);
+            Extra extra = BallOdds.of(matchType).extra(random, style, keeping);
             if (extra != null) {
                 counts.merge(extra, 1, Integer::sum);
             }
@@ -226,10 +232,35 @@ class BallOddsTest {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(23);
         RandomGenerator copy = RandomGeneratorFactory.getDefault().create(23);
         for (int i = 0; i < 1_000; i++) {
-            BallOdds.of(MatchType.TWENTY_OVER).extra(random, BowlingStyle.FAST);
+            BallOdds.of(MatchType.TWENTY_OVER).extra(random, BowlingStyle.FAST, i % 101);
             copy.nextDouble();
             assertEquals(copy.nextLong(), random.nextLong());
         }
+    }
+
+    @Test
+    void betterKeepersLetThroughFewerByes() {
+        int poor = extras(MatchType.TEST, BowlingStyle.MEDIUM, 40, 200_000).get(Extra.BYE);
+        int average = extras(MatchType.TEST, BowlingStyle.MEDIUM, 200_000).get(Extra.BYE);
+        int good = extras(MatchType.TEST, BowlingStyle.MEDIUM, 90, 200_000).get(Extra.BYE);
+        assertTrue(poor > average && average > good, poor + ", " + average + ", " + good);
+        assertNull(extras(MatchType.TEST, BowlingStyle.MEDIUM, 100, 200_000).get(Extra.BYE),
+                "a flawless keeper lets no byes through");
+    }
+
+    @Test
+    void anAverageKeeperLetsThroughTheFormatsByes() {
+        assertEquals(1, BallOdds.byeFactor(FieldingAttributes.AVERAGE_RATING));
+        assertEquals(2, BallOdds.byeFactor(40), 1e-9);
+        assertEquals(0, BallOdds.byeFactor(100));
+    }
+
+    @Test
+    void keepingDoesntChangeTheOtherExtras() {
+        Map<Extra, Integer> poor = extras(MatchType.FIFTY_OVER, BowlingStyle.MEDIUM, 10, 100_000);
+        Map<Extra, Integer> good = extras(MatchType.FIFTY_OVER, BowlingStyle.MEDIUM, 95, 100_000);
+        assertEquals(poor.get(Extra.WIDE), good.get(Extra.WIDE));
+        assertEquals(poor.get(Extra.NO_BALL), good.get(Extra.NO_BALL));
     }
 
     @Test

@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;
@@ -61,20 +62,22 @@ final class BallOdds {
     /**
      * The chance of each kind of extra off any delivery, wides and no-balls included, before the bowler's style counts.
      * Limited-overs umpires call wides far more strictly, so there are many more of them there. The rates are set so
-     * extras make up about 5% of the runs in each format, as in international cricket. Byes would depend on the keeper,
-     * but there's no keeping rating yet, so every keeper gives away the same.
+     * extras make up about 5% of the runs in each format, as in international cricket. The bye rate is for an average
+     * keeper; {@link #byeFactor} scales it for a better or worse one.
      */
     private record ExtraOdds(double wide, double noBall, double bye, double legBye) {
     }
 
-    // P(wicket) 1/60; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
-    private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05),
+    // The wicket odds are for a chance: a catch or stumping can still go down (see Fielding), so they're a little
+    // shorter than the dismissals they lead to, to keep averages where they were before chances were missed.
+    // P(wicket) 1/57; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
+    private static final BallOdds TEST = new BallOdds(57, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05),
             new ExtraOdds(0.004, 0.006, 0.003, 0.006));
-    // P(wicket) 1/36; P(runs) 1/2, of which P(6) 8/150, P(4) 35/150, P(3) 5/150, P(2) 20/150, P(1) 82/150
-    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 43, 48, 68), new GettingSet(0.78, 1.05),
+    // P(wicket) 1/34; P(runs) 1/2, of which P(6) 8/150, P(4) 35/150, P(3) 5/150, P(2) 20/150, P(1) 82/150
+    private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 8, 43, 48, 68), new GettingSet(0.78, 1.05),
             new ExtraOdds(0.025, 0.004, 0.002, 0.012));
-    // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
-    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
+    // P(wicket) 1/16; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
+    private static final BallOdds TWENTY_OVER = new BallOdds(16, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
             new ExtraOdds(0.035, 0.005, 0.002, 0.012));
 
     private final int ballsPerWicket;
@@ -145,17 +148,29 @@ final class BallOdds {
     }
 
     /**
-     * Decides whether a delivery is an extra, drawing once whatever the outcome, so the draws that follow line up
-     * from one delivery to the next.
+     * How many times the format's bye rate a keeper of this rating lets through. It falls evenly from 1 for an
+     * {@link FieldingAttributes#AVERAGE_RATING average} keeper to none for a flawless one, and rises at the same rate
+     * below average, so a 40-rated stand-in gives away twice as many.
      *
+     * @param keeping the wicketkeeper's {@link FieldingAttributes#keeping() keeping} rating
+     */
+    static double byeFactor(int keeping) {
+        return (100.0 - Math.clamp(keeping, 0, 100)) / (100 - FieldingAttributes.AVERAGE_RATING);
+    }
+
+    /**
+     * Decides whether a delivery is an extra, drawing once whatever the outcome, so the draws that follow line up
+     * from one delivery to the next. An average keeper leaves the odds as they were before keeping counted.
+     *
+     * @param keeping the wicketkeeper's keeping rating, which decides how many byes get through
      * @return the kind of extra, or {@code null} if the ball is bowled to the batter as usual
      */
-    Extra extra(RandomGenerator random, BowlingStyle style) {
+    Extra extra(RandomGenerator random, BowlingStyle style, int keeping) {
         double draw = random.nextDouble();
         double wayward = wayward(style);
         double wide = extraOdds.wide() * wayward;
         double noBall = wide + extraOdds.noBall() * wayward;
-        double bye = noBall + extraOdds.bye();
+        double bye = noBall + extraOdds.bye() * byeFactor(keeping);
         double legBye = bye + extraOdds.legBye();
         if (draw < wide) {
             return Extra.WIDE;
