@@ -1,0 +1,60 @@
+/* The main menu and the pages between innings: the toss, innings breaks and results */
+
+.toss-coin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 5rem;
+    height: 5rem;
+    border-radius: 50%;
+    border: .3rem double #8a6d1d;
+    background: #e9c75a;
+    color: #3d2f06;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.toss-coin.spinning {
+    animation: coin-spin .4s linear infinite;
+}
+
+@keyframes coin-spin {
+    from { transform: rotateY(0); }
+    to { transform: rotateY(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toss-coin.spinning { animation: none; }
+}
+
+.toss-message:empty {
+    margin: 0;
+}
+
+.xi-list {
+    padding-left: 2.25rem;
+}
+
+.headline-score {
+    font-size: 3.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.target dd, .performer-figures {
+    font-variant-numeric: tabular-nums;
+}
+
+.team-score.winner {
+    font-weight: 600;
+}
+
+/* Lists inside a card take its colour, which in the dark theme differs from the page's */
+.performer, .team-score {
+    background: transparent;
+}
+
+.target .label {
+    letter-spacing: 0;
+}
