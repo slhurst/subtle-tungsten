@@ -112,3 +112,30 @@ UPDATE player SET bowling_accuracy = 62, bowling_movement = 76 WHERE name = 'CH 
 UPDATE player SET bowling_accuracy = 64, bowling_movement = 74 WHERE name = 'GC Viljoen';
 UPDATE player SET bowling_accuracy = 72, bowling_movement = 78 WHERE name = 'DL Piedt';
 UPDATE player SET bowling_accuracy = 70, bowling_movement = 62 WHERE name = 'SR Harmer';
+
+-- Batters' running, power and play against the short ball, on the same scale as their batting ability. Anyone with a
+-- batting ability of 55 or more is rated, around their ability, so batters of the same ability score in different ways:
+-- say a power hitter who dislikes the short ball, against a nudger who runs hard. The tail isn't rated, so all three
+-- equal their ability.
+UPDATE player SET batting_running_ability = 85, batting_power_ability = 75, batting_short_ball_ability = 95 WHERE name = 'AN Cook';
+UPDATE player SET batting_running_ability = 65, batting_power_ability = 90, batting_short_ball_ability = 60 WHERE name = 'AD Hales';
+UPDATE player SET batting_running_ability = 75, batting_power_ability = 62, batting_short_ball_ability = 82 WHERE name = 'NRD Compton';
+UPDATE player SET batting_running_ability = 100, batting_power_ability = 88, batting_short_ball_ability = 90 WHERE name = 'JE Root';
+UPDATE player SET batting_running_ability = 98, batting_power_ability = 70, batting_short_ball_ability = 78 WHERE name = 'JWA Taylor';
+UPDATE player SET batting_running_ability = 82, batting_power_ability = 98, batting_short_ball_ability = 88 WHERE name = 'BA Stokes';
+UPDATE player SET batting_running_ability = 95, batting_power_ability = 85, batting_short_ball_ability = 75 WHERE name = 'JM Bairstow';
+UPDATE player SET batting_running_ability = 80, batting_power_ability = 96, batting_short_ball_ability = 70 WHERE name = 'JC Buttler';
+UPDATE player SET batting_running_ability = 65, batting_power_ability = 80, batting_short_ball_ability = 55 WHERE name = 'MM Ali';
+UPDATE player SET batting_running_ability = 70, batting_power_ability = 52, batting_short_ball_ability = 58 WHERE name = 'CR Woakes';
+UPDATE player SET batting_running_ability = 45, batting_power_ability = 72, batting_short_ball_ability = 52 WHERE name = 'SR Patel';
+UPDATE player SET batting_running_ability = 60, batting_power_ability = 45, batting_short_ball_ability = 42 WHERE name = 'AU Rashid';
+UPDATE player SET batting_running_ability = 65, batting_power_ability = 60, batting_short_ball_ability = 62 WHERE name = 'S van Zyl';
+UPDATE player SET batting_running_ability = 80, batting_power_ability = 68, batting_short_ball_ability = 95 WHERE name = 'D Elgar';
+UPDATE player SET batting_running_ability = 85, batting_power_ability = 86, batting_short_ball_ability = 90 WHERE name = 'HM Amla';
+UPDATE player SET batting_running_ability = 100, batting_power_ability = 100, batting_short_ball_ability = 94 WHERE name = 'AB de Villiers';
+UPDATE player SET batting_running_ability = 92, batting_power_ability = 72, batting_short_ball_ability = 82 WHERE name = 'F du Plessis';
+UPDATE player SET batting_running_ability = 85, batting_power_ability = 52, batting_short_ball_ability = 68 WHERE name = 'T Bavuma';
+UPDATE player SET batting_running_ability = 75, batting_power_ability = 70, batting_short_ball_ability = 55 WHERE name = 'JP Duminy';
+UPDATE player SET batting_running_ability = 75, batting_power_ability = 95, batting_short_ball_ability = 80 WHERE name = 'Q de Kock';
+UPDATE player SET batting_running_ability = 70, batting_power_ability = 68, batting_short_ball_ability = 58 WHERE name = 'DJ Vilas';
+UPDATE player SET batting_running_ability = 52, batting_power_ability = 42, batting_short_ball_ability = 62 WHERE name = 'VD Philander';

@@ -711,4 +711,52 @@ class AttributeBasedBallCalculatorTest {
                 AttributeBasedBallCalculator.weatherRating(seamer(70, 20).bowlingAttributes(),
                         new Weather(Weather.Sky.OVERCAST, true)), 1e-9, "dew takes away everyone's grip alike");
     }
+
+    private static Player traits(int running, int power, int shortBall) {
+        return new Player("Batter",
+                new BattingAttributes(70, 70, 70, 70, 70, BattingHand.RIGHT, running, power, shortBall),
+                new BowlingAttributes(5));
+    }
+
+    private static Player quick(BowlingStyle style, int speed) {
+        return new Player("Quick", new BattingAttributes(10),
+                new BowlingAttributes(70, BowlingArm.RIGHT, style, speed));
+    }
+
+    @Test
+    void onlyQuickSeamersTestABatterAgainstTheShortBall() {
+        BattingAttributes weak = traits(70, 70, 50).battingAttributes();
+        assertEquals(0, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST_MEDIUM, 75).bowlingAttributes()), 0);
+        assertEquals(-10, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST, 90).bowlingAttributes()));
+        assertEquals(-10, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST, 95).bowlingAttributes()));
+        assertEquals(-4, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST_MEDIUM, 81).bowlingAttributes()), 1e-9);
+        assertEquals(0, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.MEDIUM, 70).bowlingAttributes()), 0);
+        assertEquals(0, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.WRIST_SPIN, 90).bowlingAttributes()));
+    }
+
+    @Test
+    void battersWeakAgainstTheShortBallStruggleAgainstPace() {
+        Player fast = quick(BowlingStyle.FAST, 90);
+        Totals weak = bowl(fast, traits(70, 70, 30), MatchType.TEST);
+        Totals strong = bowl(fast, traits(70, 70, 100), MatchType.TEST);
+        assertTrue(weak.wickets() > strong.wickets() && weak.runs() < strong.runs(),
+                "weak " + weak + ", strong " + strong);
+    }
+
+    @Test
+    void powerHittersHitMoreBoundariesForAboutTheSameRuns() {
+        for (MatchType matchType : MatchType.values()) {
+            Totals hitter = bowl(SEAMER, traits(70, 95, 70), matchType);
+            Totals nudger = bowl(SEAMER, traits(70, 45, 70), matchType);
+            assertTrue(hitter.boundaries() > nudger.boundaries(), "hitter " + hitter + ", nudger " + nudger);
+            assertEquals(nudger.runs(), hitter.runs(), nudger.runs() * 0.04, matchType.toString());
+        }
+    }
+
+    @Test
+    void goodRunnersScoreMoreAndGetOutLess() {
+        Totals quick = bowl(SEAMER, traits(100, 70, 70), MatchType.TWENTY_OVER);
+        Totals slow = bowl(SEAMER, traits(35, 70, 70), MatchType.TWENTY_OVER);
+        assertTrue(quick.runs() > slow.runs() && quick.wickets() < slow.wickets(), "quick " + quick + ", slow " + slow);
+    }
 }

@@ -316,4 +316,19 @@ class DismissalMixTest {
         assertEquals(3, mix.get(RUN_OUT), 1, mix::toString);
         assertEquals(2, mix.get(STUMPED), 1, mix::toString);
     }
+
+    @Test
+    void runningChangesOnlyTheChanceOfARunOut() {
+        DismissalMix usual = DismissalMix.of(FAST, NEUTRAL, PitchAttributes.MIDWAY);
+        for (double risk : new double[]{0.25, 2}) {
+            DismissalMix mix = usual.withRunOuts(risk);
+            double wickets = usual.wicketsWithRunOuts(risk);
+            assertEquals(usual.runOut() * risk, mix.runOut() * wickets, 1e-9);
+            assertEquals(usual.bowled(), mix.bowled() * wickets, 1e-9);
+            assertEquals(usual.lbw(), mix.lbw() * wickets, 1e-9);
+            assertEquals(usual.caught(), mix.caught() * wickets, 1e-9);
+        }
+        assertEquals(usual, usual.withRunOuts(1));
+        assertEquals(1, usual.wicketsWithRunOuts(1));
+    }
 }

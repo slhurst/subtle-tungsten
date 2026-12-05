@@ -344,9 +344,10 @@ class MatchMapperTest {
         assertTrue(latest.getPartOver().balls().getLast().nonStrikerOut());
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
         // Nothing is dropped or renamed on the way back out, so the version 1 records have changed only by gaining the
-        // bowlers' accuracy and movement, which a version 1 match is given as their overall rating
+        // bowlers' accuracy and movement and the batters' traits, which a version 1 match is given as their overall
+        // ratings
         JsonMapper json = JsonMapper.builder().build();
-        assertEquals(MatchMapper.withBowlerRatings(json.readTree(sample())),
+        assertEquals(MatchMapper.withMissingRatings(json.readTree(sample())),
                 json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
     }
 
@@ -386,11 +387,28 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before batters' traits were. Like that sample, don't edit
+     * it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion4LoadsWithBattersTraitsEqualToTheirOverallRating() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(4));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        for (Player player : match.playerTeam().players()) {
+            BattingAttributes batting = player.battingAttributes();
+            assertEquals(batting.overallRating(), batting.runningAbility());
+            assertEquals(batting.overallRating(), batting.powerAbility());
+            assertEquals(batting.overallRating(), batting.shortBallAbility());
+        }
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion4Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(4);
+    void sampleOfFormatVersion5Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(5);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
@@ -404,6 +422,39 @@ class MatchMapperTest {
                 stored.formatVersion(), stored.json().replaceFirst(",\"accuracy\":\\d+", ""), stored.inningses());
 
         assertThrows(JacksonException.class, () -> MatchMapper.decode(missing));
+    }
+
+    @Test
+    void aCurrentVersionBatterWithoutATraitIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
+        StoredMatch missing = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json().replaceFirst(",\"powerAbility\":\\d+", ""), stored.inningses());
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(missing));
+    }
+
+    @Test
+    void anOldBatterWithoutAnOverallRatingIsStillRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(4);
+        StoredMatch missing = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json().replaceFirst("\"batting\":\\{\"overallRating\":\\d+,", "\"batting\":{"),
+                stored.inningses());
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(missing));
+    }
+
+    @Test
+    void battersTraitsAreSaved() {
+        Player hitter = new Player("Hitter", new BattingAttributes(60, 60, 60, 60, 60, BattingHand.LEFT, 40, 90, 55),
+                new BowlingAttributes(10), false);
+        List<Player> players = new ArrayList<>(you.players());
+        players.set(10, hitter);
+        Team withHitter = new Team(players, you.name(), you.id(), you.wicketkeeper());
+
+        Match saved = roundTrip(new Match(9, ImmutableList.of(), withHitter, them, MatchType.TEST, null,
+                MatchWeather.NEUTRAL));
+
+        assertEquals(hitter.battingAttributes(), saved.playerTeam().players().get(10).battingAttributes());
     }
 
     @Test

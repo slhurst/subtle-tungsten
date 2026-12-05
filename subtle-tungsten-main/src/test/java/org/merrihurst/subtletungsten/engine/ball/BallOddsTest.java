@@ -518,4 +518,54 @@ class BallOddsTest {
         assertEquals(Set.of(1, 2, 4), runs.get(Extra.LEG_BYE));
         assertEquals(Set.of(1, 2, 3, 4, 5, 7), runs.get(Extra.NO_BALL), "a penalty, plus whatever the batter scores");
     }
+
+    private static BattingAttributes traits(int running, int power) {
+        return new BattingAttributes(70, 70, 70, 70, 70, BattingHand.RIGHT, running, power, 70);
+    }
+
+    @Test
+    void battersWithTraitsEqualToTheirOverallRatingGetTheUsualOdds() {
+        assertEquals(1, BallOdds.running(traits(70, 70)));
+        assertEquals(1, BallOdds.runOutRisk(traits(70, 70)));
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.power(traits(70, 70)));
+    }
+
+    @Test
+    void runningScalesRunOutsAndTwosWithinLimits() {
+        assertEquals(0.8, BallOdds.runOutRisk(traits(80, 70)), 1e-9);
+        assertEquals(1.2, BallOdds.running(traits(80, 70)), 1e-9);
+        assertEquals(0.25, BallOdds.runOutRisk(traits(200, 70)));
+        assertEquals(2, BallOdds.running(traits(200, 70)));
+        assertEquals(2, BallOdds.runOutRisk(traits(0, 70)));
+        assertEquals(0.25, BallOdds.running(traits(0, 70)));
+    }
+
+    @Test
+    void powerTradesScoringBallsForBoundariesUpToALimit() {
+        BallOdds.Approach hitter = BallOdds.power(traits(70, 90));
+        assertEquals(1.2, hitter.boundaryFactor(), 1e-9);
+        assertEquals(0.94, hitter.scoringFactor(), 1e-9);
+        assertEquals(1, hitter.wicketFactor());
+        assertEquals(BallOdds.power(traits(70, 30)), BallOdds.power(traits(70, 0)));
+    }
+
+    @Test
+    void goodRunnersTurnSinglesIntoTwosAndThrees() {
+        for (MatchType matchType : MatchType.values()) {
+            int[] quick = runCounts(matchType, 1.8);
+            int[] slow = runCounts(matchType, 0.4);
+            assertTrue(quick[2] > slow[2] && quick[3] > slow[3] && quick[1] < slow[1], matchType.toString());
+            assertEquals(quick[0], slow[0], "as many balls are scored off");
+            assertEquals(quick[4] + quick[6], slow[4] + slow[6], "as many boundaries are hit");
+        }
+    }
+
+    private static int[] runCounts(MatchType matchType, double running) {
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(3);
+        int[] counts = new int[7];
+        for (int i = 0; i < 100_000; i++) {
+            counts[BallOdds.of(matchType).runs(random, 0, BallOdds.Approach.NEUTRAL, running)]++;
+        }
+        return counts;
+    }
 }
