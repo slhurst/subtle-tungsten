@@ -28,7 +28,7 @@ class TopPerformersTest {
     @Test
     void theThreeHighestScorersAreListedQuickerFirstWhenLevel() {
         TopPerformers top = TopPerformers.of(List.of(card(List.of(
-                batter("slow", "b X", 40, 50), batter("best", "not out", 72, 41), batter("quick", "", 40, 20),
+                batter("slow", "b X", 40, 50), batter("best", "not out", 72, 41), batter("quick", "not out", 40, 20),
                 batter("fourth", "b X", 12, 5), batter("duck", "b X", 0, 1)), List.of())));
         assertEquals(List.of("best", "quick", "slow"), names(top.batters()));
         assertEquals("72* (41)", top.batters().get(0).figures());

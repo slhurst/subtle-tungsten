@@ -66,7 +66,7 @@ final class AfterInningsPage {
             model.put("detail", "The scores finished level.");
         } else {
             boolean won = result.winner().equals(match.playerTeam());
-            model.put("headline", result.winner().name() + " won " + result.margin() + "!");
+            model.put("headline", result.summary() + "!");
             model.put("detail", won ? "Congratulations, your side won." : "Your side was beaten.");
             model.put("won", won);
         }

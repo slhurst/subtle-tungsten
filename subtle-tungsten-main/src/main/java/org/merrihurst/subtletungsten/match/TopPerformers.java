@@ -7,7 +7,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /**
  * The best batting and bowling in one or more innings. A player's innings are counted together, so in a Test the side's
@@ -47,8 +47,8 @@ public record TopPerformers(List<Performance> batters, List<Performance> bowlers
                 Tally tally = batting.computeIfAbsent(new Player(batter.name(), card.battingTeamName()), _ -> new Tally());
                 tally.runs += batter.runs();
                 tally.balls += batter.balls();
-                boolean notOut = batter.dismissal().isEmpty() || batter.dismissal().equals("not out");
-                tally.figures.add(batter.runs() + (notOut ? "*" : "") + " (" + batter.balls() + ")");
+                String notOut = batter.dismissal().equals("not out") ? "*" : "";
+                tally.figures.add(batter.runs() + notOut + " (" + batter.balls() + ")");
             }
             for (Scorecard.Bowler bowler : card.bowlers()) {
                 Tally tally = bowling.computeIfAbsent(new Player(bowler.name(), card.bowlingTeamName()), _ -> new Tally());
@@ -66,10 +66,10 @@ public record TopPerformers(List<Performance> batters, List<Performance> bowlers
     /**
      * @param score what a player must have some of to be listed at all
      */
-    private static List<Performance> best(Map<Player, Tally> tallies, Function<Tally, Integer> score,
+    private static List<Performance> best(Map<Player, Tally> tallies, ToIntFunction<Tally> score,
                                           Comparator<Tally> order) {
         return tallies.entrySet().stream()
-                .filter(e -> score.apply(e.getValue()) > 0)
+                .filter(e -> score.applyAsInt(e.getValue()) > 0)
                 .sorted(Map.Entry.comparingByValue(order))
                 .limit(MOST_LISTED)
                 .map(e -> new Performance(e.getKey().name(), e.getKey().team(), String.join(" & ", e.getValue().figures)))
