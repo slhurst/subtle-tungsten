@@ -1,0 +1,275 @@
+package org.merrihurst.subtletungsten.match;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
+import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
+import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CommentatorTest {
+
+    private final Team england = team("England", 1, "HM Amla", "AN Cook", "SM Curran");
+    private final Team africa = team("Africa", 2, "JM Anderson", "Q de Kock", "TK Curran", "K Rabada");
+
+    private final Player amla = england.players().get(0);
+    private final Player cook = england.players().get(1);
+    private final Player anderson = africa.players().get(0);
+    private final Player deKock = africa.players().get(1);
+    private final Player rabada = africa.players().get(3);
+
+    private static Team team(String name, long id, String... named) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 0; i < 11; i++) {
+            players.add(new Player(i < named.length ? named[i] : name + i, new BattingAttributes(50),
+                    new BowlingAttributes(50), i == 1));
+        }
+        return new Team(players.build(), name, id);
+    }
+
+    private Innings innings() {
+        return new Innings(africa, england, _ -> false, MatchType.TEST);
+    }
+
+    private Match match(long id, Innings innings) {
+        return new Match(id, ImmutableList.of(innings), england, africa, MatchType.TEST);
+    }
+
+    private BallResult runs(int runs) {
+        return new BallResult(runs, false, amla, null).withNonStriker(cook);
+    }
+
+    private BallResult extra(Extra extra, int runs) {
+        return BallResult.extra(extra, runs, amla).withNonStriker(cook);
+    }
+
+    private BallResult out(WicketType type, Player fielder) {
+        return new BallResult(0, true, amla, type, fielder, null).withNonStriker(cook);
+    }
+
+    private void bowl(Innings innings, BallResult... balls) {
+        innings.addOver(new Over(anderson, ImmutableList.copyOf(balls), cook, amla));
+    }
+
+    /**
+     * @return the commentary on an innings of one over stopped after these balls
+     */
+    private List<CommentaryLine> commentaryOn(BallResult... balls) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.copyOf(balls), amla, cook));
+        return Commentator.commentary(match(1, innings));
+    }
+
+    private static void assertStarts(String start, CommentaryLine line) {
+        assertTrue(line.text().startsWith(start), line.text() + " should start: " + start);
+    }
+
+    private static List<String> callouts(CommentaryLine line, Kind kind) {
+        return line.callouts().stream().filter(c -> c.kind() == kind).map(Callout::text).toList();
+    }
+
+    @Test
+    void nothingBowledHasNoCommentary() {
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings()));
+        assertEquals(List.of(), lines);
+        assertEquals(List.of(), Commentator.recent(lines));
+    }
+
+    @Test
+    void eachBallSaysWhoBowledToWhomAndWhatCameOfIt() {
+        List<CommentaryLine> lines = commentaryOn(runs(0), runs(1), runs(2), runs(3), runs(4), runs(6),
+                extra(Extra.WIDE, 1), extra(Extra.WIDE, 3), extra(Extra.NO_BALL, 1), extra(Extra.NO_BALL, 3),
+                extra(Extra.NO_BALL, 5), extra(Extra.NO_BALL, 7), extra(Extra.BYE, 1), extra(Extra.LEG_BYE, 2));
+        List<String> outcomes = List.of("no run, ", "1 run, ", "2 runs, ", "3 runs, ", "FOUR, ", "SIX, ", "wide, ",
+                "wide, 3 runs, ", "no-ball, ", "no-ball, 3 runs, ", "no-ball hit for FOUR, ", "no-ball hit for SIX, ",
+                "1 bye, ", "2 leg byes, ");
+        for (int i = 0; i < outcomes.size(); i++) {
+            assertStarts("Anderson to Amla, " + outcomes.get(i), lines.get(i));
+        }
+    }
+
+    @Test
+    void eachKindOfWicketIsDescribed() {
+        List<CommentaryLine> lines = commentaryOn(out(WicketType.BOWLED, null), out(WicketType.LBW, null),
+                out(WicketType.CAUGHT, rabada), out(WicketType.CAUGHT, anderson), out(WicketType.CAUGHT, null),
+                out(WicketType.STUMPED, deKock), BallResult.runOut(1, amla, true).withNonStriker(cook).withFielder(deKock),
+                out(WicketType.HIT_WICKET, null), out(null, null));
+        List<String> outcomes = List.of("OUT, bowled, ", "OUT, lbw, ", "OUT, caught by Rabada, ", "OUT, caught and bowled, ",
+                "OUT, caught, ", "OUT, stumped by de Kock, ", "1 run, OUT, Cook run out by de Kock, ", "OUT, hit wicket, ",
+                "OUT, ");
+        for (int i = 0; i < outcomes.size(); i++) {
+            assertStarts("Anderson to Amla, " + outcomes.get(i), lines.get(i));
+        }
+    }
+
+    @Test
+    void playersWhoShareASurnameGoByTheirFullNames() {
+        Player curran = africa.players().get(2);
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(curran, ImmutableList.of(runs(0)), amla, cook));
+        assertStarts("TK Curran to Amla, ", Commentator.commentary(match(1, innings)).getFirst());
+    }
+
+    @Test
+    void aBallAlwaysReadsTheSameWhateverIsBowledAfterIt() {
+        Innings innings = innings();
+        bowl(innings, runs(0), runs(4), runs(0), runs(1), runs(6), runs(0));
+        List<CommentaryLine> before = Commentator.commentary(match(1, innings));
+        bowl(innings, runs(4), runs(4), runs(4), runs(4), runs(4), runs(4));
+        List<CommentaryLine> after = Commentator.commentary(match(1, innings));
+
+        assertEquals(before, after.subList(0, 6));
+        assertEquals(after, Commentator.commentary(match(1, innings)));
+    }
+
+    @Test
+    void theWordingVariesWithTheMatchTheOverAndTheBall() {
+        BallResult[] dots = {runs(0), runs(0), runs(0), runs(0), runs(0), runs(0)};
+        Set<String> byMatch = IntStream.range(0, 30)
+                .mapToObj(id -> {
+                    Innings innings = innings();
+                    bowl(innings, dots);
+                    return Commentator.commentary(match(id, innings)).getFirst().text();
+                }).collect(Collectors.toSet());
+        Innings innings = innings();
+        for (int i = 0; i < 5; i++) {
+            bowl(innings, dots);
+        }
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+
+        assertTrue(byMatch.size() > 3, byMatch::toString);
+        assertTrue(lines.stream().map(CommentaryLine::text).distinct().count() > 3, lines::toString);
+    }
+
+    @Test
+    void ballsAreNumberedWithRebowledOnesRepeatingTheNumber() {
+        List<CommentaryLine> lines = commentaryOn(extra(Extra.WIDE, 1), runs(0), runs(0));
+        assertEquals(List.of("0.1", "0.1", "0.2"), lines.stream().map(CommentaryLine::label).toList());
+        assertEquals(List.of(1, 2, 3), lines.stream().map(CommentaryLine::delivery).toList());
+    }
+
+    @Test
+    void aWicketIsCalledOutWithTheBattersScore() {
+        List<CommentaryLine> lines = commentaryOn(runs(4), extra(Extra.WIDE, 1), out(WicketType.CAUGHT, rabada));
+        assertEquals(List.of("Wicket! HM Amla c K Rabada b JM Anderson 4 (2 balls)"),
+                callouts(lines.get(2), Kind.WICKET));
+        assertEquals(List.of(), lines.get(0).callouts());
+    }
+
+    @Test
+    void aRunOutNonStrikerIsTheOneCalledOut() {
+        List<CommentaryLine> lines = commentaryOn(BallResult.runOut(0, amla, true).withNonStriker(cook));
+        assertEquals(List.of("Wicket! AN Cook run out 0 (0 balls)"), callouts(lines.getFirst(), Kind.WICKET));
+    }
+
+    @Test
+    void battersAreCalledOutAsTheyPassFiftyAndAHundred() {
+        Innings innings = innings();
+        for (int i = 0; i < 7; i++) {
+            bowl(innings, runs(6), runs(6), runs(6), runs(6), runs(6), runs(0));
+        }
+        List<String> milestones = Commentator.commentary(match(1, innings)).stream()
+                .flatMap(line -> callouts(line, Kind.MILESTONE).stream()).toList();
+        assertEquals(List.of("Fifty for HM Amla (10 balls)", "Hundred for HM Amla (20 balls)",
+                "150 for HM Amla (29 balls)", "200 for HM Amla (40 balls)"), milestones);
+    }
+
+    @Test
+    void partnershipsCountEveryRunAndStartAgainAfterAWicket() {
+        Innings innings = innings();
+        BallResult[] sixes = new BallResult[6];
+        Arrays.fill(sixes, runs(6));
+        bowl(innings, sixes);
+        bowl(innings, runs(6), runs(6), extra(Extra.WIDE, 2), runs(0), runs(0), runs(0), runs(0));
+        bowl(innings, out(WicketType.BOWLED, null), runs(6), runs(6), runs(6), runs(6), runs(6));
+        bowl(innings, runs(6), runs(6), runs(6), runs(2), runs(0), runs(0));
+
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+        List<String> partnerships = lines.stream()
+                .flatMap(line -> callouts(line, Kind.PARTNERSHIP).stream()).toList();
+        assertEquals(List.of("Fifty partnership between HM Amla and AN Cook",
+                "Fifty partnership between HM Amla and AN Cook"), partnerships);
+        assertEquals(1, callouts(lines.get(8), Kind.PARTNERSHIP).size(), "the wide brought up the first");
+    }
+
+    @Test
+    void aPartnershipWithAnUnknownPartnerIsStillCalledOut() {
+        Innings innings = InningsFixtures.innings(england, africa, MatchType.TEST).runs(54).inProgress().build();
+        List<String> partnerships = Commentator.commentary(match(1, innings)).stream()
+                .flatMap(line -> line.callouts().stream()).filter(c -> c.kind() == Kind.PARTNERSHIP)
+                .map(Callout::text).toList();
+        // The fixture leaves the batters unnamed, so only the partnership can be called out
+        assertEquals(1, partnerships.size());
+    }
+
+    @Test
+    void anOverWithNothingChargedToTheBowlerIsAMaiden() {
+        Innings innings = innings();
+        bowl(innings, runs(0), extra(Extra.BYE, 4), extra(Extra.LEG_BYE, 1), runs(0), runs(0), runs(0));
+        bowl(innings, extra(Extra.WIDE, 1), runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
+        bowl(innings, runs(0), runs(0), out(WicketType.BOWLED, null), runs(0), runs(0), runs(0));
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+
+        assertEquals(List.of("Maiden over from JM Anderson"), callouts(lines.get(5), Kind.MAIDEN));
+        assertEquals(List.of(), callouts(lines.get(12), Kind.MAIDEN), "a wide spoils it");
+        assertEquals(List.of("Wicket maiden from JM Anderson"), callouts(lines.getLast(), Kind.MAIDEN));
+        assertEquals(2, lines.stream().mapToInt(line -> callouts(line, Kind.MAIDEN).size()).sum());
+    }
+
+    @Test
+    void aPartOverIsOnlyAMaidenOnceItsSixthBallIsBowled() {
+        List<BallResult> balls = new ArrayList<>(List.of(runs(0), runs(0), runs(0), runs(0), runs(0)));
+        assertEquals(List.of(), commentaryOn(balls.toArray(BallResult[]::new)).getLast().callouts());
+
+        // A wicket off the last ball stops the over for the new batter, with nothing left to bowl
+        balls.add(out(WicketType.BOWLED, null));
+        assertEquals(1, callouts(commentaryOn(balls.toArray(BallResult[]::new)).getLast(), Kind.MAIDEN).size());
+    }
+
+    @Test
+    void theFeedKeepsOnlyTheLatestOvers() {
+        Innings innings = innings();
+        for (int i = 0; i < Commentator.FEED_OVERS + 2; i++) {
+            bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
+        }
+        InningsView view = InningsView.of(match(1, innings), new BasedOnPreviousSpellBowlerChooser());
+
+        assertEquals(Commentator.FEED_OVERS * 6, view.commentary().size());
+        assertEquals(3, view.commentary().getFirst().over());
+        assertEquals(Commentator.FEED_OVERS + 2, view.commentary().getLast().over());
+    }
+
+    @Test
+    void eachReplayedBallCarriesItsOwnLine() {
+        Innings innings = innings();
+        bowl(innings, runs(4), runs(0), runs(0), runs(0), runs(0), runs(0));
+        bowl(innings, runs(0), runs(6), runs(0), runs(0), runs(0), runs(0));
+        InningsView view = InningsView.of(match(1, innings), new BasedOnPreviousSpellBowlerChooser());
+
+        assertEquals(Commentator.commentary(match(1, innings)).subList(6, 12),
+                view.toMatchState().balls().stream().map(MatchState.Ball::commentary).toList());
+    }
+}

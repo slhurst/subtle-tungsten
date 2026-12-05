@@ -10,6 +10,7 @@
     <script src="/redirect.js"></script>
     <script src="/insight.js"></script>
     <script src="/replay.js"></script>
+    <script src="/commentary.js"></script>
     <script src="/app.js"></script>
 </head>
 <body onload="connect()" data-match-id="{{matchId}}">
@@ -152,6 +153,8 @@
                 {{> partials/replayControls}}
             </div>
             {{/playerBatting}}
+
+            {{> partials/commentary}}
 
             <div id="scorecard" class="card mb-4">
                 <div class="card-header bg-transparent pt-3">

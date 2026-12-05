@@ -72,6 +72,14 @@ batter wait until the replay ends. The controls below the over buttons skip the 
 (instant, normal or slow), which the browser remembers. It starts as instant if the system asks for reduced motion.
 Refreshing or reconnecting shows where play has got to without replaying it.
 
+### Commentary
+
+The innings page keeps a commentary feed of the latest 10 overs, newest first, such as "Anderson to Smith, FOUR,
+beautifully timed". It calls out wickets, maidens, and each fifty a batter or a partnership passes. A line appears when
+the replay reaches its ball, and refreshing the page brings the feed back. The wording is picked from the match,
+innings, over and delivery numbers, so a ball always reads the same, and it doesn't touch the random numbers that
+decide play.
+
 ### Match insight
 
 As well as the score, the innings page shows the partnership at the crease, the last five overs, and how the pitch and ball
