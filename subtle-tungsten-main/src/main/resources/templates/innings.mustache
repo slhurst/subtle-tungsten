@@ -7,6 +7,7 @@
     <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
     <script src="/redirect.js"></script>
     <script src="/replay.js"></script>
+    <script src="/commentary.js"></script>
     <script src="/bowlerPicker.js"></script>
     <script src="/playOvers.js"></script>
     <script src="/declareDialog.js"></script>
@@ -151,6 +152,8 @@
             <div class="text-end mb-2">
                 <button id="showShortcuts" type="button" class="btn btn-link btn-sm shortcuts-link" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts</button>
             </div>
+
+            {{> partials/commentary}}
 
             <div id="scorecard" class="card mb-4">
                 <div class="card-header bg-transparent fw-semibold py-3">Scorecard</div>

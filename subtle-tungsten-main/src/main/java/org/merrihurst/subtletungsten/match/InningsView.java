@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -40,6 +41,7 @@ import java.util.stream.Stream;
  *                       unless they've bowled all their overs; otherwise {@code null}
  * @param thisOver       the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
  * @param balls          the same balls as {@code thisOver} in detail, for the page to replay
+ * @param commentary     the commentary on the latest overs, oldest first, for the page to start its feed with
  * @param batterChoices  who could go in next, in batting order; empty unless a wicket has stopped the over
  * @param wicket         the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} unless a
  *                       wicket has stopped the over
@@ -54,7 +56,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
-                          String declareWarning, Interval interval, PlayControls controls) {
+                          String declareWarning, Interval interval, List<CommentaryLine> commentary,
+                          PlayControls controls) {
 
     /**
      * A batter at the crease.
@@ -124,13 +127,15 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         // A break can only come at the end of an over. One that fell between innings was shown before this one began
         Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
 
+        List<CommentaryLine> commentary = Commentator.commentary(match);
+
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
-                thisOver, replayBalls(innings), batterChoices, wicket,
-                innings.canDeclare() ? declareWarning(match) : null, interval,
+                thisOver, Commentator.annotate(replayBalls(innings), commentary), batterChoices, wicket,
+                innings.canDeclare() ? declareWarning(match) : null, interval, Commentator.recent(commentary),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings)));
     }

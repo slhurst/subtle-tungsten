@@ -89,6 +89,7 @@ function receive(newState) {
     if (unseen && !asked) {
         startReplay(balls, from, newState.inningsComplete);
     } else {
+        showCommentary(balls);
         if (unseen) {
             // Play has moved on without a replay, so the ball last described is no longer the latest
             $("#lastBall").text("");
@@ -106,6 +107,7 @@ function startReplay(balls, from, endsInnings) {
         showCrease(balls[from - 1].striker, balls[from - 1].nonStriker);
     }
     renderThisOver(symbols(balls.slice(0, from)));
+    showCommentary(balls.slice(0, from));
     $("#thisOverRow").removeClass("hidden");
     $("#overControls").removeClass("hidden");
     $("#batterControls").addClass("hidden");
@@ -122,7 +124,8 @@ function showBalls(balls, from, to) {
     showCrease(ball.striker, ball.nonStriker);
     renderThisOver(symbols(balls.slice(0, to)));
     $("#lastBall").text(describeBall(ball));
-    announce(balls.slice(from, to).map(describeBall).join(". ") + ". "
+    showCommentary(balls.slice(0, to));
+    announce(balls.slice(from, to).map(describeWithCallouts).join(". ") + ". "
             + $("#battingTeam").text() + " " + ball.runs + " for " + ball.wickets + ".");
 }
 

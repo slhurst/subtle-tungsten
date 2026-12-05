@@ -435,6 +435,7 @@ class MatchServiceTest {
         assertEquals("W", last.symbol());
         assertEquals(10, last.wickets());
         assertEquals("1.4", last.overs());
+        assertEquals("1.4", last.commentary().label(), "the last over is commentated on too");
         assertTrue(last.striker() == null ^ last.nonStriker() == null, "one batter is left not out");
     }
 
