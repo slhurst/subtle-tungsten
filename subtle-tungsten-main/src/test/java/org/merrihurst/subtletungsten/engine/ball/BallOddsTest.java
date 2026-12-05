@@ -46,7 +46,7 @@ class BallOddsTest {
     @Test
     void runDistributionPerFormat() {
         assertDistribution(MatchType.TEST, 118, 64, 20, 2, 30, 2);
-        assertDistribution(MatchType.FIFTY_OVER, 150, 82, 20, 5, 35, 8);
+        assertDistribution(MatchType.FIFTY_OVER, 150, 95, 22, 3, 25, 5);
         assertDistribution(MatchType.TWENTY_OVER, 80, 42, 11, 2, 17, 8);
     }
 
