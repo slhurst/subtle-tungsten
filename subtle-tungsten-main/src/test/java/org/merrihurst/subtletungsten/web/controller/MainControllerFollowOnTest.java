@@ -14,18 +14,22 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * The page between innings offers the follow-on to the user's side, or says the computer has enforced it.
+ * The pages shown after a Test innings: between innings the follow-on is offered to the user's side, or the computer is
+ * said to have enforced it, and a drawn match still shows who led.
  */
 class MainControllerFollowOnTest {
 
@@ -55,6 +59,23 @@ class MainControllerFollowOnTest {
         Map<String, Object> model = new HashMap<>();
         assertEquals("betweenInnings", controller.afterInnings(id, client, model).getViewName());
         return model;
+    }
+
+    @Test
+    void aDrawnMatchKeepsTheLeadAfterItsLastInnings() {
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST).id();
+        matchRepository.update(client, id, match -> match.withInnings(declared(you, them, 100))
+                .withInnings(declared(them, you, 100)).withInnings(declared(you, them, 100))
+                .withInnings(declared(them, you, 60)));
+        Map<String, Object> model = new HashMap<>();
+        assertEquals("endMatch", controller.afterInnings(id, client, model).getViewName());
+        assertEquals("You lead by 40", ((List<?>) model.get("innings")).stream()
+                .map(card -> ((Scorecard) card).lead()).reduce((_, last) -> last).orElseThrow());
+    }
+
+    private static Innings declared(Team batting, Team bowling, int runs) {
+        return InningsFixtures.innings(batting, bowling, MatchType.TEST).runs(runs).wickets(2).overs(120).declared()
+                .build();
     }
 
     @Test

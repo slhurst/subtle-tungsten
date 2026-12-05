@@ -81,6 +81,7 @@ function showGroundPicture(show) {
 }
 
 $(function () {
+    // The same width as where the page drops to one column (see insight.css). Only how the page starts depends on it
     showGroundPicture(!window.matchMedia("(max-width: 991.98px)").matches);
     $("#groundToggle").on("click", function () {
         showGroundPicture($("#groundPicture").hasClass("hidden"));
