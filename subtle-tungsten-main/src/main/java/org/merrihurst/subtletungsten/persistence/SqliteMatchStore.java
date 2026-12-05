@@ -143,7 +143,8 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
 
     /**
      * Closes the connection, which Spring does when the app stops. The last connection to close also folds the log back
-     * into the file and deletes it, so the file can be copied on its own. A call after this opens a new connection.
+     * into the file and deletes it, so the file can normally be copied on its own. If something else has the file open
+     * then, the log stays, which is harmless: SQLite folds it in the next time the file is opened. A call after this opens a new connection.
      */
     @Override
     public synchronized void close() {
@@ -157,7 +158,8 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
 
     /**
      * Does {@code work} on the open connection, opening one first if need be. If anything fails the connection is
-     * closed, as there's no telling what state it has been left in.
+     * closed, as there's no telling what state it has been left in. That includes a timeout waiting for a lock, which
+     * leaves the connection healthy, but telling the failures apart isn't worth it when reopening costs so little.
      */
     private synchronized <T> T run(Work<T> work) throws SQLException {
         try {
