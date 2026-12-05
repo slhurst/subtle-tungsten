@@ -49,21 +49,30 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
                 fatigue, keeping);
     }
 
-    /**
-     * Like the attribute-based calculator, it allows for how set, tired and nervous the batter is.
-     */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                     int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                Pressure.NONE);
+    }
+
+    /**
+     * Like the attribute-based calculator, it allows for how set, tired and nervous the batter is, and for the
+     * pressure on the batting side.
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure) {
         BallOdds odds = BallOdds.of(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up
         int edge = batter.battingAttributes().overallRating() + batter.form()
                 - bowler.bowlingAttributes().overallRating() - bowler.form() - NEUTRAL_EDGE;
 
-        BallOdds.Approach approach = odds.whenFaced(
-                BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating()), batterState);
+        BallOdds.Approach approach = odds.underPressure(odds.whenFaced(
+                BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating()), batterState), pressure);
 
         Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), keeping);
         if (extra != null) {

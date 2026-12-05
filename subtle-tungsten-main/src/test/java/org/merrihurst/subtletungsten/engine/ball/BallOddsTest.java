@@ -242,6 +242,74 @@ class BallOddsTest {
         assertEquals(attack.boundaryFactor(), newAttacker.boundaryFactor());
     }
 
+    @Test
+    void aRunOfDotBallsRaisesTheWicketRiskUpToACap() {
+        for (MatchType matchType : MatchType.values()) {
+            BallOdds odds = BallOdds.of(matchType);
+            double none = wicketFactor(odds, new Pressure(0, 0));
+            double last = none;
+            int risingDots = 0;
+            for (int dots = 1; dots <= 30; dots++) {
+                double factor = wicketFactor(odds, new Pressure(dots, 0));
+                assertTrue(factor >= last, matchType + " after " + dots);
+                if (factor > last) {
+                    risingDots++;
+                }
+                last = factor;
+            }
+            assertEquals(BallOdds.MOST_PRESSING_DOT_BALLS, risingDots, matchType.toString());
+            assertEquals(1 + BallOdds.PRESSURE_PER_DOT_BALL * BallOdds.MOST_PRESSING_DOT_BALLS, last / none, 1e-9);
+        }
+    }
+
+    @Test
+    void aShortRunOfDotBallsIsOrdinaryInATest() {
+        BallOdds test = BallOdds.of(MatchType.TEST);
+        BallOdds twenty = BallOdds.of(MatchType.TWENTY_OVER);
+        Pressure fiveDots = new Pressure(5, 0);
+        assertEquals(wicketFactor(test, Pressure.NONE), wicketFactor(test, fiveDots), 1e-9);
+        assertTrue(wicketFactor(twenty, fiveDots) > wicketFactor(twenty, Pressure.NONE));
+    }
+
+    @Test
+    void aSettledPartnershipLowersTheWicketRisk() {
+        for (MatchType matchType : MatchType.values()) {
+            BallOdds odds = BallOdds.of(matchType);
+            double fresh = wicketFactor(odds, Pressure.NONE);
+            double settling = wicketFactor(odds, new Pressure(0, 10));
+            double settled = wicketFactor(odds, new Pressure(0, 60));
+            assertTrue(fresh > settling && settling > settled, matchType.toString());
+            assertEquals(1 - BallOdds.SETTLED_PARTNERSHIP_RELIEF, settled / fresh, 1e-9);
+            assertEquals(settled, wicketFactor(odds, new Pressure(0, 500)), 1e-9);
+        }
+    }
+
+    @Test
+    void pressureOnlyChangesTheWicketRisk() {
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        BallOdds.Approach pressed = odds.underPressure(attack, new Pressure(9, 4));
+        assertEquals(attack.scoringFactor(), pressed.scoringFactor());
+        assertEquals(attack.boundaryFactor(), pressed.boundaryFactor());
+        assertEquals(attack.wicketFactor() * wicketFactor(odds, new Pressure(9, 4)), pressed.wicketFactor(), 1e-9);
+    }
+
+    @Test
+    void pressureDrawsNoExtraNumbers() {
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        RandomGenerator calm = RandomGeneratorFactory.getDefault().create(23);
+        RandomGenerator pressed = RandomGeneratorFactory.getDefault().create(23);
+        for (int i = 0; i < 1000; i++) {
+            odds.wicket(calm, 0, odds.underPressure(BallOdds.Approach.NEUTRAL, Pressure.NONE));
+            odds.wicket(pressed, 0, odds.underPressure(BallOdds.Approach.NEUTRAL, new Pressure(12, 0)));
+        }
+        assertEquals(calm.nextLong(), pressed.nextLong());
+    }
+
+    private static double wicketFactor(BallOdds odds, Pressure pressure) {
+        return odds.underPressure(BallOdds.Approach.NEUTRAL, pressure).wicketFactor();
+    }
+
     private static Map<Extra, Integer> extras(MatchType matchType, BowlingStyle style, int deliveries) {
         return extras(matchType, style, FieldingAttributes.AVERAGE_RATING, deliveries);
     }

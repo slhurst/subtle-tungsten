@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -74,5 +75,23 @@ class ProbabilityBasedBallCalculatorTest {
                 bowl(player("Bowler", 10, 60), player("Batter", 70, 5).withForm(10)));
         assertEquals(bowl(player("Bowler", 10, 70), player("Batter", 70, 5)),
                 bowl(player("Bowler", 10, 60).withForm(10), player("Batter", 70, 5)));
+    }
+
+    @Test
+    void aRunOfDotBallsTakesMoreWickets() {
+        Player bowler = player("Bowler", 10, 60);
+        Player batter = player("Batter", 70, 5);
+        int calm = 0;
+        int pressed = 0;
+        ProbabilityBasedBallCalculator calmCalculator = new ProbabilityBasedBallCalculator(42);
+        ProbabilityBasedBallCalculator pressedCalculator = new ProbabilityBasedBallCalculator(42);
+        for (int i = 0; i < BALLS; i++) {
+            if (calmCalculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY, BallOdds.BALLS_TO_GET_SET).wicket()) calm++;
+            if (pressedCalculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY, BatterState.faced(BallOdds.BALLS_TO_GET_SET), 0, 0, FieldingAttributes.AVERAGE_RATING,
+                    new Pressure(10, 0)).wicket()) pressed++;
+        }
+        assertTrue(pressed > calm, "pressed " + pressed + " vs calm " + calm);
     }
 }

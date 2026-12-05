@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Iterables;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -159,7 +161,8 @@ public class InningsCalculator {
                              Workload workload) {
         // The innings' overs don't include this one, so the bowler is as tired as when it started
         double fatigue = workload.ratingCost(start.bowler(), innings.getOvers());
-        int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum();
+        List<BallResult> ballsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).toList();
+        int runsInFinishedOvers = ballsInFinishedOvers.stream().mapToInt(BallResult::runs).sum();
         int oversBeforeBreak = workload.oversBeforeLatestBreak(innings.getOvers().size());
         PartOver state = start;
         while (true) {
@@ -174,7 +177,8 @@ public class InningsCalculator {
                     chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
                     innings::getAggression, pitch,
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
-                    innings.getMatchType().ballAge(innings.getOvers().size()), fatigue));
+                    innings.getMatchType().ballAge(innings.getOvers().size()), fatigue,
+                    Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls()))));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

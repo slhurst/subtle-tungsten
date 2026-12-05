@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate.des;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -143,5 +144,31 @@ class DesBallCalculatorTest {
         des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 0, 63, 2.5);
         assertEquals(63, seen[0]);
         assertEquals(2.5, seen[1]);
+    }
+
+    @Test
+    void passesThePressureToTheOutcomeCalculator() {
+        Pressure[] seen = new Pressure[1];
+        DesBallCalculator des = new DesBallCalculator(new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the pressure should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch,
+                                            BatterState batterState, int ballAge, double fatigue, int keeping,
+                                            Pressure pressure) {
+                seen[0] = pressure;
+                return new BallResult(0, false, batter, null);
+            }
+        });
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, BatterState.NEW, 0, 0,
+                FieldingAttributes.AVERAGE_RATING, new Pressure(7, 12));
+        assertEquals(new Pressure(7, 12), seen[0]);
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 0);
+        assertEquals(Pressure.NONE, seen[0]);
     }
 }

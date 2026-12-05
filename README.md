@@ -94,9 +94,9 @@ Refreshing or reconnecting shows where play has got to without replaying it.
 
 The innings page keeps a commentary feed of the latest 10 overs, newest first, such as "Anderson to Smith, FOUR,
 beautifully timed". It calls out wickets, dropped catches, missed stumpings, maidens, and each fifty a batter or a
-partnership passes. A line appears when the replay reaches its ball, and refreshing the page brings the feed back. The
-wording is picked from the match, innings, over and delivery numbers, so a ball always reads the same, and it doesn't
-touch the random numbers that decide play.
+partnership passes, and notes the dot ball that starts to build the [pressure](#pressure). A line appears when the
+replay reaches its ball, and refreshing the page brings the feed back. The wording is picked from the match, innings,
+over and delivery numbers, so a ball always reads the same, and it doesn't touch the random numbers that decide play.
 
 ### Match insight
 
@@ -166,6 +166,21 @@ seeded simulations draw the same numbers as before:
 
 To keep innings totals where they were, a set batter in a Test or a 50-over match is a little harder to get out than
 before these counted.
+
+### Pressure
+
+A run of dot balls puts the batting side under pressure, and a batter is then a little more likely to get out. The run
+counts every legal ball the side scores nothing off, whoever faced it, and carries on through a wicket, as the new
+batter walks in to the same pressure; any run ends it, extras included. A run of dots is ordinary in a Test, so the
+pressure only starts after 8 in a row there, and after 4 in a 50-over match and 3 in a T20. Each dot after that adds 4%
+to the chance of a wicket, up to 20% after five more. A partnership that has lasted a while takes the edge off: the
+chance falls evenly to 10% lower once the pair have faced 60 balls together in a Test, 36 in a 50-over match or 18 in a
+T20. Settled partnerships are commoner than long runs of dots, so the wicket odds are 6% higher to start with, which
+keeps innings totals where they were before pressure counted.
+
+The pressure is worked out from the balls bowled so far, not drawn, so it doesn't change how many random numbers a ball
+uses. Both the attribute-based and probability-based calculators apply it; `BallOdds` has the numbers. The commentary
+says when the pressure starts to build.
 
 ### The ball
 

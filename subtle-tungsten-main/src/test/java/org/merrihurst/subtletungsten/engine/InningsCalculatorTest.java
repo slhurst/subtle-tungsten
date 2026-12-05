@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -212,6 +213,37 @@ class InningsCalculatorTest {
         for (int i = 0; i < overs; i++) {
             assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, i % 2 == 0 ? bowler1 : bowler2));
         }
+    }
+
+    @Test
+    void pressureCarriesOnAcrossOversAndStoppages() {
+        List<Pressure> pressures = new ArrayList<>();
+        BallCalculator recordingPressure = new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the pressure should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, BatterState batterState, int ballAge,
+                                            double fatigue, int keeping, Pressure pressure) {
+                pressures.add(pressure);
+                // A single off the first ball, then dots, with a wicket off the tenth ball
+                int ball = pressures.size();
+                boolean out = ball == 10;
+                return new BallResult(ball == 1 ? 1 : 0, out, batter, out ? WicketType.BOWLED : null);
+            }
+        };
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingPressure));
+        Innings innings = innings(MatchType.TEST);
+        calculator.calculateNextOver(innings, bowler1);
+        assertInstanceOf(OverOutcome.NeedsBatter.class, calculator.calculateNextOver(innings, bowler2, true));
+        calculator.sendInBatter(innings, batting.players().get(5));
+        assertEquals(List.of(new Pressure(0, 0), new Pressure(0, 1), new Pressure(1, 2), new Pressure(2, 3),
+                new Pressure(3, 4), new Pressure(4, 5), new Pressure(5, 6), new Pressure(6, 7), new Pressure(7, 8),
+                new Pressure(8, 9), new Pressure(9, 0), new Pressure(10, 1)), pressures);
     }
 
     @Test

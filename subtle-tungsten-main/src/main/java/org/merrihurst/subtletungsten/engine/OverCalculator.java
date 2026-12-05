@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -60,13 +61,16 @@ public class OverCalculator {
         int runsInOver = 0;
         OptionalInt runsNeeded = conditions.runsNeeded();
         int legalBalls = Over.legalBalls(balls);
+        Pressure pressure = conditions.pressure();
         while (legalBalls < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
                     batterState(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
-                    conditions.fatigue(), keeping(conditions.bowlingTeam()));
+                    conditions.fatigue(), keeping(conditions.bowlingTeam()), pressure);
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
             balls.add(ballResult);
+            // After fielding, so a dropped catch counts as the dot ball it is
+            pressure = pressure.after(ballResult);
             if (ballResult.isLegal()) {
                 legalBalls++;
             }
@@ -138,10 +142,23 @@ public class OverCalculator {
      *                    between overs
      * @param fatigue     the bowling rating points the bowler has lost to tiredness. It's the same for the whole over,
      *                    as tiredness only changes between overs
+     * @param pressure    the pressure on the batting side at the start of the (part-)over being bowled, like
+     *                    {@code batters}; it's carried on ball by ball from there
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                             PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue) {
+                             PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
+                             Pressure pressure) {
+        /**
+         * Conditions with no pressure on the batting side, as at the start of an innings.
+         */
+        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
+                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
+                          PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue) {
+            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, ballAge,
+                    fatigue, Pressure.NONE);
+        }
+
         /**
          * Conditions for a fresh bowler with a new ball.
          */
@@ -159,6 +176,7 @@ public class OverCalculator {
             Objects.requireNonNull(aggression, "aggression");
             Objects.requireNonNull(pitch, "pitch");
             Objects.requireNonNull(batters, "batters");
+            Objects.requireNonNull(pressure, "pressure");
         }
     }
 
