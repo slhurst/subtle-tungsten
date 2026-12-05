@@ -144,6 +144,20 @@ class MatchInsightsTest {
         assertEquals(List.of(new MatchInsight.Point(6, 0, 0, 0, 0), new MatchInsight.Point(12, 6, 0, 6, 0)),
                 insight.inningses().getLast().points());
         assertEquals(0, insight.scheduledOvers(), "a Test innings has no useful limit");
+        assertTrue(insight.conditions().ballDetail().startsWith("2 overs old."),
+                "each innings starts with a new ball, however many overs the match has seen");
+    }
+
+    @Test
+    void aPartnershipCarriesOnIntoAnOverStoppedForTheOtherEnd() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        innings.addOver(dots(bowler, opener, partner));
+        innings.setPartOver(new PartOver(otherBowler, ImmutableList.of(ball(2, partner), ball(4, partner)), partner,
+                opener));
+
+        assertEquals(new MatchInsight.Partnership(6, 8, List.of(new MatchInsight.Contribution("You1", 0, 6),
+                        new MatchInsight.Contribution("You2", 6, 2))),
+                MatchInsights.of(match(MatchType.TWENTY_OVER, innings)).partnership());
     }
 
     @Test
