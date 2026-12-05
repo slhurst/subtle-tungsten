@@ -31,7 +31,8 @@ function createSound() {
             }
         }
         if (context.state === "suspended") {
-            context.resume();
+            // If the browser still won't allow it, the next thing the user does tries again
+            context.resume().catch(function () {});
         }
     }
 
