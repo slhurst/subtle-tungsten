@@ -207,7 +207,8 @@ without changing how often wickets come. The mix depends on the bowler, the batt
   LBWs and a 50-over match about three quarters, with catches making up the difference.
 
 A neutral batter in a Test on a midway pitch with a ball 15 overs old gets the mix there was before conditions counted.
-The calculators other than the attribute-based one ignore the ball. `DismissalMix` has the numbers. Each format's
+The probability-based calculator takes account of the format but not the ball, and the wicket-likely one of neither.
+`DismissalMix` has the numbers. Each format's
 caught, bowled and LBW shares land in the calibration report's target ranges.
 
 ### Fielding
