@@ -564,7 +564,9 @@ final class BallOdds {
     }
 
     /**
-     * @return a threshold for 2s or 3s, moved so that its distance beyond the 4s' is {@code running} times as great
+     * @return a threshold for 2s or 3s, moved so that its distance beyond the 4s' is {@code running} times as great.
+     * As {@code running} is positive the thresholds stay in order, and as it's at most 2 (see {@link #running}) they
+     * leave room for singles in every format.
      */
     private double stretched(int threshold, double running) {
         return runOdds.fourBelow() + (threshold - runOdds.fourBelow()) * running;
@@ -597,8 +599,8 @@ final class BallOdds {
 
         /**
          * @return the scoring and boundary odds of this approach scaled by {@code field}'s, for the runs off a ball
-         * bowled with that field, or by a batter with that {@link BallOdds#power power}. The wicket factor stays this one's, as {@link #wicket(RandomGenerator, double,
-         * Approach, InningsPhase)} applies the field's itself.
+         * bowled with that field, or by a batter with that {@link BallOdds#power power}. The wicket factor stays this
+         * one's, as {@link #wicket(RandomGenerator, double, Approach, InningsPhase)} applies the field's itself.
          */
         Approach withField(Approach field) {
             return new Approach(wicketFactor, scoringFactor * field.scoringFactor(),

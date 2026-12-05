@@ -25,9 +25,9 @@ import java.util.Objects;
  * is what they're put back together into, and what version 1 is read as, so the matches saved before can be moved
  * into the rows. Version 3 adds the weather to the {@link MatchRow}; nothing else changed, so a version 2 match is read
  * with {@link org.merrihurst.subtletungsten.model.MatchWeather#NEUTRAL neutral} weather, the weather it was played in,
- * and its row is written in version 3 the next time it's saved. Version 1 has no weather, so this record has none. Version 4 adds
- * bowlers' accuracy and movement and version 5 batters' traits; older matches are read with both equal to the overall
- * rating (see {@link MatchMapper}).
+ * and its row is written in version 3 the next time it's saved. Version 1 has no weather, so this record has none.
+ * Version 4 adds bowlers' accuracy and movement, and version 5 batters' traits. A match saved before either is read
+ * with the missing ratings equal to the player's overall bowling or batting rating (see {@link MatchMapper}).
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.

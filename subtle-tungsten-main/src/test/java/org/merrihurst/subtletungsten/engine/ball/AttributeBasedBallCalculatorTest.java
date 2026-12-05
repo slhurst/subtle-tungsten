@@ -726,6 +726,8 @@ class AttributeBasedBallCalculatorTest {
     @Test
     void onlyQuickSeamersTestABatterAgainstTheShortBall() {
         BattingAttributes weak = traits(70, 70, 50).battingAttributes();
+        assertEquals(0, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST_MEDIUM, 75).bowlingAttributes()), 0);
+        assertEquals(-10, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST, 90).bowlingAttributes()));
         assertEquals(-10, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST, 95).bowlingAttributes()));
         assertEquals(-4, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.FAST_MEDIUM, 81).bowlingAttributes()), 1e-9);
         assertEquals(0, AttributeBasedBallCalculator.shortBallEdge(weak, quick(BowlingStyle.MEDIUM, 70).bowlingAttributes()), 0);

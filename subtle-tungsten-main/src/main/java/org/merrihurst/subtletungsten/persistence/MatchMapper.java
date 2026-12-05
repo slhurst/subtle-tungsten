@@ -165,9 +165,9 @@ public final class MatchMapper {
     }
 
     /**
-     * Gives each bowler in a match saved before version {@link #WITHOUT_BATTER_TRAITS} the accuracy and movement they played
-     * with, which was their overall rating, as that's what the bowling played as before the two counted. Only objects
-     * are touched, so JSON of the wrong shape is still refused as it would have been.
+     * Gives each bowler in a match saved before version {@link #WITHOUT_BATTER_TRAITS} the accuracy and movement they
+     * played with, which was their overall rating, as that's what the bowling played as before the two counted. Only
+     * objects are touched, so JSON of the wrong shape is still refused as it would have been.
      *
      * @param match a match row, or a version 1 match, either of which holds the two sides as {@code playerTeam} and
      *              {@code opposingTeam}
