@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.simulate.des;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -25,7 +26,7 @@ public class DesBallCalculator implements BallCalculator {
     private BattingAggression currentAggression;
     private MatchType currentMatchType;
     private PitchAttributes currentPitch;
-    private int currentBallsFaced;
+    private BatterState currentBatterState;
     private int currentBallAge;
     private double currentFatigue;
     private int currentKeeping;
@@ -60,6 +61,14 @@ public class DesBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, BatterState.faced(ballsFaced), ballAge,
+                fatigue, keeping);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping) {
         this.currentKeeping = keeping;
         this.currentFatigue = fatigue;
         this.currentBowler = bowler;
@@ -67,7 +76,7 @@ public class DesBallCalculator implements BallCalculator {
         this.currentAggression = Objects.requireNonNull(aggression);
         this.currentMatchType = matchType;
         this.currentPitch = Objects.requireNonNull(pitch);
-        this.currentBallsFaced = ballsFaced;
+        this.currentBatterState = Objects.requireNonNull(batterState);
         this.currentBallAge = ballAge;
         Event nextEvent = new BowlerStartsRunUpEvent(0, this);
         while (!(nextEvent instanceof BallResultEvent ballResultEvent)) {
@@ -106,10 +115,10 @@ public class DesBallCalculator implements BallCalculator {
     }
 
     /**
-     * @return how many balls the batter facing the current ball has already faced this innings
+     * @return where the innings of the batter facing the current ball has got to
      */
-    public int getBallsFaced() {
-        return currentBallsFaced;
+    public BatterState getBatterState() {
+        return currentBatterState;
     }
 
     /**

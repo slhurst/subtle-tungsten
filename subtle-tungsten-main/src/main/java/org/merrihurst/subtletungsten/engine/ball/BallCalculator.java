@@ -50,6 +50,20 @@ public interface BallCalculator {
     }
 
     /**
+     * Decides what happens off one ball, given where the batter's innings has got to: as well as how set they are,
+     * how long they've batted, whether a break has unsettled them and how near a milestone they are. Calculators that
+     * only model getting set go by the balls faced, which is what this default does.
+     *
+     * @param batterState the striker's balls faced, balls faced since the last break and runs
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                     int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState.ballsFaced(), ballAge, fatigue,
+                keeping);
+    }
+
+    /**
      * Takes a wicket: picks how (see {@link #getWicketType}) and, for a run out, how many runs were completed first
      * and which batter is out (see {@link #drawRunOut}).
      */

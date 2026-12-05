@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -12,6 +13,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -158,11 +160,12 @@ public class InningsCalculator {
         // The innings' overs don't include this one, so the bowler is as tired as when it started
         double fatigue = workload.ratingCost(start.bowler(), innings.getOvers());
         int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum();
+        int oversBeforeBreak = workload.oversBeforeLatestBreak(innings.getOvers().size());
         PartOver state = start;
         while (true) {
             PartOver current = state;
             // Counting means going through the whole innings, so do it once per batter rather than once per ball
-            Map<Player, Integer> ballsFaced = new HashMap<>();
+            Map<Player, BatterState> batters = new HashMap<>();
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
@@ -170,7 +173,7 @@ public class InningsCalculator {
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
                     chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
                     innings::getAggression, pitch,
-                    batter -> ballsFaced.computeIfAbsent(batter, b -> innings.ballsFaced(b, current)),
+                    batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
                     innings.getMatchType().ballAge(innings.getOvers().size()), fatigue));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
@@ -189,6 +192,29 @@ public class InningsCalculator {
                 }
             }
         }
+    }
+
+    /**
+     * @param oversBeforeBreak how many of the innings' overs had been bowled when the latest break fell, or 0 if none
+     *                         has
+     * @return where the batter's innings has got to, in the finished overs and {@code current}
+     */
+    static BatterState batterState(Innings innings, PartOver current, Player batter, int oversBeforeBreak) {
+        List<List<BallResult>> overs = new ArrayList<>();
+        innings.getOvers().forEach(o -> overs.add(o.ballResults()));
+        overs.add(current.balls());
+        BatterState state = BatterState.NEW;
+        for (int i = 0; i < overs.size(); i++) {
+            if (i == oversBeforeBreak && i > 0) {
+                state = state.afterBreak();
+            }
+            for (BallResult ball : overs.get(i)) {
+                if (batter.equals(ball.batter())) {
+                    state = state.after(ball);
+                }
+            }
+        }
+        return state;
     }
 
     private static OverOutcome rejected(String reason) {

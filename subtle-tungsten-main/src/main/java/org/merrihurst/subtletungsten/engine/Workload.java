@@ -199,6 +199,21 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
+     * Batters feel the breaks too: one unsettles a set batter (see {@code BallOdds}), so they need to know when the
+     * latest fell.
+     *
+     * @param oversBowled the innings' overs so far
+     * @return how many of the innings' overs had been bowled when the latest break in it fell, or 0 if none has
+     */
+    public int oversBeforeLatestBreak(int oversBowled) {
+        if (oversPerSession == 0) {
+            return 0;
+        }
+        int elapsed = startElapsed + oversBowled;
+        return Math.max(0, elapsed / oversPerSession * oversPerSession - startElapsed);
+    }
+
+    /**
      * @return the bowling rating points the bowler would lose to tiredness in the next over of the innings
      */
     public double ratingCost(Player bowler, List<Over> overs) {
