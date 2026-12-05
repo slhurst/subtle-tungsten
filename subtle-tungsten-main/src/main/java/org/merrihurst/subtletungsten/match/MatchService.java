@@ -465,7 +465,8 @@ public class MatchService {
      */
     private Reply reply(Match match, Innings innings, OverOutcome outcome) {
         return switch (outcome) {
-            case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(), InningsView.replayBalls(innings));
+            case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(),
+                    Commentator.annotate(InningsView.replayBalls(innings), Commentator.commentary(match)));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
             case OverOutcome.Bowled _, OverOutcome.NeedsBatter _ -> inPlay(match);
         };
