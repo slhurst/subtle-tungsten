@@ -343,9 +343,11 @@ class MatchMapperTest {
         assertEquals(Extra.NO_BALL, latest.getPartOver().balls().get(1).extra());
         assertTrue(latest.getPartOver().balls().getLast().nonStrikerOut());
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
-        // Nothing is added, dropped or renamed on the way back out, so the version 1 records haven't changed
+        // Nothing is dropped or renamed on the way back out, so the version 1 records have changed only by gaining the
+        // bowlers' accuracy and movement, which a version 1 match is given as their overall rating
         JsonMapper json = JsonMapper.builder().build();
-        assertEquals(json.readTree(sample()), json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
+        assertEquals(MatchMapper.withBowlerRatings(json.readTree(sample())),
+                json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
     }
 
     private static StoredMatch sampleOfVersion(int version) throws IOException {
@@ -368,15 +370,47 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before bowlers' accuracy and movement were. Like that
+     * sample, don't edit it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion3LoadsWithBowlersAsAccurateAndMovingTheBallAsTheirOverallRating() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(3));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        for (Player player : match.playerTeam().players()) {
+            BowlingAttributes bowling = player.bowlingAttributes();
+            assertEquals(bowling.overallRating(), bowling.accuracy());
+            assertEquals(bowling.overallRating(), bowling.movement());
+        }
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion3Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(3);
+    void sampleOfFormatVersion4Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(4);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
                 stored.formToken(), 1, sample(), List.of())), "a version 1 match is moved into these rows");
+    }
+
+    @Test
+    void bowlersAccuracyAndMovementAreSaved() {
+        Player swinger = new Player("Swinger", new BattingAttributes(30),
+                new BowlingAttributes(80, BowlingArm.LEFT, BowlingStyle.FAST_MEDIUM, 84, 70, 95), false);
+        List<Player> players = new ArrayList<>(you.players());
+        players.set(10, swinger);
+        Team withSwinger = new Team(players, you.name(), you.id(), you.wicketkeeper());
+
+        Match saved = roundTrip(new Match(9, ImmutableList.of(), withSwinger, them, MatchType.TEST, null,
+                MatchWeather.NEUTRAL));
+
+        BowlingAttributes bowling = saved.playerTeam().players().get(10).bowlingAttributes();
+        assertEquals(70, bowling.accuracy());
+        assertEquals(95, bowling.movement());
     }
 
     @Test
@@ -388,7 +422,7 @@ class MatchMapperTest {
                 new Progress(match.inningses().size() - 1, match.getLatestInnings().getOvers().size()));
 
         assertEquals(MatchMapper.FORMAT_VERSION, saved.formatVersion());
-        assertEquals(sampleOfVersion(3).json(), saved.json());
+        assertEquals(sampleOfVersion(MatchMapper.FORMAT_VERSION).json(), saved.json());
     }
 
     @Test
@@ -411,12 +445,12 @@ class MatchMapperTest {
 
     @Test
     void unknownFormatVersionIsRefused() throws IOException {
-        StoredMatch stored = sampleOfVersion(3);
+        StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
         StoredMatch newer = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
                 MatchMapper.FORMAT_VERSION + 1, stored.json(), stored.inningses());
 
         assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(newer));
-        assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(stored), "it's already version 3");
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(stored), "it's already the current version");
         StoredMatch elsewhere = new StoredMatch(stored.clientId(), 5, null, 1, sample(), List.of());
         assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(elsewhere), "it holds match 4");
     }

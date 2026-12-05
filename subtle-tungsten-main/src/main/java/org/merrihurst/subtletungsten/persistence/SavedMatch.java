@@ -128,7 +128,8 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         }
     }
 
-    public record SavedBowling(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph) {
+    public record SavedBowling(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
+                               int movement) {
         public SavedBowling {
             Objects.requireNonNull(arm, "arm");
             Objects.requireNonNull(style, "style");

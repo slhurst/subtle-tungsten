@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS player (
 	bowling_style varchar(11) not null CHECK (bowling_style IN ('FAST', 'FAST_MEDIUM', 'MEDIUM_FAST', 'MEDIUM', 'FINGER_SPIN', 'WRIST_SPIN')),
 	-- the bowler's usual speed; null means the typical speed for their style, as for part-timers nobody has timed
 	bowling_speed_mph integer CHECK (bowling_speed_mph BETWEEN 30 AND 105),
+	-- how consistently the bowler hits their line and length; null means the same as bowling_ability
+	bowling_accuracy integer CHECK (bowling_accuracy BETWEEN 0 AND 100),
+	-- how much the bowler swings and seams the ball, or turns it for a spinner; null means the same as bowling_ability
+	bowling_movement integer CHECK (bowling_movement BETWEEN 0 AND 100),
 	wicketkeeper integer not null default 0,
 	-- out of 100, where 70 is an average international fielder and 100 never drops a catch
 	fielding_ability integer not null default 70 CHECK (fielding_ability BETWEEN 0 AND 100),

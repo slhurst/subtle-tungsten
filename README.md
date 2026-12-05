@@ -230,6 +230,26 @@ left-hander, a slow left-armer or leg-spinner to a right-hander. It's worth 5 bo
 attribute-based calculator. When the computer brings on a new bowler, it credits a spinner with half that for each
 batter at the crease the ball turns away from.
 
+### Accuracy and movement
+
+Besides their overall rating, each bowler has an accuracy and a movement rating on the same scale. Accuracy is how
+consistently they hit their line and length; movement is how much they swing and seam the ball, or turn it for a
+spinner. Each counts for half its difference from the overall rating, on its own side of the ball in the
+attribute-based calculator:
+
+- An accurate bowler is harder to score off, so builds pressure (see [Pressure](#pressure)), and bowls fewer wides and
+  no-balls: a fifth fewer for every 10 points of accuracy above their overall rating, and a fifth more for every 10
+  below, between a quarter and twice as many.
+- A bowler who moves the ball is harder to stay in against, and makes more of the conditions that help movement: the
+  new ball, reverse swing, cloud cover and a seaming pitch for a seamer, a turning pitch and turning it away from the bat
+  for a spinner. Each 10 points of movement above their overall rating adds a fifth to what those are worth to them,
+  and each 10 below takes a fifth away, between none and double. They lose more when the ball goes soft or the sky
+  clears, too. Uneven bounce and dew are the same for everyone.
+
+The regular bowlers in the squads are rated so that their two ratings average out near their overall one; anyone else
+is as accurate, and moves the ball as much, as their overall rating says, and bowls exactly as before. The other
+calculators ignore both.
+
 ### Form
 
 Each match draws every player's form: a few rating points up or down, added to all their batting abilities and their

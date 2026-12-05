@@ -623,4 +623,92 @@ class AttributeBasedBallCalculatorTest {
         assertTrue(powerplay.dismissals().get(WicketType.CAUGHT) > middle.dismissals().get(WicketType.CAUGHT) * 1.1,
                 powerplay + " vs " + middle);
     }
+
+    private static Player seamer(int accuracy, int movement) {
+        return new Player("Seamer", new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT,
+                BowlingStyle.FAST_MEDIUM, BowlingStyle.FAST_MEDIUM.typicalSpeedInMph(), accuracy, movement));
+    }
+
+    private static Player spinner(int movement) {
+        return new Player("Spinner", new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT,
+                BowlingStyle.FINGER_SPIN, BowlingStyle.FINGER_SPIN.typicalSpeedInMph(), 70, movement));
+    }
+
+    @Test
+    void bowlersAsAccurateAndMovingTheBallAsTheirOverallRatingBowlAsBefore() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowl(SEAMER, batter, PitchAttributes.FRESH), bowl(seamer(70, 70), batter, PitchAttributes.FRESH));
+        assertEquals(bowlWithBall(SEAMER, batter, 0), bowlWithBall(seamer(70, 70), batter, 0));
+        assertEquals(bowlIn(SEAMER, batter, new Weather(Weather.Sky.OVERCAST, true)),
+                bowlIn(seamer(70, 70), batter, new Weather(Weather.Sky.OVERCAST, true)));
+        assertEquals(bowl(SPINNER, batter, PitchAttributes.WORN), bowl(spinner(70), batter, PitchAttributes.WORN));
+    }
+
+    @Test
+    void accurateBowlersAreHarderToScoreOff() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals accurate = bowl(seamer(90, 70), batter, MatchType.FIFTY_OVER);
+        Totals average = bowl(SEAMER, batter, MatchType.FIFTY_OVER);
+        Totals wayward = bowl(seamer(50, 70), batter, MatchType.FIFTY_OVER);
+        assertTrue(accurate.runs() < average.runs() && average.runs() < wayward.runs(),
+                "accurate " + accurate + ", average " + average + ", wayward " + wayward);
+        assertTrue(accurate.boundaries() < wayward.boundaries(), "accurate " + accurate + ", wayward " + wayward);
+    }
+
+    @Test
+    void bowlersWhoMoveTheBallTakeMoreWickets() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals swinger = bowl(seamer(70, 90), batter, MatchType.TEST);
+        Totals average = bowl(SEAMER, batter, MatchType.TEST);
+        Totals straight = bowl(seamer(70, 50), batter, MatchType.TEST);
+        assertTrue(swinger.wickets() > average.wickets() && average.wickets() > straight.wickets(),
+                "swinger " + swinger + ", average " + average + ", straight " + straight);
+    }
+
+    @Test
+    void movementScalesWhatTheConditionsAreWorth() {
+        assertEquals(1, AttributeBasedBallCalculator.movementFactor(seamer(40, 70).bowlingAttributes()));
+        assertEquals(1.5, AttributeBasedBallCalculator.movementFactor(seamer(70, 95).bowlingAttributes()), 1e-9);
+        assertEquals(0.5, AttributeBasedBallCalculator.movementFactor(seamer(70, 45).bowlingAttributes()), 1e-9);
+        assertEquals(2, AttributeBasedBallCalculator.movementFactor(new BowlingAttributes(40, BowlingArm.LEFT,
+                BowlingStyle.FAST, 90, 40, 100)), 1e-9, "never more than double");
+        assertEquals(0, AttributeBasedBallCalculator.movementFactor(seamer(70, 0).bowlingAttributes()),
+                "never less than nothing");
+    }
+
+    @Test
+    void aSeamerWhoDoesntMoveTheBallGetsNothingFromTheNewBallTheSkyOrTheSeam() {
+        Player batter = batter(70, 70, 70, 70);
+        Player straight = seamer(70, 20);
+        assertEquals(bowlWithBall(straight, batter, NEUTRAL_BALL), bowlWithBall(straight, batter, 0));
+        assertEquals(bowlIn(straight, batter, Weather.NEUTRAL),
+                bowlIn(straight, batter, new Weather(Weather.Sky.OVERCAST, false)));
+        PitchAttributes seaming = new PitchAttributes(90, PitchAttributes.MIDWAY.unevenBounce(),
+                PitchAttributes.MIDWAY.spin());
+        assertEquals(bowl(straight, batter, PitchAttributes.MIDWAY), bowl(straight, batter, seaming));
+    }
+
+    @Test
+    void aSpinnerWhoDoesntTurnTheBallGetsNothingFromATurningPitch() {
+        Player batter = batter(70, 70, 70, 70);
+        PitchAttributes turning = new PitchAttributes(PitchAttributes.MIDWAY.seamMovement(),
+                PitchAttributes.MIDWAY.unevenBounce(), 90);
+        assertEquals(bowl(spinner(20), batter, PitchAttributes.MIDWAY), bowl(spinner(20), batter, turning));
+    }
+
+    @Test
+    void bowlersWhoMoveTheBallMakeMoreOfHelpfulConditions() {
+        Player batter = batter(70, 70, 70, 70);
+        Weather overcast = new Weather(Weather.Sky.OVERCAST, false);
+        int swingerGain = bowlIn(seamer(70, 95), batter, overcast).wickets()
+                - bowlIn(seamer(70, 95), batter, Weather.NEUTRAL).wickets();
+        int averageGain = bowlIn(SEAMER, batter, overcast).wickets() - bowlIn(SEAMER, batter, Weather.NEUTRAL).wickets();
+        assertTrue(swingerGain > averageGain, "swinger gains " + swingerGain + ", average " + averageGain);
+
+        assertEquals(1.5 * AttributeBasedBallCalculator.OVERCAST_RATING,
+                AttributeBasedBallCalculator.weatherRating(seamer(70, 95).bowlingAttributes(), overcast), 1e-9);
+        assertEquals(AttributeBasedBallCalculator.DEW_SEAM_RATING,
+                AttributeBasedBallCalculator.weatherRating(seamer(70, 20).bowlingAttributes(),
+                        new Weather(Weather.Sky.OVERCAST, true)), 1e-9, "dew takes away everyone's grip alike");
+    }
 }
