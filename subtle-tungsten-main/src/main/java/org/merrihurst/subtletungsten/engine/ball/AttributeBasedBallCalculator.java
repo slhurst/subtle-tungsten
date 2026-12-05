@@ -204,7 +204,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
             return odds.extraBall(random, extra, batter, scoringEdge, chosen);
         }
         if (odds.wicket(random, survivalEdge, chosen)) {
-            return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
+            return wicket(random, bowler, batter, aggression, pitch);
         }
         return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }

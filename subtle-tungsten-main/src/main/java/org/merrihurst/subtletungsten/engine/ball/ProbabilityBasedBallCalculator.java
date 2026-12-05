@@ -59,7 +59,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
             return odds.extraBall(random, extra, batter, edge, approach);
         }
         if (odds.wicket(random, edge, approach)) {
-            return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
+            return wicket(random, bowler, batter, aggression, pitch);
         }
         return new BallResult(odds.runs(random, edge, approach), false, batter, null);
     }

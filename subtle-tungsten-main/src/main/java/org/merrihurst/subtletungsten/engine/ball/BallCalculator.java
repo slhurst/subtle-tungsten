@@ -50,6 +50,40 @@ public interface BallCalculator {
     }
 
     /**
+     * Takes a wicket: picks how (see {@link #getWicketType}) and, for a run out, how many runs were completed first
+     * and which batter is out (see {@link #drawRunOut}).
+     */
+    default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
+                              PitchAttributes pitch) {
+        WicketType type = getWicketType(random, bowler, aggression, pitch);
+        return type == RUN_OUT ? drawRunOut(random, batter) : new BallResult(0, true, batter, type);
+    }
+
+    /** Rolls out of {@link #RUN_OUT_ROLLS} below which a run out comes with no runs completed: 11, or 55%. */
+    int NO_RUNS_ROLLS = 11;
+
+    /** Rolls below which a run out comes after at most one run: 18, so 35% after a single and 10% after two. */
+    int ONE_RUN_ROLLS = 18;
+
+    /** What the runs completed before a run out are drawn out of. */
+    int RUN_OUT_ROLLS = 20;
+
+    /** One run out in this many is the non-striker's. */
+    int NON_STRIKER_ONE_IN = 3;
+
+    /**
+     * A run out. Most come going for the first run, so with none completed, fewer after a single and a few going for
+     * a third. About a third are the non-striker's: backing up too far, or the straight drive deflected onto the
+     * stumps, as well as being sent back going for a run. The draws are made only for a run out, so a seeded
+     * simulation draws the same numbers as before run outs were modelled until the first one.
+     */
+    static BallResult drawRunOut(RandomGenerator random, Player batter) {
+        int roll = random.nextInt(RUN_OUT_ROLLS);
+        int runs = roll < NO_RUNS_ROLLS ? 0 : roll < ONE_RUN_ROLLS ? 1 : 2;
+        return BallResult.runOut(runs, batter, random.nextInt(NON_STRIKER_ONE_IN) == 0);
+    }
+
+    /**
      * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch
      * (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once more for the rare
      * dismissals, as it did before the mix depended on context, so seeded simulations draw the same numbers.

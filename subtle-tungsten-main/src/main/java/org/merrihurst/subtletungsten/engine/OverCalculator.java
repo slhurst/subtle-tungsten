@@ -65,27 +65,37 @@ public class OverCalculator {
                     conditions.aggression().apply(striker), conditions.pitch(),
                     ballsFaced(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
                     conditions.fatigue(), keeping(conditions.bowlingTeam()));
-            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
+            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
             balls.add(ballResult);
             if (ballResult.isLegal()) {
                 legalBalls++;
             }
             runsInOver += ballResult.runs();
             boolean won = runsNeeded.isPresent() && runsInOver >= runsNeeded.getAsInt();
-            // The striker is always the one out, and the batters never cross on a wicket ball.
-            // TODO: model run outs (runs completed first, either batter out) and crossing while out caught (#45)
-            if (ballResult.wicket()) {
-                if (waiting.isEmpty()) {
-                    return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), null, nonStriker));
-                }
-                if (conditions.onWicket() == OnWicket.STOP && !won) {
-                    return new Result.Stopped(new PartOver(bowler, ImmutableList.copyOf(balls), null, nonStriker));
-                }
-                striker = waiting.poll();
-            } else if (ballResult.runsRun() % 2 == 1) {
+            // The batters end up where the runs they completed leave them, even if one is then run out, and the new
+            // batter takes the end of whoever is out. Other dismissals score no runs, so the new batter takes strike,
+            // as the Laws have said they must after a catch since 2022.
+            Player out = !ballResult.wicket() ? null : ballResult.nonStrikerOut() ? nonStriker : striker;
+            if (ballResult.runsRun() % 2 == 1) {
                 Player crossed = striker;
                 striker = nonStriker;
                 nonStriker = crossed;
+            }
+            if (out != null) {
+                boolean stop = waiting.isEmpty() || (conditions.onWicket() == OnWicket.STOP && !won);
+                Player newBatter = stop ? null : waiting.poll();
+                if (out.equals(striker)) {
+                    striker = newBatter;
+                } else {
+                    nonStriker = newBatter;
+                }
+                if (waiting.isEmpty() && newBatter == null) {
+                    // All out, so there's nobody left to change ends at the end of the over
+                    return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), striker, nonStriker));
+                }
+                if (newBatter == null) {
+                    return new Result.Stopped(new PartOver(bowler, ImmutableList.copyOf(balls), striker, nonStriker));
+                }
             }
             if (won) {
                 break;

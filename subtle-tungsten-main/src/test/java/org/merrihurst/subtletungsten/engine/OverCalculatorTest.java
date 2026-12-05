@@ -326,19 +326,67 @@ class OverCalculatorTest {
         Assertions.assertEquals(player2, over.nextOverStriker(), "Player 2 should be striker next over");
     }
 
-    /** A run out after a single: the striker is out, and the next batter comes in rather than the ends changing. */
-    @Test
-    void aWicketThatAlsoScoresRunsStillBringsInTheNextBatter() {
+    /**
+     * Bowls an over to Player 1, with Player 2 at the other end, in which the first ball is {@code first} and every
+     * other ball is a dot.
+     */
+    private Over overStartingWith(BallResult first) {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
                 anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0), anyInt()))
-                .andReturn(new BallResult(1, true, player1, WicketType.RUN_OUT));
+                .andReturn(first);
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
                 anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0), anyInt()))
                 .andStubReturn(new BallResult(0, false, player3, null));
         mocksControl.replay();
-        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
-        Assertions.assertEquals(player3, over.ballResults().get(1).batter(), "the new batter faces the next ball");
-        Assertions.assertEquals(player2, over.nextOverStriker(), "six balls, so the ends change at the end of the over");
+        return bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
+    }
+
+    /** The batters had crossed, so the new batter goes to the non-striker's end and the other batter faces. */
+    @Test
+    void aStrikerRunOutAfterASingleLeavesTheNewBatterAtTheNonStrikersEnd() {
+        Over over = overStartingWith(BallResult.runOut(1, player1, false));
+        Assertions.assertEquals(1, over.ballResults().getFirst().runs(), "the completed run counts");
+        Assertions.assertEquals(player1, over.ballResults().getFirst().dismissed());
+        Assertions.assertEquals(player3, over.ballResults().get(1).nonStriker());
+        Assertions.assertEquals(player3, over.nextOverStriker(), "six balls, so the ends change at the end of the over");
+        Assertions.assertEquals(player2, over.nextOverNonStriker());
+    }
+
+    @Test
+    void aStrikerRunOutWithoutARunBringsTheNewBatterOnStrike() {
+        Over over = overStartingWith(BallResult.runOut(0, player1, false));
+        Assertions.assertEquals(player2, over.ballResults().get(1).nonStriker());
+        Assertions.assertEquals(player2, over.nextOverStriker());
+        Assertions.assertEquals(player3, over.nextOverNonStriker());
+    }
+
+    /** E.g. backing up too far, or a straight drive deflected onto the stumps. */
+    @Test
+    void theNonStrikerCanBeRunOut() {
+        Over over = overStartingWith(BallResult.runOut(0, player1, true));
+        BallResult runOut = over.ballResults().getFirst();
+        Assertions.assertEquals(player2, runOut.nonStriker());
+        Assertions.assertEquals(player2, runOut.dismissed());
+        Assertions.assertEquals(player3, over.ballResults().get(1).nonStriker(),
+                "the new batter goes to the non-striker's end");
+        Assertions.assertEquals(player3, over.nextOverStriker());
+        Assertions.assertEquals(player1, over.nextOverNonStriker());
+    }
+
+    @Test
+    void aNonStrikerRunOutAfterASingleBringsTheNewBatterOnStrike() {
+        Over over = overStartingWith(BallResult.runOut(1, player1, true));
+        Assertions.assertEquals(player1, over.ballResults().get(1).nonStriker(), "the batters crossed");
+        Assertions.assertEquals(player1, over.nextOverStriker());
+        Assertions.assertEquals(player3, over.nextOverNonStriker());
+    }
+
+    /** The Laws have said so since 2022, whether or not the batters crossed while the ball was in the air. */
+    @Test
+    void theNewBatterTakesStrikeAfterACatch() {
+        Over over = overStartingWith(new BallResult(0, true, player1, WicketType.CAUGHT));
+        Assertions.assertEquals(player2, over.ballResults().get(1).nonStriker());
+        Assertions.assertEquals(player2, over.nextOverStriker());
         Assertions.assertEquals(player3, over.nextOverNonStriker());
     }
 
@@ -424,6 +472,51 @@ class OverCalculatorTest {
         Assertions.assertTrue(stopped.needsBatter());
         Assertions.assertEquals(player2, stopped.nonStriker());
         mocksControl.verify();
+    }
+
+    @Test
+    void aRunOutCanLeaveTheNonStrikersEndWaitingForTheNextBatter() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0), anyInt()))
+                .andReturn(BallResult.runOut(0, player1, true));
+        mocksControl.replay();
+        OverCalculator.Result result = bowlStoppingAtWickets(player1, player2, List.of(player3), null);
+        PartOver stopped = Assertions.assertInstanceOf(OverCalculator.Result.Stopped.class, result).partOver();
+        Assertions.assertTrue(stopped.needsBatter());
+        Assertions.assertEquals(player1, stopped.striker());
+        Assertions.assertNull(stopped.nonStriker());
+        PartOver resumed = stopped.withNewBatter(player3);
+        Assertions.assertFalse(resumed.needsBatter());
+        Assertions.assertEquals(player1, resumed.striker());
+        Assertions.assertEquals(player3, resumed.nonStriker());
+        Assertions.assertThrows(IllegalStateException.class, () -> resumed.withNewBatter(player11));
+        mocksControl.verify();
+    }
+
+    @Test
+    void aStrikerRunOutAfterASingleWaitsForTheNextBatterAtTheNonStrikersEnd() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0), anyInt()))
+                .andReturn(BallResult.runOut(1, player1, false));
+        mocksControl.replay();
+        PartOver stopped = Assertions.assertInstanceOf(OverCalculator.Result.Stopped.class,
+                bowlStoppingAtWickets(player1, player2, List.of(player3), null)).partOver();
+        Assertions.assertTrue(stopped.needsBatter());
+        Assertions.assertEquals(player2, stopped.striker(), "the batters crossed");
+        Assertions.assertNull(stopped.nonStriker());
+        mocksControl.verify();
+    }
+
+    @Test
+    void theSideIsAllOutWhenTheLastNonStrikerIsRunOut() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0), anyInt()))
+                .andReturn(BallResult.runOut(0, player1, true));
+        mocksControl.replay();
+        Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
+                bowlStoppingAtWickets(player1, player2, List.of(), null)).over();
+        Assertions.assertEquals(player1, over.nextOverStriker());
+        Assertions.assertNull(over.nextOverNonStriker());
     }
 
     @Test

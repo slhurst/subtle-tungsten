@@ -134,7 +134,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                         boundaryRuns += ball.batterRuns();
                     }
                     if (ball.wicket()) {
-                        batter.wickets++;
+                        // A run out can be the non-striker's, who may not have faced a ball but has still batted
+                        thisInnings.computeIfAbsent(ball.dismissed().name(), _ -> new Tally()).wickets++;
                         // The mix would be wrong if any wicket were left out of it, so every one needs a type
                         Objects.requireNonNull(ball.wicketType(), "wicketType");
                         dismissals.merge(ball.wicketType(), 1, Integer::sum);

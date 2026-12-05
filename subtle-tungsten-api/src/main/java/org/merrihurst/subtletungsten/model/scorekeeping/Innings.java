@@ -9,12 +9,12 @@ import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
@@ -223,7 +223,8 @@ public class Innings {
     }
 
     /**
-     * @return who is at the non-striker's end for the next ball
+     * @return who is at the non-striker's end for the next ball, or {@code null} if a new batter is needed there, or
+     * the side is all out
      */
     public Player nextNonStriker() {
         if (partOver != null) {
@@ -252,11 +253,14 @@ public class Innings {
      * @return the batters who are yet to come in, in batting order: neither out, nor at the crease
      */
     public List<Player> yetToBat(PartOver current) {
-        Set<Player> batted = new HashSet<>();
-        overs.forEach(o -> o.ballResults().forEach(b -> batted.add(b.batter())));
-        current.balls().forEach(b -> batted.add(b.batter()));
-        batted.add(current.striker());
-        batted.add(current.nonStriker());
+        // A batter can come in at the non-striker's end and be run out there without facing a ball. The non-striker
+        // isn't known for a ball built outside OverCalculator, and an end can be empty, so nulls are left out
+        Set<Player> batted = Stream.concat(
+                        Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()), current.balls().stream())
+                                .flatMap(b -> Stream.of(b.batter(), b.nonStriker())),
+                        Stream.of(current.striker(), current.nonStriker()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();
     }
 

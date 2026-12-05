@@ -150,9 +150,9 @@ public class InningsSimulator {
                         if (ballResult.faced()) {
                             ballsFaced++;
                         }
-                        if (ballResult.wicket()) {
-                            howOut = Scorecard.dismissal(ballResult, over.bowler());
-                        }
+                    }
+                    if (batter.equals(ballResult.dismissed())) {
+                        howOut = Scorecard.dismissal(ballResult, over.bowler());
                     }
                 }
             }

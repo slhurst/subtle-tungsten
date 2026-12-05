@@ -107,8 +107,12 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             figures[0] += over.legalBalls();
             totalBalls += over.legalBalls();
             for (BallResult ball : over.ballResults()) {
-                // A batter who has only been bowled wides has still come in, so is listed with no balls faced
+                // A batter who has only been bowled wides, or has only been at the non-striker's end, has still come
+                // in, so is listed with no balls faced
                 int[] b = batting.computeIfAbsent(ball.batter().name(), k -> new int[4]);
+                if (ball.nonStriker() != null) {
+                    batting.computeIfAbsent(ball.nonStriker().name(), k -> new int[4]);
+                }
                 b[0] += ball.batterRuns();
                 if (ball.faced()) b[1]++;
                 if (ball.batterRuns() == 4) b[2]++;
@@ -122,7 +126,9 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                     if (ball.wicketType() != null && ball.wicketType().bowlerCredit) {
                         figures[3]++;
                     }
-                    dismissals.put(ball.batter().name(), how);
+                    Player out = ball.dismissed();
+                    batting.computeIfAbsent(out.name(), k -> new int[4]);
+                    dismissals.put(out.name(), how);
                 }
             }
             figures[2] += overRuns;
@@ -141,8 +147,8 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
         }
 
-        // In the order they came in: the two openers first, then each new batter. A new batter always faces the
-        // next ball, so for them the first ball faced is when they came in
+        // In the order they came in: the two openers first, then each new batter. A new batter is at one end or the
+        // other for the next ball, so for them the first ball they were in for is when they came in
         List<String> arrivals = new ArrayList<>();
         List<Player> openers = innings.getBattingTeam().players();
         for (Player opener : openers.subList(0, Math.min(2, openers.size()))) {

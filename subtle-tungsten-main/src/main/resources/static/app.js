@@ -117,11 +117,12 @@ function updateState(newState, catchingUp) {
         $("#striker").text(newState.striker || "New batter");
         $("#strikerHand").text(newState.strikerHand || "");
         $("#strikerScore").text(newState.striker ? newState.strikerScore : "");
-        $("#nonStriker").text(newState.nonStriker);
-        $("#nonStrikerHand").text(newState.nonStrikerHand);
-        $("#nonStrikerScore").text(newState.nonStrikerScore);
+        // A run out can leave either end waiting for the new batter
+        $("#nonStriker").text(newState.nonStriker || "New batter");
+        $("#nonStrikerHand").text(newState.nonStrikerHand || "");
+        $("#nonStrikerScore").text(newState.nonStriker ? newState.nonStrikerScore : "");
         $("#strikerBalls").text(newState.striker ? ballsFaced(newState.scorecard, newState.striker) : "");
-        $("#nonStrikerBalls").text(ballsFaced(newState.scorecard, newState.nonStriker));
+        $("#nonStrikerBalls").text(newState.nonStriker ? ballsFaced(newState.scorecard, newState.nonStriker) : "");
         document.title = $("#battingTeam").text() + " " + newState.runs + "/" + newState.wickets + " · Subtle Tungsten";
         $("#creaseHeader").text(newState.needsBatter ? "At the crease" : "At the start of the next over");
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
@@ -180,8 +181,8 @@ function ballsFaced(scorecard, name) {
 
 function renderThisOver(balls) {
     $("#thisOver").empty().append(balls.map(function (ball) {
-        // Extras end in letters, e.g. "1wd" or "4lb"
-        return $("<span>").addClass("ball").toggleClass("wicket", ball === "W")
+        // Extras end in lower-case letters, e.g. "1wd" or "4lb", and wickets in W, e.g. "W" or "1W" for a run out
+        return $("<span>").addClass("ball").toggleClass("wicket", /W$/.test(ball))
                 .toggleClass("boundary", ball === "4" || ball === "6").toggleClass("extra", /[a-z]$/.test(ball)).text(ball);
     }));
     $("#thisOverRow").toggleClass("hidden", balls.length === 0);

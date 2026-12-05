@@ -8,7 +8,8 @@ import java.util.List;
 
 /**
  * @param ballResults        every delivery, including wides and no-balls, so an over can have more than six
- * @param nextOverStriker    who is on strike at the start of the next over, or {@code null} if the side is all out
+ * @param nextOverStriker    who is on strike at the start of the next over. If the side is all out, this or
+ *                           {@code nextOverNonStriker} is {@code null}, whichever end the last batter out left empty
  * @param nextOverNonStriker who is at the non-striker's end at the start of the next over
  */
 public record Over(Player bowler, ImmutableList<BallResult> ballResults, Player nextOverStriker, Player nextOverNonStriker) {

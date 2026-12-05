@@ -134,6 +134,35 @@ class ScorecardTest {
     }
 
     @Test
+    void aNonStrikerRunOutWithoutFacingIsShownAsOut() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player a1 = batting.players().get(0);
+        Player a2 = batting.players().get(1);
+        Player a3 = batting.players().get(2);
+        Player a4 = batting.players().get(3);
+        Player bowler = bowling.players().get(0);
+        // A2 is run out backing up first ball, without facing. A3 comes in at the non-striker's end, then A1 is
+        // bowled before A3 has faced, so A4 faces the rest
+        ImmutableList<BallResult> balls = ImmutableList.of(
+                BallResult.runOut(0, a1, true).withNonStriker(a2),
+                new BallResult(0, true, a1, WicketType.BOWLED).withNonStriker(a3),
+                new BallResult(0, false, a4, null).withNonStriker(a3), new BallResult(0, false, a4, null).withNonStriker(a3),
+                new BallResult(0, false, a4, null).withNonStriker(a3), new BallResult(0, false, a4, null).withNonStriker(a3));
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.TWENTY_OVER);
+        innings.addOver(new Over(bowler, balls, a3, a4));
+
+        Scorecard scorecard = Scorecard.of(innings);
+        assertEquals(List.of("A1", "A2", "A3", "A4"), scorecard.batters().stream().map(Scorecard.Batter::name).toList(),
+                "in the order they came in, though A3 hasn't faced");
+        assertEquals(new Scorecard.Batter("A2", "run out", 0, 0, 0, 0), scorecard.batters().get(1));
+        assertEquals("b B1", scorecard.batters().get(0).dismissal());
+        assertFalse(scorecard.didNotBat().contains("A2"));
+        assertEquals(1, scorecard.bowlers().getFirst().wickets(), "the run out isn't the bowler's");
+        assertEquals(List.of(), innings.yetToBat().stream().filter(p -> p.equals(a2) || p.equals(a3)).toList());
+    }
+
+    @Test
     void showsADeclaration() {
         Innings innings = new Innings(team("B", 2), team("A", 1), overs -> false, MatchType.TEST);
         innings.declare();

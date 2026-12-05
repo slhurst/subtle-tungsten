@@ -106,7 +106,7 @@ public class InningsCalculator {
         if (aggression != null) {
             innings.setAggression(batter, aggression);
         }
-        return bowl(innings, partOver.withStriker(batter), true, pitch, workload);
+        return bowl(innings, partOver.withNewBatter(batter), true, pitch, workload);
     }
 
     /**
@@ -185,7 +185,7 @@ public class InningsCalculator {
                         return new OverOutcome.NeedsBatter(stopped);
                     }
                     // Nothing to choose: send in the next batter and carry on
-                    state = stopped.withStriker(choices.getFirst());
+                    state = stopped.withNewBatter(choices.getFirst());
                 }
             }
         }

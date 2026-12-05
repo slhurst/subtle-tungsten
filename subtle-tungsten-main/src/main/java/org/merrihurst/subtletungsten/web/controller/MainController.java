@@ -207,16 +207,9 @@ public class MainController {
     private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
         model.put("matchId", view.matchId());
         model.put("battingTeam", view.battingTeam());
-        // While a wicket waits for the next batter there's nobody on strike; the page then asks for one
-        InningsView.Batter striker = view.striker();
-        model.put("striker", striker == null ? "New batter" : striker.name());
-        model.put("strikerHand", striker == null ? "" : striker.hand());
-        model.put("strikerScore", striker == null ? "" : striker.score());
-        model.put("nonStriker", view.nonStriker().name());
-        model.put("nonStrikerHand", view.nonStriker().hand());
-        model.put("nonStrikerScore", view.nonStriker().score());
-        model.put("strikerBalls", striker == null ? "" : ballsFaced(view.scorecard(), striker.name()));
-        model.put("nonStrikerBalls", ballsFaced(view.scorecard(), view.nonStriker().name()));
+        // While a wicket waits for the next batter one end is empty; the page then asks who goes in
+        putBatter(model, "striker", view.striker(), view.scorecard());
+        putBatter(model, "nonStriker", view.nonStriker(), view.scorecard());
         model.put("scorecard", view.scorecard());
         model.put("bowlingTeam", view.bowlingTeam());
         if (view.playerBatting()) {
@@ -241,6 +234,18 @@ public class MainController {
         model.put("multiDay", view.multiDay());
         model.put("day", view.day());
         model.put("nextBreak", view.nextBreak());
+    }
+
+    /**
+     * Puts one end's batter on the page, e.g. as {@code striker}, {@code strikerHand}, {@code strikerScore} and
+     * {@code strikerBalls}, or "New batter" with the rest blank if the end is waiting for one.
+     */
+    private static void putBatter(Map<String, Object> model, String end, InningsView.Batter batter,
+                                  Scorecard scorecard) {
+        model.put(end, batter == null ? "New batter" : batter.name());
+        model.put(end + "Hand", batter == null ? "" : batter.hand());
+        model.put(end + "Score", batter == null ? "" : batter.score());
+        model.put(end + "Balls", batter == null ? "" : ballsFaced(scorecard, batter.name()));
     }
 
     /**
