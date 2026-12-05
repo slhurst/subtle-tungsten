@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -39,10 +40,12 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     ability (see {@link BallOdds.Approach})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
- *     <li>a few deliveries are extras, fast bowlers' a little more often (see {@link BallOdds#extra})</li>
+ *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
+ *     {@link BallOdds#extra})</li>
  * </ul>
  * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
- * speed on a {@link PitchAttributes#MIDWAY} pitch with a ball {@link #NEW_BALL_OVERS} overs old, gets the same odds as
+ * speed on a {@link PitchAttributes#MIDWAY} pitch with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper,
+ * gets the same odds as
  * from {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter.
  */
 @Component
@@ -162,11 +165,22 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     /**
-     * @param fatigue taken straight off the bowler's rating, so a tired bowler is easier to face in every way
+     * Bowls with an average wicketkeeper, who lets through the format's usual byes.
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, ballAge, fatigue,
+                FieldingAttributes.AVERAGE_RATING);
+    }
+
+    /**
+     * @param fatigue taken straight off the bowler's rating, so a tired bowler is easier to face in every way
+     * @param keeping how many byes get through (see {@link BallOdds#byeFactor})
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
@@ -185,7 +199,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
         BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), ballsFaced);
 
-        Extra extra = odds.extra(random, bowling.style());
+        Extra extra = odds.extra(random, bowling.style(), keeping);
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, chosen);
         }

@@ -66,11 +66,16 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     /**
      * @return who is out: the striker, or for a run out at the other end the {@linkplain #nonStriker() non-striker};
-     * {@code null} if there's no wicket, or if the non-striker is out but isn't known yet
+     * {@code null} if there's no wicket
+     * @throws IllegalStateException if the non-striker is out but hasn't been {@linkplain #withNonStriker filled in},
+     *                               which {@code OverCalculator} does for every ball it bowls
      */
     public Player dismissed() {
         if (!wicket) {
             return null;
+        }
+        if (nonStrikerOut && nonStriker == null) {
+            throw new IllegalStateException("The non-striker is out, but who they were isn't known");
         }
         return nonStrikerOut ? nonStriker : batter;
     }

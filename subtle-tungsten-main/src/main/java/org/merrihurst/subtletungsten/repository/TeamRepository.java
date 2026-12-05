@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -55,7 +56,8 @@ public class TeamRepository {
                         record.getBattingDefensiveAbility(),
                         BattingHand.valueOf(record.getBattingHand())),
                 bowlingAttributes(record),
-                record.getWicketkeeper() != 0));
+                record.getWicketkeeper() != 0,
+                new FieldingAttributes(record.getFieldingAbility(), record.getKeepingAbility())));
 
         Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).orderBy(TEAM_PLAYER.SQUAD_POSITION).fetch();
         Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();

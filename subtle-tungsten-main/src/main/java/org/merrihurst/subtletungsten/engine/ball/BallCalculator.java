@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;
@@ -37,14 +38,38 @@ public interface BallCalculator {
     }
 
     /**
+     * Decides what happens off one ball, given also how good the wicketkeeper is. Calculators that don't model byes
+     * ignore the keeper, which is what this default does.
+     *
+     * @param keeping the wicketkeeper's keeping rating (see {@link FieldingAttributes#keeping()}), or
+     *                {@link FieldingAttributes#AVERAGE_RATING} if there isn't one
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, ballAge, fatigue);
+    }
+
+    /**
      * Takes a wicket: picks how (see {@link #getWicketType}) and, for a run out, how many runs were completed first
-     * and which batter is out (see {@link #runOut}).
+     * and which batter is out (see {@link #drawRunOut}).
      */
     default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
                               PitchAttributes pitch) {
         WicketType type = getWicketType(random, bowler, aggression, pitch);
-        return type == RUN_OUT ? runOut(random, batter) : new BallResult(0, true, batter, type);
+        return type == RUN_OUT ? drawRunOut(random, batter) : new BallResult(0, true, batter, type);
     }
+
+    /** Rolls out of {@link #RUN_OUT_ROLLS} below which a run out comes with no runs completed: 11, or 55%. */
+    int NO_RUNS_ROLLS = 11;
+
+    /** Rolls below which a run out comes after at most one run: 18, so 35% after a single and 10% after two. */
+    int ONE_RUN_ROLLS = 18;
+
+    /** What the runs completed before a run out are drawn out of. */
+    int RUN_OUT_ROLLS = 20;
+
+    /** One run out in this many is the non-striker's. */
+    int NON_STRIKER_ONE_IN = 3;
 
     /**
      * A run out. Most come going for the first run, so with none completed, fewer after a single and a few going for
@@ -52,10 +77,10 @@ public interface BallCalculator {
      * stumps, as well as being sent back going for a run. The draws are made only for a run out, so a seeded
      * simulation draws the same numbers as before run outs were modelled until the first one.
      */
-    static BallResult runOut(RandomGenerator random, Player batter) {
-        int roll = random.nextInt(20);
-        int runs = roll < 11 ? 0 : roll < 18 ? 1 : 2;
-        return BallResult.runOut(runs, batter, random.nextInt(3) == 0);
+    static BallResult drawRunOut(RandomGenerator random, Player batter) {
+        int roll = random.nextInt(RUN_OUT_ROLLS);
+        int runs = roll < NO_RUNS_ROLLS ? 0 : roll < ONE_RUN_ROLLS ? 1 : 2;
+        return BallResult.runOut(runs, batter, random.nextInt(NON_STRIKER_ONE_IN) == 0);
     }
 
     /**

@@ -1,0 +1,132 @@
+package org.merrihurst.subtletungsten.engine;
+
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
+
+/**
+ * Decides who fields a dismissal and whether they hold on to it. The ball calculator decides that a catch, stumping or
+ * run out has come; this picks the fielder, better fielders more often, and lets a catch be dropped or a stumping
+ * missed, worse fielders more often.
+ * <p>
+ * It draws from a generator of its own rather than the ball calculator's, so whether a chance is taken doesn't change
+ * which numbers decide the balls. A seeded simulation gives it its own seeded generator, so it stays reproducible.
+ */
+public final class Fielding {
+    /**
+     * The chance that an {@link FieldingAttributes#AVERAGE_RATING average} fielder drops a catch. Fielders in
+     * international cricket are commonly reckoned to put down around one chance in six or seven, half-chances
+     * included.
+     */
+    static final double CATCH_DROPPED = 0.12;
+
+    /**
+     * The chance that an average keeper misses a stumping. Stumpings are over in a flash, so they're missed a little
+     * more often than catches are dropped.
+     */
+    static final double STUMPING_MISSED = 0.15;
+
+    /**
+     * Who takes a catch when the side has a keeper: they stand behind the edge, so take about a quarter of them.
+     */
+    private static final int KEEPER_CATCHES_ONE_IN = 4;
+
+    private final Supplier<RandomGenerator> random;
+
+    private Fielding(Supplier<RandomGenerator> random) {
+        this.random = random;
+    }
+
+    /**
+     * For the app, which isn't seeded: each thread draws from its own {@link ThreadLocalRandom}.
+     */
+    public static Fielding unseeded() {
+        return new Fielding(ThreadLocalRandom::current);
+    }
+
+    /**
+     * For a seeded simulation. The generator isn't thread-safe, so it must only be used for one innings at a time.
+     */
+    public static Fielding seeded(RandomGenerator random) {
+        Objects.requireNonNull(random, "random");
+        return new Fielding(() -> random);
+    }
+
+    /**
+     * The chance that a fielder of this rating misses a chance that an average one misses with {@code averageChance}.
+     * It falls evenly to nothing for a flawless fielder, and rises at the same rate below average.
+     */
+    static double missChance(double averageChance, int rating) {
+        return averageChance * (100.0 - Math.clamp(rating, 0, 100)) / (100 - FieldingAttributes.AVERAGE_RATING);
+    }
+
+    /**
+     * How often a fielder is picked for a catch or run out, relative to their team-mates. Captains put their best
+     * catchers where the ball goes most, in the slips and the ring, so it grows with the square of the rating. The one
+     * keeps even a 0-rated fielder in the game.
+     */
+    static double weight(int fielding) {
+        return 1 + (double) fielding * fielding;
+    }
+
+    /**
+     * @param bowlingTeam where the fielder comes from; if {@code null}, the ball is left as it is
+     * @return the ball with its fielder, or, if the chance went down, a dot ball with the batter not out
+     */
+    BallResult field(BallResult ball, Team bowlingTeam, Player bowler) {
+        if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
+            return ball;
+        }
+        RandomGenerator random = this.random.get();
+        WicketType type = ball.wicketType();
+        Player keeper = bowlingTeam.wicketkeeper();
+        boolean keeperTakes = keeper != null
+                && (type == WicketType.STUMPED || (type == WicketType.CAUGHT && random.nextInt(KEEPER_CATCHES_ONE_IN) == 0));
+        Player fielder;
+        int rating;
+        if (keeperTakes) {
+            fielder = keeper;
+            // Behind the stumps, with gloves on, it's keeping that counts, even for a catch
+            rating = keeper.fielding().keeping();
+        } else {
+            // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
+            List<Player> candidates = bowlingTeam.players().stream()
+                    .filter(p -> type != WicketType.STUMPED || !p.equals(bowler))
+                    .filter(p -> type != WicketType.CAUGHT || keeper == null || !p.equals(keeper))
+                    .toList();
+            fielder = pick(random, candidates);
+            rating = fielder.fielding().fielding();
+        }
+        double averageMiss = switch (type) {
+            case CAUGHT -> CATCH_DROPPED;
+            case STUMPED -> STUMPING_MISSED;
+            // A run out is either made or not attempted, so it's never missed
+            default -> 0;
+        };
+        if (averageMiss > 0 && random.nextDouble() < missChance(averageMiss, rating)) {
+            return new BallResult(0, false, ball.batter(), null);
+        }
+        return ball.withFielder(fielder);
+    }
+
+    private static Player pick(RandomGenerator random, List<Player> candidates) {
+        double total = candidates.stream().mapToDouble(p -> weight(p.fielding().fielding())).sum();
+        double draw = random.nextDouble() * total;
+        for (Player candidate : candidates) {
+            draw -= weight(candidate.fielding().fielding());
+            if (draw < 0) {
+                return candidate;
+            }
+        }
+        // Only reached if rounding leaves a sliver at the end
+        return candidates.getLast();
+    }
+}

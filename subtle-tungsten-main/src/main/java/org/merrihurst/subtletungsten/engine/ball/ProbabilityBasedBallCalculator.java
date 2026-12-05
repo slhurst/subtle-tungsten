@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -33,6 +34,17 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                   PitchAttributes pitch, int ballsFaced) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, 0, 0,
+                FieldingAttributes.AVERAGE_RATING);
+    }
+
+    /**
+     * The ball's age and the bowler's tiredness don't count here, but the keeper still decides how many byes get
+     * through.
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
         BallOdds odds = BallOdds.of(matchType);
 
         // Positive when the batter is better than the bowler, relative to an average match-up
@@ -42,7 +54,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         BallOdds.Approach approach = odds.whenFaced(
                 BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating()), ballsFaced);
 
-        Extra extra = odds.extra(random, bowler.bowlingAttributes().style());
+        Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), keeping);
         if (extra != null) {
             return odds.extraBall(random, extra, batter, edge, approach);
         }

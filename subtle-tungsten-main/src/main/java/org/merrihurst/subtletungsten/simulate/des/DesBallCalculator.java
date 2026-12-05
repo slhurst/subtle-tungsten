@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
@@ -27,6 +28,7 @@ public class DesBallCalculator implements BallCalculator {
     private int currentBallsFaced;
     private int currentBallAge;
     private double currentFatigue;
+    private int currentKeeping;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -51,6 +53,14 @@ public class DesBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, ballAge, fatigue,
+                FieldingAttributes.AVERAGE_RATING);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
+        this.currentKeeping = keeping;
         this.currentFatigue = fatigue;
         this.currentBowler = bowler;
         this.currentBatter = batter;
@@ -114,6 +124,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public double getFatigue() {
         return currentFatigue;
+    }
+
+    /**
+     * @return the keeping rating of the wicketkeeper standing up to the current ball
+     */
+    public int getKeeping() {
+        return currentKeeping;
     }
 
     public BallCalculator getOutcomeCalculator() {

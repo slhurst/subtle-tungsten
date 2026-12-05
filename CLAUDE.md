@@ -25,7 +25,9 @@ ball calculator profiles.
 - **Determinism.** `InningsSimulatorDeterminismTest` pins seeded simulator results, so changes must not alter how
   random numbers are drawn.
   - A neutral batting approach must draw exactly as it did before approaches existed (`BallOdds.runs`).
-  - Fielders are picked with `ThreadLocalRandom`, so they don't use up the seeded stream (`OverCalculator.withFielder`).
+  - Fielders, dropped catches and missed stumpings come from `Fielding`, which draws from its own generator so it
+    doesn't use up the ball calculator's stream: `ThreadLocalRandom` in the app, and one split from the form's seeded
+    generator in the simulator.
 - **Equality.** `Player` equality is by name only; `Team` by id only.
 - **Concurrency.** `Innings` is mutable, and `MatchService` is the only place that locks one. The lock order is the
   match's (via `MatchRepository.update`), then the innings'. `InningsView` is a snapshot, safe to read after the lock

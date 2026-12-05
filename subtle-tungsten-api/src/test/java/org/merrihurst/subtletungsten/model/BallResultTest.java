@@ -89,7 +89,7 @@ class BallResultTest {
         assertEquals(BATTER, new BallResult(0, true, BATTER, WicketType.CAUGHT).withNonStriker(other).dismissed());
         assertEquals(BATTER, BallResult.runOut(1, BATTER, false).withNonStriker(other).dismissed());
         BallResult nonStrikerOut = BallResult.runOut(2, BATTER, true);
-        assertNull(nonStrikerOut.dismissed(), "not known until the non-striker is filled in");
+        assertThrows(IllegalStateException.class, nonStrikerOut::dismissed, "not known until the non-striker is filled in");
         assertEquals(other, nonStrikerOut.withNonStriker(other).withFielder(BATTER).dismissed());
         assertEquals(2, nonStrikerOut.batterRuns(), "the runs completed are the striker's");
     }

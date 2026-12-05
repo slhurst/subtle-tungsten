@@ -101,6 +101,22 @@ plays a little differently from one match to the next. The batch simulator draws
 seeded generator, so its results are still the same every run. The wicket-only and wicket-likely calculators
 ignore form. `Form` has the numbers.
 
+### Fielding
+
+Every player has a fielding rating out of 100, and wicketkeepers a keeping rating too; 70 is an average international
+fielder or keeper, and anyone the database doesn't rate is average. The ball calculator decides when a catch, stumping
+or run out comes; `Fielding` then decides who it goes to and whether they take it:
+
+- Catches and run outs go to better fielders more often. The keeper takes a quarter of the catches and every stumping.
+- An average fielder drops about one catch in eight, and an average keeper misses about one stumping in seven. The
+  chance falls evenly to none for a 100-rated fielder and rises at the same rate below 70. Run outs are never missed.
+  A dropped catch or missed stumping is a dot ball.
+- The keeper's rating scales the byes in the same way: a 100-rated keeper lets none through, a 40-rated one twice as
+  many as average.
+
+The wicket odds are a little higher than they were before chances could be missed, so the rated squads score about
+what they did before.
+
 ## Plans
 
 - expose API such that a front-end could be a cricket game
