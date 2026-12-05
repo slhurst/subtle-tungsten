@@ -406,6 +406,16 @@ class MatchMapperTest {
         assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
     }
 
+    @Test
+    void sideBowlingToItselfIsRefused() throws IOException {
+        // The first innings is the opposition's, bowled by the user's side
+        String json = changed("\"bowlingTeamId\"\\s*:\\s*1", "\"bowlingTeamId\": 2");
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> MatchMapper.decode(1, json));
+        assertEquals("A team can't bowl to itself", refused.getMessage());
+    }
+
     private static String changed(String regex, String replacement) throws IOException {
         String sample = sample();
         String changed = sample.replaceFirst(regex, replacement);

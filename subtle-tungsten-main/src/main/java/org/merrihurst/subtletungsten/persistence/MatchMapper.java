@@ -95,7 +95,7 @@ public final class MatchMapper {
     /**
      * @return the match, with each innings ready to be played on
      * @throws IllegalArgumentException if it refers to a team or player that isn't there, names a player twice in a
-     *                                  side, or holds values the domain doesn't allow. It isn't checked that the
+     *                                  side, has a side bowl to itself, or holds values the domain doesn't allow. It isn't checked that the
      *                                  inningses could have been played in that order
      */
     public static Match fromSaved(SavedMatch saved) {
@@ -220,6 +220,9 @@ public final class MatchMapper {
     }
 
     private static Innings innings(Match before, SavedInnings saved, Side batting, Side bowling) {
+        if (batting.equals(bowling)) {
+            throw new IllegalArgumentException("A team can't bowl to itself");
+        }
         List<Over> overs = saved.overs().stream()
                 .map(over -> new Over(bowling.player(over.bowler()), balls(over.balls(), batting, bowling),
                         batting.player(over.nextOverStriker()), batting.player(over.nextOverNonStriker())))
