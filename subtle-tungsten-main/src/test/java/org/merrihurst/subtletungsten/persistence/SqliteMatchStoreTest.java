@@ -55,7 +55,7 @@ class SqliteMatchStoreTest {
     void createsTheFileAndItsDirectory() {
         Path file = directory.resolve("not/there/yet/matches.db");
 
-        assertEquals(List.of(), store(file).loadAll());
+        assertEquals(List.of(), store(file).load("alice"));
         assertTrue(Files.exists(file));
     }
 
@@ -68,7 +68,10 @@ class SqliteMatchStoreTest {
         store.write(first);
         store.write(second);
 
-        assertEquals(Set.of(first, second), Set.copyOf(store(file).loadAll()));
+        SqliteMatchStore restarted = store(file);
+        assertEquals(List.of(first), restarted.load("alice"));
+        assertEquals(List.of(second), restarted.load("bob"));
+        assertEquals(List.of(), restarted.load("carol"));
     }
 
     @Test
@@ -78,7 +81,7 @@ class SqliteMatchStoreTest {
         StoredMatch after = new StoredMatch("alice", 1, "form", 2, "after", List.of());
         store.write(after);
 
-        assertEquals(List.of(after), store.loadAll());
+        assertEquals(List.of(after), store.load("alice"));
     }
 
     @Test
@@ -98,7 +101,9 @@ class SqliteMatchStoreTest {
                 new StoredInnings(0, "first, done", List.of(new StoredOver(0, "over 1"), new StoredOver(1, "over 2"),
                         new StoredOver(2, "over 3"))),
                 new StoredInnings(1, "second", List.of())));
-        assertEquals(Set.of(alices, bobs), Set.copyOf(store(file).loadAll()));
+        SqliteMatchStore restarted = store(file);
+        assertEquals(List.of(alices), restarted.load("alice"));
+        assertEquals(List.of(bobs), restarted.load("bob"));
     }
 
     @Test
@@ -111,7 +116,7 @@ class SqliteMatchStoreTest {
                 List.of())));
 
         assertThrows(MatchStoreException.class, () -> store.write(broken));
-        assertEquals(List.of(before), store.loadAll());
+        assertEquals(List.of(before), store.load("alice"));
     }
 
     @Test
@@ -121,7 +126,7 @@ class SqliteMatchStoreTest {
         execute(file, "INSERT INTO stored_over VALUES ('alice', 1, 0, 0, 'stray')");
 
         assertEquals(List.of(new StoredMatch("alice", 1, null, 2, "match", List.of(
-                new StoredInnings(0, null, List.of(new StoredOver(0, "stray")))))), store(file).loadAll());
+                new StoredInnings(0, null, List.of(new StoredOver(0, "stray")))))), store(file).load("alice"));
     }
 
     @Test
@@ -132,15 +137,18 @@ class SqliteMatchStoreTest {
                 + "format_version INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (client_id, match_id))");
         execute(file, "INSERT INTO saved_match VALUES ('alice', 4, 'form', 1, ?)", sample);
         execute(file, "INSERT INTO saved_match VALUES ('alice', 5, NULL, 1, 'not JSON')");
+        execute(file, "INSERT INTO saved_match VALUES ('bob', 7, NULL, 1, 'not JSON either')");
         StoredMatch moved = MatchMapper.upgrade(new StoredMatch("alice", 4, "form", 1, sample, List.of()));
         StoredMatch stuck = new StoredMatch("alice", 5, null, 1, "not JSON", List.of());
 
-        assertEquals(Set.of(moved, stuck), Set.copyOf(store(file).loadAll()),
+        assertEquals(Set.of(moved, stuck), Set.copyOf(store(file).load("alice")),
                 "what can't be moved is still loaded, so its id stays taken");
+        assertEquals(List.of(new StoredMatch("bob", 7, null, 1, "not JSON either", List.of())),
+                store(file).load("bob"));
         assertTrue(hasVersion1Table(file));
 
-        execute(file, "DELETE FROM saved_match WHERE match_id = 5");
-        assertEquals(List.of(moved), store(file).loadAll());
+        execute(file, "DELETE FROM saved_match");
+        assertEquals(List.of(moved), store(file).load("alice"));
         assertFalse(hasVersion1Table(file), "the old table goes once it's empty");
     }
 
@@ -195,7 +203,7 @@ class SqliteMatchStoreTest {
         deleteWithItsLog(file);
         Files.createDirectory(file);
 
-        assertThrows(MatchStoreException.class, store::loadAll);
+        assertThrows(MatchStoreException.class, () -> store.load("alice"));
         assertThrows(MatchStoreException.class, () -> store.write(new StoredMatch("alice", 1, null, 1, "{}", List.of())));
     }
 
@@ -232,7 +240,7 @@ class SqliteMatchStoreTest {
         SqliteMatchStore store = store(directory.resolve("matches.db"), connections);
         store.write(new StoredMatch("alice", 1, null, 1, "{}", List.of()));
         store.write(new StoredMatch("alice", 2, null, 1, "{}", List.of()));
-        store.loadAll();
+        store.load("alice");
 
         assertEquals(1, connections.opened.size());
     }
@@ -248,7 +256,7 @@ class SqliteMatchStoreTest {
         assertThrows(MatchStoreException.class, () -> store.write(match));
         store.write(match);
 
-        assertEquals(List.of(match), store.loadAll());
+        assertEquals(List.of(match), store.load("alice"));
         assertEquals(2, connections.opened.size());
         assertNotSame(broken, connections.latest());
     }
@@ -264,7 +272,7 @@ class SqliteMatchStoreTest {
         store.close();
 
         assertFalse(Files.exists(log(file)));
-        assertEquals(List.of(match), store(file).loadAll());
+        assertEquals(List.of(match), store(file).load("alice"));
     }
 
     @Test
@@ -274,7 +282,7 @@ class SqliteMatchStoreTest {
         StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
 
-        assertEquals(List.of(match), store.loadAll());
+        assertEquals(List.of(match), store.load("alice"));
     }
 
     @Test
@@ -285,7 +293,7 @@ class SqliteMatchStoreTest {
         assertDoesNotThrow(store::close);
         StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
-        assertEquals(List.of(match), store.loadAll());
+        assertEquals(List.of(match), store.load("alice"));
         assertEquals(2, connections.opened.size());
     }
 
@@ -297,7 +305,7 @@ class SqliteMatchStoreTest {
         StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
 
-        assertEquals(List.of(match), store.loadAll());
+        assertEquals(List.of(match), store.load("alice"));
     }
 
     private static Path log(Path file) {

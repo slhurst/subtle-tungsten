@@ -33,6 +33,9 @@ ball calculator profiles.
   match's (via `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then
   the innings', so never save while holding the match's or an innings' lock. `InningsView` is a snapshot, safe to read
   after the lock is released.
+- **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
+  `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
+  for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.
 - **Tests.** Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
   setters for runs, wickets or status.
 - **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains

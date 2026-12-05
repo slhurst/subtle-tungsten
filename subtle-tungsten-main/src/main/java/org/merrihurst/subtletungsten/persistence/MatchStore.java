@@ -15,7 +15,7 @@ public interface MatchStore {
      */
     MatchStore NONE = new MatchStore() {
         @Override
-        public List<StoredMatch> loadAll() {
+        public List<StoredMatch> load(String clientId) {
             return List.of();
         }
 
@@ -98,10 +98,10 @@ public interface MatchStore {
     }
 
     /**
-     * @return every match stored
+     * @return every match stored for the client
      * @throws MatchStoreException if they can't be read
      */
-    List<StoredMatch> loadAll();
+    List<StoredMatch> load(String clientId);
 
     /**
      * Stores the match's row, and the rows of the inningses and overs given, replacing any already stored with the

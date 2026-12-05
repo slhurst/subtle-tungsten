@@ -43,7 +43,7 @@ class SaveRetryPagesTest {
 
     private final MatchStore store = new MatchStore() {
         @Override
-        public List<StoredMatch> loadAll() {
+        public List<StoredMatch> load(String clientId) {
             return List.of();
         }
 

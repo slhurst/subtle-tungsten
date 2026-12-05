@@ -10,12 +10,21 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
+import org.merrihurst.subtletungsten.persistence.MatchStore.MatchStoreException;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -40,20 +49,60 @@ class MatchRepositoryLoadTest {
     }
 
     /**
-     * @return a repository loading these rows, which fails the test if it writes anything back
+     * Holds rows for the repository to load, counts the loads, and fails the test if anything is written back.
      */
-    private static MatchRepository load(StoredMatch... rows) {
-        return new MatchRepository(new MatchStore() {
-            @Override
-            public List<StoredMatch> loadAll() {
-                return new ArrayList<>(List.of(rows));
-            }
+    private static final class Rows implements MatchStore {
+        private final List<StoredMatch> rows;
+        private final List<String> loaded = new ArrayList<>();
+        private boolean failing;
 
-            @Override
-            public void write(StoredMatch match) {
-                fail("Loading mustn't write");
+        Rows(StoredMatch... rows) {
+            this.rows = List.of(rows);
+        }
+
+        @Override
+        public List<StoredMatch> load(String clientId) {
+            if (failing) {
+                throw new MatchStoreException("Disk unreadable", null);
             }
-        });
+            loaded.add(clientId);
+            return rows.stream().filter(row -> row.clientId().equals(clientId)).toList();
+        }
+
+        @Override
+        public void write(StoredMatch match) {
+            fail("Loading mustn't write");
+        }
+    }
+
+    /**
+     * A clock that only moves when the test moves it.
+     */
+    private static final class TestClock extends Clock {
+        private Instant now = Instant.parse("2026-12-05T12:00:00Z");
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    private static MatchRepository load(StoredMatch... rows) {
+        return new MatchRepository(new Rows(rows));
     }
 
     private static Set<Long> ids(MatchRepository repository, UUID client) {
@@ -122,12 +171,129 @@ class MatchRepositoryLoadTest {
                 new StoredMatch(id, 5, "not a token", MatchMapper.FORMAT_VERSION, row(5, null).json(), List.of()),
                 new StoredMatch(id, 6, null, MatchMapper.FORMAT_VERSION, "null", List.of()),
                 // Left behind in the old format, as it couldn't be moved to the new one
-                new StoredMatch(id, 10, null, 1, "{}", List.of()),
-                new StoredMatch("not a client", 9, null, MatchMapper.FORMAT_VERSION, row(9, null).json(), List.of()));
+                new StoredMatch(id, 10, null, 1, "{}", List.of()));
 
         assertEquals(Set.of(1L), ids(repository, client));
         // The form whose match can't be read may start another
         assertEquals(11, repository.createMatchOnce(client, form, you, them, MatchType.TEST).id());
         assertEquals(12, nextId(repository));
+    }
+
+    @Test
+    void aClientsMatchesAreLoadedWhenItsFirstSeen() {
+        UUID other = UUID.randomUUID();
+        StoredMatch theirs = new StoredMatch(other.toString(), 1, null, MatchMapper.FORMAT_VERSION, row(1, null).json(),
+                List.of());
+        Rows rows = new Rows(row(1, null), theirs);
+        MatchRepository repository = new MatchRepository(rows);
+        assertEquals(List.of(), rows.loaded, "nothing is loaded at startup");
+
+        assertEquals(Set.of(1L), ids(repository, client));
+        assertNotNull(repository.getMatch(client, 1));
+        assertEquals(List.of(client.toString()), rows.loaded, "only once");
+        assertEquals(Set.of(1L), ids(repository, other));
+        assertEquals(List.of(client.toString(), other.toString()), rows.loaded);
+    }
+
+    @Test
+    void aClientWhoseMatchesCantBeLoadedIsTriedAgain() {
+        Rows rows = new Rows(row(3, null));
+        MatchRepository repository = new MatchRepository(rows);
+        rows.failing = true;
+
+        assertThrows(MatchStore.MatchStoreException.class, () -> ids(repository, client));
+        assertThrows(MatchStore.MatchStoreException.class, () -> nextId(repository),
+                "a new match mustn't take the id of one that couldn't be loaded");
+        rows.failing = false;
+
+        assertEquals(Set.of(3L), ids(repository, client));
+        assertEquals(4, nextId(repository));
+    }
+
+    @Test
+    void anIdleClientIsDroppedAndLoadedAgainWhenItComesBack() {
+        Rows rows = new Rows(row(1, null));
+        TestClock clock = new TestClock();
+        MatchRepository repository = new MatchRepository(rows, clock);
+        Duration idle = Duration.ofMinutes(30);
+        Match first = repository.getMatch(client, 1);
+
+        clock.advance(Duration.ofMinutes(29));
+        assertEquals(List.of(), repository.idleClients(idle));
+        assertFalse(repository.evictIfIdle(client, idle));
+        clock.advance(Duration.ofMinutes(1));
+        assertEquals(List.of(client), repository.idleClients(idle));
+        assertTrue(repository.evictIfIdle(client, idle));
+        assertEquals(List.of(), repository.idleClients(idle));
+        assertFalse(repository.evictIfIdle(client, idle), "it's gone already");
+
+        Match reloaded = repository.getMatch(client, 1);
+        assertEquals(2, rows.loaded.size());
+        assertNotSame(first, reloaded);
+        assertEquals(first, reloaded);
+    }
+
+    @Test
+    void aClientUsedAgainIsntDropped() {
+        TestClock clock = new TestClock();
+        MatchRepository repository = new MatchRepository(new Rows(), clock);
+        Duration idle = Duration.ofMinutes(30);
+        nextId(repository);
+        clock.advance(Duration.ofHours(1));
+        assertEquals(List.of(client), repository.idleClients(idle));
+
+        repository.getMatches(client);
+
+        assertFalse(repository.evictIfIdle(client, idle));
+        assertEquals(Set.of(1L), ids(repository, client), "the match it made is still there");
+    }
+
+    @Test
+    void aRequestWaitingOnALoadThatFailsLoadsTheMatchesItself() throws InterruptedException {
+        CountDownLatch loading = new CountDownLatch(1);
+        CountDownLatch fail = new CountDownLatch(1);
+        List<String> loads = new CopyOnWriteArrayList<>();
+        MatchRepository repository = new MatchRepository(new MatchStore() {
+            @Override
+            public List<StoredMatch> load(String clientId) {
+                loads.add(clientId);
+                if (loads.size() == 1) {
+                    loading.countDown();
+                    await(fail);
+                    throw new MatchStoreException("Disk unreadable", null);
+                }
+                return List.of();
+            }
+
+            @Override
+            public void write(StoredMatch match) {
+            }
+        });
+        Thread failing = new Thread(() -> assertThrows(MatchStoreException.class, () -> ids(repository, client)));
+        failing.start();
+        await(loading);
+        long[] created = new long[1];
+        Thread waiting = new Thread(() -> created[0] = nextId(repository));
+        waiting.start();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (waiting.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertEquals(Thread.State.BLOCKED, waiting.getState(), "it waits for the first load");
+
+        fail.countDown();
+        failing.join();
+        waiting.join();
+
+        assertEquals(Set.of(created[0]), ids(repository, client), "the match it made is the one kept");
+        assertEquals(2, loads.size());
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
     }
 }

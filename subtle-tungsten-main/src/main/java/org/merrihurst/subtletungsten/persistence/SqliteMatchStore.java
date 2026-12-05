@@ -131,7 +131,7 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
     /**
      * Moves the matches saved in version 1, a row each in {@code saved_match}, into the current tables. A match that
      * can't be moved, because it can't be read, is left where it is and tried again at the next start, and the old
-     * table goes once it's empty. {@link #loadAll} still returns what's left, so that its ids stay taken. To give up
+     * table goes once it's empty. {@link #load} still returns what's left, so that its ids stay taken. To give up
      * on such a match, delete its row from {@code saved_match} while the app is stopped.
      */
     private void upgradeVersion1(Connection connection) throws SQLException {
@@ -174,28 +174,38 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
     }
 
     private static List<StoredMatch> loadVersion1(Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
-                "SELECT client_id, match_id, form_token, format_version, json FROM saved_match")) {
-            List<StoredMatch> matches = new ArrayList<>();
-            while (rows.next()) {
-                matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3), rows.getInt(4),
-                        rows.getString(5), List.of()));
+        return loadVersion1(connection, null);
+    }
+
+    /**
+     * @param clientId {@code null} for every client's matches
+     */
+    private static List<StoredMatch> loadVersion1(Connection connection, String clientId) throws SQLException {
+        String sql = "SELECT client_id, match_id, form_token, format_version, json FROM saved_match"
+                + (clientId == null ? "" : " WHERE client_id = ?");
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            if (clientId != null) {
+                statement.setString(1, clientId);
             }
-            return matches;
+            try (ResultSet rows = statement.executeQuery()) {
+                List<StoredMatch> matches = new ArrayList<>();
+                while (rows.next()) {
+                    matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3),
+                            rows.getInt(4), rows.getString(5), List.of()));
+                }
+                return matches;
+            }
         }
     }
 
     @Override
-    public List<StoredMatch> loadAll() {
+    public List<StoredMatch> load(String clientId) {
         try {
             // One transaction, so the three tables are read as they were at one moment
-            return run(connection -> inTransaction(connection, () -> load(connection)));
+            return run(connection -> inTransaction(connection, () -> load(connection, clientId)));
         } catch (SQLException e) {
             throw new MatchStoreException("Can't read the matches database " + file, e);
         }
-    }
-
-    private record Key(String clientId, long matchId) {
     }
 
     /**
@@ -216,48 +226,56 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
         }
     }
 
-    private static List<StoredMatch> load(Connection connection) throws SQLException {
-        Map<Key, StoredMatch> matches = new LinkedHashMap<>();
-        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
-                "SELECT client_id, match_id, form_token, format_version, json FROM stored_match")) {
-            while (rows.next()) {
-                matches.put(new Key(rows.getString(1), rows.getLong(2)), new StoredMatch(rows.getString(1),
-                        rows.getLong(2), rows.getString(3), rows.getInt(4), rows.getString(5), List.of()));
+    private static List<StoredMatch> load(Connection connection, String clientId) throws SQLException {
+        Map<Long, StoredMatch> matches = new LinkedHashMap<>();
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT match_id, form_token, format_version, json FROM stored_match WHERE client_id = ?")) {
+            statement.setString(1, clientId);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    matches.put(rows.getLong(1), new StoredMatch(clientId, rows.getLong(1), rows.getString(2),
+                            rows.getInt(3), rows.getString(4), List.of()));
+                }
             }
         }
         // Kept in index order, so a match's inningses, and an innings' overs, are listed in the order played
-        Map<Key, SortedMap<Integer, LoadedInnings>> inningses = new HashMap<>();
-        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
-                "SELECT client_id, match_id, innings_index, json FROM stored_innings")) {
-            while (rows.next()) {
-                innings(inningses, rows).json = rows.getString(4);
+        Map<Long, SortedMap<Integer, LoadedInnings>> inningses = new HashMap<>();
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT match_id, innings_index, json FROM stored_innings WHERE client_id = ?")) {
+            statement.setString(1, clientId);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    innings(inningses, rows).json = rows.getString(3);
+                }
             }
         }
-        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery("""
-                SELECT client_id, match_id, innings_index, over_index, json FROM stored_over
-                ORDER BY client_id, match_id, innings_index, over_index""")) {
-            while (rows.next()) {
-                innings(inningses, rows).overs.add(new StoredOver(rows.getInt(4), rows.getString(5)));
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT match_id, innings_index, over_index, json FROM stored_over WHERE client_id = ?
+                ORDER BY match_id, innings_index, over_index""")) {
+            statement.setString(1, clientId);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    innings(inningses, rows).overs.add(new StoredOver(rows.getInt(3), rows.getString(4)));
+                }
             }
         }
         List<StoredMatch> loaded = new ArrayList<>();
-        matches.forEach((key, match) -> loaded.add(new StoredMatch(match.clientId(), match.matchId(),
-                match.formToken(), match.formatVersion(), match.json(),
-                inningses.getOrDefault(key, new TreeMap<>()).values().stream().map(LoadedInnings::stored).toList())));
+        matches.forEach((id, match) -> loaded.add(new StoredMatch(clientId, id, match.formToken(),
+                match.formatVersion(), match.json(),
+                inningses.getOrDefault(id, new TreeMap<>()).values().stream().map(LoadedInnings::stored).toList())));
         if (hasVersion1Table(connection)) {
-            loaded.addAll(loadVersion1(connection));
+            loaded.addAll(loadVersion1(connection, clientId));
         }
         return loaded;
     }
 
     /**
-     * @param rows at a row whose first three columns are the client, match and innings index
+     * @param rows at a row whose first two columns are the match id and innings index
      */
-    private static LoadedInnings innings(Map<Key, SortedMap<Integer, LoadedInnings>> inningses, ResultSet rows)
+    private static LoadedInnings innings(Map<Long, SortedMap<Integer, LoadedInnings>> inningses, ResultSet rows)
             throws SQLException {
-        int index = rows.getInt(3);
-        return inningses.computeIfAbsent(new Key(rows.getString(1), rows.getLong(2)), _ -> new TreeMap<>())
-                .computeIfAbsent(index, LoadedInnings::new);
+        return inningses.computeIfAbsent(rows.getLong(1), _ -> new TreeMap<>())
+                .computeIfAbsent(rows.getInt(2), LoadedInnings::new);
     }
 
     @Override

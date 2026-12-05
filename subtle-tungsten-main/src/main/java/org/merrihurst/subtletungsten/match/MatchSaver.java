@@ -191,6 +191,31 @@ public class MatchSaver {
     }
 
     /**
+     * @return whether every change to the client's matches has been written, so dropping them from memory would lose
+     * nothing. A write in progress holds the match's save lock, so it's waited for rather than counted as done
+     */
+    boolean settled(UUID clientId) {
+        return saves.entrySet().stream()
+                .filter(entry -> entry.getKey().clientId().equals(clientId))
+                .allMatch(entry -> settled(entry.getValue()));
+    }
+
+    private static boolean settled(Saves match) {
+        synchronized (match) {
+            return !match.queued.get() && !match.changed.get() && match.failuresInARow == 0;
+        }
+    }
+
+    /**
+     * Forgets the client's matches once they've been dropped from memory, so this doesn't grow with every match ever
+     * played. The next save of one writes it in full. A match with changes still to write is kept, in case the client
+     * came back in the meantime.
+     */
+    void forget(UUID clientId) {
+        saves.entrySet().removeIf(entry -> entry.getKey().clientId().equals(clientId) && settled(entry.getValue()));
+    }
+
+    /**
      * @return what to tell the user if enough of the match's saves have failed in a row, otherwise {@code null}
      */
     String warning(UUID clientId, long matchId) {
