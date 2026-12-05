@@ -50,7 +50,7 @@ public class MatchRepository {
             // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
             clientMatches.idCreator().accumulateAndGet(stored.matchId(), Math::max);
             UUID formToken = stored.formToken() == null ? null : UUID.fromString(stored.formToken());
-            Match match = MatchMapper.decode(stored.formatVersion(), stored.json());
+            Match match = MatchMapper.decode(stored);
             Preconditions.checkArgument(match.id() == stored.matchId(), "The row holds match %s", match.id());
             clientMatches.matchesById().put(match.id(), match);
             if (formToken != null) {

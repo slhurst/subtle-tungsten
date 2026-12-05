@@ -15,6 +15,12 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.persistence.MatchStore.Progress;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.InningsRow;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.MatchRow;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBall;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBatting;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
@@ -29,6 +35,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,9 +51,10 @@ import java.util.stream.Collectors;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON.
+     * The version of the format that's written, to be stored alongside the JSON. Version 1, the whole match as one
+     * {@link SavedMatch}, is only read to move it into the rows of version 2 (see {@link #upgrade}).
      */
-    public static final int FORMAT_VERSION = 1;
+    public static final int FORMAT_VERSION = 2;
 
     /**
      * Not the web layer's mapper, so that configuring that can't change the saved format. It's strict, so that JSON
@@ -61,22 +69,92 @@ public final class MatchMapper {
     }
 
     /**
-     * @return the match as JSON in version {@link #FORMAT_VERSION} of the format
+     * Encodes what a save must write, in version {@link #FORMAT_VERSION} of the format: the match's row, and the rows
+     * of the inningses and overs that aren't stored yet. The latest innings stored is written again, without the overs
+     * already stored, as its part-over or status may have changed. Inningses before it are complete, so they can't
+     * have.
+     *
+     * @param formToken {@code null} if no form started the match
+     * @param from      how much of the match is stored already. {@link Progress#NOTHING} gives the whole match
      */
-    public static String encode(Match match) {
-        return JSON.writeValueAsString(toSaved(match));
+    public static StoredMatch encode(String clientId, String formToken, Match match, Progress from) {
+        List<StoredInnings> inningses = new ArrayList<>();
+        for (int i = from.innings(); i < match.inningses().size(); i++) {
+            Innings innings = match.inningses().get(i);
+            List<Over> overs = innings.getOvers();
+            int first = i == from.innings() ? from.overs() : 0;
+            List<StoredOver> newOvers = new ArrayList<>();
+            for (int o = first; o < overs.size(); o++) {
+                newOvers.add(new StoredOver(o, JSON.writeValueAsString(saved(overs.get(o)))));
+            }
+            inningses.add(new StoredInnings(i, JSON.writeValueAsString(row(innings)), newOvers));
+        }
+        return new StoredMatch(clientId, match.id(), formToken, FORMAT_VERSION, JSON.writeValueAsString(row(match)),
+                inningses);
     }
 
     /**
-     * @param formatVersion the version of the format the JSON is in
+     * @param stored all of the match's rows
      * @return the match, with each innings ready to be played on
-     * @throws IllegalArgumentException if the version isn't known, or the JSON doesn't describe a possible match
+     * @throws IllegalArgumentException if the version isn't known, an innings or over is missing, or the rows don't
+     *                                  describe a possible match
      * @throws tools.jackson.core.JacksonException if the JSON can't be read as that version of the format
      */
-    public static Match decode(int formatVersion, String json) {
-        if (formatVersion != FORMAT_VERSION) {
-            throw new IllegalArgumentException("Unknown match format version " + formatVersion);
+    public static Match decode(StoredMatch stored) {
+        if (stored.formatVersion() != FORMAT_VERSION) {
+            throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         }
+        MatchRow match = JSON.readValue(stored.json(), MatchRow.class);
+        List<SavedInnings> inningses = new ArrayList<>();
+        for (StoredInnings storedInnings : stored.inningses()) {
+            checkIndex("Innings", storedInnings.index(), inningses.size());
+            if (storedInnings.json() == null) {
+                throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
+            }
+            InningsRow innings = JSON.readValue(storedInnings.json(), InningsRow.class);
+            List<SavedOver> overs = new ArrayList<>();
+            for (StoredOver over : storedInnings.overs()) {
+                checkIndex("Over", over.index(), overs.size());
+                overs.add(JSON.readValue(over.json(), SavedOver.class));
+            }
+            inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
+                    innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
+                    innings.aggression()));
+        }
+        return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
+                match.opposingTeam(), inningses));
+    }
+
+    private static void checkIndex(String what, int index, int expected) {
+        if (index != expected) {
+            throw new IllegalArgumentException(what + " " + expected + " is missing; the next stored is " + index);
+        }
+    }
+
+    /**
+     * Moves a match saved in version 1 into the rows of the current version. It's decoded on the way, so a match that
+     * couldn't be loaded isn't moved.
+     *
+     * @param stored a version 1 row, with the whole match in its JSON and no inningses
+     * @return the match's rows in the current version
+     * @throws IllegalArgumentException if it isn't version 1, or doesn't describe a possible match
+     * @throws tools.jackson.core.JacksonException if the JSON can't be read as version 1
+     */
+    static StoredMatch upgrade(StoredMatch stored) {
+        if (stored.formatVersion() != 1) {
+            throw new IllegalArgumentException("Can't upgrade match format version " + stored.formatVersion());
+        }
+        Match match = decodeVersion1(stored.json());
+        if (match.id() != stored.matchId()) {
+            throw new IllegalArgumentException("The row for match " + stored.matchId() + " holds match " + match.id());
+        }
+        return encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
+    }
+
+    /**
+     * @return the match saved as JSON in version 1 of the format, with each innings ready to be played on
+     */
+    static Match decodeVersion1(String json) {
         return fromSaved(JSON.readValue(json, SavedMatch.class));
     }
 
@@ -84,12 +162,8 @@ public final class MatchMapper {
      * @return a copy of the match as it is now, which later play doesn't change
      */
     public static SavedMatch toSaved(Match match) {
-        Toss toss = match.toss();
-        return new SavedMatch(match.id(), match.type(),
-                toss == null ? null : new SavedToss(toss.landed(), toss.winner().id(),
-                        toss.battingFirst() == null ? null : toss.battingFirst().id()),
-                saved(match.playerTeam()), saved(match.opposingTeam()),
-                match.inningses().stream().map(MatchMapper::saved).toList());
+        return new SavedMatch(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
+                saved(match.opposingTeam()), match.inningses().stream().map(MatchMapper::saved).toList());
     }
 
     /**
@@ -122,6 +196,22 @@ public final class MatchMapper {
         return match;
     }
 
+    private static MatchRow row(Match match) {
+        return new MatchRow(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
+                saved(match.opposingTeam()));
+    }
+
+    private static SavedToss saved(Toss toss) {
+        return toss == null ? null : new SavedToss(toss.landed(), toss.winner().id(),
+                toss.battingFirst() == null ? null : toss.battingFirst().id());
+    }
+
+    private static InningsRow row(Innings innings) {
+        SavedInnings saved = saved(innings, false);
+        return new InningsRow(saved.battingTeamId(), saved.bowlingTeamId(), saved.partOver(), saved.status(),
+                saved.declared(), saved.runsToWin(), saved.maxOvers(), saved.aggression());
+    }
+
     private static SavedTeam saved(Team team) {
         return new SavedTeam(team.id(), team.name(), name(team.wicketkeeper()),
                 team.players().stream().map(MatchMapper::saved).toList());
@@ -139,6 +229,13 @@ public final class MatchMapper {
     }
 
     private static SavedInnings saved(Innings innings) {
+        return saved(innings, true);
+    }
+
+    /**
+     * @param withOvers {@code false} to leave the overs out, when they're saved in rows of their own
+     */
+    private static SavedInnings saved(Innings innings, boolean withOvers) {
         Map<String, BattingAggression> aggression = new LinkedHashMap<>();
         for (Player batter : innings.getBattingTeam().players()) {
             if (innings.getAggression(batter) != BattingAggression.NEUTRAL) {
@@ -147,7 +244,7 @@ public final class MatchMapper {
         }
         PartOver partOver = innings.getPartOver();
         return new SavedInnings(innings.getBattingTeam().id(), innings.getBowlingTeam().id(),
-                innings.getOvers().stream().map(MatchMapper::saved).toList(),
+                withOvers ? innings.getOvers().stream().map(MatchMapper::saved).toList() : List.of(),
                 partOver == null ? null : new SavedPartOver(name(partOver.bowler()), saved(partOver.balls()),
                         name(partOver.striker()), name(partOver.nonStriker())),
                 innings.getStatus(), innings.isDeclared(), innings.getRunsToWin(), innings.getMaxOvers(), aggression);

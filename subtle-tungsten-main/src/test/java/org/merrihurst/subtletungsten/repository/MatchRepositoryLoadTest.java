@@ -36,7 +36,7 @@ class MatchRepositoryLoadTest {
 
     private StoredMatch row(long id, String formToken) {
         Match match = new Match(id, ImmutableList.of(), you, them, MatchType.TEST);
-        return new StoredMatch(client.toString(), id, formToken, MatchMapper.FORMAT_VERSION, MatchMapper.encode(match));
+        return MatchMapper.encode(client.toString(), formToken, match, MatchStore.Progress.NOTHING);
     }
 
     /**
@@ -69,7 +69,7 @@ class MatchRepositoryLoadTest {
         UUID other = UUID.randomUUID();
         StoredMatch theirs = row(1, null);
         MatchRepository repository = load(row(7, null), row(2, null),
-                new StoredMatch(other.toString(), 1, null, theirs.formatVersion(), theirs.json()));
+                new StoredMatch(other.toString(), 1, null, theirs.formatVersion(), theirs.json(), List.of()));
 
         assertEquals(Set.of(2L, 7L), ids(repository, client));
         assertEquals(Set.of(1L), ids(repository, other));
@@ -115,17 +115,19 @@ class MatchRepositoryLoadTest {
         String id = client.toString();
 
         MatchRepository repository = load(good,
-                new StoredMatch(id, 2, form.toString(), MatchMapper.FORMAT_VERSION, "not JSON"),
-                new StoredMatch(id, 3, null, MatchMapper.FORMAT_VERSION + 1, good.json()),
+                new StoredMatch(id, 2, form.toString(), MatchMapper.FORMAT_VERSION, "not JSON", List.of()),
+                new StoredMatch(id, 3, null, MatchMapper.FORMAT_VERSION + 1, good.json(), List.of()),
                 // The JSON is for match 1, not this row's match
-                new StoredMatch(id, 4, null, MatchMapper.FORMAT_VERSION, good.json()),
-                new StoredMatch(id, 5, "not a token", MatchMapper.FORMAT_VERSION, row(5, null).json()),
-                new StoredMatch(id, 6, null, MatchMapper.FORMAT_VERSION, "null"),
-                new StoredMatch("not a client", 9, null, MatchMapper.FORMAT_VERSION, row(9, null).json()));
+                new StoredMatch(id, 4, null, MatchMapper.FORMAT_VERSION, good.json(), List.of()),
+                new StoredMatch(id, 5, "not a token", MatchMapper.FORMAT_VERSION, row(5, null).json(), List.of()),
+                new StoredMatch(id, 6, null, MatchMapper.FORMAT_VERSION, "null", List.of()),
+                // Left behind in the old format, as it couldn't be moved to the new one
+                new StoredMatch(id, 10, null, 1, "{}", List.of()),
+                new StoredMatch("not a client", 9, null, MatchMapper.FORMAT_VERSION, row(9, null).json(), List.of()));
 
         assertEquals(Set.of(1L), ids(repository, client));
         // The form whose match can't be read may start another
-        assertEquals(7, repository.createMatchOnce(client, form, you, them, MatchType.TEST).id());
-        assertEquals(8, nextId(repository));
+        assertEquals(11, repository.createMatchOnce(client, form, you, them, MatchType.TEST).id());
+        assertEquals(12, nextId(repository));
     }
 }

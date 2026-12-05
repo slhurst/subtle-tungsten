@@ -4,20 +4,26 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.persistence.MatchStore.MatchStoreException;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -56,8 +62,8 @@ class SqliteMatchStoreTest {
     @Test
     void keepsMatchesForTheNextRun() {
         Path file = directory.resolve("matches.db");
-        StoredMatch first = new StoredMatch("alice", 1, "form", 1, "{\"a\":1}");
-        StoredMatch second = new StoredMatch("bob", 1, null, 1, "{}");
+        StoredMatch first = new StoredMatch("alice", 1, "form", 1, "{\"a\":1}", List.of());
+        StoredMatch second = new StoredMatch("bob", 1, null, 1, "{}", List.of());
         SqliteMatchStore store = store(file);
         store.write(first);
         store.write(second);
@@ -68,11 +74,99 @@ class SqliteMatchStoreTest {
     @Test
     void writingAMatchAgainReplacesIt() {
         SqliteMatchStore store = store(directory.resolve("matches.db"));
-        store.write(new StoredMatch("alice", 1, null, 1, "before"));
-        StoredMatch after = new StoredMatch("alice", 1, "form", 2, "after");
+        store.write(new StoredMatch("alice", 1, null, 1, "before", List.of()));
+        StoredMatch after = new StoredMatch("alice", 1, "form", 2, "after", List.of());
         store.write(after);
 
         assertEquals(List.of(after), store.loadAll());
+    }
+
+    @Test
+    void keepsInningsesAndOversAndOnlyReplacesThoseWritten() {
+        Path file = directory.resolve("matches.db");
+        SqliteMatchStore store = store(file);
+        store.write(new StoredMatch("alice", 1, null, 2, "started", List.of(
+                new StoredInnings(0, "first", List.of(new StoredOver(0, "over 1"), new StoredOver(1, "over 2"))))));
+        store.write(new StoredMatch("alice", 1, "form", 2, "later", List.of(
+                new StoredInnings(0, "first, done", List.of(new StoredOver(2, "over 3"))),
+                new StoredInnings(1, "second", List.of()))));
+        StoredMatch bobs = new StoredMatch("bob", 1, null, 2, "bob's", List.of(
+                new StoredInnings(0, "bob's first", List.of(new StoredOver(0, "bob's over")))));
+        store.write(bobs);
+
+        StoredMatch alices = new StoredMatch("alice", 1, "form", 2, "later", List.of(
+                new StoredInnings(0, "first, done", List.of(new StoredOver(0, "over 1"), new StoredOver(1, "over 2"),
+                        new StoredOver(2, "over 3"))),
+                new StoredInnings(1, "second", List.of())));
+        assertEquals(Set.of(alices, bobs), Set.copyOf(store(file).loadAll()));
+    }
+
+    @Test
+    void aWriteThatFailsStoresNoneOfIt() {
+        SqliteMatchStore store = store(directory.resolve("matches.db"));
+        StoredMatch before = new StoredMatch("alice", 1, null, 2, "before", List.of());
+        store.write(before);
+        // The innings breaks a constraint once the match's own row has been written
+        StoredMatch broken = new StoredMatch("alice", 1, null, 2, "after", List.of(new StoredInnings(0, null,
+                List.of())));
+
+        assertThrows(MatchStoreException.class, () -> store.write(broken));
+        assertEquals(List.of(before), store.loadAll());
+    }
+
+    @Test
+    void oversWhoseInningsHasNoRowAreLoadedWithoutOne() throws SQLException {
+        Path file = directory.resolve("matches.db");
+        store(file).write(new StoredMatch("alice", 1, null, 2, "match", List.of()));
+        execute(file, "INSERT INTO stored_over VALUES ('alice', 1, 0, 0, 'stray')");
+
+        assertEquals(List.of(new StoredMatch("alice", 1, null, 2, "match", List.of(
+                new StoredInnings(0, null, List.of(new StoredOver(0, "stray")))))), store(file).loadAll());
+    }
+
+    @Test
+    void movesMatchesSavedInVersion1IntoRows() throws IOException, SQLException {
+        Path file = directory.resolve("matches.db");
+        String sample = sampleOfVersion1();
+        execute(file, "CREATE TABLE saved_match (client_id TEXT NOT NULL, match_id INTEGER NOT NULL, form_token TEXT, "
+                + "format_version INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (client_id, match_id))");
+        execute(file, "INSERT INTO saved_match VALUES ('alice', 4, 'form', 1, ?)", sample);
+        execute(file, "INSERT INTO saved_match VALUES ('alice', 5, NULL, 1, 'not JSON')");
+        StoredMatch moved = MatchMapper.upgrade(new StoredMatch("alice", 4, "form", 1, sample, List.of()));
+        StoredMatch stuck = new StoredMatch("alice", 5, null, 1, "not JSON", List.of());
+
+        assertEquals(Set.of(moved, stuck), Set.copyOf(store(file).loadAll()),
+                "what can't be moved is still loaded, so its id stays taken");
+        assertTrue(hasVersion1Table(file));
+
+        execute(file, "DELETE FROM saved_match WHERE match_id = 5");
+        assertEquals(List.of(moved), store(file).loadAll());
+        assertFalse(hasVersion1Table(file), "the old table goes once it's empty");
+    }
+
+    private static String sampleOfVersion1() throws IOException {
+        try (InputStream in = SqliteMatchStoreTest.class.getResourceAsStream("/persistence/match-format-v1.json")) {
+            return new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static void execute(Path file, String sql, String... parameters) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (int i = 0; i < parameters.length; i++) {
+                statement.setString(i + 1, parameters[i]);
+            }
+            statement.executeUpdate();
+        }
+    }
+
+    private static boolean hasVersion1Table(Path file) throws SQLException {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file);
+             Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery(
+                     "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_match'")) {
+            return rows.next();
+        }
     }
 
     @Test
@@ -102,13 +196,13 @@ class SqliteMatchStoreTest {
         Files.createDirectory(file);
 
         assertThrows(MatchStoreException.class, store::loadAll);
-        assertThrows(MatchStoreException.class, () -> store.write(new StoredMatch("alice", 1, null, 1, "{}")));
+        assertThrows(MatchStoreException.class, () -> store.write(new StoredMatch("alice", 1, null, 1, "{}", List.of())));
     }
 
     @Test
     void writesAheadToALog() throws SQLException {
         Path file = directory.resolve("matches.db");
-        store(file).write(new StoredMatch("alice", 1, null, 1, "{}"));
+        store(file).write(new StoredMatch("alice", 1, null, 1, "{}", List.of()));
 
         try (Connection other = DriverManager.getConnection("jdbc:sqlite:" + file);
              Statement statement = other.createStatement();
@@ -136,8 +230,8 @@ class SqliteMatchStoreTest {
     void keepsOneConnectionOpen() {
         Connections connections = new Connections();
         SqliteMatchStore store = store(directory.resolve("matches.db"), connections);
-        store.write(new StoredMatch("alice", 1, null, 1, "{}"));
-        store.write(new StoredMatch("alice", 2, null, 1, "{}"));
+        store.write(new StoredMatch("alice", 1, null, 1, "{}", List.of()));
+        store.write(new StoredMatch("alice", 2, null, 1, "{}", List.of()));
         store.loadAll();
 
         assertEquals(1, connections.opened.size());
@@ -149,7 +243,7 @@ class SqliteMatchStoreTest {
         SqliteMatchStore store = store(directory.resolve("matches.db"), connections);
         Connection broken = connections.latest();
         broken.close();
-        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
 
         assertThrows(MatchStoreException.class, () -> store.write(match));
         store.write(match);
@@ -163,7 +257,7 @@ class SqliteMatchStoreTest {
     void closingFoldsTheLogIntoTheFile() {
         Path file = directory.resolve("matches.db");
         SqliteMatchStore store = store(file);
-        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
         assertTrue(Files.exists(log(file)));
 
@@ -177,7 +271,7 @@ class SqliteMatchStoreTest {
     void carriesOnAfterBeingClosed() {
         SqliteMatchStore store = store(directory.resolve("matches.db"));
         store.close();
-        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
 
         assertEquals(List.of(match), store.loadAll());
@@ -189,7 +283,7 @@ class SqliteMatchStoreTest {
         SqliteMatchStore store = store(directory.resolve("matches.db"), url -> wontClose(connections.open(url)));
 
         assertDoesNotThrow(store::close);
-        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
         assertEquals(List.of(match), store.loadAll());
         assertEquals(2, connections.opened.size());
@@ -200,7 +294,7 @@ class SqliteMatchStoreTest {
         // An in-memory database can't have a write-ahead log, as a file on a network filesystem can't
         SqliteMatchStore store = store(directory.resolve("matches.db"),
                 _ -> DriverManager.getConnection("jdbc:sqlite::memory:"));
-        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}", List.of());
         store.write(match);
 
         assertEquals(List.of(match), store.loadAll());

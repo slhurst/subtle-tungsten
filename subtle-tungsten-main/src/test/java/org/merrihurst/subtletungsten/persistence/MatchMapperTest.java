@@ -26,6 +26,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.persistence.MatchStore.Progress;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -65,7 +69,7 @@ class MatchMapperTest {
     }
 
     private static Match roundTrip(Match match) {
-        Match loaded = MatchMapper.decode(MatchMapper.FORMAT_VERSION, MatchMapper.encode(match));
+        Match loaded = MatchMapper.decode(MatchMapper.encode("client", null, match, Progress.NOTHING));
         assertSameMatch(match, loaded);
         return loaded;
     }
@@ -317,7 +321,7 @@ class MatchMapperTest {
      */
     @Test
     void sampleOfFormatVersion1Loads() throws IOException {
-        Match match = MatchMapper.decode(1, sample());
+        Match match = MatchMapper.decodeVersion1(sample());
 
         assertEquals(4, match.id());
         assertEquals(MatchType.TEST, match.type());
@@ -336,30 +340,111 @@ class MatchMapperTest {
         assertEquals(Extra.NO_BALL, latest.getPartOver().balls().get(1).extra());
         assertTrue(latest.getPartOver().balls().getLast().nonStrikerOut());
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
-        // Nothing is added, dropped or renamed on the way back out
+        // Nothing is added, dropped or renamed on the way back out, so the version 1 records haven't changed
         JsonMapper json = JsonMapper.builder().build();
-        assertEquals(json.readTree(sample()), json.readTree(MatchMapper.encode(match)));
+        assertEquals(json.readTree(sample()), json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
+    }
+
+    private static StoredMatch sampleOfVersion2() throws IOException {
+        try (InputStream in = MatchMapperTest.class.getResourceAsStream("/persistence/match-format-v2.json")) {
+            return JsonMapper.builder().build().readValue(Objects.requireNonNull(in), StoredMatch.class);
+        }
+    }
+
+    /**
+     * The rows of the version 1 sample, as they're stored. Like that sample, don't edit it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion2Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion2();
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
+        assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
+                stored.formToken(), 1, sample(), List.of())), "a version 1 match is moved into these rows");
     }
 
     @Test
     void unknownFormatVersionIsRefused() throws IOException {
-        String json = sample();
+        StoredMatch stored = sampleOfVersion2();
+        StoredMatch newer = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                MatchMapper.FORMAT_VERSION + 1, stored.json(), stored.inningses());
 
-        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(2, json));
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(newer));
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(stored), "it's already version 2");
+        StoredMatch elsewhere = new StoredMatch(stored.clientId(), 5, null, 1, sample(), List.of());
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(elsewhere), "it holds match 4");
+    }
+
+    @Test
+    void aSaveOnlyEncodesWhatIsntStoredYet() {
+        Innings first = new Innings(them, you, _ -> false, MatchType.TEST);
+        first.addOver(sixes(you, them));
+        first.addOver(sixes(you, them));
+        first.addOver(sixes(you, them));
+        Innings second = new Innings(you, them, _ -> false, MatchType.TEST);
+        second.addOver(sixes(them, you));
+        Match match = match(MatchType.TEST, first, second);
+        StoredMatch whole = MatchMapper.encode("client", "form", match, Progress.NOTHING);
+
+        StoredMatch latest = MatchMapper.encode("client", "form", match, new Progress(1, 1));
+        StoredMatch partly = MatchMapper.encode("client", "form", match, new Progress(0, 2));
+
+        assertEquals(whole.json(), latest.json());
+        assertEquals(List.of(new StoredInnings(1, whole.inningses().get(1).json(), List.of())), latest.inningses());
+        assertEquals(List.of(0, 1), partly.inningses().stream().map(StoredInnings::index).toList());
+        assertEquals(List.of(whole.inningses().getFirst().overs().getLast()), partly.inningses().getFirst().overs());
+        assertEquals(whole.inningses().get(1), partly.inningses().get(1));
+        assertEquals(new Progress(1, 1), whole.after(Progress.NOTHING));
+        assertEquals(new Progress(1, 1), latest.after(new Progress(1, 1)));
+        assertEquals(new Progress(1, 1), partly.after(new Progress(0, 2)));
+    }
+
+    @Test
+    void aNewInningsWithoutOversIsStoredFromItsStart() {
+        Innings first = new Innings(them, you, _ -> false, MatchType.TEST);
+        first.addOver(sixes(you, them));
+        Match match = match(MatchType.TEST, first, new Innings(you, them, _ -> false, MatchType.TEST));
+
+        Progress stored = new Progress(0, 1);
+        assertEquals(new Progress(1, 0), MatchMapper.encode("c", null, match, stored).after(stored));
+        StoredMatch beforeTheToss = MatchMapper.encode("c", null, match(MatchType.TEST), Progress.NOTHING);
+        assertEquals(Progress.NOTHING, beforeTheToss.after(Progress.NOTHING));
+    }
+
+    @Test
+    void aMissingInningsOrOverIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion2();
+        List<StoredInnings> inningses = stored.inningses();
+        StoredInnings first = inningses.getFirst();
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(with(stored, inningses.subList(1, 4))));
+        StoredInnings overMissing = new StoredInnings(0, first.json(),
+                List.of(new StoredOver(1, first.overs().getFirst().json())));
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(with(stored,
+                List.of(overMissing, inningses.get(1), inningses.get(2), inningses.get(3)))));
+        StoredInnings noRow = new StoredInnings(0, null, first.overs());
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(
+                with(stored, List.of(noRow, inningses.get(1), inningses.get(2), inningses.get(3)))));
+        assertEquals("Innings 0 has overs but no row", refused.getMessage());
+    }
+
+    private static StoredMatch with(StoredMatch stored, List<StoredInnings> inningses) {
+        return new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(), stored.formatVersion(),
+                stored.json(), inningses);
     }
 
     @Test
     void unknownFieldIsRefused() throws IOException {
         String json = sample().replaceFirst("\\{", "{\"weather\": \"fine\",");
 
-        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
+        assertThrows(JacksonException.class, () -> MatchMapper.decodeVersion1(json));
     }
 
     @Test
     void missingFieldIsRefused() throws IOException {
         String json = changed("\"declared\"\\s*:\\s*true\\s*,", "");
 
-        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
+        assertThrows(JacksonException.class, () -> MatchMapper.decodeVersion1(json));
     }
 
     @Test
@@ -367,7 +452,7 @@ class MatchMapperTest {
         String json = changed("\"bowler\"\\s*:\\s*\"[^\"]+\"", "\"bowler\": \"Nobody\"");
 
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> MatchMapper.decode(1, json));
+                () -> MatchMapper.decodeVersion1(json));
         assertTrue(refused.getMessage().startsWith("Nobody isn't in the"), refused.getMessage());
     }
 
@@ -375,7 +460,7 @@ class MatchMapperTest {
     void unknownTeamIsRefused() throws IOException {
         String json = changed("\"battingTeamId\"\\s*:\\s*\\d+", "\"battingTeamId\": 99");
 
-        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(1, json));
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decodeVersion1(json));
     }
 
     @Test
@@ -383,7 +468,7 @@ class MatchMapperTest {
         String json = changed("\"name\"\\s*:\\s*\"You3\"", "\"name\": \"You4\"");
 
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> MatchMapper.decode(1, json));
+                () -> MatchMapper.decodeVersion1(json));
         assertEquals("You4 is in the You XI twice", refused.getMessage());
     }
 
@@ -396,14 +481,14 @@ class MatchMapperTest {
         ((ObjectNode) sample.findParent(field)).putNull(field);
         String damaged = json.writeValueAsString(sample);
 
-        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, damaged));
+        assertThrows(JacksonException.class, () -> MatchMapper.decodeVersion1(damaged));
     }
 
     @Test
     void listedBatterWithoutAnAggressionIsRefused() throws IOException {
         String json = changed("\"ATTACK\"", "null");
 
-        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
+        assertThrows(JacksonException.class, () -> MatchMapper.decodeVersion1(json));
     }
 
     @Test
@@ -412,7 +497,7 @@ class MatchMapperTest {
         String json = changed("\"bowlingTeamId\"\\s*:\\s*1", "\"bowlingTeamId\": 2");
 
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> MatchMapper.decode(1, json));
+                () -> MatchMapper.decodeVersion1(json));
         assertEquals("A team can't bowl to itself", refused.getMessage());
     }
 

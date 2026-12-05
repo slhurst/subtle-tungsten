@@ -16,10 +16,17 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * Keeps matches in a SQLite file of their own, outside the jar, so the static data can stay read-only and rebuildable.
+ * A match has a row in {@code stored_match}, each of its inningses one in {@code stored_innings} and each of their
+ * overs one in {@code stored_over}.
  * <p>
  * It uses plain JDBC and isn't exposed as a {@code DataSource}, which would get in the way of Spring Boot setting up
  * the static data's. Every match is saved after every change, so it keeps one connection open rather than opening one,
@@ -29,8 +36,8 @@ import java.util.List;
  * <p>
  * The file is in write-ahead-log mode with {@code synchronous=NORMAL}, so a save appends to the log instead of
  * rewriting pages in place, and waits for the disk only at checkpoints rather than at every commit. A crash of the app
- * loses nothing; a power cut can lose the last few saves, but never corrupts the file. That's a fair trade, as a save
- * that's lost is replaced by the next one, which writes the whole match. SQLite can't use the log on a network
+ * loses nothing; a power cut can lose the last few saves, but never corrupts the file. Each save is one transaction,
+ * so a match comes back as it was after one of its saves, just perhaps not the last. SQLite can't use the log on a network
  * filesystem, so the file belongs on a local disk; elsewhere it falls back to its usual journal, and a warning is logged.
  * <p>
  * As the connection stays open, the file must not be deleted or replaced while the app is running: the store would
@@ -80,65 +87,242 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
             throw new MatchStoreException("Can't create the directory for the matches database " + this.file, e);
         }
         try {
-            run(connection -> {
-                try (Statement statement = connection.createStatement()) {
-                    statement.execute("""
-                            CREATE TABLE IF NOT EXISTS saved_match (
-                                client_id TEXT NOT NULL,
-                                match_id INTEGER NOT NULL,
-                                form_token TEXT,
-                                format_version INTEGER NOT NULL,
-                                json TEXT NOT NULL,
-                                PRIMARY KEY (client_id, match_id)
-                            )""");
-                }
+            run(connection -> inTransaction(connection, () -> {
+                createTables(connection);
+                upgradeVersion1(connection);
                 return null;
-            });
+            }));
         } catch (SQLException e) {
             throw new MatchStoreException("Can't open the matches database " + this.file, e);
+        }
+    }
+
+    private static void createTables(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS stored_match (
+                        client_id TEXT NOT NULL,
+                        match_id INTEGER NOT NULL,
+                        form_token TEXT,
+                        format_version INTEGER NOT NULL,
+                        json TEXT NOT NULL,
+                        PRIMARY KEY (client_id, match_id)
+                    )""");
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS stored_innings (
+                        client_id TEXT NOT NULL,
+                        match_id INTEGER NOT NULL,
+                        innings_index INTEGER NOT NULL,
+                        json TEXT NOT NULL,
+                        PRIMARY KEY (client_id, match_id, innings_index)
+                    )""");
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS stored_over (
+                        client_id TEXT NOT NULL,
+                        match_id INTEGER NOT NULL,
+                        innings_index INTEGER NOT NULL,
+                        over_index INTEGER NOT NULL,
+                        json TEXT NOT NULL,
+                        PRIMARY KEY (client_id, match_id, innings_index, over_index)
+                    )""");
+        }
+    }
+
+    /**
+     * Moves the matches saved in version 1, a row each in {@code saved_match}, into the current tables. A match that
+     * can't be moved, because it can't be read, is left where it is and tried again at the next start, and the old
+     * table goes once it's empty. {@link #loadAll} still returns what's left, so that its ids stay taken.
+     */
+    private void upgradeVersion1(Connection connection) throws SQLException {
+        if (!hasVersion1Table(connection)) {
+            return;
+        }
+        List<StoredMatch> old = loadVersion1(connection);
+        int moved = 0;
+        for (StoredMatch match : old) {
+            StoredMatch upgraded;
+            try {
+                upgraded = MatchMapper.upgrade(match);
+            } catch (RuntimeException e) {
+                logger.error("Can't move saved match {} to the current format, so it's left as it is",
+                        match.matchId(), e);
+                continue;
+            }
+            insert(connection, upgraded);
+            try (PreparedStatement delete = connection.prepareStatement(
+                    "DELETE FROM saved_match WHERE client_id = ? AND match_id = ?")) {
+                delete.setString(1, match.clientId());
+                delete.setLong(2, match.matchId());
+                delete.executeUpdate();
+            }
+            moved++;
+        }
+        if (moved == old.size()) {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("DROP TABLE saved_match");
+            }
+        }
+        logger.info("Moved {} of {} saved matches to the current format", moved, old.size());
+    }
+
+    private static boolean hasVersion1Table(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_match'")) {
+            return rows.next();
+        }
+    }
+
+    private static List<StoredMatch> loadVersion1(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                "SELECT client_id, match_id, form_token, format_version, json FROM saved_match")) {
+            List<StoredMatch> matches = new ArrayList<>();
+            while (rows.next()) {
+                matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3), rows.getInt(4),
+                        rows.getString(5), List.of()));
+            }
+            return matches;
         }
     }
 
     @Override
     public List<StoredMatch> loadAll() {
         try {
-            return run(connection -> {
-                try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
-                        "SELECT client_id, match_id, form_token, format_version, json FROM saved_match")) {
-                    List<StoredMatch> matches = new ArrayList<>();
-                    while (rows.next()) {
-                        matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3),
-                                rows.getInt(4), rows.getString(5)));
-                    }
-                    return matches;
-                }
-            });
+            // One transaction, so the three tables are read as they were at one moment
+            return run(connection -> inTransaction(connection, () -> load(connection)));
         } catch (SQLException e) {
             throw new MatchStoreException("Can't read the matches database " + file, e);
         }
     }
 
+    private record Key(String clientId, long matchId) {
+    }
+
+    /**
+     * An innings being put together from its rows. Its JSON is {@code null} if there are overs but no innings row,
+     * which the mapper refuses.
+     */
+    private static final class LoadedInnings {
+        private final int index;
+        private String json;
+        private final List<StoredOver> overs = new ArrayList<>();
+
+        LoadedInnings(int index) {
+            this.index = index;
+        }
+
+        StoredInnings stored() {
+            return new StoredInnings(index, json, overs);
+        }
+    }
+
+    private static List<StoredMatch> load(Connection connection) throws SQLException {
+        Map<Key, StoredMatch> matches = new LinkedHashMap<>();
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                "SELECT client_id, match_id, form_token, format_version, json FROM stored_match")) {
+            while (rows.next()) {
+                matches.put(new Key(rows.getString(1), rows.getLong(2)), new StoredMatch(rows.getString(1),
+                        rows.getLong(2), rows.getString(3), rows.getInt(4), rows.getString(5), List.of()));
+            }
+        }
+        // Kept in index order, so a match's inningses, and an innings' overs, are listed in the order played
+        Map<Key, SortedMap<Integer, LoadedInnings>> inningses = new HashMap<>();
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
+                "SELECT client_id, match_id, innings_index, json FROM stored_innings")) {
+            while (rows.next()) {
+                innings(inningses, rows).json = rows.getString(4);
+            }
+        }
+        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery("""
+                SELECT client_id, match_id, innings_index, over_index, json FROM stored_over
+                ORDER BY client_id, match_id, innings_index, over_index""")) {
+            while (rows.next()) {
+                innings(inningses, rows).overs.add(new StoredOver(rows.getInt(4), rows.getString(5)));
+            }
+        }
+        List<StoredMatch> loaded = new ArrayList<>();
+        matches.forEach((key, match) -> loaded.add(new StoredMatch(match.clientId(), match.matchId(),
+                match.formToken(), match.formatVersion(), match.json(),
+                inningses.getOrDefault(key, new TreeMap<>()).values().stream().map(LoadedInnings::stored).toList())));
+        if (hasVersion1Table(connection)) {
+            loaded.addAll(loadVersion1(connection));
+        }
+        return loaded;
+    }
+
+    /**
+     * @param rows at a row whose first three columns are the client, match and innings index
+     */
+    private static LoadedInnings innings(Map<Key, SortedMap<Integer, LoadedInnings>> inningses, ResultSet rows)
+            throws SQLException {
+        int index = rows.getInt(3);
+        return inningses.computeIfAbsent(new Key(rows.getString(1), rows.getLong(2)), _ -> new TreeMap<>())
+                .computeIfAbsent(index, LoadedInnings::new);
+    }
+
     @Override
     public void write(StoredMatch match) {
         try {
-            run(connection -> {
-                try (PreparedStatement statement = connection.prepareStatement("""
-                        INSERT INTO saved_match (client_id, match_id, form_token, format_version, json)
-                        VALUES (?, ?, ?, ?, ?)
-                        ON CONFLICT (client_id, match_id) DO UPDATE SET form_token = excluded.form_token,
-                            format_version = excluded.format_version, json = excluded.json""")) {
-                    statement.setString(1, match.clientId());
-                    statement.setLong(2, match.matchId());
-                    statement.setString(3, match.formToken());
-                    statement.setInt(4, match.formatVersion());
-                    statement.setString(5, match.json());
-                    statement.executeUpdate();
-                }
+            run(connection -> inTransaction(connection, () -> {
+                insert(connection, match);
                 return null;
-            });
+            }));
         } catch (SQLException e) {
             throw new MatchStoreException("Can't write to the matches database " + file, e);
         }
+    }
+
+    private static void insert(Connection connection, StoredMatch match) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO stored_match (client_id, match_id, form_token, format_version, json) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (client_id, match_id) DO UPDATE SET form_token = excluded.form_token,
+                    format_version = excluded.format_version, json = excluded.json""")) {
+            statement.setString(1, match.clientId());
+            statement.setLong(2, match.matchId());
+            statement.setString(3, match.formToken());
+            statement.setInt(4, match.formatVersion());
+            statement.setString(5, match.json());
+            statement.executeUpdate();
+        }
+        try (PreparedStatement inningses = connection.prepareStatement("""
+                INSERT INTO stored_innings (client_id, match_id, innings_index, json) VALUES (?, ?, ?, ?)
+                ON CONFLICT (client_id, match_id, innings_index) DO UPDATE SET json = excluded.json""");
+             PreparedStatement overs = connection.prepareStatement("""
+                     INSERT INTO stored_over (client_id, match_id, innings_index, over_index, json)
+                     VALUES (?, ?, ?, ?, ?)
+                     ON CONFLICT (client_id, match_id, innings_index, over_index) DO UPDATE SET json = excluded.json""")) {
+            for (StoredInnings innings : match.inningses()) {
+                inningses.setString(1, match.clientId());
+                inningses.setLong(2, match.matchId());
+                inningses.setInt(3, innings.index());
+                inningses.setString(4, innings.json());
+                inningses.executeUpdate();
+                for (StoredOver over : innings.overs()) {
+                    overs.setString(1, match.clientId());
+                    overs.setLong(2, match.matchId());
+                    overs.setInt(3, innings.index());
+                    overs.setInt(4, over.index());
+                    overs.setString(5, over.json());
+                    overs.executeUpdate();
+                }
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface Step<T> {
+        T run() throws SQLException;
+    }
+
+    /**
+     * Runs {@code step} as one transaction. If it fails, it isn't committed, and {@link #run} closes the connection,
+     * which rolls it back.
+     */
+    private static <T> T inTransaction(Connection connection, Step<T> step) throws SQLException {
+        connection.setAutoCommit(false);
+        T result = step.run();
+        connection.commit();
+        connection.setAutoCommit(true);
+        return result;
     }
 
     /**

@@ -21,6 +21,9 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
+import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
 import org.merrihurst.subtletungsten.persistence.SqliteMatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
@@ -28,7 +31,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -50,10 +57,11 @@ class MatchSavingTest {
     private MatchService service;
 
     /**
-     * A store that can be told to fail, which remembers what it was given.
+     * A store that can be told to fail, which remembers what it was given, and puts it together as the real one does.
      */
     private static class FlakyStore implements MatchStore {
         private final List<StoredMatch> written = new CopyOnWriteArrayList<>();
+        private final Map<Long, StoredMatch> stored = new ConcurrentHashMap<>();
         private volatile boolean failing;
         private volatile Runnable beforeWriting = () -> {
         };
@@ -70,7 +78,40 @@ class MatchSavingTest {
                 throw new MatchStoreException("Disk full", null);
             }
             written.add(match);
+            stored.merge(match.matchId(), match, FlakyStore::merged);
         }
+
+        /**
+         * @return the rows stored once {@code change} has been written over {@code before}
+         */
+        private static StoredMatch merged(StoredMatch before, StoredMatch change) {
+            SortedMap<Integer, StoredInnings> inningses = new TreeMap<>();
+            before.inningses().forEach(innings -> inningses.put(innings.index(), innings));
+            for (StoredInnings innings : change.inningses()) {
+                SortedMap<Integer, StoredOver> overs = new TreeMap<>();
+                StoredInnings old = inningses.get(innings.index());
+                if (old != null) {
+                    old.overs().forEach(over -> overs.put(over.index(), over));
+                }
+                innings.overs().forEach(over -> overs.put(over.index(), over));
+                inningses.put(innings.index(), new StoredInnings(innings.index(), innings.json(),
+                        List.copyOf(overs.values())));
+            }
+            return new StoredMatch(change.clientId(), change.matchId(), change.formToken(), change.formatVersion(),
+                    change.json(), List.copyOf(inningses.values()));
+        }
+    }
+
+    /**
+     * Checks that what the store holds would bring the match back as it is.
+     */
+    private void assertStored(FlakyStore store, long id, String message) {
+        assertEquals(MatchMapper.toSaved(repository.getMatch(client, id)),
+                MatchMapper.toSaved(MatchMapper.decode(store.stored.get(id))), message);
+    }
+
+    private void assertStored(FlakyStore store, long id) {
+        assertStored(store, id, null);
     }
 
     private static Team team(String name, long id) {
@@ -177,6 +218,31 @@ class MatchSavingTest {
     }
 
     @Test
+    void aSaveOnlyWritesWhatsNew() {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        service.nextOver(client, id, at(id));
+        service.nextOver(client, id, at(id));
+
+        StoredMatch last = store.written.getLast();
+        assertEquals(1, last.inningses().size());
+        assertEquals(List.of(1), last.inningses().getFirst().overs().stream().map(StoredOver::index).toList());
+        assertStored(store, id);
+
+        while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
+            service.nextOver(client, id, at(id));
+        }
+        service.declare(client, id, at(id));
+        assertEquals(List.of(0), store.written.getLast().inningses().stream().map(StoredInnings::index).toList());
+        service.startInnings(client, id, them.id(), you.id());
+        StoredMatch started = store.written.getLast();
+        assertEquals(List.of(0, 1), started.inningses().stream().map(StoredInnings::index).toList());
+        assertEquals(List.of(), started.inningses().getFirst().overs(), "the first innings' overs are stored already");
+        assertStored(store, id);
+    }
+
+    @Test
     void requestsThatChangeNothingArentSaved() {
         FlakyStore store = new FlakyStore();
         service(store, 1);
@@ -217,8 +283,9 @@ class MatchSavingTest {
         InningsView saved = view(service.nextOver(client, id, at(id)));
         assertNull(saved.saveWarning());
         assertNull(service.saveWarning(client, id));
-        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json(),
-                "the whole match is written, missed overs and all");
+        assertStored(store, id);
+        assertEquals(5, store.written.getLast().inningses().getLast().overs().size(),
+                "the overs the failed saves missed are written too");
 
         // A success starts the count again
         store.failing = true;
@@ -276,8 +343,8 @@ class MatchSavingTest {
         slow.join();
         next.join();
 
-        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
-        assertTrue(store.written.getLast().json().contains("DEFEND"));
+        assertStored(store, id);
+        assertTrue(store.written.getLast().inningses().getLast().json().contains("DEFEND"));
     }
 
     @Test
@@ -313,7 +380,7 @@ class MatchSavingTest {
         service.afterInnings(client, id);
 
         assertEquals(saves + 1, store.written.size());
-        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+        assertStored(store, id);
         service.afterInnings(client, id);
         service.retryFailedSave(client, id);
         assertEquals(saves + 1, store.written.size(), "there's nothing left to save");
@@ -431,7 +498,7 @@ class MatchSavingTest {
         writes.runAll();
 
         assertEquals(saves + 1, store.written.size());
-        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+        assertStored(store, id);
     }
 
     @Test
@@ -453,7 +520,7 @@ class MatchSavingTest {
         writes.runAll();
 
         assertEquals(2, repository.getMatch(client, id).getLatestInnings().getOvers().size());
-        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+        assertStored(store, id);
     }
 
     @Test
@@ -487,12 +554,11 @@ class MatchSavingTest {
         service.nextOver(client, second, at(second));
 
         saver.close();
-        assertEquals(MatchMapper.encode(repository.getMatch(client, first)), lastWritten(store, first));
-        assertEquals(MatchMapper.encode(repository.getMatch(client, second)), lastWritten(store, second));
+        assertStored(store, first);
+        assertStored(store, second);
 
         service.nextOver(client, first, at(first));
-        assertEquals(MatchMapper.encode(repository.getMatch(client, first)), lastWritten(store, first),
-                "once the workers have stopped, the request writes its change itself");
+        assertStored(store, first, "once the workers have stopped, the request writes its change itself");
     }
 
     @Test
@@ -508,10 +574,6 @@ class MatchSavingTest {
     @Test
     void thereMustBeAWorker() {
         assertThrows(IllegalArgumentException.class, () -> new MatchSaver(MatchStore.NONE, 1, 0));
-    }
-
-    private static String lastWritten(FlakyStore store, long id) {
-        return store.written.stream().filter(match -> match.matchId() == id).toList().getLast().json();
     }
 
     private static void awaitBlocked(Thread thread) {

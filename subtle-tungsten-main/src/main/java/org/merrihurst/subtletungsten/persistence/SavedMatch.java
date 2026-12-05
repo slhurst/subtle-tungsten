@@ -19,6 +19,11 @@ import java.util.Objects;
  * the domain doesn't silently change it. Renaming, adding or removing a component here, or renaming a constant of one
  * of the enums used, stops old matches loading: that needs a new {@link MatchMapper#FORMAT_VERSION}.
  * <p>
+ * Version 1 kept the whole match as one of these. Version 2 splits it into a {@link MatchRow}, an {@link InningsRow}
+ * for each innings and a {@link SavedOver} for each over, so a save needn't write the overs already saved. This record
+ * is what they're put back together into, and what version 1 is read as, so the matches saved before can be moved
+ * into the rows.
+ * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
  *
@@ -35,6 +40,39 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         Objects.requireNonNull(playerTeam, "playerTeam");
         Objects.requireNonNull(opposingTeam, "opposingTeam");
         inningses = List.copyOf(inningses);
+    }
+
+    /**
+     * A match's own row in version 2: everything but its inningses.
+     *
+     * @param toss the toss, or {@code null} until the coin has been tossed
+     */
+    public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam) {
+        public MatchRow {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(playerTeam, "playerTeam");
+            Objects.requireNonNull(opposingTeam, "opposingTeam");
+        }
+    }
+
+    /**
+     * An innings' row in version 2: everything but its overs. The part-over is here, not with the overs, as it
+     * changes with every ball.
+     *
+     * @param partOver   {@code null} unless an over has been stopped part way through
+     * @param runsToWin  {@code null} unless the innings is a chase
+     * @param aggression by batter's name; any batter not listed is neutral
+     */
+    public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
+                             boolean declared, Integer runsToWin, int maxOvers,
+                             Map<String, BattingAggression> aggression) {
+        public InningsRow {
+            Objects.requireNonNull(status, "status");
+            Objects.requireNonNull(aggression, "aggression");
+            if (aggression.containsValue(null)) {
+                throw new IllegalArgumentException("A batter listed needs an aggression");
+            }
+        }
     }
 
     /**
