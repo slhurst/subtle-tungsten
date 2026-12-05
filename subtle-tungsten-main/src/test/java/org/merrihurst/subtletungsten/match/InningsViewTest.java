@@ -397,7 +397,7 @@ class InningsViewTest {
         assertTrue(keys.containsAll(Set.of("balls", "batterChoices", "canDeclare", "day", "declareWarning", "defaultBowler", "error",
                 "inningsComplete", "intervalTitle", "matchId", "needsBatter", "nextBowler", "nextBowlerType", "nextBreak",
                 "nonStriker", "nonStrikerAggression", "nonStrikerHand", "nonStrikerScore", "overs", "resumeLabel", "runs",
-                "scorecard", "striker", "strikerAggression", "strikerHand", "strikerScore", "summary", "thisOver", "wicket",
+                "saveWarning", "scorecard", "striker", "strikerAggression", "strikerHand", "strikerScore", "summary", "thisOver", "wicket",
                 "wickets")), keys::toString);
     }
 }

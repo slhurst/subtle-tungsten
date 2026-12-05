@@ -1,11 +1,14 @@
 package org.merrihurst.subtletungsten.repository;
 
+import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.persistence.MatchMapper;
+import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -23,9 +26,41 @@ public class MatchRepository {
 
     private final Map<UUID, ClientMatches> matchesByClient = new ConcurrentHashMap<>();
 
-    private record ClientMatches(AtomicLong idCreator, Map<Long, Match> matchesById, Map<UUID, Long> idsByForm) {
+    private record ClientMatches(AtomicLong idCreator, Map<Long, Match> matchesById, Map<UUID, Long> idsByForm,
+                                 Map<Long, UUID> formsById) {
         ClientMatches() {
-            this(new AtomicLong(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
+            this(new AtomicLong(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
+        }
+    }
+
+    /**
+     * Starts with the matches in the store. Saving later changes to them is up to the caller.
+     */
+    public MatchRepository(MatchStore store) {
+        store.loadAll().forEach(this::load);
+    }
+
+    /**
+     * Takes in a stored match, unless it can't be read, e.g. because it's damaged or a newer version of the app wrote
+     * it. Such a row is left where it is, and its id isn't given to a new match, which would overwrite it.
+     */
+    private void load(MatchStore.StoredMatch stored) {
+        try {
+            ClientMatches clientMatches = forClient(UUID.fromString(stored.clientId()));
+            // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
+            clientMatches.idCreator().accumulateAndGet(stored.matchId(), Math::max);
+            UUID formToken = stored.formToken() == null ? null : UUID.fromString(stored.formToken());
+            Match match = MatchMapper.decode(stored.formatVersion(), stored.json());
+            Preconditions.checkArgument(match.id() == stored.matchId(), "The row holds match %s", match.id());
+            clientMatches.matchesById().put(match.id(), match);
+            if (formToken != null) {
+                // A form only has two matches if one couldn't be read when it was submitted again. The later is current
+                clientMatches.idsByForm().merge(formToken, match.id(), Math::max);
+                clientMatches.formsById().put(match.id(), formToken);
+            }
+        } catch (RuntimeException e) {
+            logger.error("Skipping saved match {}, which can't be read. It's left in the store as it is",
+                    stored.matchId(), e);
         }
     }
 
@@ -51,9 +86,20 @@ public class MatchRepository {
      */
     public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
         ClientMatches clientMatches = forClient(clientId);
-        long id = clientMatches.idsByForm().computeIfAbsent(formToken,
-                token -> createMatch(clientId, playerTeam, oppositionTeam, type).id());
+        long id = clientMatches.idsByForm().computeIfAbsent(formToken, token -> {
+            long created = createMatch(clientId, playerTeam, oppositionTeam, type).id();
+            clientMatches.formsById().put(created, token);
+            return created;
+        });
         return clientMatches.matchesById().get(id);
+    }
+
+    /**
+     * @return the token of the form that started the match, or {@code null} if no form did
+     */
+    public UUID formToken(UUID clientId, long matchId) {
+        ClientMatches clientMatches = matchesByClient.get(clientId);
+        return clientMatches == null ? null : clientMatches.formsById().get(matchId);
     }
 
     public Match getMatch(UUID clientId, long id) {

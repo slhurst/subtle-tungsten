@@ -1,0 +1,303 @@
+package org.merrihurst.subtletungsten.match;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.merrihurst.subtletungsten.api.dto.Position;
+import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.persistence.MatchMapper;
+import org.merrihurst.subtletungsten.persistence.MatchStore;
+import org.merrihurst.subtletungsten.persistence.SqliteMatchStore;
+import org.merrihurst.subtletungsten.repository.MatchRepository;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MatchSavingTest {
+
+    private final Team you = team("You", 1);
+    private final Team them = team("Them", 2);
+    private final UUID client = UUID.randomUUID();
+
+    /** Every ball is a dot unless the test says otherwise. */
+    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+            new BallResult(0, false, batter, null);
+
+    private MatchRepository repository;
+    private MatchService service;
+
+    /**
+     * A store that can be told to fail, which remembers what it was given.
+     */
+    private static class FlakyStore implements MatchStore {
+        private final List<StoredMatch> written = new CopyOnWriteArrayList<>();
+        private volatile boolean failing;
+        private volatile Runnable beforeWriting = () -> {
+        };
+
+        @Override
+        public List<StoredMatch> loadAll() {
+            return List.of();
+        }
+
+        @Override
+        public void write(StoredMatch match) {
+            beforeWriting.run();
+            if (failing) {
+                throw new MatchStoreException("Disk full", null);
+            }
+            written.add(match);
+        }
+    }
+
+    private static Team team(String name, long id) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 1; i <= 11; i++) {
+            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1));
+        }
+        return new Team(players.build(), name, id);
+    }
+
+    private MatchService service(MatchStore store, int alertThreshold) {
+        repository = new MatchRepository(store);
+        CoinToss heads = new CoinToss() {
+            @Override
+            public Toss.Coin flip() {
+                return Toss.Coin.HEADS;
+            }
+        };
+        service = new MatchService(repository,
+                new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
+                        ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced))),
+                new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), heads,
+                new MatchSaver(store, alertThreshold));
+        return service;
+    }
+
+    private Position at(long id) {
+        return InningsView.position(repository.getMatch(client, id));
+    }
+
+    private long youBatting() {
+        long id = service.createMatch(client, you, them, MatchType.TEST).id();
+        service.toss(client, id, Toss.Coin.HEADS);
+        service.startInnings(client, id, you.id(), them.id());
+        return id;
+    }
+
+    private static InningsView view(MatchService.Reply reply) {
+        return assertInstanceOf(MatchService.Reply.InPlay.class, reply).view();
+    }
+
+    /**
+     * Checks that a restart now would bring the match back as it is.
+     */
+    private void assertSaved(Path file, long id) {
+        MatchRepository restarted = new MatchRepository(new SqliteMatchStore(file.toString()));
+        Match loaded = restarted.getMatch(client, id);
+        assertNotNull(loaded, "the match was saved");
+        assertEquals(MatchMapper.toSaved(repository.getMatch(client, id)), MatchMapper.toSaved(loaded));
+        assertEquals(repository.formToken(client, id), restarted.formToken(client, id));
+    }
+
+    @Test
+    void everyChangeIsSaved(@TempDir Path directory) {
+        Path file = directory.resolve("matches.db");
+        service(new SqliteMatchStore(file.toString()), 1);
+        assertSaved(file, service.createMatch(client, you, them, MatchType.TEST).id());
+
+        UUID form = UUID.randomUUID();
+        long id = service.createMatch(client, form, you, them, MatchType.TEST).id();
+        assertSaved(file, id);
+        service.createMatch(client, form, new Team(you.players().reversed(), you.name(), you.id()), them,
+                MatchType.TEST);
+        assertSaved(file, id);
+        service.toss(client, id, Toss.Coin.HEADS);
+        assertSaved(file, id);
+        service.startInnings(client, id, you.id(), them.id());
+        assertSaved(file, id);
+
+        // A wicket off the first ball stops the over for the next batter
+        List<BallResult> bowled = new ArrayList<>();
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> {
+            BallResult ball = bowled.isEmpty() ? new BallResult(0, true, batter, WicketType.BOWLED)
+                    : new BallResult(1, false, batter, null);
+            bowled.add(ball);
+            return ball;
+        };
+        InningsView stopped = view(service.nextOver(client, id, at(id)));
+        assertFalse(stopped.batterChoices().isEmpty());
+        assertSaved(file, id);
+        service.nextBatter(client, id, at(id), stopped.batterChoices().getLast().name(), BattingAggression.DEFEND);
+        assertSaved(file, id);
+        String striker = repository.getMatch(client, id).getLatestInnings().nextStriker().name();
+        view(service.setAggression(client, id, at(id), striker, BattingAggression.ATTACK));
+        assertSaved(file, id);
+        service.nextOver(client, id, at(id));
+        service.nextOver(client, id, at(id));
+        assertSaved(file, id);
+        // A Test side can't declare before it has batted a while
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null);
+        while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
+            view(service.nextOver(client, id, at(id)));
+        }
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.declare(client, id, at(id)));
+        assertSaved(file, id);
+
+        service.startInnings(client, id, them.id(), you.id());
+        service.bowl(client, id, at(id), "You2");
+        assertSaved(file, id);
+    }
+
+    @Test
+    void requestsThatChangeNothingArentSaved() {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        Position before = at(id);
+        service.nextOver(client, id, before);
+        int saves = store.written.size();
+
+        service.state(client, id, null);
+        service.inningsInPlay(client, id);
+        assertInstanceOf(MatchService.Reply.Refused.class, service.nextOver(client, id, before));
+        assertInstanceOf(MatchService.Reply.Refused.class, service.bowl(client, id, at(id), "You2"));
+        assertInstanceOf(MatchService.Reply.MovedOn.class, service.nextOver(client, id, new Position(9, 0)));
+
+        assertEquals(saves, store.written.size());
+    }
+
+    @Test
+    void theUserIsWarnedOnceEnoughSavesInARowHaveFailed() {
+        FlakyStore store = new FlakyStore();
+        service(store, 3);
+        long id = youBatting();
+        store.failing = true;
+
+        assertNull(view(service.nextOver(client, id, at(id))).saveWarning());
+        assertNull(view(service.nextOver(client, id, at(id))).saveWarning());
+        assertNull(service.saveWarning(client, id));
+        InningsView third = view(service.nextOver(client, id, at(id)));
+
+        assertEquals(MatchSaver.NOT_SAVED, third.saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, third.toMatchState().saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, view(service.state(client, id, null)).saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, service.inningsInPlay(client, id).saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, service.startInnings(client, id, you.id(), them.id()).saveWarning());
+        assertEquals(4, view(service.nextOver(client, id, at(id))).oversBowled(), "play goes on");
+
+        store.failing = false;
+        InningsView saved = view(service.nextOver(client, id, at(id)));
+        assertNull(saved.saveWarning());
+        assertNull(service.saveWarning(client, id));
+        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json(),
+                "the whole match is written, missed overs and all");
+
+        // A success starts the count again
+        store.failing = true;
+        service.nextOver(client, id, at(id));
+        service.nextOver(client, id, at(id));
+        assertNull(service.saveWarning(client, id));
+    }
+
+    @Test
+    void eachMatchCountsItsOwnFailures() {
+        FlakyStore store = new FlakyStore();
+        service(store, 2);
+        long first = service.createMatch(client, you, them, MatchType.TEST).id();
+        store.failing = true;
+        long second = service.createMatch(client, you, them, MatchType.TEST).id();
+        service.toss(client, first, Toss.Coin.HEADS);
+
+        assertNull(service.saveWarning(client, first));
+        assertNull(service.saveWarning(client, second));
+        service.toss(client, second, Toss.Coin.HEADS);
+        assertNull(service.saveWarning(client, first));
+        assertEquals(MatchSaver.NOT_SAVED, service.saveWarning(client, second));
+        assertNull(service.saveWarning(UUID.randomUUID(), second), "another client's match");
+    }
+
+    @Test
+    void theThresholdMustBeAtLeastOne() {
+        assertThrows(IllegalArgumentException.class, () -> new MatchSaver(MatchStore.NONE, 0));
+    }
+
+    @Test
+    void anOlderSaveCantOverwriteANewerOne() throws InterruptedException {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        Position position = at(id);
+        CountDownLatch writing = new CountDownLatch(1);
+        CountDownLatch finish = new CountDownLatch(1);
+        store.beforeWriting = () -> {
+            if (writing.getCount() > 0) {
+                writing.countDown();
+                await(finish);
+            }
+        };
+
+        Thread slow = new Thread(() -> service.setAggression(client, id, position, "You1", BattingAggression.ATTACK));
+        slow.start();
+        await(writing);
+        // The slow write holds up neither reading the match nor its lock
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> view(service.state(client, id, null)));
+        Thread next = new Thread(() -> service.setAggression(client, id, position, "You2", BattingAggression.DEFEND));
+        next.start();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (next.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertEquals(Thread.State.BLOCKED, next.getState(), "the second save waits for the first");
+        finish.countDown();
+        slow.join();
+        next.join();
+
+        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+        assertTrue(store.written.getLast().json().contains("DEFEND"));
+    }
+
+    @Test
+    void nothingIsWrittenWhileTheInningsIsLocked() {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        List<Boolean> locked = new ArrayList<>();
+        store.beforeWriting = () -> locked.add(Thread.holdsLock(repository.getMatch(client, id).getLatestInnings()));
+
+        service.nextOver(client, id, at(id));
+        service.startInnings(client, id, you.id(), them.id());
+
+        assertEquals(List.of(false, false), locked);
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new AssertionError(e);
+        }
+    }
+}

@@ -19,6 +19,8 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.persistence.MatchMapper;
+import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.springframework.stereotype.Service;
 
@@ -39,6 +41,10 @@ import java.util.function.Supplier;
  * Starting an innings updates the match atomically in the repository, holding the latest innings' lock while it
  * checks it, so two requests can't both start one. The locks are always taken in that order: the match's, then the
  * innings'. Nothing that holds an innings' lock updates a match.
+ * <p>
+ * Every change to a match is saved once those locks have been released, as writing is slow. Saving takes the match's
+ * save lock (see {@link MatchSaver}) and then, while encoding it, the latest innings' lock. So nothing that holds either
+ * of the other locks saves.
  */
 @Service
 public class MatchService {
@@ -48,14 +54,16 @@ public class MatchService {
     private final BowlerChooser bowlerChooser;
     private final BattingApproachChooser battingApproachChooser;
     private final CoinToss coinToss;
+    private final MatchSaver matchSaver;
 
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
-                        BattingApproachChooser battingApproachChooser, CoinToss coinToss) {
+                        BattingApproachChooser battingApproachChooser, CoinToss coinToss, MatchSaver matchSaver) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.bowlerChooser = bowlerChooser;
         this.battingApproachChooser = battingApproachChooser;
         this.coinToss = coinToss;
+        this.matchSaver = matchSaver;
     }
 
     /**
@@ -124,14 +132,20 @@ public class MatchService {
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        return matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random), Form.drawFor(oppositionTeam, random),
-                type);
+        Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
+                Form.drawFor(oppositionTeam, random), type);
+        save(clientId, match.id());
+        return match;
     }
 
     /**
      * Creates a match for a form that can only start one, so that submitting it again, e.g. with a double click, or
      * after going back to it, doesn't start a second. If the form is resubmitted with different teams before the toss,
      * the match it started takes them instead. Once the coin has been tossed the match stays as it is.
+     * <p>
+     * It also stays as it is if the squads named aren't the match's. A form only offers one pair of squads, but refers
+     * to them by id, and ids follow the order the squads are loaded in. So a form left open while the app restarted with
+     * different squads can come to mean another one, which the user never chose.
      *
      * @param formToken identifies the form, or {@code null} if it can start any number of matches
      * @return the match the form started
@@ -146,9 +160,20 @@ public class MatchService {
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type);
         // A match this call has just created already has these teams. One the form started earlier is changed here, in
         // one atomic step, so that it can't change once a toss has got in first
-        return matchRepository.update(clientId, match.id(),
-                current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type) ? current
+        Match updated = matchRepository.update(clientId, match.id(),
+                current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
+                        || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type));
+        save(clientId, updated.id());
+        return updated;
+    }
+
+    /**
+     * Judged by name, as a squad's id can change when the app restarts.
+     */
+    private static boolean sameSquads(Match match, Team playerTeam, Team oppositionTeam) {
+        return match.playerTeam().name().equals(playerTeam.name())
+                && match.opposingTeam().name().equals(oppositionTeam.name());
     }
 
     /**
@@ -170,8 +195,16 @@ public class MatchService {
     public InningsView inningsInPlay(UUID clientId, long matchId) {
         Match match = match(clientId, matchId);
         Innings latest = match.getLatestInnings();
-        return latest == null ? null : locked(latest,
+        InningsView view = latest == null ? null : locked(latest,
                 () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, bowlerChooser));
+        return view == null ? null : view.withSaveWarning(saveWarning(clientId, matchId));
+    }
+
+    /**
+     * @return what to tell the user if the match isn't being saved, otherwise {@code null}
+     */
+    public String saveWarning(UUID clientId, long matchId) {
+        return matchSaver.warning(clientId, matchId);
     }
 
     /**
@@ -211,13 +244,16 @@ public class MatchService {
             throw new RequestRefused(RequestRefused.Reason.BAD_REQUEST, "Please call heads or tails");
         }
         match(clientId, matchId);
+        Match tossed;
         try {
-            return matchRepository.update(clientId, matchId,
+            tossed = matchRepository.update(clientId, matchId,
                     match -> match.toss() != null ? match : match.withToss(toss(match, call, coinToss.flip())));
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
             throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
         }
+        save(clientId, matchId);
+        return tossed;
     }
 
     private static Toss toss(Match match, Toss.Coin call, Toss.Coin landed) {
@@ -252,7 +288,8 @@ public class MatchService {
             // Matches are never removed today, so this can't happen yet
             throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
         }
-        return view(started);
+        save(clientId, matchId);
+        return view(started).withSaveWarning(saveWarning(clientId, matchId));
     }
 
     /**
@@ -434,17 +471,17 @@ public class MatchService {
      * @param position what the page is showing, or {@code null} if it doesn't matter
      */
     public Reply state(UUID clientId, Long matchId, Position position) {
-        return inInnings(clientId, matchId, position,
-                (match, innings) -> innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match));
+        return withSaveWarning(clientId, inInnings(clientId, matchId, position, (match, innings) ->
+                innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match)));
     }
 
     /**
      * Runs a request to play on, but only if the page that sent it is up to date. Otherwise the user has chosen
-     * without seeing where the match has got to, so nothing is done.
+     * without seeing where the match has got to, so nothing is done. The match is saved if the request was carried out.
      * Unlike {@link #state}, it needs a position: a request without one can't show that it's up to date.
      */
     private Reply play(UUID clientId, Long matchId, Position position, BiFunction<Match, Innings, Reply> action) {
-        return inInnings(clientId, matchId, position, (match, innings) -> {
+        Reply reply = inInnings(clientId, matchId, position, (match, innings) -> {
             // A page only asks to play on in an innings it believes is in progress
             if (innings.getStatus() == InningsStatus.COMPLETE) {
                 return new Reply.MovedOn(match.id());
@@ -452,6 +489,36 @@ public class MatchService {
             return InningsView.position(match).equals(position) ? action.apply(match, innings)
                     : new Reply.Refused(PLAYED_ELSEWHERE);
         });
+        // The innings' lock has been released by now
+        if (reply instanceof Reply.InPlay || reply instanceof Reply.InningsComplete) {
+            save(clientId, matchId);
+        }
+        return withSaveWarning(clientId, reply);
+    }
+
+    /**
+     * Saves the match as it is when its turn to be saved comes. Never call it while holding the match's or an innings'
+     * lock.
+     */
+    private void save(UUID clientId, long matchId) {
+        matchSaver.save(clientId, matchId, () -> {
+            Match match = matchRepository.getMatch(clientId, matchId);
+            UUID formToken = matchRepository.formToken(clientId, matchId);
+            // Only the latest innings can still change
+            Innings latest = match.getLatestInnings();
+            String json = latest == null ? MatchMapper.encode(match) : locked(latest, () -> MatchMapper.encode(match));
+            return new MatchStore.StoredMatch(clientId.toString(), matchId,
+                    formToken == null ? null : formToken.toString(), MatchMapper.FORMAT_VERSION, json);
+        });
+    }
+
+    /**
+     * @return the reply, saying if the match isn't being saved. Its view was taken before any save, so this is added
+     * afterwards
+     */
+    private Reply withSaveWarning(UUID clientId, Reply reply) {
+        return reply instanceof Reply.InPlay(InningsView view)
+                ? new Reply.InPlay(view.withSaveWarning(saveWarning(clientId, view.matchId()))) : reply;
     }
 
     /**

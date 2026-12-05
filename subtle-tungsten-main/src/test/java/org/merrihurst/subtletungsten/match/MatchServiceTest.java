@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ class MatchServiceTest {
     private final Team you = team("You", 1);
     private final Team them = team("Them", 2);
     private final UUID client = UUID.randomUUID();
-    private final MatchRepository matchRepository = new MatchRepository();
+    private final MatchRepository matchRepository = new MatchRepository(MatchStore.NONE);
 
     /** Every ball is a dot unless the test says otherwise. */
     private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
@@ -66,7 +67,7 @@ class MatchServiceTest {
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
                     ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced))),
-            new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), coin);
+            new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), coin, unsaved());
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -165,6 +166,35 @@ class MatchServiceTest {
                 .distinct().toList();
         assertEquals(1, ids.size());
         assertEquals(1, service.matches(client).size());
+    }
+
+    @Test
+    void aFormResubmittedBeforeTheTossCanChangeTheXi() {
+        UUID form = UUID.randomUUID();
+        long id = service.createMatch(client, form, you, them, MatchType.TEST).id();
+        Team reordered = new Team(you.players().reversed(), you.name(), you.id());
+
+        Match changed = service.createMatch(client, form, reordered, them, MatchType.TEST);
+
+        assertEquals(id, changed.id());
+        assertEquals(reordered.players(), changed.playerTeam().players());
+    }
+
+    @Test
+    void aFormThatHasComeToNameAnotherSquadLeavesTheMatchAsItWas() {
+        UUID form = UUID.randomUUID();
+        Match started = service.createMatch(client, form, you, them, MatchType.TEST);
+        // As after a restart with different squads, when the ids in an old form can belong to others
+        Team usurper = team("Others", them.id());
+        Team otherPlayer = team("Others", you.id());
+
+        assertEquals(started, service.createMatch(client, form, you, usurper, MatchType.TEST), "the opposition's id");
+        assertEquals(started, service.createMatch(client, form, otherPlayer, them, MatchType.TEST), "your side's id");
+        assertEquals(1, service.matches(client).size());
+    }
+
+    private static MatchSaver unsaved() {
+        return new MatchSaver(MatchStore.NONE, 1);
     }
 
     @Test
@@ -275,7 +305,7 @@ class MatchServiceTest {
     @Test
     void aMatchThatVanishesWhileStartingAnInningsIsNotFound() {
         // Simulates the match being removed after it was looked up. Matches are never removed today
-        MatchRepository vanishing = new MatchRepository() {
+        MatchRepository vanishing = new MatchRepository(MatchStore.NONE) {
             @Override
             public Match update(UUID clientId, long matchId, UnaryOperator<Match> update) {
                 throw new MatchNotFoundException(matchId);
@@ -284,7 +314,7 @@ class MatchServiceTest {
         long id = vanishing.createMatch(client, you, them, MatchType.TEST).id();
         MatchService racing = new MatchService(vanishing,
                 new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser(),
-                new SituationalBattingApproachChooser(), coin);
+                new SituationalBattingApproachChooser(), coin, unsaved());
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
                 refusedToStart(() -> racing.startInnings(client, id, you.id(), them.id())));
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
@@ -527,7 +557,7 @@ class MatchServiceTest {
         };
         MatchService recorded = new MatchService(matchRepository,
                 new InningsCalculator(new OverCalculator(ballCalculator)), recording,
-                new SituationalBattingApproachChooser(), coin);
+                new SituationalBattingApproachChooser(), coin, unsaved());
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         // Nobody bowled before this innings, so the bowlers carry nothing into it
@@ -570,7 +600,7 @@ class MatchServiceTest {
         };
         MatchService recorded = new MatchService(matchRepository,
                 new InningsCalculator(new OverCalculator(ballCalculator)), recording,
-                new SituationalBattingApproachChooser(), coin);
+                new SituationalBattingApproachChooser(), coin, unsaved());
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         assertEquals(List.of(you.players().subList(0, 2)), seen, "the openers");

@@ -37,6 +37,11 @@ only the main module, `./mvnw -pl subtle-tungsten-main -am install -DskipTests` 
 
 Then open http://localhost:8080.
 
+The app writes each change to a match to a SQLite file, `~/.subtle-tungsten/matches.db` by default
+(`subtletungsten.matches-db`), and reads it when it starts. If saving a match fails 10 times in a row
+(`subtletungsten.save-failure-alert-threshold`, at least 1), its pages and the main menu warn you; play carries on. A
+browser can't yet get back to its matches after a restart (see [Main menu](#main-menu-and-between-innings)).
+
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
 boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.

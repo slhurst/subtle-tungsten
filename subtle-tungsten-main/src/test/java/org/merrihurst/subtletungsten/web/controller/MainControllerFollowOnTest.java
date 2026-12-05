@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.match.CoinToss;
+import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -17,6 +18,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
+import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 
@@ -36,11 +38,12 @@ class MainControllerFollowOnTest {
     private final Team you = team("You", 1);
     private final Team them = team("Them", 2);
     private final UUID client = UUID.randomUUID();
-    private final MatchRepository matchRepository = new MatchRepository();
+    private final MatchRepository matchRepository = new MatchRepository(MatchStore.NONE);
     private final MainController controller = new MainController(new ClientSession(), null,
             new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
                     (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null))),
-                    new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss()));
+                    new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
+                    new MatchSaver(MatchStore.NONE, 1)));
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
