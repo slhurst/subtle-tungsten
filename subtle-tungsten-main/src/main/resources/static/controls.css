@@ -1,0 +1,91 @@
+/* The innings page's bowler picker and dialogs */
+
+#bowlerList > summary {
+    cursor: pointer;
+    color: var(--st-green-text);
+}
+
+/* Scrolls within itself, so a long list doesn't push the scorecard far down, or on a phone cover the whole screen */
+.bowler-options {
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+@media (max-width: 991.98px) {
+    .bowler-options {
+        max-height: 35vh;
+    }
+}
+
+.bowler-option {
+    cursor: pointer;
+    background: transparent;
+}
+
+.bowler-option:has(input:checked) {
+    background: rgba(var(--st-green-rgb), .12);
+}
+
+.bowler-option.unavailable {
+    cursor: default;
+    opacity: .55;
+}
+
+.bowler-figures {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.bowler-option {
+    color: var(--bs-body-color);
+}
+
+.bowler-option .form-check-input:checked,
+#shortcutsOn:checked {
+    background-color: var(--st-green);
+    border-color: var(--st-green);
+}
+
+.shortcuts-link {
+    color: var(--st-green-text);
+}
+
+.tiredness-gauge {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 4rem;
+    height: .4rem;
+    border-radius: .2rem;
+    background: var(--bs-secondary-bg);
+    overflow: hidden;
+}
+
+.tiredness-gauge > span {
+    display: block;
+    height: 100%;
+    background: var(--st-green-text);
+}
+
+.st-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 .5rem 2rem rgba(0, 0, 0, .3);
+}
+
+.st-dialog::backdrop {
+    background: rgba(0, 0, 0, .5);
+}
+
+.shortcut-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .5rem 1rem;
+}
+
+.shortcut-list dd {
+    margin: 0;
+}

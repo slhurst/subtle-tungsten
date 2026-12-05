@@ -81,7 +81,7 @@ class MatchFlowIntegrationTest {
         }
     }
 
-    private static final Pattern BOWLER_OPTION = Pattern.compile("<option value=\"([^\"]+)\">");
+    private static final Pattern BOWLER_OPTION = Pattern.compile("name=\"bowler\" value=\"([^\"]+)\"");
 
     @LocalServerPort
     int port;
@@ -163,7 +163,8 @@ class MatchFlowIntegrationTest {
         assertTrue(innings.body().contains("data-match-id=\"1\""));
         List<String> bowlers = bowlerNames(innings.body());
         assertTrue(bowlers.size() >= 2, "innings page should list the bowling side");
-        assertTrue(innings.body().contains("SCJ Broad (Right-arm fast-medium)"), "bowler options should show bowling types");
+        assertTrue(innings.body().contains("<span class=\"bowler-type\">Right-arm fast-medium</span>"),
+                "bowler options should show bowling types");
         assertTrue(innings.body().contains("<span id=\"strikerHand\" class=\"small text-body-secondary\">Left-handed</span>"),
                 "the opening striker (S van Zyl) should be shown as left-handed");
         assertTrue(innings.body().contains("<span id=\"nonStrikerHand\" class=\"small text-body-secondary\">Left-handed</span>"),
@@ -229,7 +230,7 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> batting = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
         assertEquals(200, batting.statusCode());
         assertTrue(batting.body().contains("id=\"nextBowler\""), "the batting page should say who bowls next");
-        assertFalse(batting.body().contains("id=\"bowler\""), "the user doesn't choose the opposition's bowlers");
+        assertFalse(batting.body().contains("name=\"bowler\""), "the user doesn't choose the opposition's bowlers");
         assertTrue(batting.body().contains("id=\"declare\" class=\"btn btn-outline-danger invisible\""), "a T20 innings can't be declared");
         assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").error(), "the user can't choose the opposition's bowler");
         assertNotNull(aliceStomp.declare(1L).error());

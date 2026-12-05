@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
@@ -47,6 +48,7 @@ import java.util.stream.Stream;
  * @param declareWarning what declaring now would cost the batting side, or {@code null} if it can't declare or isn't
  *                       behind
  * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
+ * @param controls       what helps the user choose a bowler, or play several overs in a row
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -54,7 +56,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
-                          String declareWarning, Interval interval) {
+                          String declareWarning, Interval interval, PlayControls controls) {
 
     /**
      * A batter at the crease.
@@ -76,7 +78,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     }
 
     /**
-     * @param bowlerChooser picks the opposition's bowler when the user's side is batting
+     * @param bowlerChooser picks the opposition's bowler when the user's side is batting, and suggests one when it's
+     *                      bowling
      */
     public static InningsView of(Match match, BowlerChooser bowlerChooser) {
         Innings innings = match.getLatestInnings();
@@ -86,7 +89,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         Player nextBowler = null;
         Player defaultBowler = null;
+        Player suggestedBowler = null;
         List<Player> bowlers = List.of();
+        List<PlayControls.BowlerOption> options = List.of();
+        Scorecard scorecard = Scorecard.of(innings);
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
                     : bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
@@ -98,6 +104,11 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 defaultBowler = lastFromThisEnd;
             }
             bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
+            MatchStage stage = MatchStage.of(match);
+            suggestedBowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
+                    stage, innings.battersAtTheCrease());
+            options = BowlerOptions.of(innings, bowlers, stage.workload(), scorecard,
+                    defaultBowler != null ? defaultBowler : suggestedBowler, suggestedBowler);
         }
 
         List<BallResult> balls = partOver != null ? partOver.balls()
@@ -120,9 +131,11 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
-                batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
+                batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, scorecard,
                 thisOver, replayBalls(innings), batterChoices, wicket,
-                innings.canDeclare() ? declareWarning(match) : null, interval);
+                innings.canDeclare() ? declareWarning(match) : null, interval,
+                new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
+                        Milestones.reached(innings)));
     }
 
     /**
@@ -307,7 +320,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .canDeclare(canDeclare)
                 .declareWarning(declareWarning)
                 .day(day)
-                .nextBreak(nextBreak);
+                .nextBreak(nextBreak)
+                .controls(controls);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

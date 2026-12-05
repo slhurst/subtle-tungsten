@@ -221,7 +221,7 @@ public class MainController {
                 model.put("declareWarning", view.declareWarning());
             }
         } else {
-            model.put("bowlers", view.bowlers());
+            model.put("bowlers", view.controls().bowlers());
         }
         model.put("runs", view.runs());
         model.put("wickets", view.wickets());

@@ -1,0 +1,36 @@
+package org.merrihurst.subtletungsten.api.dto.toclient;
+
+import java.util.List;
+
+/**
+ * What the page needs, beyond where the innings has got to, to help the user get on with it: choosing a bowler, and
+ * knowing when to stop playing several overs in a row.
+ *
+ * @param bowlers         when the user's side is bowling, everyone it could choose from, in team order; otherwise empty
+ * @param suggestedBowler when the user's side is bowling, who the computer's captain would bowl next, which is who bowls
+ *                        when several overs are played in a row; otherwise {@code null}
+ * @param milestone       the milestones reached in the over just bowled, or bowled so far, e.g.
+ *                        {@code "AN Cook reaches 50"}, or {@code null} if there were none
+ */
+public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone) {
+
+    /**
+     * A bowler the user could choose, with what a captain would weigh up. The text is ready to show.
+     *
+     * @param name             the bowler's name
+     * @param type             e.g. "Right-arm fast-medium"
+     * @param figures          overs, maidens, runs and wickets this innings, e.g. {@code "4-1-23-2"}, or
+     *                         {@code "Yet to bowl"}
+     * @param oversLeft        e.g. {@code "2 overs left"}, or {@code null} if there's no limit
+     * @param tiredness        how tired they are, and what it would cost them in the next over, e.g.
+     *                         {@code "Tiring, rating down 2"}
+     * @param tirednessPercent how full to draw a tiredness gauge, from 0 to 100
+     * @param unavailable      why they can't bowl the next over, or {@code null} if they can
+     * @param offered          whether to select them for the user to begin with
+     * @param suggested        whether they're the {@code suggestedBowler}
+     */
+    public record BowlerOption(String name, String type, String figures, String oversLeft, String tiredness,
+                               int tirednessPercent, String unavailable, boolean offered,
+                               boolean suggested) {
+    }
+}

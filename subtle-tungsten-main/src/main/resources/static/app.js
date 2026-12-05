@@ -2,7 +2,8 @@
 // batting (#batting: the bowler is picked for the opposition, and the user picks each new batter and can declare).
 // Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
-var CONTROLS = "#sendBowler, #bowler, #bowlNextOver, #declare, #sendBatter, #nextBatter, #nextBatterAggression, .aggression input";
+var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, "
+        + "#nextBatterAggression, .aggression input, #playCount";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
@@ -34,12 +35,20 @@ function setConnected(isConnected) {
     connected = isConnected;
     // Any reply still owed was lost with the old connection
     waiting = false;
+    if (!connected) {
+        overRun.cancel();
+        declareDialog.close();
+    }
     updateControls();
     $("#connectionLost").toggleClass("hidden", connected);
 }
 
 function updateControls() {
-    $(CONTROLS).prop("disabled", !connected || waiting || replay.active());
+    var busy = !connected || waiting || replay.active() || overRun.active();
+    $(CONTROLS).prop("disabled", busy);
+    bowlerPicker.restrict();
+    // While overs are being played the button stops them, so it stays usable during and between them
+    $("#playOvers").prop("disabled", overRun.active() ? !connected : busy);
     $("#skipReplay").prop("disabled", !replay.active()).toggleClass("invisible", !replay.active());
 }
 
@@ -138,6 +147,7 @@ function finishReply() {
         return;
     }
     updateState(newState, afterReplay.catchingUp, afterReplay.showStoppage);
+    overRun.overShown(newState);
     // The page may be out of step with the server, e.g. if a reply was lost, so catch up
     if (newState.error && lastDestination !== "/match/state") {
         catchingUpAfterError = true;
@@ -168,12 +178,40 @@ function requestState() {
 }
 
 function chooseBowler() {
-    send("/match/bowler", { bowlerName: $("#bowler").val() });
+    overRun.clearStatus();
+    bowl(bowlerPicker.chosen());
 }
 
 function bowlNextOver() {
-    send("/match/nextOver", {});
+    overRun.clearStatus();
+    bowl(null);
 }
+
+// Asks for the next over: bowled by the bowler named if the user's side is bowling, otherwise by the opposition's choice
+function bowl(bowlerName) {
+    if ($("#bowling").length) {
+        send("/match/bowler", { bowlerName: bowlerName });
+    } else {
+        send("/match/nextOver", {});
+    }
+}
+
+var bowlerPicker = createBowlerPicker();
+var overRun = createOverRun({
+    // The first over of a run is bowled by the user's choice, and the rest by the captain's
+    bowlFirst: function () {
+        bowl(bowlerPicker.chosen());
+    },
+    bowlNext: function (state) {
+        bowl(state.controls.suggestedBowler);
+    },
+    // Long enough to take in the end of one over before the next starts
+    pause: function () {
+        return { instant: 400, normal: 900, slow: 1800 }[replay.speed()];
+    },
+    changed: updateControls,
+    announce: announce
+});
 
 function sendInBatter() {
     send("/match/nextBatter", { batterName: $("#nextBatter").val(), aggression: $("#nextBatterAggression").val() });
@@ -194,11 +232,17 @@ function showAggression(role, batter, aggression) {
     group.find('input[value="' + (aggression || "NEUTRAL") + '"]').prop("checked", true);
 }
 
-function declare() {
-    var warning = $("#declare").attr("data-warning");
-    if (confirm(warning ? warning + "\n\nDeclare anyway?" : "Declare the innings closed?")) {
+var declareDialog = createDeclareDialog(function () {
+    // The page may have moved on while the dialog was open
+    if (!$("#declare").prop("disabled")) {
+        overRun.clearStatus();
         send("/match/declare", {});
     }
+});
+
+function declare() {
+    declareDialog.open($("#battingTeam").text() + " are " + $("#runs").text() + " for " + $("#wickets").text()
+            + " after " + $("#overs").text() + " overs", $("#declare").attr("data-warning"));
 }
 
 // catchingUp: the state was sent to bring the page back in step after a refusal, so the refusal stays on screen.
@@ -225,9 +269,7 @@ function updateState(newState, catchingUp, showStoppage) {
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderThisOver(newState.thisOver || []);
         renderScorecard(newState.scorecard);
-        if (newState.defaultBowler) {
-            $("#bowler").val(newState.defaultBowler);
-        }
+        bowlerPicker.render(newState.controls);
         updateBatting(newState);
         // During a break the scoreboard keeps showing the day being played; it moves on when play resumes
         if (newState.day && !newState.intervalTitle) {
@@ -353,6 +395,9 @@ $(function () {
     $("form").on("submit", function (e) {
         e.preventDefault();
     });
+    bowlerPicker.start();
+    overRun.start();
+    setUpShortcuts({ stop: overRun.stop });
     $("#sendBowler").on("click", chooseBowler);
     $("#bowlNextOver").on("click", bowlNextOver);
     $("#sendBatter").on("click", sendInBatter);

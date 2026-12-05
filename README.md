@@ -65,6 +65,20 @@ batter wait until the replay ends. The controls below the over buttons skip the 
 (instant, normal or slow), which the browser remembers. It starts as instant if the system asks for reduced motion.
 Refreshing or reconnecting shows where play has got to without replaying it.
 
+### Controls
+
+"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a break, a
+milestone (a batter reaching a multiple of 50, or the side a multiple of 100), the end of the innings, or when you press
+Stop. When your side is bowling, your chosen bowler takes the first of those overs and the computer's captain picks for
+the rest.
+
+The bowler list shows each bowler's figures, the overs they have left in a limited-overs innings, how tired they are
+(and what that takes off their bowling rating), and who the captain would bowl. On a narrow screen it opens from
+"Choose a bowler".
+
+The innings page has keyboard shortcuts, e.g. N for the next over, P to play several and S to skip a replay. Press ?
+to see them all, or to switch the single keys off.
+
 ### Batting aggression
 
 When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter
