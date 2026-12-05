@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -126,6 +127,20 @@ class ShotDirectionTest {
         allGo(many(caughtBy(BOWLER)), s -> s.aerial() && s.region().equals("straight") && s.reach() < 25);
         allGo(many(caughtBy(FIELDER)), s -> s.aerial() && s.reach() < 100);
         assertTrue(many(caughtBy(FIELDER)).stream().anyMatch(s -> s.region().equals("the slips")));
+    }
+
+    @Test
+    void aDroppedCatchGoesInTheAirToWhoeverDroppedIt() {
+        BallResult byKeeper = BallResult.missedChance(RIGHT, new MissedChance(WicketType.CAUGHT, KEEPER));
+        assertEquals(3000, many(byKeeper).size(), "it was hit, unlike some other dot balls");
+        allGo(many(byKeeper), s -> behind(s) && s.aerial());
+        allGo(many(BallResult.missedChance(RIGHT, new MissedChance(WicketType.CAUGHT, BOWLER))),
+                s -> s.aerial() && s.region().equals("straight"));
+    }
+
+    @Test
+    void aMissedStumpingSendsItNowhere() {
+        assertEquals(List.of(), many(BallResult.missedChance(RIGHT, new MissedChance(WicketType.STUMPED, KEEPER))));
     }
 
     @Test

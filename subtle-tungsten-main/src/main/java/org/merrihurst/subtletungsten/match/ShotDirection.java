@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -61,6 +62,11 @@ final class ShotDirection {
         if (ball.wicket()) {
             return wicket(random, hand, ball, bowler, keeper);
         }
+        if (ball.missed() != null) {
+            // A dropped catch goes where a taken one would; a missed stumping, like a taken one, goes nowhere
+            return ball.missed().type() == WicketType.CAUGHT
+                    ? catchingChance(random, hand, ball.missed().fielder(), bowler, keeper) : null;
+        }
         if (ball.extra() == Extra.WIDE || ball.extra() == Extra.BYE) {
             // It beats the bat on one side or the other, and the keeper stops it unless they run or it reaches the rope
             int angle = between(random, 150, 178) * (random.nextBoolean() ? 1 : -1);
@@ -98,26 +104,32 @@ final class ShotDirection {
     private static MatchState.Shot wicket(SplittableRandom random, BattingHand hand, BallResult ball, Player bowler,
                                           Player keeper) {
         return switch (ball.wicketType()) {
-            case CAUGHT -> {
-                if (keeper.equals(ball.fielder())) {
-                    // Mostly off the outside edge
-                    int side = random.nextInt(5) == 0 ? -1 : 1;
-                    yield shot(hand, side * between(random, 166, 178), between(random, 16, 22), true);
-                }
-                if (bowler.equals(ball.fielder())) {
-                    yield shot(hand, between(random, -6, 6), between(random, 15, 22), true);
-                }
-                int angle = angle(random, Zone::weight);
-                // Catches fine on the off side are taken close in, by the slips and gully
-                int reach = angle > 130 ? between(random, 24, 34) : between(random, 38, 88);
-                yield shot(hand, angle, reach, true);
-            }
+            case CAUGHT -> catchingChance(random, hand, ball.fielder(), bowler, keeper);
             case RUN_OUT -> {
                 int reach = ball.runs() == 0 ? between(random, 15, 42) : between(random, 45, 80);
                 yield shot(hand, angle(random, Zone::weight), reach, false);
             }
             default -> null;
         };
+    }
+
+    /**
+     * @return where a ball in the air went for this fielder to get to it
+     */
+    private static MatchState.Shot catchingChance(SplittableRandom random, BattingHand hand, Player fielder,
+                                                  Player bowler, Player keeper) {
+        if (keeper.equals(fielder)) {
+            // Mostly off the outside edge
+            int side = random.nextInt(5) == 0 ? -1 : 1;
+            return shot(hand, side * between(random, 166, 178), between(random, 16, 22), true);
+        }
+        if (bowler.equals(fielder)) {
+            return shot(hand, between(random, -6, 6), between(random, 15, 22), true);
+        }
+        int angle = angle(random, Zone::weight);
+        // Catches fine on the off side are taken close in, by the slips and gully
+        int reach = angle > 130 ? between(random, 24, 34) : between(random, 38, 88);
+        return shot(hand, angle, reach, true);
     }
 
     private static int angle(SplittableRandom random, ToIntFunction<Zone> weight) {
