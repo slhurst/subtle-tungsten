@@ -40,7 +40,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
 
     /**
      * The ball's age and the bowler's tiredness don't count here, but the keeper still decides how many byes get
-     * through.
+     * through, and the format still shapes how wickets fall (see {@link DismissalMix}).
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
@@ -70,7 +70,8 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
             return odds.extraBall(random, extra, batter, edge, approach);
         }
         if (odds.wicket(random, edge, approach)) {
-            return wicket(random, bowler, batter, aggression, pitch);
+            return wicket(random, bowler, batter, aggression, pitch, matchType,
+                    AttributeBasedBallCalculator.NEW_BALL_OVERS);
         }
         return new BallResult(odds.runs(random, edge, approach), false, batter, null);
     }
