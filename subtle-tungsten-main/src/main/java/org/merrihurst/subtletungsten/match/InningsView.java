@@ -121,7 +121,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
-                thisOver, replayBalls(innings), batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
+                thisOver, replayBalls(innings), batterChoices, wicket,
+                innings.canDeclare() ? declareWarning(match) : null, interval);
     }
 
     /**

@@ -60,6 +60,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param over       which over of the innings it was bowled in, counting from 1
      * @param ball       which of the over's six balls it was, counting from 1. A wide or no-ball has the same number as
      *                   the ball that is bowled again in its place
+     * @param bowler     who bowled it
      * @param batter     who faced it
      * @param symbol     as in {@code thisOver}, e.g. {@code "4"}, {@code "1wd"} or {@code "W"}
      * @param wicket     whether a batter was out
@@ -81,7 +82,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
     /**
      * A batter at one end after a delivery.
      *
-     * @param hand       e.g. "Left-handed"
+     * @param name       the batter's name
+     * @param hand      e.g. "Left-handed"
      * @param score      the runs they had scored
      * @param ballsFaced the balls they had faced
      * @param aggression how they've been told to play

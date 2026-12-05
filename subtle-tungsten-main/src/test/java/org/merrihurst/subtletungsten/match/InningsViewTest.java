@@ -297,7 +297,12 @@ class InningsViewTest {
         assertEquals(second.name(), name(runOut.striker()), "the batters crossed for the completed run");
         assertEquals(you.players().get(2).name(), name(runOut.nonStriker()), "the new batter takes the end of the one out");
 
-        MatchState.Ball legBye = lastBallBowled(null, batter -> BallResult.extra(Extra.LEG_BYE, 1, batter));
+        // The non-striker, who had crossed to the striker's end for the first run, is run out going for a second
+        MatchState.Ball nonStrikerRunOut = lastBallBowled(null, batter -> BallResult.runOut(1, batter, true));
+        assertEquals(you.players().get(2).name(), name(nonStrikerRunOut.striker()));
+        assertEquals(first.name(), name(nonStrikerRunOut.nonStriker()));
+
+        MatchState.Ball legBye =lastBallBowled(null, batter -> BallResult.extra(Extra.LEG_BYE, 1, batter));
         assertEquals(second.name(), name(legBye.striker()));
         assertEquals(first.name(), name(legBye.nonStriker()));
 
