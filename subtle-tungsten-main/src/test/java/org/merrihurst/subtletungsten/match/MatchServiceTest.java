@@ -37,6 +37,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -119,6 +120,16 @@ class MatchServiceTest {
         assertTrue(match.playerTeam().players().stream().anyMatch(p -> p.form() != 0), "someone is in or out of form");
         assertTrue(match.opposingTeam().players().stream().anyMatch(p -> p.form() != 0), "someone is in or out of form");
         assertEquals(match, service.match(client, match.id()));
+    }
+
+    @Test
+    void formsSubmittedTogetherStartOneMatch() {
+        UUID form = UUID.randomUUID();
+        List<Long> ids = IntStream.range(0, 200).parallel()
+                .mapToObj(_ -> service.createMatch(client, form, you, them, MatchType.TWENTY_OVER).id())
+                .distinct().toList();
+        assertEquals(1, ids.size());
+        assertEquals(1, service.matches(client).size());
     }
 
     @Test

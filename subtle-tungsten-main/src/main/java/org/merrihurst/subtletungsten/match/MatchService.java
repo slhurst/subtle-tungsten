@@ -24,6 +24,7 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
@@ -117,6 +118,52 @@ public class MatchService {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         return matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random), Form.drawFor(oppositionTeam, random),
                 type);
+    }
+
+    /**
+     * Creates a match for a form that can only start one, so that submitting it again, e.g. with a double click, or
+     * after going back to it, doesn't start a second. If the form is resubmitted with different teams before the toss,
+     * the match it started takes them instead. Once the coin has been tossed the match stays as it is.
+     *
+     * @param formToken identifies the form, or {@code null} if it can start any number of matches
+     * @return the match the form started
+     */
+    public Match createMatch(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
+        if (formToken == null) {
+            return createMatch(clientId, playerTeam, oppositionTeam, type);
+        }
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Team formedPlayer = Form.drawFor(playerTeam, random);
+        Team formedOpposition = Form.drawFor(oppositionTeam, random);
+        Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type);
+        // A match this call has just created already has these teams. One the form started earlier is changed here, in
+        // one atomic step, so that it can't change once a toss has got in first
+        return matchRepository.update(clientId, match.id(),
+                current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type) ? current
+                        : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type));
+    }
+
+    /**
+     * @return whether the match is between these XIs, in these batting orders and with these keepers, in this format
+     */
+    public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type) {
+        return match.type() == type && sameXi(match.playerTeam(), playerTeam) && sameXi(match.opposingTeam(), oppositionTeam);
+    }
+
+    private static boolean sameXi(Team one, Team other) {
+        return one.equals(other) && one.players().equals(other.players())
+                && Objects.equals(one.wicketkeeper(), other.wicketkeeper());
+    }
+
+    /**
+     * @return where the latest innings of the match has got to, or {@code null} if no innings is in progress
+     * @throws RequestRefused if this client has no such match
+     */
+    public InningsView inningsInPlay(UUID clientId, long matchId) {
+        Match match = match(clientId, matchId);
+        Innings latest = match.getLatestInnings();
+        return latest == null ? null : locked(latest,
+                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, bowlerChooser));
     }
 
     /**

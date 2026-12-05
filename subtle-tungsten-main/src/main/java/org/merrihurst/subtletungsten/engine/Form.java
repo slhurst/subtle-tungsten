@@ -41,6 +41,6 @@ public final class Form {
      */
     public static Team drawFor(Team team, RandomGenerator random) {
         return new Team(team.players().stream().map(player -> player.withForm(draw(random))).toList(), team.name(),
-                team.id());
+                team.id(), team.wicketkeeper());
     }
 }
