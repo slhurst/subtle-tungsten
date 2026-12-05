@@ -73,8 +73,10 @@ final class BallOdds {
     // P(wicket) 1/57; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
     private static final BallOdds TEST = new BallOdds(57, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05),
             new ExtraOdds(0.004, 0.006, 0.003, 0.006));
-    // P(wicket) 1/34; P(runs) 1/2, of which P(6) 8/150, P(4) 35/150, P(3) 5/150, P(2) 20/150, P(1) 82/150
-    private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 8, 43, 48, 68), new GettingSet(0.78, 1.05),
+    // P(wicket) 1/34; P(runs) 1/2, of which P(6) 5/150, P(4) 25/150, P(3) 3/150, P(2) 22/150, P(1) 95/150
+    // The boundary split is lower than it was before bowlers' overs were capped: with weaker bowlers sent down the
+    // overs the best two used to bowl, the old one gave well over 300 an innings, with too many of them in boundaries.
+    private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 5, 30, 33, 55), new GettingSet(0.78, 1.05),
             new ExtraOdds(0.025, 0.004, 0.002, 0.012));
     // P(wicket) 1/16; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
     private static final BallOdds TWENTY_OVER = new BallOdds(16, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),

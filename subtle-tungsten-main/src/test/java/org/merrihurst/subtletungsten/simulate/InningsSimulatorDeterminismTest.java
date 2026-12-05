@@ -90,12 +90,12 @@ class InningsSimulatorDeterminismTest {
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
-        assertEquals(355.667, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(47.752, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(499, Arrays.stream(runs).max().getAsInt());
+        assertEquals(308.182, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(47.835, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(424, Arrays.stream(runs).max().getAsInt());
         assertEquals(50, Arrays.stream(overs).max().getAsInt());
-        assertEquals(77, Arrays.stream(runs).min().getAsInt());
-        assertEquals(14, Arrays.stream(overs).min().getAsInt());
+        assertEquals(41, Arrays.stream(runs).min().getAsInt());
+        assertEquals(13, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
