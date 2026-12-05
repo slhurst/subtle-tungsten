@@ -1,0 +1,39 @@
+{{! The scorecard's tabs beyond the batting and bowling cards, all drawn by insight.js }}
+<div class="tab-pane" id="wicketsPane" role="tabpanel" aria-labelledby="wicketsTab" tabindex="0">
+    <div id="noWickets" class="px-3 py-3 small text-body-secondary">No wickets have fallen.</div>
+    <div id="fallOfWickets" class="table-responsive hidden">
+        <table class="table table-sm mb-0 align-middle scorecard">
+            <caption class="visually-hidden">Fall of wickets</caption>
+            <thead>
+            <tr class="text-body-secondary small">
+                <th>Score</th><th>Batter out</th><th class="text-end">Over</th><th class="text-end">Stand</th>
+            </tr>
+            </thead>
+            <tbody id="wicketRows"></tbody>
+        </table>
+    </div>
+</div>
+<div class="tab-pane" id="wormPane" role="tabpanel" aria-labelledby="wormTab">
+    <div class="p-3 chart" data-chart="worm">
+        <div class="small text-body-secondary mb-2">Total runs, over by over. Dots are wickets.</div>
+        <ul class="chart-legend list-inline small mb-1"></ul>
+        <div class="chart-plot" tabindex="0" role="group" aria-label="Worm chart. Left and right arrows read it over by over."></div>
+        <div class="chart-readout small" aria-live="polite"></div>
+        <details class="small mt-2">
+            <summary>Show as a table</summary>
+            <div class="table-responsive chart-table"></div>
+        </details>
+    </div>
+</div>
+<div class="tab-pane" id="ratePane" role="tabpanel" aria-labelledby="rateTab">
+    <div class="p-3 chart" data-chart="rate">
+        <div class="small text-body-secondary mb-2">Run rate: runs per over since the innings began.</div>
+        <ul class="chart-legend list-inline small mb-1"></ul>
+        <div class="chart-plot" tabindex="0" role="group" aria-label="Run rate chart. Left and right arrows read it over by over."></div>
+        <div class="chart-readout small" aria-live="polite"></div>
+        <details class="small mt-2">
+            <summary>Show as a table</summary>
+            <div class="table-responsive chart-table"></div>
+        </details>
+    </div>
+</div>
