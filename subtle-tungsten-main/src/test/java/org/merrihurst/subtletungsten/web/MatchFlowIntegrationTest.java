@@ -434,7 +434,9 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> refreshed = jo.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
         assertEquals(200, refreshed.statusCode(), "refreshing the page posts the form again");
         assertTrue(refreshed.body().contains("<span id=\"wickets\">1</span>"), "it shows the innings so far");
-        assertTrue(refreshed.body().contains("id=\"striker\" class=\"fw-semibold\">New batter<"));
+        // Usually the striker's end, but a run out can be the non-striker's
+        assertTrue(refreshed.body().contains("id=\"striker\" class=\"fw-semibold\">New batter<")
+                || refreshed.body().contains("id=\"nonStriker\">New batter<"), refreshed::body);
         assertNotNull(stomp.declare(1L).error(), "nor can the side declare");
         List<String> outAlready = state.scorecard().batters().stream()
                 .filter(b -> !b.dismissal().equals("not out")).map(Scorecard.Batter::name).toList();
