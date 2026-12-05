@@ -75,10 +75,10 @@ Refreshing or reconnecting shows where play has got to without replaying it.
 ### Commentary
 
 The innings page keeps a commentary feed of the latest 10 overs, newest first, such as "Anderson to Smith, FOUR,
-beautifully timed". It calls out wickets, dropped catches, missed stumpings, maidens, and each fifty a batter or a partnership passes. A line appears when
-the replay reaches its ball, and refreshing the page brings the feed back. The wording is picked from the match,
-innings, over and delivery numbers, so a ball always reads the same, and it doesn't touch the random numbers that
-decide play.
+beautifully timed". It calls out wickets, dropped catches, missed stumpings, maidens, and each fifty a batter or a
+partnership passes. A line appears when the replay reaches its ball, and refreshing the page brings the feed back. The
+wording is picked from the match, innings, over and delivery numbers, so a ball always reads the same, and it doesn't
+touch the random numbers that decide play.
 
 ### Match insight
 
