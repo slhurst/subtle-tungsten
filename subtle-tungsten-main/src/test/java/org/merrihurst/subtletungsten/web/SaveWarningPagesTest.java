@@ -5,16 +5,22 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.match.CoinToss;
+import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.persistence.SqliteMatchStore;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.controller.MainController;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import jakarta.servlet.http.Cookie;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -60,6 +66,21 @@ class SaveWarningPagesTest {
     @DynamicPropertySource
     static void matchesDatabase(DynamicPropertyRegistry registry) {
         registry.add("subtletungsten.matches-db", () -> directory.resolve("matches.db").toString());
+    }
+
+    /**
+     * Saves on the thread that asks for them, so that none is left waiting when a test moves the file. The app's
+     * workers would otherwise go on writing after a test has finished, and one that ran while the file was being put
+     * back would open a new, empty database where it belongs, which the next test can't load its client from.
+     */
+    @TestConfiguration
+    static class SavesAsTheyHappen {
+        @Bean
+        @Primary
+        MatchSaver savesOnTheCallersThread(MatchStore store,
+                                           @Value("${subtletungsten.save-failure-alert-threshold}") int alertThreshold) {
+            return new MatchSaver(store, alertThreshold, Runnable::run);
+        }
     }
 
     @MockitoBean
