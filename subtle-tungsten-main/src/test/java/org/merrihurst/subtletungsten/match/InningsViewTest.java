@@ -283,8 +283,8 @@ class InningsViewTest {
         Innings innings = innings(you, them);
         innings.setRunsToWin(runsToWin);
         AtomicInteger bowled = new AtomicInteger(runsToWin == null ? 0 : 5);
-        new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
-                bowled.incrementAndGet() < 6 ? ball(0, batter) : last.apply(batter)))
+        new InningsCalculator(new OverCalculator(d ->
+                bowled.incrementAndGet() < 6 ? ball(0, d.batter()) : last.apply(d.batter())))
                 .calculateNextOver(innings, them.players().get(10));
         return InningsView.replayBalls(1, 1, innings).getLast();
     }
@@ -316,8 +316,8 @@ class InningsViewTest {
     void aWicketOffTheSixthBallReplaysTheSameBeforeAndAfterTheNewBatterComesIn() {
         Innings innings = innings(you, them);
         AtomicInteger bowled = new AtomicInteger();
-        InningsCalculator calculator = new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch,
-                ballsFaced) -> bowled.incrementAndGet() < 6 ? ball(0, batter) : BallResult.runOut(1, batter, false)));
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(d -> bowled.incrementAndGet() < 6
+                ? ball(0, d.batter()) : BallResult.runOut(1, d.batter(), false)));
 
         calculator.calculateNextOver(innings, them.players().get(10), true);
         MatchState.Ball stopped = InningsView.replayBalls(1, 1, innings).getLast();

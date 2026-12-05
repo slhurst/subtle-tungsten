@@ -41,7 +41,7 @@ class MainControllerFollowOnTest {
     private final MatchRepository matchRepository = new MatchRepository(MatchStore.NONE);
     private final MainController controller = new MainController(new ClientSession(), null,
             new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
-                    (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null))),
+                    d -> new BallResult(0, false, d.batter(), null))),
                     new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
                     new MatchSaver(MatchStore.NONE, 1, Runnable::run)));
 

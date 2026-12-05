@@ -3,11 +3,8 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.PitchAttributes;
-import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +30,8 @@ class ProbabilityBasedBallCalculatorTest {
         int wickets = 0;
         int runs = 0;
         for (int i = 0; i < BALLS; i++) {
-            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
-                    PitchAttributes.MIDWAY, ballsFaced);
+            BallResult ball = calculator.calculateBall(
+                    Delivery.of(bowler, batter, MatchType.TWENTY_OVER).withBallsFaced(ballsFaced));
             runs += ball.runs();
             if (ball.wicket()) wickets++;
         }
@@ -85,12 +82,10 @@ class ProbabilityBasedBallCalculatorTest {
         int pressed = 0;
         ProbabilityBasedBallCalculator calmCalculator = new ProbabilityBasedBallCalculator(42);
         ProbabilityBasedBallCalculator pressedCalculator = new ProbabilityBasedBallCalculator(42);
+        Delivery set = Delivery.of(bowler, batter, MatchType.TWENTY_OVER).withBallsFaced(BallOdds.BALLS_TO_GET_SET);
         for (int i = 0; i < BALLS; i++) {
-            if (calmCalculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
-                    PitchAttributes.MIDWAY, BallOdds.BALLS_TO_GET_SET).wicket()) calm++;
-            if (pressedCalculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
-                    PitchAttributes.MIDWAY, BatterState.faced(BallOdds.BALLS_TO_GET_SET), 0, 0, FieldingAttributes.AVERAGE_RATING,
-                    new Pressure(10, 0)).wicket()) pressed++;
+            if (calmCalculator.calculateBall(set).wicket()) calm++;
+            if (pressedCalculator.calculateBall(set.withPressure(new Pressure(10, 0))).wicket()) pressed++;
         }
         assertTrue(pressed > calm, "pressed " + pressed + " vs calm " + calm);
     }

@@ -11,7 +11,6 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
-import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -195,87 +194,27 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     /**
-     * Bowls with a fresh bowler and a ball {@link #NEW_BALL_OVERS} overs old, so neither the ball nor tiredness
-     * makes a difference.
+     * The delivery's fatigue is taken straight off the bowler's rating, so a tired bowler is easier to face in every
+     * way; the keeping decides how many byes get through (see {@link BallOdds#byeFactor}); the batter's state how set,
+     * tired and nervous they are (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)}); the pressure shifts
+     * the chance of a wicket (see {@link BallOdds#underPressure}); the weather shifts the bowler's rating (see
+     * {@link #weatherRating}); and the phase sets the field (see {@link BallOdds#inPhase}).
      */
     @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                  PitchAttributes pitch, int ballsFaced) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, NEW_BALL_OVERS, 0);
-    }
-
-    /**
-     * Bowls with an average wicketkeeper, who lets through the format's usual byes.
-     */
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, ballAge, fatigue,
-                FieldingAttributes.AVERAGE_RATING);
-    }
-
-    /**
-     * Bowls to a batter who has scored nothing and been through no break, so only getting set and tiring count.
-     */
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, BatterState.faced(ballsFaced), ballAge,
-                fatigue, keeping);
-    }
-
-    /**
-     * Bowls with no pressure on the batting side: no dot balls in a row and a partnership just begun.
-     */
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
-                                    int keeping) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                Pressure.NONE);
-    }
-
-    /**
-     * Bowls in {@link Weather#NEUTRAL} weather, which makes no difference.
-     */
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
-                                    int keeping, Pressure pressure) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, Weather.NEUTRAL);
-    }
-
-    /**
-     * Bowls outside any phase of the innings, so with the field set as in a Test.
-     */
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
-                                    int keeping, Pressure pressure, Weather weather) {
-        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, InningsPhase.NONE);
-    }
-
-    /**
-     * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
-     * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
-     * @param batterState how set, tired and nervous the batter is (see
-     *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
-     * @param pressure    shifts the chance of a wicket (see {@link BallOdds#underPressure})
-     * @param weather     shifts the bowler's rating (see {@link #weatherRating})
-     * @param phase       how the field is set (see {@link BallOdds#inPhase})
-     */
-    @Override
-    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
-                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
-                                    int keeping, Pressure pressure, Weather weather, InningsPhase phase) {
+    public BallResult calculateBall(Delivery delivery) {
+        Player bowler = delivery.bowler();
+        Player batter = delivery.batter();
+        MatchType matchType = delivery.matchType();
+        BattingAggression aggression = delivery.aggression();
+        PitchAttributes pitch = delivery.pitch();
+        int ballAge = delivery.ballAge();
+        InningsPhase phase = delivery.phase();
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
         double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge)
-                + weatherRating(bowling.style(), weather) + bowler.form() - fatigue;
+                + weatherRating(bowling.style(), delivery.weather()) + bowler.form() - delivery.fatigue();
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -288,10 +227,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
 
         BallOdds.Approach chosen = odds.underPressure(
-                odds.whenFaced(BallOdds.Approach.of(aggression, batting), batterState), pressure);
+                odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
         BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase));
 
-        Extra extra = odds.extra(random, bowling.style(), keeping);
+        Extra extra = odds.extra(random, bowling.style(), delivery.keeping());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring);
         }

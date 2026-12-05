@@ -1,0 +1,108 @@
+package org.merrihurst.subtletungsten.engine.ball;
+
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.Objects;
+
+/**
+ * Everything a {@link BallCalculator} is told about one ball. Keeping it in one record means a new influence on the
+ * ball is a new component here, rather than another overload of {@link BallCalculator#calculateBall} that every
+ * calculator has to pass on. Calculators that don't model an influence ignore its component.
+ *
+ * @param aggression  how the batter has been told to play
+ * @param pitch       how the pitch is playing
+ * @param batterState where the batter's innings has got to: how set, tired and nervous they are
+ * @param ballAge     how many overs old the ball is (see {@link MatchType#ballAge})
+ * @param fatigue     the bowling rating points the bowler has lost to tiredness
+ * @param keeping     the wicketkeeper's keeping rating (see {@link FieldingAttributes#keeping()}), or
+ *                    {@link FieldingAttributes#AVERAGE_RATING} if there isn't one
+ * @param pressure    the dot balls in a row and the length of the partnership up to this ball
+ * @param weather     the weather the ball is bowled in
+ * @param phase       the phase of the innings the ball is bowled in, which sets the field (see {@link InningsPhase#of})
+ */
+public record Delivery(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                       PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue, int keeping,
+                       Pressure pressure, Weather weather, InningsPhase phase) {
+
+    public Delivery {
+        Objects.requireNonNull(bowler, "bowler");
+        Objects.requireNonNull(batter, "batter");
+        Objects.requireNonNull(matchType, "matchType");
+        Objects.requireNonNull(aggression, "aggression");
+        Objects.requireNonNull(pitch, "pitch");
+        Objects.requireNonNull(batterState, "batterState");
+        Objects.requireNonNull(pressure, "pressure");
+        Objects.requireNonNull(weather, "weather");
+        Objects.requireNonNull(phase, "phase");
+    }
+
+    /**
+     * A ball in which nothing but the players and the format makes a difference to the attribute-based calculator: a
+     * new batter playing normally on a {@link PitchAttributes#MIDWAY} pitch, a fresh bowler with a ball
+     * {@link AttributeBasedBallCalculator#NEW_BALL_OVERS} overs old, an average keeper, no pressure,
+     * {@link Weather#NEUTRAL} weather and no {@link InningsPhase phase}. The {@code with} methods change one thing
+     * from there.
+     */
+    public static Delivery of(Player bowler, Player batter, MatchType matchType) {
+        return new Delivery(bowler, batter, matchType, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
+                BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0, FieldingAttributes.AVERAGE_RATING,
+                Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE);
+    }
+
+    public Delivery withAggression(BattingAggression aggression) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withPitch(PitchAttributes pitch) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withBatterState(BatterState batterState) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    /**
+     * For a batter who has faced {@code ballsFaced} balls with no break and no runs (see {@link BatterState#faced}).
+     */
+    public Delivery withBallsFaced(int ballsFaced) {
+        return withBatterState(BatterState.faced(ballsFaced));
+    }
+
+    public Delivery withBallAge(int ballAge) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withFatigue(double fatigue) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withKeeping(int keeping) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withPressure(Pressure pressure) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withWeather(Weather weather) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+
+    public Delivery withPhase(InningsPhase phase) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase);
+    }
+}

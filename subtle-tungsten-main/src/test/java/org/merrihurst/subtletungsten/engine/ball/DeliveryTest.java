@@ -1,0 +1,56 @@
+package org.merrihurst.subtletungsten.engine.ball;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class DeliveryTest {
+
+    private static final Player BOWLER = new Player("Bowler", new BattingAttributes(10), new BowlingAttributes(70));
+    private static final Player BATTER = new Player("Batter", new BattingAttributes(70), new BowlingAttributes(5));
+
+    @Test
+    void anOrdinaryBallChangesNothing() {
+        assertEquals(new Delivery(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
+                        BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
+                        FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE),
+                Delivery.of(BOWLER, BATTER, MatchType.TEST));
+    }
+
+    @Test
+    void eachWithChangesOnlyItsOwnPart() {
+        BatterState state = new BatterState(30, 4, 25);
+        Pressure pressure = new Pressure(7, 12);
+        Weather weather = new Weather(Weather.Sky.OVERCAST, true);
+        Delivery changed = Delivery.of(BOWLER, BATTER, MatchType.FIFTY_OVER)
+                .withAggression(BattingAggression.ATTACK).withPitch(PitchAttributes.WORN).withBatterState(state)
+                .withBallAge(63).withFatigue(2.5).withKeeping(85).withPressure(pressure).withWeather(weather)
+                .withPhase(InningsPhase.POWERPLAY);
+        assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
+                PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY), changed);
+        assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
+    }
+
+    @Test
+    void everyPartIsNeeded() {
+        Delivery ball = Delivery.of(BOWLER, BATTER, MatchType.TEST);
+        assertThrows(NullPointerException.class, () -> Delivery.of(null, BATTER, MatchType.TEST));
+        assertThrows(NullPointerException.class, () -> Delivery.of(BOWLER, null, MatchType.TEST));
+        assertThrows(NullPointerException.class, () -> Delivery.of(BOWLER, BATTER, null));
+        assertThrows(NullPointerException.class, () -> ball.withAggression(null));
+        assertThrows(NullPointerException.class, () -> ball.withPitch(null));
+        assertThrows(NullPointerException.class, () -> ball.withBatterState(null));
+        assertThrows(NullPointerException.class, () -> ball.withPressure(null));
+        assertThrows(NullPointerException.class, () -> ball.withWeather(null));
+        assertThrows(NullPointerException.class, () -> ball.withPhase(null));
+    }
+}
