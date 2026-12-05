@@ -43,6 +43,7 @@ import java.util.List;
  * @param intervalTitle        the break the over just bowled has brought about, e.g. {@code "Lunch on day 1"}, or
  *                             {@code null} if play goes straight on
  * @param resumeLabel          what to call restarting play after the break, or {@code null} if there isn't one
+ * @param insight              the partnership, recent overs, charts and conditions
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -52,7 +53,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          boolean needsBatter, List<Candidate> batterChoices, String wicket,
                          String nextBowler, String nextBowlerType, String defaultBowler,
                          boolean canDeclare, String declareWarning,
-                         int day, String nextBreak, String intervalTitle, String resumeLabel) {
+                         int day, String nextBreak, String intervalTitle, String resumeLabel,
+                         MatchInsight insight) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -75,10 +77,26 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param nonStriker who was at the other end, or {@code null} likewise
      * @param shot       where the ball went, for the page to draw, or {@code null} if it went nowhere, e.g. left alone
      *                   or bowled
+     * @param commentary what was said about it, or {@code null} until it has been commentated on
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
-                       AtCrease striker, AtCrease nonStriker, Shot shot) {
+                       AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary) {
+
+        /**
+         * A delivery that hasn't been commentated on.
+         */
+        public Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
+                    String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
+                    AtCrease striker, AtCrease nonStriker, Shot shot) {
+            this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
+                    striker, nonStriker, shot, null);
+        }
+
+        public Ball withCommentary(CommentaryLine line) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, shot, line);
+        }
     }
 
     /**
@@ -161,6 +179,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String nextBreak = "";
         private String intervalTitle;
         private String resumeLabel;
+        private MatchInsight insight;
 
         private Builder() {
         }
@@ -320,12 +339,18 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder insight(MatchInsight insight) {
+            this.insight = insight;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
-                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel);
+                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel,
+                    insight);
         }
     }
 }

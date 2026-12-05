@@ -100,7 +100,7 @@
 /* The ground, seen from above with the bowler's end at the top */
 .ground {
     width: 100%;
-    max-width: 17rem;
+    max-width: 15rem;
     height: auto;
 }
 

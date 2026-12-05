@@ -34,6 +34,8 @@ import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 
+import jakarta.websocket.ContainerProvider;
+import jakarta.websocket.WebSocketContainer;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.CookieManager;
@@ -173,12 +175,17 @@ class MatchFlowIntegrationTest {
         assertTrue(innings.body().contains("<title>") && innings.body().contains(" 0/0 · Subtle Tungsten</title>"),
                 "the tab title should show the score");
         assertTrue(innings.body().contains("<div class=\"label\">T20</div>"), "the scoreboard should show the format");
+        assertTrue(innings.body().contains("id=\"wormPane\"") && innings.body().contains("id=\"insight\""),
+                "the page should have somewhere to put the insight");
 
         Stomp aliceStomp = alice.connectStomp();
 
         MatchState firstOver = aliceStomp.bowl(1L, bowlers.get(0));
         assertNull(firstOver.error());
         assertEquals(1, firstOver.overs());
+        assertEquals(1, firstOver.insight().recentOvers().size(), "the page is told how the innings is going");
+        assertEquals("1 over old. Helping the seamers, a little less as it ages.",
+                firstOver.insight().conditions().ballDetail());
         assertNotNull(firstOver.strikerHand(), "batting hands should be sent with each over");
         assertNotNull(firstOver.nonStrikerHand());
         assertFalse(firstOver.inningsComplete());
@@ -186,6 +193,10 @@ class MatchFlowIntegrationTest {
                 "each ball is sent for the page to replay");
         assertEquals(firstOver.runs(), firstOver.balls().getLast().runs());
         assertEquals(firstOver.balls(), aliceStomp.state(1L).balls(), "the page needs them to know what it has seen");
+        String firstLine = firstOver.balls().getFirst().commentary().text();
+        String refreshedPage = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").body();
+        assertTrue(refreshedPage.contains("<li data-over=\"1\" data-delivery=\"1\">"), "a refresh keeps the commentary");
+        assertTrue(firstLine.contains(" to "), firstLine);
 
         MatchState sameBowlerAgain = aliceStomp.bowl(1L, bowlers.get(0));
         assertNotNull(sameBowlerAgain.error(), "a bowler can't bowl consecutive overs");
@@ -386,7 +397,8 @@ class MatchFlowIntegrationTest {
             state = stomp.nextOver(1L);
         }
         assertFalse(state.canDeclare(), "not in the middle of an over");
-        assertEquals("W", state.thisOver().getLast(), "the over stops at the wicket");
+        // A run out's symbol starts with any runs completed before it, e.g. "2W"
+        assertTrue(state.thisOver().getLast().endsWith("W"), "the over stops at the wicket");
         assertNotNull(stomp.nextOver(1L).error(), "the next batter must come in first");
 
         // A page that lost the reply catches up when it connects again, or when it's refreshed
@@ -718,7 +730,11 @@ class MatchFlowIntegrationTest {
         }
 
         Stomp connectStomp() throws Exception {
-            WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+            // A browser takes replies of any size, but this client stops at 8 KB unless told otherwise, and a reply
+            // carries the whole match's progress for the charts
+            WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+            container.setDefaultMaxTextMessageBufferSize(1 << 20);
+            WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient(container));
             client.setMessageConverter(new JacksonJsonMessageConverter());
 
             WebSocketHttpHeaders handshakeHeaders = new WebSocketHttpHeaders();

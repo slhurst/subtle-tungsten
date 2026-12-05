@@ -72,12 +72,29 @@ batter wait until the replay ends. The controls below the over buttons skip the 
 (instant, normal or slow), which the browser remembers. It starts as instant if the system asks for reduced motion.
 Refreshing or reconnecting shows where play has got to without replaying it.
 
+### Commentary
+
+The innings page keeps a commentary feed of the latest 10 overs, newest first, such as "Anderson to Smith, FOUR,
+beautifully timed". It calls out wickets, maidens, and each fifty a batter or a partnership passes. A line appears when
+the replay reaches its ball, and refreshing the page brings the feed back. The wording is picked from the match,
+innings, over and delivery numbers, so a ball always reads the same, and it doesn't touch the random numbers that
+decide play.
+
+### Match insight
+
+As well as the score, the innings page shows the partnership at the crease, the last five overs, and how the pitch and ball
+are for the next delivery, e.g. a new ball, a soft one or one that's reversing (see [The ball](#the-ball)). These
+describe what the attribute-based calculator does; the other calculators ignore both. The scorecard has tabs for the
+batting, the bowling, the fall of wickets, a worm (total runs over by over, every innings of the match) and the run
+rate. Each chart can also be read with a pointer or the arrow keys, or as a table. Like the scorecard, all of this
+waits for a replay to end.
+
 ### Atmosphere
 
 A picture of the ground shows where each ball of the over went, with the latest picked out. The match doesn't model
 shot direction: `ShotDirection` makes it up to suit the result and the batter's hand, from the match, over and ball
 numbers, so it's the same after a refresh and leaves the engine's random numbers alone. Wickets, fours and sixes light up
-the scoreboard, without movement if the system asks for reduced motion. The Sound switch above the ground's picture, off until you
+the scoreboard, without movement if the system asks for reduced motion. The Sound switch by the picture, off until you
 turn it on, adds bat, crowd and stumps noises, synthesised in the browser. The browser remembers it.
 
 ### Batting aggression

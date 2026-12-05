@@ -216,7 +216,8 @@ class InningsViewTest {
         assertEquals(second.name(), name(balls.getLast().striker()),
                 "straight after the last ball, before the ends change for the next over");
         assertEquals(first.name(), name(balls.getLast().nonStriker()));
-        assertEquals(balls, InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState().balls());
+        assertEquals(Commentator.annotate(balls, Commentator.commentary(match(innings))),
+                InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState().balls());
     }
 
     @Test
