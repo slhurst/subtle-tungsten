@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,11 +53,18 @@ public class MainController {
     @GetMapping("/")
     public ModelAndView home(HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
-        List<MatchDto> incompleteMatches = matchService.matches(clientId).stream()
-                .filter(m -> !m.isComplete())
+        // Newest first, as that's the one most likely to be wanted
+        Map<Boolean, List<MatchDto>> matches = matchService.matches(clientId).stream()
+                .sorted(Comparator.comparingLong(Match::id).reversed())
                 .map(m -> MatchDto.fromMatch(clientId, m))
-                .toList();
-        model.put("matches", incompleteMatches);
+                .collect(Collectors.partitioningBy(m -> m.complete));
+        model.put("inProgress", matches.get(false));
+        model.put("finished", matches.get(true));
+        model.put("anyInProgress", !matches.get(false).isEmpty());
+        model.put("anyFinished", !matches.get(true).isEmpty());
+        model.put("anyMatches", !matches.get(false).isEmpty() || !matches.get(true).isEmpty());
+        // The header offers a way back here from every other page
+        model.put("home", true);
         return new ModelAndView("index", model);
     }
 
@@ -342,32 +350,15 @@ public class MainController {
     ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
         Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
-        List<Innings> innings = match.innings;
-        model.put("innings", scorecardsWithLeads(innings));
+        List<Scorecard> scorecards = scorecardsWithLeads(match.innings);
+        model.put("innings", scorecards);
         model.put("matchId", match.matchId);
         MatchResult result = m.result();
         if (result != null) {
-            if (result.drawn()) {
-                model.put("firstTeam", m.playerTeam());
-                model.put("secondTeam", m.opposingTeam());
-                model.put("firstRuns", result.winnerRuns());
-                model.put("secondRuns", result.loserRuns());
-                model.put("days", m.type().getDays());
-                return new ModelAndView("endMatchDraw", model);
-            }
-            if (result.isTie()) {
-                model.put("firstTeam", m.playerTeam());
-                model.put("secondTeam", m.opposingTeam());
-                model.put("runs", result.winnerRuns());
-                return new ModelAndView("endMatchTie", model);
-            }
-            model.put("winningTeam", result.winner());
-            model.put("losingTeam", result.loser());
-            model.put("winningRuns", result.winnerRuns());
-            model.put("losingRuns", result.loserRuns());
-            model.put("margin", result.margin());
-            return new ModelAndView("endMatchWin", model);
+            AfterInningsPage.putResult(m, result, scorecards, model);
+            return new ModelAndView("endMatch", model);
         }
+        AfterInningsPage.putBreak(m, scorecards, model);
         String summary = m.situation();
         Team next = m.nextBattingTeam();
         if (next == null) {

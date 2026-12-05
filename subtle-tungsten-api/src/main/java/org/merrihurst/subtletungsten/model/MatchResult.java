@@ -18,4 +18,14 @@ public record MatchResult(Team winner, Team loser, int winnerRuns, int loserRuns
     public boolean isTie() {
         return winner == null && !drawn;
     }
+
+    /**
+     * @return the result in a line, e.g. {@code England won by 3 wickets} or {@code Match drawn}
+     */
+    public String summary() {
+        if (drawn) {
+            return "Match drawn";
+        }
+        return isTie() ? "Match tied" : winner.name() + " won " + margin;
+    }
 }

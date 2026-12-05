@@ -61,6 +61,22 @@ body {
     color: #fff;
 }
 
+/* The brand, the way back to the main menu and the theme toggle stay on one line, smaller on a narrow phone */
+.st-navbar > .container {
+    flex-wrap: nowrap;
+}
+
+.main-menu {
+    white-space: nowrap;
+}
+
+@media (max-width: 399.98px) {
+    .st-navbar .navbar-brand {
+        font-size: 1rem;
+        margin-right: .5rem;
+    }
+}
+
 .card {
     border: 0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .04);
@@ -215,6 +231,16 @@ body {
     line-height: 1;
 }
 
+.theme-toggle.main-menu {
+    font-size: 1rem;
+}
+
+@media (max-width: 399.98px) {
+    .theme-toggle.main-menu {
+        font-size: .875rem;
+    }
+}
+
 /* The toggle names itself after the one choice displayed */
 .theme-toggle > span {
     display: none;
@@ -224,20 +250,4 @@ body {
 [data-theme-choice=light] .theme-toggle .for-light,
 [data-theme-choice=dark] .theme-toggle .for-dark {
     display: inline;
-}
-
-/* The coin spinning while the toss is in the air */
-.coin {
-    font-size: 3rem;
-    line-height: 1;
-    animation: coin-spin .4s linear infinite;
-}
-
-@keyframes coin-spin {
-    from { transform: rotateY(0); }
-    to { transform: rotateY(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .coin { animation: none; }
 }

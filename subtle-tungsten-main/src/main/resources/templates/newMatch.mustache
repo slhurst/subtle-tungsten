@@ -3,6 +3,7 @@
 <head>
     <title>Match start · Subtle Tungsten</title>
     {{> partials/head}}
+    <link href="/between.css" rel="stylesheet">
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/redirect.js"></script>
     <script src="/newMatch.js"></script>
@@ -11,9 +12,10 @@
 {{> partials/header}}
 <main class="container st-container">
     {{#kept}}<div class="alert alert-info" role="status">The coin had already been tossed for this match, so it keeps the XI you confirmed first.</div>{{/kept}}
-    <div class="card text-center">
+    <div class="card text-center mb-4">
         <div class="card-body p-4">
-            <h1 class="h6 text-body-secondary text-uppercase mb-4">Match start</h1>
+            <h1 class="h6 text-body-secondary text-uppercase mb-1">Match start · {{format}}</h1>
+            <p class="small text-body-secondary mb-4">{{formatDetail}}</p>
             <div class="row align-items-center mb-4">
                 <div class="col">
                     <div class="small text-body-secondary">Your team</div>
@@ -25,19 +27,20 @@
                     <div class="h4 mb-0">{{oppositionTeam}}</div>
                 </div>
             </div>
+            {{! The message below says how the coin came down, so the picture of it is only for the eyes }}
+            <div id="coin" class="toss-coin mx-auto mb-3" aria-hidden="true">{{#toss}}{{landed}}{{/toss}}{{^toss}}?{{/toss}}</div>
             <div id="call"{{#toss}} class="hidden"{{/toss}}>
                 <p class="mb-3">Call the toss</p>
                 <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss({{matchId}}, 'heads')">Heads</button>
                 <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss({{matchId}}, 'tails')">Tails</button>
                 <p id="tossError" class="text-danger mt-3 mb-0 hidden" role="alert">The coin couldn't be tossed. Please try again.</p>
             </div>
-            <div id="tossing" class="hidden" role="status">
-                <div class="coin mx-auto mb-3" aria-hidden="true">&#129689;</div>
+            <div id="tossing" class="hidden">
                 <p class="mb-0">The coin is in the air&hellip;</p>
             </div>
+            <p id="tossMessage" class="lead toss-message" role="status">{{#toss}}{{message}}{{/toss}}</p>
             {{! A match whose coin has been tossed already shows how it went; otherwise newMatch.js fills this in }}
             <div id="tossResult"{{^toss}} class="hidden"{{/toss}}>
-                <p id="tossMessage" class="lead mb-4">{{#toss}}{{message}}{{/toss}}</p>
                 {{#toss}}
                 {{^won}}<button type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{bowlingTeamId}}, {{battingTeamId}})">Start the innings</button>{{/won}}
                 {{/toss}}
@@ -47,6 +50,24 @@
                 </div>
                 <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4 hidden">Start the innings</button>
             </div>
+        </div>
+    </div>
+    <div class="row g-4 mb-4">
+        <div class="col-6">
+            <section class="card h-100">
+                <h2 class="card-header bg-transparent py-3 h6 mb-0">{{playerTeam}} XI</h2>
+                <ol class="card-body xi-list small mb-0">
+                    {{#playerXi}}<li>{{name}}{{#keeper}} <abbr title="Wicketkeeper">(wk)</abbr>{{/keeper}}</li>{{/playerXi}}
+                </ol>
+            </section>
+        </div>
+        <div class="col-6">
+            <section class="card h-100">
+                <h2 class="card-header bg-transparent py-3 h6 mb-0">{{oppositionTeam}} XI</h2>
+                <ol class="card-body xi-list small mb-0">
+                    {{#oppositionXi}}<li>{{name}}{{#keeper}} <abbr title="Wicketkeeper">(wk)</abbr>{{/keeper}}</li>{{/oppositionXi}}
+                </ol>
+            </section>
         </div>
     </div>
 </main>

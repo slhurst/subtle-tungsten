@@ -1,6 +1,7 @@
 <nav class="navbar st-navbar mb-4">
     <div class="container st-container">
         <a class="navbar-brand fw-semibold" href="/">&#127951; Subtle Tungsten</a>
+        {{^home}}<a class="btn btn-sm theme-toggle main-menu ms-auto me-2" href="/">Main menu</a>{{/home}}
         {{! Only the current choice's span is displayed, so a screen reader names the button after it }}
         <button type="button" class="btn btn-sm theme-toggle" onclick="toggleTheme()" title="Change between system, light and dark">
             <span class="for-system"><span aria-hidden="true">&#9680;</span><span class="visually-hidden">Theme: system</span></span><span class="for-light"><span aria-hidden="true">&#9728;</span><span class="visually-hidden">Theme: light</span></span><span class="for-dark"><span aria-hidden="true">&#9790;</span><span class="visually-hidden">Theme: dark</span></span>

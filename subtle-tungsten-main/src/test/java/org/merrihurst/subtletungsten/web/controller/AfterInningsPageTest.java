@@ -1,0 +1,110 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class AfterInningsPageTest {
+
+    private final Team you = team("You", 1);
+    private final Team them = team("Them", 2);
+
+    private static Team team(String name, long id) {
+        return new Team(IntStream.rangeClosed(1, 11)
+                .mapToObj(i -> new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1))
+                .collect(ImmutableList.toImmutableList()), name, id);
+    }
+
+    private Match match(MatchType type, Innings... innings) {
+        return new Match(1, ImmutableList.copyOf(innings), you, them, type);
+    }
+
+    private static Map<String, Object> breakPage(Match match) {
+        Map<String, Object> model = new HashMap<>();
+        AfterInningsPage.putBreak(match, MainController.scorecardsWithLeads(match.inningses()), model);
+        return model;
+    }
+
+    private static Map<String, Object> resultPage(Match match) {
+        Map<String, Object> model = new HashMap<>();
+        AfterInningsPage.putResult(match, match.result(), MainController.scorecardsWithLeads(match.inningses()), model);
+        return model;
+    }
+
+    private static Innings twenty(Team batting, Team bowling, int runs, int wickets) {
+        return InningsFixtures.innings(batting, bowling, MatchType.TWENTY_OVER).runs(runs).wickets(wickets).overs(20)
+                .build();
+    }
+
+    private static Innings declared(Team batting, Team bowling) {
+        return InningsFixtures.innings(batting, bowling, MatchType.TEST).runs(100).wickets(2).overs(120).declared()
+                .build();
+    }
+
+    @Test
+    void theBreakBeforeAChaseShowsTheTarget() {
+        Map<String, Object> model = breakPage(match(MatchType.TWENTY_OVER, twenty(you, them, 159, 6)));
+        assertEquals("159/6", model.get("latestScore"));
+        assertEquals(new AfterInningsPage.Target(160, 20, "8.00"), model.get("target"));
+        assertEquals(true, model.get("anyBatters"));
+        assertEquals(true, model.get("anyBowlers"));
+    }
+
+    @Test
+    void thereIsNoTargetUntilTheLastInningsIsNext() {
+        Map<String, Object> model = breakPage(match(MatchType.TEST,
+                InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).build()));
+        assertNull(model.get("target"));
+        assertEquals("300", model.get("latestScore"), "all out needs no wickets");
+    }
+
+    @Test
+    void aWinListsTheSidesInTheOrderTheyBatted() {
+        Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
+                twenty(them, you, 120, 10), twenty(you, them, 121, 3)));
+        assertEquals("You won by 7 wickets!", model.get("headline"));
+        assertEquals(true, model.get("won"));
+        assertEquals(List.of(new AfterInningsPage.TeamScore("Them", "120", false),
+                new AfterInningsPage.TeamScore("You", "121/3", true)), model.get("teamScores"));
+    }
+
+    @Test
+    void aDefeatSaysSo() {
+        Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
+                twenty(you, them, 120, 10), twenty(them, you, 121, 3)));
+        assertEquals(false, model.get("won"));
+        assertEquals("Your side was beaten.", model.get("detail"));
+    }
+
+    @Test
+    void aTieHasNoWinner() {
+        Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
+                twenty(you, them, 120, 8), twenty(them, you, 120, 9)));
+        assertEquals("It's a tie!", model.get("headline"));
+        assertNull(model.get("won"));
+    }
+
+    @Test
+    void aDrawSaysTimeRanOut() {
+        Map<String, Object> model = resultPage(match(MatchType.TEST,
+                declared(you, them), declared(them, you), declared(you, them), declared(them, you)));
+        assertEquals("Match drawn", model.get("headline"));
+        assertEquals("Time ran out after 5 days.", model.get("detail"));
+        assertEquals(new AfterInningsPage.TeamScore("You", "100/2 dec & 100/2 dec", false),
+                ((List<?>) model.get("teamScores")).getFirst());
+    }
+}
