@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
@@ -25,6 +26,10 @@ public class MatchDto {
      * How far the match has got, e.g. {@code 2nd innings}.
      */
     public String progress;
+    /**
+     * The result, e.g. {@code England won by 3 wickets}, or {@code null} while the match is in progress.
+     */
+    public String outcome;
     public MatchDto() {}
 
     private MatchDto(UUID clientId, long matchId, long playerTeamId, long oppositionTeamId, String playerTeamName, String oppositionTeamName, List<Innings> innings, boolean isComplete, String format, Toss toss) {
@@ -56,8 +61,11 @@ public class MatchDto {
     }
 
     public static MatchDto fromMatch(UUID clientId, Match match) {
-        return new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(),
+        MatchDto dto = new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(),
                 match.playerTeam().name(), match.opposingTeam().name(), match.inningses(), match.isComplete(),
                 match.type().getLabel(), match.toss());
+        MatchResult result = match.result();
+        dto.outcome = result == null ? null : result.summary();
+        return dto;
     }
 }
