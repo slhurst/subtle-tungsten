@@ -102,6 +102,18 @@ class FieldingTest {
     }
 
     @Test
+    void withoutAKeeperAFielderOtherThanTheBowlerStumpsOnTheirFielding() {
+        Team team = team(100, 100, -1);
+        Player bowler = team.players().getFirst();
+        Fielding fielding = Fielding.seeded(new SplittableRandom(9));
+        for (int i = 0; i < 1_000; i++) {
+            BallResult ball = fielding.field(chance(WicketType.STUMPED), team, bowler);
+            assertTrue(ball.wicket(), "flawless fielders never miss");
+            assertNotEquals(bowler, ball.fielder());
+        }
+    }
+
+    @Test
     void runOutsAreNeverMissed() {
         assertEquals(5_000, taken(Fielding.seeded(new SplittableRandom(6)), team(0, 0, 0), WicketType.RUN_OUT, 5_000));
     }

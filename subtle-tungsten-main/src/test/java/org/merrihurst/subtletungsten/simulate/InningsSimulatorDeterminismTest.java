@@ -32,6 +32,8 @@ class InningsSimulatorDeterminismTest {
 
     // The teams are fixed here, rather than read from the squads in the database, so editing the squads or their ratings
     // doesn't move the numbers. These are England 2016 and South Africa 2016 as they were when the squads were added.
+    // They have no fielding ratings, so everyone fields at the average 70, a little worse than the rated squads the
+    // wicket odds were tuned against, so they miss a few more chances and score a little more than those squads.
     static final Team ENGLAND = new Team(List.of(
             player("AN Cook", 95, LEFT, 10, RIGHT_ARM, FINGER_SPIN),
             player("AD Hales", 70, RIGHT, 10, RIGHT_ARM, MEDIUM),

@@ -94,6 +94,7 @@ public final class Fielding {
         int rating;
         if (keeperTakes) {
             fielder = keeper;
+            // Behind the stumps, with gloves on, it's keeping that counts, even for a catch
             rating = keeper.fielding().keeping();
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
