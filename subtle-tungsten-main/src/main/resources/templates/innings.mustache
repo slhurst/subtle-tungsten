@@ -113,14 +113,17 @@
             <div id="batting" class="card mb-4 action-card">
                 <div class="card-body p-4">
                     <div id="overControls">
-                        <div class="d-flex justify-content-between align-items-center gap-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <div>
                                 <div class="label">Next over ({{bowlingTeam}})</div>
                                 <div><span id="nextBowler" class="fw-semibold">{{nextBowler}}</span> <span id="nextBowlerType" class="small text-body-secondary">{{nextBowlerType}}</span></div>
                             </div>
-                            <div class="d-flex gap-2">
+                            <div class="d-flex gap-2 ms-auto">
+                                {{! Only a match with days has declarations, so elsewhere no room is kept for the button }}
+                                {{#multiDay}}
                                 <button id="declare" class="btn btn-outline-danger{{^canDeclare}} invisible{{/canDeclare}}" type="button"{{#declareWarning}} data-warning="{{declareWarning}}"{{/declareWarning}} aria-haspopup="dialog" aria-keyshortcuts="D" disabled>Declare</button>
-                                <button id="bowlNextOver" class="btn btn-primary px-4" type="button" aria-keyshortcuts="N" disabled>Bowl next over</button>
+                                {{/multiDay}}
+                                <button id="bowlNextOver" class="btn btn-primary px-4 text-nowrap" type="button" aria-keyshortcuts="N" disabled>Bowl next over</button>
                             </div>
                         </div>
                         {{> partials/playOvers}}
@@ -162,8 +165,6 @@
 
             {{! Below the action, as anything above it on a phone would push the buttons off the first screen }}
             {{> partials/ground}}
-
-            {{> partials/commentary}}
 
             <div id="scorecard" class="card mb-4">
                 <div class="card-header bg-transparent pt-3">
@@ -237,6 +238,8 @@
         </div>
 
         <div class="col-lg-6 insight-below">
+            {{> partials/commentary}}
+
             {{> partials/insight}}
         </div>
     </div>

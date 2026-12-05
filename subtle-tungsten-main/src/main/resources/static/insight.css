@@ -1,7 +1,8 @@
 /* The innings page's insight: partnership, conditions, last overs, scorecard tabs and charts */
 
-/* On a wide screen the scoreboard and the insight stack on the left, beside the action and the scorecard. Floats
-   rather than the grid's flex, so that on a phone the insight can come last and leave the action within reach */
+/* On a wide screen the scoreboard, commentary and insight stack on the left, beside the action and the scorecard.
+   Floats rather than the grid's flex, so that on a phone the left column's lower half can come last and leave the action
+   within reach */
 @media (min-width: 992px) {
     .insight-layout {
         display: flow-root;

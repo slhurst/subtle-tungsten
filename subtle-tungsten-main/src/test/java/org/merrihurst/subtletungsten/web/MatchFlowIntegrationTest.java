@@ -224,7 +224,9 @@ class MatchFlowIntegrationTest {
 
         // A T20 innings ends within 20 overs, whoever is out. Five bowlers share them, as each may only bowl four
         MatchState state = firstOver;
+        boolean bowlerHasWicket = false;
         for (int over = 2; over <= 20 && !state.inningsComplete(); over++) {
+            bowlerHasWicket |= state.scorecard().bowlers().stream().anyMatch(b -> b.wickets() > 0);
             state = aliceStomp.bowl(1L, bowlers.get((over - 1) % 5));
             assertNull(state.error(), "over " + over);
         }
@@ -239,14 +241,16 @@ class MatchFlowIntegrationTest {
         assertEquals(200, afterInnings.statusCode());
         assertTrue(afterInnings.body().contains("Innings end"));
         assertTrue(afterInnings.body().contains("to win"), "the chasing side should be told what it needs");
-        assertTrue(afterInnings.body().contains("Required R.P.O.") && afterInnings.body().contains("Top bowling"));
+        assertTrue(afterInnings.body().contains("Required R.P.O."));
+        // Now and then no bowler takes a wicket all innings, and then there's no best bowling to list
+        assertTrue(!bowlerHasWicket || afterInnings.body().contains("Top bowling"));
 
         // The player's side then bats against bowlers chosen for the opposition, over by over
         HttpResponse<String> batting = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
         assertEquals(200, batting.statusCode());
         assertTrue(batting.body().contains("id=\"nextBowler\""), "the batting page should say who bowls next");
         assertFalse(batting.body().contains("name=\"bowler\""), "the user doesn't choose the opposition's bowlers");
-        assertTrue(batting.body().contains("id=\"declare\" class=\"btn btn-outline-danger invisible\""), "a T20 innings can't be declared");
+        assertFalse(batting.body().contains("id=\"declare\""), "a T20 innings can't be declared, so has no button for it");
         assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").error(), "the user can't choose the opposition's bowler");
         assertNotNull(aliceStomp.declare(1L).error());
         state = batInnings(aliceStomp, 1L);
