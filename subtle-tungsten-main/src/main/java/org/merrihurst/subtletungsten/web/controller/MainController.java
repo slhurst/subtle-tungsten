@@ -85,7 +85,7 @@ public class MainController {
     @PostMapping("/selectXI")
     public ModelAndView startMatch(@ModelAttribute TeamsForm body, @RequestParam(name = "players", required = false) List<String> players,
                                    @RequestParam(name = "keeper", required = false) String keeper,
-                                   @RequestParam(name = "token", required = false) String token,
+                                   @RequestParam(name = "token", required = false) UUID token,
                                    HttpSession session, Map<String, Object> model) {
         Fixture fixture = getFixture(body);
         Squad playerSquad = fixture.player();
@@ -114,6 +114,7 @@ public class MainController {
                                   @RequestParam(name = "kept", defaultValue = "false") boolean kept,
                                   HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
+        // An innings in play is looked for first, as reading one means holding its lock, which only the service does
         InningsView inPlay = refusalAsHttpError(() -> matchService.inningsInPlay(clientId, matchId));
         if (inPlay != null) {
             putInningsInPlay(inPlay, model);

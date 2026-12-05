@@ -128,7 +128,7 @@ public class MatchService {
      * @param formToken identifies the form, or {@code null} if it can start any number of matches
      * @return the match the form started
      */
-    public Match createMatch(UUID clientId, String formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
+    public Match createMatch(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
         if (formToken == null) {
             return createMatch(clientId, playerTeam, oppositionTeam, type);
         }
@@ -136,6 +136,8 @@ public class MatchService {
         Team formedPlayer = Form.drawFor(playerTeam, random);
         Team formedOpposition = Form.drawFor(oppositionTeam, random);
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type);
+        // A match this call has just created already has these teams. One the form started earlier is changed here, in
+        // one atomic step, so that it can't change once a toss has got in first
         return matchRepository.update(clientId, match.id(),
                 current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type));

@@ -591,6 +591,10 @@ class MatchFlowIntegrationTest {
         assertEquals(404, liz.get("/match?matchId=2").statusCode(), "only one match was started");
         assertEquals(404, new Browser().get("/match?matchId=1").statusCode(), "it belongs to this session");
 
+        assertEquals(400, liz.post("/selectXI", xiForm("TWENTY_OVER", picked(selection)) + "&token=nonsense").statusCode());
+        assertFalse(liz.get("/match?matchId=1&kept=true").body().contains("it keeps the XI"),
+                "nothing is kept before the toss");
+
         // Changed before the toss, the match takes the new XI
         List<String> changed = new ArrayList<>(picked(selection));
         changed.set(changed.indexOf("ST Finn"), "JM Anderson");

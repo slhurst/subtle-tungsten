@@ -21,7 +21,8 @@ final class TossPage {
         model.put("playerTeamId", match.playerTeam().id());
         model.put("oppositionTeamId", match.opposingTeam().id());
         model.put("matchId", match.id());
-        model.put("kept", kept);
+        // Only a tossed match keeps its XIs, whatever the address says
+        model.put("kept", kept && match.toss() != null);
         if (match.toss() != null) {
             model.put("toss", MainController.TossResult.of(match));
         }

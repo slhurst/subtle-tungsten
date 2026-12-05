@@ -23,7 +23,7 @@ public class MatchRepository {
 
     private final Map<UUID, ClientMatches> matchesByClient = new ConcurrentHashMap<>();
 
-    private record ClientMatches(AtomicLong idCreator, Map<Long, Match> matchesById, Map<String, Long> idsByForm) {
+    private record ClientMatches(AtomicLong idCreator, Map<Long, Match> matchesById, Map<UUID, Long> idsByForm) {
         ClientMatches() {
             this(new AtomicLong(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
         }
@@ -49,7 +49,7 @@ public class MatchRepository {
      * @param formToken identifies the form
      * @return the match the form started, which if it did so earlier needn't be between these teams
      */
-    public Match createMatchOnce(UUID clientId, String formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
+    public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
         ClientMatches clientMatches = forClient(clientId);
         long id = clientMatches.idsByForm().computeIfAbsent(formToken,
                 token -> createMatch(clientId, playerTeam, oppositionTeam, type).id());
