@@ -86,6 +86,8 @@ public class MatchRepository {
      */
     public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
         ClientMatches clientMatches = forClient(clientId);
+        // The new match can be seen before its form is recorded here, so a save made by another request in between would
+        // leave the token out. The caller saves the match once this has returned, which puts it in
         long id = clientMatches.idsByForm().computeIfAbsent(formToken, token -> {
             long created = createMatch(clientId, playerTeam, oppositionTeam, type).id();
             clientMatches.formsById().put(created, token);
