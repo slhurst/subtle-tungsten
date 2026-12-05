@@ -105,6 +105,31 @@ class BowlerOptionsTest {
     }
 
     @Test
+    void theCaptainsPickCanAlwaysBowlSoARunOfOversIsNeverRefused() {
+        Innings innings = bowling(you, them, MatchType.TWENTY_OVER);
+        for (int over = 1; over <= 20; over++) {
+            PlayControls controls = controls(innings);
+            Player pick = you.players().stream().filter(p -> p.name().equals(controls.suggestedBowler()))
+                    .findFirst().orElseThrow();
+            assertNull(option(controls, pick).unavailable(), "over " + over);
+            bowl(innings, pick);
+        }
+    }
+
+    @Test
+    void aFullGaugeIsWhereABowlerBecomesExhausted() {
+        Innings innings = bowling(you, them, MatchType.TEST);
+        for (int i = 0; i < 12; i++) {
+            bowl(innings, quick);
+            bowl(innings, other);
+            BowlerOption option = option(controls(innings), quick);
+            assertEquals(option.tirednessPercent() == 100, option.tiredness().startsWith("Exhausted"),
+                    option.tirednessPercent() + "% " + option.tiredness());
+        }
+        assertEquals(100, option(controls(innings), quick).tirednessPercent());
+    }
+
+    @Test
     void aLongSpellTiresABowlerAndATestHasNoAllowance() {
         Innings innings = bowling(you, them, MatchType.TEST);
         for (int i = 0; i < 10; i++) {

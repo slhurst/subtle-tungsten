@@ -38,8 +38,6 @@ import java.util.stream.Stream;
  *                       progress; otherwise {@code null}
  * @param defaultBowler  when the user's side is bowling, who bowled the last over from this end, to offer first,
  *                       unless they've bowled all their overs; otherwise {@code null}
- * @param bowlers        when the user's side is bowling, who it can choose to bowl: everyone but the wicketkeeper;
- *                       otherwise empty
  * @param thisOver       the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
  * @param balls          the same balls as {@code thisOver} in detail, for the page to replay
  * @param batterChoices  who could go in next, in batting order; empty unless a wicket has stopped the over
@@ -54,7 +52,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
-                          Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
+                          Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, Interval interval, PlayControls controls) {
 
@@ -90,7 +88,6 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Player nextBowler = null;
         Player defaultBowler = null;
         Player suggestedBowler = null;
-        List<Player> bowlers = List.of();
         List<PlayControls.BowlerOption> options = List.of();
         Scorecard scorecard = Scorecard.of(innings);
         if (playerBatting) {
@@ -103,7 +100,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             if (lastFromThisEnd != null && !innings.hasBowledOutAllowance(lastFromThisEnd)) {
                 defaultBowler = lastFromThisEnd;
             }
-            bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
+            List<Player> bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
             MatchStage stage = MatchStage.of(match);
             suggestedBowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
                     stage, innings.battersAtTheCrease());
@@ -131,7 +128,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
-                batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, scorecard,
+                batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver, replayBalls(innings), batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, interval,
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),

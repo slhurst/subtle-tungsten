@@ -337,8 +337,8 @@ class InningsViewTest {
         assertFalse(view.playerBatting());
         assertNull(view.nextBowler());
         assertNull(view.defaultBowler(), "nobody has bowled from this end yet");
-        assertEquals(10, view.bowlers().size());
-        assertFalse(view.bowlers().contains(you.wicketkeeper()));
+        assertEquals(10, view.controls().bowlers().size());
+        assertTrue(view.controls().bowlers().stream().noneMatch(b -> b.name().equals(you.wicketkeeper().name())));
         assertNull(view.toMatchState().nextBowler());
     }
 
