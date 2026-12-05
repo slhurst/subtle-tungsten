@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.persistence.SqliteMatchStore;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.controller.MainController;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,14 +64,19 @@ class SaveWarningPagesTest {
     @MockitoBean
     CoinToss coin;
 
+    @Autowired
+    SqliteMatchStore store;
+
     /**
      * Puts a directory where the database was once the app has started, so that nothing can be written to it. A bean
-     * that failed instead would be picked up by the other tests' applications, which scan the test classes too.
+     * that failed instead would be picked up by the other tests' applications, which scan the test classes too. The
+     * store is closed first, as its open connection would otherwise carry on writing to the file that was deleted.
      */
     @BeforeEach
     void breakTheDatabaseAndFixTheCoin() throws IOException {
         Path file = directory.resolve("matches.db");
         if (Files.isRegularFile(file)) {
+            store.close();
             Files.delete(file);
             Files.createDirectory(file);
         }

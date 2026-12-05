@@ -42,6 +42,10 @@ The app writes each change to a match to a SQLite file, `~/.subtle-tungsten/matc
 you next open the match or the main menu. If saving a match fails 10 times in a row
 (`subtletungsten.save-failure-alert-threshold`, at least 1), its pages and the main menu warn you; play carries on.
 
+The file is in write-ahead-log mode, so while the app is running, recent saves are in `matches.db-wal` next to it. To
+back it up, stop the app first, or use `sqlite3 matches.db ".backup copy.db"`: copying the files while it runs can give
+an inconsistent copy. Keep it on a local disk, as SQLite can't use the log on a network filesystem.
+
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
 boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.
