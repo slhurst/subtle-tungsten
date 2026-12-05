@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -67,20 +68,41 @@ class SaveWarningPagesTest {
     @Autowired
     SqliteMatchStore store;
 
-    /**
-     * Puts a directory where the database was once the app has started, so that nothing can be written to it. A bean
-     * that failed instead would be picked up by the other tests' applications, which scan the test classes too. The
-     * store is closed first, as its open connection would otherwise carry on writing to the file that was deleted.
-     */
     @BeforeEach
-    void breakTheDatabaseAndFixTheCoin() throws IOException {
-        Path file = directory.resolve("matches.db");
-        if (Files.isRegularFile(file)) {
-            store.close();
-            Files.delete(file);
-            Files.createDirectory(file);
-        }
+    void fixTheCoin() {
         when(coin.flip()).thenReturn(Toss.Coin.HEADS);
+    }
+
+    private static Path file() {
+        return directory.resolve("matches.db");
+    }
+
+    private static Path putAside() {
+        return directory.resolve("matches.db.aside");
+    }
+
+    /**
+     * Puts a directory where the database was, so that nothing can be written to it. It's done once the client's
+     * matches have been loaded, as a client whose matches can't be loaded can't play at all. A bean that failed instead
+     * would be picked up by the other tests' applications, which scan the test classes too. The store is closed first,
+     * as its open connection would otherwise carry on writing to the file that was moved.
+     */
+    private void breakTheDatabase() throws IOException {
+        store.close();
+        Files.move(file(), putAside());
+        Files.createDirectory(file());
+    }
+
+    /**
+     * Puts the database back, as the tests share the application, and the next test's client must be loaded from it.
+     */
+    @AfterEach
+    void mendTheDatabase() throws IOException {
+        if (Files.isDirectory(file())) {
+            store.close();
+            Files.delete(file());
+            Files.move(putAside(), file());
+        }
     }
 
     @LocalServerPort
@@ -122,6 +144,7 @@ class SaveWarningPagesTest {
     @Test
     void thePagesOfAMatchThatIsntBeingSavedSaySo() throws Exception {
         assertFalse(get("/").contains(WARNING), "there's no match to warn about");
+        breakTheDatabase();
 
         String players = teamRepository.getSquadById(1).defaultTeam().players().stream().map(Player::name)
                 .map(name -> "&players=" + URLEncoder.encode(name, StandardCharsets.UTF_8))
@@ -142,8 +165,10 @@ class SaveWarningPagesTest {
     }
 
     @Test
-    void thePagesAfterAnInningsCarryTheWarning() {
+    void thePagesAfterAnInningsCarryTheWarning() throws IOException {
         UUID client = UUID.randomUUID();
+        matchService.matches(client);
+        breakTheDatabase();
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.setCookies(new Cookie(ClientSession.CLIENT_ID_COOKIE, client.toString()));
         Match match = matchService.createMatch(client, teamRepository.getTeamByName("eng2016"),

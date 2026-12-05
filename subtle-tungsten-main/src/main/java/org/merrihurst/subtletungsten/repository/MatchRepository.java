@@ -11,8 +11,12 @@ import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,43 +24,88 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.UnaryOperator;
 
+/**
+ * Each client's matches, kept in memory while the client is using them. A client's matches are loaded from the store
+ * the first time the client is seen, rather than everyone's at startup, and dropped again once it has been idle for a
+ * while (see {@link #evictIfIdle}), so memory and startup time follow the clients playing now, not every match ever
+ * saved.
+ */
 @Component
 public class MatchRepository {
     private static final Logger logger = LoggerFactory.getLogger(MatchRepository.class);
 
+    private final MatchStore store;
+    private final Clock clock;
     private final Map<UUID, ClientMatches> matchesByClient = new ConcurrentHashMap<>();
 
-    private record ClientMatches(AtomicLong idCreator, Map<Long, Match> matchesById, Map<UUID, Long> idsByForm,
-                                 Map<Long, UUID> formsById) {
-        ClientMatches() {
-            this(new AtomicLong(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
-        }
+    private static final class ClientMatches {
+        private final AtomicLong idCreator = new AtomicLong();
+        private final Map<Long, Match> matchesById = new ConcurrentHashMap<>();
+        private final Map<UUID, Long> idsByForm = new ConcurrentHashMap<>();
+        private final Map<Long, UUID> formsById = new ConcurrentHashMap<>();
+        // Set once the client's stored matches have been taken in. Until then nothing else may be read or changed, as
+        // a new match could be given the id of one still to be loaded
+        private volatile boolean loaded;
+        // Only changed while holding the client's slot in the map
+        private volatile Instant lastUsed;
     }
 
     /**
-     * Starts with the matches in the store. Saving later changes to them is up to the caller.
+     * Loads nothing yet. Saving changes to the matches is up to the caller.
      */
+    @Autowired
     public MatchRepository(MatchStore store) {
-        store.loadAll().forEach(this::load);
+        this(store, Clock.systemUTC());
+    }
+
+    /**
+     * @param clock tells how long a client has been idle
+     */
+    public MatchRepository(MatchStore store, Clock clock) {
+        this.store = store;
+        this.clock = clock;
+    }
+
+    /**
+     * @return the client's matches, loading them first if need be, and marks the client as just used
+     * @throws MatchStore.MatchStoreException if they have to be loaded and can't be. Nothing is kept, so the next
+     *                                        call tries again
+     */
+    private ClientMatches forClient(UUID clientId) {
+        ClientMatches clientMatches = matchesByClient.compute(clientId, (_, existing) -> {
+            ClientMatches used = existing == null ? new ClientMatches() : existing;
+            used.lastUsed = clock.instant();
+            return used;
+        });
+        if (!clientMatches.loaded) {
+            // Loaded outside the map's lock, which mustn't be held while waiting on the store, but under the client's,
+            // so it's loaded once however many requests arrive together
+            synchronized (clientMatches) {
+                if (!clientMatches.loaded) {
+                    store.load(clientId.toString()).forEach(stored -> load(clientMatches, stored));
+                    clientMatches.loaded = true;
+                }
+            }
+        }
+        return clientMatches;
     }
 
     /**
      * Takes in a stored match, unless it can't be read, e.g. because it's damaged or a newer version of the app wrote
      * it. Such a row is left where it is, and its id isn't given to a new match, which would overwrite it.
      */
-    private void load(MatchStore.StoredMatch stored) {
+    private static void load(ClientMatches clientMatches, MatchStore.StoredMatch stored) {
+        // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
+        clientMatches.idCreator.accumulateAndGet(stored.matchId(), Math::max);
         try {
-            ClientMatches clientMatches = forClient(UUID.fromString(stored.clientId()));
-            // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
-            clientMatches.idCreator().accumulateAndGet(stored.matchId(), Math::max);
             UUID formToken = stored.formToken() == null ? null : UUID.fromString(stored.formToken());
             Match match = MatchMapper.decode(stored);
             Preconditions.checkArgument(match.id() == stored.matchId(), "The row holds match %s", match.id());
-            clientMatches.matchesById().put(match.id(), match);
+            clientMatches.matchesById.put(match.id(), match);
             if (formToken != null) {
                 // A form only has two matches if one couldn't be read when it was submitted again. The later is current
-                clientMatches.idsByForm().merge(formToken, match.id(), Math::max);
-                clientMatches.formsById().put(match.id(), formToken);
+                clientMatches.idsByForm.merge(formToken, match.id(), Math::max);
+                clientMatches.formsById.put(match.id(), formToken);
             }
         } catch (RuntimeException e) {
             logger.error("Skipping saved match {}, which can't be read. It's left in the store as it is",
@@ -64,15 +113,45 @@ public class MatchRepository {
         }
     }
 
-    private ClientMatches forClient(UUID clientId) {
-        return matchesByClient.computeIfAbsent(clientId, id -> new ClientMatches());
+    /**
+     * @return the clients that haven't been used for at least {@code idle}, which {@link #evictIfIdle} may drop
+     */
+    public List<UUID> idleClients(Duration idle) {
+        Instant cutoff = clock.instant().minus(idle);
+        return matchesByClient.entrySet().stream()
+                .filter(entry -> !entry.getValue().lastUsed.isAfter(cutoff))
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /**
+     * Drops the client's matches from memory if it still hasn't been used for at least {@code idle}, so they're loaded
+     * from the store again when it's next seen. The caller must make sure they've all been saved first, or the play
+     * since their last save is lost.
+     * <p>
+     * A request uses the client's matches for far less time than {@code idle}, and marks the client as used when it
+     * starts, so none is still using them when they're dropped.
+     *
+     * @return whether they were dropped
+     */
+    public boolean evictIfIdle(UUID clientId, Duration idle) {
+        Instant cutoff = clock.instant().minus(idle);
+        boolean[] evicted = {false};
+        matchesByClient.computeIfPresent(clientId, (_, clientMatches) -> {
+            if (clientMatches.lastUsed.isAfter(cutoff)) {
+                return clientMatches;
+            }
+            evicted[0] = true;
+            return null;
+        });
+        return evicted[0];
     }
 
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
         ClientMatches clientMatches = forClient(clientId);
-        long id = clientMatches.idCreator().incrementAndGet();
+        long id = clientMatches.idCreator.incrementAndGet();
         Match match = new Match(id, ImmutableList.of(), playerTeam, oppositionTeam, type);
-        clientMatches.matchesById().put(id, match);
+        clientMatches.matchesById.put(id, match);
         logger.info("Created new match {}", match);
         return match;
     }
@@ -88,25 +167,23 @@ public class MatchRepository {
         ClientMatches clientMatches = forClient(clientId);
         // The new match can be seen before its form is recorded here, so a save made by another request in between would
         // leave the token out. The caller saves the match once this has returned, which puts it in
-        long id = clientMatches.idsByForm().computeIfAbsent(formToken, token -> {
+        long id = clientMatches.idsByForm.computeIfAbsent(formToken, token -> {
             long created = createMatch(clientId, playerTeam, oppositionTeam, type).id();
-            clientMatches.formsById().put(created, token);
+            clientMatches.formsById.put(created, token);
             return created;
         });
-        return clientMatches.matchesById().get(id);
+        return clientMatches.matchesById.get(id);
     }
 
     /**
      * @return the token of the form that started the match, or {@code null} if no form did
      */
     public UUID formToken(UUID clientId, long matchId) {
-        ClientMatches clientMatches = matchesByClient.get(clientId);
-        return clientMatches == null ? null : clientMatches.formsById().get(matchId);
+        return forClient(clientId).formsById.get(matchId);
     }
 
     public Match getMatch(UUID clientId, long id) {
-        ClientMatches clientMatches = matchesByClient.get(clientId);
-        return clientMatches == null ? null : clientMatches.matchesById().get(id);
+        return forClient(clientId).matchesById.get(id);
     }
 
     /**
@@ -125,7 +202,7 @@ public class MatchRepository {
      * @throws MatchNotFoundException if there's no such match
      */
     public Match update(UUID clientId, long matchId, UnaryOperator<Match> update) {
-        Match updated = forClient(clientId).matchesById().computeIfPresent(matchId, (id, match) -> update.apply(match));
+        Match updated = forClient(clientId).matchesById.computeIfPresent(matchId, (id, match) -> update.apply(match));
         if (updated == null) {
             throw new MatchNotFoundException(matchId);
         }
@@ -142,7 +219,6 @@ public class MatchRepository {
     }
 
     public List<Match> getMatches(UUID clientId) {
-        ClientMatches clientMatches = matchesByClient.get(clientId);
-        return clientMatches == null ? List.of() : List.copyOf(clientMatches.matchesById().values());
+        return List.copyOf(forClient(clientId).matchesById.values());
     }
 }

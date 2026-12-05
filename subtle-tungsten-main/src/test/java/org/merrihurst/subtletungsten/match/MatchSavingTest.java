@@ -28,7 +28,11 @@ import org.merrihurst.subtletungsten.persistence.SqliteMatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +57,34 @@ class MatchSavingTest {
     private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
             new BallResult(0, false, batter, null);
 
+    private final TestClock clock = new TestClock();
     private MatchRepository repository;
+
+    /**
+     * A clock that only moves when the test moves it, to tell how long a client has been idle.
+     */
+    private static final class TestClock extends Clock {
+        private Instant now = Instant.parse("2026-12-05T12:00:00Z");
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
     private MatchService service;
 
     /**
@@ -67,8 +98,8 @@ class MatchSavingTest {
         };
 
         @Override
-        public List<StoredMatch> loadAll() {
-            return List.of();
+        public List<StoredMatch> load(String clientId) {
+            return stored.values().stream().filter(match -> match.clientId().equals(clientId)).toList();
         }
 
         @Override
@@ -127,7 +158,7 @@ class MatchSavingTest {
     }
 
     private MatchService service(MatchStore store, MatchSaver saver) {
-        repository = new MatchRepository(store);
+        repository = new MatchRepository(store, clock);
         CoinToss heads = new CoinToss() {
             @Override
             public Toss.Coin flip() {
@@ -569,6 +600,83 @@ class MatchSavingTest {
         service(store, saver);
         youBatting();
         assertFalse(store.written.isEmpty());
+    }
+
+    private IdleClientEvictor evictor(MatchSaver saver) {
+        return new IdleClientEvictor(repository, saver, Duration.ofMinutes(30), null);
+    }
+
+    @Test
+    void anIdleClientsSavedMatchesAreDroppedAndComeBackTheSame() {
+        FlakyStore store = new FlakyStore();
+        MatchSaver saver = new MatchSaver(store, 1, Runnable::run);
+        service(store, saver);
+        long id = youBatting();
+        service.nextOver(client, id, at(id));
+        Match before = repository.getMatch(client, id);
+        clock.advance(Duration.ofMinutes(31));
+
+        evictor(saver).evictIdleClients();
+
+        Match after = repository.getMatch(client, id);
+        assertNotSame(before, after);
+        assertEquals(MatchMapper.toSaved(before), MatchMapper.toSaved(after));
+        service.nextOver(client, id, at(id));
+        assertStored(store, id);
+        assertEquals(2, store.written.getLast().inningses().getFirst().overs().size(),
+                "the saver forgot the match, so its first save since writes it in full");
+    }
+
+    @Test
+    void anIdleClientWithPlayStillToSaveIsKept() {
+        FlakyStore store = new FlakyStore();
+        MatchSaver saver = new MatchSaver(store, 10, Runnable::run);
+        service(store, saver);
+        long id = youBatting();
+        store.failing = true;
+        service.nextOver(client, id, at(id));
+        Match unsaved = repository.getMatch(client, id);
+        clock.advance(Duration.ofHours(1));
+
+        evictor(saver).evictIdleClients();
+
+        assertSame(unsaved, repository.getMatch(client, id));
+        store.failing = false;
+        service.retryFailedSave(client, id);
+        assertStored(store, id);
+    }
+
+    @Test
+    void aSaveWaitingToBeWrittenKeepsTheClient() {
+        FlakyStore store = new FlakyStore();
+        HeldWrites writes = new HeldWrites();
+        MatchSaver saver = new MatchSaver(store, 1, writes);
+        service(store, saver);
+        long id = youBatting();
+        Match waiting = repository.getMatch(client, id);
+        clock.advance(Duration.ofHours(1));
+
+        evictor(saver).evictIdleClients();
+
+        assertSame(waiting, repository.getMatch(client, id));
+        writes.runAll();
+        assertStored(store, id);
+    }
+
+    @Test
+    void theIdleTimeMustBePositive() {
+        service(MatchStore.NONE, 1);
+        MatchSaver saver = new MatchSaver(MatchStore.NONE, 1, Runnable::run);
+        assertThrows(IllegalArgumentException.class, () -> new IdleClientEvictor(repository, saver, 0));
+    }
+
+    @Test
+    void closingStopsTheTimer() {
+        service(MatchStore.NONE, 1);
+        IdleClientEvictor evictor = new IdleClientEvictor(repository, new MatchSaver(MatchStore.NONE, 1, Runnable::run),
+                30);
+        assertDoesNotThrow(evictor::close);
+        assertDoesNotThrow(evictor(new MatchSaver(MatchStore.NONE, 1, Runnable::run))::close);
     }
 
     @Test
