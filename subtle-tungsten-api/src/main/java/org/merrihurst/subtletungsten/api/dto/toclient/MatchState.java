@@ -43,6 +43,7 @@ import java.util.List;
  * @param intervalTitle        the break the over just bowled has brought about, e.g. {@code "Lunch on day 1"}, or
  *                             {@code null} if play goes straight on
  * @param resumeLabel          what to call restarting play after the break, or {@code null} if there isn't one
+ * @param insight              the partnership, recent overs, charts and conditions
  * @param controls             what helps the user choose a bowler, or play several overs in a row
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
@@ -54,7 +55,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String nextBowler, String nextBowlerType, String defaultBowler,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
-                         PlayControls controls) {
+                         MatchInsight insight, PlayControls controls) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -164,6 +165,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String nextBreak = "";
         private String intervalTitle;
         private String resumeLabel;
+        private MatchInsight insight;
         private PlayControls controls;
 
         private Builder() {
@@ -324,6 +326,11 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder insight(MatchInsight insight) {
+            this.insight = insight;
+            return this;
+        }
+
         public Builder controls(PlayControls controls) {
             this.controls = controls;
             return this;
@@ -334,7 +341,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
-                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, controls);
+                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel,
+                    insight, controls);
         }
     }
 }

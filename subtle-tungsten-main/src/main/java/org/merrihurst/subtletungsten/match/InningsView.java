@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -48,6 +49,7 @@ import java.util.stream.Stream;
  * @param declareWarning what declaring now would cost the batting side, or {@code null} if it can't declare or isn't
  *                       behind
  * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
+ * @param insight        the partnership, recent overs, charts and conditions
  * @param controls       what helps the user choose a bowler, or play several overs in a row
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
@@ -57,7 +59,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, Interval interval, List<CommentaryLine> commentary,
-                          PlayControls controls) {
+                          MatchInsight insight, PlayControls controls) {
 
     /**
      * A batter at the crease.
@@ -136,6 +138,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver, Commentator.annotate(replayBalls(innings), commentary), batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, interval, Commentator.recent(commentary),
+                MatchInsights.of(match),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings)));
     }
@@ -294,7 +297,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @return e.g. {@code .} for a dot ball, {@code 4}, {@code W}, or for an extra the runs and its kind, e.g.
      * {@code 1wd} or {@code 5nb}, as the runs alone would hide that the ball was bowled again or not off the bat
      */
-    private static String symbol(BallResult ball) {
+    static String symbol(BallResult ball) {
         if (ball.wicket()) {
             // Runs completed before a run out still count, so they're shown too, e.g. 1W
             return ball.runs() == 0 ? "W" : ball.runs() + "W";
@@ -319,6 +322,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .requiredRunRate(requiredRunRate)
                 .thisOver(thisOver)
                 .balls(balls)
+                .insight(insight)
                 .canDeclare(canDeclare)
                 .declareWarning(declareWarning)
                 .day(day)

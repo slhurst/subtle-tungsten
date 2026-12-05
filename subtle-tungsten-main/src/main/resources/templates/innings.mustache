@@ -5,7 +5,10 @@
     {{> partials/head}}
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
+    <script src="/webjars/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <link href="/insight.css" rel="stylesheet">
     <script src="/redirect.js"></script>
+    <script src="/insight.js"></script>
     <script src="/replay.js"></script>
     <script src="/commentary.js"></script>
     <script src="/bowlerPicker.js"></script>
@@ -27,7 +30,7 @@
     {{! Results are added here for screen readers. It's outside the action cards, so a break hiding them doesn't silence it }}
     <div id="announcer" class="visually-hidden" aria-live="polite"></div>
 
-    <div class="row g-4">
+    <div class="row g-4 insight-layout">
         <div class="col-lg-6">
             <div class="card scoreboard mb-4">
                 <div class="card-body p-4">
@@ -91,7 +94,7 @@
             </div>
         </div>
 
-        <div class="col-lg-6">
+        <div class="col-lg-6 insight-right">
             {{! The action sits at the top of the column, so its buttons stay put as the scoreboard changes.
                 On a phone it sticks to the bottom of the screen instead. }}
             {{! A break for lunch, tea or stumps takes the action's place until play resumes. }}
@@ -156,7 +159,18 @@
             {{> partials/commentary}}
 
             <div id="scorecard" class="card mb-4">
-                <div class="card-header bg-transparent fw-semibold py-3">Scorecard</div>
+                <div class="card-header bg-transparent pt-3">
+                    <h2 class="visually-hidden">Scorecard</h2>
+                    <ul class="nav nav-tabs card-header-tabs scorecard-tabs" role="tablist">
+                        <li class="nav-item" role="presentation"><button type="button" class="nav-link active" id="battingTab" data-bs-toggle="tab" data-bs-target="#battingPane" role="tab" aria-controls="battingPane" aria-selected="true">Batting</button></li>
+                        <li class="nav-item" role="presentation"><button type="button" class="nav-link" id="bowlingTab" data-bs-toggle="tab" data-bs-target="#bowlingPane" role="tab" aria-controls="bowlingPane" aria-selected="false" tabindex="-1">Bowling</button></li>
+                        <li class="nav-item" role="presentation"><button type="button" class="nav-link" id="wicketsTab" data-bs-toggle="tab" data-bs-target="#wicketsPane" role="tab" aria-controls="wicketsPane" aria-selected="false" tabindex="-1">Wickets</button></li>
+                        <li class="nav-item" role="presentation"><button type="button" class="nav-link" id="wormTab" data-bs-toggle="tab" data-bs-target="#wormPane" role="tab" aria-controls="wormPane" aria-selected="false" tabindex="-1">Worm</button></li>
+                        <li class="nav-item" role="presentation"><button type="button" class="nav-link" id="rateTab" data-bs-toggle="tab" data-bs-target="#ratePane" role="tab" aria-controls="ratePane" aria-selected="false" tabindex="-1">Run rate</button></li>
+                    </ul>
+                </div>
+                <div class="tab-content">
+                <div class="tab-pane active" id="battingPane" role="tabpanel" aria-labelledby="battingTab" tabindex="0">
                 <div class="table-responsive">
                     <table class="table table-sm mb-0 align-middle scorecard">
                         <thead>
@@ -187,7 +201,9 @@
                     </table>
                 </div>
                 <div id="didNotBat" class="px-3 py-2 small text-body-secondary border-top{{^scorecard.didNotBat}} hidden{{/scorecard.didNotBat}}">{{#scorecard.didNotBat}}{{#-first}}Did not bat: {{/-first}}{{.}}{{^-last}}, {{/-last}}{{/scorecard.didNotBat}}</div>
-                <div class="table-responsive border-top">
+                </div>
+                <div class="tab-pane" id="bowlingPane" role="tabpanel" aria-labelledby="bowlingTab" tabindex="0">
+                <div class="table-responsive">
                     <table class="table table-sm mb-0 align-middle scorecard">
                         <thead>
                         <tr class="text-body-secondary small">
@@ -207,7 +223,14 @@
                         </tbody>
                     </table>
                 </div>
+                </div>
+                {{> partials/insightPanes}}
+                </div>
             </div>
+        </div>
+
+        <div class="col-lg-6 insight-below">
+            {{> partials/insight}}
         </div>
     </div>
 </main>

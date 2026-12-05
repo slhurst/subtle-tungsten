@@ -272,6 +272,7 @@ function updateState(newState, catchingUp, showStoppage) {
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderThisOver(newState.thisOver || []);
         renderScorecard(newState.scorecard);
+        renderInsight(newState.insight);
         bowlerPicker.render(newState.controls);
         updateBatting(newState);
         // During a break the scoreboard keeps showing the day being played; it moves on when play resumes
