@@ -151,6 +151,22 @@ and four-fifths as likely to score as once set. The effect fades over their firs
 A set batter is a little better than the format's average odds, so innings totals stay about where they were before
 getting set counted. `BallOdds` has the numbers.
 
+### Concentration and nerves
+
+How long a batter has been in, and how near a milestone, matter too. All of it is worked out from the scorecard, so
+seeded simulations draw the same numbers as before:
+
+- **Breaks.** Lunch, tea and stumps unsettle a set batter, who starts again as if they'd faced 20 balls, so is a
+  little more vulnerable for the first ten or so balls after it. A batter still getting set gains nothing from the
+  break. Only multi-day matches have breaks.
+- **Long innings.** After 150 balls a batter's concentration starts to go: they're a tenth more likely to get out for
+  every hundred balls beyond that, up to three tenths.
+- **Nervous nineties.** Within ten runs of a hundred (or two hundred, and so on), a batter is 15% more likely to get
+  out and 10% less likely to score off a ball. In the five runs before a fifty, it's half that.
+
+To keep innings totals where they were, a set batter in a Test or a 50-over match is a little harder to get out than
+before these counted.
+
 ### The ball
 
 Each innings starts with a new ball, which helps seamers for its first 15 overs. Over the next 10 it goes soft, which

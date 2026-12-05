@@ -3,12 +3,14 @@ package org.merrihurst.subtletungsten.simulate.des;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -93,6 +95,30 @@ class DesBallCalculatorTest {
         });
         des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 17);
         assertEquals(17, seen[0]);
+    }
+
+    @Test
+    void passesTheBatterStateToTheOutcomeCalculator() {
+        BatterState[] seen = new BatterState[1];
+        DesBallCalculator des = new DesBallCalculator(new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the batter's state should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch,
+                                            BatterState batterState, int ballAge, double fatigue, int keeping) {
+                seen[0] = batterState;
+                return new BallResult(0, false, batter, null);
+            }
+        });
+        BatterState state = new BatterState(160, 4, 93);
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, state, 0,
+                0, FieldingAttributes.AVERAGE_RATING);
+        assertEquals(state, seen[0]);
     }
 
     @Test

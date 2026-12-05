@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.function.Function;
-import java.util.function.ToIntFunction;
 
 @Component
 public class OverCalculator {
@@ -63,7 +63,7 @@ public class OverCalculator {
         while (legalBalls < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
-                    ballsFaced(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
+                    batterState(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
                     conditions.fatigue(), keeping(conditions.bowlingTeam()));
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
             balls.add(ballResult);
@@ -106,12 +106,17 @@ public class OverCalculator {
 
     /**
      * @param bowledSoFar every ball of the over so far, including the {@code fromStart} that were bowled before
-     *                    {@link #bowl} was called and so already counted by {@link Conditions#ballsFaced()}
+     *                    {@link #bowl} was called and so already counted by {@link Conditions#batters()}
      */
-    private static int ballsFaced(Player batter, Conditions conditions, List<BallResult> bowledSoFar, int fromStart) {
-        int thisCall = (int) bowledSoFar.subList(fromStart, bowledSoFar.size()).stream()
-                .filter(b -> b.faced() && batter.equals(b.batter())).count();
-        return conditions.ballsFaced().applyAsInt(batter) + thisCall;
+    private static BatterState batterState(Player batter, Conditions conditions, List<BallResult> bowledSoFar,
+                                           int fromStart) {
+        BatterState state = conditions.batters().apply(batter);
+        for (BallResult ball : bowledSoFar.subList(fromStart, bowledSoFar.size())) {
+            if (batter.equals(ball.batter())) {
+                state = state.after(ball);
+            }
+        }
+        return state;
     }
 
     /**
@@ -127,8 +132,8 @@ public class OverCalculator {
      * @param onWicket    what happens when a wicket falls
      * @param aggression  how each batter has been told to play
      * @param pitch       how the pitch is playing
-     * @param ballsFaced  how many balls each batter has faced this innings up to the start of the (part-)over being
-     *                    bowled, so how set they are
+     * @param batters     where each batter's innings had got to at the start of the (part-)over being bowled, so how
+     *                    set, tired and nervous they are
      * @param ballAge     how many overs old the ball is; the same for the whole over, as a new one is only taken
      *                    between overs
      * @param fatigue     the bowling rating points the bowler has lost to tiredness. It's the same for the whole over,
@@ -136,14 +141,14 @@ public class OverCalculator {
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                             PitchAttributes pitch, ToIntFunction<Player> ballsFaced, int ballAge, double fatigue) {
+                             PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue) {
         /**
          * Conditions for a fresh bowler with a new ball.
          */
         public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                           OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                          PitchAttributes pitch, ToIntFunction<Player> ballsFaced) {
-            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, ballsFaced, 0, 0);
+                          PitchAttributes pitch, Function<Player, BatterState> batters) {
+            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, 0, 0);
         }
 
         public Conditions {
@@ -153,7 +158,7 @@ public class OverCalculator {
             Objects.requireNonNull(onWicket, "onWicket");
             Objects.requireNonNull(aggression, "aggression");
             Objects.requireNonNull(pitch, "pitch");
-            Objects.requireNonNull(ballsFaced, "ballsFaced");
+            Objects.requireNonNull(batters, "batters");
         }
     }
 

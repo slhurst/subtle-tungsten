@@ -374,9 +374,18 @@ class AttributeBasedBallCalculatorTest {
     }
 
     @Test
-    void facingMoreBallsOnceSetChangesNothing() {
+    void facingMoreBallsOnceSetChangesNothingUntilConcentrationSlips() {
         Player batter = batter(70, 70, 70, 70);
-        assertEquals(bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET), bowl(SEAMER, batter, 200));
+        assertEquals(bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET),
+                bowl(SEAMER, batter, BallOdds.CONCENTRATION_LASTS));
+    }
+
+    @Test
+    void aLongInningsWearsDownConcentration() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals fresh = bowl(SEAMER, batter, BallOdds.CONCENTRATION_LASTS);
+        Totals tired = bowl(SEAMER, batter, BallOdds.CONCENTRATION_LASTS + 200);
+        assertTrue(tired.wickets() > fresh.wickets(), "fresh " + fresh + ", tired " + tired);
     }
 
     @Test

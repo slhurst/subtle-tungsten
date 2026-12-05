@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -107,6 +108,19 @@ class WorkloadTest {
     void limitedOversMatchesHaveNoBreaks() {
         assertEquals(Workload.NONE, Workload.freshAtStartOf(MatchType.FIFTY_OVER));
         assertEquals(0, Workload.freshAtStartOf(MatchType.TEST).startElapsed());
+    }
+
+    @Test
+    void battersCanTellWhenTheLatestBreakFell() {
+        Workload test = Workload.freshAtStartOf(MatchType.TEST);
+        assertEquals(0, test.oversBeforeLatestBreak(29), "no break yet");
+        assertEquals(30, test.oversBeforeLatestBreak(30), "lunch");
+        assertEquals(60, test.oversBeforeLatestBreak(75), "tea");
+        // An innings starting 20 overs into a session gets to its first break after 10 overs
+        Workload later = new Workload(ImmutableMap.of(), 20, 30);
+        assertEquals(0, later.oversBeforeLatestBreak(9));
+        assertEquals(10, later.oversBeforeLatestBreak(10));
+        assertEquals(0, Workload.NONE.oversBeforeLatestBreak(100), "no breaks outside a match");
     }
 
     private static Team team(String name, long id) {

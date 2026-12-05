@@ -38,6 +38,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a tired bowler is easier to face (see {@code Workload})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
+ *     <li>a batter still getting set, just back from a break, tiring late in a long innings or nearing a hundred is
+ *     more likely to get out (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
@@ -175,12 +177,25 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     /**
-     * @param fatigue taken straight off the bowler's rating, so a tired bowler is easier to face in every way
-     * @param keeping how many byes get through (see {@link BallOdds#byeFactor})
+     * Bowls to a batter who has scored nothing and been through no break, so only getting set and tiring count.
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, BatterState.faced(ballsFaced), ballAge,
+                fatigue, keeping);
+    }
+
+    /**
+     * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
+     * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
+     * @param batterState how set, tired and nervous the batter is (see
+     *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
@@ -197,7 +212,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
 
-        BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), ballsFaced);
+        BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), batterState);
 
         Extra extra = odds.extra(random, bowling.style(), keeping);
         if (extra != null) {

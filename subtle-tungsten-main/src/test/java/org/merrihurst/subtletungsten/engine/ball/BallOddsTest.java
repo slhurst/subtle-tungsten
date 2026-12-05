@@ -155,7 +155,7 @@ class BallOddsTest {
                     && fifteenthBall.wicketFactor() > set.wicketFactor(), matchType.toString());
             assertTrue(firstBall.scoringFactor() < fifteenthBall.scoringFactor()
                     && fifteenthBall.scoringFactor() < set.scoringFactor(), matchType.toString());
-            assertEquals(set, odds.whenFaced(BallOdds.Approach.NEUTRAL, 500));
+            assertEquals(set, odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.CONCENTRATION_LASTS));
             assertEquals(1, firstBall.boundaryFactor());
         }
     }
@@ -169,6 +169,66 @@ class BallOddsTest {
             assertTrue(set.wicketFactor() < 1 && firstBall.wicketFactor() > 1, matchType + ": " + firstBall + ", " + set);
             assertTrue(set.scoringFactor() > 1 && firstBall.scoringFactor() < 1, matchType + ": " + firstBall + ", " + set);
         }
+    }
+
+    @Test
+    void aBreakUnsettlesASetBatterForAFewBalls() {
+        BallOdds odds = BallOdds.of(MatchType.TEST);
+        BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(100, 100, 0));
+        BallOdds.Approach afterBreak = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(100, 0, 0));
+        assertEquals(odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.BALLS_SET_AFTER_A_BREAK), afterBreak);
+        assertTrue(afterBreak.wicketFactor() > set.wicketFactor() && afterBreak.scoringFactor() < set.scoringFactor());
+        BallOdds.Approach newBatter = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
+        assertTrue(afterBreak.wicketFactor() < newBatter.wicketFactor(), "a set batter needn't start again");
+        int reset = BallOdds.BALLS_TO_GET_SET - BallOdds.BALLS_SET_AFTER_A_BREAK;
+        assertEquals(set, odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(100, reset, 0)));
+    }
+
+    @Test
+    void aBreakDoesntHelpABatterStillGettingSet() {
+        BallOdds odds = BallOdds.of(MatchType.TEST);
+        assertEquals(odds.whenFaced(BallOdds.Approach.NEUTRAL, 5),
+                odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(5, 0, 0)));
+    }
+
+    @Test
+    void concentrationSlowlySlipsInALongInnings() {
+        assertEquals(1, BallOdds.concentration(BallOdds.CONCENTRATION_LASTS));
+        assertEquals(1.1, BallOdds.concentration(BallOdds.CONCENTRATION_LASTS + 100), 1e-9);
+        assertEquals(1 + BallOdds.MOST_CONCENTRATION_LAPSE, BallOdds.concentration(1000), 1e-9);
+
+        BallOdds odds = BallOdds.of(MatchType.TEST);
+        BallOdds.Approach fresh = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.CONCENTRATION_LASTS);
+        BallOdds.Approach tired = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.CONCENTRATION_LASTS + 100);
+        assertEquals(1.1, tired.wicketFactor() / fresh.wicketFactor(), 1e-9);
+        assertEquals(fresh.scoringFactor(), tired.scoringFactor(), "only getting out changes");
+    }
+
+    @Test
+    void battersAreNervousInTheNinetiesAndLessSoInTheForties() {
+        assertEquals(0, BallOdds.nerves(0));
+        assertEquals(0, BallOdds.nerves(44));
+        assertEquals(0.5, BallOdds.nerves(45));
+        assertEquals(0.5, BallOdds.nerves(49));
+        assertEquals(0, BallOdds.nerves(50));
+        assertEquals(0, BallOdds.nerves(89));
+        assertEquals(1, BallOdds.nerves(90));
+        assertEquals(1, BallOdds.nerves(99));
+        assertEquals(0, BallOdds.nerves(100));
+        assertEquals(0.5, BallOdds.nerves(147));
+        assertEquals(0, BallOdds.nerves(189));
+        assertEquals(1, BallOdds.nerves(190), "the nervous one-nineties");
+    }
+
+    @Test
+    void nervesRaiseTheRiskAndSlowTheScoring() {
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        BallOdds.Approach calm = odds.whenFaced(attack, new BatterState(80, 80, 80));
+        BallOdds.Approach nervous = odds.whenFaced(attack, new BatterState(80, 80, 95));
+        assertEquals(BallOdds.NERVES_WICKET_RISK, nervous.wicketFactor() / calm.wicketFactor(), 1e-9);
+        assertEquals(BallOdds.NERVES_SCORING, nervous.scoringFactor() / calm.scoringFactor(), 1e-9);
+        assertEquals(calm.boundaryFactor(), nervous.boundaryFactor());
     }
 
     @Test

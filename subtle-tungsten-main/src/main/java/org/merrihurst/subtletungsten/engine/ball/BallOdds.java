@@ -41,6 +41,46 @@ final class BallOdds {
     static final double NEW_BATTER_SCORING = 0.8;
 
     /**
+     * After a break (lunch, tea or stumps) a set batter has to get their eye in again, though not from scratch: they
+     * start again as if they'd faced this many balls, so they're a little vulnerable for the first ten or so after it.
+     */
+    static final int BALLS_SET_AFTER_A_BREAK = 20;
+
+    /**
+     * How many balls a batter can face before their concentration starts to go.
+     */
+    static final int CONCENTRATION_LASTS = 150;
+
+    /**
+     * How much more likely a batter is to get out for every hundred balls they've faced beyond
+     * {@link #CONCENTRATION_LASTS}, as tiredness and lapses of concentration creep in. It's slow: a batter who has
+     * batted all day is only a little easier to get out than one who has just got set.
+     */
+    static final double CONCENTRATION_LAPSE_PER_HUNDRED_BALLS = 0.1;
+
+    /**
+     * The most that lost concentration adds to the chance of getting out, reached after 450 balls.
+     */
+    static final double MOST_CONCENTRATION_LAPSE = 0.3;
+
+    /**
+     * How many runs short of a hundred (or two hundred, and so on) a batter gets nervous: the nervous nineties.
+     * Short of a fifty it's half as many runs, and half as strong.
+     */
+    static final int NERVOUS_RUNS = 10;
+
+    /**
+     * How many times more likely a batter in the nineties is to get out.
+     */
+    static final double NERVES_WICKET_RISK = 1.15;
+
+    /**
+     * How likely a batter in the nineties is to score off a ball, as a share of how likely otherwise: they're more
+     * careful, and the fielding side sets the field to tie them down.
+     */
+    static final double NERVES_SCORING = 0.9;
+
+    /**
      * The odds of runs off a ball that isn't a wicket.
      *
      * @param scoringOneIn 1 in this many balls scores, for an average match-up
@@ -71,12 +111,12 @@ final class BallOdds {
     // The wicket odds are for a chance: a catch or stumping can still go down (see Fielding), so they're a little
     // shorter than the dismissals they lead to, to keep averages where they were before chances were missed.
     // P(wicket) 1/57; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
-    private static final BallOdds TEST = new BallOdds(57, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05),
+    private static final BallOdds TEST = new BallOdds(57, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.855, 1.05),
             new ExtraOdds(0.004, 0.006, 0.003, 0.006));
     // P(wicket) 1/34; P(runs) 1/2, of which P(6) 5/150, P(4) 25/150, P(3) 3/150, P(2) 22/150, P(1) 95/150
     // The boundary split is lower than it was before bowlers' overs were capped: with weaker bowlers sent down the
     // overs the best two used to bowl, the old one gave well over 300 an innings, with too many of them in boundaries.
-    private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 5, 30, 33, 55), new GettingSet(0.78, 1.05),
+    private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 5, 30, 33, 55), new GettingSet(0.77, 1.05),
             new ExtraOdds(0.025, 0.004, 0.002, 0.012));
     // P(wicket) 1/16; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
     private static final BallOdds TWENTY_OVER = new BallOdds(16, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
@@ -98,8 +138,10 @@ final class BallOdds {
      * The odds above are tuned to average cricket, new batters and set ones together, so a set batter is safer and
      * scores more than them, and a new one less. These factors say how much, for a set batter; a new one's follow
      * from {@link #NEW_BATTER_WICKET_RISK} and {@link #NEW_BATTER_SCORING}. They were picked to keep the simulated
-     * averages where they were before getting set counted. The shorter the format, the sooner batters get out, so the
-     * more of their balls are faced while still getting set, and the further a set batter is from average.
+     * averages where they were before getting set counted, and the Test and 50-over wicket factors lowered a little
+     * when breaks, concentration and nerves came to count, to make up for the wickets those add. The shorter the
+     * format, the sooner batters get out, so the more of their balls are faced while still getting set, and the
+     * further a set batter is from average.
      *
      * @param setWicketFactor  multiplies the chance of a set batter getting out
      * @param setScoringFactor multiplies the chance of a set batter scoring off a ball
@@ -119,14 +161,56 @@ final class BallOdds {
     }
 
     /**
-     * Adjusts an approach for how set the batter is. A new batter hasn't got their eye in, so is more likely to get
-     * out and less likely to score, until they've faced {@link #BALLS_TO_GET_SET} balls. Only the odds change, not how
-     * many numbers are drawn, so seeded simulations stay deterministic.
+     * Adjusts an approach for how set the batter is, as {@link #whenFaced(Approach, BatterState)} does for a batter
+     * with no runs who hasn't been through a break.
      *
      * @param ballsFaced how many balls the batter has already faced this innings
      */
     Approach whenFaced(Approach approach, int ballsFaced) {
-        return gettingSet.apply(approach, ballsFaced);
+        return whenFaced(approach, BatterState.faced(ballsFaced));
+    }
+
+    /**
+     * Adjusts an approach for where the batter's innings has got to:
+     * <ul>
+     *     <li>a new batter hasn't got their eye in, so is more likely to get out and less likely to score, until
+     *     they've faced {@link #BALLS_TO_GET_SET} balls</li>
+     *     <li>a break unsettles a set batter, who starts again as if they'd faced {@link #BALLS_SET_AFTER_A_BREAK}</li>
+     *     <li>a long innings wears down concentration (see {@link #CONCENTRATION_LASTS})</li>
+     *     <li>nearing a hundred, or less so a fifty, makes a batter nervous (see {@link #NERVOUS_RUNS})</li>
+     * </ul>
+     * Only the odds change, not how many numbers are drawn, so seeded simulations stay deterministic.
+     */
+    Approach whenFaced(Approach approach, BatterState batter) {
+        int settled = Math.min(batter.ballsFaced(), batter.ballsSinceBreak() + BALLS_SET_AFTER_A_BREAK);
+        Approach set = gettingSet.apply(approach, settled);
+        double nerves = nerves(batter.runs());
+        double wicketFactor = concentration(batter.ballsFaced()) * (1 + (NERVES_WICKET_RISK - 1) * nerves);
+        double scoringFactor = 1 - (1 - NERVES_SCORING) * nerves;
+        return new Approach(set.wicketFactor() * wicketFactor, set.scoringFactor() * scoringFactor,
+                set.boundaryFactor());
+    }
+
+    /**
+     * @return what lost concentration multiplies the chance of getting out by: 1 until the batter has faced
+     * {@link #CONCENTRATION_LASTS} balls, then rising slowly to at most {@code 1 + }{@link #MOST_CONCENTRATION_LAPSE}
+     */
+    static double concentration(int ballsFaced) {
+        double beyond = Math.max(0, ballsFaced - CONCENTRATION_LASTS) / 100.0;
+        return 1 + Math.min(MOST_CONCENTRATION_LAPSE, beyond * CONCENTRATION_LAPSE_PER_HUNDRED_BALLS);
+    }
+
+    /**
+     * @return how nervous a batter on this score is, from 0 to 1: fully within {@link #NERVOUS_RUNS} of a hundred
+     * (or two hundred, and so on), half within half as many of a fifty (or one hundred and fifty), and otherwise not
+     * at all
+     */
+    static double nerves(int runs) {
+        int pastHundreds = runs % 100;
+        if (pastHundreds >= 100 - NERVOUS_RUNS) {
+            return 1;
+        }
+        return pastHundreds < 50 && pastHundreds >= 50 - NERVOUS_RUNS / 2 ? 0.5 : 0;
     }
 
     static BallOdds of(MatchType matchType) {

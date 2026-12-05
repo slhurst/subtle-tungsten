@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -138,6 +139,44 @@ class InningsCalculatorTest {
         assertTrue(seventhOver > 0);
         assertEquals(List.of(seventhOver, seventhOver, seventhOver, seventhOver, seventhOver, seventhOver),
                 fatigue.subList(36, 42), "the same for the whole over, before and after the wicket");
+    }
+
+    @Test
+    void eachBatterKnowsTheirRunsAndTheBallsTheyHaveFacedSinceTheLatestBreak() {
+        Player opener = batting.players().get(0);
+        List<BatterState> openerStates = new ArrayList<>();
+        // The opener hits the first ball of each over they face for four and blocks the rest, so keeps the strike for
+        // the whole over; the other opener blocks every ball of theirs
+        BallCalculator recordingStates = new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the batter's state should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, BatterState batterState, int ballAge,
+                                            double fatigue, int keeping) {
+                if (!batter.equals(opener)) {
+                    return new BallResult(0, false, batter, null);
+                }
+                openerStates.add(batterState);
+                return new BallResult(batterState.ballsFaced() % 6 == 0 ? 4 : 0, false, batter, null);
+            }
+        };
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingStates));
+        Innings innings = innings(MatchType.TEST);
+        Workload workload = Workload.freshAtStartOf(MatchType.TEST);
+        // A Test breaks for lunch after 30 overs, of which the opener faced 15
+        for (int i = 0; i < 16; i++) {
+            calculator.calculateNextOver(innings, bowler1, false, PitchAttributes.MIDWAY, workload);
+            calculator.calculateNextOver(innings, bowler2, false, PitchAttributes.MIDWAY, workload);
+        }
+
+        assertEquals(new BatterState(89, 89, 60), openerStates.get(89), "the last ball before lunch");
+        assertEquals(new BatterState(90, 0, 60), openerStates.get(90), "the first ball after lunch");
+        assertEquals(new BatterState(91, 1, 64), openerStates.get(91));
     }
 
     @Test
