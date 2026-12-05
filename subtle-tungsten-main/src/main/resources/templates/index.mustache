@@ -3,38 +3,59 @@
 <head>
     <title>Subtle Tungsten</title>
     {{> partials/head}}
+    <link href="/between.css" rel="stylesheet">
 </head>
 <body>
 {{> partials/header}}
 <main class="container st-container">
-    <div class="card mb-4">
-        <div class="card-body p-4 text-center">
-            <h1 class="h3 mb-2">Ready for a match?</h1>
-            <p class="text-body-secondary mb-4">Pick two teams and take to the field.</p>
-            <a id="newMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>
-        </div>
-    </div>
-
-    <h2 class="h5 mb-3">Continue a match</h2>
-    <div class="card">
-        <div class="list-group list-group-flush">
-            {{#matches}}
-            <form action="/continueMatch" method="post" class="list-group-item p-0">
-                <input type="hidden" name="continueMatch" value="{{matchId}}">
-                <button type="submit" class="btn w-100 text-start d-flex justify-content-between align-items-center px-3 py-3">
-                    <span>
-                        <span class="d-block">{{playerTeamName}} <span class="vs text-body-secondary mx-1">vs</span> {{oppositionTeamName}}</span>
-                        <span class="small text-body-secondary">{{format}} · {{progress}}</span>
-                    </span>
-                    <span class="text-body-secondary">Continue &rsaquo;</span>
-                </button>
-            </form>
-            {{/matches}}
-            {{^matches}}
-            <div class="list-group-item text-body-secondary py-3">No matches in progress.</div>
-            {{/matches}}
-        </div>
+    <h1 class="h3 text-center mb-4">Main menu</h1>
+    <div class="vstack gap-4">
+        <section class="card" aria-labelledby="newMatchTitle">
+            <div class="card-body p-4 text-center">
+                <div class="display-6 mb-2" aria-hidden="true">&#127951;</div>
+                <h2 id="newMatchTitle" class="h4">Ready for a match?</h2>
+                <p class="text-body-secondary mb-4">Pick two teams and take to the field.</p>
+                <a id="newMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>
+            </div>
+        </section>
+        <section class="card" aria-labelledby="continueTitle">
+            <div class="card-body p-4 text-center">
+                <div class="display-6 mb-2" aria-hidden="true">&#128203;</div>
+                <h2 id="continueTitle" class="h4">Continue a match</h2>
+                {{#anyMatches}}
+                <form action="/match" method="get">
+                    <label for="matchId" class="text-body-secondary mb-3">Carry on with a match, or look back at a result.</label>
+                    <select id="matchId" name="matchId" class="form-select mb-2">
+                        {{#anyInProgress}}
+                        <optgroup label="In progress">
+                            {{#inProgress}}
+                            <option value="{{matchId}}">{{matchId}}. {{playerTeamName}} v {{oppositionTeamName}}</option>
+                            {{/inProgress}}
+                        </optgroup>
+                        {{/anyInProgress}}
+                        {{#anyFinished}}
+                        <optgroup label="Finished">
+                            {{#finished}}
+                            <option value="{{matchId}}">{{matchId}}. {{playerTeamName}} v {{oppositionTeamName}}</option>
+                            {{/finished}}
+                        </optgroup>
+                        {{/anyFinished}}
+                    </select>
+                    {{! The list has too little room on a phone for the details, and may cut off the names }}
+                    <ul class="list-unstyled small text-body-secondary mb-4 match-details">
+                        {{#inProgress}}<li data-match="{{matchId}}">{{playerTeamName}} v {{oppositionTeamName}}<br>{{format}} · {{progress}}</li>{{/inProgress}}
+                        {{#finished}}<li data-match="{{matchId}}">{{playerTeamName}} v {{oppositionTeamName}}<br>{{format}} · {{outcome}}</li>{{/finished}}
+                    </ul>
+                    <button id="openMatch" type="submit" class="btn btn-outline-primary btn-lg px-4">Open match</button>
+                </form>
+                {{/anyMatches}}
+                {{^anyMatches}}
+                <p class="text-body-secondary mb-0">No matches yet. Matches you start are listed here until the server restarts.</p>
+                {{/anyMatches}}
+            </div>
+        </section>
     </div>
 </main>
+<script src="/home.js"></script>
 </body>
 </html>

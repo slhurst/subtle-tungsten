@@ -3,6 +3,7 @@
 <head>
     <title>Innings end · Subtle Tungsten</title>
     {{> partials/head}}
+    <link href="/between.css" rel="stylesheet">
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/redirect.js"></script>
     <script src="/newMatch.js"></script>
@@ -13,7 +14,19 @@
     <h1 class="h3 mb-3">Innings end{{#interval}} · {{title}}{{/interval}}</h1>
     <div class="card text-center mb-4">
         <div class="card-body p-4">
+            {{#latest}}
+            <div class="small text-body-secondary">{{battingTeamName}}</div>
+            <div class="headline-score">{{latestScore}}</div>
+            <div class="small text-body-secondary mb-3">{{overs}} overs, R.P.O. {{runsPerOver}}</div>
+            {{/latest}}
             <p class="lead mb-4">{{summary}}</p>
+            {{#target}}
+            <dl class="row g-2 mb-4 target">
+                <div class="col"><dt class="label">Target</dt><dd class="h3 mb-0">{{runs}}</dd></div>
+                <div class="col"><dt class="label">Overs</dt><dd class="h3 mb-0">{{overs}}</dd></div>
+                <div class="col"><dt class="label">Required R.P.O.</dt><dd class="h3 mb-0">{{runRate}}</dd></div>
+            </dl>
+            {{/target}}
             {{#followOnChoice}}
             <button id="enforceFollowOn" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Enforce the follow-on</button>
             <button id="batAgain" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}})">Bat again</button>
@@ -23,6 +36,8 @@
             {{/followOnChoice}}
         </div>
     </div>
+    {{> partials/topPerformers}}
+    <h2 class="h5 mb-3">Scorecards</h2>
     {{> partials/inningsSummary}}
 </main>
 </body>

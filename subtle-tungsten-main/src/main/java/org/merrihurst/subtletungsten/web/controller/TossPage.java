@@ -1,7 +1,10 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.Team;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -21,10 +24,31 @@ final class TossPage {
         model.put("playerTeamId", match.playerTeam().id());
         model.put("oppositionTeamId", match.opposingTeam().id());
         model.put("matchId", match.id());
+        model.put("format", match.type().getLabel());
+        model.put("formatDetail", describe(match.type()));
+        model.put("playerXi", xi(match.playerTeam()));
+        model.put("oppositionXi", xi(match.opposingTeam()));
         // Only a tossed match keeps its XIs, whatever the address says
         model.put("kept", kept && match.toss() != null);
         if (match.toss() != null) {
             model.put("toss", MainController.TossResult.of(match));
         }
+    }
+
+    /**
+     * A member of an XI, in batting order.
+     */
+    public record XiPlayer(String name, boolean keeper) {
+    }
+
+    private static List<XiPlayer> xi(Team team) {
+        return team.players().stream().map(p -> new XiPlayer(p.name(), p.equals(team.wicketkeeper()))).toList();
+    }
+
+    private static String describe(MatchType type) {
+        if (type.isMultiDay()) {
+            return "Two innings a side over " + type.getDays() + " days of " + type.getOversPerDay() + " overs";
+        }
+        return "One innings a side of " + type.getMaxOvers() + " overs";
     }
 }

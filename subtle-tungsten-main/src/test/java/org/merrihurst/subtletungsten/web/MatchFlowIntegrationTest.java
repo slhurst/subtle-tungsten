@@ -149,6 +149,9 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> newMatch = alice.startMatch("TWENTY_OVER");
         assertEquals(200, newMatch.statusCode());
         assertTrue(newMatch.body().contains("startInnings(1, 1, 2)"), "new match page should offer to start match 1");
+        assertTrue(newMatch.body().contains("One innings a side of 20 overs"));
+        assertTrue(newMatch.body().contains("JM Bairstow <abbr title=\"Wicketkeeper\">(wk)</abbr>"),
+                "both XIs should be listed");
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
         assertTrue(home.contains("T20 · Toss to come"), "home page should say what format match 1 is and how far it's got");
@@ -236,6 +239,7 @@ class MatchFlowIntegrationTest {
         assertEquals(200, afterInnings.statusCode());
         assertTrue(afterInnings.body().contains("Innings end"));
         assertTrue(afterInnings.body().contains("to win"), "the chasing side should be told what it needs");
+        assertTrue(afterInnings.body().contains("Required R.P.O.") && afterInnings.body().contains("Top bowling"));
 
         // The player's side then bats against bowlers chosen for the opposition, over by over
         HttpResponse<String> batting = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
@@ -251,6 +255,14 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> result = alice.post("/afterInnings", "matchId=1");
         assertTrue(result.body().contains("Match end"), "the match should be over");
         assertTrue(result.body().contains("won by") || result.body().contains("tie"), "the result should be shown");
+        assertTrue(result.body().contains("Top batting") && result.body().contains("Top bowling"),
+                "the best players should be shown");
+        String menu = alice.get("/").body();
+        assertTrue(menu.contains("<optgroup label=\"Finished\">") && !menu.contains("<optgroup label=\"In progress\">"),
+                "a finished match can be looked back at");
+        assertFalse(menu.contains(">Main menu</a>"), "the main menu needn't link to itself");
+        String reopened = alice.get("/match?matchId=1").body();
+        assertTrue(reopened.contains("Match end") && reopened.contains(">Main menu</a>"));
         assertTrue(result.body().indexOf("New match") < result.body().indexOf("<details"),
                 "the result should come before the scorecards");
         assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
@@ -324,7 +336,8 @@ class MatchFlowIntegrationTest {
     void testMatchBreaksForLunchTeaAndStumpsEach30Overs() throws Exception {
         Browser carol = new Browser();
         carol.get("/");
-        carol.startMatchAndWinToss("TEST");
+        assertTrue(carol.startMatchAndWinToss("TEST").body()
+                .contains("Two innings a side over 5 days of 90 overs"));
         Stomp stomp = carol.connectStomp();
 
         // Carol bats first, then the sides take turns until the match is over

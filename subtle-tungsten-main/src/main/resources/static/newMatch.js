@@ -5,6 +5,7 @@ var TOSS_SPIN = 1200;
 function toss(matchId, call) {
     $("#call").addClass("hidden");
     $("#tossing").removeClass("hidden");
+    $("#coin").text("").addClass("spinning");
     // Skip the spin for anyone who has asked their system for less motion
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var spin = reduceMotion ? 0 : TOSS_SPIN;
@@ -17,6 +18,7 @@ function toss(matchId, call) {
             }, Math.max(0, spin - (Date.now() - started)));
         })
         .fail(function () {
+            $("#coin").text("?").removeClass("spinning");
             $("#tossing").addClass("hidden");
             $("#call").removeClass("hidden");
             $("#tossError").removeClass("hidden");
@@ -24,6 +26,7 @@ function toss(matchId, call) {
 }
 
 function showToss(matchId, result) {
+    $("#coin").text(result.landed).removeClass("spinning");
     $("#tossing").addClass("hidden");
     $("#tossError").addClass("hidden");
     $("#tossResult").removeClass("hidden");
@@ -35,6 +38,8 @@ function showToss(matchId, result) {
             startInnings(matchId, result.bowlingTeamId, result.battingTeamId);
         });
     }
+    // The call buttons have gone, so a keyboard user carries on from the next choice
+    $("#tossResult button:visible").first().trigger("focus");
 }
 
 function startInnings(matchId, bowlingTeamId, battingTeamId) {

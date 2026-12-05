@@ -57,6 +57,15 @@ For example: `./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 
+### Main menu, and between innings
+
+The app opens on a main menu: start a new match, or pick an earlier one from the list to carry on with it or look back at
+its result. Every other page has a **Main menu** button. Matches are held in memory for your browser session, so they're
+lost when the server restarts.
+
+The toss page lists both XIs. The page after an innings shows its score and best players, and the target when the chase
+is next; the result page shows each side's scores and the match's best batting and bowling.
+
 ### Picking your XI
 
 Choose 11 of the squad, including a wicketkeeper, and put them in batting order. With more than one wicketkeeper in the

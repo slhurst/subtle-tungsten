@@ -1,0 +1,32 @@
+<div class="row g-4 mb-4">
+    {{#anyBatters}}
+    <div class="col-sm">
+        <section class="card h-100">
+            <h2 class="card-header bg-transparent py-3 h6 mb-0">Top batting</h2>
+            <ul class="list-group list-group-flush">
+                {{#topBatters}}
+                <li class="list-group-item performer">
+                    <span class="d-block"><span class="fw-semibold">{{name}}</span> <span class="small text-body-secondary">{{team}}</span></span>
+                    <span class="performer-figures">{{figures}}</span>
+                </li>
+                {{/topBatters}}
+            </ul>
+        </section>
+    </div>
+    {{/anyBatters}}
+    {{#anyBowlers}}
+    <div class="col-sm">
+        <section class="card h-100">
+            <h2 class="card-header bg-transparent py-3 h6 mb-0">Top bowling</h2>
+            <ul class="list-group list-group-flush">
+                {{#topBowlers}}
+                <li class="list-group-item performer">
+                    <span class="d-block"><span class="fw-semibold">{{name}}</span> <span class="small text-body-secondary">{{team}}</span></span>
+                    <span class="performer-figures">{{figures}}</span>
+                </li>
+                {{/topBowlers}}
+            </ul>
+        </section>
+    </div>
+    {{/anyBowlers}}
+</div>
