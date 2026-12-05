@@ -136,7 +136,7 @@ public class MainController {
             TossPage.put(match, kept, model);
             return new ModelAndView("newMatch", model);
         }
-        // The redirect carries the model's notice on in its address
+        // Emptied so nothing in it is added to the redirect's address, which carries the notice on by itself
         model.clear();
         return new ModelAndView("redirect:/afterInnings?matchId=" + matchId + (elsewhere ? "&elsewhere=true" : ""));
     }

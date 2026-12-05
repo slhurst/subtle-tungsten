@@ -80,12 +80,12 @@ public class MatchService {
         }
     }
 
-    /**
-     * The answer to a request about the innings in progress.
-     */
     static final String PLAYED_ELSEWHERE =
             "Another tab is playing this match, so nothing was done. This is where it has got to";
 
+    /**
+     * The answer to a request about the innings in progress.
+     */
     public sealed interface Reply {
         /**
          * The request can't be carried out, e.g. because there's no such match, it's for the other side, or the
@@ -104,14 +104,14 @@ public class MatchService {
         }
 
         /**
-         * Where the innings has got to.
-         */
-        /**
          * The page that asked is showing an innings that has since finished, e.g. because another tab played it out.
          */
         record MovedOn(long matchId) implements Reply {
         }
 
+        /**
+         * Where the innings has got to.
+         */
         record InPlay(InningsView view) implements Reply {
         }
     }
@@ -445,6 +445,7 @@ public class MatchService {
     /**
      * Runs a request to play on, but only if the page that sent it is up to date. Otherwise the user has chosen
      * without seeing where the match has got to, so nothing is done.
+     * Unlike {@link #state}, it needs a position: a request without one can't show that it's up to date.
      */
     private Reply play(UUID clientId, Long matchId, Position position, BiFunction<Match, Innings, Reply> action) {
         return inInnings(clientId, matchId, position, (match, innings) -> {
