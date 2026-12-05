@@ -58,7 +58,7 @@ class SaveRetryPagesTest {
 
     private final MatchRepository matchRepository = new MatchRepository(store);
     private final MatchService service = new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
-            (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null))),
+            d -> new BallResult(0, false, d.batter(), null))),
             new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
             new MatchSaver(store, 1, Runnable::run));
     private final ClientSession clientSession = new ClientSession();

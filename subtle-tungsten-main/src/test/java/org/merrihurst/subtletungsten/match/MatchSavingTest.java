@@ -54,8 +54,7 @@ class MatchSavingTest {
     private final UUID client = UUID.randomUUID();
 
     /** Every ball is a dot unless the test says otherwise. */
-    private BallCalculator ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
-            new BallResult(0, false, batter, null);
+    private BallCalculator ballCalculator = d -> new BallResult(0, false, d.batter(), null);
 
     private final TestClock clock = new TestClock();
     private MatchRepository repository;
@@ -167,8 +166,7 @@ class MatchSavingTest {
             }
         };
         service = new MatchService(repository,
-                new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
-                        ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced))),
+                new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))),
                 new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), heads,
                 saver);
         return service;
@@ -220,9 +218,9 @@ class MatchSavingTest {
 
         // A wicket off the first ball stops the over for the next batter
         List<BallResult> bowled = new ArrayList<>();
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> {
-            BallResult ball = bowled.isEmpty() ? new BallResult(0, true, batter, WicketType.BOWLED)
-                    : new BallResult(1, false, batter, null);
+        ballCalculator = d -> {
+            BallResult ball = bowled.isEmpty() ? new BallResult(0, true, d.batter(), WicketType.BOWLED)
+                    : new BallResult(1, false, d.batter(), null);
             bowled.add(ball);
             return ball;
         };
@@ -238,7 +236,7 @@ class MatchSavingTest {
         service.nextOver(client, id, at(id));
         assertSaved(file, id);
         // A Test side can't declare before it has batted a while
-        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null);
+        ballCalculator = d -> new BallResult(0, false, d.batter(), null);
         while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
             view(service.nextOver(client, id, at(id)));
         }

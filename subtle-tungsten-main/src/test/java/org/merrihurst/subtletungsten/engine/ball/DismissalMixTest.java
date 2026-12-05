@@ -29,7 +29,7 @@ class DismissalMixTest {
 
     private static final int WICKETS = 100_000;
 
-    private static final BallCalculator CALCULATOR = (bowler, batter, type, aggression, pitch, ballsFaced) -> null;
+    private static final BallCalculator CALCULATOR = d -> null;
 
     private static Player bowler(BowlingStyle style) {
         return new Player(style.name(), new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT, style));

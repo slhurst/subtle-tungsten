@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -64,12 +65,10 @@ public class OverCalculator {
         OptionalInt runsNeeded = conditions.runsNeeded();
         int legalBalls = Over.legalBalls(balls);
         Pressure pressure = conditions.pressure();
+        int keeping = keeping(conditions.bowlingTeam());
         while (legalBalls < 6) {
-            BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
-                    conditions.aggression().apply(striker), conditions.pitch(),
-                    batterState(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
-                    conditions.fatigue(), keeping(conditions.bowlingTeam()), pressure,
-                    conditions.weather(), conditions.phase());
+            BallResult ballResult = ballCalculator.calculateBall(conditions.delivery(bowler, striker,
+                    batterState(striker, conditions, balls, start.balls().size()), keeping, pressure));
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
             balls.add(ballResult);
             // After fielding, so a dropped catch counts as the dot ball it is
@@ -156,44 +155,35 @@ public class OverCalculator {
                              PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
                              Pressure pressure, Weather weather, InningsPhase phase) {
         /**
-         * Conditions outside any phase of the innings, so with the field set as in a Test.
+         * Conditions for a fresh bowler with a new ball, at the start of an innings with no pressure on the batting
+         * side, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so with the field set as in
+         * a Test. The {@code with} methods change one thing from there.
          */
-        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
-                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                          PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
-                          Pressure pressure, Weather weather) {
-            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, ballAge,
-                    fatigue, pressure, weather, InningsPhase.NONE);
+        public static Conditions of(MatchType matchType, List<Player> yetToBat, Team bowlingTeam,
+                                    OptionalInt runsNeeded, OnWicket onWicket,
+                                    Function<Player, BattingAggression> aggression, PitchAttributes pitch,
+                                    Function<Player, BatterState> batters) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
+                    0, 0, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE);
+        }
+
+        public Conditions withBallAge(int ballAge) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
+                    ballAge, fatigue, pressure, weather, phase);
+        }
+
+        public Conditions withPhase(InningsPhase phase) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
+                    ballAge, fatigue, pressure, weather, phase);
         }
 
         /**
-         * Conditions in {@link Weather#NEUTRAL} weather.
+         * The ball the {@code striker} faces next, which differs from the others of the over only in what the
+         * striker's innings and the pressure have come to.
          */
-        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
-                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                          PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
-                          Pressure pressure) {
-            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, ballAge,
-                    fatigue, pressure, Weather.NEUTRAL);
-        }
-
-        /**
-         * Conditions with no pressure on the batting side, as at the start of an innings.
-         */
-        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
-                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                          PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue) {
-            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, ballAge,
-                    fatigue, Pressure.NONE);
-        }
-
-        /**
-         * Conditions for a fresh bowler with a new ball.
-         */
-        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
-                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                          PitchAttributes pitch, Function<Player, BatterState> batters) {
-            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, 0, 0);
+        Delivery delivery(Player bowler, Player striker, BatterState batterState, int keeping, Pressure pressure) {
+            return new Delivery(bowler, striker, matchType, aggression.apply(striker), pitch, batterState, ballAge,
+                    fatigue, keeping, pressure, weather, phase);
         }
 
         public Conditions {
