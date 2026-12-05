@@ -144,7 +144,8 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
     /**
      * Closes the connection, which Spring does when the app stops. The last connection to close also folds the log back
      * into the file and deletes it, so the file can normally be copied on its own. If something else has the file open
-     * then, the log stays, which is harmless: SQLite folds it in the next time the file is opened. A call after this opens a new connection.
+     * then, the log stays, which is harmless: SQLite folds it in the next time the file is opened. A call after this
+     * opens a new connection.
      */
     @Override
     public synchronized void close() {
@@ -179,13 +180,15 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
             // The busy timeout comes first, so that the others wait for a lock too
             statement.execute("PRAGMA busy_timeout = " + BUSY_TIMEOUT_MILLIS);
             // Kept in the file, so this only changes it the first time. It's also the first statement that reads the
-            // file, so it's what fails if the file isn't a database, before anything has been written to it
+            // file, so it's what fails if the file isn't a database, before anything has been written to it.
+            //
             // SQLite answers with the mode it ended up in rather than failing when it can't use the log, so that's
             // checked, as saves would carry on but be slower
             try (ResultSet mode = statement.executeQuery("PRAGMA journal_mode = WAL")) {
-                if (!"wal".equalsIgnoreCase(mode.getString(1))) {
+                String journalMode = mode.getString(1);
+                if (!"wal".equalsIgnoreCase(journalMode)) {
                     logger.warn("The matches database {} can't use a write-ahead log, so it's in {} mode", file,
-                            mode.getString(1));
+                            journalMode);
                 }
             }
             // Applies to this connection only, so it's set every time one is opened
