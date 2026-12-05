@@ -54,6 +54,7 @@ public class MainController {
     @GetMapping("/")
     public ModelAndView home(HttpSession session, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(session);
+        matchService.matches(clientId).forEach(m -> matchService.retryFailedSave(clientId, m.id()));
         // Newest first, as that's the one most likely to be wanted
         Map<Boolean, List<MatchDto>> matches = matchService.matches(clientId).stream()
                 .sorted(Comparator.comparingLong(Match::id).reversed())
@@ -149,6 +150,7 @@ public class MainController {
         }
         Match match = refusalAsHttpError(() -> matchService.match(clientId, matchId));
         if (match.inningses().isEmpty()) {
+            matchService.retryFailedSave(clientId, matchId);
             TossPage.put(match, kept, matchService.saveWarning(clientId, matchId), model);
             return new ModelAndView("newMatch", model);
         }

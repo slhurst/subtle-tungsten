@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 /**
  * Writes matches to the {@link MatchStore}, and counts each match's failed saves in a row, so the user can be warned
  * about a match that isn't being saved. A failure doesn't stop play: the next save that succeeds writes the whole match.
+ * That is after the next change, or a retry when the user looks at the match, which a finished one depends on.
  */
 @Component
 public class MatchSaver {
@@ -34,7 +35,8 @@ public class MatchSaver {
      * One match's saves. Its monitor is the match's save lock.
      */
     private static final class Saves {
-        // Only changed while holding the lock, but read without it, so that showing a page never waits for a write
+        // Only changed while holding the lock, but read without it, so that showing a saved match never waits for a
+        // write. Above zero, the latest save failed
         private volatile int failuresInARow;
     }
 
@@ -57,13 +59,38 @@ public class MatchSaver {
     void save(UUID clientId, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
         Saves match = saves.computeIfAbsent(new Key(clientId, matchId), _ -> new Saves());
         synchronized (match) {
-            try {
-                store.write(snapshot.get());
-                match.failuresInARow = 0;
-            } catch (RuntimeException e) {
-                match.failuresInARow++;
-                logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, match.failuresInARow, e);
+            write(match, matchId, snapshot);
+        }
+    }
+
+    /**
+     * Saves the match again if its last save failed, and otherwise does nothing. A retry is a save like any other, so
+     * one that fails adds to the failures in a row. The same rules about locks apply as for {@link #save}.
+     */
+    void retry(UUID clientId, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
+        Saves match = saves.get(new Key(clientId, matchId));
+        // Checked before taking the lock too, so that looking at a saved match never waits for a write
+        if (match == null || match.failuresInARow == 0) {
+            return;
+        }
+        synchronized (match) {
+            // Another save may have succeeded while this one waited for the lock
+            if (match.failuresInARow > 0) {
+                write(match, matchId, snapshot);
             }
+        }
+    }
+
+    /**
+     * Call it while holding the match's save lock.
+     */
+    private void write(Saves match, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
+        try {
+            store.write(snapshot.get());
+            match.failuresInARow = 0;
+        } catch (RuntimeException e) {
+            match.failuresInARow++;
+            logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, match.failuresInARow, e);
         }
     }
 

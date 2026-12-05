@@ -189,6 +189,8 @@ public class MatchService {
     }
 
     /**
+     * For showing the innings page, so if there's an innings to show, a failed save of the match is retried.
+     *
      * @return where the latest innings of the match has got to, or {@code null} if no innings is in progress
      * @throws RequestRefused if this client has no such match
      */
@@ -197,7 +199,11 @@ public class MatchService {
         Innings latest = match.getLatestInnings();
         InningsView view = latest == null ? null : locked(latest,
                 () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, bowlerChooser));
-        return view == null ? null : view.withSaveWarning(saveWarning(clientId, matchId));
+        if (view == null) {
+            return null;
+        }
+        retryFailedSave(clientId, matchId);
+        return view.withSaveWarning(saveWarning(clientId, matchId));
     }
 
     /**
@@ -219,6 +225,8 @@ public class MatchService {
     }
 
     /**
+     * For showing the page after an innings, so a failed save of the match is retried.
+     *
      * @return the match, once at least one innings has been played in it and the latest is over
      * @throws RequestRefused if there's no such match, or no innings has finished yet
      */
@@ -228,6 +236,7 @@ public class MatchService {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT, "No innings has been played in match " + matchId);
         }
         requireLatestInningsComplete(match);
+        retryFailedSave(clientId, matchId);
         return match;
     }
 
@@ -501,15 +510,28 @@ public class MatchService {
      * lock.
      */
     private void save(UUID clientId, long matchId) {
-        matchSaver.save(clientId, matchId, () -> {
-            Match match = matchRepository.getMatch(clientId, matchId);
-            UUID formToken = matchRepository.formToken(clientId, matchId);
-            // Only the latest innings can still change
-            Innings latest = match.getLatestInnings();
-            String json = latest == null ? MatchMapper.encode(match) : locked(latest, () -> MatchMapper.encode(match));
-            return new MatchStore.StoredMatch(clientId.toString(), matchId,
-                    formToken == null ? null : formToken.toString(), MatchMapper.FORMAT_VERSION, json);
-        });
+        matchSaver.save(clientId, matchId, () -> snapshot(clientId, matchId));
+    }
+
+    /**
+     * Saves the match again if its last save failed. It's for when the user looks at the match, as a finished one has
+     * no more changes to save it. Never call it while holding the match's or an innings' lock.
+     */
+    public void retryFailedSave(UUID clientId, long matchId) {
+        matchSaver.retry(clientId, matchId, () -> snapshot(clientId, matchId));
+    }
+
+    /**
+     * @return the match's row as the match is now. Call it while holding the match's save lock
+     */
+    private MatchStore.StoredMatch snapshot(UUID clientId, long matchId) {
+        Match match = matchRepository.getMatch(clientId, matchId);
+        UUID formToken = matchRepository.formToken(clientId, matchId);
+        // Only the latest innings can still change
+        Innings latest = match.getLatestInnings();
+        String json = latest == null ? MatchMapper.encode(match) : locked(latest, () -> MatchMapper.encode(match));
+        return new MatchStore.StoredMatch(clientId.toString(), matchId,
+                formToken == null ? null : formToken.toString(), MatchMapper.FORMAT_VERSION, json);
     }
 
     /**

@@ -266,11 +266,7 @@ class MatchSavingTest {
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> view(service.state(client, id, null)));
         Thread next = new Thread(() -> service.setAggression(client, id, position, "You2", BattingAggression.DEFEND));
         next.start();
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (next.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
-            Thread.onSpinWait();
-        }
-        assertEquals(Thread.State.BLOCKED, next.getState(), "the second save waits for the first");
+        awaitBlocked(next);
         finish.countDown();
         slow.join();
         next.join();
@@ -289,8 +285,118 @@ class MatchSavingTest {
 
         service.nextOver(client, id, at(id));
         service.startInnings(client, id, you.id(), them.id());
+        store.failing = true;
+        service.nextOver(client, id, at(id));
+        service.retryFailedSave(client, id);
 
-        assertEquals(List.of(false, false), locked);
+        assertEquals(List.of(false, false, false, false), locked);
+    }
+
+    @Test
+    void aFailedLastSaveIsRetriedWhenTheMatchIsViewed() {
+        FlakyStore store = new FlakyStore();
+        service(store, 10);
+        long id = youBatting();
+        while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
+            service.nextOver(client, id, at(id));
+        }
+        store.failing = true;
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.declare(client, id, at(id)));
+        store.failing = false;
+        int saves = store.written.size();
+
+        service.afterInnings(client, id);
+
+        assertEquals(saves + 1, store.written.size());
+        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+        service.afterInnings(client, id);
+        service.retryFailedSave(client, id);
+        assertEquals(saves + 1, store.written.size(), "there's nothing left to save");
+    }
+
+    @Test
+    void viewingTheInningsRetriesAFailedSave() {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        store.failing = true;
+        service.nextOver(client, id, at(id));
+        store.failing = false;
+        int saves = store.written.size();
+
+        assertNull(service.inningsInPlay(client, id).saveWarning(), "the page shows how the retry went");
+
+        assertEquals(saves + 1, store.written.size());
+        service.inningsInPlay(client, id);
+        assertEquals(saves + 1, store.written.size());
+    }
+
+    @Test
+    void viewingASavedMatchWritesNothing() {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        int saves = store.written.size();
+
+        service.inningsInPlay(client, id);
+        service.retryFailedSave(client, id);
+        service.retryFailedSave(client, 99);
+
+        assertEquals(saves, store.written.size());
+    }
+
+    @Test
+    void failedRetriesCountTowardsTheWarning() {
+        FlakyStore store = new FlakyStore();
+        service(store, 3);
+        long id = youBatting();
+        store.failing = true;
+        service.nextOver(client, id, at(id));
+
+        assertNull(service.inningsInPlay(client, id).saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, service.inningsInPlay(client, id).saveWarning());
+
+        store.failing = false;
+        service.retryFailedSave(client, id);
+        assertNull(service.saveWarning(client, id));
+    }
+
+    @Test
+    void aRetryWaitingBehindASuccessfulSaveWritesNothing() throws InterruptedException {
+        FlakyStore store = new FlakyStore();
+        service(store, 1);
+        long id = youBatting();
+        Position position = at(id);
+        store.failing = true;
+        service.setAggression(client, id, position, "You1", BattingAggression.ATTACK);
+        store.failing = false;
+        int saves = store.written.size();
+        CountDownLatch writing = new CountDownLatch(1);
+        CountDownLatch finish = new CountDownLatch(1);
+        store.beforeWriting = () -> {
+            writing.countDown();
+            await(finish);
+        };
+
+        Thread save = new Thread(() -> service.setAggression(client, id, position, "You2", BattingAggression.DEFEND));
+        save.start();
+        await(writing);
+        Thread retry = new Thread(() -> service.retryFailedSave(client, id));
+        retry.start();
+        awaitBlocked(retry);
+        finish.countDown();
+        save.join();
+        retry.join();
+
+        assertEquals(saves + 1, store.written.size());
+    }
+
+    private static void awaitBlocked(Thread thread) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (thread.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        assertEquals(Thread.State.BLOCKED, thread.getState(), "it waits for the save lock");
     }
 
     private static void await(CountDownLatch latch) {
