@@ -171,6 +171,16 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void aTeamsKeeperIsOneOfItsOwnWicketkeepers() {
+        List<Player> players = players(true);
+        Player keeper = players.get(6);
+        assertSame(keeper, new Team(players, "t", 1, keeper.withForm(5)).wicketkeeper(), "the team's own copy");
+        assertThrows(IllegalArgumentException.class, () -> new Team(players, "t", 1, players.get(0)), "not a keeper");
+        assertThrows(IllegalArgumentException.class, () -> new Team(players, "t", 1, player("P99", 50, true)),
+                "not in the team");
+    }
+
+    @Test
     void teamsAreEqualByIdAlone() {
         Team a = new Team(players(false), "England", 1);
         Team renamed = new Team(players(true), "England XI", 1);

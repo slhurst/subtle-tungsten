@@ -231,6 +231,11 @@ body {
 
 .squad th, .squad td { padding-left: 1rem; padding-right: 1rem; }
 
+.squad .keeper-choice {
+    cursor: pointer;
+    white-space: nowrap;
+}
+
 .squad .rating {
     font-weight: 600;
     font-variant-numeric: tabular-nums;

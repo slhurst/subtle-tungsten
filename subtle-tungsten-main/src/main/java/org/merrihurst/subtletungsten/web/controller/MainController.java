@@ -75,11 +75,17 @@ public class MainController {
     public ModelAndView chooseXi(@ModelAttribute TeamsForm body, Map<String, Object> model) {
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
-        return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultTeam().players().stream().map(Player::name).toList(), null, model);
+        return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultTeam().players().stream().map(Player::name).toList(), null, null, model);
     }
 
+    /**
+     * Starts a match with the picked XI, then sends the browser on to the match by its address, so that refreshing
+     * that page doesn't post this form again. The form's token stops a second submission starting a second match.
+     */
     @PostMapping("/selectXI")
     public ModelAndView startMatch(@ModelAttribute TeamsForm body, @RequestParam(name = "players", required = false) List<String> players,
+                                   @RequestParam(name = "keeper", required = false) String keeper,
+                                   @RequestParam(name = "token", required = false) UUID token,
                                    HttpSession session, Map<String, Object> model) {
         Fixture fixture = getFixture(body);
         Squad playerSquad = fixture.player();
@@ -88,29 +94,54 @@ public class MainController {
         List<String> picked = players == null ? List.of() : players;
         Team playerTeam;
         try {
-            playerTeam = playerSquad.pick(picked);
+            playerTeam = playerSquad.pick(picked, keeper);
         } catch (IllegalArgumentException e) {
-            return selectXi(playerSquad, oppositionSquad, type, picked, e.getMessage(), model);
+            return selectXi(playerSquad, oppositionSquad, type, picked, keeper, e.getMessage(), model);
         }
         UUID clientId = clientSession.clientId(session);
-        Match match = matchService.createMatch(clientId, playerTeam, oppositionSquad.defaultTeam(), type);
-        model.put("playerTeam", match.playerTeam().name());
-        model.put("oppositionTeam", match.opposingTeam().name());
-        model.put("playerTeamId", match.playerTeam().id());
-        model.put("oppositionTeamId", match.opposingTeam().id());
-        model.put("matchId", match.id());
-
-        return new ModelAndView("newMatch", model);
+        Team oppositionTeam = oppositionSquad.defaultTeam();
+        Match match = matchService.createMatch(clientId, token, playerTeam, oppositionTeam, type);
+        // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
+        String kept = MatchService.sameFixture(match, playerTeam, oppositionTeam, type) ? "" : "&kept=true";
+        return new ModelAndView("redirect:/match?matchId=" + match.id() + kept);
     }
 
-    private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, List<String> selected, String error,
-                                         Map<String, Object> model) {
+    /**
+     * Shows a match wherever it has got to: the toss, the innings in play, or the page after the latest innings.
+     */
+    @GetMapping("/match")
+    public ModelAndView showMatch(@RequestParam("matchId") long matchId,
+                                  @RequestParam(name = "kept", defaultValue = "false") boolean kept,
+                                  HttpSession session, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(session);
+        // An innings in play is looked for first, as reading one means holding its lock, which only the service does
+        InningsView inPlay = refusalAsHttpError(() -> matchService.inningsInPlay(clientId, matchId));
+        if (inPlay != null) {
+            putInningsInPlay(inPlay, model);
+            return new ModelAndView("innings", model);
+        }
+        Match match = refusalAsHttpError(() -> matchService.match(clientId, matchId));
+        if (match.inningses().isEmpty()) {
+            TossPage.put(match, kept, model);
+            return new ModelAndView("newMatch", model);
+        }
+        return new ModelAndView("redirect:/afterInnings?matchId=" + matchId);
+    }
+
+    private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, List<String> selected,
+                                         String keeper, String error, Map<String, Object> model) {
         model.put("squad", squad);
+        model.put("token", UUID.randomUUID());
         // The picked players come first, in batting order, then the rest of the squad
         Map<String, Player> byName = squad.players().stream().collect(Collectors.toMap(Player::name, p -> p, (a, b) -> a));
-        List<SquadPlayer> rows = new ArrayList<>(selected.stream().distinct().map(byName::get).filter(Objects::nonNull)
-                .map(p -> new SquadPlayer(p, true)).toList());
-        squad.players().stream().filter(p -> !selected.contains(p.name())).forEach(p -> rows.add(new SquadPlayer(p, false)));
+        List<Player> xi = selected.stream().distinct().map(byName::get).filter(Objects::nonNull).toList();
+        List<String> keepers = xi.stream().filter(Player::wicketkeeper).map(Player::name).toList();
+        // The chosen keeper stays chosen if they can keep; otherwise it's the first keeper in the order
+        String keeping = keeper != null && keepers.contains(keeper) ? keeper : keepers.stream().findFirst().orElse(null);
+        List<SquadPlayer> rows = new ArrayList<>(xi.stream()
+                .map(p -> new SquadPlayer(p, true, p.name().equals(keeping))).toList());
+        squad.players().stream().filter(p -> !selected.contains(p.name()))
+                .forEach(p -> rows.add(new SquadPlayer(p, false, false)));
         model.put("players", rows);
         model.put("opposition", opposition);
         model.put("oppositionXi", opposition.defaultTeam().players());
@@ -379,7 +410,7 @@ public class MainController {
     /**
      * A squad member on the XI selection page.
      */
-    public record SquadPlayer(Player player, boolean selected) {
+    public record SquadPlayer(Player player, boolean selected, boolean keeping) {
     }
 
     private record Fixture(Squad player, Squad opposition, MatchType type) {

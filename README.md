@@ -57,6 +57,13 @@ For example: `./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 
+### Picking your XI
+
+Choose 11 of the squad, including a wicketkeeper, and put them in batting order. With more than one wicketkeeper in the
+XI, choose which of them keeps; the others can bowl. Confirming the XI takes you to the match's own address, so a
+refresh or a second click doesn't start another match. Going back and changing the XI changes that match until the coin
+is tossed.
+
 ### Ball-by-ball replay
 
 The server bowls an over at once, and the innings page then plays it back a ball at a time. The score, the batters and

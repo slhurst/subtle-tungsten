@@ -37,6 +37,21 @@ class SquadTest {
     }
 
     @Test
+    void theChosenKeeperKeepsThoughLowerInTheOrder() {
+        Squad squad = new Squad(players(16), "s", 3, FIRST_ELEVEN);
+        List<String> order = List.of("P7", "P12", "P1", "P2", "P3", "P4", "P5", "P6", "P8", "P9", "P10");
+        assertEquals("P12", squad.pick(order, "P12").wicketkeeper().name());
+        assertEquals("P7", squad.pick(order, null).wicketkeeper().name());
+    }
+
+    @Test
+    void theKeeperMustBeAWicketkeeperInTheXi() {
+        Squad squad = new Squad(players(16), "s", 3, FIRST_ELEVEN);
+        assertThrows(IllegalArgumentException.class, () -> squad.pick(FIRST_ELEVEN, "P1"), "not a keeper");
+        assertThrows(IllegalArgumentException.class, () -> squad.pick(FIRST_ELEVEN, "P12"), "not picked");
+    }
+
+    @Test
     void squadsHave15To18Players() {
         assertThrows(IllegalArgumentException.class, () -> new Squad(players(14), "s", 1, FIRST_ELEVEN));
         assertThrows(IllegalArgumentException.class, () -> new Squad(players(19), "s", 1, FIRST_ELEVEN));
