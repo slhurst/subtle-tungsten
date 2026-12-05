@@ -45,8 +45,9 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         int edge = batter.battingAttributes().overallRating() + batter.form()
                 - bowler.bowlingAttributes().overallRating() - bowler.form() - NEUTRAL_EDGE;
 
-        BallOdds.Approach approach = odds.underPressure(odds.whenFaced(
-                BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating()), delivery.batterState()), delivery.pressure());
+        BallOdds.Approach chosen = BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating());
+        BallOdds.Approach approach = odds.underPressure(odds.whenFaced(chosen, delivery.batterState()),
+                delivery.pressure());
 
         Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), delivery.keeping());
         if (extra != null) {
