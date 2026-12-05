@@ -1,0 +1,383 @@
+package org.merrihurst.subtletungsten.persistence;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MatchMapperTest {
+
+    private final Team you = team("You", 1);
+    private final Team them = team("Them", 2);
+
+    /**
+     * @return a team whose players all differ, with the second of its two keepers keeping
+     */
+    private static Team team(String name, long id) {
+        List<Player> players = IntStream.rangeClosed(1, 11)
+                .mapToObj(i -> new Player(name + i,
+                        new BattingAttributes(40 + i, 41 + i, 42 + i, 43 + i, 44 + i,
+                                i % 2 == 0 ? BattingHand.LEFT : BattingHand.RIGHT),
+                        new BowlingAttributes(20 + i, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN, 45 + i),
+                        i <= 2, i - 6, new FieldingAttributes(60 + i, 30 + i)))
+                .toList();
+        return new Team(players, name, id, players.get(1));
+    }
+
+    private Match match(MatchType type, Innings... inningses) {
+        return new Match(7, ImmutableList.copyOf(inningses), you, them, type, new Toss(Toss.Coin.TAILS, them, them));
+    }
+
+    private static Match roundTrip(Match match) {
+        Match loaded = MatchMapper.decode(MatchMapper.FORMAT_VERSION, MatchMapper.encode(match));
+        assertSameMatch(match, loaded);
+        return loaded;
+    }
+
+    /**
+     * Compares matches in detail, as players and teams count as equal by name or id alone, and an innings only equals
+     * itself. A record's string includes every component, so comparing those catches any that are lost.
+     */
+    private static void assertSameMatch(Match expected, Match actual) {
+        assertEquals(expected.id(), actual.id());
+        assertEquals(expected.type(), actual.type());
+        assertEquals(String.valueOf(expected.toss()), String.valueOf(actual.toss()));
+        assertEquals(expected.playerTeam().toString(), actual.playerTeam().toString());
+        assertEquals(expected.opposingTeam().toString(), actual.opposingTeam().toString());
+        assertEquals(expected.inningses().size(), actual.inningses().size());
+        for (int i = 0; i < expected.inningses().size(); i++) {
+            Innings before = expected.inningses().get(i);
+            Innings after = actual.inningses().get(i);
+            // Covers the score, the overs, the status and the teams
+            assertEquals(before.toString(), after.toString());
+            assertEquals(String.valueOf(before.getPartOver()), String.valueOf(after.getPartOver()));
+            assertEquals(before.isDeclared(), after.isDeclared());
+            assertEquals(before.getRunsToWin(), after.getRunsToWin());
+            assertEquals(before.getMaxOvers(), after.getMaxOvers());
+            for (Player batter : before.getBattingTeam().players()) {
+                assertEquals(before.getAggression(batter), after.getAggression(batter));
+            }
+        }
+        assertEquals(expected.situation(), actual.situation());
+        assertEquals(expected.oversElapsed(), actual.oversElapsed());
+        assertEquals(String.valueOf(expected.result()), String.valueOf(actual.result()));
+    }
+
+    /**
+     * @return an over of six sixes, which leaves the openers at the crease
+     */
+    private static Over sixes(Team batting, Team bowling) {
+        Player striker = batting.players().get(0);
+        BallResult six = new BallResult(6, false, striker, null);
+        return new Over(bowling.players().getLast(), ImmutableList.of(six, six, six, six, six, six),
+                batting.players().get(1), striker);
+    }
+
+    @Test
+    void matchBeforeTheTossRoundTrips() {
+        Match loaded = roundTrip(new Match(3, ImmutableList.of(), you, them, MatchType.TWENTY_OVER));
+
+        assertNull(loaded.toss());
+        assertEquals("You2", loaded.playerTeam().wicketkeeper().name());
+    }
+
+    @Test
+    void tossTheUserHasYetToActOnRoundTrips() {
+        Match loaded = roundTrip(new Match(3, ImmutableList.of(), you, them, MatchType.TEST,
+                new Toss(Toss.Coin.HEADS, you, null)));
+
+        assertNull(loaded.toss().battingFirst());
+    }
+
+    @Test
+    void teamWithoutAKeeperRoundTrips() {
+        Team keeperless = new Team(you.players(), "You", 1, null);
+
+        Match loaded = roundTrip(new Match(3, ImmutableList.of(), keeperless, them, MatchType.TEST));
+
+        assertNull(loaded.playerTeam().wicketkeeper());
+    }
+
+    @Test
+    void inningsNotYetBowledInRoundTrips() {
+        Innings innings = new Innings(you, them, _ -> false, MatchType.FIFTY_OVER);
+
+        Match loaded = roundTrip(match(MatchType.FIFTY_OVER, innings));
+
+        assertEquals(InningsStatus.NEW, loaded.getLatestInnings().getStatus());
+    }
+
+    @Test
+    void partOverNeedingABatterRoundTripsAndCanBeFinished() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).runs(31).overs(3).inProgress().build();
+        Player striker = innings.nextStriker();
+        Player nonStriker = innings.nextNonStriker();
+        innings.setPartOver(new PartOver(them.players().get(8),
+                ImmutableList.of(BallResult.extra(Extra.WIDE, 1, striker).withNonStriker(nonStriker),
+                        new BallResult(0, true, striker, WicketType.CAUGHT).withFielder(them.players().get(4))
+                                .withNonStriker(nonStriker)),
+                null, nonStriker));
+        innings.setAggression(nonStriker, BattingAggression.DEFEND);
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertTrue(loaded.getPartOver().needsBatter());
+        assertEquals(32, loaded.getRuns());
+        assertEquals(1, loaded.getWickets());
+        assertEquals(innings.yetToBat(), loaded.yetToBat());
+        loaded.setPartOver(loaded.getPartOver().withNewBatter(loaded.yetToBat().getFirst()));
+        assertFalse(loaded.getPartOver().needsBatter());
+    }
+
+    @Test
+    void runOutOfTheNonStrikerRoundTrips() {
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10),
+                ImmutableList.of(BallResult.runOut(1, striker, true).withNonStriker(nonStriker)
+                        .withFielder(them.players().get(5))),
+                null, striker));
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        BallResult ball = loaded.getPartOver().balls().getFirst();
+        assertTrue(ball.nonStrikerOut());
+        assertEquals("You2", ball.dismissed().name());
+        assertEquals("Them6", ball.fielder().name());
+    }
+
+    @Test
+    void missedChanceRoundTrips() {
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        BallResult dot = new BallResult(0, false, striker, null);
+        innings.addOver(new Over(them.players().getLast(), ImmutableList.of(
+                BallResult.missedChance(striker, new MissedChance(WicketType.STUMPED, them.players().get(1))),
+                BallResult.extra(Extra.LEG_BYE, 2, striker), dot, dot, dot, dot),
+                you.players().get(1), striker));
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        MissedChance missed = loaded.getOvers().getFirst().ballResults().getFirst().missed();
+        assertEquals(WicketType.STUMPED, missed.type());
+        assertEquals(them.players().get(1).toString(), missed.fielder().toString());
+    }
+
+    @Test
+    void namesakesOnOppositeSidesStayOnTheirOwnSide() {
+        List<Player> players = new ArrayList<>(them.players());
+        players.set(10, new Player("You1", new BattingAttributes(9), new BowlingAttributes(99)));
+        Team namesakes = new Team(players, "Them", 2);
+        Innings innings = InningsFixtures.innings(you, namesakes, MatchType.TEST).runs(6).build();
+
+        Match loaded = roundTrip(new Match(1, ImmutableList.of(innings), you, namesakes, MatchType.TEST));
+
+        Over over = loaded.getLatestInnings().getOvers().getFirst();
+        assertEquals(99, over.bowler().bowlingAttributes().overallRating());
+        assertEquals(41, over.ballResults().getFirst().batter().battingAttributes().overallRating());
+    }
+
+    @Test
+    void declarationRoundTrips() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).runs(250).wickets(4).declared().build();
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertTrue(loaded.isDeclared());
+        assertEquals(InningsStatus.COMPLETE, loaded.getStatus());
+    }
+
+    @Test
+    void chaseStillEndsWhenTheTargetIsReachedAfterLoading() {
+        Innings first = InningsFixtures.innings(them, you, MatchType.TWENTY_OVER).runs(65).overs(20).build();
+        Innings chase = new Innings(them, you, _ -> false, MatchType.TWENTY_OVER);
+        chase.setRunsToWin(66);
+        chase.addOver(sixes(you, them));
+
+        Match loaded = roundTrip(match(MatchType.TWENTY_OVER, first, chase));
+        loaded.getLatestInnings().addOver(sixes(you, them));
+
+        assertEquals(InningsStatus.COMPLETE, loaded.getLatestInnings().getStatus());
+        assertEquals(you, loaded.result().winner());
+    }
+
+    @Test
+    void followOnRoundTrips() {
+        Match match = match(MatchType.TEST,
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(450).declared().build(),
+                InningsFixtures.innings(you, them, MatchType.TEST).runs(150).wickets(10).build(),
+                InningsFixtures.innings(you, them, MatchType.TEST).runs(90).wickets(3).inProgress().build());
+
+        Match loaded = roundTrip(match);
+
+        assertEquals(you, loaded.inningses().get(1).getBattingTeam());
+        assertEquals(you, loaded.getLatestInnings().getBattingTeam());
+    }
+
+    @Test
+    void computersCaptainStillDeclaresAfterLoading() {
+        Innings innings = InningsFixtures.innings(them, you, MatchType.TEST).runs(648).overs(110).inProgress().build();
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertFalse(loaded.isDeclared());
+        loaded.addOver(sixes(them, you));
+        assertTrue(loaded.isDeclared());
+    }
+
+    @Test
+    void usersSideNeverDeclaresByItselfAfterLoading() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).runs(648).overs(110).inProgress().build();
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+        loaded.addOver(sixes(you, them));
+
+        assertFalse(loaded.isDeclared());
+    }
+
+    @Test
+    void declarationRuleIsRebuiltFromTheMatchBeforeTheInnings() {
+        Match before = match(MatchType.TEST,
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(400).wickets(10).overs(100).build(),
+                InningsFixtures.innings(you, them, MatchType.TEST).runs(150).wickets(10).overs(60).build());
+        Innings third = new Innings(you, them, DeclarationRule.forCaptainOf(before, them), MatchType.TEST);
+        third.setMaxOvers(before.maxOversForNextInnings());
+        third.addOver(sixes(them, you));
+
+        Innings loaded = roundTrip(before.withInnings(third)).getLatestInnings();
+
+        // The same overs must lead both to declare at the same point, once far enough ahead to set a target
+        int overs = 0;
+        while (third.getStatus() != InningsStatus.COMPLETE) {
+            third.addOver(sixes(them, you));
+            loaded.addOver(sixes(them, you));
+            overs++;
+            assertEquals(third.getStatus(), loaded.getStatus());
+        }
+        assertTrue(loaded.isDeclared());
+        assertTrue(overs > 1, "It shouldn't declare straight away");
+    }
+
+    @Test
+    void savedCopyDoesNotChangeWithLaterPlay() {
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        SavedMatch saved = MatchMapper.toSaved(match(MatchType.TEST, innings));
+
+        innings.addOver(sixes(you, them));
+
+        assertTrue(saved.inningses().getFirst().overs().isEmpty());
+    }
+
+    private static String sample() throws IOException {
+        try (InputStream in = MatchMapperTest.class.getResourceAsStream("/persistence/match-format-v1.json")) {
+            return new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * Matches saved by earlier builds must go on loading, so don't edit the sample to make this pass: a change to the
+     * format needs a new version, with its own sample.
+     */
+    @Test
+    void sampleOfFormatVersion1Loads() throws IOException {
+        Match match = MatchMapper.decode(1, sample());
+
+        assertEquals(4, match.id());
+        assertEquals(MatchType.TEST, match.type());
+        assertEquals("Them won the toss and chose to bat", match.toss().summary());
+        assertEquals("You2", match.playerTeam().wicketkeeper().name());
+        assertEquals(4, match.inningses().size());
+        assertTrue(match.inningses().getFirst().isDeclared());
+        Innings latest = match.getLatestInnings();
+        assertEquals(InningsStatus.IN_PROGRESS, latest.getStatus());
+        assertEquals(20, latest.getRunsToWin());
+        assertEquals(300, latest.getMaxOvers());
+        assertEquals(8, latest.getRuns());
+        assertEquals(1, latest.getWickets());
+        assertTrue(latest.getPartOver().needsBatter());
+        assertEquals(WicketType.CAUGHT, latest.getPartOver().balls().getFirst().missed().type());
+        assertEquals(Extra.NO_BALL, latest.getPartOver().balls().get(1).extra());
+        assertTrue(latest.getPartOver().balls().getLast().nonStrikerOut());
+        assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
+        // Nothing is added, dropped or renamed on the way back out
+        JsonMapper json = JsonMapper.builder().build();
+        assertEquals(json.readTree(sample()), json.readTree(MatchMapper.encode(match)));
+    }
+
+    @Test
+    void unknownFormatVersionIsRefused() throws IOException {
+        String json = sample();
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(2, json));
+    }
+
+    @Test
+    void unknownFieldIsRefused() throws IOException {
+        String json = sample().replaceFirst("\\{", "{\"weather\": \"fine\",");
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
+    }
+
+    @Test
+    void missingFieldIsRefused() throws IOException {
+        String json = changed("\"declared\"\\s*:\\s*true\\s*,", "");
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(1, json));
+    }
+
+    @Test
+    void unknownPlayerIsRefused() throws IOException {
+        String json = changed("\"bowler\"\\s*:\\s*\"[^\"]+\"", "\"bowler\": \"Nobody\"");
+
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> MatchMapper.decode(1, json));
+        assertTrue(refused.getMessage().startsWith("Nobody isn't in the"), refused.getMessage());
+    }
+
+    @Test
+    void unknownTeamIsRefused() throws IOException {
+        String json = changed("\"battingTeamId\"\\s*:\\s*\\d+", "\"battingTeamId\": 99");
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(1, json));
+    }
+
+    private static String changed(String regex, String replacement) throws IOException {
+        String sample = sample();
+        String changed = sample.replaceFirst(regex, replacement);
+        assertNotEquals(sample, changed);
+        return changed;
+    }
+}

@@ -51,6 +51,53 @@ public class Innings {
         this.matchType = matchType;
     }
 
+    /**
+     * Everything about an innings that can't be worked out from the match around it, so it can be saved and
+     * {@linkplain #restore restored}.
+     *
+     * @param overs      the finished overs, in the order bowled
+     * @param partOver   the over stopped part way through, or {@code null} if there isn't one
+     * @param runsToWin  the runs needed to win the match, or {@code null} if it isn't a chase
+     * @param maxOvers   the most overs the innings can last
+     * @param aggression how batters have been told to play; any not listed are {@link BattingAggression#NEUTRAL}
+     */
+    public record State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
+                        int maxOvers, Map<Player, BattingAggression> aggression) {
+        public State {
+            overs = List.copyOf(overs);
+            aggression = Map.copyOf(aggression);
+            Objects.requireNonNull(status, "status");
+            if (partOver != null && status != IN_PROGRESS) {
+                throw new IllegalArgumentException("Only an innings in progress can have a part-over, not " + status);
+            }
+            if (declared && status != COMPLETE) {
+                throw new IllegalArgumentException("A declared innings is complete, not " + status);
+            }
+        }
+    }
+
+    /**
+     * Puts an innings back as it was saved. The overs aren't replayed through {@link #addOver}, which would ask
+     * {@code shouldDeclare} about them again, so a later change to that rule could alter or break an old match. The
+     * runs and wickets are worked out afresh.
+     *
+     * @param shouldDeclare as for the constructor; only asked about overs added from now on
+     */
+    public static Innings restore(Team bowlingTeam, Team battingTeam,
+                                  Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType,
+                                  State state) {
+        Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare, matchType);
+        innings.overs.addAll(state.overs());
+        innings.partOver = state.partOver();
+        innings.status = state.status();
+        innings.declared = state.declared();
+        innings.runsToWin = state.runsToWin();
+        innings.setMaxOvers(state.maxOvers());
+        innings.aggression.putAll(state.aggression());
+        innings.extractRunsAndWickets();
+        return innings;
+    }
+
     private void extractRunsAndWickets() {
         int runs = 0;
         int wickets = 0;

@@ -92,6 +92,17 @@ public final class DeclarationRule {
     }
 
     /**
+     * When the side batting in the next innings of a match declares of its own accord. The user declares their own
+     * side's innings when they choose; the computer's captain decides for its side.
+     *
+     * @param battingTeam the side about to bat
+     * @return never for the user's side, otherwise {@link #forNextInnings}
+     */
+    public static Function<ImmutableList<Over>, Boolean> forCaptainOf(Match match, Team battingTeam) {
+        return battingTeam.equals(match.playerTeam()) ? _ -> false : forNextInnings(match, battingTeam);
+    }
+
+    /**
      * The rule for the computer's side in the next innings of a match. It's worked out from the match as it stands
      * before that innings starts, plus the overs bowled in it, so it needn't see the innings itself.
      *
