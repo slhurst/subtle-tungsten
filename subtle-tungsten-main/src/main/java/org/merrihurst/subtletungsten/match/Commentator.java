@@ -4,9 +4,11 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -78,14 +80,17 @@ final class Commentator {
 
     private final long matchId;
     private final int inningsNumber;
+    private final MatchType matchType;
     private final Map<String, String> shortNames;
     private final Map<Player, Integer> scores = new HashMap<>();
     private final Map<Player, Integer> faced = new HashMap<>();
     private int partnership;
+    private Pressure pressure = Pressure.NONE;
 
     private Commentator(Match match) {
         this.matchId = match.id();
         this.inningsNumber = match.inningses().size();
+        this.matchType = match.type();
         this.shortNames = shortNames(match.playerTeam(), match.opposingTeam());
     }
 
@@ -146,7 +151,7 @@ final class Commentator {
             conceded += ball.bowlerRuns();
             wicket |= ball.wicket();
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
-                    + outcome(ball, bowler, wording(number, i + 1));
+                    + outcome(ball, bowler, wording(number, i + 1)) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
             // Once six legal balls are bowled the over is done, even if it's still waiting for a new batter
             if (i == balls.size() - 1 && legalBalls == 6 && conceded == 0) {
@@ -155,6 +160,19 @@ final class Commentator {
             }
             lines.add(new CommentaryLine(number, i + 1, label, text, List.copyOf(callouts)));
         }
+    }
+
+    /**
+     * Follows the pressure on the batting side, and says so on the dot ball that starts to make a wicket more likely,
+     * once for each run of dot balls.
+     */
+    private String pressure(BallResult ball) {
+        Pressure before = pressure;
+        pressure = pressure.after(ball);
+        if (pressure.building(matchType) && !before.building(matchType)) {
+            return ", and the pressure is building (" + pressure.dotBalls() + " dot balls in a row)";
+        }
+        return "";
     }
 
     /**

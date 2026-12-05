@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -123,6 +124,45 @@ class AttributeBasedBallCalculatorTest {
         Totals tired = bowlTired(SEAMER, batter, 10);
         assertTrue(tired.wickets() < fresh.wickets(), "tired " + tired + " vs fresh " + fresh);
         assertTrue(tired.runs() > fresh.runs(), "tired " + tired + " vs fresh " + fresh);
+    }
+
+    private static Totals bowlUnderPressure(Player bowler, Player batter, Pressure pressure) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        int wickets = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.FIFTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY, BatterState.faced(BallOdds.BALLS_TO_GET_SET), NEUTRAL_BALL, 0,
+                    FieldingAttributes.AVERAGE_RATING, pressure);
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) wickets++;
+        }
+        return new Totals(wickets, runs, boundaries);
+    }
+
+    @Test
+    void aRunOfDotBallsTakesMoreWicketsAndASettledPartnershipFewer() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals calm = bowlUnderPressure(SEAMER, batter, Pressure.NONE);
+        Totals pressed = bowlUnderPressure(SEAMER, batter, new Pressure(12, 0));
+        Totals settled = bowlUnderPressure(SEAMER, batter, new Pressure(0, 100));
+        assertTrue(pressed.wickets() > calm.wickets(), "pressed " + pressed + " vs calm " + calm);
+        assertTrue(settled.wickets() < calm.wickets(), "settled " + settled + " vs calm " + calm);
+    }
+
+    @Test
+    void noPressureIsWhatTheShorterCallsBowlWith() {
+        Player batter = batter(70, 70, 70, 70);
+        AttributeBasedBallCalculator shorter = new AttributeBasedBallCalculator(11);
+        AttributeBasedBallCalculator withPressure = new AttributeBasedBallCalculator(11);
+        for (int i = 0; i < 1_000; i++) {
+            assertEquals(shorter.calculateBall(SEAMER, batter, MatchType.TEST, BattingAggression.NEUTRAL,
+                            PitchAttributes.MIDWAY, BatterState.faced(i % 40), NEUTRAL_BALL, 0, 70),
+                    withPressure.calculateBall(SEAMER, batter, MatchType.TEST, BattingAggression.NEUTRAL,
+                            PitchAttributes.MIDWAY, BatterState.faced(i % 40), NEUTRAL_BALL, 0, 70, Pressure.NONE));
+        }
     }
 
     @Test

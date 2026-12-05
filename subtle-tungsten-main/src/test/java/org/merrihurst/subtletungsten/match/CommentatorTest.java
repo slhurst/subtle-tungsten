@@ -93,6 +93,21 @@ class CommentatorTest {
     }
 
     @Test
+    void theDotBallThatBuildsPressureSaysSoOncePerRunOfDots() {
+        Innings innings = innings();
+        bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
+        bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
+        bowl(innings, runs(1), runs(0), runs(0), runs(0), runs(0), runs(0));
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+        List<Integer> building = IntStream.range(0, lines.size())
+                .filter(i -> lines.get(i).text().contains("pressure")).boxed().toList();
+        // A Test's usual run of dots is 8, so the ninth builds the pressure, and the five after the single don't
+        assertEquals(List.of(8), building);
+        assertTrue(lines.get(8).text().endsWith(", and the pressure is building (9 dot balls in a row)"),
+                lines.get(8).text());
+    }
+
+    @Test
     void nothingBowledHasNoCommentary() {
         List<CommentaryLine> lines = Commentator.commentary(match(1, innings()));
         assertEquals(List.of(), lines);

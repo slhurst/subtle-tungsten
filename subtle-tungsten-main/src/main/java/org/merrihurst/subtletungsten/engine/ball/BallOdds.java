@@ -112,26 +112,29 @@ final class BallOdds {
     // shorter than the dismissals they lead to, to keep averages where they were before chances were missed.
     // P(wicket) 1/57; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
     private static final BallOdds TEST = new BallOdds(57, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.855, 1.05),
-            new ExtraOdds(0.004, 0.006, 0.003, 0.006));
+            new ExtraOdds(0.004, 0.006, 0.003, 0.006), new PressureOdds(8, 60));
     // P(wicket) 1/34; P(runs) 1/2, of which P(6) 5/150, P(4) 25/150, P(3) 3/150, P(2) 22/150, P(1) 95/150
     // The boundary split is lower than it was before bowlers' overs were capped: with weaker bowlers sent down the
     // overs the best two used to bowl, the old one gave well over 300 an innings, with too many of them in boundaries.
     private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 5, 30, 33, 55), new GettingSet(0.77, 1.05),
-            new ExtraOdds(0.025, 0.004, 0.002, 0.012));
+            new ExtraOdds(0.025, 0.004, 0.002, 0.012), new PressureOdds(4, 36));
     // P(wicket) 1/16; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
     private static final BallOdds TWENTY_OVER = new BallOdds(16, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
-            new ExtraOdds(0.035, 0.005, 0.002, 0.012));
+            new ExtraOdds(0.035, 0.005, 0.002, 0.012), new PressureOdds(3, 18));
 
     private final int ballsPerWicket;
     private final RunOdds runOdds;
     private final GettingSet gettingSet;
     private final ExtraOdds extraOdds;
+    private final PressureOdds pressureOdds;
 
-    private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet, ExtraOdds extraOdds) {
+    private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet, ExtraOdds extraOdds,
+                     PressureOdds pressureOdds) {
         this.ballsPerWicket = ballsPerWicket;
         this.runOdds = runOdds;
         this.gettingSet = gettingSet;
         this.extraOdds = extraOdds;
+        this.pressureOdds = pressureOdds;
     }
 
     /**
@@ -211,6 +214,70 @@ final class BallOdds {
             return 1;
         }
         return pastHundreds < 50 && pastHundreds >= 50 - NERVOUS_RUNS / 2 ? 0.5 : 0;
+    }
+
+    /**
+     * How much more likely a batter is to get out for each dot ball in a row beyond the format's usual run of them.
+     */
+    static final double PRESSURE_PER_DOT_BALL = 0.04;
+
+    /**
+     * The most dot balls beyond the usual run that add to the pressure, so it tops out at 20% more likely to get out.
+     * Batters dig in after a while, and an uncapped rise would turn a long maiden spell in a Test into a collapse.
+     */
+    static final int MOST_PRESSING_DOT_BALLS = 5;
+
+    /**
+     * How much less likely a batter is to get out once the partnership is settled, as a share of the usual chance.
+     */
+    static final double SETTLED_PARTNERSHIP_RELIEF = 0.1;
+
+    /**
+     * Multiplies the chance of a wicket on top of the pressure. Settled partnerships are commoner than long runs of dot
+     * balls, so without it batters would get out about 6% less often than before pressure counted; this puts the
+     * simulated averages back where they were. It was fitted with {@code InningsSimulatorRunner}'s calibration report,
+     * so rerun that to refit it after changing the pressure or the wicket odds.
+     */
+    static final double PRESSURE_NEUTRAL_FACTOR = 1.06;
+
+    /**
+     * The format's numbers for {@link Pressure}.
+     *
+     * @param usualDotBalls  how many dot balls in a row pass without adding pressure. Batters in a Test score off
+     *                       about one ball in four, so a run of several is ordinary there; in the shorter formats,
+     *                       scoring off about every other ball, a run of four is already unusual
+     * @param settledBalls   how many balls a partnership takes to be settled, the relief growing evenly until then;
+     *                       about as long as a typical partnership in the format lasts
+     */
+    private record PressureOdds(int usualDotBalls, int settledBalls) {
+        int pressingDotBalls(Pressure pressure) {
+            return Math.clamp(pressure.dotBalls() - usualDotBalls, 0, MOST_PRESSING_DOT_BALLS);
+        }
+
+        Approach apply(Approach approach, Pressure pressure) {
+            int pressing = pressingDotBalls(pressure);
+            double relief = SETTLED_PARTNERSHIP_RELIEF * Math.min(pressure.partnershipBalls() / (double) settledBalls, 1);
+            double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing) * (1 - relief);
+            return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor(),
+                    approach.boundaryFactor());
+        }
+    }
+
+    /**
+     * Adjusts an approach for the pressure the batting side is under: a run of dot balls makes a wicket a little more
+     * likely, and a settled partnership a little less. Only the odds change, not how many numbers are drawn, so
+     * seeded simulations stay deterministic.
+     */
+    Approach underPressure(Approach approach, Pressure pressure) {
+        return pressureOdds.apply(approach, pressure);
+    }
+
+    /**
+     * @return how many of the dot balls in a row are beyond the format's usual run of them, and so add to the
+     * pressure, up to {@link #MOST_PRESSING_DOT_BALLS}
+     */
+    int pressingDotBalls(Pressure pressure) {
+        return pressureOdds.pressingDotBalls(pressure);
     }
 
     static BallOdds of(MatchType matchType) {

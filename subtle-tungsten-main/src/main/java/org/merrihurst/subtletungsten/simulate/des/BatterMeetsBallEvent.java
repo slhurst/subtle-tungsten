@@ -11,6 +11,7 @@ public final class BatterMeetsBallEvent extends Event {
         DesBallCalculator manager = getManager();
         return new BallResultEvent(getEventTime(), manager, manager.getOutcomeCalculator().calculateBall(manager.getCurrentBowler(),
                 manager.getCurrentBatter(), manager.getMatchType(), manager.getCurrentAggression(),
-                manager.getPitch(), manager.getBatterState(), manager.getBallAge(), manager.getFatigue(), manager.getKeeping()));
+                manager.getPitch(), manager.getBatterState(), manager.getBallAge(), manager.getFatigue(), manager.getKeeping(),
+                manager.getPressure()));
     }
 }

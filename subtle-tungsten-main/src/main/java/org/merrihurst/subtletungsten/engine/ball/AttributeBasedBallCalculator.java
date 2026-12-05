@@ -42,6 +42,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     more likely to get out (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
+ *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
+ *     {@link Pressure})</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
  *     {@link BallOdds#extra})</li>
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
@@ -189,15 +191,27 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     /**
-     * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
-     * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
-     * @param batterState how set, tired and nervous the batter is (see
-     *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
+     * Bowls with no pressure on the batting side: no dot balls in a row and a partnership just begun.
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                     int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                Pressure.NONE);
+    }
+
+    /**
+     * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
+     * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
+     * @param batterState how set, tired and nervous the batter is (see
+     *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
+     * @param pressure    shifts the chance of a wicket (see {@link BallOdds#underPressure})
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
@@ -214,7 +228,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating - NEUTRAL_EDGE;
 
-        BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), batterState);
+        BallOdds.Approach chosen = odds.underPressure(
+                odds.whenFaced(BallOdds.Approach.of(aggression, batting), batterState), pressure);
 
         Extra extra = odds.extra(random, bowling.style(), keeping);
         if (extra != null) {

@@ -64,6 +64,18 @@ public interface BallCalculator {
     }
 
     /**
+     * Decides what happens off one ball, given also the pressure the batting side is under. Calculators that don't
+     * model pressure ignore it, which is what this default does.
+     *
+     * @param pressure the dot balls in a row and the length of the partnership up to this ball
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                     int keeping, Pressure pressure) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping);
+    }
+
+    /**
      * Takes a wicket as in a Test with a ball {@link AttributeBasedBallCalculator#NEW_BALL_OVERS} overs old, which
      * leaves the mix as it was before the format and the ball counted, for calculators that don't model them.
      */

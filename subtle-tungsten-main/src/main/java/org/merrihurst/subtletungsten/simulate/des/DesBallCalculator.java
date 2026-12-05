@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate.des;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -30,6 +31,7 @@ public class DesBallCalculator implements BallCalculator {
     private int currentBallAge;
     private double currentFatigue;
     private int currentKeeping;
+    private Pressure currentPressure = Pressure.NONE;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -69,6 +71,15 @@ public class DesBallCalculator implements BallCalculator {
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                     int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                Pressure.NONE);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure) {
+        this.currentPressure = Objects.requireNonNull(pressure);
         this.currentKeeping = keeping;
         this.currentFatigue = fatigue;
         this.currentBowler = bowler;
@@ -140,6 +151,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public int getKeeping() {
         return currentKeeping;
+    }
+
+    /**
+     * @return the pressure the batting side is under for the current ball
+     */
+    public Pressure getPressure() {
+        return currentPressure;
     }
 
     public BallCalculator getOutcomeCalculator() {
