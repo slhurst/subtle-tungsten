@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -38,6 +39,7 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     ability (see {@link BallOdds.Approach})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
+ *     <li>a few deliveries are extras, fast bowlers' a little more often (see {@link BallOdds#extra})</li>
  * </ul>
  * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
  * speed on a {@link PitchAttributes#MIDWAY} pitch with a ball {@link #NEW_BALL_OVERS} overs old, gets the same odds as
@@ -183,6 +185,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
         BallOdds.Approach chosen = odds.whenFaced(BallOdds.Approach.of(aggression, batting), ballsFaced);
 
+        Extra extra = odds.extra(random, bowling.style());
+        if (extra != null) {
+            return odds.extraBall(random, extra, batter, scoringEdge, chosen);
+        }
         if (odds.wicket(random, survivalEdge, chosen)) {
             return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         }

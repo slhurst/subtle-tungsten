@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.ProbabilityBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -442,5 +443,67 @@ class OverCalculatorTest {
         Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
                 bowlStoppingAtWickets(player1, player2, List.of(player3), 1)).over();
         Assertions.assertEquals(1, over.ballResults().size(), "the over stops on the winning ball");
+    }
+
+    @Test
+    void widesAndNoBallsAreBowledAgain() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0)))
+                .andReturn(BallResult.extra(Extra.WIDE, 1, player1))
+                .andReturn(BallResult.extra(Extra.NO_BALL, 1, player1))
+                .andReturn(BallResult.extra(Extra.LEG_BYE, 4, player1))
+                .andStubReturn(new BallResult(0, false, player1, null));
+        mocksControl.replay();
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
+        Assertions.assertEquals(8, over.ballResults().size(), "six legal balls, a wide and a no-ball");
+        Assertions.assertEquals(6, over.legalBalls());
+    }
+
+    /** The batters cross on the runs they run, not the penalty for a wide or no-ball. */
+    @Test
+    void battersCrossOnTheRunsTheyRun() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0)))
+                .andReturn(BallResult.extra(Extra.WIDE, 1, player1))
+                .andReturn(BallResult.extra(Extra.NO_BALL, 2, player1));
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0)))
+                .andReturn(BallResult.extra(Extra.BYE, 1, player2));
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0)))
+                .andStubReturn(new BallResult(0, false, player1, null));
+        mocksControl.replay();
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
+        Assertions.assertEquals(List.of(player1, player1, player2, player1, player1, player1, player1, player1),
+                over.ballResults().stream().map(BallResult::batter).toList());
+        Assertions.assertEquals(player2, over.nextOverStriker());
+    }
+
+    @Test
+    void widesDontCountAsBallsFaced() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(0), anyInt(), eq(0.0)))
+                .andReturn(BallResult.extra(Extra.WIDE, 1, player1))
+                .andReturn(BallResult.extra(Extra.NO_BALL, 1, player1));
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(1), anyInt(), eq(0.0)))
+                .andReturn(new BallResult(0, false, player1, null));
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), gt(1), anyInt(), eq(0.0)))
+                .andStubReturn(new BallResult(0, false, player1, null));
+        mocksControl.replay();
+        bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
+        mocksControl.verify();
+    }
+
+    @Test
+    void aWideCanWinTheMatch() {
+        expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyInt(), anyInt(), eq(0.0)))
+                .andReturn(BallResult.extra(Extra.WIDE, 1, player1));
+        mocksControl.replay();
+        Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, 1);
+        Assertions.assertEquals(1, over.ballResults().size());
+        Assertions.assertEquals(0, over.legalBalls());
     }
 }

@@ -13,7 +13,8 @@ import static org.merrihurst.subtletungsten.model.WicketType.*;
 
 public interface BallCalculator {
     /**
-     * Decides what happens off one ball.
+     * Decides what happens off one delivery. It may be a wide or a no-ball, which {@code OverCalculator} has bowled
+     * again; calculators that don't model extras never return one.
      *
      * @param aggression how the batter has been told to play. Calculators that don't model aggression ignore it
      * @param pitch      how the pitch is playing. Calculators that don't model the pitch ignore it

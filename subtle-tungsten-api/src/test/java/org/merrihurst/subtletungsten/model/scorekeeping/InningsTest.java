@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -235,6 +236,14 @@ class InningsTest {
         assertEquals(13, innings.ballsFaced(striker, current));
         assertEquals(1, innings.ballsFaced(nonStriker, current));
         assertEquals(0, innings.ballsFaced(batting.players().get(2), current));
+    }
+
+    @Test
+    void aWideIsntABallFaced() {
+        Innings innings = innings(MatchType.TEST);
+        PartOver current = new PartOver(bowler, ImmutableList.of(BallResult.extra(Extra.WIDE, 1, striker),
+                BallResult.extra(Extra.NO_BALL, 1, striker)), striker, nonStriker);
+        assertEquals(1, innings.ballsFaced(striker, current));
     }
 
     @Test

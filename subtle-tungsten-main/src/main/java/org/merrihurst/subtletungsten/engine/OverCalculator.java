@@ -33,7 +33,7 @@ public class OverCalculator {
     }
 
     /**
-     * Bowls the rest of an over.
+     * Bowls the rest of an over: until six legal balls have been bowled, so a wide or no-ball is bowled again.
      *
      * @param start the over so far, with a batter on strike
      * @return the finished over, or the part-over waiting for a batter
@@ -49,13 +49,17 @@ public class OverCalculator {
         Player nonStriker = start.nonStriker();
         int runsInOver = 0;
         OptionalInt runsNeeded = conditions.runsNeeded();
-        while (balls.size() < 6) {
+        int legalBalls = Over.legalBalls(balls);
+        while (legalBalls < 6) {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
                     ballsFaced(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
                     conditions.fatigue());
             ballResult = withFielder(ballResult, conditions.bowlingTeam(), bowler);
             balls.add(ballResult);
+            if (ballResult.isLegal()) {
+                legalBalls++;
+            }
             runsInOver += ballResult.runs();
             boolean won = runsNeeded.isPresent() && runsInOver >= runsNeeded.getAsInt();
             // The striker is always the one out, and the batters never cross on a wicket ball.
@@ -68,7 +72,7 @@ public class OverCalculator {
                     return new Result.Stopped(new PartOver(bowler, ImmutableList.copyOf(balls), null, nonStriker));
                 }
                 striker = waiting.poll();
-            } else if (ballResult.runs() % 2 == 1) {
+            } else if (ballResult.runsRun() % 2 == 1) {
                 Player crossed = striker;
                 striker = nonStriker;
                 nonStriker = crossed;
@@ -86,7 +90,7 @@ public class OverCalculator {
      */
     private static int ballsFaced(Player batter, Conditions conditions, List<BallResult> bowledSoFar, int fromStart) {
         int thisCall = (int) bowledSoFar.subList(fromStart, bowledSoFar.size()).stream()
-                .filter(b -> batter.equals(b.batter())).count();
+                .filter(b -> b.faced() && batter.equals(b.batter())).count();
         return conditions.ballsFaced().applyAsInt(batter) + thisCall;
     }
 

@@ -179,7 +179,7 @@ public class InningsCalculator {
                 }
                 case OverCalculator.Result.Stopped(PartOver stopped) -> {
                     List<Player> choices = innings.yetToBat(stopped);
-                    boolean lastBallOfInnings = stopped.balls().size() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
+                    boolean lastBallOfInnings = stopped.legalBalls() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
                     if (choices.size() > 1 && !lastBallOfInnings) {
                         innings.setPartOver(stopped);
                         return new OverOutcome.NeedsBatter(stopped);

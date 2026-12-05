@@ -1,13 +1,17 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;
 
 /**
- * The per-format odds of a wicket and of each number of runs, shared by {@link ProbabilityBasedBallCalculator} and
+ * The per-format odds of an extra, a wicket and each number of runs, shared by {@link ProbabilityBasedBallCalculator} and
  * {@link AttributeBasedBallCalculator}, and the rules for shifting them by how much better the batter is than the
  * bowler.
  */
@@ -54,21 +58,35 @@ final class BallOdds {
         }
     }
 
+    /**
+     * The chance of each kind of extra off any delivery, wides and no-balls included, before the bowler's style counts.
+     * Limited-overs umpires call wides far more strictly, so there are many more of them there. The rates are set so
+     * extras make up about 5% of the runs in each format, as in international cricket. Byes would depend on the keeper,
+     * but there's no keeping rating yet, so every keeper gives away the same.
+     */
+    private record ExtraOdds(double wide, double noBall, double bye, double legBye) {
+    }
+
     // P(wicket) 1/60; P(runs) 1/4, of which P(6) 2/118, P(4) 30/118, P(3) 2/118, P(2) 20/118, P(1) 64/118
-    private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05));
+    private static final BallOdds TEST = new BallOdds(60, new RunOdds(4, 118, 2, 32, 34, 54), new GettingSet(0.87, 1.05),
+            new ExtraOdds(0.004, 0.006, 0.003, 0.006));
     // P(wicket) 1/36; P(runs) 1/2, of which P(6) 8/150, P(4) 35/150, P(3) 5/150, P(2) 20/150, P(1) 82/150
-    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 43, 48, 68), new GettingSet(0.78, 1.05));
+    private static final BallOdds FIFTY_OVER = new BallOdds(36, new RunOdds(2, 150, 8, 43, 48, 68), new GettingSet(0.78, 1.05),
+            new ExtraOdds(0.025, 0.004, 0.002, 0.012));
     // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
-    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11));
+    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
+            new ExtraOdds(0.035, 0.005, 0.002, 0.012));
 
     private final int ballsPerWicket;
     private final RunOdds runOdds;
     private final GettingSet gettingSet;
+    private final ExtraOdds extraOdds;
 
-    private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet) {
+    private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet, ExtraOdds extraOdds) {
         this.ballsPerWicket = ballsPerWicket;
         this.runOdds = runOdds;
         this.gettingSet = gettingSet;
+        this.extraOdds = extraOdds;
     }
 
     /**
@@ -112,6 +130,70 @@ final class BallOdds {
             case FIFTY_OVER -> FIFTY_OVER;
             case TWENTY_OVER -> TWENTY_OVER;
         };
+    }
+
+    /**
+     * How much more often a bowler of this style bowls wides and no-balls than the format's rate. Fast bowlers push
+     * for pace and overstep or stray more; everyone else is taken as average.
+     */
+    static double wayward(BowlingStyle style) {
+        return switch (style) {
+            case FAST -> 1.3;
+            case FAST_MEDIUM -> 1.15;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Decides whether a delivery is an extra, drawing once whatever the outcome, so the draws that follow line up
+     * from one delivery to the next.
+     *
+     * @return the kind of extra, or {@code null} if the ball is bowled to the batter as usual
+     */
+    Extra extra(RandomGenerator random, BowlingStyle style) {
+        double draw = random.nextDouble();
+        double wayward = wayward(style);
+        double wide = extraOdds.wide() * wayward;
+        double noBall = wide + extraOdds.noBall() * wayward;
+        double bye = noBall + extraOdds.bye();
+        double legBye = bye + extraOdds.legBye();
+        if (draw < wide) {
+            return Extra.WIDE;
+        } else if (draw < noBall) {
+            return Extra.NO_BALL;
+        } else if (draw < bye) {
+            return Extra.BYE;
+        } else if (draw < legBye) {
+            return Extra.LEG_BYE;
+        }
+        return null;
+    }
+
+    /**
+     * The delivery that {@link #extra} decided was an extra. Nobody is out off one: run outs and stumpings off wides
+     * and no-balls are rare enough to leave out. Off a no-ball the batter plays a shot as usual, at the usual odds;
+     * the other extras' runs are drawn here, mostly singles with the odd boundary.
+     *
+     * @param edge     the batter's scoring edge, for the runs off a no-ball
+     * @param approach how the batter is playing, for the runs off a no-ball
+     */
+    BallResult extraBall(RandomGenerator random, Extra extra, Player batter, double edge, Approach approach) {
+        int runs = switch (extra) {
+            case NO_BALL -> 1 + runs(random, edge, approach);
+            // A wide that beats the keeper and reaches the boundary is five: the penalty and four more
+            case WIDE -> runsOrBoundary(random, 90, 95, 5);
+            case BYE -> runsOrBoundary(random, 55, 70, 4);
+            case LEG_BYE -> runsOrBoundary(random, 75, 85, 4);
+        };
+        return BallResult.extra(extra, runs, batter);
+    }
+
+    /**
+     * Draws out of 100: below {@code oneBelow} it's 1 run, then below {@code twoBelow} 2, and otherwise the boundary.
+     */
+    private static int runsOrBoundary(RandomGenerator random, int oneBelow, int twoBelow, int boundary) {
+        int draw = random.nextInt(100);
+        return draw < oneBelow ? 1 : draw < twoBelow ? 2 : boundary;
     }
 
     /**

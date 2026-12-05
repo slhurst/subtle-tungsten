@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -41,6 +42,10 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         BallOdds.Approach approach = odds.whenFaced(
                 BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating()), ballsFaced);
 
+        Extra extra = odds.extra(random, bowler.bowlingAttributes().style());
+        if (extra != null) {
+            return odds.extraBall(random, extra, batter, edge, approach);
+        }
         if (odds.wicket(random, edge, approach)) {
             return new BallResult(0, true, batter, getWicketType(random, bowler, aggression, pitch));
         }

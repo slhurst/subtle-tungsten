@@ -123,7 +123,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     }
 
     /**
-     * @return the runs the batter has scored so far this innings, counting an over stopped part way through
+     * @return the runs the batter has scored so far this innings, counting an over stopped part way through, but not
+     * extras
      */
     static int runsScored(Innings innings, Player batter) {
         List<BallResult> balls = new ArrayList<>();
@@ -131,7 +132,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         if (innings.getPartOver() != null) {
             balls.addAll(innings.getPartOver().balls());
         }
-        return balls.stream().filter(b -> b.batter().equals(batter)).mapToInt(BallResult::runs).sum();
+        return balls.stream().filter(b -> b.batter().equals(batter)).mapToInt(BallResult::batterRuns).sum();
     }
 
     /**
@@ -163,8 +164,18 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 + " will start their second innings " + runs + " ahead.";
     }
 
+    /**
+     * @return e.g. {@code .} for a dot ball, {@code 4}, {@code W}, or for an extra the runs and its kind, e.g.
+     * {@code 1wd} or {@code 5nb}, as the runs alone would hide that the ball was bowled again or not off the bat
+     */
     private static String symbol(BallResult ball) {
-        return ball.wicket() ? "W" : ball.runs() == 0 ? "." : Integer.toString(ball.runs());
+        if (ball.wicket()) {
+            return "W";
+        }
+        if (ball.extra() != null) {
+            return ball.runs() + ball.extra().symbol();
+        }
+        return ball.runs() == 0 ? "." : Integer.toString(ball.runs());
     }
 
     /**

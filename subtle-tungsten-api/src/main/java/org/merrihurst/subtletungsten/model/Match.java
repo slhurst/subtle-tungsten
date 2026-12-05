@@ -140,7 +140,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         int inningsOversLeft = latest.getMaxOvers() - latest.getOvers().size();
         int oversLeft = type.isMultiDay() ? Math.min(inningsOversLeft, oversLeftInMatch()) : inningsOversLeft;
         // The over being bowled is part of the overs left, so the balls already bowled in it come off the total
-        int partOverBalls = latest.getPartOver() == null ? 0 : latest.getPartOver().balls().size();
+        int partOverBalls = latest.getPartOver() == null ? 0 : latest.getPartOver().legalBalls();
         int ballsLeft = oversLeft * 6 - partOverBalls;
         if (needed <= 0 || ballsLeft <= 0) {
             return null;

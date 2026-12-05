@@ -1,15 +1,26 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -167,5 +178,78 @@ class BallOddsTest {
         assertEquals(attack.wicketFactor() * newNeutral.wicketFactor(), newAttacker.wicketFactor(), 1e-9);
         assertEquals(attack.scoringFactor() * newNeutral.scoringFactor(), newAttacker.scoringFactor(), 1e-9);
         assertEquals(attack.boundaryFactor(), newAttacker.boundaryFactor());
+    }
+
+    private static Map<Extra, Integer> extras(MatchType matchType, BowlingStyle style, int deliveries) {
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(19);
+        Map<Extra, Integer> counts = new EnumMap<>(Extra.class);
+        for (int i = 0; i < deliveries; i++) {
+            Extra extra = BallOdds.of(matchType).extra(random, style);
+            if (extra != null) {
+                counts.merge(extra, 1, Integer::sum);
+            }
+        }
+        return counts;
+    }
+
+    @Test
+    void everyKindOfExtraHappensInEveryFormat() {
+        for (MatchType matchType : MatchType.values()) {
+            assertEquals(EnumSet.allOf(Extra.class), extras(matchType, BowlingStyle.MEDIUM, 100_000).keySet(),
+                    matchType.toString());
+        }
+    }
+
+    @Test
+    void limitedOversUmpiresCallMoreWides() {
+        int test = extras(MatchType.TEST, BowlingStyle.MEDIUM, 100_000).get(Extra.WIDE);
+        int fiftyOver = extras(MatchType.FIFTY_OVER, BowlingStyle.MEDIUM, 100_000).get(Extra.WIDE);
+        int twentyOver = extras(MatchType.TWENTY_OVER, BowlingStyle.MEDIUM, 100_000).get(Extra.WIDE);
+        assertTrue(test * 3 < fiftyOver && fiftyOver < twentyOver, test + ", " + fiftyOver + ", " + twentyOver);
+    }
+
+    @Test
+    void fastBowlersBowlMoreWidesAndNoBalls() {
+        assertTrue(BallOdds.wayward(BowlingStyle.FAST) > BallOdds.wayward(BowlingStyle.FAST_MEDIUM));
+        assertTrue(BallOdds.wayward(BowlingStyle.FAST_MEDIUM) > BallOdds.wayward(BowlingStyle.MEDIUM));
+        assertEquals(BallOdds.wayward(BowlingStyle.MEDIUM), BallOdds.wayward(BowlingStyle.FINGER_SPIN));
+
+        Map<Extra, Integer> fast = extras(MatchType.FIFTY_OVER, BowlingStyle.FAST, 100_000);
+        Map<Extra, Integer> spin = extras(MatchType.FIFTY_OVER, BowlingStyle.FINGER_SPIN, 100_000);
+        assertTrue(fast.get(Extra.WIDE) > spin.get(Extra.WIDE));
+        assertTrue(fast.get(Extra.NO_BALL) > spin.get(Extra.NO_BALL));
+    }
+
+    /** Every delivery draws one number to decide on an extra, so the draws after it don't depend on what it was */
+    @Test
+    void decidingOnAnExtraDrawsOnce() {
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(23);
+        RandomGenerator copy = RandomGeneratorFactory.getDefault().create(23);
+        for (int i = 0; i < 1_000; i++) {
+            BallOdds.of(MatchType.TWENTY_OVER).extra(random, BowlingStyle.FAST);
+            copy.nextDouble();
+            assertEquals(copy.nextLong(), random.nextLong());
+        }
+    }
+
+    @Test
+    void extraBallsScoreTheirKindOfRuns() {
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(29);
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        Player batter = new Player("A", new BattingAttributes(50), new BowlingAttributes(50));
+        Map<Extra, Set<Integer>> runs = new EnumMap<>(Extra.class);
+        for (int i = 0; i < 10_000; i++) {
+            for (Extra extra : Extra.values()) {
+                BallResult ball = odds.extraBall(random, extra, batter, 0, BallOdds.Approach.NEUTRAL);
+                assertEquals(extra, ball.extra());
+                assertFalse(ball.wicket());
+                assertEquals(batter, ball.batter());
+                runs.computeIfAbsent(extra, _ -> new TreeSet<>()).add(ball.runs());
+            }
+        }
+        assertEquals(Set.of(1, 2, 5), runs.get(Extra.WIDE), "a penalty, plus any runs run or a boundary");
+        assertEquals(Set.of(1, 2, 4), runs.get(Extra.BYE));
+        assertEquals(Set.of(1, 2, 4), runs.get(Extra.LEG_BYE));
+        assertEquals(Set.of(1, 2, 3, 4, 5, 7), runs.get(Extra.NO_BALL), "a penalty, plus whatever the batter scores");
     }
 }

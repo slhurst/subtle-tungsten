@@ -180,8 +180,9 @@ function ballsFaced(scorecard, name) {
 
 function renderThisOver(balls) {
     $("#thisOver").empty().append(balls.map(function (ball) {
+        // Extras end in letters, e.g. "1wd" or "4lb"
         return $("<span>").addClass("ball").toggleClass("wicket", ball === "W")
-                .toggleClass("boundary", ball === "4" || ball === "6").text(ball);
+                .toggleClass("boundary", ball === "4" || ball === "6").toggleClass("extra", /[a-z]$/.test(ball)).text(ball);
     }));
     $("#thisOverRow").toggleClass("hidden", balls.length === 0);
 }
@@ -214,6 +215,8 @@ function renderScorecard(sc) {
             cell(b.runs, "text-end fw-semibold"), cell(b.balls, "text-end"),
             cell(b.fours, "text-end"), cell(b.sixes, "text-end"));
     }));
+    $("#extrasDetail").text(sc.extras.detail);
+    $("#extrasTotal").text(sc.extras.total);
     $("#didNotBat").text("Did not bat: " + sc.didNotBat.join(", ")).toggleClass("hidden", sc.didNotBat.length === 0);
     $("#bowlingRows").empty().append(sc.bowlers.map(function (b) {
         return $("<tr>").append(

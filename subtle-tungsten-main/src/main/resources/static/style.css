@@ -146,6 +146,11 @@ body {
     background: rgba(255, 255, 255, .35);
 }
 
+.this-over .ball.extra {
+    font-style: italic;
+    font-weight: 400;
+}
+
 .innings-score {
     font-size: 1.75rem;
     font-weight: 700;

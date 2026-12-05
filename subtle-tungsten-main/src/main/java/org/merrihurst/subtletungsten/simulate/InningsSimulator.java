@@ -128,8 +128,8 @@ public class InningsSimulator {
         List<BatterResult> batterResults = batters.stream().map(player -> BatterResult.fromOvers(player, overs, batters.indexOf(player) + 1)).toList();
         batterResults.forEach(System.out::println);
         System.out.println();
-        int total = batterResults.parallelStream().mapToInt(b -> b.runs).sum();
-        System.out.printf("%-28s%s%s%-13s%d%n", "Total:", "Overs (", overs.size(), ")", total);
+        System.out.printf("%-28s%d%n", "Extras:", Scorecard.of(innings).extras().total());
+        System.out.printf("%-28s%s%s%-13s%d%n", "Total:", "Overs (", overs.size(), ")", innings.getRuns());
 
 
     }
@@ -144,8 +144,10 @@ public class InningsSimulator {
             for (Over over : overs) {
                 for (BallResult ballResult : over.ballResults()) {
                     if (ballResult.batter().equals(batter)) {
-                        runs += ballResult.runs();
-                        ballsFaced++;
+                        runs += ballResult.batterRuns();
+                        if (ballResult.faced()) {
+                            ballsFaced++;
+                        }
                         if (ballResult.wicket()) {
                             howOut = Scorecard.dismissal(ballResult, over.bowler());
                         }
