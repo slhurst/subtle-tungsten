@@ -16,13 +16,18 @@ import org.merrihurst.subtletungsten.model.players.Player;
  * @param nonStriker     who was at the non-striker's end, or {@code null} if it isn't known. The ball calculators don't
  *                       know, so {@code OverCalculator} fills it in
  * @param nonStrikerOut  whether the wicket was the non-striker's rather than the striker's, which only a run out can be
+ * @param missed         the chance the fielding side let go off this delivery, or {@code null} if there wasn't one. It
+ *                       changes nothing in the score
  */
 public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
-                         Player nonStriker, boolean nonStrikerOut) {
+                         Player nonStriker, boolean nonStrikerOut, MissedChance missed) {
 
     public BallResult {
         if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
             throw new IllegalArgumentException("Only a run out can dismiss the non-striker");
+        }
+        if (wicket && missed != null) {
+            throw new IllegalArgumentException("A wicket can't also be a missed chance");
         }
     }
 
@@ -31,7 +36,7 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     }
 
     public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra) {
-        this(runs, wicket, batter, wicketType, fielder, extra, null, false);
+        this(runs, wicket, batter, wicketType, fielder, extra, null, false, null);
     }
 
     /**
@@ -41,7 +46,7 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
      * @param nonStrikerOut whether it's the non-striker who is out rather than the striker
      */
     public static BallResult runOut(int runs, Player batter, boolean nonStrikerOut) {
-        return new BallResult(runs, true, batter, WicketType.RUN_OUT, null, null, null, nonStrikerOut);
+        return new BallResult(runs, true, batter, WicketType.RUN_OUT, null, null, null, nonStrikerOut, null);
     }
 
     /**
@@ -56,12 +61,19 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
         return new BallResult(runs, false, batter, null, null, extra);
     }
 
+    /**
+     * A dot ball off which the fielding side let a chance go.
+     */
+    public static BallResult missedChance(Player batter, MissedChance missed) {
+        return new BallResult(0, false, batter, null, null, null, null, false, missed);
+    }
+
     public BallResult withFielder(Player fielder) {
-        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut);
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed);
     }
 
     public BallResult withNonStriker(Player nonStriker) {
-        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut);
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed);
     }
 
     /**

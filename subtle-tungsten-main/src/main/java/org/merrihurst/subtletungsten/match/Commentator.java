@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -68,6 +70,10 @@ final class Commentator {
             "smart work behind the stumps");
     private static final List<String> RUN_OUT = List.of("never going to make it", "short of the crease",
             "a costly mix-up");
+    private static final List<String> DROPPED = List.of("it goes to ground", "that should have been taken",
+            "a life for the batter");
+    private static final List<String> NOT_STUMPED = List.of("the bails stay on", "a big let-off",
+            "the chance goes begging");
     private static final List<String> OTHER_OUT = List.of("a rare way to go", "you don't see that often");
 
     private final long matchId;
@@ -171,6 +177,10 @@ final class Commentator {
             callouts.add(new Callout(Kind.WICKET, "Wicket! " + out.name() + " " + Scorecard.dismissal(ball, bowler)
                     + " " + scores.getOrDefault(out, 0) + " " + ballsFaced(out)));
         }
+        if (ball.missed() != null) {
+            String what = ball.missed().type() == WicketType.STUMPED ? "Missed stumping! " : "Dropped! ";
+            callouts.add(new Callout(Kind.CHANCE, what + batter.name() + " survives on " + score));
+        }
         if (score / MILESTONE > before / MILESTONE) {
             callouts.add(new Callout(Kind.MILESTONE,
                     milestone(score / MILESTONE * MILESTONE) + " for " + batter.name() + " " + ballsFaced(batter)));
@@ -203,6 +213,9 @@ final class Commentator {
         if (ball.wicket()) {
             String completed = ball.runs() == 0 ? "" : count(ball.runs(), "run") + ", ";
             return completed + "OUT, " + dismissal(ball, bowler, wording);
+        }
+        if (ball.missed() != null) {
+            return "no run, " + missed(ball.missed(), bowler, wording);
         }
         Extra extra = ball.extra();
         if (extra == null) {
@@ -244,6 +257,15 @@ final class Commentator {
             default -> ball.wicketType().name().toLowerCase(Locale.ROOT).replace('_', ' ') + ", "
                     + pick(OTHER_OUT, wording);
         };
+    }
+
+    private String missed(MissedChance chance, Player bowler, int wording) {
+        String fielder = shortName(chance.fielder());
+        if (chance.type() == WicketType.STUMPED) {
+            return "stumping missed by " + fielder + ", " + pick(NOT_STUMPED, wording);
+        }
+        String how = bowler.equals(chance.fielder()) ? "DROPPED off their own bowling" : "DROPPED by " + fielder;
+        return how + ", " + pick(DROPPED, wording);
     }
 
     private static String count(int n, String noun) {
