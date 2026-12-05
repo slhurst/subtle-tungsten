@@ -76,26 +76,41 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param striker    who was on strike after the ball, before any change of ends for the end of the over, or
      *                   {@code null} if that end was waiting for a new batter
      * @param nonStriker who was at the other end, or {@code null} likewise
+     * @param shot       where the ball went, for the page to draw, or {@code null} if it went nowhere, e.g. left alone
+     *                   or bowled
      * @param commentary what was said about it, or {@code null} until it has been commentated on
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
-                       AtCrease striker, AtCrease nonStriker, CommentaryLine commentary) {
+                       AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary) {
 
         /**
          * A delivery that hasn't been commentated on.
          */
         public Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                     String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
-                    AtCrease striker, AtCrease nonStriker) {
+                    AtCrease striker, AtCrease nonStriker, Shot shot) {
             this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
-                    striker, nonStriker, null);
+                    striker, nonStriker, shot, null);
         }
 
         public Ball withCommentary(CommentaryLine line) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, line);
+                    overs, striker, nonStriker, shot, line);
         }
+    }
+
+    /**
+     * Where the ball went on the ground. The match doesn't model this, so it's made up to suit what happened.
+     *
+     * @param bearing the direction it went from the striker, in degrees clockwise from straight past the bowler, as
+     *                seen from behind the striker
+     * @param reach   how far it went, as a percentage of the way to the boundary in that direction; over 100 has
+     *                cleared the rope
+     * @param aerial  whether it went through the air
+     * @param region  the part of the field it went to, e.g. {@code "cover"}, which allows for the striker's hand
+     */
+    public record Shot(int bearing, int reach, boolean aerial, String region) {
     }
 
     /**

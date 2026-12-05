@@ -1,0 +1,149 @@
+/* The look of the innings page's scoreboard and ground, and the effects for wickets and boundaries */
+:root,
+[data-bs-theme=light] {
+    --st-board-top: #1f5f3f;
+    --st-board-bottom: #143d2a;
+    --st-grass: #4f9a62;
+    --st-grass-edge: #3d7d4e;
+    --st-pitch: #dcc692;
+}
+
+[data-bs-theme=dark] {
+    --st-board-top: #1b4a33;
+    --st-board-bottom: #0d261b;
+    --st-grass: #2c5a3a;
+    --st-grass-edge: #21452d;
+    --st-pitch: #a8956a;
+}
+
+/* Painted like a ground's scoreboard: the figures in their own dark boxes, with a gold rule along the bottom */
+.scoreboard {
+    --st-gold: #f2c14e;
+    position: relative;
+    background: linear-gradient(var(--st-board-top), var(--st-board-bottom));
+    border-bottom: 4px solid var(--st-gold);
+}
+
+.scoreboard .score,
+.scoreboard #overs {
+    display: inline-block;
+    padding: .25rem .6rem;
+    border-radius: .35rem;
+    background: rgba(0, 0, 0, .28);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, .35);
+    font-variant-numeric: tabular-nums;
+}
+
+.scoreboard .score {
+    padding: .4rem .8rem;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+
+.scoreboard .label {
+    color: var(--st-gold);
+    opacity: 1;
+}
+
+.this-over .ball.boundary {
+    background: var(--st-gold);
+    color: #1b1b1b;
+}
+
+/* A wicket or boundary: the scoreboard lights up and a badge sits on its top edge, clear of the figures */
+.flourish-badge {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    padding: .2rem .9rem;
+    border-radius: 2rem;
+    background: var(--st-gold);
+    color: #1b1b1b;
+    font-weight: 800;
+    letter-spacing: .08em;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+    animation: flourish-badge .4s cubic-bezier(.2, 1.6, .4, 1);
+}
+
+.flourish-four { box-shadow: 0 0 0 3px #7ec8ff; animation: flourish-glow-four 1.2s ease-out; }
+.flourish-six { box-shadow: 0 0 0 3px #f2c14e; animation: flourish-glow-six 1.2s ease-out; }
+.flourish-wicket { box-shadow: 0 0 0 3px #e0533f; animation: flourish-shake .5s ease-in-out, flourish-glow-wicket 1.2s ease-out; }
+
+.flourish-four .flourish-badge { background: #7ec8ff; }
+.flourish-wicket .flourish-badge { background: #c0392b; color: #fff; }
+
+@keyframes flourish-badge {
+    from { transform: translate(-50%, -50%) scale(.3); opacity: 0; }
+    to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes flourish-glow-four {
+    30% { box-shadow: 0 0 1.5rem .5rem #7ec8ff; }
+}
+
+@keyframes flourish-glow-six {
+    30% { box-shadow: 0 0 2rem .75rem #f2c14e; }
+}
+
+@keyframes flourish-glow-wicket {
+    30% { box-shadow: 0 0 1.75rem .6rem #e0533f; }
+}
+
+@keyframes flourish-shake {
+    20%, 60% { translate: -6px 0; }
+    40%, 80% { translate: 6px 0; }
+}
+
+/* The ground, seen from above with the bowler's end at the top */
+.ground {
+    width: 100%;
+    max-width: 15rem;
+    height: auto;
+}
+
+.ground-grass { fill: var(--st-grass-edge); }
+.ground-rope { fill: var(--st-grass); stroke: #fff; stroke-width: 1.2; }
+.ground-ring { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: .8; stroke-dasharray: 2 3; }
+.ground-pitch { fill: var(--st-pitch); }
+.ground-creases { stroke: #fff; stroke-width: .8; }
+.ground-stumps { stroke: #4a3418; stroke-width: 1.5; }
+
+/* Earlier balls of the over are faint, so the latest stands out. A dark edge keeps each colour clear of the grass */
+.ground .shot { color: #fff; opacity: .55; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .8)); }
+.ground .shot-four { color: #a5dbff; }
+.ground .shot-six { color: #ffd466; }
+.ground .shot-wicket { color: #ff7a66; }
+.ground .shot path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
+.ground .shot circle { fill: currentColor; }
+.ground .shot-latest { opacity: 1; }
+.ground .shot-latest path { stroke-width: 2.2; stroke-dasharray: 1; animation: shot-run .5s ease-out; }
+.ground .shot-latest circle { animation: shot-land .2s .4s backwards; }
+
+@keyframes shot-run {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes shot-land {
+    from { opacity: 0; }
+}
+
+.form-switch .form-check-input:checked {
+    background-color: var(--st-green);
+    border-color: var(--st-green-text);
+}
+
+/* The colours and badge still mark the moment, without anything moving */
+@media (prefers-reduced-motion: reduce) {
+    .flourish-badge,
+    .flourish-four,
+    .flourish-six,
+    .flourish-wicket,
+    .ground .shot-latest path,
+    .ground .shot-latest circle {
+        animation: none;
+    }
+}

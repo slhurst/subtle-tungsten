@@ -17,6 +17,10 @@
     <script src="/shortcuts.js"></script>
     <link href="/controls.css" rel="stylesheet">
     <script src="/app.js"></script>
+    <link href="/atmosphere.css" rel="stylesheet">
+    <script src="/ground.js"></script>
+    <script src="/sound.js"></script>
+    <script src="/atmosphere.js"></script>
 </head>
 <body onload="connect()" data-match-id="{{matchId}}">
 {{> partials/header}}
@@ -155,6 +159,9 @@
             <div class="text-end mb-2">
                 <button id="showShortcuts" type="button" class="btn btn-link btn-sm shortcuts-link" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts</button>
             </div>
+
+            {{! Below the action, as anything above it on a phone would push the buttons off the first screen }}
+            {{> partials/ground}}
 
             {{> partials/commentary}}
 
