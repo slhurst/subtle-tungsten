@@ -1,0 +1,24 @@
+<div class="card mb-4 ground-card">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center gap-2">
+        <span class="small text-body-secondary">Where the ball went</span>
+        {{! Hidden by atmosphere.js if the browser can't make sounds. autocomplete="off" stops a reload restoring a stale position }}
+        <div id="soundControl" class="form-check form-switch mb-0">
+            <input id="soundToggle" class="form-check-input" type="checkbox" role="switch" autocomplete="off">
+            <label class="form-check-label small" for="soundToggle">Sound</label>
+        </div>
+    </div>
+    <div class="card-body p-3 text-center">
+        {{! The line under the picture says the same in words, so screen readers skip the picture }}
+        <svg class="ground" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+            <circle class="ground-grass" cx="100" cy="100" r="98"/>
+            <circle class="ground-rope" cx="100" cy="100" r="88"/>
+            <ellipse class="ground-ring" cx="100" cy="99" rx="42" ry="50"/>
+            <rect class="ground-pitch" x="95" y="78" width="10" height="42" rx="1"/>
+            <path class="ground-creases" d="M93 85h14M93 113h14"/>
+            <path class="ground-stumps" d="M98 81h4M98 117h4"/>
+            <g id="groundShots"></g>
+        </svg>
+        <div id="groundCaption" class="small mt-2">Each ball's path shows here once it's bowled.</div>
+        <div class="small text-body-secondary">Bowler's end at the top. Curved lines went in the air.</div>
+    </div>
+</div>

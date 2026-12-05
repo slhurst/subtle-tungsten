@@ -65,6 +65,14 @@ batter wait until the replay ends. The controls below the over buttons skip the 
 (instant, normal or slow), which the browser remembers. It starts as instant if the system asks for reduced motion.
 Refreshing or reconnecting shows where play has got to without replaying it.
 
+### Atmosphere
+
+A picture of the ground shows where each ball of the over went, with the latest picked out. The match doesn't model
+shot direction: `ShotDirection` makes it up to suit the result and the batter's hand, from the match, over and ball
+numbers, so it's the same after a refresh and leaves the engine's random numbers alone. Wickets, fours and sixes light up
+the scoreboard, without movement if the system asks for reduced motion. The Sound switch above the ground's picture, off until you
+turn it on, adds bat, crowd and stumps noises, synthesised in the browser. The browser remembers it.
+
 ### Batting aggression
 
 When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter

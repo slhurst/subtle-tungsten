@@ -1,0 +1,159 @@
+package org.merrihurst.subtletungsten.match;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ShotDirectionTest {
+
+    private static final Player RIGHT = player("Right", BattingHand.RIGHT);
+    private static final Player LEFT = player("Left", BattingHand.LEFT);
+    private static final Player BOWLER = player("Bowler", BattingHand.RIGHT);
+    private static final Player KEEPER = player("Keeper", BattingHand.RIGHT);
+    private static final Player FIELDER = player("Fielder", BattingHand.RIGHT);
+
+    private static Player player(String name, BattingHand hand) {
+        return new Player(name, new BattingAttributes(50, hand), new BowlingAttributes(50), false);
+    }
+
+    private static MatchState.Shot shot(long matchId, int over, int delivery, BallResult ball) {
+        return ShotDirection.of(matchId, over, delivery, ball, BOWLER, KEEPER);
+    }
+
+    /** The shots the same ball would be given at many different points in a match, leaving out those with none */
+    private static List<MatchState.Shot> many(BallResult ball) {
+        return IntStream.range(0, 3000)
+                .mapToObj(i -> shot(1, 1 + i / 6, 1 + i % 6, ball))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private static BallResult scoring(int runs, Player batter) {
+        return new BallResult(runs, false, batter, null);
+    }
+
+    private static BallResult caughtBy(Player fielder) {
+        return new BallResult(0, true, RIGHT, WicketType.CAUGHT).withFielder(fielder);
+    }
+
+    private static void allGo(List<MatchState.Shot> shots, Predicate<MatchState.Shot> expected) {
+        assertFalse(shots.isEmpty());
+        shots.forEach(s -> assertTrue(expected.test(s), s::toString));
+    }
+
+    private static boolean behind(MatchState.Shot shot) {
+        return shot.bearing() >= 150 && shot.bearing() <= 210;
+    }
+
+    @Test
+    void theSameDeliveryAlwaysGoesTheSameWay() {
+        assertEquals(shot(1, 12, 3, scoring(4, RIGHT)), shot(1, 12, 3, scoring(4, RIGHT)));
+    }
+
+    @Test
+    void differentMatchesOversAndDeliveriesGoDifferentWays() {
+        BallResult four = scoring(4, RIGHT);
+        assertTrue(many(four).stream().map(MatchState.Shot::bearing).distinct().count() > 200);
+        assertNotEquals(IntStream.range(1, 20).mapToObj(over -> shot(1, over, 1, four)).toList(),
+                IntStream.range(1, 20).mapToObj(over -> shot(2, over, 1, four)).toList());
+    }
+
+    @Test
+    void aLeftHandersShotsMirrorARightHanders() {
+        for (int over = 1; over <= 50; over++) {
+            MatchState.Shot right = shot(1, over, 1, scoring(2, RIGHT));
+            MatchState.Shot left = shot(1, over, 1, scoring(2, LEFT));
+            assertEquals((360 - right.bearing()) % 360, left.bearing());
+            assertEquals(right.region(), left.region(), "the names are from the batter's point of view");
+        }
+    }
+
+    @Test
+    void theRunsDecideHowFarItGoes() {
+        allGo(many(scoring(1, RIGHT)), s -> s.reach() < 100 && !s.aerial());
+        allGo(many(scoring(2, RIGHT)), s -> s.reach() < 100 && !s.aerial());
+        allGo(many(scoring(3, RIGHT)), s -> s.reach() < 100);
+        allGo(many(scoring(4, RIGHT)), s -> s.reach() == 100);
+        assertTrue(many(scoring(4, RIGHT)).stream().anyMatch(MatchState.Shot::aerial), "a few fours are lofted");
+        allGo(many(scoring(6, RIGHT)), s -> s.reach() > 100 && s.aerial());
+    }
+
+    @Test
+    void someDotBallsAreNeverHit() {
+        int hit = many(scoring(0, RIGHT)).size();
+        assertTrue(hit > 1000 && hit < 2000, "hit " + hit);
+        allGo(many(scoring(0, RIGHT)), s -> s.reach() <= 40);
+    }
+
+    @Test
+    void aNoBallGoesSomewhereOnlyIfItIsScoredOff() {
+        assertEquals(List.of(), many(BallResult.extra(Extra.NO_BALL, 1, RIGHT)));
+        allGo(many(BallResult.extra(Extra.NO_BALL, 5, RIGHT)), s -> s.reach() == 100);
+    }
+
+    @Test
+    void widesAndByesGoPastTheBatToTheKeeperOrBeyond() {
+        allGo(many(BallResult.extra(Extra.WIDE, 1, RIGHT)), s -> behind(s) && s.reach() < 25);
+        allGo(many(BallResult.extra(Extra.WIDE, 3, RIGHT)), s -> behind(s) && s.reach() < 100);
+        allGo(many(BallResult.extra(Extra.WIDE, 5, RIGHT)), s -> behind(s) && s.reach() == 100);
+        allGo(many(BallResult.extra(Extra.BYE, 1, LEFT)), s -> behind(s) && s.reach() < 100);
+        allGo(many(BallResult.extra(Extra.BYE, 4, LEFT)), s -> behind(s) && s.reach() == 100);
+    }
+
+    @Test
+    void legByesGoToTheLegSide() {
+        // Seen from behind, the leg side is on the left for a right-hander and the right for a left-hander
+        allGo(many(BallResult.extra(Extra.LEG_BYE, 1, RIGHT)), s -> s.bearing() > 180 && s.reach() < 100);
+        allGo(many(BallResult.extra(Extra.LEG_BYE, 4, LEFT)), s -> s.bearing() < 180 && s.reach() == 100);
+    }
+
+    @Test
+    void catchesGoInTheAirToWhoeverTookThem() {
+        allGo(many(caughtBy(KEEPER)), s -> behind(s) && s.aerial() && s.region().equals("behind the wicket"));
+        allGo(many(caughtBy(BOWLER)), s -> s.aerial() && s.region().equals("straight") && s.reach() < 25);
+        allGo(many(caughtBy(FIELDER)), s -> s.aerial() && s.reach() < 100);
+        assertTrue(many(caughtBy(FIELDER)).stream().anyMatch(s -> s.region().equals("the slips")));
+    }
+
+    @Test
+    void aRunOutIsHitIntoTheField() {
+        allGo(many(BallResult.runOut(0, RIGHT, false)), s -> !s.aerial() && s.reach() < 45);
+        allGo(many(BallResult.runOut(1, RIGHT, false)), s -> !s.aerial() && s.reach() >= 45 && s.reach() < 100);
+    }
+
+    @Test
+    void aDismissalAtTheStumpsSendsItNowhere() {
+        for (WicketType type : List.of(WicketType.BOWLED, WicketType.LBW, WicketType.STUMPED)) {
+            assertEquals(List.of(), many(new BallResult(0, true, RIGHT, type)), type.name());
+        }
+    }
+
+    @Test
+    void thePartsOfTheFieldAreNamed() {
+        assertEquals("straight", ShotDirection.region(0, 50));
+        assertEquals("mid-off", ShotDirection.region(25, 50));
+        assertEquals("mid-on", ShotDirection.region(-25, 50));
+        assertEquals("cover", ShotDirection.region(50, 50));
+        assertEquals("midwicket", ShotDirection.region(-50, 50));
+        assertEquals("point", ShotDirection.region(90, 50));
+        assertEquals("square leg", ShotDirection.region(-90, 50));
+        assertEquals("backward point", ShotDirection.region(120, 50));
+        assertEquals("fine leg", ShotDirection.region(-130, 50));
+        assertEquals("third man", ShotDirection.region(150, 100));
+        assertEquals("the slips", ShotDirection.region(150, 30));
+        assertEquals("behind the wicket", ShotDirection.region(-172, 20));
+    }
+}

@@ -84,6 +84,9 @@ function receive(newState) {
             // Play has moved on without a replay, so the ball last described is no longer the latest
             $("#lastBall").text("");
         }
+        if (balls.length) {
+            $(document).trigger("ballsCaughtUp", [balls]);
+        }
         finishReply();
     }
 }
@@ -115,6 +118,8 @@ function showBalls(balls, from, to) {
     $("#lastBall").text(describeBall(ball));
     announce(balls.slice(from, to).map(describeBall).join(". ") + ". "
             + $("#battingTeam").text() + " " + ball.runs + " for " + ball.wickets + ".");
+    // For anything else that follows the replay, e.g. atmosphere.js
+    $(document).trigger("ballsShown", [balls, from, to]);
 }
 
 function symbols(balls) {

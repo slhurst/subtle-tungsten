@@ -8,6 +8,10 @@
     <script src="/redirect.js"></script>
     <script src="/replay.js"></script>
     <script src="/app.js"></script>
+    <link href="/atmosphere.css" rel="stylesheet">
+    <script src="/ground.js"></script>
+    <script src="/sound.js"></script>
+    <script src="/atmosphere.js"></script>
 </head>
 <body onload="connect()" data-match-id="{{matchId}}">
 {{> partials/header}}
@@ -149,6 +153,9 @@
                 {{> partials/replayControls}}
             </div>
             {{/playerBatting}}
+
+            {{! Below the action, as anything above it on a phone would push the buttons off the first screen }}
+            {{> partials/ground}}
 
             <div id="scorecard" class="card mb-4">
                 <div class="card-header bg-transparent fw-semibold py-3">Scorecard</div>
