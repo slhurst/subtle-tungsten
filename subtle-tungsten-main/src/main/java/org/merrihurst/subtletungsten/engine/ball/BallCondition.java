@@ -1,0 +1,77 @@
+package org.merrihurst.subtletungsten.engine.ball;
+
+import org.merrihurst.subtletungsten.model.MatchType;
+
+import static org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator.NEW_BALL_OVERS;
+import static org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator.REVERSE_SWING_BUILDS_OVER;
+import static org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator.REVERSE_SWING_FROM;
+import static org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator.SOFT_BALL_OVERS;
+
+/**
+ * The state of the ball in words. It lives beside {@link AttributeBasedBallCalculator} and goes by the same ages, so
+ * what the user is told can't drift from what the ball does.
+ *
+ * @param name   e.g. {@code "New ball"} or {@code "Reversing"}
+ * @param detail how old the ball is and what that does, in sentences
+ */
+public record BallCondition(String name, String detail) {
+
+    /**
+     * How close a Test's next new ball has to be before it's worth mentioning, in overs.
+     */
+    private static final int NEW_BALL_DUE_NOTICE = 10;
+
+    /**
+     * @param oversBowled the overs of the innings finished, so the condition is that of the ball for the over to come,
+     *                    or the one in progress
+     */
+    public static BallCondition of(MatchType type, int oversBowled) {
+        int age = type.ballAge(oversBowled);
+        String name;
+        String effect;
+        if (age < NEW_BALL_OVERS) {
+            // Half way through its spell it's still helping, but calling it new would sound odd
+            name = age < NEW_BALL_OVERS / 2 ? newBallName(type, oversBowled) : "Newish ball";
+            effect = "Helping the seamers, a little less as it ages.";
+        } else if (age == NEW_BALL_OVERS) {
+            name = "Older ball";
+            effect = "No longer helping the seamers.";
+        } else if (age < NEW_BALL_OVERS + SOFT_BALL_OVERS) {
+            name = "Going soft";
+            effect = "Batting against the seamers is getting easier.";
+        } else if (age <= REVERSE_SWING_FROM) {
+            name = "Soft ball";
+            effect = "The easiest time to bat against the seamers.";
+        } else if (age < REVERSE_SWING_FROM + REVERSE_SWING_BUILDS_OVER) {
+            name = "Starting to reverse";
+            effect = "Soft, but beginning to reverse swing for the quicker bowlers.";
+        } else {
+            name = "Reversing";
+            effect = "Full reverse swing for the quicker bowlers.";
+        }
+        StringBuilder detail = new StringBuilder(age == 0 ? "Brand new" : overs(age) + " old");
+        if (type == MatchType.FIFTY_OVER) {
+            detail.append(", with one in use from each end");
+        }
+        detail.append(". ").append(effect);
+        int untilNewBall = MatchType.OVERS_PER_TEST_BALL - age;
+        if (type == MatchType.TEST && untilNewBall <= NEW_BALL_DUE_NOTICE) {
+            detail.append(" New ball due in ").append(overs(untilNewBall)).append('.');
+        }
+        return new BallCondition(name, detail.toString());
+    }
+
+    private static String newBallName(MatchType type, int oversBowled) {
+        int earlierBalls = type == MatchType.TEST ? oversBowled / MatchType.OVERS_PER_TEST_BALL : 0;
+        return switch (earlierBalls) {
+            case 0 -> "New ball";
+            case 1 -> "Second new ball";
+            case 2 -> "Third new ball";
+            default -> "Another new ball";
+        };
+    }
+
+    private static String overs(int count) {
+        return count + (count == 1 ? " over" : " overs");
+    }
+}

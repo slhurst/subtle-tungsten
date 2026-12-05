@@ -225,6 +225,7 @@ function updateState(newState, catchingUp, showStoppage) {
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderThisOver(newState.thisOver || []);
         renderScorecard(newState.scorecard);
+        renderInsight(newState.insight);
         if (newState.defaultBowler) {
             $("#bowler").val(newState.defaultBowler);
         }

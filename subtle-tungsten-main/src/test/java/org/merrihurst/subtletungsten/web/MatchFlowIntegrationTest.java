@@ -34,6 +34,8 @@ import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 
+import jakarta.websocket.ContainerProvider;
+import jakarta.websocket.WebSocketContainer;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.CookieManager;
@@ -173,12 +175,17 @@ class MatchFlowIntegrationTest {
         assertTrue(innings.body().contains("<title>") && innings.body().contains(" 0/0 · Subtle Tungsten</title>"),
                 "the tab title should show the score");
         assertTrue(innings.body().contains("<div class=\"label\">T20</div>"), "the scoreboard should show the format");
+        assertTrue(innings.body().contains("id=\"wormPane\"") && innings.body().contains("id=\"insight\""),
+                "the page should have somewhere to put the insight");
 
         Stomp aliceStomp = alice.connectStomp();
 
         MatchState firstOver = aliceStomp.bowl(1L, bowlers.get(0));
         assertNull(firstOver.error());
         assertEquals(1, firstOver.overs());
+        assertEquals(1, firstOver.insight().recentOvers().size(), "the page is told how the innings is going");
+        assertEquals("1 over old. Helping the seamers, a little less as it ages.",
+                firstOver.insight().conditions().ballDetail());
         assertNotNull(firstOver.strikerHand(), "batting hands should be sent with each over");
         assertNotNull(firstOver.nonStrikerHand());
         assertFalse(firstOver.inningsComplete());
@@ -618,7 +625,11 @@ class MatchFlowIntegrationTest {
         }
 
         Stomp connectStomp() throws Exception {
-            WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+            // A browser takes replies of any size, but this client stops at 8 KB unless told otherwise, and a reply
+            // carries the whole match's progress for the charts
+            WebSocketContainer container = ContainerProvider.getWebSocketContainer();
+            container.setDefaultMaxTextMessageBufferSize(1 << 20);
+            WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient(container));
             client.setMessageConverter(new JacksonJsonMessageConverter());
 
             WebSocketHttpHeaders handshakeHeaders = new WebSocketHttpHeaders();
