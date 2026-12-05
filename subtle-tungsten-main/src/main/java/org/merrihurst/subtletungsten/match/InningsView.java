@@ -105,7 +105,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             if (lastFromThisEnd != null && !innings.hasBowledOutAllowance(lastFromThisEnd)) {
                 defaultBowler = lastFromThisEnd;
             }
-            List<Player> bowlers = bowlingTeam.players().stream().filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
+            List<Player> bowlers = bowlingTeam.players().stream()
+                    .filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
             MatchStage stage = MatchStage.of(match);
             suggestedBowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
                     stage, innings.battersAtTheCrease());

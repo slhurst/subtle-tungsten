@@ -97,7 +97,7 @@ class BallResultTest {
     @Test
     void onlyARunOutCanDismissTheNonStriker() {
         assertThrows(IllegalArgumentException.class,
-                () -> new BallResult(0, true, BATTER, WicketType.CAUGHT, null, null, null, true));
+                () -> new BallResult(0, true, BATTER, WicketType.CAUGHT, null, null, null, true, null));
     }
 
     @Test
@@ -106,5 +106,27 @@ class BallResultTest {
         assertEquals("nb", Extra.NO_BALL.symbol());
         assertEquals("b", Extra.BYE.symbol());
         assertEquals("lb", Extra.LEG_BYE.symbol());
+    }
+
+    @Test
+    void aMissedChanceIsADotBallThatRemembersWhoLetItGo() {
+        Player batter = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(50), false);
+        Player other = new Player("Other", new BattingAttributes(50), new BowlingAttributes(50), false);
+        MissedChance dropped = new MissedChance(WicketType.CAUGHT, other);
+        BallResult ball = BallResult.missedChance(batter, dropped).withNonStriker(other);
+
+        assertEquals(dropped, ball.missed(), "kept when the non-striker is filled in");
+        assertEquals(dropped, ball.withFielder(null).missed());
+        assertEquals(0, ball.runs());
+        assertFalse(ball.wicket());
+        assertTrue(ball.isLegal() && ball.faced());
+    }
+
+    @Test
+    void onlyACatchOrAStumpingCanBeMissedAndNeverOnAWicket() {
+        Player fielder = new Player("Fielder", new BattingAttributes(50), new BowlingAttributes(50), false);
+        assertThrows(IllegalArgumentException.class, () -> new MissedChance(WicketType.RUN_OUT, fielder));
+        assertThrows(IllegalArgumentException.class, () -> new BallResult(0, true, fielder, WicketType.BOWLED, null,
+                null, null, false, new MissedChance(WicketType.STUMPED, fielder)));
     }
 }
