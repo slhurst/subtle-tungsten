@@ -26,6 +26,7 @@ function toss(matchId, call) {
 }
 
 function showToss(matchId, result) {
+    showSaveWarning(result.saveWarning);
     $("#coin").text(result.landed).removeClass("spinning");
     $("#tossing").addClass("hidden");
     $("#tossError").addClass("hidden");

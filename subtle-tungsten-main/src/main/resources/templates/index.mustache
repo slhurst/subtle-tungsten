@@ -9,6 +9,9 @@
 {{> partials/header}}
 <main class="container st-container">
     <h1 class="h3 text-center mb-4">Main menu</h1>
+    {{#unsaved}}
+    <div class="alert alert-warning" role="alert"><strong>{{matchId}}. {{teams}}:</strong> {{warning}}</div>
+    {{/unsaved}}
     <div class="vstack gap-4">
         <section class="card" aria-labelledby="newMatchTitle">
             <div class="card-body p-4 text-center">

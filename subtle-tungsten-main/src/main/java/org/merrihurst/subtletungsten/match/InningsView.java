@@ -53,6 +53,8 @@ import java.util.stream.Stream;
  * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
  * @param insight        the partnership, recent overs, charts and conditions
  * @param controls       what helps the user choose a bowler, or play several overs in a row
+ * @param saveWarning    what to tell the user if the match isn't being saved, otherwise {@code null}. Matches are saved
+ *                       after the innings' lock is released, so it's {@linkplain #withSaveWarning added} afterwards
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -61,7 +63,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, Interval interval, List<CommentaryLine> commentary,
-                          MatchInsight insight, PlayControls controls, Position position) {
+                          MatchInsight insight, PlayControls controls, Position position, String saveWarning) {
 
     /**
      * A batter at the crease.
@@ -146,7 +148,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 MatchInsights.of(match),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings)),
-                position(match));
+                position(match), null);
+    }
+
+    InningsView withSaveWarning(String warning) {
+        return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
+                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, interval, commentary,
+                insight, controls, position, warning);
     }
 
     /**
@@ -350,7 +359,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .day(day)
                 .nextBreak(nextBreak)
                 .controls(controls)
-                .position(position);
+                .position(position)
+                .saveWarning(saveWarning);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

@@ -6,11 +6,13 @@
     <link href="/between.css" rel="stylesheet">
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/redirect.js"></script>
+    <script src="/saveWarning.js"></script>
     <script src="/newMatch.js"></script>
 </head>
 <body>
 {{> partials/header}}
 <main class="container st-container">
+    {{> partials/saveWarning}}
     {{#kept}}<div class="alert alert-info" role="status">The coin had already been tossed for this match, so it keeps the XI you confirmed first.</div>{{/kept}}
     <div class="card text-center mb-4">
         <div class="card-body p-4">

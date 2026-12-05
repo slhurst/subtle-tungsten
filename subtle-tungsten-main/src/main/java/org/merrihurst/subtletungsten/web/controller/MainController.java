@@ -37,6 +37,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RestController
 public class MainController {
@@ -54,6 +55,7 @@ public class MainController {
     @GetMapping("/")
     public ModelAndView home(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
+        matchService.matches(clientId).forEach(m -> matchService.retryFailedSave(clientId, m.id()));
         // Newest first, as that's the one most likely to be wanted
         Map<Boolean, List<MatchDto>> matches = matchService.matches(clientId).stream()
                 .sorted(Comparator.comparingLong(Match::id).reversed())
@@ -64,9 +66,24 @@ public class MainController {
         model.put("anyInProgress", !matches.get(false).isEmpty());
         model.put("anyFinished", !matches.get(true).isEmpty());
         model.put("anyMatches", !matches.get(false).isEmpty() || !matches.get(true).isEmpty());
+        model.put("unsaved", Stream.concat(matches.get(false).stream(), matches.get(true).stream())
+                .map(m -> unsaved(m, matchService.saveWarning(clientId, m.matchId)))
+                .filter(Objects::nonNull)
+                .toList());
         // The header offers a way back here from every other page
         model.put("home", true);
         return new ModelAndView("index", model);
+    }
+
+    /**
+     * A match the main menu warns about, as it isn't being saved.
+     */
+    public record Unsaved(long matchId, String teams, String warning) {
+    }
+
+    private static Unsaved unsaved(MatchDto match, String warning) {
+        return warning == null ? null
+                : new Unsaved(match.matchId, match.playerTeamName + " v " + match.oppositionTeamName, warning);
     }
 
     @GetMapping("/teams")
@@ -140,7 +157,8 @@ public class MainController {
         }
         Match match = refusalAsHttpError(() -> matchService.match(clientId, matchId));
         if (match.inningses().isEmpty()) {
-            TossPage.put(match, kept, model);
+            matchService.retryFailedSave(clientId, matchId);
+            TossPage.put(match, kept, matchService.saveWarning(clientId, matchId), model);
             return new ModelAndView("newMatch", model);
         }
         // Emptied so nothing in it is added to the redirect's address, which carries the notice on by itself
@@ -215,7 +233,8 @@ public class MainController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please call heads or tails");
         }
         UUID clientId = clientSession.clientId(request, response);
-        return TossResult.of(refusalAsHttpError(() -> matchService.toss(clientId, form.matchId(), call)));
+        Match match = refusalAsHttpError(() -> matchService.toss(clientId, form.matchId(), call));
+        return TossResult.of(match, matchService.saveWarning(clientId, match.id()));
     }
 
     /**
@@ -224,20 +243,22 @@ public class MainController {
      * @param won           whether the user won the toss, so chooses whether to bat or bowl
      * @param battingTeamId the side the opposition chose to bat first, or {@code null} if the user won
      * @param bowlingTeamId the other side, or {@code null} if the user won
+     * @param saveWarning   what to tell the user if the match isn't being saved, otherwise {@code null}
      */
-    public record TossResult(String landed, boolean won, String message, Long battingTeamId, Long bowlingTeamId) {
+    public record TossResult(String landed, boolean won, String message, Long battingTeamId, Long bowlingTeamId,
+                             String saveWarning) {
 
-        static TossResult of(Match match) {
+        static TossResult of(Match match, String saveWarning) {
             Toss toss = match.toss();
             String landed = "It's " + toss.landed().label() + ". ";
             if (toss.winner().equals(match.playerTeam())) {
                 return new TossResult(toss.landed().label(), true,
-                        landed + "You won the toss! Do you want to bat or bowl first?", null, null);
+                        landed + "You won the toss! Do you want to bat or bowl first?", null, null, saveWarning);
             }
             Team batting = toss.battingFirst();
             Team bowling = batting.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
             return new TossResult(toss.landed().label(), false, landed + toss.summary() + " first.",
-                    batting.id(), bowling.id());
+                    batting.id(), bowling.id(), saveWarning);
         }
     }
 
@@ -259,6 +280,7 @@ public class MainController {
 
     private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
         model.put("matchId", view.matchId());
+        putSaveWarning(view.saveWarning(), model);
         model.put("position", view.position());
         model.put("battingTeam", view.battingTeam());
         // While a wicket waits for the next batter one end is empty; the page then asks who goes in
@@ -290,6 +312,16 @@ public class MainController {
         model.put("multiDay", view.multiDay());
         model.put("day", view.day());
         model.put("nextBreak", view.nextBreak());
+    }
+
+    /**
+     * @param warning what to tell the user about a match that isn't being saved, or {@code null} if there's nothing to
+     */
+    static void putSaveWarning(String warning, Map<String, Object> model) {
+        // Mustache treats a missing value as false, so the templates keep the warning hidden without one
+        if (warning != null) {
+            model.put("saveWarning", warning);
+        }
     }
 
     /**
@@ -382,6 +414,7 @@ public class MainController {
         List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
         model.put("innings", scorecards);
         model.put("matchId", match.matchId);
+        putSaveWarning(matchService.saveWarning(clientId, matchId), model);
         if (result != null) {
             AfterInningsPage.putResult(m, result, scorecards, model);
             return new ModelAndView("endMatch", model);

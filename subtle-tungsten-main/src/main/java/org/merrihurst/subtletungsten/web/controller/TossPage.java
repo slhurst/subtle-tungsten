@@ -16,9 +16,11 @@ final class TossPage {
     }
 
     /**
-     * @param kept whether the XI selection was resubmitted with changes the match is too far along to take
+     * @param kept        whether the XI selection was resubmitted with changes the match is too far along to take
+     * @param saveWarning what to tell the user if the match isn't being saved, otherwise {@code null}
      */
-    static void put(Match match, boolean kept, Map<String, Object> model) {
+    static void put(Match match, boolean kept, String saveWarning, Map<String, Object> model) {
+        MainController.putSaveWarning(saveWarning, model);
         model.put("playerTeam", match.playerTeam().name());
         model.put("oppositionTeam", match.opposingTeam().name());
         model.put("playerTeamId", match.playerTeam().id());
@@ -31,7 +33,7 @@ final class TossPage {
         // Only a tossed match keeps its XIs, whatever the address says
         model.put("kept", kept && match.toss() != null);
         if (match.toss() != null) {
-            model.put("toss", MainController.TossResult.of(match));
+            model.put("toss", MainController.TossResult.of(match, saveWarning));
         }
     }
 
