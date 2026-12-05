@@ -80,6 +80,15 @@ the replay reaches its ball, and refreshing the page brings the feed back. The w
 innings, over and delivery numbers, so a ball always reads the same, and it doesn't touch the random numbers that
 decide play.
 
+### Match insight
+
+As well as the score, the innings page shows the partnership at the crease, the last five overs, and how the pitch and ball
+are for the next delivery, e.g. a new ball, a soft one or one that's reversing (see [The ball](#the-ball)). These
+describe what the attribute-based calculator does; the other calculators ignore both. The scorecard has tabs for the
+batting, the bowling, the fall of wickets, a worm (total runs over by over, every innings of the match) and the run
+rate. Each chart can also be read with a pointer or the arrow keys, or as a table. Like the scorecard, all of this
+waits for a replay to end.
+
 ### Batting aggression
 
 When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter
