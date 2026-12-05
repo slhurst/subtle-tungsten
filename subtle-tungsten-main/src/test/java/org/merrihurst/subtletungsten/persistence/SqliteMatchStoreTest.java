@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.persistence.MatchStore.MatchStoreException;
@@ -26,8 +27,22 @@ class SqliteMatchStoreTest {
     @TempDir
     Path directory;
 
+    // Closed after each test, so no connection holds on to a file the temporary directory is about to delete
+    private final List<SqliteMatchStore> stores = new ArrayList<>();
+
+    @AfterEach
+    void closeStores() {
+        stores.forEach(SqliteMatchStore::close);
+    }
+
     private SqliteMatchStore store(Path file) {
-        return new SqliteMatchStore(file.toString());
+        return store(file, DriverManager::getConnection);
+    }
+
+    private SqliteMatchStore store(Path file, SqliteMatchStore.Opener opener) {
+        SqliteMatchStore store = new SqliteMatchStore(file.toString(), opener);
+        stores.add(store);
+        return store;
     }
 
     @Test
@@ -80,7 +95,7 @@ class SqliteMatchStoreTest {
     void saysWhenItCanNoLongerBeReadOrWritten() throws IOException, SQLException {
         Path file = directory.resolve("matches.db");
         Connections connections = new Connections();
-        SqliteMatchStore store = new SqliteMatchStore(file.toString(), connections);
+        SqliteMatchStore store = store(file, connections);
         // The open connection would carry on with the deleted file, so it's broken too, as a failing disk might
         connections.latest().close();
         deleteWithItsLog(file);
@@ -105,7 +120,7 @@ class SqliteMatchStoreTest {
     @Test
     void waitsForTheDiskOnlyAtCheckpointsAndWaitsForLocks() throws SQLException {
         Connections connections = new Connections();
-        new SqliteMatchStore(directory.resolve("matches.db").toString(), connections);
+        store(directory.resolve("matches.db"), connections);
 
         try (Statement statement = connections.latest().createStatement()) {
             try (ResultSet synchronous = statement.executeQuery("PRAGMA synchronous")) {
@@ -120,7 +135,7 @@ class SqliteMatchStoreTest {
     @Test
     void keepsOneConnectionOpen() {
         Connections connections = new Connections();
-        SqliteMatchStore store = new SqliteMatchStore(directory.resolve("matches.db").toString(), connections);
+        SqliteMatchStore store = store(directory.resolve("matches.db"), connections);
         store.write(new StoredMatch("alice", 1, null, 1, "{}"));
         store.write(new StoredMatch("alice", 2, null, 1, "{}"));
         store.loadAll();
@@ -131,7 +146,7 @@ class SqliteMatchStoreTest {
     @Test
     void opensANewConnectionAfterAFailure() throws SQLException {
         Connections connections = new Connections();
-        SqliteMatchStore store = new SqliteMatchStore(directory.resolve("matches.db").toString(), connections);
+        SqliteMatchStore store = store(directory.resolve("matches.db"), connections);
         Connection broken = connections.latest();
         broken.close();
         StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
@@ -171,14 +186,24 @@ class SqliteMatchStoreTest {
     @Test
     void letsGoOfAConnectionThatWontClose() {
         Connections connections = new Connections();
-        SqliteMatchStore store = new SqliteMatchStore(directory.resolve("matches.db").toString(),
-                url -> wontClose(connections.open(url)));
+        SqliteMatchStore store = store(directory.resolve("matches.db"), url -> wontClose(connections.open(url)));
 
         assertDoesNotThrow(store::close);
         StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
         store.write(match);
         assertEquals(List.of(match), store.loadAll());
         assertEquals(2, connections.opened.size());
+    }
+
+    @Test
+    void carriesOnWhereTheLogCantBeUsed() {
+        // An in-memory database can't have a write-ahead log, as a file on a network filesystem can't
+        SqliteMatchStore store = store(directory.resolve("matches.db"),
+                _ -> DriverManager.getConnection("jdbc:sqlite::memory:"));
+        StoredMatch match = new StoredMatch("alice", 1, null, 1, "{}");
+        store.write(match);
+
+        assertEquals(List.of(match), store.loadAll());
     }
 
     private static Path log(Path file) {

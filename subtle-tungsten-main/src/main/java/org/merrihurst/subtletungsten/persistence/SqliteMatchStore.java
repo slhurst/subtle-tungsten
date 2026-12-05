@@ -22,15 +22,16 @@ import java.util.List;
  * Keeps matches in a SQLite file of their own, outside the jar, so the static data can stay read-only and rebuildable.
  * <p>
  * It uses plain JDBC and isn't exposed as a {@code DataSource}, which would get in the way of Spring Boot setting up
- * the static data's. Every match is saved after every change, so it keeps one connection open rather than paying to
- * open one, and read the schema, for each save. If a call fails, that connection is closed and the next call opens a
+ * the static data's. Every match is saved after every change, so it keeps one connection open rather than opening one,
+ * and reading the schema, for each save. If a call fails, that connection is closed and the next call opens a
  * new one, so a broken connection is never used twice. Calls take turns, as SQLite only lets one write at a time and
  * a JDBC connection isn't meant to be shared by threads at once.
  * <p>
  * The file is in write-ahead-log mode with {@code synchronous=NORMAL}, so a save appends to the log instead of
  * rewriting pages in place, and waits for the disk only at checkpoints rather than at every commit. A crash of the app
  * loses nothing; a power cut can lose the last few saves, but never corrupts the file. That's a fair trade, as a save
- * that's lost is replaced by the next one, which writes the whole match.
+ * that's lost is replaced by the next one, which writes the whole match. SQLite can't use the log on a network
+ * filesystem, so the file belongs on a local disk; elsewhere it falls back to its usual journal, and a warning is logged.
  * <p>
  * As the connection stays open, the file must not be deleted or replaced while the app is running: the store would
  * carry on writing to the file it opened, and what it wrote would be lost.
@@ -177,7 +178,14 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
             statement.execute("PRAGMA busy_timeout = " + BUSY_TIMEOUT_MILLIS);
             // Kept in the file, so this only changes it the first time. It's also the first statement that reads the
             // file, so it's what fails if the file isn't a database, before anything has been written to it
-            statement.execute("PRAGMA journal_mode = WAL");
+            // SQLite answers with the mode it ended up in rather than failing when it can't use the log, so that's
+            // checked, as saves would carry on but be slower
+            try (ResultSet mode = statement.executeQuery("PRAGMA journal_mode = WAL")) {
+                if (!"wal".equalsIgnoreCase(mode.getString(1))) {
+                    logger.warn("The matches database {} can't use a write-ahead log, so it's in {} mode", file,
+                            mode.getString(1));
+                }
+            }
             // Applies to this connection only, so it's set every time one is opened
             statement.execute("PRAGMA synchronous = NORMAL");
             return opened;
