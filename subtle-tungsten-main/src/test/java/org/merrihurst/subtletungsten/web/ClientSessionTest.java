@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ClientSessionTest {
 
     private final ClientSession clientSession = new ClientSession();
-    private final MockHttpServletRequest request = new MockHttpServletRequest();
+    private final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
     private final MockHttpServletResponse response = new MockHttpServletResponse();
 
     private String setCookie() {
@@ -78,6 +80,40 @@ class ClientSessionTest {
 
         assertTrue(setCookie().contains("; Path=/cricket/;"), setCookie());
         assertTrue(setCookie().contains("; Secure"), setCookie());
+    }
+
+    @Test
+    void aPostWithoutACookieIsRefusedRatherThanGivenANewId() {
+        request.setMethod("POST");
+
+        ResponseStatusException refused = assertThrows(ResponseStatusException.class,
+                () -> clientSession.clientId(request, response));
+        assertEquals(HttpStatus.FORBIDDEN, refused.getStatusCode());
+        assertNull(setCookie(), "the browser's own cookie mustn't be replaced");
+    }
+
+    @Test
+    void aPostWithACookieKeepsItsId() {
+        UUID id = UUID.randomUUID();
+        request.setMethod("POST");
+        request.setCookies(cookie(id.toString()));
+
+        assertEquals(id, clientSession.clientId(request, response));
+        assertNotNull(setCookie());
+    }
+
+    @Test
+    void aHeadRequestCountsAsAskingForThePage() {
+        request.setMethod("HEAD");
+
+        assertNotNull(clientSession.clientId(request, response));
+    }
+
+    @Test
+    void renewingNeverGivesOutAnId() {
+        clientSession.renew(request, response);
+
+        assertNull(setCookie());
     }
 
     @Test

@@ -71,7 +71,7 @@ public class MainController {
 
     @GetMapping("/teams")
     public ModelAndView getTeams(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
-        // Nothing here depends on who's asking, but each visit renews the cookie
+        // Nothing here depends on who's asking, but the forms that follow need the browser to have an id
         clientSession.clientId(request, response);
         model.put("teams", teamRepository.getAllSquads());
         model.put("matchTypes", MatchType.values());
@@ -85,7 +85,7 @@ public class MainController {
     @PostMapping("/teams")
     public ModelAndView chooseXi(@ModelAttribute TeamsForm body, HttpServletRequest request,
                                  HttpServletResponse response, Map<String, Object> model) {
-        clientSession.clientId(request, response);
+        clientSession.renew(request, response);
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
         return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultTeam().players().stream().map(Player::name).toList(), null, null, model);

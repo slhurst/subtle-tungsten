@@ -52,6 +52,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -490,6 +491,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theOppositionChoosesWhenTheUserLosesTheToss() throws Exception {
         Browser kim = new Browser();
+        kim.get("/teams");
         kim.startMatch("TWENTY_OVER");
         assertEquals(400, kim.toss(1, "edge").statusCode(), "the call must be heads or tails");
 
@@ -572,6 +574,7 @@ class MatchFlowIntegrationTest {
     @Test
     void onlyTheKeeperOfTwoPickedKeepersCantBowl() throws Exception {
         Browser hal = new Browser();
+        hal.get("/teams");
         List<String> xi = twoKeepers(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body());
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi) + "&keeper=JC+Buttler");
         hal.toss(1, "heads");
@@ -584,6 +587,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theFirstKeeperInTheOrderKeepsUnlessAnotherIsChosen() throws Exception {
         Browser hal = new Browser();
+        hal.get("/teams");
         List<String> xi = twoKeepers(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body());
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
         hal.toss(1, "heads");
@@ -596,6 +600,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theKeeperMustBeAKeeperInTheXi() throws Exception {
         Browser hal = new Browser();
+        hal.get("/teams");
         String selection = hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
         for (String keeper : List.of("JC+Buttler", "JE+Root")) {
             assertTrue(hal.post("/selectXI", xiForm("TWENTY_OVER", picked(selection)) + "&keeper=" + keeper).body()
@@ -617,6 +622,7 @@ class MatchFlowIntegrationTest {
     @Test
     void resubmittingTheXiDoesntStartASecondMatch() throws Exception {
         Browser liz = new Browser();
+        liz.get("/teams");
         String selection = liz.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
         String form = xiForm("TWENTY_OVER", picked(selection)) + token(selection);
 
@@ -661,6 +667,7 @@ class MatchFlowIntegrationTest {
     @Test
     void aMatchOpensWhereverItHasGotTo() throws Exception {
         Browser max = new Browser();
+        max.get("/teams");
         max.startMatch("TWENTY_OVER");
         assertEquals(200, max.toss(1, "tails").statusCode());
         String lost = max.get("/match?matchId=1").body();
@@ -675,6 +682,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theSubmittedBattingOrderIsKept() throws Exception {
         Browser ivy = new Browser();
+        ivy.get("/teams");
         List<String> xi = new ArrayList<>(picked(ivy.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body()));
         Collections.reverse(xi);
         String body = ivy.post("/selectXI", xiForm("TWENTY_OVER", xi)).body();
@@ -687,6 +695,7 @@ class MatchFlowIntegrationTest {
     @Test
     void aReconnectingTabIsRecognisedByItsCookieAlone() throws Exception {
         Browser nia = new Browser();
+        nia.get("/teams");
         nia.startMatchAndWinToss("TWENTY_OVER");
         nia.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
 
@@ -722,9 +731,36 @@ class MatchFlowIntegrationTest {
         pat.keepCookie("nonsense");
         assertNotNull(pat.connectStomp().state(1L).error(), "it identifies nobody");
 
+        pat.get("/teams");
         assertEquals(200, pat.startMatch("TWENTY_OVER").statusCode());
         assertDoesNotThrow(() -> UUID.fromString(pat.clientCookie().getValue()));
         assertEquals(200, pat.get("/match?matchId=1").statusCode());
+    }
+
+    @Test
+    void aPostWithoutTheCookieDoesntReplaceIt() throws Exception {
+        // As a form posted from another site arrives, the cookie being SameSite=Lax
+        Browser quin = new Browser();
+        HttpResponse<String> picking = quin.post("/teams", "team1=1&team2=2&type=TWENTY_OVER");
+        assertEquals(200, picking.statusCode(), "picking a side doesn't need to know who's asking");
+        assertEquals(List.of(), picking.headers().allValues("Set-Cookie"));
+
+        HttpResponse<String> confirmed = quin.post("/selectXI", xiForm("TWENTY_OVER", picked(picking.body())));
+        assertTrue(confirmed.body().contains("send this app"), "the error page should say why");
+        for (HttpResponse<String> response : List.of(confirmed, quin.toss(1, "heads"),
+                quin.post("/afterInnings", "matchId=1"),
+                quin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2"))) {
+            assertEquals(403, response.statusCode());
+            assertEquals(List.of(), response.headers().allValues("Set-Cookie"));
+        }
+    }
+
+    @Test
+    void aWebSocketFromAnotherOriginIsRefused() throws Exception {
+        Browser rae = new Browser();
+        rae.get("/");
+        assertThrows(ExecutionException.class, () -> rae.connectStomp("http://elsewhere.localhost:" + port));
+        assertNotNull(rae.connectStomp("http://localhost:" + port));
     }
 
     @Test
@@ -813,6 +849,13 @@ class MatchFlowIntegrationTest {
         }
 
         Stomp connectStomp() throws Exception {
+            return connectStomp(null);
+        }
+
+        /**
+         * @param origin the origin the handshake says its page came from, or {@code null} to say nothing
+         */
+        Stomp connectStomp(String origin) throws Exception {
             // A browser takes replies of any size, but this client stops at 8 KB unless told otherwise, and a reply
             // carries the whole match's progress for the charts
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
@@ -824,6 +867,10 @@ class MatchFlowIntegrationTest {
             handshakeHeaders.add("Cookie", cookies.getCookieStore().getCookies().stream()
                     .map(HttpCookie::toString)
                     .collect(Collectors.joining("; ")));
+
+            if (origin != null) {
+                handshakeHeaders.setOrigin(origin);
+            }
 
             StompSession session = client.connectAsync("ws://localhost:" + port + "/match-websocket", handshakeHeaders,
                     new StompSessionHandlerAdapter() {

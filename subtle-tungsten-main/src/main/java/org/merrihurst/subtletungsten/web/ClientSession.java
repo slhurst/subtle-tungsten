@@ -4,8 +4,11 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -29,11 +32,37 @@ public class ClientSession {
     private static final Duration COOKIE_LIFETIME = Duration.ofDays(365);
 
     /**
-     * Identifies the browser making a page request, giving it a new id if it has no usable one. The cookie is sent
-     * every time, so its lifetime runs from the latest visit rather than the first.
+     * Identifies the browser making a page request, and renews its cookie. Only a request for a page by its address
+     * gives a browser without a usable cookie a new id. A form posted from another site arrives without the cookie,
+     * as it's {@code SameSite=Lax}, so answering it with a new id would replace the browser's own and lose its
+     * matches.
+     *
+     * @throws ResponseStatusException if the request needs an id the browser already has, but it sent none
      */
     public UUID clientId(HttpServletRequest request, HttpServletResponse response) {
-        UUID clientId = cookieClientId(request).orElseGet(UUID::randomUUID);
+        UUID clientId = cookieClientId(request).orElseGet(() -> newClientId(request));
+        sendCookie(clientId, request, response);
+        return clientId;
+    }
+
+    /**
+     * Renews the browser's cookie if it sent a usable one, for pages that don't need to know who's asking.
+     */
+    public void renew(HttpServletRequest request, HttpServletResponse response) {
+        cookieClientId(request).ifPresent(clientId -> sendCookie(clientId, request, response));
+    }
+
+    private static UUID newClientId(HttpServletRequest request) {
+        HttpMethod method = HttpMethod.valueOf(request.getMethod());
+        if (!HttpMethod.GET.equals(method) && !HttpMethod.HEAD.equals(method)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Your browser didn't send this app's cookie. Go back to the start and try again");
+        }
+        return UUID.randomUUID();
+    }
+
+    // The cookie is sent every time, so its lifetime runs from the latest visit rather than the first
+    private static void sendCookie(UUID clientId, HttpServletRequest request, HttpServletResponse response) {
         ResponseCookie cookie = ResponseCookie.from(CLIENT_ID_COOKIE, clientId.toString())
                 .path(request.getContextPath() + "/")
                 .maxAge(COOKIE_LIFETIME)
@@ -43,7 +72,6 @@ public class ClientSession {
                 .secure(request.isSecure())
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-        return clientId;
     }
 
     /**
