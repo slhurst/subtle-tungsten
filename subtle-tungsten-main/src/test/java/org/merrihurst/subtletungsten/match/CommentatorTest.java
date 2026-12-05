@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -123,6 +124,20 @@ class CommentatorTest {
         for (int i = 0; i < outcomes.size(); i++) {
             assertStarts("Anderson to Amla, " + outcomes.get(i), lines.get(i));
         }
+    }
+
+    @Test
+    void chancesLetGoAreCommentatedOn() {
+        BallResult dropped = BallResult.missedChance(amla, new MissedChance(WicketType.CAUGHT, rabada));
+        BallResult returned = BallResult.missedChance(amla, new MissedChance(WicketType.CAUGHT, anderson));
+        BallResult stumping = BallResult.missedChance(amla, new MissedChance(WicketType.STUMPED, deKock));
+        List<CommentaryLine> lines = commentaryOn(runs(4), dropped, returned, stumping);
+
+        assertStarts("Anderson to Amla, no run, DROPPED by Rabada, ", lines.get(1));
+        assertStarts("Anderson to Amla, no run, DROPPED off their own bowling, ", lines.get(2));
+        assertStarts("Anderson to Amla, no run, stumping missed by de Kock, ", lines.get(3));
+        assertEquals(List.of("Dropped! HM Amla survives on 4"), callouts(lines.get(1), Kind.CHANCE));
+        assertEquals(List.of("Missed stumping! HM Amla survives on 4"), callouts(lines.get(3), Kind.CHANCE));
     }
 
     @Test
