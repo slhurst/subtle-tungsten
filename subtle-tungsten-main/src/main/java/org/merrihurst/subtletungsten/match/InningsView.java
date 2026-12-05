@@ -53,8 +53,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
-                          List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket, String declareWarning,
-                          Interval interval) {
+                          List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
+                          String declareWarning, Interval interval) {
 
     /**
      * A batter at the crease.

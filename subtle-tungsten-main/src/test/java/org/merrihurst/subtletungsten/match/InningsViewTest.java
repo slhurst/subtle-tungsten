@@ -5,6 +5,8 @@ import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -25,6 +27,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -268,6 +272,38 @@ class InningsViewTest {
         last = InningsView.replayBalls(runOut).getLast();
         assertEquals(first.name(), name(last.striker()));
         assertEquals(incoming.name(), name(last.nonStriker()));
+    }
+
+    /**
+     * @return the last ball replayed after the engine bowls an over of dots ending in {@code last}, or just
+     * {@code last} if it wins the match
+     */
+    private MatchState.Ball lastBallBowled(Integer runsToWin, Function<Player, BallResult> last) {
+        Innings innings = innings(you, them);
+        innings.setRunsToWin(runsToWin);
+        AtomicInteger bowled = new AtomicInteger(runsToWin == null ? 0 : 5);
+        new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
+                bowled.incrementAndGet() < 6 ? ball(0, batter) : last.apply(batter)))
+                .calculateNextOver(innings, them.players().get(10));
+        return InningsView.replayBalls(innings).getLast();
+    }
+
+    @Test
+    void theBattersAfterAnOversLastBallMatchHowTheEngineRanIt() {
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+
+        MatchState.Ball runOut = lastBallBowled(null, batter -> BallResult.runOut(1, batter, false));
+        assertEquals(second.name(), name(runOut.striker()), "the batters crossed for the completed run");
+        assertEquals(you.players().get(2).name(), name(runOut.nonStriker()), "the new batter takes the end of the one out");
+
+        MatchState.Ball legBye = lastBallBowled(null, batter -> BallResult.extra(Extra.LEG_BYE, 1, batter));
+        assertEquals(second.name(), name(legBye.striker()));
+        assertEquals(first.name(), name(legBye.nonStriker()));
+
+        MatchState.Ball winningNoBall = lastBallBowled(1, batter -> BallResult.extra(Extra.NO_BALL, 2, batter));
+        assertEquals(second.name(), name(winningNoBall.striker()), "one run was run besides the penalty");
+        assertEquals(first.name(), name(winningNoBall.nonStriker()));
     }
 
     @Test

@@ -445,6 +445,8 @@ class MatchFlowIntegrationTest {
 
         erin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(409, erin.post("/afterInnings", "matchId=1").statusCode(), "the innings is still in progress");
+        assertEquals(409, erin.get("/afterInnings?matchId=1").statusCode(), "nor by its address");
+        assertEquals(404, erin.get("/afterInnings?matchId=99").statusCode(), "no such match");
         assertEquals(409, erin.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").statusCode(),
                 "one innings at a time");
     }
