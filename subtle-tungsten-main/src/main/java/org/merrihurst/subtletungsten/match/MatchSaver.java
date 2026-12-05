@@ -1,21 +1,35 @@
 package org.merrihurst.subtletungsten.match;
 
 import com.google.common.base.Preconditions;
+import jakarta.annotation.PreDestroy;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
  * Writes matches to the {@link MatchStore}, and counts each match's failed saves in a row, so the user can be warned
  * about a match that isn't being saved. A failure doesn't stop play: the next save that succeeds writes the whole match.
  * That is after the next change, or a retry when the user looks at the match, which a finished one depends on.
+ * <p>
+ * Saves are written by a few worker threads rather than the request's, so a slow disk, or other users' saves, never
+ * hold up play. A match has at most one write waiting at a time. Saves asked for while it waits are merged into it,
+ * because its snapshot is only taken when it runs, so it writes the latest state and covers them all. A reply can
+ * therefore go out before its change is written, and the warning it carries reflects the saves finished by then.
  */
 @Component
 public class MatchSaver {
@@ -26,6 +40,7 @@ public class MatchSaver {
 
     private final MatchStore store;
     private final int alertThreshold;
+    private final Executor executor;
     private final Map<Key, Saves> saves = new ConcurrentHashMap<>();
 
     private record Key(UUID clientId, long matchId) {
@@ -35,48 +50,99 @@ public class MatchSaver {
      * One match's saves. Its monitor is the match's save lock.
      */
     private static final class Saves {
+        // Set while a write is waiting to run. It's cleared just before the snapshot is taken, so a change made after
+        // that schedules a write of its own, and one made before it is in the snapshot
+        private final AtomicBoolean queued = new AtomicBoolean();
+        // Set by a change, and cleared by the write that covers it. A write with no change behind it only retries a
+        // failure, so it writes nothing if another save has succeeded since it was asked for
+        private final AtomicBoolean changed = new AtomicBoolean();
         // Only changed while holding the lock, but read without it, so that showing a saved match never waits for a
         // write. Above zero, the latest save failed
         private volatile int failuresInARow;
+        // Every request for the same match supplies an equivalent snapshot, so whichever came last will do
+        private volatile Supplier<MatchStore.StoredMatch> snapshot;
     }
 
     /**
      * @param alertThreshold how many saves of a match must fail in a row before the user is warned
+     * @param threads        how many matches can be written at once. SQLite writes one at a time anyway, so more
+     *                       than a couple only helps while the snapshots are encoded
      */
+    @Autowired
     public MatchSaver(MatchStore store,
-                      @Value("${subtletungsten.save-failure-alert-threshold:10}") int alertThreshold) {
+                      @Value("${subtletungsten.save-failure-alert-threshold:10}") int alertThreshold,
+                      @Value("${subtletungsten.save-threads:2}") int threads) {
+        this(store, alertThreshold, workers(threads));
+    }
+
+    /**
+     * @param executor runs the writes. If it's an {@link ExecutorService}, it's shut down along with this, once the
+     *                 writes waiting have been made. A test can pass {@code Runnable::run} to save before returning
+     */
+    public MatchSaver(MatchStore store, int alertThreshold, Executor executor) {
         Preconditions.checkArgument(alertThreshold >= 1,
                 "subtletungsten.save-failure-alert-threshold must be at least 1, not %s", alertThreshold);
         this.store = store;
         this.alertThreshold = alertThreshold;
+        this.executor = executor;
+    }
+
+    private static ExecutorService workers(int threads) {
+        Preconditions.checkArgument(threads >= 1, "subtletungsten.save-threads must be at least 1, not %s", threads);
+        ThreadFactory factory = Thread.ofPlatform().name("match-saver-", 1).daemon().factory();
+        // The queue needn't be bounded: each match has at most one write waiting, so it can't outgrow the matches
+        return Executors.newFixedThreadPool(threads, factory);
     }
 
     /**
-     * Saves the match as {@code snapshot} describes it. The snapshot is taken while holding the match's save lock, and
-     * the lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller mustn't
-     * hold the match's or an innings' lock, as {@code snapshot} may take the innings'.
+     * Saves the match as {@code snapshot} describes it, soon. The snapshot is taken while holding the match's save
+     * lock, and the lock is kept until it has been written, so an older snapshot can't overwrite a newer one. A caller
+     * mustn't hold the match's or an innings' lock, as {@code snapshot} may take the innings', and with an executor
+     * that runs the write at once, does so on the caller's thread.
      */
     void save(UUID clientId, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
         Saves match = saves.computeIfAbsent(new Key(clientId, matchId), _ -> new Saves());
-        synchronized (match) {
-            write(match, matchId, snapshot);
-        }
+        match.snapshot = snapshot;
+        match.changed.set(true);
+        schedule(match, matchId);
     }
 
     /**
-     * Saves the match again if its last save failed, and otherwise does nothing. A retry is a save like any other, so
-     * one that fails adds to the failures in a row. The same rules about locks apply as for {@link #save}.
+     * Saves the match again, soon, if its last save failed, and otherwise does nothing. A retry is a save like any
+     * other, so one that fails adds to the failures in a row. It never waits for a write, so looking at a match doesn't
+     * either. The same rules about locks apply as for {@link #save}.
      */
     void retry(UUID clientId, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
         Saves match = saves.get(new Key(clientId, matchId));
-        // Checked before taking the lock too, so that looking at a saved match never waits for a write
         if (match == null || match.failuresInARow == 0) {
             return;
         }
+        match.snapshot = snapshot;
+        schedule(match, matchId);
+    }
+
+    /**
+     * Queues a write of the match, unless one is waiting already, which will cover this request too.
+     */
+    private void schedule(Saves match, long matchId) {
+        if (!match.queued.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            executor.execute(() -> run(match, matchId));
+        } catch (RejectedExecutionException e) {
+            // The workers have been shut down, so the app is stopping. Writing here keeps the change rather than
+            // dropping it
+            run(match, matchId);
+        }
+    }
+
+    private void run(Saves match, long matchId) {
         synchronized (match) {
-            // Another save may have succeeded while this one waited for the lock
-            if (match.failuresInARow > 0) {
-                write(match, matchId, snapshot);
+            match.queued.set(false);
+            // Another save may have succeeded while a retry waited, leaving nothing for it to do
+            if (match.changed.getAndSet(false) || match.failuresInARow > 0) {
+                write(match, matchId);
             }
         }
     }
@@ -84,13 +150,27 @@ public class MatchSaver {
     /**
      * Call it while holding the match's save lock.
      */
-    private void write(Saves match, long matchId, Supplier<MatchStore.StoredMatch> snapshot) {
+    private void write(Saves match, long matchId) {
         try {
-            store.write(snapshot.get());
+            store.write(match.snapshot.get());
             match.failuresInARow = 0;
         } catch (RuntimeException e) {
             match.failuresInARow++;
             logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, match.failuresInARow, e);
+        }
+    }
+
+    /**
+     * Makes the writes still waiting, then stops the workers, so that a clean shutdown loses no play. Saves asked for
+     * after this are written on the caller's thread.
+     */
+    @PreDestroy
+    public void close() throws InterruptedException {
+        if (executor instanceof ExecutorService workers) {
+            workers.shutdown();
+            if (!workers.awaitTermination(30, TimeUnit.SECONDS)) {
+                logger.warn("Stopped with matches still waiting to be saved");
+            }
         }
     }
 

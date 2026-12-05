@@ -43,7 +43,7 @@ class MainControllerFollowOnTest {
             new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
                     (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null))),
                     new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
-                    new MatchSaver(MatchStore.NONE, 1)));
+                    new MatchSaver(MatchStore.NONE, 1, Runnable::run)));
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
