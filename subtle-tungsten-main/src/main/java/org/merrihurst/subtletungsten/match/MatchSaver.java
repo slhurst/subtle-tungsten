@@ -163,6 +163,11 @@ public class MatchSaver {
     /**
      * Makes the writes still waiting, then stops the workers, so that a clean shutdown loses no play. Saves asked for
      * after this are written on the caller's thread.
+     * <p>
+     * Only a shutdown that Spring carries out gets here. The workers are daemon threads, so that they never keep the
+     * JVM alive, which means a {@code kill -9} or a crash loses the writes still waiting, as it lost the one in progress
+     * before saves were moved off the request threads. If waiting is interrupted, the workers are left to finish rather
+     * than stopped with {@code shutdownNow}, which would only drop the writes they haven't started.
      */
     @PreDestroy
     public void close() throws InterruptedException {
