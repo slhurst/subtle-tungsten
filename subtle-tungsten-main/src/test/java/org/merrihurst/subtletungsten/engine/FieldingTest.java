@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -52,7 +53,9 @@ class FieldingTest {
                 assertNotNull(ball.fielder());
                 taken++;
             } else {
-                assertEquals(new BallResult(0, false, BATTER, null), ball, "a dropped catch is a dot ball");
+                assertEquals(BallResult.missedChance(BATTER, ball.missed()), ball, "a dropped catch is a dot ball");
+                assertEquals(type, ball.missed().type());
+                assertTrue(team.players().contains(ball.missed().fielder()));
             }
         }
         return taken;
@@ -111,6 +114,18 @@ class FieldingTest {
             assertTrue(ball.wicket(), "flawless fielders never miss");
             assertNotEquals(bowler, ball.fielder());
         }
+    }
+
+    @Test
+    void aMissedStumpingIsPutDownToTheKeeper() {
+        Fielding fielding = Fielding.seeded(new SplittableRandom(10));
+        Team team = team(70, 70, 0);
+        BallResult ball = chance(WicketType.STUMPED);
+        BallResult missed;
+        do {
+            missed = fielding.field(ball, team, team.players().getFirst());
+        } while (missed.wicket());
+        assertEquals(new MissedChance(WicketType.STUMPED, team.wicketkeeper()), missed.missed());
     }
 
     @Test

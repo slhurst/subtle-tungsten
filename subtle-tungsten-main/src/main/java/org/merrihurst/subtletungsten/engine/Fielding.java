@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -79,7 +80,8 @@ public final class Fielding {
 
     /**
      * @param bowlingTeam where the fielder comes from; if {@code null}, the ball is left as it is
-     * @return the ball with its fielder, or, if the chance went down, a dot ball with the batter not out
+     * @return the ball with its fielder, or, if the chance went down, a dot ball with the batter not out, which records
+     * the {@linkplain BallResult#missed() chance missed}
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
@@ -112,7 +114,7 @@ public final class Fielding {
             default -> 0;
         };
         if (averageMiss > 0 && random.nextDouble() < missChance(averageMiss, rating)) {
-            return new BallResult(0, false, ball.batter(), null);
+            return BallResult.missedChance(ball.batter(), new MissedChance(type, fielder));
         }
         return ball.withFielder(fielder);
     }
