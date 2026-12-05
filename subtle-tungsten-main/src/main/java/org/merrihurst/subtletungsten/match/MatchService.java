@@ -219,7 +219,7 @@ public class MatchService {
     public Match match(UUID clientId, long matchId) {
         Match match = matchRepository.getMatch(clientId, matchId);
         if (match == null) {
-            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
+            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
         return match;
     }
@@ -259,7 +259,7 @@ public class MatchService {
                     match -> match.toss() != null ? match : match.withToss(toss(match, call, coinToss.flip())));
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
-            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
+            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
         save(clientId, matchId);
         return tossed;
@@ -295,7 +295,7 @@ public class MatchService {
             });
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
-            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this session");
+            throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
         save(clientId, matchId);
         return view(started).withSaveWarning(saveWarning(clientId, matchId));
