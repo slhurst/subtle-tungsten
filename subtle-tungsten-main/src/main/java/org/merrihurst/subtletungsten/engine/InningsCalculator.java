@@ -205,6 +205,8 @@ public class InningsCalculator {
         overs.add(current.balls());
         BatterState state = BatterState.NEW;
         for (int i = 0; i < overs.size(); i++) {
+            // Only the latest break matters, as each one starts the count again. One before the first over is no
+            // break for the batters, who haven't faced a ball yet
             if (i == oversBeforeBreak && i > 0) {
                 state = state.afterBreak();
             }

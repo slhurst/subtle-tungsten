@@ -216,7 +216,8 @@ class BallOddsTest {
         assertEquals(1, BallOdds.nerves(99));
         assertEquals(0, BallOdds.nerves(100));
         assertEquals(0.5, BallOdds.nerves(147));
-        assertEquals(1, BallOdds.nerves(195), "the nervous one-nineties");
+        assertEquals(0, BallOdds.nerves(189));
+        assertEquals(1, BallOdds.nerves(190), "the nervous one-nineties");
     }
 
     @Test
