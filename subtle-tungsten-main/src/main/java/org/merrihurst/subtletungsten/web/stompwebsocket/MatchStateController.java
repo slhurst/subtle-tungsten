@@ -16,8 +16,9 @@ import org.springframework.stereotype.Controller;
 import java.util.UUID;
 
 /**
- * Plays the innings in progress over STOMP. The client id always comes from the session, never the payload, so one
- * browser can't play in another's match. Each reply goes only to the session that sent the message.
+ * Plays the innings in progress over STOMP. The client id always comes from the cookie sent with the handshake, never
+ * the payload, so one browser can't play in another's match. Each reply goes only to the session that sent the
+ * message.
  */
 @Controller
 public class MatchStateController {

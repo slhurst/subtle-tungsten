@@ -50,6 +50,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -62,7 +63,7 @@ import static org.merrihurst.subtletungsten.jooq.Tables.PLAYER;
 
 /**
  * Drives a match end to end against a running server, the way the browser pages do: HTML form posts over HTTP,
- * then bowling overs as STOMP messages over a WebSocket that shares the HTTP session.
+ * then bowling overs as STOMP messages over a WebSocket that sends the same cookies.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MatchFlowIntegrationTest {
@@ -684,6 +685,49 @@ class MatchFlowIntegrationTest {
     }
 
     @Test
+    void aReconnectingTabIsRecognisedByItsCookieAlone() throws Exception {
+        Browser nia = new Browser();
+        nia.startMatchAndWinToss("TWENTY_OVER");
+        nia.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
+
+        // Only the long-lived cookie is carried over, and the WebSocket connects before any page is asked for
+        Browser reopened = new Browser();
+        reopened.keepCookie(nia.clientCookie().getValue());
+        MatchState state = reopened.connectStomp().state(1L);
+        assertNull(state.error());
+        assertEquals(0, state.overs());
+        assertEquals(200, reopened.get("/match?matchId=1").statusCode());
+        assertEquals(nia.clientCookie().getValue(), reopened.clientCookie().getValue());
+    }
+
+    @Test
+    void eachPageRenewsTheCookie() throws Exception {
+        Browser oli = new Browser();
+        HttpResponse<String> first = oli.get("/");
+        List<String> cookies = first.headers().allValues("Set-Cookie");
+        assertEquals(1, cookies.size(), "there's no session cookie as well: " + cookies);
+        assertTrue(cookies.getFirst().contains("Max-Age=31536000") && cookies.getFirst().contains("HttpOnly")
+                && cookies.getFirst().contains("SameSite=Lax"), cookies.getFirst());
+
+        for (HttpResponse<String> later : List.of(oli.get("/"), oli.get("/teams"),
+                oli.post("/teams", "team1=1&team2=2&type=TWENTY_OVER"))) {
+            assertEquals(cookies.getFirst().split(";")[0],
+                    later.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0]);
+        }
+    }
+
+    @Test
+    void aMalformedCookieIsReplaced() throws Exception {
+        Browser pat = new Browser();
+        pat.keepCookie("nonsense");
+        assertNotNull(pat.connectStomp().state(1L).error(), "it identifies nobody");
+
+        assertEquals(200, pat.startMatch("TWENTY_OVER").statusCode());
+        assertDoesNotThrow(() -> UUID.fromString(pat.clientCookie().getValue()));
+        assertEquals(200, pat.get("/match?matchId=1").statusCode());
+    }
+
+    @Test
     void rejectsATeamPlayingItself() throws Exception {
         Browser gina = new Browser();
         assertEquals(400, gina.post("/teams", "team1=1&team2=1&type=TEST").statusCode());
@@ -705,7 +749,7 @@ class MatchFlowIntegrationTest {
         return matcher.results().map(m -> m.group(1)).collect(Collectors.toList());
     }
 
-    /** An HTTP client with its own cookie jar, i.e. its own server session. */
+    /** An HTTP client with its own cookie jar, i.e. its own client as far as the server can tell. */
     private class Browser {
         // Asks for pages as a browser does, so an error comes back as the error page rather than as JSON
         private static final String HTML = "text/html";
@@ -750,6 +794,22 @@ class MatchFlowIntegrationTest {
                     .POST(HttpRequest.BodyPublishers.ofString(form))
                     .build();
             return http.send(request, HttpResponse.BodyHandlers.ofString());
+        }
+
+        HttpCookie clientCookie() {
+            return cookies.getCookieStore().getCookies().stream()
+                    .filter(c -> c.getName().equals(ClientSession.CLIENT_ID_COOKIE))
+                    .findFirst().orElseThrow();
+        }
+
+        /** Gives the browser a client cookie, as if it had kept it from an earlier visit. */
+        void keepCookie(String value) {
+            HttpCookie cookie = new HttpCookie(ClientSession.CLIENT_ID_COOKIE, value);
+            cookie.setPath("/");
+            // As the cookie jar records the server's own, so that a replacement takes this one's place
+            cookie.setDomain("localhost.local");
+            cookie.setVersion(0);
+            cookies.getCookieStore().add(uri("/"), cookie);
         }
 
         Stomp connectStomp() throws Exception {
