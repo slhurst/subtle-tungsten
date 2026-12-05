@@ -73,6 +73,14 @@ class AfterInningsPageTest {
     }
 
     @Test
+    void aTestChaseHasTheOversLeftInTheMatch() {
+        Match match = match(MatchType.TEST, declared(you, them), declared(them, you), declared(you, them));
+        AfterInningsPage.Target target = (AfterInningsPage.Target) breakPage(match).get("target");
+        assertEquals(101, target.runs());
+        assertEquals(match.maxOversForNextInnings(), target.overs());
+    }
+
+    @Test
     void aWinListsTheSidesInTheOrderTheyBatted() {
         Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
                 twenty(them, you, 120, 10), twenty(you, them, 121, 3)));
