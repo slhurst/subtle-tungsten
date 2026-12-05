@@ -42,9 +42,9 @@ import java.util.function.Supplier;
  * checks it, so two requests can't both start one. The locks are always taken in that order: the match's, then the
  * innings'. Nothing that holds an innings' lock updates a match.
  * <p>
- * Every change to a match is saved once those locks have been released, as writing is slow. Saving takes the match's
- * save lock (see {@link MatchSaver}) and then, while encoding it, the latest innings' lock. So nothing that holds either
- * of the other locks saves.
+ * Every change to a match is saved once those locks have been released, by one of {@link MatchSaver}'s workers rather
+ * than the request's thread, as writing is slow. Saving takes the match's save lock and then, while encoding it, the
+ * latest innings' lock. So nothing that holds either of the other locks saves, in case the write runs at once.
  */
 @Service
 public class MatchService {
@@ -506,8 +506,8 @@ public class MatchService {
     }
 
     /**
-     * Saves the match as it is when its turn to be saved comes. Never call it while holding the match's or an innings'
-     * lock.
+     * Saves the match as it is when its turn to be saved comes, which may be after this returns. Never call it while
+     * holding the match's or an innings' lock.
      */
     private void save(UUID clientId, long matchId) {
         matchSaver.save(clientId, matchId, () -> snapshot(clientId, matchId));

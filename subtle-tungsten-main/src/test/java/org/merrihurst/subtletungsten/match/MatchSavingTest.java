@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -81,6 +82,10 @@ class MatchSavingTest {
     }
 
     private MatchService service(MatchStore store, int alertThreshold) {
+        return service(store, new MatchSaver(store, alertThreshold, Runnable::run));
+    }
+
+    private MatchService service(MatchStore store, MatchSaver saver) {
         repository = new MatchRepository(store);
         CoinToss heads = new CoinToss() {
             @Override
@@ -92,7 +97,7 @@ class MatchSavingTest {
                 new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
                         ballCalculator.calculateBall(bowler, batter, type, aggression, pitch, ballsFaced))),
                 new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), heads,
-                new MatchSaver(store, alertThreshold));
+                saver);
         return service;
     }
 
@@ -241,7 +246,7 @@ class MatchSavingTest {
 
     @Test
     void theThresholdMustBeAtLeastOne() {
-        assertThrows(IllegalArgumentException.class, () -> new MatchSaver(MatchStore.NONE, 0));
+        assertThrows(IllegalArgumentException.class, () -> new MatchSaver(MatchStore.NONE, 0, Runnable::run));
     }
 
     @Test
@@ -389,6 +394,124 @@ class MatchSavingTest {
         retry.join();
 
         assertEquals(saves + 1, store.written.size());
+    }
+
+    /**
+     * Holds the writes it's given until the test runs them, as a worker would once it got to them.
+     */
+    private static class HeldWrites implements Executor {
+        private final List<Runnable> waiting = new ArrayList<>();
+
+        @Override
+        public void execute(Runnable write) {
+            waiting.add(write);
+        }
+
+        void runAll() {
+            List<Runnable> writes = List.copyOf(waiting);
+            waiting.clear();
+            writes.forEach(Runnable::run);
+        }
+    }
+
+    @Test
+    void savesWaitingForAWriteAreMergedIntoIt() {
+        FlakyStore store = new FlakyStore();
+        HeldWrites writes = new HeldWrites();
+        service(store, new MatchSaver(store, 1, writes));
+        long id = youBatting();
+        writes.runAll();
+        int saves = store.written.size();
+
+        service.nextOver(client, id, at(id));
+        service.nextOver(client, id, at(id));
+        service.nextOver(client, id, at(id));
+        assertEquals(saves, store.written.size(), "the requests don't write");
+        assertEquals(1, writes.waiting.size());
+        writes.runAll();
+
+        assertEquals(saves + 1, store.written.size());
+        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+    }
+
+    @Test
+    void aChangeMadeOnceAWriteHasStartedIsWrittenAfterIt() {
+        FlakyStore store = new FlakyStore();
+        HeldWrites writes = new HeldWrites();
+        service(store, new MatchSaver(store, 1, writes));
+        long id = youBatting();
+        writes.runAll();
+        // Another request bowls once the snapshot has been taken, but before it's written
+        store.beforeWriting = () -> {
+            store.beforeWriting = () -> {
+            };
+            service.nextOver(client, id, at(id));
+        };
+        service.nextOver(client, id, at(id));
+        writes.runAll();
+        assertEquals(1, writes.waiting.size(), "the later change waits for a write of its own");
+        writes.runAll();
+
+        assertEquals(2, repository.getMatch(client, id).getLatestInnings().getOvers().size());
+        assertEquals(MatchMapper.encode(repository.getMatch(client, id)), store.written.getLast().json());
+    }
+
+    @Test
+    void aRetryJoinsASaveThatsWaiting() {
+        FlakyStore store = new FlakyStore();
+        HeldWrites writes = new HeldWrites();
+        service(store, new MatchSaver(store, 1, writes));
+        long id = youBatting();
+        store.failing = true;
+        writes.runAll();
+        store.failing = false;
+        int saves = store.written.size();
+
+        assertNotNull(service.inningsInPlay(client, id).saveWarning(), "the page doesn't wait for the retry");
+        service.nextOver(client, id, at(id));
+        assertEquals(1, writes.waiting.size());
+        writes.runAll();
+
+        assertEquals(saves + 1, store.written.size());
+        assertNull(service.saveWarning(client, id));
+    }
+
+    @Test
+    void closingWritesTheSavesStillWaiting() throws InterruptedException {
+        FlakyStore store = new FlakyStore();
+        MatchSaver saver = new MatchSaver(store, 1, 1);
+        service(store, saver);
+        long first = youBatting();
+        long second = youBatting();
+        service.nextOver(client, first, at(first));
+        service.nextOver(client, second, at(second));
+
+        saver.close();
+        assertEquals(MatchMapper.encode(repository.getMatch(client, first)), lastWritten(store, first));
+        assertEquals(MatchMapper.encode(repository.getMatch(client, second)), lastWritten(store, second));
+
+        service.nextOver(client, first, at(first));
+        assertEquals(MatchMapper.encode(repository.getMatch(client, first)), lastWritten(store, first),
+                "once the workers have stopped, the request writes its change itself");
+    }
+
+    @Test
+    void closingASaverThatWritesAtOnceChangesNothing() throws InterruptedException {
+        FlakyStore store = new FlakyStore();
+        MatchSaver saver = new MatchSaver(store, 1, Runnable::run);
+        saver.close();
+        service(store, saver);
+        youBatting();
+        assertFalse(store.written.isEmpty());
+    }
+
+    @Test
+    void thereMustBeAWorker() {
+        assertThrows(IllegalArgumentException.class, () -> new MatchSaver(MatchStore.NONE, 1, 0));
+    }
+
+    private static String lastWritten(FlakyStore store, long id) {
+        return store.written.stream().filter(match -> match.matchId() == id).toList().getLast().json();
     }
 
     private static void awaitBlocked(Thread thread) {

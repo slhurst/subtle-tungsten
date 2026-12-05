@@ -60,7 +60,7 @@ class SaveRetryPagesTest {
     private final MatchService service = new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
             (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(0, false, batter, null))),
             new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
-            new MatchSaver(store, 1));
+            new MatchSaver(store, 1, Runnable::run));
     private final ClientSession clientSession = new ClientSession();
     private final MainController controller = new MainController(clientSession, null, service);
     private final UUID client = UUID.randomUUID();

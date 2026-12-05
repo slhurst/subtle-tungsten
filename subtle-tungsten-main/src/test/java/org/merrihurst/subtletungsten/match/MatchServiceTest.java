@@ -194,7 +194,7 @@ class MatchServiceTest {
     }
 
     private static MatchSaver unsaved() {
-        return new MatchSaver(MatchStore.NONE, 1);
+        return new MatchSaver(MatchStore.NONE, 1, Runnable::run);
     }
 
     @Test
