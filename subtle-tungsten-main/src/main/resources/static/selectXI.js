@@ -1,5 +1,26 @@
 var XI_SIZE = 11;
 
+// The keeper the user has asked for, who keeps whenever they're in the XI
+var chosenKeeper = null;
+
+// Offers a choice of keeper when the XI has more than one. Until the user chooses, or while their choice is out of the
+// XI, the first in the batting order keeps
+function updateKeeper() {
+    var radios = $("input[name=keeper]");
+    var inXi = radios.filter(function () {
+        return $(this).closest("tr").index() < XI_SIZE;
+    });
+    var chosen = inXi.filter(function () {
+        return this.value === chosenKeeper;
+    });
+    radios.prop("checked", false).prop("disabled", true).closest("label").addClass("hidden");
+    // With only one there's nothing to choose, and the server picks them
+    if (inXi.length > 1) {
+        inXi.prop("disabled", false).closest("label").removeClass("hidden");
+        (chosen.length ? chosen : inXi.first()).prop("checked", true);
+    }
+}
+
 // Keeps the line under the XI and the submitted players in step with the row order
 function updateXi() {
     var rows = $("table.squad tbody tr");
@@ -18,9 +39,19 @@ function updateXi() {
     });
     $("#xiStatus").text(hasKeeper ? "" : "Your XI needs a wicketkeeper").toggleClass("text-danger", !hasKeeper);
     $("#confirmXi").prop("disabled", !hasKeeper);
+    updateKeeper();
 }
 
 $(function () {
+    var radios = $("input[name=keeper]");
+    // A keeper other than the first in the order was chosen before, e.g. when the server refused the XI
+    var checked = radios.filter(":checked");
+    if (checked.length && checked[0] !== radios.filter(":enabled")[0]) {
+        chosenKeeper = checked.val();
+    }
+    radios.on("change", function () {
+        chosenKeeper = this.value;
+    });
     $("button.move-up").on("click", function () {
         var row = $(this).closest("tr");
         row.prev().before(row);

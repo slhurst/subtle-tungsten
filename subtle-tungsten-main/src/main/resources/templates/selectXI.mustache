@@ -13,11 +13,13 @@
         <input type="hidden" name="team1" value="{{squad.id}}">
         <input type="hidden" name="team2" value="{{opposition.id}}">
         <input type="hidden" name="type" value="{{type}}">
+        {{! Stops this form starting a second match if it's submitted again }}
+        <input type="hidden" name="token" value="{{token}}">
         <div class="card mb-4">
             <div class="card-body p-4 pb-3">
                 <h1 class="h3 mb-1">Pick your XI</h1>
                 <p class="text-body-secondary mb-0">{{squad.name}} <span class="vs mx-1">vs</span> {{opposition.name}}.
-                    The top 11 players, above the line, are your XI and bat in the order listed. Drag players, or use the arrows, to change the order or swap someone in.</p>
+                    The top 11 players, above the line, are your XI and bat in the order listed. Drag players, or use the arrows, to change the order or swap someone in. With more than one wicketkeeper in the XI, choose who keeps.</p>
                 {{#error}}<div id="xiError" class="alert alert-danger mt-3 mb-0">{{error}}</div>{{/error}}
             </div>
             <div class="table-responsive">
@@ -41,7 +43,8 @@
                         </td>
                         <td><input type="hidden" class="pick" name="players" value="{{player.name}}"
                                    data-keeper="{{player.wicketkeeper}}" {{#selected}}data-selected{{/selected}}><span class="fw-semibold">{{player.name}}</span>
-                            {{#player.wicketkeeper}}<span class="badge text-bg-secondary ms-1" title="Wicketkeeper">wk</span>{{/player.wicketkeeper}}</td>
+                            {{#player.wicketkeeper}}<span class="badge text-bg-secondary ms-1" title="Wicketkeeper">wk</span>
+                            <label class="keeper-choice small ms-2{{^selected}} hidden{{/selected}}"><input type="radio" class="form-check-input me-1" name="keeper" value="{{player.name}}"{{#keeping}} checked{{/keeping}}{{^selected}} disabled{{/selected}}>Keeps<span class="visually-hidden"> wicket: {{player.name}}</span></label>{{/player.wicketkeeper}}</td>
                         <td class="text-end rating">{{player.battingAttributes.overallRating}}</td>
                         <td class="small text-body-secondary">{{player.battingAttributes.hand.description}}</td>
                         <td class="text-end rating">{{player.bowlingAttributes.overallRating}}</td>

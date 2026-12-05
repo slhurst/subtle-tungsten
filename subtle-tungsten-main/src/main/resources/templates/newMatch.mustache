@@ -10,6 +10,7 @@
 <body>
 {{> partials/header}}
 <main class="container st-container">
+    {{#kept}}<div class="alert alert-info" role="status">The coin had already been tossed for this match, so it keeps the XI you confirmed first.</div>{{/kept}}
     <div class="card text-center">
         <div class="card-body p-4">
             <h1 class="h6 text-body-secondary text-uppercase mb-4">Match start</h1>
@@ -24,7 +25,7 @@
                     <div class="h4 mb-0">{{oppositionTeam}}</div>
                 </div>
             </div>
-            <div id="call">
+            <div id="call"{{#toss}} class="hidden"{{/toss}}>
                 <p class="mb-3">Call the toss</p>
                 <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss({{matchId}}, 'heads')">Heads</button>
                 <button type="button" class="btn btn-primary btn-lg px-4" onclick="toss({{matchId}}, 'tails')">Tails</button>
@@ -34,9 +35,13 @@
                 <div class="coin mx-auto mb-3" aria-hidden="true">&#129689;</div>
                 <p class="mb-0">The coin is in the air&hellip;</p>
             </div>
-            <div id="tossResult" class="hidden">
-                <p id="tossMessage" class="lead mb-4"></p>
-                <div id="chooseSide" class="hidden">
+            {{! A match whose coin has been tossed already shows how it went; otherwise newMatch.js fills this in }}
+            <div id="tossResult"{{^toss}} class="hidden"{{/toss}}>
+                <p id="tossMessage" class="lead mb-4">{{#toss}}{{message}}{{/toss}}</p>
+                {{#toss}}
+                {{^won}}<button type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{bowlingTeamId}}, {{battingTeamId}})">Start the innings</button>{{/won}}
+                {{/toss}}
+                <div id="chooseSide"{{^toss}} class="hidden"{{/toss}}{{#toss}}{{^won}} class="hidden"{{/won}}{{/toss}}>
                     <button id="batFirst" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}})">Bat first</button>
                     <button id="bowlFirst" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Bowl first</button>
                 </div>

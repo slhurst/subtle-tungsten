@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import java.util.ArrayList;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -56,6 +57,14 @@ class FormTest {
         assertEquals(team.players(), inForm.players());
         assertEquals(team.wicketkeeper(), inForm.wicketkeeper());
         assertTrue(inForm.players().stream().anyMatch(p -> p.form() != 0), "someone is in or out of form");
+    }
+
+    @Test
+    void drawingFormKeepsTheChosenKeeper() {
+        List<Player> players = new ArrayList<>(team().players());
+        players.set(10, new Player("Reserve keeper", new BattingAttributes(50), new BowlingAttributes(50), true));
+        Team team = new Team(players, "Team", 3, players.get(10));
+        assertEquals(players.get(10), Form.drawFor(team, new SplittableRandom(2)).wicketkeeper());
     }
 
     @Test

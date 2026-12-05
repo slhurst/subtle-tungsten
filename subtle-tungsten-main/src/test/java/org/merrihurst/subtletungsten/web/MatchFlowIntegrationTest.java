@@ -523,18 +523,113 @@ class MatchFlowIntegrationTest {
         assertNull(stomp.bowl(1L, "JM Anderson").error());
     }
 
+    /**
+     * @return the default England XI with Buttler, a second keeper, last in the order in place of Taylor
+     */
+    private static List<String> twoKeepers(String selection) {
+        List<String> xi = new ArrayList<>(picked(selection));
+        xi.remove("JWA Taylor");
+        xi.add("JC Buttler");
+        return xi;
+    }
+
     @Test
     void onlyTheKeeperOfTwoPickedKeepersCantBowl() throws Exception {
         Browser hal = new Browser();
-        List<String> xi = new ArrayList<>(picked(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body()));
-        xi.remove("JWA Taylor");
-        xi.add("JC Buttler");
+        List<String> xi = twoKeepers(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body());
+        hal.post("/selectXI", xiForm("TWENTY_OVER", xi) + "&keeper=JC+Buttler");
+        hal.toss(1, "heads");
+        List<String> bowlers = bowlerNames(hal.post("/startInnings",
+                "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
+        assertTrue(bowlers.contains("JM Bairstow"), "Bairstow plays as a batter, so can bowl");
+        assertFalse(bowlers.contains("JC Buttler"), "Buttler was chosen to keep, though lower in the order");
+    }
+
+    @Test
+    void theFirstKeeperInTheOrderKeepsUnlessAnotherIsChosen() throws Exception {
+        Browser hal = new Browser();
+        List<String> xi = twoKeepers(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body());
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
         hal.toss(1, "heads");
         List<String> bowlers = bowlerNames(hal.post("/startInnings",
                 "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
         assertFalse(bowlers.contains("JM Bairstow"), "Bairstow is higher in the order, so keeps");
-        assertTrue(bowlers.contains("JC Buttler"), "Buttler plays as a batter, so can bowl");
+        assertTrue(bowlers.contains("JC Buttler"));
+    }
+
+    @Test
+    void theKeeperMustBeAKeeperInTheXi() throws Exception {
+        Browser hal = new Browser();
+        String selection = hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
+        for (String keeper : List.of("JC+Buttler", "JE+Root")) {
+            assertTrue(hal.post("/selectXI", xiForm("TWENTY_OVER", picked(selection)) + "&keeper=" + keeper).body()
+                    .contains("Your wicketkeeper must be a keeper in your XI"), keeper);
+        }
+        List<String> tooFew = twoKeepers(selection).subList(1, 11);
+        String refused = hal.post("/selectXI", xiForm("TWENTY_OVER", tooFew) + "&keeper=JC+Buttler").body();
+        assertTrue(refused.contains("value=\"JC Buttler\" checked"), "the choice of keeper should be kept");
+    }
+
+    private static final Pattern TOKEN = Pattern.compile("name=\"token\" value=\"([^\"]+)\"");
+
+    private static String token(String selection) {
+        Matcher matcher = TOKEN.matcher(selection);
+        assertTrue(matcher.find(), "the selection form should carry a token");
+        return "&token=" + matcher.group(1);
+    }
+
+    @Test
+    void resubmittingTheXiDoesntStartASecondMatch() throws Exception {
+        Browser liz = new Browser();
+        String selection = liz.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
+        String form = xiForm("TWENTY_OVER", picked(selection)) + token(selection);
+
+        HttpResponse<String> first = liz.post("/selectXI", form);
+        assertEquals("/match", first.uri().getPath(), "the browser is sent on, so a refresh doesn't post the form");
+        assertEquals("matchId=1", first.uri().getQuery());
+        assertEquals("matchId=1", liz.post("/selectXI", form).uri().getQuery());
+        assertEquals(404, liz.get("/match?matchId=2").statusCode(), "only one match was started");
+        assertEquals(404, new Browser().get("/match?matchId=1").statusCode(), "it belongs to this session");
+
+        // Changed before the toss, the match takes the new XI
+        List<String> changed = new ArrayList<>(picked(selection));
+        changed.set(changed.indexOf("ST Finn"), "JM Anderson");
+        String changedForm = xiForm("TWENTY_OVER", changed) + token(selection);
+        assertEquals("matchId=1", liz.post("/selectXI", changedForm).uri().getQuery());
+
+        liz.toss(1, "heads");
+        String tossed = liz.get("/match?matchId=1").body();
+        assertTrue(tossed.contains("You won the toss!") && tossed.contains("startInnings(1, 1, 2)"),
+                "a refresh after the toss shows how it went");
+
+        // Once tossed, it keeps the XI it has
+        HttpResponse<String> late = liz.post("/selectXI", form);
+        assertEquals("matchId=1&kept=true", late.uri().getQuery());
+        assertTrue(late.body().contains("it keeps the XI you confirmed first"));
+        assertEquals("matchId=1", liz.post("/selectXI", changedForm).uri().getQuery());
+
+        List<String> bowlers = bowlerNames(liz.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
+        assertTrue(bowlers.contains("JM Anderson") && !bowlers.contains("ST Finn"));
+        assertTrue(liz.get("/match?matchId=1").body().contains("data-match-id=\"1\""), "the innings in play is shown");
+
+        // A form filled in afresh starts another match
+        String again = liz.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
+        assertEquals("matchId=2", liz.post("/selectXI", xiForm("TWENTY_OVER", picked(again)) + token(again))
+                .uri().getQuery());
+    }
+
+    @Test
+    void aMatchOpensWhereverItHasGotTo() throws Exception {
+        Browser max = new Browser();
+        max.startMatch("TWENTY_OVER");
+        assertEquals(200, max.toss(1, "tails").statusCode());
+        String lost = max.get("/match?matchId=1").body();
+        assertTrue(lost.contains("South Africa 2016 won the toss") && lost.contains("startInnings(1, 2, 1)"), lost);
+        assertTrue(max.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body().contains("id=\"batting\""));
+        batInnings(max.connectStomp(), 1L);
+        HttpResponse<String> after = max.get("/match?matchId=1");
+        assertEquals("/afterInnings", after.uri().getPath());
+        assertTrue(after.body().contains("Innings end"));
     }
 
     @Test
@@ -577,7 +672,8 @@ class MatchFlowIntegrationTest {
         private static final String HTML = "text/html";
 
         private final CookieManager cookies = new CookieManager();
-        private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies).build();
+        private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookies)
+                .followRedirects(HttpClient.Redirect.NORMAL).build();
 
         HttpResponse<String> get(String path) throws IOException, InterruptedException {
             return http.send(HttpRequest.newBuilder(uri(path)).header("Accept", HTML).build(),

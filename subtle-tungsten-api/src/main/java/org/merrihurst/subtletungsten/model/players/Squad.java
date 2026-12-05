@@ -29,11 +29,27 @@ public record Squad(List<Player> players, String name, long id, Set<String> defa
 
     /**
      * @param names the names of the 11 players to pick, in batting order
-     * @return the XI, batting in the order given
+     * @return the XI, batting in the order given, with the first wicketkeeper in that order keeping
      * @throws IllegalArgumentException if the names aren't 11 different squad players including a wicketkeeper
      */
     public Team pick(Collection<String> names) {
         return pick(players, name, id, names);
+    }
+
+    /**
+     * @param keeper the name of the player to keep wicket, or {@code null} for the first wicketkeeper in the order
+     * @return the XI, batting in the order given
+     * @throws IllegalArgumentException if the names aren't 11 different squad players including a wicketkeeper, or
+     *                                  the keeper isn't one of the wicketkeepers among them
+     */
+    public Team pick(Collection<String> names, String keeper) {
+        Team xi = pick(names);
+        if (keeper == null) {
+            return xi;
+        }
+        Player chosen = xi.players().stream().filter(p -> p.name().equals(keeper) && p.wicketkeeper()).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Your wicketkeeper must be a keeper in your XI"));
+        return new Team(xi.players(), name, id, chosen);
     }
 
     private static Team pick(List<Player> players, String name, long id, Collection<String> names) {
