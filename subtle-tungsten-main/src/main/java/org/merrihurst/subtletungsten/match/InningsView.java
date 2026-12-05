@@ -128,7 +128,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
-                thisOver, Commentator.annotate(replayBalls(match.id(), innings), commentary), batterChoices, wicket,
+                thisOver, Commentator.annotate(replayBalls(match.id(), match.inningses().size(), innings), commentary), batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, interval, Commentator.recent(commentary),
                 MatchInsights.of(match));
     }
@@ -137,10 +137,11 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * Describes each delivery of the over just bowled, or bowled so far, along with how things stood after it. Call it
      * while holding the innings' lock.
      *
-     * @param matchId the match the innings belongs to, which helps decide where each ball goes
+     * @param matchId       the match the innings belongs to, which helps decide where each ball goes
+     * @param inningsNumber which innings of the match it is, counting from 1, which does likewise
      * @return the over's balls from its first, or an empty list if nothing has been bowled
      */
-    static List<MatchState.Ball> replayBalls(long matchId, Innings innings) {
+    static List<MatchState.Ball> replayBalls(long matchId, int inningsNumber, Innings innings) {
         List<Over> overs = innings.getOvers();
         PartOver partOver = innings.getPartOver();
         if (partOver == null && overs.isEmpty()) {
@@ -178,7 +179,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
                     tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
-                    ShotDirection.of(matchId, earlier.size() + 1, i + 1, ball, bowler,
+                    ShotDirection.of(matchId, inningsNumber, earlier.size() + 1, i + 1, ball, bowler,
                             innings.getBowlingTeam().wicketkeeper())));
         }
         return List.copyOf(replay);

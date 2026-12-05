@@ -180,7 +180,7 @@ class InningsViewTest {
 
     @Test
     void nothingBowledLeavesNothingToReplay() {
-        assertEquals(List.of(), InningsView.replayBalls(1, innings(you, them)));
+        assertEquals(List.of(), InningsView.replayBalls(1, 1, innings(you, them)));
     }
 
     @Test
@@ -199,7 +199,7 @@ class InningsViewTest {
                 dot, dot, dot, dot,
                 ball(1, first).withNonStriker(second)), first, second));
 
-        List<MatchState.Ball> balls = InningsView.replayBalls(1, innings);
+        List<MatchState.Ball> balls = InningsView.replayBalls(1, 1, innings);
         assertEquals(List.of(1, 1, 2, 2, 3, 4, 5, 6), balls.stream().map(MatchState.Ball::ball).toList(),
                 "wides and no-balls are bowled again under the same number");
         assertEquals(List.of("1", "1.1", "1.1", "1.2", "1.3", "1.4", "1.5", "2"),
@@ -231,7 +231,7 @@ class InningsViewTest {
         BallResult runOut = BallResult.runOut(1, striker, true).withNonStriker(nonStriker).withFielder(them.players().get(3));
         innings.setPartOver(new PartOver(bowler, ImmutableList.of(runOut), striker, null));
 
-        MatchState.Ball stopped = InningsView.replayBalls(1, innings).getFirst();
+        MatchState.Ball stopped = InningsView.replayBalls(1, 1, innings).getFirst();
         assertEquals("1W", stopped.symbol());
         assertTrue(stopped.wicket());
         assertEquals(nonStriker.name(), stopped.dismissed());
@@ -244,7 +244,7 @@ class InningsViewTest {
         // The new batter comes in at the empty end and the over resumes
         innings.setPartOver(new PartOver(bowler, ImmutableList.of(runOut, ball(0, striker).withNonStriker(incoming)),
                 striker, incoming));
-        List<MatchState.Ball> resumed = InningsView.replayBalls(1, innings);
+        List<MatchState.Ball> resumed = InningsView.replayBalls(1, 1, innings);
         assertEquals(incoming.name(), name(resumed.get(0).nonStriker()), "who was in for the next ball");
         assertEquals(2, resumed.get(1).ball());
         assertNull(resumed.get(1).dismissed());
@@ -262,7 +262,7 @@ class InningsViewTest {
         Innings bowled = innings(you, them);
         bowled.addOver(new Over(bowler, ImmutableList.of(dot, dot, dot, dot, dot,
                 new BallResult(0, true, first, WicketType.BOWLED).withNonStriker(second)), second, incoming));
-        MatchState.Ball last = InningsView.replayBalls(1, bowled).getLast();
+        MatchState.Ball last = InningsView.replayBalls(1, 1, bowled).getLast();
         assertEquals(incoming.name(), name(last.striker()));
         assertEquals(second.name(), name(last.nonStriker()));
         assertNull(last.fielder());
@@ -270,7 +270,7 @@ class InningsViewTest {
         Innings runOut = innings(you, them);
         runOut.addOver(new Over(bowler, ImmutableList.of(dot, dot, dot, dot, dot,
                 BallResult.runOut(0, first, true).withNonStriker(second)), incoming, first));
-        last = InningsView.replayBalls(1, runOut).getLast();
+        last = InningsView.replayBalls(1, 1, runOut).getLast();
         assertEquals(first.name(), name(last.striker()));
         assertEquals(incoming.name(), name(last.nonStriker()));
     }
@@ -286,7 +286,7 @@ class InningsViewTest {
         new InningsCalculator(new OverCalculator((bowler, batter, type, aggression, pitch, ballsFaced) ->
                 bowled.incrementAndGet() < 6 ? ball(0, batter) : last.apply(batter)))
                 .calculateNextOver(innings, them.players().get(10));
-        return InningsView.replayBalls(1, innings).getLast();
+        return InningsView.replayBalls(1, 1, innings).getLast();
     }
 
     @Test
@@ -320,9 +320,9 @@ class InningsViewTest {
                 ballsFaced) -> bowled.incrementAndGet() < 6 ? ball(0, batter) : BallResult.runOut(1, batter, false)));
 
         calculator.calculateNextOver(innings, them.players().get(10), true);
-        MatchState.Ball stopped = InningsView.replayBalls(1, innings).getLast();
+        MatchState.Ball stopped = InningsView.replayBalls(1, 1, innings).getLast();
         calculator.sendInBatter(innings, you.players().get(2));
-        MatchState.Ball finished = InningsView.replayBalls(1, innings).getLast();
+        MatchState.Ball finished = InningsView.replayBalls(1, 1, innings).getLast();
 
         assertEquals(1, innings.getOvers().size(), "there was nothing left to bowl");
         assertEquals(you.players().get(1).name(), name(stopped.striker()));
@@ -363,7 +363,7 @@ class InningsViewTest {
     @Test
     void eachReplayedBallHasEveryKeyThePageReads() {
         JsonNode ball = JsonMapper.builder().build()
-                .valueToTree(InningsView.replayBalls(1, innings(you, them, 6, false)).getFirst());
+                .valueToTree(InningsView.replayBalls(1, 1, innings(you, them, 6, false)).getFirst());
         assertTrue(ball.propertyNames().containsAll(List.of("over", "ball", "bowler", "batter", "symbol", "wicket",
                 "dismissed", "dismissal", "fielder", "runs", "wickets", "overs", "striker", "nonStriker", "shot")),
                 ball::toString);

@@ -13,8 +13,8 @@ import java.util.function.ToIntFunction;
 
 /**
  * Makes up where each delivery went, for the page to draw. The engine doesn't model it, so it's worked out afterwards
- * from the match, over and delivery numbers. The same delivery therefore always goes the same way, even after a refresh,
- * and the engine's random generators are never drawn from.
+ * from the match, innings, over and delivery numbers. The same delivery therefore always goes the same way, even after a
+ * refresh, and the engine's random generators are never drawn from.
  * <p>
  * Angles here are measured from straight past the bowler, positive towards the off side and negative towards the leg
  * side, so they mean the same for either hand until they're turned into a bearing on the ground.
@@ -50,14 +50,20 @@ final class ShotDirection {
     }
 
     /**
+     * @param matchId  the match it was bowled in
+     * @param innings  which innings of the match it was, counting from 1
      * @param over     which over of the innings it was, counting from 1
      * @param delivery its place among the over's deliveries, wides and no-balls included, counting from 1, so that a
-     *                 ball bowled again doesn't repeat the one it replaces
-     * @param keeper   the fielding side's wicketkeeper
+     *                 ball bowled again doesn't repeat the one it replaces. It must be counted from the over's first
+     *                 ball every time, or a delivery would move when asked about again
+     * @param ball     what happened off it
+     * @param bowler   who bowled it
+     * @param keeper   the fielding side's wicketkeeper, or {@code null} if it has none
      * @return where the ball went, or {@code null} if it went nowhere: left alone, missed, or a dismissal at the stumps
      */
-    static MatchState.Shot of(long matchId, int over, int delivery, BallResult ball, Player bowler, Player keeper) {
-        SplittableRandom random = new SplittableRandom((matchId * 1_000_003 + over) * 1_009 + delivery);
+    static MatchState.Shot of(long matchId, int innings, int over, int delivery, BallResult ball, Player bowler,
+                              Player keeper) {
+        SplittableRandom random = new SplittableRandom(((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery);
         BattingHand hand = ball.batter().battingAttributes().hand();
         if (ball.wicket()) {
             return wicket(random, hand, ball, bowler, keeper);
@@ -118,7 +124,7 @@ final class ShotDirection {
      */
     private static MatchState.Shot catchingChance(SplittableRandom random, BattingHand hand, Player fielder,
                                                   Player bowler, Player keeper) {
-        if (keeper.equals(fielder)) {
+        if (keeper != null && keeper.equals(fielder)) {
             // Mostly off the outside edge
             int side = random.nextInt(5) == 0 ? -1 : 1;
             return shot(hand, side * between(random, 166, 178), between(random, 16, 22), true);

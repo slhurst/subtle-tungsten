@@ -31,7 +31,7 @@ class ShotDirectionTest {
     }
 
     private static MatchState.Shot shot(long matchId, int over, int delivery, BallResult ball) {
-        return ShotDirection.of(matchId, over, delivery, ball, BOWLER, KEEPER);
+        return ShotDirection.of(matchId, 1, over, delivery, ball, BOWLER, KEEPER);
     }
 
     /** The shots the same ball would be given at many different points in a match, leaving out those with none */
@@ -70,6 +70,18 @@ class ShotDirectionTest {
         assertTrue(many(four).stream().map(MatchState.Shot::bearing).distinct().count() > 200);
         assertNotEquals(IntStream.range(1, 20).mapToObj(over -> shot(1, over, 1, four)).toList(),
                 IntStream.range(1, 20).mapToObj(over -> shot(2, over, 1, four)).toList());
+    }
+
+    @Test
+    void eachInningsOfAMatchSendsItsBallsDifferentWays() {
+        BallResult four = scoring(4, RIGHT);
+        assertNotEquals(IntStream.range(1, 20).mapToObj(over -> shot(1, over, 1, four)).toList(),
+                IntStream.range(1, 20).mapToObj(over -> ShotDirection.of(1, 2, over, 1, four, BOWLER, KEEPER)).toList());
+    }
+
+    @Test
+    void aCatchCanBePlacedForASideWithNoKeeper() {
+        assertTrue(ShotDirection.of(1, 1, 1, 1, caughtBy(FIELDER), BOWLER, null).aerial());
     }
 
     @Test

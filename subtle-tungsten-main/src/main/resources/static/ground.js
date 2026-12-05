@@ -24,9 +24,16 @@ function ballKind(ball) {
     if (ball.wicket) {
         return "wicket";
     }
+    var runs = parseInt(ball.symbol, 10);
+    // A no-ball's symbol counts the one-run penalty too, so a boundary off one reads 5nb or 7nb
+    if (/nb$/.test(ball.symbol)) {
+        runs -= 1;
+    } else if (/wd$/.test(ball.symbol)) {
+        // Wides to the rope aren't celebrated
+        return "other";
+    }
     // Byes and leg byes to the rope aren't hit there, but are still four
-    var runs = ball.symbol.replace(/(b|lb)$/, "");
-    return runs === "6" ? "six" : runs === "4" ? "four" : "other";
+    return runs === 6 ? "six" : runs === 4 ? "four" : "other";
 }
 
 function svgElement(name, attributes) {

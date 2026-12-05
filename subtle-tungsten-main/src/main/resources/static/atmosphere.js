@@ -44,8 +44,8 @@ $(document).on("ballsShown", function (e, balls, from, to) {
         showFlourish(highlight);
         sound.play(highlight);
     } else if (shown.some(function (ball) {
-        // Wides and byes go past the bat, so make no sound off it
-        return ball.shot && !/(wd|b)$/.test(ball.symbol);
+        // Wides and byes, e.g. 1wd or 4b, go past everything, so make no sound. A leg bye knocks off the body
+        return ball.shot && !/(wd|\db)$/.test(ball.symbol);
     })) {
         sound.play("bat");
     }
