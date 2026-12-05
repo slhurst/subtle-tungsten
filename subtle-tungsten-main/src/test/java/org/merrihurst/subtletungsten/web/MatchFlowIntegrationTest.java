@@ -4,6 +4,7 @@ import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
@@ -235,6 +236,10 @@ class MatchFlowIntegrationTest {
         assertFalse(state.balls().isEmpty(), "the last over is sent for the page to replay");
         assertEquals(List.of(), aliceStomp.state(1L).balls(), "but not again to a page that asks later");
         assertEquals(200, alice.get("/afterInnings?matchId=1").statusCode(), "a refresh during that replay");
+        String notice = "Another tab has been playing this match";
+        assertFalse(alice.get("/afterInnings?matchId=1").body().contains(notice));
+        HttpResponse<String> sentOn = alice.get("/match?matchId=1&elsewhere=true");
+        assertTrue(sentOn.body().contains(notice), "the notice survives the redirect to the end of the innings");
         assertEquals(404, bob.get("/afterInnings?matchId=1").statusCode());
 
         HttpResponse<String> afterInnings = alice.post("/afterInnings", "matchId=1");
@@ -795,19 +800,20 @@ class MatchFlowIntegrationTest {
             NextOver nextOver = new NextOver();
             nextOver.matchId = matchId;
             nextOver.bowlerName = bowlerName;
+            nextOver.position = position(matchId);
             return send("/match/bowler", nextOver);
         }
 
         MatchState state(Long matchId) throws InterruptedException {
-            return send("/match/state", action(matchId));
+            return send("/match/state", action(matchId, null));
         }
 
         MatchState nextOver(Long matchId) throws InterruptedException {
-            return send("/match/nextOver", action(matchId));
+            return send("/match/nextOver", action(matchId, position(matchId)));
         }
 
         MatchState declare(Long matchId) throws InterruptedException {
-            return send("/match/declare", action(matchId));
+            return send("/match/declare", action(matchId, position(matchId)));
         }
 
         MatchState nextBatter(Long matchId, String batterName) throws InterruptedException {
@@ -819,6 +825,7 @@ class MatchFlowIntegrationTest {
             nextBatter.matchId = matchId;
             nextBatter.batterName = batterName;
             nextBatter.aggression = aggression;
+            nextBatter.position = position(matchId);
             return send("/match/nextBatter", nextBatter);
         }
 
@@ -827,12 +834,21 @@ class MatchFlowIntegrationTest {
             request.matchId = matchId;
             request.batterName = batterName;
             request.aggression = aggression;
+            request.position = position(matchId);
             return send("/match/aggression", request);
         }
 
-        private static MatchAction action(Long matchId) {
+        /**
+         * @return what an up-to-date page would be showing, or {@code null} if there's no innings in progress
+         */
+        private Position position(Long matchId) throws InterruptedException {
+            return state(matchId).position();
+        }
+
+        private static MatchAction action(Long matchId, Position position) {
             MatchAction action = new MatchAction();
             action.matchId = matchId;
+            action.position = position;
             return action;
         }
 

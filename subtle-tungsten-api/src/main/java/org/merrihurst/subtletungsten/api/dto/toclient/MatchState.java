@@ -1,18 +1,22 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
+import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.List;
 
 /**
- * The reply to every message about the innings in progress. It is one of three kinds: a refusal, with only
+ * The reply to every message about the innings in progress. It is one of four kinds: a refusal, with only
  * {@code error} set (and {@code matchId}, if the match was found); news that the innings is over, with only
- * {@code inningsComplete}, {@code matchId} and {@code balls} set; or where the innings has got to, with everything
+ * {@code inningsComplete}, {@code matchId} and {@code balls} set; news that the match has been played on elsewhere, with
+ * only {@code movedOn} and {@code matchId} set; or where the innings has got to, with everything
  * else.
  *
  * @param error                why the request was refused, or {@code null}
  * @param inningsComplete      whether the innings is over, in which case the page moves on to the end of the innings
+ * @param movedOn              whether the innings the page is showing was finished elsewhere, e.g. in another tab
+ * @param position             how far the match has been played, for the page to send back with its next request
  * @param overs                the overs finished, not counting one stopped part way through
  * @param requiredRunRate      while a side is chasing, the runs it needs per remaining over, e.g. {@code "7.10"}, or
  *                             {@code null} otherwise
@@ -55,7 +59,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String nextBowler, String nextBowlerType, String defaultBowler,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
-                         MatchInsight insight, PlayControls controls) {
+                         MatchInsight insight, PlayControls controls,
+                         boolean movedOn, Position position) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -182,6 +187,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String resumeLabel;
         private MatchInsight insight;
         private PlayControls controls;
+        private boolean movedOn;
+        private Position position;
 
         private Builder() {
         }
@@ -351,13 +358,23 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder movedOn(boolean movedOn) {
+            this.movedOn = movedOn;
+            return this;
+        }
+
+        public Builder position(Position position) {
+            this.position = position;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel,
-                    insight, controls);
+                    insight, controls, movedOn, position);
         }
     }
 }

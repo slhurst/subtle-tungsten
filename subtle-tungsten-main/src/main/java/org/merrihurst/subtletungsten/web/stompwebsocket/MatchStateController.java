@@ -34,7 +34,8 @@ public class MatchStateController {
     @MessageMapping("/bowler")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState bowler(@Payload NextOver nextOver, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.bowl(clientId(headers), nextOver.matchId, nextOver.bowlerName));
+        return toMatchState(matchService.bowl(clientId(headers), nextOver.matchId, nextOver.position,
+                nextOver.bowlerName));
     }
 
     /**
@@ -44,7 +45,7 @@ public class MatchStateController {
     @MessageMapping("/nextOver")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState nextOver(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.nextOver(clientId(headers), action.matchId));
+        return toMatchState(matchService.nextOver(clientId(headers), action.matchId, action.position));
     }
 
     /**
@@ -53,8 +54,8 @@ public class MatchStateController {
     @MessageMapping("/nextBatter")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState nextBatter(@Payload NextBatter nextBatter, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.nextBatter(clientId(headers), nextBatter.matchId, nextBatter.batterName,
-                nextBatter.aggression));
+        return toMatchState(matchService.nextBatter(clientId(headers), nextBatter.matchId, nextBatter.position,
+                nextBatter.batterName, nextBatter.aggression));
     }
 
     /**
@@ -63,8 +64,8 @@ public class MatchStateController {
     @MessageMapping("/aggression")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState aggression(@Payload BatterAggression request, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.setAggression(clientId(headers), request.matchId, request.batterName,
-                request.aggression));
+        return toMatchState(matchService.setAggression(clientId(headers), request.matchId, request.position,
+                request.batterName, request.aggression));
     }
 
     /**
@@ -73,7 +74,7 @@ public class MatchStateController {
     @MessageMapping("/declare")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState declare(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.declare(clientId(headers), action.matchId));
+        return toMatchState(matchService.declare(clientId(headers), action.matchId, action.position));
     }
 
     /**
@@ -83,7 +84,7 @@ public class MatchStateController {
     @MessageMapping("/state")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState state(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.state(clientId(headers), action.matchId));
+        return toMatchState(matchService.state(clientId(headers), action.matchId, action.position));
     }
 
     private static UUID clientId(SimpMessageHeaderAccessor headers) {
@@ -96,6 +97,8 @@ public class MatchStateController {
             case MatchService.Reply.InningsComplete complete ->
                     MatchState.builder().matchId(complete.matchId()).inningsComplete(true)
                             .balls(complete.balls()).build();
+            case MatchService.Reply.MovedOn movedOn ->
+                    MatchState.builder().matchId(movedOn.matchId()).movedOn(true).build();
             case MatchService.Reply.InPlay inPlay -> inPlay.view().toMatchState();
         };
     }
