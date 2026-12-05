@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 
 /**
  * Decides whether the computer bats or bowls first when it wins the toss. Unlike {@link BowlerChooser}, it's shown
@@ -27,7 +29,16 @@ public final class TossChooser {
      * @return whether to bat first
      */
     public static boolean batsFirst(MatchType type, PitchAttributes pitch) {
-        if (pitch.seamMovement() >= GREEN_SEAM) {
+        return batsFirst(type, pitch, MatchWeather.NEUTRAL);
+    }
+
+    /**
+     * As for {@link #batsFirst(MatchType, PitchAttributes)}, but the captain also looks at the sky and the forecast:
+     * an overcast first day is worth bowling in, and so is a match where dew will make the ball hard to grip for
+     * whoever bowls second.
+     */
+    public static boolean batsFirst(MatchType type, PitchAttributes pitch, MatchWeather weather) {
+        if (pitch.seamMovement() >= GREEN_SEAM || weather.skyOn(1) == Weather.Sky.OVERCAST || weather.dew()) {
             return false;
         }
         return type != MatchType.TWENTY_OVER;

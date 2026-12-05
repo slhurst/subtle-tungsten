@@ -137,8 +137,9 @@ class MatchSavingTest {
      * Checks that what the store holds would bring the match back as it is.
      */
     private void assertStored(FlakyStore store, long id, String message) {
-        assertEquals(MatchMapper.toSaved(repository.getMatch(client, id)),
-                MatchMapper.toSaved(MatchMapper.decode(store.stored.get(id))), message);
+        Match decoded = MatchMapper.decode(store.stored.get(id));
+        assertEquals(MatchMapper.toSaved(repository.getMatch(client, id)), MatchMapper.toSaved(decoded), message);
+        assertEquals(repository.getMatch(client, id).weather(), decoded.weather(), message);
     }
 
     private void assertStored(FlakyStore store, long id) {
@@ -196,6 +197,7 @@ class MatchSavingTest {
         Match loaded = restarted.getMatch(client, id);
         assertNotNull(loaded, "the match was saved");
         assertEquals(MatchMapper.toSaved(repository.getMatch(client, id)), MatchMapper.toSaved(loaded));
+        assertEquals(repository.getMatch(client, id).weather(), loaded.weather());
         assertEquals(repository.formToken(client, id), restarted.formToken(client, id));
     }
 

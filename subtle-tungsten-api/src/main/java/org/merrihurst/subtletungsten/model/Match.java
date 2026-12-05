@@ -6,11 +6,14 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
+import java.util.Objects;
+
 /**
- * @param toss the toss, or {@code null} until the coin has been tossed
+ * @param toss    the toss, or {@code null} until the coin has been tossed
+ * @param weather the weather for the whole match, drawn when it was made
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
-                    Toss toss) {
+                    Toss toss, MatchWeather weather) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -24,6 +27,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         this(id, inningses, playerTeam, opposingTeam, type, null);
     }
 
+    /**
+     * A match in {@link MatchWeather#NEUTRAL} weather, which plays as matches did before the weather counted.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                 Toss toss) {
+        this(id, inningses, playerTeam, opposingTeam, type, toss, MatchWeather.NEUTRAL);
+    }
+
+    public Match {
+        Objects.requireNonNull(weather, "weather");
+    }
+
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
     }
@@ -33,11 +48,37 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather);
     }
 
     public Match withToss(Toss toss) {
-        return new Match(id, inningses, playerTeam, opposingTeam, type, toss);
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather);
+    }
+
+    /**
+     * The weather for the next delivery. The sky is the day's, and the dew, if any falls, is on for the second innings
+     * of a limited-overs match (see {@link #isDewTime()}).
+     */
+    public Weather weatherNow() {
+        return weather.at(day(), isDewTime());
+    }
+
+    /**
+     * @return whether dew will settle later in the match, once the second innings is under way
+     */
+    public boolean isDewToCome() {
+        return weather.dew() && !type.isMultiDay() && !isDewTime();
+    }
+
+    /**
+     * Whether the next delivery comes once any dew has settled: in the second innings of a limited-overs match, which
+     * in a day/night match is bowled under lights. A match with only one innings so far is still in its first, even
+     * between inningses, as the next delivery can't be bowled until the second has started. It relies on a
+     * limited-overs match having only two inningses: anything played after them, such as a super over, would be in the
+     * dew too.
+     */
+    private boolean isDewTime() {
+        return !type.isMultiDay() && inningses.size() > 1;
     }
 
     /**

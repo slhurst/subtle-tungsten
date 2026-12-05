@@ -9,8 +9,10 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -84,6 +86,7 @@ class MatchMapperTest {
         assertEquals(String.valueOf(expected.toss()), String.valueOf(actual.toss()));
         assertEquals(expected.playerTeam().toString(), actual.playerTeam().toString());
         assertEquals(expected.opposingTeam().toString(), actual.opposingTeam().toString());
+        assertEquals(expected.weather(), actual.weather());
         assertEquals(expected.inningses().size(), actual.inningses().size());
         for (int i = 0; i < expected.inningses().size(); i++) {
             Innings before = expected.inningses().get(i);
@@ -345,18 +348,31 @@ class MatchMapperTest {
         assertEquals(json.readTree(sample()), json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
     }
 
-    private static StoredMatch sampleOfVersion2() throws IOException {
-        try (InputStream in = MatchMapperTest.class.getResourceAsStream("/persistence/match-format-v2.json")) {
+    private static StoredMatch sampleOfVersion(int version) throws IOException {
+        try (InputStream in = MatchMapperTest.class.getResourceAsStream(
+                "/persistence/match-format-v" + version + ".json")) {
             return JsonMapper.builder().build().readValue(Objects.requireNonNull(in), StoredMatch.class);
         }
     }
 
     /**
-     * The rows of the version 1 sample, as they're stored. Like that sample, don't edit it to make this pass.
+     * The rows of the version 1 sample, as they were stored before the weather was. Like that sample, don't edit it
+     * to make this pass.
      */
     @Test
-    void sampleOfFormatVersion2Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion2();
+    void sampleOfFormatVersion2LoadsInNeutralWeather() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(2));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        assertEquals(MatchWeather.NEUTRAL, match.weather());
+    }
+
+    /**
+     * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion3Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(3);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
@@ -364,13 +380,43 @@ class MatchMapperTest {
     }
 
     @Test
+    void aVersion2MatchIsSavedAgainInTheCurrentVersion() throws IOException {
+        StoredMatch version2 = sampleOfVersion(2);
+        Match match = MatchMapper.decode(version2);
+
+        StoredMatch saved = MatchMapper.encode(version2.clientId(), version2.formToken(), match,
+                new Progress(match.inningses().size() - 1, match.getLatestInnings().getOvers().size()));
+
+        assertEquals(MatchMapper.FORMAT_VERSION, saved.formatVersion());
+        assertEquals(sampleOfVersion(3).json(), saved.json());
+    }
+
+    @Test
+    void aVersion2RowThatIsntAnObjectIsRefused() {
+        StoredMatch notAnObject = new StoredMatch("client", 1, null, 2, "[]", List.of());
+
+        assertThrows(JacksonException.class, () -> MatchMapper.decode(notAnObject));
+    }
+
+    @Test
+    void theWeatherIsSaved() {
+        Match test = new Match(7, ImmutableList.of(), you, them, MatchType.TEST, null,
+                new MatchWeather(List.of(Weather.Sky.OVERCAST, Weather.Sky.CLEAR, Weather.Sky.CLEAR,
+                        Weather.Sky.CLOUDY, Weather.Sky.OVERCAST), false));
+        roundTrip(test);
+
+        roundTrip(new Match(8, ImmutableList.of(), you, them, MatchType.TWENTY_OVER, null,
+                new MatchWeather(List.of(Weather.Sky.CLEAR), true)));
+    }
+
+    @Test
     void unknownFormatVersionIsRefused() throws IOException {
-        StoredMatch stored = sampleOfVersion2();
+        StoredMatch stored = sampleOfVersion(3);
         StoredMatch newer = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
                 MatchMapper.FORMAT_VERSION + 1, stored.json(), stored.inningses());
 
         assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(newer));
-        assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(stored), "it's already version 2");
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(stored), "it's already version 3");
         StoredMatch elsewhere = new StoredMatch(stored.clientId(), 5, null, 1, sample(), List.of());
         assertThrows(IllegalArgumentException.class, () -> MatchMapper.upgrade(elsewhere), "it holds match 4");
     }
@@ -413,7 +459,7 @@ class MatchMapperTest {
 
     @Test
     void aMissingInningsOrOverIsRefused() throws IOException {
-        StoredMatch stored = sampleOfVersion2();
+        StoredMatch stored = sampleOfVersion(3);
         List<StoredInnings> inningses = stored.inningses();
         StoredInnings first = inningses.getFirst();
 

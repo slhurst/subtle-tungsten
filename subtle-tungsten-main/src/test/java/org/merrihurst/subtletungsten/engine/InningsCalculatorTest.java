@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -178,6 +179,39 @@ class InningsCalculatorTest {
         assertEquals(new BatterState(89, 89, 60), openerStates.get(89), "the last ball before lunch");
         assertEquals(new BatterState(90, 0, 60), openerStates.get(90), "the first ball after lunch");
         assertEquals(new BatterState(91, 1, 64), openerStates.get(91));
+    }
+
+    @Test
+    void theWeatherIsPassedOnForTheWholeOverAndAfterAWicket() {
+        List<Weather> seen = new ArrayList<>();
+        BallCalculator recordingWeather = new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the weather should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType type, BattingAggression aggression,
+                                            PitchAttributes pitch, BatterState batterState, int ballAge,
+                                            double fatigue, int keeping, Pressure pressure,
+                                            Weather weather) {
+                seen.add(weather);
+                // The third ball of the first over is a wicket
+                boolean out = seen.size() == 3;
+                return new BallResult(0, out, batter, out ? WicketType.BOWLED : null);
+            }
+        };
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingWeather));
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        Weather dew = new Weather(Weather.Sky.OVERCAST, true);
+        assertInstanceOf(OverOutcome.NeedsBatter.class,
+                calculator.calculateNextOver(innings, bowler1, true, PitchAttributes.MIDWAY, Workload.NONE, dew));
+        calculator.sendInBatter(innings, batting.players().get(5), null, PitchAttributes.MIDWAY, Workload.NONE, dew);
+        assertEquals(List.of(dew, dew, dew, dew, dew, dew), seen);
+
+        calculator.calculateNextOver(innings, bowler2, true, PitchAttributes.MIDWAY, Workload.NONE);
+        assertEquals(Weather.NEUTRAL, seen.getLast(), "with no weather given, it's neutral");
     }
 
     @Test

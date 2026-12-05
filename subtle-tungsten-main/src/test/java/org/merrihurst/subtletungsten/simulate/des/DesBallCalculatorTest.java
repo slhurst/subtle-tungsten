@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -170,5 +171,32 @@ class DesBallCalculatorTest {
         assertEquals(new Pressure(7, 12), seen[0]);
         des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 0);
         assertEquals(Pressure.NONE, seen[0]);
+    }
+
+    @Test
+    void passesTheWeatherToTheOutcomeCalculator() {
+        Weather[] seen = new Weather[1];
+        DesBallCalculator des = new DesBallCalculator(new BallCalculator() {
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch, int ballsFaced) {
+                throw new AssertionError("the weather should be passed on");
+            }
+
+            @Override
+            public BallResult calculateBall(Player bowler, Player batter, MatchType matchType,
+                                            BattingAggression aggression, PitchAttributes pitch,
+                                            BatterState batterState, int ballAge, double fatigue, int keeping,
+                                            Pressure pressure, Weather weather) {
+                seen[0] = weather;
+                return new BallResult(0, false, batter, null);
+            }
+        });
+        Weather overcast = new Weather(Weather.Sky.OVERCAST, true);
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
+                BatterState.NEW, 0, 0, FieldingAttributes.AVERAGE_RATING, Pressure.NONE, overcast);
+        assertEquals(overcast, seen[0]);
+        des.calculateBall(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, 0);
+        assertEquals(Weather.NEUTRAL, seen[0], "with no weather given, it's neutral");
     }
 }

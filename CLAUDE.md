@@ -28,6 +28,8 @@ ball calculator profiles.
   - Fielders, dropped catches and missed stumpings come from `Fielding`, which draws from its own generator so it
     doesn't use up the ball calculator's stream: `ThreadLocalRandom` in the app, and one split from the form's seeded
     generator in the simulator.
+  - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
+    plays in `Weather.NEUTRAL`, which changes nothing.
 - **Equality.** `Player` equality is by name only; `Team` by id only.
 - **Concurrency.** `Innings` is mutable, and `MatchService` is the only place that locks one. The lock order is the
   match's (via `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then

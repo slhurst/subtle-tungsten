@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -32,6 +33,7 @@ public class DesBallCalculator implements BallCalculator {
     private double currentFatigue;
     private int currentKeeping;
     private Pressure currentPressure = Pressure.NONE;
+    private Weather currentWeather = Weather.NEUTRAL;
 
     /**
      * Uses the attribute-based calculator for outcomes. Simulations build their own seeded calculators, so the Spring
@@ -79,6 +81,15 @@ public class DesBallCalculator implements BallCalculator {
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                     int keeping, Pressure pressure) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, Weather.NEUTRAL);
+    }
+
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure, Weather weather) {
+        this.currentWeather = Objects.requireNonNull(weather);
         this.currentPressure = Objects.requireNonNull(pressure);
         this.currentKeeping = keeping;
         this.currentFatigue = fatigue;
@@ -158,6 +169,13 @@ public class DesBallCalculator implements BallCalculator {
      */
     public Pressure getPressure() {
         return currentPressure;
+    }
+
+    /**
+     * @return the weather the current ball is bowled in
+     */
+    public Weather getWeather() {
+        return currentWeather;
     }
 
     public BallCalculator getOutcomeCalculator() {
