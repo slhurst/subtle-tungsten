@@ -32,6 +32,32 @@ final class BallOdds {
     static final double ACCURACY_POINTS_PER_WAYWARDNESS = 50;
 
     /**
+     * How far a batter's running must be from their overall rating to change how often they're run out, and how many
+     * twos and threes they take, by the usual amount: 10 points above means a fifth fewer run outs and a fifth more of
+     * the scoring shots' share going for 2 or 3, and 10 below the reverse.
+     */
+    static final double RUNNING_POINTS_PER_USUAL_RATE = 50;
+
+    /**
+     * How much a batter's share of 4s and 6s grows for each point their power is above their overall rating, or shrinks
+     * for each point below.
+     */
+    static final double BOUNDARIES_PER_POWER_POINT = 0.01;
+
+    /**
+     * How much less often a batter scores off a ball for each point their power is above their overall rating, or more
+     * often for each point below. It about cancels what {@link #BOUNDARIES_PER_POWER_POINT} is worth in runs, so power
+     * changes how a batter scores much more than how fast.
+     */
+    static final double SCORING_PER_POWER_POINT = 0.003;
+
+    /**
+     * The most points between a batter's power and their overall rating that count, so the most one-sided hitter or
+     * nudger still plays something like cricket.
+     */
+    static final int MOST_POWER_POINTS = 40;
+
+    /**
      * How many balls a batter takes to get set, after which facing more makes no difference.
      */
     static final int BALLS_TO_GET_SET = 30;
@@ -382,8 +408,17 @@ final class BallOdds {
      * @param approach how the batter is playing, for the runs off a no-ball
      */
     BallResult extraBall(RandomGenerator random, Extra extra, Player batter, double edge, Approach approach) {
+        return extraBall(random, extra, batter, edge, approach, 1);
+    }
+
+    /**
+     * Like {@link #extraBall(RandomGenerator, Extra, Player, double, Approach)}, with the batter's {@link #running} for
+     * the runs off a no-ball.
+     */
+    BallResult extraBall(RandomGenerator random, Extra extra, Player batter, double edge, Approach approach,
+                         double running) {
         int runs = switch (extra) {
-            case NO_BALL -> 1 + runs(random, edge, approach);
+            case NO_BALL -> 1 + runs(random, edge, approach, running);
             // A wide that beats the keeper and reaches the boundary is five: the penalty and four more
             case WIDE -> runsOrBoundary(random, 90, 95, 5);
             case BYE -> runsOrBoundary(random, 55, 70, 4);
@@ -469,6 +504,14 @@ final class BallOdds {
     }
 
     int runs(RandomGenerator random, double edge, Approach approach) {
+        return runs(random, edge, approach, 1);
+    }
+
+    /**
+     * Like {@link #runs(RandomGenerator, double, Approach)}, for a batter who takes {@code running} times the usual
+     * share of 2s and 3s (see {@link #running}). It draws the same numbers however they run.
+     */
+    int runs(RandomGenerator random, double edge, Approach approach, double running) {
         double skillFactor = Math.clamp(1 + edge / 200.0, 0.7, 1.3); // better batters score off more balls
         if (random.nextDouble() >= skillFactor * approach.scoringFactor() / runOdds.scoringOneIn()) {
             return 0;
@@ -480,13 +523,51 @@ final class BallOdds {
             return 6;
         } else if (numberOfRunsDecider < runOdds.fourBelow()) {
             return 4;
-        } else if (numberOfRunsDecider < runOdds.threeBelow()) {
+        } else if (numberOfRunsDecider < stretched(runOdds.threeBelow(), running)) {
             return 3;
-        } else if (numberOfRunsDecider < runOdds.twoBelow()) {
+        } else if (numberOfRunsDecider < stretched(runOdds.twoBelow(), running)) {
             return 2;
         } else {
             return 1;
         }
+    }
+
+    /**
+     * How many times as often as usual a batter of this running ability is run out. It's 1 when it equals their overall
+     * rating, falls by a fiftieth for each point above it and rises by as much for each point below, between a quarter
+     * and twice as often.
+     */
+    static double runOutRisk(BattingAttributes batting) {
+        return Math.clamp(1 - runningGap(batting) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
+    }
+
+    /**
+     * How many times their usual share of the scoring shots a batter of this running ability takes 2 or 3 off, at the
+     * expense of singles: the mirror image of {@link #runOutRisk}.
+     */
+    static double running(BattingAttributes batting) {
+        return Math.clamp(1 + runningGap(batting) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
+    }
+
+    private static int runningGap(BattingAttributes batting) {
+        return batting.runningAbility() - batting.overallRating();
+    }
+
+    /**
+     * How a batter's power shifts the odds: more of their scoring shots go for 4 or 6, but they score off fewer balls,
+     * while one who'd rather rotate the strike does the reverse. {@link Approach#NEUTRAL} when their power equals their
+     * overall rating.
+     */
+    static Approach power(BattingAttributes batting) {
+        int gap = Math.clamp(batting.powerAbility() - batting.overallRating(), -MOST_POWER_POINTS, MOST_POWER_POINTS);
+        return new Approach(1, 1 - gap * SCORING_PER_POWER_POINT, 1 + gap * BOUNDARIES_PER_POWER_POINT);
+    }
+
+    /**
+     * @return a threshold for 2s or 3s, moved so that its distance beyond the 4s' is {@code running} times as great
+     */
+    private double stretched(int threshold, double running) {
+        return runOdds.fourBelow() + (threshold - runOdds.fourBelow()) * running;
     }
 
     /**
@@ -516,12 +597,19 @@ final class BallOdds {
 
         /**
          * @return the scoring and boundary odds of this approach scaled by {@code field}'s, for the runs off a ball
-         * bowled with that field. The wicket factor stays this one's, as {@link #wicket(RandomGenerator, double,
+         * bowled with that field, or by a batter with that {@link BallOdds#power power}. The wicket factor stays this one's, as {@link #wicket(RandomGenerator, double,
          * Approach, InningsPhase)} applies the field's itself.
          */
         Approach withField(Approach field) {
             return new Approach(wicketFactor, scoringFactor * field.scoringFactor(),
                     boundaryFactor * field.boundaryFactor());
+        }
+
+        /**
+         * @return this approach with the chance of a wicket multiplied by {@code factor}
+         */
+        Approach withWickets(double factor) {
+            return new Approach(wicketFactor * factor, scoringFactor, boundaryFactor);
         }
 
         /**

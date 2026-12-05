@@ -15,8 +15,8 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Captains who use their bowlers' strengths.** The computer's captain picks bowlers by overall rating, style and the
   pitch. It could turn to its biggest swinger under cloud or with the new ball, and to its most accurate bowler to
   build pressure.
-- **Batter traits.** Running between the wickets (twos and run outs), strike rotation against boundary hitting, and
-  weakness against the short ball, so players with similar overall ratings play differently.
+- **Batter trait follow-ups.** Let the non-striker's running count too, have the computer's captain bring on its
+  quickest bowler to a batter weak against the short ball, and promote its power hitters when runs are needed.
 
 ## Captaincy and tactics
 

@@ -118,6 +118,29 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
         return mix.scaled(beaten, beaten, 1, 1);
     }
 
+    /**
+     * @param runOutBy how many times as likely as usual this batter is to be run out (see
+     *                 {@link BallOdds#runOutRisk})
+     * @return how many times as many wickets fall in the common ways with the run outs scaled by that, as the other
+     * dismissals stay as likely as they were
+     */
+    double wicketsWithRunOuts(double runOutBy) {
+        return 1 + runOut * (runOutBy - 1) / COMMON_ROLLS;
+    }
+
+    /**
+     * @return the mix among the wickets of a batter run out {@code runOutBy} times as often as usual. Taken with the
+     * {@link #wicketsWithRunOuts change in how many wickets fall}, only the chance of a run out changes.
+     */
+    DismissalMix withRunOuts(double runOutBy) {
+        // Left alone for a usual runner, so that no rounding can change which dismissal a seeded roll gives
+        if (runOutBy == 1) {
+            return this;
+        }
+        double share = 1 / wicketsWithRunOuts(runOutBy);
+        return scaled(share, share, share, runOutBy * share);
+    }
+
     /** Whatever the other dismissals leave. */
     double caught() {
         return COMMON_ROLLS - bowled - lbw - stumped - runOut;

@@ -50,12 +50,7 @@ public class TeamRepository {
     public void loadTeamsAndPlayers() {
         Result<PlayerRecord> playerRecords = create.selectFrom(PLAYER).fetch();
         playerRecords.forEach(record -> playerRepository.createPlayer(record.getName(),
-                new BattingAttributes(record.getBattingAbility(),
-                        record.getBattingSeamAbility(),
-                        record.getBattingSpinAbility(),
-                        record.getBattingAggressiveAbility(),
-                        record.getBattingDefensiveAbility(),
-                        BattingHand.valueOf(record.getBattingHand())),
+                battingAttributes(record),
                 bowlingAttributes(record),
                 record.getWicketkeeper() != 0,
                 new FieldingAttributes(record.getFieldingAbility(), record.getKeepingAbility())));
@@ -71,6 +66,21 @@ public class TeamRepository {
                     members.stream().map(m -> playerRepository.getPlayerByName(m.getPlayerName())).toList(),
                     members.stream().filter(m -> m.getDefaultXi() != 0).map(TeamPlayerRecord::getPlayerName).collect(Collectors.toSet()));
         });
+    }
+
+    private static BattingAttributes battingAttributes(PlayerRecord record) {
+        // Only regular batters have their traits rated; anyone else's equal their overall rating, which leaves their
+        // batting unadjusted
+        int ability = record.getBattingAbility();
+        return new BattingAttributes(ability,
+                record.getBattingSeamAbility(),
+                record.getBattingSpinAbility(),
+                record.getBattingAggressiveAbility(),
+                record.getBattingDefensiveAbility(),
+                BattingHand.valueOf(record.getBattingHand()),
+                Objects.requireNonNullElse(record.getBattingRunningAbility(), ability),
+                Objects.requireNonNullElse(record.getBattingPowerAbility(), ability),
+                Objects.requireNonNullElse(record.getBattingShortBallAbility(), ability));
     }
 
     private static BowlingAttributes bowlingAttributes(PlayerRecord record) {

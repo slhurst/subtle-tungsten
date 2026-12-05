@@ -29,6 +29,10 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     take more risks</li>
  *     <li>scoring depends on aggressive ability</li>
  *     <li>a bowler quicker than is typical for their style is a little harder to face, and a slower one a little easier</li>
+ *     <li>a quick bowler is harder to face for a batter weaker against the short ball than their overall rating, and
+ *     easier for one stronger against it (see {@link #shortBallEdge})</li>
+ *     <li>a batter who runs well takes more 2s and 3s and is run out less (see {@link BallOdds#running}), and a power
+ *     hitter hits more boundaries but scores off fewer balls (see {@link BallOdds#power})</li>
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
@@ -60,8 +64,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
  *     pitch (see {@link DismissalMix})</li>
  * </ul>
- * A player with no form, whose specific abilities all equal their overall rating (as do a bowler's accuracy and
- * movement), bowling at their style's typical
+ * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
+ * accuracy and movement), bowling at their style's typical
  * speed on a {@link PitchAttributes#MIDWAY} pitch in {@link Weather#NEUTRAL} weather with a ball
  * {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any {@link InningsPhase phase} (so in a Test, or
  * when no phase is given), gets the same odds as from {@link ProbabilityBasedBallCalculator}, unless they're a spinner
@@ -196,6 +200,23 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      */
     static final double MOVEMENT_POINTS_PER_CONDITIONS = 50;
 
+    /**
+     * The speed above which a seamer starts to trouble batters with the short ball: a bouncer much slower than this
+     * gives them time to get out of the way or hit it.
+     */
+    static final int SHORT_BALL_FROM_MPH = 75;
+
+    /**
+     * The speed from which the short ball is as much of a threat as it gets.
+     */
+    static final int SHORT_BALL_FULL_MPH = 90;
+
+    /**
+     * How much of the gap between a batter's short-ball ability and their overall rating counts against the quickest
+     * bowlers. It's half, as for a batter's specific abilities, which share the edge equally with another.
+     */
+    static final double SHORT_BALL_WEIGHT = 0.5;
+
     private final RandomGenerator random;
 
     public AttributeBasedBallCalculator() {
@@ -248,24 +269,45 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // equal split keeps a flat-ability player's edge equal to their overall rating's. Form lifts every ability
         // alike, so it adds to both edges in full.
         // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
+        double shortBall = shortBallEdge(batting, bowling);
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating
-                - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE;
+                - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
-                - (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT - NEUTRAL_EDGE;
+                - (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT - NEUTRAL_EDGE + shortBall;
 
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
-        BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase));
+        BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase)).withField(BallOdds.power(batting));
+        double running = BallOdds.running(batting);
+        double runOutRisk = BallOdds.runOutRisk(batting);
+        // A poor runner gets out more often, and a good one less, by as much as their run outs change
+        BallOdds.Approach survival = chosen.withWickets(
+                DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge).wicketsWithRunOuts(runOutRisk));
 
         Extra extra = odds.extra(random, bowling, delivery.keeping());
         if (extra != null) {
-            return odds.extraBall(random, extra, batter, scoringEdge, scoring);
+            return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }
-        return switch (odds.wicket(random, survivalEdge, chosen, phase)) {
-            case OUT -> wicket(random, bowler, batter, aggression, pitch, matchType, ballAge);
+        return switch (odds.wicket(random, survivalEdge, survival, phase)) {
+            case OUT -> wicket(random, bowler, batter, aggression, pitch, matchType, ballAge, runOutRisk);
             case CAUGHT_IN_THE_RING -> new BallResult(0, true, batter, WicketType.CAUGHT);
-            case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring), false, batter, null);
+            case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring, running), false, batter, null);
         };
+    }
+
+    /**
+     * What a batter's play against the short ball adds to their edge: nothing against a spinner or a seamer no quicker
+     * than {@link #SHORT_BALL_FROM_MPH}, rising evenly to {@link #SHORT_BALL_WEIGHT} of the gap between their
+     * short-ball ability and their overall rating at {@link #SHORT_BALL_FULL_MPH}. Negative for a batter weaker against
+     * it.
+     */
+    static double shortBallEdge(BattingAttributes batting, BowlingAttributes bowling) {
+        if (bowling.style().isSpin()) {
+            return 0;
+        }
+        double threat = Math.clamp((bowling.speedInMph() - SHORT_BALL_FROM_MPH)
+                / (double) (SHORT_BALL_FULL_MPH - SHORT_BALL_FROM_MPH), 0, 1);
+        return (batting.shortBallAbility() - batting.overallRating()) * SHORT_BALL_WEIGHT * threat;
     }
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch, BattingHand hand,

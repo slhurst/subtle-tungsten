@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS player (
 	batting_aggressive_ability integer not null,
 	batting_defensive_ability integer not null,
 	batting_hand varchar(5) not null CHECK (batting_hand IN ('LEFT', 'RIGHT')),
+	-- running between the wickets; null means the same as batting_ability
+	batting_running_ability integer CHECK (batting_running_ability BETWEEN 0 AND 100),
+	-- favouring boundaries over rotating the strike; null means the same as batting_ability
+	batting_power_ability integer CHECK (batting_power_ability BETWEEN 0 AND 100),
+	-- batting against the short ball; null means the same as batting_ability
+	batting_short_ball_ability integer CHECK (batting_short_ball_ability BETWEEN 0 AND 100),
 	bowling_ability integer not null,
 	bowling_arm varchar(5) not null CHECK (bowling_arm IN ('LEFT', 'RIGHT')),
 	bowling_style varchar(11) not null CHECK (bowling_style IN ('FAST', 'FAST_MEDIUM', 'MEDIUM_FAST', 'MEDIUM', 'FINGER_SPIN', 'WRIST_SPIN')),

@@ -250,6 +250,21 @@ The regular bowlers in the squads are rated so that their two ratings average ou
 is as accurate, and moves the ball as much, as their overall rating says, and bowls exactly as before. The other
 calculators ignore both.
 
+### Batter traits
+
+Besides their other ratings, each batter has three traits on the same scale, so two of the same overall rating can score
+in different ways:
+
+- **Running.** Each 10 points above their overall rating gives a fifth fewer run outs, and a fifth more of their scoring
+  shots' share of 2s and 3s, at the expense of singles. Below it, the reverse. It's the striker's running that counts.
+- **Power.** A batter with more power than their overall rating hits more 4s and 6s but scores off fewer balls; one with
+  less rotates the strike. The two about cancel out in runs.
+- **The short ball.** Only seamers quicker than 75mph test it, fully so from 90mph, where half the gap between the trait
+  and the overall rating is added to the batter's edge.
+
+The batters in the squads rated 55 or more have their own traits; anyone else's equal their overall rating, and they bat
+exactly as before. The other calculators ignore all three.
+
 ### Form
 
 Each match draws every player's form: a few rating points up or down, added to all their batting abilities and their

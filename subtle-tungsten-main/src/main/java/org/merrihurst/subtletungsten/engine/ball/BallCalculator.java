@@ -37,7 +37,18 @@ public interface BallCalculator {
      */
     default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
                               PitchAttributes pitch, MatchType matchType, int ballAge) {
-        WicketType type = getWicketType(random, bowler, aggression, pitch, matchType, ballAge);
+        return wicket(random, bowler, batter, aggression, pitch, matchType, ballAge, 1);
+    }
+
+    /**
+     * Like {@link #wicket(RandomGenerator, Player, Player, BattingAggression, PitchAttributes, MatchType, int)}, for a
+     * batter whose running makes them more or less likely than usual to be run out.
+     *
+     * @param runOutRisk how many times as likely as usual (see {@link BallOdds#runOutRisk})
+     */
+    default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
+                              PitchAttributes pitch, MatchType matchType, int ballAge, double runOutRisk) {
+        WicketType type = getWicketType(random, bowler, aggression, pitch, matchType, ballAge, runOutRisk);
         return type == RUN_OUT ? drawRunOut(random, batter) : new BallResult(0, true, batter, type);
     }
 
@@ -83,11 +94,20 @@ public interface BallCalculator {
      */
     default WicketType getWicketType(RandomGenerator random, Player bowler, BattingAggression aggression,
                                      PitchAttributes pitch, MatchType matchType, int ballAge) {
+        return getWicketType(random, bowler, aggression, pitch, matchType, ballAge, 1);
+    }
+
+    /**
+     * Like {@link #getWicketType(RandomGenerator, Player, BattingAggression, PitchAttributes, MatchType, int)}, with
+     * the run outs scaled for the batter's running (see {@link DismissalMix#withRunOuts}).
+     */
+    default WicketType getWicketType(RandomGenerator random, Player bowler, BattingAggression aggression,
+                                     PitchAttributes pitch, MatchType matchType, int ballAge, double runOutRisk) {
         int indicator = random.nextInt(100);
         if (indicator >= DismissalMix.COMMON_ROLLS)
             return calculateRareDismissal(random);
         return DismissalMix.of(bowler.bowlingAttributes().style(), aggression, pitch, matchType, ballAge)
-                .pick(indicator);
+                .withRunOuts(runOutRisk).pick(indicator);
     }
 
     default WicketType calculateRareDismissal(RandomGenerator random) {
