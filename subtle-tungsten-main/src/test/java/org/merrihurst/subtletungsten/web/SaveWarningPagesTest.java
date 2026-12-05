@@ -19,9 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import jakarta.servlet.http.Cookie;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -72,6 +72,9 @@ class SaveWarningPagesTest {
      * Saves on the thread that asks for them, so that none is left waiting when a test moves the file. The app's
      * workers would otherwise go on writing after a test has finished, and one that ran while the file was being put
      * back would open a new, empty database where it belongs, which the next test can't load its client from.
+     * <p>
+     * The app's own saver is still created, but sits idle as long as everything that saves takes a {@code MatchSaver}
+     * by type, as {@code MatchService} and {@code IdleClientEvictor} do, and so gets this one.
      */
     @TestConfiguration
     static class SavesAsTheyHappen {
