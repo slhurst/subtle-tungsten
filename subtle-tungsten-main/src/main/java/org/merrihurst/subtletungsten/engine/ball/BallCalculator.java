@@ -64,12 +64,24 @@ public interface BallCalculator {
     }
 
     /**
-     * Takes a wicket: picks how (see {@link #getWicketType}) and, for a run out, how many runs were completed first
-     * and which batter is out (see {@link #drawRunOut}).
+     * Takes a wicket as in a Test with a ball {@link AttributeBasedBallCalculator#NEW_BALL_OVERS} overs old, which
+     * leaves the mix as it was before the format and the ball counted, for calculators that don't model them.
      */
     default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
                               PitchAttributes pitch) {
-        WicketType type = getWicketType(random, bowler, aggression, pitch);
+        return wicket(random, bowler, batter, aggression, pitch, MatchType.TEST,
+                AttributeBasedBallCalculator.NEW_BALL_OVERS);
+    }
+
+    /**
+     * Takes a wicket: picks how (see {@link #getWicketType}) and, for a run out, how many runs were completed first
+     * and which batter is out (see {@link #drawRunOut}).
+     *
+     * @param ballAge how many overs old the ball is (see {@link MatchType#ballAge})
+     */
+    default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
+                              PitchAttributes pitch, MatchType matchType, int ballAge) {
+        WicketType type = getWicketType(random, bowler, aggression, pitch, matchType, ballAge);
         return type == RUN_OUT ? drawRunOut(random, batter) : new BallResult(0, true, batter, type);
     }
 
@@ -98,16 +110,28 @@ public interface BallCalculator {
     }
 
     /**
-     * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch
-     * (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once more for the rare
-     * dismissals, as it did before the mix depended on context, so seeded simulations draw the same numbers.
+     * Picks how the batter got out as in a Test with a ball {@link AttributeBasedBallCalculator#NEW_BALL_OVERS} overs
+     * old (see {@link #wicket(RandomGenerator, Player, Player, BattingAggression, PitchAttributes)}).
      */
     default WicketType getWicketType(RandomGenerator random, Player bowler, BattingAggression aggression,
                                      PitchAttributes pitch) {
+        return getWicketType(random, bowler, aggression, pitch, MatchType.TEST,
+                AttributeBasedBallCalculator.NEW_BALL_OVERS);
+    }
+
+    /**
+     * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach, the format,
+     * the pitch and the ball (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once
+     * more for the rare dismissals, as it did before the mix depended on context, so the context only changes which
+     * dismissal a roll gives, never how many numbers are drawn.
+     */
+    default WicketType getWicketType(RandomGenerator random, Player bowler, BattingAggression aggression,
+                                     PitchAttributes pitch, MatchType matchType, int ballAge) {
         int indicator = random.nextInt(100);
         if (indicator >= DismissalMix.COMMON_ROLLS)
             return calculateRareDismissal(random);
-        return DismissalMix.of(bowler.bowlingAttributes().style(), aggression, pitch).pick(indicator);
+        return DismissalMix.of(bowler.bowlingAttributes().style(), aggression, pitch, matchType, ballAge)
+                .pick(indicator);
     }
 
     default WicketType calculateRareDismissal(RandomGenerator random) {

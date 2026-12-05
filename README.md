@@ -190,6 +190,27 @@ plays a little differently from one match to the next. The batch simulator draws
 seeded generator, so its results are still the same every run. The wicket-only and wicket-likely calculators
 ignore form. `Form` has the numbers.
 
+### How wickets fall
+
+Whether a ball takes a wicket and how the wicket falls are decided separately, so the mix of dismissals can change
+without changing how often wickets come. The mix depends on the bowler, the batter and the conditions:
+
+- Fast bowlers hit the stumps more often. Spinners get more LBWs, catches and stumpings, and only spinners and medium
+  pacers, to whom the keeper may stand up, get stumpings.
+- An attacking batter is caught, stumped and run out more often and bowled or LBW less; a defending one the reverse.
+- Uneven bounce on a worn pitch brings more bowleds and LBWs for every bowler, and turn brings more for spinners, as
+  the ball that skids on beats a batter playing for turn.
+- Seam movement and the new ball find the edge rather than the stumps, so seamers' wickets go more to the keeper and
+  slips. A brand-new ball turns a quarter of a seamer's bowleds and LBWs into catches, fading over its first 15 overs.
+  An old ball reversing does the opposite for fast and fast-medium bowlers, with up to 15% more bowleds and LBWs.
+- Batters in limited-overs cricket play at more balls rather than padding them away, so a T20 has about half a Test's
+  LBWs and a 50-over match about three quarters, with catches making up the difference.
+
+A neutral batter in a Test on a midway pitch with a ball 15 overs old gets the mix there was before conditions counted.
+The probability-based calculator takes account of the format but not the ball, and the wicket-likely one of neither.
+`DismissalMix` has the numbers. Each format's
+caught, bowled and LBW shares land in the calibration report's target ranges.
+
 ### Fielding
 
 Every player has a fielding rating out of 100, and wicketkeepers a keeping rating too; 70 is an average international

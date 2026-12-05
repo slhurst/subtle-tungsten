@@ -44,6 +44,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     bowling rating</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
  *     {@link BallOdds#extra})</li>
+ *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
+ *     pitch (see {@link DismissalMix})</li>
  * </ul>
  * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
  * speed on a {@link PitchAttributes#MIDWAY} pitch with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper,
@@ -219,7 +221,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
             return odds.extraBall(random, extra, batter, scoringEdge, chosen);
         }
         if (odds.wicket(random, survivalEdge, chosen)) {
-            return wicket(random, bowler, batter, aggression, pitch);
+            return wicket(random, bowler, batter, aggression, pitch, matchType, ballAge);
         }
         return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
     }

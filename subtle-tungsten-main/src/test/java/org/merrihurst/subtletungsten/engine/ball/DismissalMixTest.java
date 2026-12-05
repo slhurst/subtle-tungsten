@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -19,6 +20,7 @@ import java.util.random.RandomGeneratorFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator.NEW_BALL_OVERS;
 import static org.merrihurst.subtletungsten.model.WicketType.*;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
 import static org.merrihurst.subtletungsten.model.players.BowlingStyle.*;
@@ -35,18 +37,24 @@ class DismissalMixTest {
 
     /** The share of each dismissal, in percent, over many wickets. */
     private static Map<WicketType, Double> shares(BowlingStyle style, BattingAggression aggression,
-                                                  PitchAttributes pitch) {
+                                                  PitchAttributes pitch, MatchType matchType, int ballAge) {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(42);
         Player bowler = bowler(style);
         Map<WicketType, Integer> counts = new EnumMap<>(WicketType.class);
         for (int i = 0; i < WICKETS; i++) {
-            counts.merge(CALCULATOR.getWicketType(random, bowler, aggression, pitch), 1, Integer::sum);
+            counts.merge(CALCULATOR.getWicketType(random, bowler, aggression, pitch, matchType, ballAge), 1,
+                    Integer::sum);
         }
         Map<WicketType, Double> shares = new EnumMap<>(WicketType.class);
         for (WicketType type : WicketType.values()) {
             shares.put(type, 100.0 * counts.getOrDefault(type, 0) / WICKETS);
         }
         return shares;
+    }
+
+    private static Map<WicketType, Double> shares(BowlingStyle style, BattingAggression aggression,
+                                                  PitchAttributes pitch) {
+        return shares(style, aggression, pitch, MatchType.TEST, NEW_BALL_OVERS);
     }
 
     private static Map<WicketType, Double> shares(BowlingStyle style, BattingAggression aggression) {
@@ -59,16 +67,16 @@ class DismissalMixTest {
 
     /**
      * An attacking batter facing a finger spinner on a midway pitch has fractional bounds: bowled below 10.2, LBW
-     * below 23.7, caught below 87, stumped below 96 and run out up to 99. Rolls right on a whole-number bound are
+     * below 23.7, caught below 85.5, stumped below 94.5 and run out up to 99. Rolls right on a whole-number bound are
      * left out, since floating-point sums could land either side of it.
      */
     @ParameterizedTest
     @CsvSource({
             "0, BOWLED", "10, BOWLED",
             "11, LBW", "23, LBW",
-            "24, CAUGHT", "86, CAUGHT",
-            "88, STUMPED", "95, STUMPED",
-            "97, RUN_OUT", "98, RUN_OUT",
+            "24, CAUGHT", "85, CAUGHT",
+            "86, STUMPED", "94, STUMPED",
+            "95, RUN_OUT", "98, RUN_OUT",
     })
     void fractionalBoundsRoundEachShareToWholeRolls(int roll, WicketType expected) {
         assertEquals(expected, DismissalMix.of(FINGER_SPIN, ATTACK, PitchAttributes.MIDWAY).pick(roll));
@@ -107,20 +115,39 @@ class DismissalMixTest {
         assertTrue(spin.get(LBW) > fast.get(LBW), fast + " vs " + spin);
     }
 
+    /**
+     * Against wrist spin the extra stumpings and run outs take most of what the stumps and pads give up, so it's the
+     * catches and stumpings together that rise there.
+     */
     @Test
     void attackingBattersAreCaughtMoreOften() {
         for (BowlingStyle style : BowlingStyle.values()) {
             Map<WicketType, Double> neutral = shares(style, NEUTRAL);
             Map<WicketType, Double> attack = shares(style, ATTACK);
-            assertTrue(attack.get(CAUGHT) > neutral.get(CAUGHT) + 1, style + ": " + neutral + " vs " + attack);
+            DismissalMix neutralMix = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY);
+            DismissalMix attackMix = DismissalMix.of(style, ATTACK, PitchAttributes.MIDWAY);
+            assertTrue(attackMix.caught() > neutralMix.caught(), style + ": " + neutralMix + " vs " + attackMix);
+            assertTrue(attack.get(CAUGHT) + attack.get(STUMPED) > neutral.get(CAUGHT) + neutral.get(STUMPED) + 1,
+                    style + ": " + neutral + " vs " + attack);
             assertTrue(attack.get(BOWLED) + attack.get(LBW) < neutral.get(BOWLED) + neutral.get(LBW),
                     style + ": " + neutral + " vs " + attack);
         }
     }
 
     @Test
-    void attackingBattersAreStumpedMoreOften() {
-        assertTrue(shares(WRIST_SPIN, ATTACK).get(STUMPED) > shares(WRIST_SPIN, NEUTRAL).get(STUMPED) + 2);
+    void attackingBattersAreStumpedMoreOftenByEitherKindOfSpin() {
+        for (BowlingStyle style : new BowlingStyle[]{FINGER_SPIN, WRIST_SPIN}) {
+            assertTrue(shares(style, ATTACK).get(STUMPED) > shares(style, NEUTRAL).get(STUMPED) + 2, style.name());
+        }
+    }
+
+    @Test
+    void attackingBattersAreRunOutMoreOftenAndDefendingOnesLess() {
+        for (BowlingStyle style : BowlingStyle.values()) {
+            double neutral = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY).runOut();
+            assertTrue(DismissalMix.of(style, ATTACK, PitchAttributes.MIDWAY).runOut() > neutral, style.name());
+            assertTrue(DismissalMix.of(style, DEFEND, PitchAttributes.MIDWAY).runOut() < neutral, style.name());
+        }
     }
 
     @Test
@@ -163,15 +190,113 @@ class DismissalMixTest {
     }
 
     @Test
-    void noDismissalHasANegativeChanceEvenOnTheMostExtremePitch() {
+    void noDismissalHasANegativeChanceEvenOnTheMostExtremePitchAndBall() {
         for (BowlingStyle style : BowlingStyle.values()) {
             for (BattingAggression aggression : BattingAggression.values()) {
-                for (int bounce : new int[]{0, 100}) {
-                    DismissalMix mix = DismissalMix.of(style, aggression, new PitchAttributes(50, bounce, 50));
-                    assertTrue(Math.min(Math.min(mix.bowled(), mix.lbw()), Math.min(mix.caught(), mix.stumped())) >= 0,
-                            style + " " + aggression + " " + mix);
+                for (MatchType matchType : MatchType.values()) {
+                    for (int extreme : new int[]{0, 100}) {
+                        for (int ballAge : new int[]{0, NEW_BALL_OVERS, 79}) {
+                            // Seam movement against bounce and turn, as they move apart as a pitch wears
+                            PitchAttributes pitch = new PitchAttributes(100 - extreme, extreme, extreme);
+                            DismissalMix mix = DismissalMix.of(style, aggression, pitch, matchType, ballAge);
+                            assertTrue(Math.min(Math.min(mix.bowled(), mix.lbw()),
+                                            Math.min(Math.min(mix.caught(), mix.stumped()), mix.runOut())) >= 0,
+                                    style + " " + aggression + " " + matchType + " " + pitch + " " + ballAge + " "
+                                            + mix);
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    /** The mix a neutral batter in a Test on a midway pitch with a 15-over-old ball got before context counted. */
+    @Test
+    void aNeutralSituationKeepsTheMixFromBeforeTheFormatAndBallCounted() {
+        assertEquals(new DismissalMix(21, 16, 0, 3),
+                DismissalMix.of(FAST, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, NEW_BALL_OVERS));
+        assertEquals(new DismissalMix(17, 16, 1, 3), DismissalMix.of(MEDIUM, NEUTRAL, PitchAttributes.MIDWAY));
+        assertEquals(new DismissalMix(11, 17, 8, 3), DismissalMix.of(WRIST_SPIN, NEUTRAL, PitchAttributes.MIDWAY));
+    }
+
+    @Test
+    void theNewBallFindsTheEdgeMoreThanTheStumps() {
+        for (BowlingStyle style : new BowlingStyle[]{FAST, MEDIUM}) {
+            Map<WicketType, Double> brandNew = shares(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, 0);
+            Map<WicketType, Double> older = shares(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST,
+                    NEW_BALL_OVERS);
+            assertTrue(brandNew.get(CAUGHT) > older.get(CAUGHT) + 5, style + ": " + brandNew + " vs " + older);
+            assertTrue(brandNew.get(BOWLED) < older.get(BOWLED), style + ": " + brandNew + " vs " + older);
+            assertTrue(brandNew.get(LBW) < older.get(LBW), style + ": " + brandNew + " vs " + older);
+        }
+    }
+
+    @Test
+    void spinnersDoNotCareHowOldTheBallIs() {
+        for (int ballAge : new int[]{0, 70}) {
+            assertEquals(DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.MIDWAY),
+                    DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, ballAge));
+        }
+    }
+
+    @Test
+    void reverseSwingHitsTheStumpsForTheQuickerBowlersOnly() {
+        DismissalMix soft = DismissalMix.of(FAST_MEDIUM, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, 35);
+        DismissalMix reversing = DismissalMix.of(FAST_MEDIUM, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, 70);
+        assertEquals(soft.bowled() * (1 + DismissalMix.REVERSE_SWING_BEATEN), reversing.bowled(), 1e-9);
+        assertEquals(soft.lbw() * (1 + DismissalMix.REVERSE_SWING_BEATEN), reversing.lbw(), 1e-9);
+        assertEquals(DismissalMix.of(MEDIUM, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, 35),
+                DismissalMix.of(MEDIUM, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, 70));
+    }
+
+    @Test
+    void seamMovementBringsMoreEdgesForSeamers() {
+        PitchAttributes midway = PitchAttributes.MIDWAY;
+        PitchAttributes seaming = new PitchAttributes(70, midway.unevenBounce(), midway.spin());
+        PitchAttributes flat = new PitchAttributes(20, midway.unevenBounce(), midway.spin());
+        DismissalMix seam = DismissalMix.of(FAST_MEDIUM, NEUTRAL, seaming);
+        DismissalMix noSeam = DismissalMix.of(FAST_MEDIUM, NEUTRAL, flat);
+        assertTrue(seam.caught() > noSeam.caught() + 5, seam + " vs " + noSeam);
+        assertTrue(seam.bowled() < noSeam.bowled() && seam.lbw() < noSeam.lbw(), seam + " vs " + noSeam);
+        assertEquals(DismissalMix.of(FINGER_SPIN, NEUTRAL, seaming), DismissalMix.of(FINGER_SPIN, NEUTRAL, flat));
+    }
+
+    @Test
+    void spinnersBowlAndTrapMoreBattersOnATurningPitch() {
+        PitchAttributes midway = PitchAttributes.MIDWAY;
+        PitchAttributes turning = new PitchAttributes(midway.seamMovement(), midway.unevenBounce(), 70);
+        PitchAttributes noTurn = new PitchAttributes(midway.seamMovement(), midway.unevenBounce(), 10);
+        Map<WicketType, Double> turn = shares(FINGER_SPIN, NEUTRAL, turning);
+        Map<WicketType, Double> none = shares(FINGER_SPIN, NEUTRAL, noTurn);
+        assertTrue(turn.get(LBW) > none.get(LBW) + 3, none + " vs " + turn);
+        assertTrue(turn.get(BOWLED) > none.get(BOWLED) + 2, none + " vs " + turn);
+        assertEquals(DismissalMix.of(FAST, NEUTRAL, turning), DismissalMix.of(FAST, NEUTRAL, noTurn));
+    }
+
+    /** On a worn pitch uneven bounce and turn add up for a spinner, but a seamer gets the bounce and loses the seam. */
+    @Test
+    void aWornPitchHelpsSpinnersHitTheStumpsAndPadsMostOfAll() {
+        DismissalMix spinMidway = DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.MIDWAY);
+        DismissalMix spinWorn = DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.WORN);
+        DismissalMix seamMidway = DismissalMix.of(FAST_MEDIUM, NEUTRAL, PitchAttributes.MIDWAY);
+        DismissalMix seamWorn = DismissalMix.of(FAST_MEDIUM, NEUTRAL, PitchAttributes.WORN);
+        assertTrue(spinWorn.lbw() / spinMidway.lbw() > seamWorn.lbw() / seamMidway.lbw(),
+                spinWorn + " vs " + seamWorn);
+        assertTrue(spinWorn.lbw() > spinMidway.lbw() * 1.2, spinWorn + " vs " + spinMidway);
+    }
+
+    @Test
+    void shorterFormatsHaveFewerLbwsAndMoreCatches() {
+        for (BowlingStyle style : BowlingStyle.values()) {
+            DismissalMix test = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, NEW_BALL_OVERS);
+            DismissalMix fifty = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.FIFTY_OVER,
+                    NEW_BALL_OVERS);
+            DismissalMix twenty = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TWENTY_OVER,
+                    NEW_BALL_OVERS);
+            assertTrue(test.lbw() > fifty.lbw() && fifty.lbw() > twenty.lbw(), style.name());
+            assertTrue(twenty.lbw() < test.lbw() * 0.6, style + ": " + twenty);
+            assertTrue(test.caught() < fifty.caught() && fifty.caught() < twenty.caught(), style.name());
+            assertEquals(test.bowled(), twenty.bowled(), style.name());
         }
     }
 

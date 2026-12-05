@@ -74,6 +74,20 @@ class CalibrationReportTest {
         }
     }
 
+    /**
+     * The dismissal mix depends on the format and the ball, so each format's caught, bowled and LBW shares should land
+     * in its own target range.
+     */
+    @Test
+    void dismissalMixIsOnTargetInEveryFormat() throws ExecutionException, InterruptedException {
+        List<String> mix = List.of("Caught %", "Bowled %", "LBW %");
+        for (MatchType matchType : MatchType.values()) {
+            simulate(matchType).report().measures().stream()
+                    .filter(m -> mix.contains(m.name()))
+                    .forEach(m -> assertTrue(m.onTarget(), matchType + ": " + m));
+        }
+    }
+
     @Test
     void figuresWithNothingToDivideByAreNotNumbers() {
         assertTrue(Double.isNaN(new CalibrationReport.Batting("A", 1, 3, 4, 0).average()));
