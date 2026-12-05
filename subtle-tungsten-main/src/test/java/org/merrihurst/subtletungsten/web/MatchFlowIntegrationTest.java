@@ -189,6 +189,10 @@ class MatchFlowIntegrationTest {
                 "each ball is sent for the page to replay");
         assertEquals(firstOver.runs(), firstOver.balls().getLast().runs());
         assertEquals(firstOver.balls(), aliceStomp.state(1L).balls(), "the page needs them to know what it has seen");
+        String firstLine = firstOver.balls().getFirst().commentary().text();
+        String refreshedPage = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").body();
+        assertTrue(refreshedPage.contains("<li data-over=\"1\" data-delivery=\"1\">"), "a refresh keeps the commentary");
+        assertTrue(firstLine.contains(" to "), firstLine);
 
         MatchState sameBowlerAgain = aliceStomp.bowl(1L, bowlers.get(0));
         assertNotNull(sameBowlerAgain.error(), "a bowler can't bowl consecutive overs");

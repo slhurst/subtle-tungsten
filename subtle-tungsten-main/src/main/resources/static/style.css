@@ -172,6 +172,58 @@ body {
     min-width: 12rem;
 }
 
+/* The commentary feed scrolls within its card, so it doesn't push the scorecard out of reach */
+.commentary {
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+.commentary:focus-visible {
+    outline: 2px solid var(--st-green-text);
+    outline-offset: -2px;
+}
+
+.commentary li {
+    display: flex;
+    gap: .75rem;
+    padding: .5rem 1rem;
+    border-top: var(--bs-border-width) solid var(--bs-border-color-translucent);
+}
+
+.commentary li:first-child {
+    border-top: 0;
+}
+
+.commentary li.fresh {
+    animation: commentary-in .6s ease-out;
+}
+
+.commentary-ball {
+    min-width: 2.5rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.commentary-callout {
+    margin-top: .25rem;
+    padding-left: .5rem;
+    border-left: 3px solid var(--st-green-text);
+    font-weight: 600;
+}
+
+.commentary-callout[data-kind=WICKET] {
+    border-left-color: var(--bs-danger);
+}
+
+@keyframes commentary-in {
+    from { background: rgba(var(--st-green-rgb), .2); }
+    to { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .commentary li.fresh { animation: none; }
+}
+
 .innings-score {
     font-size: 1.75rem;
     font-weight: 700;
