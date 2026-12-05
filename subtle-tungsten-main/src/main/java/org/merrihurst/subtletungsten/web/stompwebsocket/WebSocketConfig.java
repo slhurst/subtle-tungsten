@@ -1,15 +1,21 @@
 package org.merrihurst.subtletungsten.web.stompwebsocket;
 
+import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
-import org.springframework.web.socket.server.support.HttpSessionHandshakeInterceptor;
 
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+
+    private final ClientSession clientSession;
+
+    public WebSocketConfig(ClientSession clientSession) {
+        this.clientSession = clientSession;
+    }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
@@ -20,8 +26,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/match-websocket")
-                // copies the HTTP session's attributes (including the client id) into the WebSocket session
-                .addInterceptors(new HttpSessionHandshakeInterceptor());
+                .addInterceptors(new ClientIdHandshakeInterceptor(clientSession));
         // handle each session's frames in order, so a SUBSCRIBE is in place before a following SEND is answered
         registry.setPreserveReceiveOrder(true);
     }

@@ -50,7 +50,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -62,7 +64,7 @@ import static org.merrihurst.subtletungsten.jooq.Tables.PLAYER;
 
 /**
  * Drives a match end to end against a running server, the way the browser pages do: HTML form posts over HTTP,
- * then bowling overs as STOMP messages over a WebSocket that shares the HTTP session.
+ * then bowling overs as STOMP messages over a WebSocket that sends the same cookies.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MatchFlowIntegrationTest {
@@ -489,6 +491,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theOppositionChoosesWhenTheUserLosesTheToss() throws Exception {
         Browser kim = new Browser();
+        kim.get("/teams");
         kim.startMatch("TWENTY_OVER");
         assertEquals(400, kim.toss(1, "edge").statusCode(), "the call must be heads or tails");
 
@@ -571,6 +574,7 @@ class MatchFlowIntegrationTest {
     @Test
     void onlyTheKeeperOfTwoPickedKeepersCantBowl() throws Exception {
         Browser hal = new Browser();
+        hal.get("/teams");
         List<String> xi = twoKeepers(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body());
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi) + "&keeper=JC+Buttler");
         hal.toss(1, "heads");
@@ -583,6 +587,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theFirstKeeperInTheOrderKeepsUnlessAnotherIsChosen() throws Exception {
         Browser hal = new Browser();
+        hal.get("/teams");
         List<String> xi = twoKeepers(hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body());
         hal.post("/selectXI", xiForm("TWENTY_OVER", xi));
         hal.toss(1, "heads");
@@ -595,6 +600,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theKeeperMustBeAKeeperInTheXi() throws Exception {
         Browser hal = new Browser();
+        hal.get("/teams");
         String selection = hal.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
         for (String keeper : List.of("JC+Buttler", "JE+Root")) {
             assertTrue(hal.post("/selectXI", xiForm("TWENTY_OVER", picked(selection)) + "&keeper=" + keeper).body()
@@ -616,6 +622,7 @@ class MatchFlowIntegrationTest {
     @Test
     void resubmittingTheXiDoesntStartASecondMatch() throws Exception {
         Browser liz = new Browser();
+        liz.get("/teams");
         String selection = liz.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body();
         String form = xiForm("TWENTY_OVER", picked(selection)) + token(selection);
 
@@ -660,6 +667,7 @@ class MatchFlowIntegrationTest {
     @Test
     void aMatchOpensWhereverItHasGotTo() throws Exception {
         Browser max = new Browser();
+        max.get("/teams");
         max.startMatch("TWENTY_OVER");
         assertEquals(200, max.toss(1, "tails").statusCode());
         String lost = max.get("/match?matchId=1").body();
@@ -674,6 +682,7 @@ class MatchFlowIntegrationTest {
     @Test
     void theSubmittedBattingOrderIsKept() throws Exception {
         Browser ivy = new Browser();
+        ivy.get("/teams");
         List<String> xi = new ArrayList<>(picked(ivy.post("/teams", "team1=1&team2=2&type=TWENTY_OVER").body()));
         Collections.reverse(xi);
         String body = ivy.post("/selectXI", xiForm("TWENTY_OVER", xi)).body();
@@ -681,6 +690,77 @@ class MatchFlowIntegrationTest {
         ivy.toss(1, "heads");
         String batting = ivy.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
         assertTrue(batting.contains("id=\"striker\" class=\"fw-semibold\">" + xi.get(0) + "<"), "the first in the new order should open");
+    }
+
+    @Test
+    void aReconnectingTabIsRecognisedByItsCookieAlone() throws Exception {
+        Browser nia = new Browser();
+        nia.get("/teams");
+        nia.startMatchAndWinToss("TWENTY_OVER");
+        nia.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
+
+        // Only the long-lived cookie is carried over, and the WebSocket connects before any page is asked for
+        Browser reopened = new Browser();
+        reopened.keepCookie(nia.clientCookie().getValue());
+        MatchState state = reopened.connectStomp().state(1L);
+        assertNull(state.error());
+        assertEquals(0, state.overs());
+        assertEquals(200, reopened.get("/match?matchId=1").statusCode());
+        assertEquals(nia.clientCookie().getValue(), reopened.clientCookie().getValue());
+    }
+
+    @Test
+    void eachPageRenewsTheCookie() throws Exception {
+        Browser oli = new Browser();
+        HttpResponse<String> first = oli.get("/");
+        List<String> cookies = first.headers().allValues("Set-Cookie");
+        assertEquals(1, cookies.size(), "there's no session cookie as well: " + cookies);
+        assertTrue(cookies.getFirst().contains("Max-Age=31536000") && cookies.getFirst().contains("HttpOnly")
+                && cookies.getFirst().contains("SameSite=Lax"), cookies.getFirst());
+
+        for (HttpResponse<String> later : List.of(oli.get("/"), oli.get("/teams"),
+                oli.post("/teams", "team1=1&team2=2&type=TWENTY_OVER"))) {
+            assertEquals(cookies.getFirst().split(";")[0],
+                    later.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0]);
+        }
+    }
+
+    @Test
+    void aMalformedCookieIsReplaced() throws Exception {
+        Browser pat = new Browser();
+        pat.keepCookie("nonsense");
+        assertNotNull(pat.connectStomp().state(1L).error(), "it identifies nobody");
+
+        pat.get("/teams");
+        assertEquals(200, pat.startMatch("TWENTY_OVER").statusCode());
+        assertDoesNotThrow(() -> UUID.fromString(pat.clientCookie().getValue()));
+        assertEquals(200, pat.get("/match?matchId=1").statusCode());
+    }
+
+    @Test
+    void aPostWithoutTheCookieDoesntReplaceIt() throws Exception {
+        // As a form posted from another site arrives, the cookie being SameSite=Lax
+        Browser quin = new Browser();
+        HttpResponse<String> picking = quin.post("/teams", "team1=1&team2=2&type=TWENTY_OVER");
+        assertEquals(200, picking.statusCode(), "picking a side doesn't need to know who's asking");
+        assertEquals(List.of(), picking.headers().allValues("Set-Cookie"));
+
+        HttpResponse<String> confirmed = quin.post("/selectXI", xiForm("TWENTY_OVER", picked(picking.body())));
+        assertTrue(confirmed.body().contains("send this app"), "the error page should say why");
+        for (HttpResponse<String> response : List.of(confirmed, quin.toss(1, "heads"),
+                quin.post("/afterInnings", "matchId=1"),
+                quin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2"))) {
+            assertEquals(403, response.statusCode());
+            assertEquals(List.of(), response.headers().allValues("Set-Cookie"));
+        }
+    }
+
+    @Test
+    void aWebSocketFromAnotherOriginIsRefused() throws Exception {
+        Browser rae = new Browser();
+        rae.get("/");
+        assertThrows(ExecutionException.class, () -> rae.connectStomp("http://elsewhere.localhost:" + port));
+        assertNotNull(rae.connectStomp("http://localhost:" + port));
     }
 
     @Test
@@ -705,7 +785,7 @@ class MatchFlowIntegrationTest {
         return matcher.results().map(m -> m.group(1)).collect(Collectors.toList());
     }
 
-    /** An HTTP client with its own cookie jar, i.e. its own server session. */
+    /** An HTTP client with its own cookie jar, i.e. its own client as far as the server can tell. */
     private class Browser {
         // Asks for pages as a browser does, so an error comes back as the error page rather than as JSON
         private static final String HTML = "text/html";
@@ -752,7 +832,30 @@ class MatchFlowIntegrationTest {
             return http.send(request, HttpResponse.BodyHandlers.ofString());
         }
 
+        HttpCookie clientCookie() {
+            return cookies.getCookieStore().getCookies().stream()
+                    .filter(c -> c.getName().equals(ClientSession.CLIENT_ID_COOKIE))
+                    .findFirst().orElseThrow();
+        }
+
+        /** Gives the browser a client cookie, as if it had kept it from an earlier visit. */
+        void keepCookie(String value) {
+            HttpCookie cookie = new HttpCookie(ClientSession.CLIENT_ID_COOKIE, value);
+            cookie.setPath("/");
+            // As the cookie jar records the server's own, so that a replacement takes this one's place
+            cookie.setDomain("localhost.local");
+            cookie.setVersion(0);
+            cookies.getCookieStore().add(uri("/"), cookie);
+        }
+
         Stomp connectStomp() throws Exception {
+            return connectStomp(null);
+        }
+
+        /**
+         * @param origin the origin the handshake says its page came from, or {@code null} to say nothing
+         */
+        Stomp connectStomp(String origin) throws Exception {
             // A browser takes replies of any size, but this client stops at 8 KB unless told otherwise, and a reply
             // carries the whole match's progress for the charts
             WebSocketContainer container = ContainerProvider.getWebSocketContainer();
@@ -764,6 +867,10 @@ class MatchFlowIntegrationTest {
             handshakeHeaders.add("Cookie", cookies.getCookieStore().getCookies().stream()
                     .map(HttpCookie::toString)
                     .collect(Collectors.joining("; ")));
+
+            if (origin != null) {
+                handshakeHeaders.setOrigin(origin);
+            }
 
             StompSession session = client.connectAsync("ws://localhost:" + port + "/match-websocket", handshakeHeaders,
                     new StompSessionHandlerAdapter() {

@@ -11,7 +11,8 @@ import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.merrihurst.subtletungsten.match.InningsView;
@@ -51,8 +52,8 @@ public class MainController {
     }
 
     @GetMapping("/")
-    public ModelAndView home(HttpSession session, Map<String, Object> model) {
-        UUID clientId = clientSession.clientId(session);
+    public ModelAndView home(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
         // Newest first, as that's the one most likely to be wanted
         Map<Boolean, List<MatchDto>> matches = matchService.matches(clientId).stream()
                 .sorted(Comparator.comparingLong(Match::id).reversed())
@@ -69,7 +70,9 @@ public class MainController {
     }
 
     @GetMapping("/teams")
-    public ModelAndView getTeams(Map<String, Object> model) {
+    public ModelAndView getTeams(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        // Nothing here depends on who's asking, but the forms that follow need the browser to have an id
+        clientSession.clientId(request, response);
         model.put("teams", teamRepository.getAllSquads());
         model.put("matchTypes", MatchType.values());
 
@@ -80,7 +83,9 @@ public class MainController {
      * Shows the player's squad so they can pick an XI. The opposition plays its default XI.
      */
     @PostMapping("/teams")
-    public ModelAndView chooseXi(@ModelAttribute TeamsForm body, Map<String, Object> model) {
+    public ModelAndView chooseXi(@ModelAttribute TeamsForm body, HttpServletRequest request,
+                                 HttpServletResponse response, Map<String, Object> model) {
+        clientSession.renew(request, response);
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
         return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultTeam().players().stream().map(Player::name).toList(), null, null, model);
@@ -94,7 +99,8 @@ public class MainController {
     public ModelAndView startMatch(@ModelAttribute TeamsForm body, @RequestParam(name = "players", required = false) List<String> players,
                                    @RequestParam(name = "keeper", required = false) String keeper,
                                    @RequestParam(name = "token", required = false) UUID token,
-                                   HttpSession session, Map<String, Object> model) {
+                                   HttpServletRequest request, HttpServletResponse response,
+                                   Map<String, Object> model) {
         Fixture fixture = getFixture(body);
         Squad playerSquad = fixture.player();
         Squad oppositionSquad = fixture.opposition();
@@ -106,7 +112,7 @@ public class MainController {
         } catch (IllegalArgumentException e) {
             return selectXi(playerSquad, oppositionSquad, type, picked, keeper, e.getMessage(), model);
         }
-        UUID clientId = clientSession.clientId(session);
+        UUID clientId = clientSession.clientId(request, response);
         Team oppositionTeam = oppositionSquad.defaultTeam();
         Match match = matchService.createMatch(clientId, token, playerTeam, oppositionTeam, type);
         // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
@@ -121,8 +127,9 @@ public class MainController {
     public ModelAndView showMatch(@RequestParam("matchId") long matchId,
                                   @RequestParam(name = "kept", defaultValue = "false") boolean kept,
                                   @RequestParam(name = "elsewhere", defaultValue = "false") boolean elsewhere,
-                                  HttpSession session, Map<String, Object> model) {
-        UUID clientId = clientSession.clientId(session);
+                                  HttpServletRequest request, HttpServletResponse response,
+                                  Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
         // Set when a page has been sent here because the match was played on without it
         model.put("elsewhere", elsewhere);
         // An innings in play is looked for first, as reading one means holding its lock, which only the service does
@@ -199,14 +206,15 @@ public class MainController {
      * spins, so the answer is data for it to show rather than a page.
      */
     @PostMapping("/toss")
-    public TossResult toss(@ModelAttribute TossForm form, HttpSession session) {
+    public TossResult toss(@ModelAttribute TossForm form, HttpServletRequest request,
+                           HttpServletResponse response) {
         Toss.Coin call;
         try {
             call = Toss.Coin.valueOf(String.valueOf(form.call()).toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please call heads or tails");
         }
-        UUID clientId = clientSession.clientId(session);
+        UUID clientId = clientSession.clientId(request, response);
         return TossResult.of(refusalAsHttpError(() -> matchService.toss(clientId, form.matchId(), call)));
     }
 
@@ -241,8 +249,9 @@ public class MainController {
      * where it has got to instead.
      */
     @PostMapping("/startInnings")
-    public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpSession session, Map<String, Object> model) {
-        UUID clientId = clientSession.clientId(session);
+    public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpServletRequest request,
+                                     HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
         putInningsInPlay(refusalAsHttpError(() -> matchService.startInnings(clientId, form.matchId(),
                 form.battingTeamId(), form.bowlingTeamId())), model);
         return new ModelAndView("innings", model);
@@ -347,8 +356,9 @@ public class MainController {
     }
 
     @PostMapping("/afterInnings")
-    public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, HttpSession session, Map<String, Object> model) {
-        return afterInnings(form.matchId(), clientSession.clientId(session), model);
+    public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, HttpServletRequest request,
+                                     HttpServletResponse response, Map<String, Object> model) {
+        return afterInnings(form.matchId(), clientSession.clientId(request, response), model);
     }
 
     /**
@@ -358,9 +368,10 @@ public class MainController {
     @GetMapping("/afterInnings")
     public ModelAndView showAfterInnings(@RequestParam("matchId") long matchId,
                                          @RequestParam(name = "elsewhere", defaultValue = "false") boolean elsewhere,
-                                         HttpSession session, Map<String, Object> model) {
+                                         HttpServletRequest request, HttpServletResponse response,
+                                         Map<String, Object> model) {
         model.put("elsewhere", elsewhere);
-        return afterInnings(matchId, clientSession.clientId(session), model);
+        return afterInnings(matchId, clientSession.clientId(request, response), model);
     }
 
     ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
