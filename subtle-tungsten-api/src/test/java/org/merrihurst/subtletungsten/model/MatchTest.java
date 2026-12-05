@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -650,5 +651,66 @@ class MatchTest {
         Match started = chosen.withInnings(innings(a, b, t, 300, 10).build());
         assertEquals(chosen.toss(), started.toss(), "the toss stays with the match");
         assertEquals(b, started.nextBattingTeam());
+    }
+
+    private static Match withWeather(Match match, MatchWeather weather) {
+        return new Match(match.id(), match.inningses(), match.playerTeam(), match.opposingTeam(), match.type(),
+                match.toss(), weather);
+    }
+
+    @Test
+    void aMatchIsInNeutralWeatherUnlessGivenAny() {
+        assertEquals(MatchWeather.NEUTRAL, match(MatchType.TEST).weather());
+        assertEquals(Weather.NEUTRAL, match(MatchType.TWENTY_OVER).weatherNow());
+    }
+
+    @Test
+    void theWeatherStaysWithTheMatch() {
+        MatchType t = MatchType.TWENTY_OVER;
+        MatchWeather weather = new MatchWeather(List.of(Weather.Sky.OVERCAST), true);
+        Match match = withWeather(match(t), weather).withToss(new Toss(Toss.Coin.HEADS, a, a))
+                .withInnings(innings(a, b, t, 150, 6).build());
+        assertEquals(weather, match.weather());
+    }
+
+    @Test
+    void eachDayOfATestHasItsOwnSky() {
+        MatchType t = MatchType.TEST;
+        MatchWeather weather = new MatchWeather(List.of(Weather.Sky.OVERCAST, Weather.Sky.CLEAR, Weather.Sky.CLOUDY,
+                Weather.Sky.CLOUDY, Weather.Sky.CLOUDY), false);
+        assertEquals(new Weather(Weather.Sky.OVERCAST, false), withWeather(match(t), weather).weatherNow());
+        Match dayTwo = withWeather(match(t, innings(a, b, t, 300, 10).overs(80),
+                inProgress(innings(b, a, t, 50, 1).overs(15))), weather);
+        assertEquals(new Weather(Weather.Sky.CLEAR, false), dayTwo.weatherNow());
+    }
+
+    @Test
+    void aTestHasNoDewEvenIfTheForecastSaysSo() {
+        MatchType t = MatchType.TEST;
+        Match match = withWeather(match(t, innings(a, b, t, 300, 10), inProgress(innings(b, a, t, 50, 1))),
+                new MatchWeather(List.of(Weather.Sky.CLOUDY), true));
+        assertFalse(match.weatherNow().dew());
+        assertFalse(match.isDewToCome());
+    }
+
+    @Test
+    void dewSettlesForTheSecondInningsOfALimitedOversMatch() {
+        MatchType t = MatchType.FIFTY_OVER;
+        MatchWeather dewy = new MatchWeather(List.of(Weather.Sky.CLEAR), true);
+        Match first = withWeather(match(t, inProgress(innings(a, b, t, 100, 2))), dewy);
+        assertFalse(first.weatherNow().dew());
+        assertTrue(first.isDewToCome());
+        Match between = withWeather(match(t, innings(a, b, t, 250, 10)), dewy);
+        assertFalse(between.weatherNow().dew(), "nothing's bowled until the second innings starts");
+        assertTrue(between.isDewToCome());
+        Match second = withWeather(match(t, innings(a, b, t, 250, 10), inProgress(innings(b, a, t, 50, 1))), dewy);
+        assertEquals(new Weather(Weather.Sky.CLEAR, true), second.weatherNow());
+        assertFalse(second.isDewToCome());
+    }
+
+    @Test
+    void noDewIsToComeWithoutAnyInTheForecast() {
+        MatchType t = MatchType.TWENTY_OVER;
+        assertFalse(match(t, inProgress(innings(a, b, t, 100, 2))).isDewToCome());
     }
 }

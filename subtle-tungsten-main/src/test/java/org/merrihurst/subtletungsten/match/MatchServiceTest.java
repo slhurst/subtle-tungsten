@@ -159,6 +159,19 @@ class MatchServiceTest {
     }
 
     @Test
+    void eachMatchDrawsItsWeather() {
+        assertEquals(MatchType.TEST.getDays(), service.createMatch(client, you, them, MatchType.TEST).weather().skies().size());
+        UUID form = UUID.randomUUID();
+        assertEquals(1, service.createMatch(client, form, you, them, MatchType.TWENTY_OVER).weather().skies().size());
+        Match changed = service.createMatch(client, form, new Team(you.players().reversed(), you.name(), you.id()),
+                them, MatchType.TEST);
+        assertEquals(MatchType.TEST.getDays(), changed.weather().skies().size(),
+                "a form resubmitted with another format draws the weather for it");
+        assertEquals(changed.weather(), service.createMatch(client, form, new Team(you.players().reversed(), you.name(),
+                you.id()), them, MatchType.TEST).weather(), "the same fixture again keeps its weather");
+    }
+
+    @Test
     void formsSubmittedTogetherStartOneMatch() {
         UUID form = UUID.randomUUID();
         List<Long> ids = IntStream.range(0, 200).parallel()

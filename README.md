@@ -100,9 +100,10 @@ over and delivery numbers, so a ball always reads the same, and it doesn't touch
 
 ### Match insight
 
-As well as the score, the innings page shows the partnership at the crease, the last five overs, and how the pitch and ball
-are for the next delivery, e.g. a new ball, a soft one or one that's reversing (see [The ball](#the-ball)). These
-describe what the attribute-based calculator does; the other calculators ignore both. The scorecard has tabs for the
+As well as the score, the innings page shows the partnership at the crease, the last five overs, and how the pitch, ball and weather
+are for the next delivery, e.g. a new ball, a soft one or one that's reversing (see [The ball](#the-ball)), or an
+overcast sky (see [Weather](#weather)). These describe what the attribute-based calculator does; the other calculators
+ignore them. The scorecard has tabs for the
 batting, the bowling, the fall of wickets, a worm (total runs over by over, every innings of the match) and the run
 rate. Each chart can also be read with a pointer or the arrow keys, or as a table. Like the scorecard, all of this
 waits for a replay to end.
@@ -189,6 +190,26 @@ helps the batters. In a Test the fielding side takes a second new ball as soon a
 ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers, fully so by 60 overs. A 50-over
 innings uses a new ball from each end, so each is only 25 overs old by the end, and neither reverses.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
+
+### Weather
+
+Each match draws its weather when it's made, from its own random numbers rather than those that decide the balls, and
+keeps it, so it survives a restart. The toss page gives the forecast, and the innings page's conditions say what it's
+doing now.
+
+- **The sky.** Each day is clear (40%), cloudy (40%) or overcast (20%); in a Test, a day keeps the day before's sky
+  half the time. Under cloud cover the ball swings, which gives seamers 6 bowling rating points. Under clear skies it
+  doesn't, which costs them 3. Overcast days come half as often as clear ones, so seamers do about as well over many
+  matches as before the weather counted. Spinners don't care about the sky.
+- **Dew.** Some limited-overs matches are played into the night: 40% of T20s and 30% of 50-over matches get dew under
+  the lights, and a Test never does. It settles for the second innings, and the wet ball is hard to grip: spinners lose
+  8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
+
+The computer's captain bowls first on winning the toss if the first day is overcast or dew is forecast. Cloudy with no
+dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved before then
+load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its results
+don't change. Rain and bad light don't stop play yet, and so there are no rain-revised targets either.
+`AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
 
 ### Handedness
 

@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.engine.ball.BallCondition;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
+import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -71,9 +72,11 @@ final class MatchInsights {
 
         PitchCondition pitch = PitchCondition.of(match.pitch());
         BallCondition ball = BallCondition.of(innings.getMatchType(), innings.getOvers().size());
+        WeatherCondition weather = WeatherCondition.of(match.weatherNow(), match.isDewToCome());
         return new MatchInsight(partnership(innings, stand), List.copyOf(fallen), List.copyOf(recent),
                 List.copyOf(progress), match.type().isMultiDay() ? 0 : innings.getMaxOvers(), innings.getRunsToWin(),
-                new MatchInsight.Conditions(pitch.name(), pitch.detail(), ball.name(), ball.detail()));
+                new MatchInsight.Conditions(pitch.name(), pitch.detail(), ball.name(), ball.detail(), weather.name(),
+                        weather.detail()));
     }
 
     /**

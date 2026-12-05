@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -32,8 +33,11 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPartOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPlayer;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTeam;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -52,9 +56,15 @@ public final class MatchMapper {
 
     /**
      * The version of the format that's written, to be stored alongside the JSON. Version 1, the whole match as one
-     * {@link SavedMatch}, is only read to move it into the rows of version 2 (see {@link #upgrade}).
+     * {@link SavedMatch}, is only read to move it into rows (see {@link #upgrade}). Version 2 is read as it is, as only
+     * its match row differs, by having no weather (see {@link SavedMatch}).
      */
-    public static final int FORMAT_VERSION = 2;
+    public static final int FORMAT_VERSION = 3;
+
+    /**
+     * The version before weather was saved, whose match rows are read with {@link MatchWeather#NEUTRAL} weather.
+     */
+    static final int WITHOUT_WEATHER = 2;
 
     /**
      * Not the web layer's mapper, so that configuring that can't change the saved format. It's strict, so that JSON
@@ -101,10 +111,11 @@ public final class MatchMapper {
      * @throws tools.jackson.core.JacksonException if the JSON can't be read as that version of the format
      */
     public static Match decode(StoredMatch stored) {
-        if (stored.formatVersion() != FORMAT_VERSION) {
-            throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
-        }
-        MatchRow match = JSON.readValue(stored.json(), MatchRow.class);
+        MatchRow match = switch (stored.formatVersion()) {
+            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_WEATHER -> rowWithoutWeather(stored.json());
+            default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
+        };
         List<SavedInnings> inningses = new ArrayList<>();
         for (StoredInnings storedInnings : stored.inningses()) {
             checkIndex("Innings", storedInnings.index(), inningses.size());
@@ -122,7 +133,19 @@ public final class MatchMapper {
                     innings.aggression()));
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
-                match.opposingTeam(), inningses));
+                match.opposingTeam(), inningses), weather(match.weather()));
+    }
+
+    /**
+     * Reads a version 2 match row, which is a version 3 one without the weather, as having been played in neutral
+     * weather. Only a row of an object is given the weather, so other JSON is refused as a version 3 row would be.
+     */
+    private static MatchRow rowWithoutWeather(String json) {
+        JsonNode row = JSON.readTree(json);
+        if (row instanceof ObjectNode object) {
+            object.set("weather", JSON.valueToTree(saved(MatchWeather.NEUTRAL)));
+        }
+        return JSON.treeToValue(row, MatchRow.class);
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -173,6 +196,14 @@ public final class MatchMapper {
      *                                  inningses could have been played in that order
      */
     public static Match fromSaved(SavedMatch saved) {
+        return fromSaved(saved, MatchWeather.NEUTRAL);
+    }
+
+    /**
+     * @param weather the match's weather, which {@link SavedMatch} doesn't hold
+     * @see #fromSaved(SavedMatch)
+     */
+    static Match fromSaved(SavedMatch saved, MatchWeather weather) {
         Side player = Side.of(saved.playerTeam());
         Side opposition = Side.of(saved.opposingTeam());
         Function<Long, Side> sides = id -> {
@@ -187,7 +218,8 @@ public final class MatchMapper {
         SavedToss savedToss = saved.toss();
         Toss toss = savedToss == null ? null : new Toss(savedToss.landed(), sides.apply(savedToss.winnerTeamId()).team(),
                 savedToss.battingFirstTeamId() == null ? null : sides.apply(savedToss.battingFirstTeamId()).team());
-        Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss);
+        Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
+                weather);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -198,7 +230,15 @@ public final class MatchMapper {
 
     private static MatchRow row(Match match) {
         return new MatchRow(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
-                saved(match.opposingTeam()));
+                saved(match.opposingTeam()), saved(match.weather()));
+    }
+
+    private static SavedWeather saved(MatchWeather weather) {
+        return new SavedWeather(weather.skies(), weather.dew());
+    }
+
+    private static MatchWeather weather(SavedWeather saved) {
+        return new MatchWeather(saved.skies(), saved.dew());
     }
 
     private static SavedToss saved(Toss toss) {

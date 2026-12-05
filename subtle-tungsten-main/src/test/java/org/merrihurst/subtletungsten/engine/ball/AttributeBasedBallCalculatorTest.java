@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -532,5 +534,75 @@ class AttributeBasedBallCalculatorTest {
         assertEquals(bowl(new Player("Spinner", new BattingAttributes(10),
                         new BowlingAttributes(80, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN)), batter, MatchType.TEST),
                 inForm, "form counts like the same rise in the bowling rating");
+    }
+
+    private static Totals bowlIn(Player bowler, Player batter, Weather weather) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        int wickets = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(bowler, batter, MatchType.TWENTY_OVER, BattingAggression.NEUTRAL,
+                    PitchAttributes.MIDWAY, BatterState.faced(BallOdds.BALLS_TO_GET_SET), NEUTRAL_BALL, 0,
+                    FieldingAttributes.AVERAGE_RATING, Pressure.NONE, weather);
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) wickets++;
+        }
+        return new Totals(wickets, runs, boundaries);
+    }
+
+    @Test
+    void neutralWeatherBowlsAsBeforeTheWeatherCounted() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowl(SEAMER, batter, MatchType.TWENTY_OVER), bowlIn(SEAMER, batter, Weather.NEUTRAL));
+        assertEquals(bowl(SPINNER, batter, MatchType.TWENTY_OVER), bowlIn(SPINNER, batter, Weather.NEUTRAL));
+    }
+
+    @Test
+    void seamersSwingItUnderCloudCover() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals clear = bowlIn(SEAMER, batter, new Weather(Weather.Sky.CLEAR, false));
+        Totals cloudy = bowlIn(SEAMER, batter, Weather.NEUTRAL);
+        Totals overcast = bowlIn(SEAMER, batter, new Weather(Weather.Sky.OVERCAST, false));
+        assertTrue(clear.wickets() < cloudy.wickets() && cloudy.wickets() < overcast.wickets(),
+                "clear " + clear + ", cloudy " + cloudy + ", overcast " + overcast);
+        assertTrue(clear.runs() > cloudy.runs() && cloudy.runs() > overcast.runs(),
+                "clear " + clear + ", cloudy " + cloudy + ", overcast " + overcast);
+    }
+
+    @Test
+    void spinnersDontCareAboutTheSky() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowlIn(SPINNER, batter, new Weather(Weather.Sky.CLEAR, false)),
+                bowlIn(SPINNER, batter, new Weather(Weather.Sky.OVERCAST, false)));
+    }
+
+    @Test
+    void dewMakesEveryBowlerEasierToFace() {
+        Player batter = batter(70, 70, 70, 70);
+        for (Player bowler : new Player[]{SEAMER, SPINNER}) {
+            Totals dry = bowlIn(bowler, batter, Weather.NEUTRAL);
+            Totals wet = bowlIn(bowler, batter, new Weather(Weather.Sky.CLOUDY, true));
+            assertTrue(wet.wickets() < dry.wickets(), bowler.name() + ": dry " + dry + ", wet " + wet);
+            assertTrue(wet.runs() > dry.runs(), bowler.name() + ": dry " + dry + ", wet " + wet);
+        }
+    }
+
+    @Test
+    void dewCostsSpinnersMostAndAddsToTheSky() {
+        Weather dew = new Weather(Weather.Sky.CLOUDY, true);
+        assertTrue(AttributeBasedBallCalculator.weatherRating(BowlingStyle.FINGER_SPIN, dew)
+                < AttributeBasedBallCalculator.weatherRating(BowlingStyle.FAST, dew));
+        assertEquals(AttributeBasedBallCalculator.OVERCAST_RATING + AttributeBasedBallCalculator.DEW_SEAM_RATING,
+                AttributeBasedBallCalculator.weatherRating(BowlingStyle.MEDIUM, new Weather(Weather.Sky.OVERCAST, true)));
+        assertEquals(0, AttributeBasedBallCalculator.weatherRating(BowlingStyle.WRIST_SPIN, Weather.NEUTRAL));
+    }
+
+    @Test
+    void theSkyAveragesOutForSeamersOverManyMatches() {
+        double average = WeatherForecast.CLEAR * AttributeBasedBallCalculator.CLEAR_SKY_RATING
+                + WeatherForecast.OVERCAST * AttributeBasedBallCalculator.OVERCAST_RATING;
+        assertEquals(0, average, 1e-9);
     }
 }

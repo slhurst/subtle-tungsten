@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -73,6 +75,22 @@ class MatchInsightsTest {
         assertNull(insight.target());
         assertEquals("New ball", insight.conditions().ball());
         assertEquals("Fresh pitch", insight.conditions().pitch());
+        assertEquals("Cloudy", insight.conditions().weather());
+    }
+
+    @Test
+    void theWeatherIsTheNextDeliverysAndWarnsOfDewToCome() {
+        MatchType t = MatchType.TWENTY_OVER;
+        MatchWeather dewy = new MatchWeather(List.of(Weather.Sky.OVERCAST), true);
+        Match first = new Match(1, ImmutableList.of(innings(t)), you, them, t, null, dewy);
+        MatchInsight.Conditions before = MatchInsights.of(first).conditions();
+        assertEquals("Overcast", before.weather());
+        assertTrue(before.weatherDetail().endsWith("Dew is expected under the lights in the second innings."));
+
+        Innings finished = InningsFixtures.innings(you, them, t).runs(150).wickets(10).build();
+        Match second = new Match(1, ImmutableList.of(finished, new Innings(you, them, _ -> false, t)), you, them, t,
+                null, dewy);
+        assertEquals("Dew", MatchInsights.of(second).conditions().weather());
     }
 
     @Test

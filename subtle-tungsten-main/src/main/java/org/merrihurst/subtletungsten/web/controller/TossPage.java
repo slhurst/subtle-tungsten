@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -28,6 +29,7 @@ final class TossPage {
         model.put("matchId", match.id());
         model.put("format", match.type().getLabel());
         model.put("formatDetail", describe(match.type()));
+        model.put("forecast", WeatherCondition.forecast(match.weather()));
         model.put("playerXi", xi(match.playerTeam()));
         model.put("oppositionXi", xi(match.opposingTeam()));
         // Only a tossed match keeps its XIs, whatever the address says

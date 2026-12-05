@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -65,8 +66,16 @@ public class InningsCalculator {
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch,
                                          Workload workload) {
+        return calculateNextOver(innings, bowler, chooseBatters, pitch, workload, Weather.NEUTRAL);
+    }
+
+    /**
+     * @param weather the weather the over is bowled in (see {@code Match#weatherNow})
+     */
+    public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch,
+                                         Workload workload, Weather weather) {
         return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE
-                : doOverCalculation(innings, bowler, chooseBatters, pitch, workload);
+                : doOverCalculation(innings, bowler, chooseBatters, pitch, workload, weather);
     }
 
     /**
@@ -97,6 +106,14 @@ public class InningsCalculator {
      */
     public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
                                     PitchAttributes pitch, Workload workload) {
+        return sendInBatter(innings, batter, aggression, pitch, workload, Weather.NEUTRAL);
+    }
+
+    /**
+     * @param weather the weather the rest of the over is bowled in
+     */
+    public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
+                                    PitchAttributes pitch, Workload workload, Weather weather) {
         if (innings.getStatus() == InningsStatus.COMPLETE) {
             return OverOutcome.COMPLETE;
         }
@@ -110,7 +127,7 @@ public class InningsCalculator {
         if (aggression != null) {
             innings.setAggression(batter, aggression);
         }
-        return bowl(innings, partOver.withNewBatter(batter), true, pitch, workload);
+        return bowl(innings, partOver.withNewBatter(batter), true, pitch, workload, weather);
     }
 
     /**
@@ -128,7 +145,7 @@ public class InningsCalculator {
     }
 
     private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters,
-                                          PitchAttributes pitch, Workload workload) {
+                                          PitchAttributes pitch, Workload workload, Weather weather) {
         if (innings.getPartOver() != null) {
             return rejected("Please choose the next batter first");
         }
@@ -150,7 +167,7 @@ public class InningsCalculator {
                     + "! Please choose someone else");
         }
         return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters,
-                pitch, workload);
+                pitch, workload, weather);
     }
 
     /**
@@ -158,7 +175,7 @@ public class InningsCalculator {
      * anything goes wrong on the way, the part-over it had is kept.
      */
     private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters, PitchAttributes pitch,
-                             Workload workload) {
+                             Workload workload, Weather weather) {
         // The innings' overs don't include this one, so the bowler is as tired as when it started
         double fatigue = workload.ratingCost(start.bowler(), innings.getOvers());
         List<BallResult> ballsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).toList();
@@ -178,7 +195,7 @@ public class InningsCalculator {
                     innings::getAggression, pitch,
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
                     innings.getMatchType().ballAge(innings.getOvers().size()), fatigue,
-                    Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls()))));
+                    Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

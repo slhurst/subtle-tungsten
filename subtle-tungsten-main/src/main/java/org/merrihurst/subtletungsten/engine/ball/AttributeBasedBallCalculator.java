@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -35,6 +36,9 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     harder again with an old ball that reverse swings (see {@link #ballAgeRating})</li>
  *     <li>a spinner is harder to face when they turn the ball away from the bat (see
  *     {@link BowlingAttributes#turnsAwayFrom})</li>
+ *     <li>a seamer is harder to face under cloud cover, when the ball swings, and a little easier under clear skies,
+ *     when it doesn't; and every bowler is easier to face with a ball wet from the dew, a spinner most (see
+ *     {@link #weatherRating})</li>
  *     <li>a tired bowler is easier to face (see {@code Workload})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
@@ -50,9 +54,9 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     pitch (see {@link DismissalMix})</li>
  * </ul>
  * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
- * speed on a {@link PitchAttributes#MIDWAY} pitch with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper,
- * gets the same odds as
- * from {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter.
+ * speed on a {@link PitchAttributes#MIDWAY} pitch in {@link Weather#NEUTRAL} weather with a ball
+ * {@link #NEW_BALL_OVERS} overs old to an average keeper, gets the same odds as from
+ * {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
@@ -139,6 +143,31 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      */
     static final double RATING_FOR_TURNING_AWAY = 5;
 
+    /**
+     * Bowling rating points a seamer gains under an overcast sky, when the ball swings more. It's worth a little more
+     * than a new ball half way through its spell.
+     */
+    static final double OVERCAST_RATING = 6;
+
+    /**
+     * Bowling rating points a seamer loses under clear skies, when the ball does little in the air. Clear skies come
+     * about twice as often as overcast ones (see {@code WeatherForecast}), so this is half {@link #OVERCAST_RATING} and
+     * seamers do about as well over many matches as before the weather counted.
+     */
+    static final double CLEAR_SKY_RATING = -3;
+
+    /**
+     * Bowling rating points a spinner loses with a ball wet from the dew. A wet ball is hard to grip and won't turn,
+     * which is why sides that expect dew choose to chase.
+     */
+    static final double DEW_SPIN_RATING = -8;
+
+    /**
+     * Bowling rating points a seamer loses with a ball wet from the dew. Their grip on the seam matters less than a
+     * spinner's on the ball, so it's half as much.
+     */
+    static final double DEW_SEAM_RATING = -4;
+
     private final RandomGenerator random;
 
     public AttributeBasedBallCalculator() {
@@ -202,21 +231,34 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     /**
-     * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
-     * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
-     * @param batterState how set, tired and nervous the batter is (see
-     *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
-     * @param pressure    shifts the chance of a wicket (see {@link BallOdds#underPressure})
+     * Bowls in {@link Weather#NEUTRAL} weather, which makes no difference.
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                     int keeping, Pressure pressure) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, Weather.NEUTRAL);
+    }
+
+    /**
+     * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
+     * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
+     * @param batterState how set, tired and nervous the batter is (see
+     *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
+     * @param pressure    shifts the chance of a wicket (see {@link BallOdds#underPressure})
+     * @param weather     shifts the bowler's rating (see {@link #weatherRating})
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure, Weather weather) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
-        double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge) + bowler.form() - fatigue;
+        double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge)
+                + weatherRating(bowling.style(), weather) + bowler.form() - fatigue;
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -254,6 +296,23 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         }
         return rating + (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT
                 + ballAgeRating(bowling.style(), ballAge);
+    }
+
+    /**
+     * What the weather is worth to a bowler of this style: cloud cover helps the seamers swing it and clear skies don't,
+     * and dew takes away everyone's grip, a spinner's most. {@link Weather#NEUTRAL} is worth nothing, which leaves the
+     * rating as it was before the weather counted, so seeded simulations don't change.
+     */
+    static double weatherRating(BowlingStyle style, Weather weather) {
+        if (style.isSpin()) {
+            return weather.dew() ? DEW_SPIN_RATING : 0;
+        }
+        double sky = switch (weather.sky()) {
+            case CLEAR -> CLEAR_SKY_RATING;
+            case CLOUDY -> 0;
+            case OVERCAST -> OVERCAST_RATING;
+        };
+        return sky + (weather.dew() ? DEW_SEAM_RATING : 0);
     }
 
     /**

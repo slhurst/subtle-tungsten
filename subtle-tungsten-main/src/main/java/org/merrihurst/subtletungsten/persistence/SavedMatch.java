@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.persistence;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -22,7 +23,9 @@ import java.util.Objects;
  * Version 1 kept the whole match as one of these. Version 2 splits it into a {@link MatchRow}, an {@link InningsRow}
  * for each innings and a {@link SavedOver} for each over, so a save needn't write the overs already saved. This record
  * is what they're put back together into, and what version 1 is read as, so the matches saved before can be moved
- * into the rows.
+ * into the rows. Version 3 adds the weather to the {@link MatchRow}; nothing else changed, so a version 2 match is read
+ * with {@link org.merrihurst.subtletungsten.model.MatchWeather#NEUTRAL neutral} weather, the weather it was played in,
+ * and its row is written in version 3 the next time it's saved. Version 1 has no weather, so this record has none.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -43,21 +46,32 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     /**
-     * A match's own row in version 2: everything but its inningses.
+     * A match's own row in version 3: everything but its inningses. Version 2's had no weather.
      *
      * @param toss the toss, or {@code null} until the coin has been tossed
      */
-    public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam) {
+    public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
+                           SavedWeather weather) {
         public MatchRow {
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(playerTeam, "playerTeam");
             Objects.requireNonNull(opposingTeam, "opposingTeam");
+            Objects.requireNonNull(weather, "weather");
         }
     }
 
     /**
-     * An innings' row in version 2: everything but its overs. The part-over is here, not with the overs, as it
-     * changes with every ball.
+     * @param skies a sky for each day, first day first; a match played in a day has one
+     */
+    public record SavedWeather(List<Weather.Sky> skies, boolean dew) {
+        public SavedWeather {
+            skies = List.copyOf(Objects.requireNonNull(skies, "skies"));
+        }
+    }
+
+    /**
+     * An innings' row, the same in versions 2 and 3: everything but its overs. The part-over is here, not with the
+     * overs, as it changes with every ball.
      *
      * @param partOver   {@code null} unless an over has been stopped part way through
      * @param runsToWin  {@code null} unless the innings is a chase

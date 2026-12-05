@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
@@ -73,6 +74,19 @@ public interface BallCalculator {
                                      PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
                                      int keeping, Pressure pressure) {
         return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping);
+    }
+
+    /**
+     * Decides what happens off one ball, given also the weather. Calculators that don't model the weather ignore it,
+     * which is what this default does.
+     *
+     * @param weather the weather the ball is bowled in; {@link Weather#NEUTRAL} makes no difference to any calculator
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                     int keeping, Pressure pressure, Weather weather) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure);
     }
 
     /**

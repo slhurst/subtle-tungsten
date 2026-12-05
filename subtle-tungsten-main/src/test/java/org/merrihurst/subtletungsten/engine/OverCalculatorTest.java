@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -78,7 +79,7 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_maiden() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player1, null));
 
         mocksControl.replay();
@@ -104,10 +105,10 @@ class OverCalculatorTest {
         }
         Team bowlingTeam = new Team(fielders.build(), "bowlers", 2);
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, true, player1, WicketType.CAUGHT));
         expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, true, player3, WicketType.BOWLED))
                 .andStubReturn(new BallResult(0, false, player3, null));
 
@@ -134,10 +135,10 @@ class OverCalculatorTest {
         for (int run = 0; run < 20; run++) {
             mocksControl.reset();
             expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                     .andReturn(new BallResult(0, true, player1, WicketType.STUMPED));
             expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE),
-                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                     .andStubReturn(new BallResult(0, false, player3, null));
             mocksControl.replay();
             Over over = bowlOver(bowlingTeam, bowler, team.players().get(0), team.players().get(1), null);
@@ -161,10 +162,10 @@ class OverCalculatorTest {
         for (int run = 0; run < runs; run++) {
             mocksControl.reset();
             expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                     .andReturn(new BallResult(0, true, player1, WicketType.CAUGHT));
             expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE),
-                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                    anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                     .andStubReturn(new BallResult(0, false, player3, null));
             mocksControl.replay();
             Over over = bowlOver(bowlingTeam, bowler, team.players().get(0), team.players().get(1), null);
@@ -180,7 +181,7 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_stopsOnTheBallThatWinsTheMatch() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(4, false, player1, null));
 
         mocksControl.replay();
@@ -192,7 +193,7 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_playsAFullOverIfTheTargetIsOutOfReach() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(1, false, player1, null));
 
         mocksControl.replay();
@@ -203,10 +204,10 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_wicket() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
         expect(ballCalculator.calculateBall(anyObject(Player.class), not(eq(player1)), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player3, null));
 
         mocksControl.replay();
@@ -232,10 +233,10 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_wicketAtEndOfOver() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player1, null)).times(5);
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
 
         mocksControl.replay();
@@ -260,7 +261,7 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_lastWicket() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player11), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, true, player11, WicketType.BOWLED));
 
         mocksControl.replay();
@@ -279,22 +280,22 @@ class OverCalculatorTest {
     @Test
     void testCalculateOver_runs() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(1, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(2, false, player2, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(3, false, player2, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(4, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(6, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player1, null));
 
         mocksControl.replay();
@@ -336,10 +337,10 @@ class OverCalculatorTest {
      */
     private Over overStartingWith(BallResult first) {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(first);
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player3, null));
         mocksControl.replay();
         return bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
@@ -399,10 +400,10 @@ class OverCalculatorTest {
         PartOver start = PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2);
         // Player 1 attacks and takes a single; Player 2 defends and blocks out the over
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                eq(BattingAggression.ATTACK), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                eq(BattingAggression.ATTACK), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(1, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                eq(BattingAggression.DEFEND), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                eq(BattingAggression.DEFEND), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player2, null)).times(5);
 
         mocksControl.replay();
@@ -420,19 +421,19 @@ class OverCalculatorTest {
         // Player 1 has faced 10 balls before this over and 1 in it so far; Player 2 has faced 3 before it
         PartOver start = new PartOver(bowler, ImmutableList.of(new BallResult(0, false, player1, null)), player1, player2);
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(11)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(11)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(12)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(12)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(1, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(3)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(3)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player2, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(4)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(4)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player2, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(5)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(5)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player2, null));
 
         mocksControl.replay();
@@ -446,7 +447,7 @@ class OverCalculatorTest {
     void everyBallOfTheOverIsBowledWithTheSameBall() {
         PartOver start = PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2);
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), eq(37), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), eq(37), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player1, null)).times(6);
 
         mocksControl.replay();
@@ -466,7 +467,7 @@ class OverCalculatorTest {
     @Test
     void stoppingAtWicketsLeavesTheOverWaitingForTheNextBatter() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player1, null))
                 .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
         mocksControl.replay();
@@ -481,7 +482,7 @@ class OverCalculatorTest {
     @Test
     void aRunOutCanLeaveTheNonStrikersEndWaitingForTheNextBatter() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.runOut(0, player1, true));
         mocksControl.replay();
         OverCalculator.Result result = bowlStoppingAtWickets(player1, player2, List.of(player3), null);
@@ -500,7 +501,7 @@ class OverCalculatorTest {
     @Test
     void aStrikerRunOutAfterASingleWaitsForTheNextBatterAtTheNonStrikersEnd() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.runOut(1, player1, false));
         mocksControl.replay();
         PartOver stopped = Assertions.assertInstanceOf(OverCalculator.Result.Stopped.class,
@@ -514,7 +515,7 @@ class OverCalculatorTest {
     @Test
     void theSideIsAllOutWhenTheLastNonStrikerIsRunOut() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.runOut(0, player1, true));
         mocksControl.replay();
         Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
@@ -526,7 +527,7 @@ class OverCalculatorTest {
     @Test
     void stoppingAtWicketsDoesntStopWhenNobodyIsLeftToComeIn() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, true, player1, WicketType.BOWLED));
         mocksControl.replay();
         Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
@@ -538,7 +539,7 @@ class OverCalculatorTest {
     @Test
     void stoppingAtWicketsDoesntStopWhenTheWicketBallWinsTheMatch() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(1, true, player1, WicketType.RUN_OUT));
         mocksControl.replay();
         Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
@@ -549,7 +550,7 @@ class OverCalculatorTest {
     @Test
     void widesAndNoBallsAreBowledAgain() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.extra(Extra.WIDE, 1, player1))
                 .andReturn(BallResult.extra(Extra.NO_BALL, 1, player1))
                 .andReturn(BallResult.extra(Extra.LEG_BYE, 4, player1))
@@ -564,14 +565,14 @@ class OverCalculatorTest {
     @Test
     void battersCrossOnTheRunsTheyRun() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.extra(Extra.WIDE, 1, player1))
                 .andReturn(BallResult.extra(Extra.NO_BALL, 2, player1));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player2), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.extra(Extra.BYE, 1, player2));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player1, null));
         mocksControl.replay();
         Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
@@ -583,16 +584,16 @@ class OverCalculatorTest {
     @Test
     void widesDontCountAsBallsFaced() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(0)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(0)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.extra(Extra.WIDE, 1, player1))
                 .andReturn(BallResult.extra(Extra.NO_BALL, 1, player1));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(1)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), eq(BatterState.faced(1)), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(new BallResult(0, false, player1, null));
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
                 anyObject(BattingAggression.class), anyObject(PitchAttributes.class),
                 cmp(BatterState.faced(1), Comparator.comparingInt(BatterState::ballsFaced), LogicalOperator.GREATER),
-                anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player1, null));
         mocksControl.replay();
         bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
@@ -602,7 +603,7 @@ class OverCalculatorTest {
     @Test
     void aWideCanWinTheMatch() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), eq(player1), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), anyInt(), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andReturn(BallResult.extra(Extra.WIDE, 1, player1));
         mocksControl.replay();
         Over over = bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, 1);
@@ -617,7 +618,7 @@ class OverCalculatorTest {
         List<Player> fielders = new ArrayList<>(team.players().subList(0, 10));
         fielders.add(keeper);
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
-                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), eq(85), anyObject(Pressure.class)))
+                anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0), eq(85), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player1, null));
         mocksControl.replay();
         bowlOver(new Team(fielders, "keeping", 3), team.players().get(0), player1, player2, null);
@@ -628,7 +629,7 @@ class OverCalculatorTest {
     void withoutAKeeperTheKeepingIsAverage() {
         expect(ballCalculator.calculateBall(anyObject(Player.class), anyObject(Player.class), eq(MATCH_TYPE),
                 anyObject(BattingAggression.class), anyObject(PitchAttributes.class), anyObject(BatterState.class), anyInt(), eq(0.0),
-                eq(FieldingAttributes.AVERAGE_RATING), anyObject(Pressure.class)))
+                eq(FieldingAttributes.AVERAGE_RATING), anyObject(Pressure.class), eq(Weather.NEUTRAL)))
                 .andStubReturn(new BallResult(0, false, player1, null));
         mocksControl.replay();
         bowlOver(team, team.players().get(0), player1, player2, null);

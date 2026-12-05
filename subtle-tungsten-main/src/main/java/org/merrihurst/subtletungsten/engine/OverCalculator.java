@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -66,7 +67,8 @@ public class OverCalculator {
             BallResult ballResult = ballCalculator.calculateBall(bowler, striker, conditions.matchType(),
                     conditions.aggression().apply(striker), conditions.pitch(),
                     batterState(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
-                    conditions.fatigue(), keeping(conditions.bowlingTeam()), pressure);
+                    conditions.fatigue(), keeping(conditions.bowlingTeam()), pressure,
+                    conditions.weather());
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
             balls.add(ballResult);
             // After fielding, so a dropped catch counts as the dot ball it is
@@ -144,11 +146,24 @@ public class OverCalculator {
      *                    as tiredness only changes between overs
      * @param pressure    the pressure on the batting side at the start of the (part-)over being bowled, like
      *                    {@code batters}; it's carried on ball by ball from there
+     * @param weather     the weather the over is bowled in. It's the same for the whole over, as the day and the
+     *                    innings, which decide it, only change between overs
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
                              PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
-                             Pressure pressure) {
+                             Pressure pressure, Weather weather) {
+        /**
+         * Conditions in {@link Weather#NEUTRAL} weather.
+         */
+        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
+                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
+                          PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
+                          Pressure pressure) {
+            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, ballAge,
+                    fatigue, pressure, Weather.NEUTRAL);
+        }
+
         /**
          * Conditions with no pressure on the batting side, as at the start of an innings.
          */
@@ -177,6 +192,7 @@ public class OverCalculator {
             Objects.requireNonNull(pitch, "pitch");
             Objects.requireNonNull(batters, "batters");
             Objects.requireNonNull(pressure, "pressure");
+            Objects.requireNonNull(weather, "weather");
         }
     }
 

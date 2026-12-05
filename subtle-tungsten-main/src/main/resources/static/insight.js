@@ -46,6 +46,8 @@ function renderConditions(conditions) {
     $("#pitchDetail").text(conditions.pitchDetail);
     $("#ballName").text(conditions.ball);
     $("#ballDetail").text(conditions.ballDetail);
+    $("#weatherName").text(conditions.weather);
+    $("#weatherDetail").text(conditions.weatherDetail);
 }
 
 function renderRecentOvers(overs) {

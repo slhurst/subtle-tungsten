@@ -10,9 +10,11 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.TossChooser;
+import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -127,13 +129,13 @@ public class MatchService {
     }
 
     /**
-     * Creates a match with each player's form drawn for it. The form comes from {@link ThreadLocalRandom}, not the
-     * ball calculator's generator, so drawing it doesn't use up numbers that decide balls.
+     * Creates a match with each player's form and the weather drawn for it. They come from {@link ThreadLocalRandom},
+     * not the ball calculator's generator, so drawing them doesn't use up numbers that decide balls.
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
-                Form.drawFor(oppositionTeam, random), type);
+                Form.drawFor(oppositionTeam, random), type, WeatherForecast.draw(type, random));
         save(clientId, match.id());
         return match;
     }
@@ -157,13 +159,17 @@ public class MatchService {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Team formedPlayer = Form.drawFor(playerTeam, random);
         Team formedOpposition = Form.drawFor(oppositionTeam, random);
-        Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type);
+        MatchWeather weather = WeatherForecast.draw(type, random);
+        Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
+                weather);
         // A match this call has just created already has these teams. One the form started earlier is changed here, in
-        // one atomic step, so that it can't change once a toss has got in first
+        // one atomic step, so that it can't change once a toss has got in first. Like the form, its weather is drawn
+        // afresh, as the format may have changed
         Match updated = matchRepository.update(clientId, match.id(),
                 current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
-                        : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type));
+                        : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
+                        weather));
         save(clientId, updated.id());
         return updated;
     }
@@ -271,7 +277,7 @@ public class MatchService {
         }
         Team opposition = match.opposingTeam();
         // Nothing has been bowled, so this is the pitch as it is at the start
-        boolean batsFirst = TossChooser.batsFirst(match.type(), match.pitch());
+        boolean batsFirst = TossChooser.batsFirst(match.type(), match.pitch(), match.weather());
         return new Toss(landed, opposition, batsFirst ? opposition : match.playerTeam());
     }
 
@@ -391,7 +397,7 @@ public class MatchService {
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
             battingApproachChooser.applyTo(innings);
             return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
-                    Workload.of(match)));
+                    Workload.of(match), match.weatherNow()));
         });
     }
 
@@ -408,7 +414,7 @@ public class MatchService {
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
                     innings.getMaxOversPerBowler(), stage, innings.battersAtTheCrease());
             return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
-                    stage.workload()));
+                    stage.workload(), match.weatherNow()));
         });
     }
 
@@ -432,7 +438,7 @@ public class MatchService {
                         + " XI! Please choose someone still to bat");
             }
             return reply(match, innings, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
-                    Workload.of(match)));
+                    Workload.of(match), match.weatherNow()));
         });
     }
 
