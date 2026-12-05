@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;
@@ -34,6 +35,18 @@ public interface BallCalculator {
     default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                      PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue) {
         return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced);
+    }
+
+    /**
+     * Decides what happens off one ball, given also how good the wicketkeeper is. Calculators that don't model byes
+     * ignore the keeper, which is what this default does.
+     *
+     * @param keeping the wicketkeeper's keeping rating (see {@link FieldingAttributes#keeping()}), or
+     *                {@link FieldingAttributes#AVERAGE_RATING} if there isn't one
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, int ballsFaced, int ballAge, double fatigue, int keeping) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, ballsFaced, ballAge, fatigue);
     }
 
     /**

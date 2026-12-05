@@ -1,0 +1,155 @@
+package org.merrihurst.subtletungsten.engine;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FieldingTest {
+    private static final Player BATTER = player("Batter", 70, 0, false);
+
+    private static Player player(String name, int fielding, int keeping, boolean keeper) {
+        return new Player(name, new BattingAttributes(50), new BowlingAttributes(50), keeper)
+                .withFielding(new FieldingAttributes(fielding, keeping));
+    }
+
+    /**
+     * A bowler, nine fielders of the given rating, one {@code star} fielder and, if {@code keeping} isn't negative, a
+     * keeper of that rating in place of one of the nine.
+     */
+    private static Team team(int fielding, int star, int keeping) {
+        List<Player> players = new ArrayList<>();
+        players.add(player("Bowler", fielding, 0, false));
+        players.add(player("Star", star, 0, false));
+        if (keeping >= 0) {
+            players.add(player("Keeper", fielding, keeping, true));
+        }
+        while (players.size() < 11) {
+            players.add(player("Fielder " + players.size(), fielding, 0, false));
+        }
+        return new Team(players, "fielders", 1);
+    }
+
+    private static BallResult chance(WicketType type) {
+        return new BallResult(0, true, BATTER, type);
+    }
+
+    private static int taken(Fielding fielding, Team team, WicketType type, int chances) {
+        int taken = 0;
+        for (int i = 0; i < chances; i++) {
+            BallResult ball = fielding.field(chance(type), team, team.players().getFirst());
+            if (ball.wicket()) {
+                assertNotNull(ball.fielder());
+                taken++;
+            } else {
+                assertEquals(new BallResult(0, false, BATTER, null), ball, "a dropped catch is a dot ball");
+            }
+        }
+        return taken;
+    }
+
+    @Test
+    void anAverageFielderDropsTheUsualShare() {
+        assertEquals(Fielding.CATCH_DROPPED, Fielding.missChance(Fielding.CATCH_DROPPED, FieldingAttributes.AVERAGE_RATING),
+                1e-9);
+        assertEquals(0, Fielding.missChance(Fielding.CATCH_DROPPED, 100));
+        assertEquals(2 * Fielding.CATCH_DROPPED, Fielding.missChance(Fielding.CATCH_DROPPED, 40), 1e-9);
+    }
+
+    @Test
+    void poorFieldersDropMoreCatches() {
+        Fielding fielding = Fielding.seeded(new SplittableRandom(1));
+        int poor = taken(fielding, team(40, 40, -1), WicketType.CAUGHT, 20_000);
+        int average = taken(fielding, team(70, 70, -1), WicketType.CAUGHT, 20_000);
+        int good = taken(fielding, team(95, 95, -1), WicketType.CAUGHT, 20_000);
+        assertTrue(poor < average && average < good, poor + ", " + average + ", " + good);
+        assertEquals(20_000 * (1 - Fielding.CATCH_DROPPED), average, 200);
+    }
+
+    @Test
+    void flawlessFieldersNeverDropOne() {
+        assertEquals(5_000, taken(Fielding.seeded(new SplittableRandom(2)), team(100, 100, 100), WicketType.CAUGHT, 5_000));
+        assertEquals(5_000, taken(Fielding.seeded(new SplittableRandom(3)), team(100, 100, 100), WicketType.STUMPED, 5_000));
+    }
+
+    @Test
+    void poorKeepersMissMoreStumpings() {
+        Fielding fielding = Fielding.seeded(new SplittableRandom(4));
+        int poor = taken(fielding, team(70, 70, 40), WicketType.STUMPED, 20_000);
+        int good = taken(fielding, team(70, 70, 90), WicketType.STUMPED, 20_000);
+        assertTrue(poor < good, poor + " vs " + good);
+    }
+
+    @Test
+    void theKeepersKeepingNotFieldingDecidesTheirCatches() {
+        // Everyone else is flawless, so every drop is the keeper's
+        List<Player> players = new ArrayList<>(team(100, 100, -1).players().subList(0, 10));
+        players.add(player("Keeper", 100, 0, true));
+        int taken = taken(Fielding.seeded(new SplittableRandom(5)), new Team(players, "fielders", 1), WicketType.CAUGHT, 20_000);
+        // The keeper takes a quarter, and a 0-rated keeper drops 40% of those however well they field
+        double expected = 20_000 * (1 - 0.25 * Fielding.missChance(Fielding.CATCH_DROPPED, 0));
+        assertEquals(expected, taken, 200);
+    }
+
+    @Test
+    void runOutsAreNeverMissed() {
+        assertEquals(5_000, taken(Fielding.seeded(new SplittableRandom(6)), team(0, 0, 0), WicketType.RUN_OUT, 5_000));
+    }
+
+    @Test
+    void betterFieldersTakeMoreCatches() {
+        Fielding fielding = Fielding.seeded(new SplittableRandom(7));
+        Team team = team(50, 100, -1);
+        int star = 0;
+        int other = 0;
+        for (int i = 0; i < 20_000; i++) {
+            Player fielder = fielding.field(chance(WicketType.RUN_OUT), team, team.players().getFirst()).fielder();
+            if (fielder.name().equals("Star")) {
+                star++;
+            } else if (fielder.name().equals("Fielder 5")) {
+                other++;
+            }
+        }
+        assertTrue(star > 3 * other, star + " vs " + other);
+    }
+
+    @Test
+    void seededFieldingIsTheSameEveryTime() {
+        Team team = team(60, 90, 80);
+        Fielding first = Fielding.seeded(new SplittableRandom(8));
+        Fielding second = Fielding.seeded(new SplittableRandom(8));
+        for (int i = 0; i < 1_000; i++) {
+            WicketType type = i % 2 == 0 ? WicketType.CAUGHT : WicketType.STUMPED;
+            assertEquals(first.field(chance(type), team, team.players().getFirst()),
+                    second.field(chance(type), team, team.players().getFirst()));
+        }
+    }
+
+    @Test
+    void dismissalsWithoutAFielderAreLeftAlone() {
+        Team team = team(0, 0, 0);
+        BallResult bowled = chance(WicketType.BOWLED);
+        assertSame(bowled, Fielding.unseeded().field(bowled, team, team.players().getFirst()));
+        BallResult dot = new BallResult(0, false, BATTER, null);
+        assertSame(dot, Fielding.unseeded().field(dot, team, team.players().getFirst()));
+        BallResult caught = chance(WicketType.CAUGHT);
+        assertSame(caught, Fielding.unseeded().field(caught, null, team.players().getFirst()), "no side to field");
+    }
+
+    @Test
+    void theUnseededFieldingStillFields() {
+        Team team = team(100, 100, 100);
+        BallResult ball = Fielding.unseeded().field(chance(WicketType.STUMPED), team, team.players().getFirst());
+        assertEquals("Keeper", ball.fielder().name());
+    }
+}

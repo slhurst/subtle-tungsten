@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -98,13 +99,14 @@ public class InningsSimulator {
      * Simulates one innings, as if it were a match of its own, so each player's form is drawn for it. The form comes
      * from a generator of its own, seeded from the same seed but with a different algorithm from the ball
      * calculator's, so the innings is still the same every time for a seed and the balls draw the same numbers as
-     * they would without form.
+     * they would without form. Fielding draws from a generator split off the form's once the form is drawn, for the
+     * same reason.
      */
     private static Innings calculateParticularSeed(Team bowlingXi, Team battingXi, int seed, MatchType matchType, BallCalculator ballCalculator) {
         SplittableRandom formRandom = new SplittableRandom(seed);
         Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
         Team battingTeam = Form.drawFor(battingXi, formRandom);
-        OverCalculator overCalculator = new OverCalculator(ballCalculator);
+        OverCalculator overCalculator = new OverCalculator(ballCalculator, Fielding.seeded(formRandom.split()));
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         BattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
