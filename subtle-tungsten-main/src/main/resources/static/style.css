@@ -215,6 +215,10 @@ body {
     border-left-color: var(--bs-danger);
 }
 
+.commentary-callout[data-kind=CHANCE] {
+    border-left-color: var(--bs-warning);
+}
+
 @keyframes commentary-in {
     from { background: rgba(var(--st-green-rgb), .2); }
     to { background: transparent; }
