@@ -26,7 +26,7 @@ public record TopPerformers(List<Performance> batters, List<Performance> bowlers
     public record Performance(String name, String team, String figures) {
     }
 
-    private record Player(String name, String team) {
+    private record Key(String name, String team) {
     }
 
     /**
@@ -40,18 +40,18 @@ public record TopPerformers(List<Performance> batters, List<Performance> bowlers
     }
 
     public static TopPerformers of(List<Scorecard> innings) {
-        Map<Player, Tally> batting = new LinkedHashMap<>();
-        Map<Player, Tally> bowling = new LinkedHashMap<>();
+        Map<Key, Tally> batting = new LinkedHashMap<>();
+        Map<Key, Tally> bowling = new LinkedHashMap<>();
         for (Scorecard card : innings) {
             for (Scorecard.Batter batter : card.batters()) {
-                Tally tally = batting.computeIfAbsent(new Player(batter.name(), card.battingTeamName()), _ -> new Tally());
+                Tally tally = batting.computeIfAbsent(new Key(batter.name(), card.battingTeamName()), _ -> new Tally());
                 tally.runs += batter.runs();
                 tally.balls += batter.balls();
                 String notOut = batter.dismissal().equals("not out") ? "*" : "";
                 tally.figures.add(batter.runs() + notOut + " (" + batter.balls() + ")");
             }
             for (Scorecard.Bowler bowler : card.bowlers()) {
-                Tally tally = bowling.computeIfAbsent(new Player(bowler.name(), card.bowlingTeamName()), _ -> new Tally());
+                Tally tally = bowling.computeIfAbsent(new Key(bowler.name(), card.bowlingTeamName()), _ -> new Tally());
                 tally.wickets += bowler.wickets();
                 tally.runs += bowler.runs();
                 tally.figures.add(bowler.wickets() + "/" + bowler.runs() + " (" + bowler.overs() + " ov)");
@@ -66,7 +66,7 @@ public record TopPerformers(List<Performance> batters, List<Performance> bowlers
     /**
      * @param score what a player must have some of to be listed at all
      */
-    private static List<Performance> best(Map<Player, Tally> tallies, ToIntFunction<Tally> score,
+    private static List<Performance> best(Map<Key, Tally> tallies, ToIntFunction<Tally> score,
                                           Comparator<Tally> order) {
         return tallies.entrySet().stream()
                 .filter(e -> score.applyAsInt(e.getValue()) > 0)

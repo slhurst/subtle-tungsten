@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import com.google.common.collect.ImmutableList;
+import com.samskivert.mustache.Mustache;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -11,9 +12,14 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -43,6 +49,22 @@ class AfterInningsPageTest {
         Map<String, Object> model = new HashMap<>();
         AfterInningsPage.putResult(match, match.result(), MainController.scorecardsWithLeads(match.inningses()), model);
         return model;
+    }
+
+    /**
+     * @return the result page as it renders, which it must do without the values only a win has
+     */
+    private static String render(Match match) {
+        Map<String, Object> model = resultPage(match);
+        model.put("innings", MainController.scorecardsWithLeads(match.inningses()));
+        Mustache.Compiler compiler = Mustache.compiler().withLoader(AfterInningsPageTest::template);
+        return compiler.loadTemplate("endMatch").execute(model);
+    }
+
+    private static Reader template(String name) {
+        InputStream in = Objects.requireNonNull(
+                AfterInningsPageTest.class.getResourceAsStream("/templates/" + name + ".mustache"), name);
+        return new InputStreamReader(in, StandardCharsets.UTF_8);
     }
 
     private static Innings twenty(Team batting, Team bowling, int runs, int wickets) {
@@ -100,16 +122,20 @@ class AfterInningsPageTest {
 
     @Test
     void aTieHasNoWinner() {
-        Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
-                twenty(you, them, 120, 8), twenty(them, you, 120, 9)));
+        Match match = match(MatchType.TWENTY_OVER, twenty(you, them, 120, 8), twenty(them, you, 120, 9));
+        Map<String, Object> model = resultPage(match);
+        assertTrue(render(match).contains("It&#39;s a tie!"));
+        assertFalse(render(match).contains(">winner</span>"));
         assertEquals("It's a tie!", model.get("headline"));
         assertNull(model.get("won"));
     }
 
     @Test
     void aDrawSaysTimeRanOut() {
-        Map<String, Object> model = resultPage(match(MatchType.TEST,
-                declared(you, them), declared(them, you), declared(you, them), declared(them, you)));
+        Match match = match(MatchType.TEST,
+                declared(you, them), declared(them, you), declared(you, them), declared(them, you));
+        Map<String, Object> model = resultPage(match);
+        assertTrue(render(match).contains("Match drawn"));
         assertEquals("Match drawn", model.get("headline"));
         assertEquals("Time ran out after 5 days.", model.get("detail"));
         assertEquals(new AfterInningsPage.TeamScore("You", "100/2 dec & 100/2 dec", false),

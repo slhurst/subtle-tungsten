@@ -48,6 +48,7 @@ final class AfterInningsPage {
         if (match.isFinalInningsNext()) {
             Team chasing = match.nextBattingTeam();
             Team defending = chasing.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+            // Level isn't enough: the chasing side has to pass the other's total
             int runs = match.runsFor(defending) - match.runsFor(chasing) + 1;
             int overs = match.maxOversForNextInnings();
             model.put("target", new Target(runs, overs, Scorecard.formatRunsPerOver(runs, overs * BALLS_PER_OVER)));
