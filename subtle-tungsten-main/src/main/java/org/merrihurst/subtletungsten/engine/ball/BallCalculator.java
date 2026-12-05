@@ -90,6 +90,19 @@ public interface BallCalculator {
     }
 
     /**
+     * Decides what happens off one ball, given also the phase of the innings, which sets the field. Calculators that
+     * don't model fielding restrictions ignore it, which is what this default does.
+     *
+     * @param phase the phase of the innings the ball is bowled in (see {@link InningsPhase#of})
+     */
+    default BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                     int keeping, Pressure pressure, Weather weather, InningsPhase phase) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather);
+    }
+
+    /**
      * Takes a wicket as in a Test with a ball {@link AttributeBasedBallCalculator#NEW_BALL_OVERS} overs old, which
      * leaves the mix as it was before the format and the ball counted, for calculators that don't model them.
      */

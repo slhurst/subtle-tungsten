@@ -597,7 +597,9 @@ class MatchServiceTest {
         for (int over = 0; over < 17; over++) {
             service.bowl(client, id, at(id), "You" + (over % 5 + 2));
         }
-        assertEquals(List.of(BattingAggression.NEUTRAL), seen.subList(0, 16 * 6).stream().distinct().toList());
+        assertEquals(List.of(BattingAggression.ATTACK), seen.subList(0, 6 * 6).stream().distinct().toList(),
+                "the openers in the powerplay");
+        assertEquals(List.of(BattingAggression.NEUTRAL), seen.subList(6 * 6, 16 * 6).stream().distinct().toList());
         assertEquals(List.of(BattingAggression.ATTACK), seen.subList(16 * 6, 17 * 6).stream().distinct().toList(),
                 "the death overs");
         InningsView view = assertInstanceOf(MatchService.Reply.InPlay.class, service.state(client, id, null)).view();

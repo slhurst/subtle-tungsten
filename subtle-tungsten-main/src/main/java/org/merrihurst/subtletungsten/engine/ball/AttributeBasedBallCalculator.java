@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -48,6 +49,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     bowling rating</li>
  *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
  *     {@link Pressure})</li>
+ *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
+ *     overs' field fewer runs (see {@link BallOdds#inPhase})</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
  *     {@link BallOdds#extra})</li>
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
@@ -55,8 +58,10 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  * </ul>
  * A player with no form, whose specific abilities all equal their overall rating, bowling at their style's typical
  * speed on a {@link PitchAttributes#MIDWAY} pitch in {@link Weather#NEUTRAL} weather with a ball
- * {@link #NEW_BALL_OVERS} overs old to an average keeper, gets the same odds as from
- * {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter.
+ * {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any {@link InningsPhase phase} (so in a Test, or
+ * when no phase is given), gets the same odds as from {@link ProbabilityBasedBallCalculator}, unless they're a spinner
+ * turning the ball away from the batter. The probability-based calculator ignores phases, so in a limited-overs match
+ * the two differ by the phase's field.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
@@ -242,17 +247,29 @@ public class AttributeBasedBallCalculator implements BallCalculator {
     }
 
     /**
+     * Bowls outside any phase of the innings, so with the field set as in a Test.
+     */
+    @Override
+    public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
+                                    PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
+                                    int keeping, Pressure pressure, Weather weather) {
+        return calculateBall(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, InningsPhase.NONE);
+    }
+
+    /**
      * @param fatigue     taken straight off the bowler's rating, so a tired bowler is easier to face in every way
      * @param keeping     how many byes get through (see {@link BallOdds#byeFactor})
      * @param batterState how set, tired and nervous the batter is (see
      *                    {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})
      * @param pressure    shifts the chance of a wicket (see {@link BallOdds#underPressure})
      * @param weather     shifts the bowler's rating (see {@link #weatherRating})
+     * @param phase       how the field is set (see {@link BallOdds#inPhase})
      */
     @Override
     public BallResult calculateBall(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                     PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue,
-                                    int keeping, Pressure pressure, Weather weather) {
+                                    int keeping, Pressure pressure, Weather weather, InningsPhase phase) {
         BallOdds odds = BallOdds.of(matchType);
 
         BattingAttributes batting = batter.battingAttributes();
@@ -272,15 +289,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), batterState), pressure);
+        BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase));
 
         Extra extra = odds.extra(random, bowling.style(), keeping);
         if (extra != null) {
-            return odds.extraBall(random, extra, batter, scoringEdge, chosen);
+            return odds.extraBall(random, extra, batter, scoringEdge, scoring);
         }
-        if (odds.wicket(random, survivalEdge, chosen)) {
-            return wicket(random, bowler, batter, aggression, pitch, matchType, ballAge);
-        }
-        return new BallResult(odds.runs(random, scoringEdge, chosen), false, batter, null);
+        return switch (odds.wicket(random, survivalEdge, chosen, phase)) {
+            case OUT -> wicket(random, bowler, batter, aggression, pitch, matchType, ballAge);
+            case CAUGHT_IN_THE_RING -> new BallResult(0, true, batter, WicketType.CAUGHT);
+            case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring), false, batter, null);
+        };
     }
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch, BattingHand hand,

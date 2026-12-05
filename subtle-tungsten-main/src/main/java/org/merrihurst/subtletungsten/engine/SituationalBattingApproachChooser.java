@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -17,6 +18,9 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
  *     normally even with only the tail left, as defending would throw away a likely win.</li>
  *     <li>In limited-overs cricket a side attacks in the death overs, the last fifth of the innings, as wickets lost
  *     then cost few runs. Before that, with only the tail left, it defends so as to last the overs.</li>
+ *     <li>In a T20, the openers attack the powerplay while they're still together, to make the most of the field
+ *     being up; once one is out, the side plays normally. A 50-over innings is long enough that losing early wickets
+ *     costs more than the powerplay gives, so it plays normally.</li>
  * </ul>
  * Otherwise it plays normally. The rates are judged from the overs left in the innings, which in the last innings of a
  * Test is the time left in the match.
@@ -79,7 +83,12 @@ public class SituationalBattingApproachChooser implements BattingApproachChooser
         if (type.isMultiDay()) {
             return NEUTRAL;
         }
-        if (oversLeft <= Math.max(1, innings.getMaxOvers() / 5)) {
+        InningsPhase phase = InningsPhase.of(type, innings.getMaxOvers(), innings.getOvers().size());
+        if (phase == InningsPhase.DEATH_OVERS) {
+            return ATTACK;
+        }
+        // Attacking on after the first wicket cost too many wickets for a T20's balls per wicket to stay in range
+        if (phase == InningsPhase.POWERPLAY && type == MatchType.TWENTY_OVER && innings.getWickets() == 0) {
             return ATTACK;
         }
         return wicketsInHand <= TAIL ? DEFEND : NEUTRAL;

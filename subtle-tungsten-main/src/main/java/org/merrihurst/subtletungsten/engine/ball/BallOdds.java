@@ -118,9 +118,17 @@ final class BallOdds {
     // overs the best two used to bowl, the old one gave well over 300 an innings, with too many of them in boundaries.
     private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 5, 30, 33, 55), new GettingSet(0.77, 1.05),
             new ExtraOdds(0.025, 0.004, 0.002, 0.012), new PressureOdds(4, 36));
-    // P(wicket) 1/16; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
-    private static final BallOdds TWENTY_OVER = new BallOdds(16, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
+    // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
+    // The wicket odds were 1/16 before the powerplay counted. Openers attacking it, and the catches its field brings,
+    // took a wicket every 16 balls or so, too few for a T20, so the base odds were lengthened to make up for them.
+    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
             new ExtraOdds(0.035, 0.005, 0.002, 0.012), new PressureOdds(3, 18));
+
+    // The field in each phase of a limited-overs innings (see inPhase): 10% more wickets in the powerplay, all of them
+    // catches, with 5% more balls scored off and 30% more of those in boundaries; in the middle overs 2% fewer scored
+    // off and 10% fewer boundaries. They were tuned so each format's averages stay in range (see CalibrationReport).
+    private static final Approach POWERPLAY = new Approach(1.1, 1.05, 1.3);
+    private static final Approach MIDDLE_OVERS = new Approach(1.0, 0.98, 0.9);
 
     private final int ballsPerWicket;
     private final RunOdds runOdds;
@@ -372,8 +380,57 @@ final class BallOdds {
     }
 
     boolean wicket(RandomGenerator random, double edge, Approach approach) {
+        return random.nextDouble() < wicketChance(edge, approach);
+    }
+
+    private double wicketChance(double edge, Approach approach) {
         double skillFactor = Math.clamp(1 - edge / 100.0, 0.4, 2.0); // better batters get out less often
-        return random.nextDouble() < skillFactor * approach.wicketFactor() / ballsPerWicket;
+        return skillFactor * approach.wicketFactor() / ballsPerWicket;
+    }
+
+    /**
+     * Whether a ball takes a wicket, and if so whether it's one the field set for the phase added.
+     */
+    enum Wicket {
+        NOT_OUT,
+        /** Out in any of the usual ways, which the dismissal mix then picks */
+        OUT,
+        /** Caught by one of the fielders a powerplay brings up into the ring, off a shot that would otherwise be safe */
+        CAUGHT_IN_THE_RING
+    }
+
+    /**
+     * Like {@link #wicket(RandomGenerator, double, Approach)}, with the phase's field on top. It draws once, as that
+     * does: a draw that would have been a wicket anyway still is, in any of the usual ways, and one in the extra
+     * chance a powerplay's field adds is a catch.
+     *
+     * @param approach how the batter is playing, already adjusted for how set they are
+     */
+    Wicket wicket(RandomGenerator random, double edge, Approach approach, InningsPhase phase) {
+        double usual = wicketChance(edge, approach);
+        double draw = random.nextDouble();
+        if (draw < usual) {
+            return Wicket.OUT;
+        }
+        // Only a phase that adds wickets has an effect here: a factor below 1 would leave every usual wicket standing,
+        // so it would need taking off the usual chance instead
+        return draw < usual * inPhase(phase).wicketFactor() ? Wicket.CAUGHT_IN_THE_RING : Wicket.NOT_OUT;
+    }
+
+    /**
+     * How the field in each phase of a limited-overs innings scales the odds, on top of the batter's approach. With
+     * only two fielders out in the powerplay, more shots reach the boundary, and more are caught by those crowding the
+     * bat. In the middle overs the field spreads out, so boundaries are harder to find and batters settle for singles.
+     * The death overs keep the middle overs' field, but the batters attack (see
+     * {@code SituationalBattingApproachChooser}), so the boundary share there is left as it is. Over a whole innings
+     * the phases about cancel out, so averages stay close to where they were before phases counted.
+     */
+    static Approach inPhase(InningsPhase phase) {
+        return switch (phase) {
+            case POWERPLAY -> POWERPLAY;
+            case MIDDLE_OVERS -> MIDDLE_OVERS;
+            case DEATH_OVERS, NONE -> Approach.NEUTRAL;
+        };
     }
 
     /**
@@ -428,6 +485,16 @@ final class BallOdds {
      */
     record Approach(double wicketFactor, double scoringFactor, double boundaryFactor) {
         static final Approach NEUTRAL = new Approach(1, 1, 1);
+
+        /**
+         * @return the scoring and boundary odds of this approach scaled by {@code field}'s, for the runs off a ball
+         * bowled with that field. The wicket factor stays this one's, as {@link #wicket(RandomGenerator, double,
+         * Approach, InningsPhase)} applies the field's itself.
+         */
+        Approach withField(Approach field) {
+            return new Approach(wicketFactor, scoringFactor * field.scoringFactor(),
+                    boundaryFactor * field.boundaryFactor());
+        }
 
         /**
          * Attacking scores more, especially in boundaries, and gets out more; defending the reverse. The better the

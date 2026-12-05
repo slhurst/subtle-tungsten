@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -68,7 +69,7 @@ public class OverCalculator {
                     conditions.aggression().apply(striker), conditions.pitch(),
                     batterState(striker, conditions, balls, start.balls().size()), conditions.ballAge(),
                     conditions.fatigue(), keeping(conditions.bowlingTeam()), pressure,
-                    conditions.weather());
+                    conditions.weather(), conditions.phase());
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
             balls.add(ballResult);
             // After fielding, so a dropped catch counts as the dot ball it is
@@ -148,11 +149,23 @@ public class OverCalculator {
      *                    {@code batters}; it's carried on ball by ball from there
      * @param weather     the weather the over is bowled in. It's the same for the whole over, as the day and the
      *                    innings, which decide it, only change between overs
+     * @param phase       the phase of the innings the over is bowled in, which sets the field
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
                              PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
-                             Pressure pressure, Weather weather) {
+                             Pressure pressure, Weather weather, InningsPhase phase) {
+        /**
+         * Conditions outside any phase of the innings, so with the field set as in a Test.
+         */
+        public Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
+                          OnWicket onWicket, Function<Player, BattingAggression> aggression,
+                          PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
+                          Pressure pressure, Weather weather) {
+            this(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters, ballAge,
+                    fatigue, pressure, weather, InningsPhase.NONE);
+        }
+
         /**
          * Conditions in {@link Weather#NEUTRAL} weather.
          */
@@ -193,6 +206,7 @@ public class OverCalculator {
             Objects.requireNonNull(batters, "batters");
             Objects.requireNonNull(pressure, "pressure");
             Objects.requireNonNull(weather, "weather");
+            Objects.requireNonNull(phase, "phase");
         }
     }
 

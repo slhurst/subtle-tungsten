@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -195,7 +196,8 @@ public class InningsCalculator {
                     innings::getAggression, pitch,
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
                     innings.getMatchType().ballAge(innings.getOvers().size()), fatigue,
-                    Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather));
+                    Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather,
+                    InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size())));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
