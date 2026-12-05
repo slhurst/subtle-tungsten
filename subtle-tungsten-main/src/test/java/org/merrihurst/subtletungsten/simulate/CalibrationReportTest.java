@@ -1,9 +1,14 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -103,6 +108,31 @@ class CalibrationReportTest {
         assertEquals(1, report.innings());
         assertEquals(0, report.batting().getFirst().innings());
         assertTrue(report.format().contains("OFF"));
+    }
+
+    @Test
+    void aNonStrikerRunOutIsChargedToTheNonStriker() {
+        Team england = InningsSimulatorDeterminismTest.ENGLAND;
+        Player striker = england.players().get(0);
+        Player nonStriker = england.players().get(1);
+        Player newBatter = england.players().get(2);
+        Player bowler = InningsSimulatorDeterminismTest.SOUTH_AFRICA.players().get(10);
+        // The non-striker is run out first ball after a single, without facing, so the new batter takes strike
+        ImmutableList.Builder<BallResult> balls = ImmutableList.builder();
+        balls.add(BallResult.runOut(1, striker, true).withNonStriker(nonStriker));
+        for (int i = 0; i < 5; i++) {
+            balls.add(new BallResult(0, false, newBatter, null).withNonStriker(striker));
+        }
+        Innings innings = new Innings(InningsSimulatorDeterminismTest.SOUTH_AFRICA, england, _ -> false,
+                MatchType.TWENTY_OVER);
+        innings.addOver(new Over(bowler, balls.build(), striker, newBatter));
+
+        CalibrationReport report = CalibrationReport.of(List.of(innings));
+
+        assertEquals(new CalibrationReport.Batting(striker.name(), 1, 1, 1, 0), report.batting().get(0));
+        assertEquals(new CalibrationReport.Batting(nonStriker.name(), 1, 0, 0, 1), report.batting().get(1));
+        assertEquals(new CalibrationReport.Batting(newBatter.name(), 1, 0, 5, 0), report.batting().get(2));
+        assertEquals(100, report.dismissalShare(WicketType.RUN_OUT));
     }
 
     @Test

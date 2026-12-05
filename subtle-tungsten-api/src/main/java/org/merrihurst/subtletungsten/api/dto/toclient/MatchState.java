@@ -20,8 +20,8 @@ import java.util.List;
  * @param strikerHand          e.g. "Left-handed"
  * @param strikerAggression    how the striker has been told to play, or {@code null} if a new batter is needed
  * @param nonStrikerHand       e.g. "Left-handed"
- * @param needsBatter          whether a wicket has stopped the over until the next batter is sent in. The striker is
- *                             then empty
+ * @param needsBatter          whether a wicket has stopped the over until the next batter is sent in. The striker,
+ *                             or after some run outs the non-striker, is then empty
  * @param batterChoices        who could go in next, in batting order; empty unless {@code needsBatter}
  * @param wicket               the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} if no
  *                             batter is needed

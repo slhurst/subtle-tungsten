@@ -75,11 +75,11 @@ class InningsSimulatorDeterminismTest {
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(332.803, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(100.711, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(539, Arrays.stream(runs).max().getAsInt());
+        assertEquals(331.861, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(100.498, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(541, Arrays.stream(runs).max().getAsInt());
         assertEquals(172, Arrays.stream(overs).max().getAsInt());
-        assertEquals(94, Arrays.stream(runs).min().getAsInt());
+        assertEquals(80, Arrays.stream(runs).min().getAsInt());
         assertEquals(35, Arrays.stream(overs).min().getAsInt());
     }
 
@@ -90,8 +90,8 @@ class InningsSimulatorDeterminismTest {
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(352.736, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(47.409, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(353.479, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(47.393, Arrays.stream(overs).average().getAsDouble());
         assertEquals(499, Arrays.stream(runs).max().getAsInt());
         assertEquals(50, Arrays.stream(overs).max().getAsInt());
         assertEquals(54, Arrays.stream(runs).min().getAsInt());
@@ -105,8 +105,8 @@ class InningsSimulatorDeterminismTest {
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
 
-        assertEquals(157.351, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(19.459, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(157.32, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(19.461, Arrays.stream(overs).average().getAsDouble());
         assertEquals(255, Arrays.stream(runs).max().getAsInt());
         assertEquals(20, Arrays.stream(overs).max().getAsInt());
         assertEquals(13, Arrays.stream(runs).min().getAsInt());

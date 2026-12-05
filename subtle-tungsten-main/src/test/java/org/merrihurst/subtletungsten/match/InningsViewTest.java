@@ -150,6 +150,26 @@ class InningsViewTest {
     }
 
     @Test
+    void aRunOutCanLeaveTheNonStrikersEndEmpty() {
+        Innings innings = innings(you, them);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        Player bowler = them.players().get(10);
+        // The non-striker is run out going for a second run, after the batters had crossed for the first
+        innings.setPartOver(new PartOver(bowler, ImmutableList.of(BallResult.runOut(1, striker, true)
+                .withNonStriker(nonStriker).withFielder(bowler)), striker, null));
+        InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
+        assertEquals(List.of("1W"), view.thisOver(), "the completed run is shown with the wicket");
+
+        MatchState state = view.toMatchState();
+        assertTrue(state.needsBatter());
+        assertEquals(striker.name(), state.striker());
+        assertNull(state.nonStriker());
+        assertEquals("You2 run out (Them11) 0", state.wicket());
+        assertEquals(9, state.batterChoices().size(), "the non-striker out has batted");
+    }
+
+    @Test
     void whenTheUserIsBowlingTheyChooseFromEveryoneButTheKeeper() {
         Innings innings = innings(them, you);
         InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());

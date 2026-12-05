@@ -37,6 +37,28 @@ public interface BallCalculator {
     }
 
     /**
+     * Takes a wicket: picks how (see {@link #getWicketType}) and, for a run out, how many runs were completed first
+     * and which batter is out (see {@link #runOut}).
+     */
+    default BallResult wicket(RandomGenerator random, Player bowler, Player batter, BattingAggression aggression,
+                              PitchAttributes pitch) {
+        WicketType type = getWicketType(random, bowler, aggression, pitch);
+        return type == RUN_OUT ? runOut(random, batter) : new BallResult(0, true, batter, type);
+    }
+
+    /**
+     * A run out. Most come going for the first run, so with none completed, fewer after a single and a few going for
+     * a third. About a third are the non-striker's: backing up too far, or the straight drive deflected onto the
+     * stumps, as well as being sent back going for a run. The draws are made only for a run out, so a seeded
+     * simulation draws the same numbers as before run outs were modelled until the first one.
+     */
+    static BallResult runOut(RandomGenerator random, Player batter) {
+        int roll = random.nextInt(20);
+        int runs = roll < 11 ? 0 : roll < 18 ? 1 : 2;
+        return BallResult.runOut(runs, batter, random.nextInt(3) == 0);
+    }
+
+    /**
      * Picks how the batter got out, from a mix that depends on the bowler's style, the batter's approach and the pitch
      * (see {@link DismissalMix}). It draws once, out of 100, whatever the context, plus once more for the rare
      * dismissals, as it did before the mix depended on context, so seeded simulations draw the same numbers.

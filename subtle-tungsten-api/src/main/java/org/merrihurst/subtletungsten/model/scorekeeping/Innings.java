@@ -223,7 +223,8 @@ public class Innings {
     }
 
     /**
-     * @return who is at the non-striker's end for the next ball
+     * @return who is at the non-striker's end for the next ball, or {@code null} if a new batter is needed there, or
+     * the side is all out
      */
     public Player nextNonStriker() {
         if (partOver != null) {
@@ -253,8 +254,11 @@ public class Innings {
      */
     public List<Player> yetToBat(PartOver current) {
         Set<Player> batted = new HashSet<>();
-        overs.forEach(o -> o.ballResults().forEach(b -> batted.add(b.batter())));
-        current.balls().forEach(b -> batted.add(b.batter()));
+        // A batter can come in at the non-striker's end and be run out there without facing a ball
+        Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()), current.balls().stream()).forEach(b -> {
+            batted.add(b.batter());
+            batted.add(b.nonStriker());
+        });
         batted.add(current.striker());
         batted.add(current.nonStriker());
         return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();

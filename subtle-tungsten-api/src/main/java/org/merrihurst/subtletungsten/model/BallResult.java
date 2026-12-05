@@ -5,18 +5,43 @@ import org.merrihurst.subtletungsten.model.players.Player;
 /**
  * What happened off one delivery, including a wide or no-ball that has to be bowled again.
  *
- * @param runs       every run the batting side scored off the delivery, extras included, so it adds straight onto
- *                   the total
- * @param batter     the batter on strike, who is the one out if there's a wicket
- * @param wicketType how the batter was out, or {@code null} if {@code wicket} is false
- * @param fielder    the fielder involved in the dismissal (catch, stumping or run out), or {@code null} if there wasn't one
- * @param extra      the kind of extra the runs were, or {@code null} if they were all off the bat. For a no-ball, any
- *                   runs beyond the one-run penalty are the batter's
+ * @param runs           every run the batting side scored off the delivery, extras included, so it adds straight onto
+ *                       the total. On a run out, the runs completed before it
+ * @param batter         the batter on strike
+ * @param wicketType     how the {@linkplain #dismissed() batter out} was out, or {@code null} if {@code wicket} is false
+ * @param fielder        the fielder involved in the dismissal (catch, stumping or run out), or {@code null} if there
+ *                       wasn't one
+ * @param extra          the kind of extra the runs were, or {@code null} if they were all off the bat. For a no-ball,
+ *                       any runs beyond the one-run penalty are the batter's
+ * @param nonStriker     who was at the non-striker's end, or {@code null} if it isn't known. The ball calculators don't
+ *                       know, so {@code OverCalculator} fills it in
+ * @param nonStrikerOut  whether the wicket was the non-striker's rather than the striker's, which only a run out can be
  */
-public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra) {
+public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
+                         Player nonStriker, boolean nonStrikerOut) {
+
+    public BallResult {
+        if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
+            throw new IllegalArgumentException("Only a run out can dismiss the non-striker");
+        }
+    }
 
     public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType) {
         this(runs, wicket, batter, wicketType, null, null);
+    }
+
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra) {
+        this(runs, wicket, batter, wicketType, fielder, extra, null, false);
+    }
+
+    /**
+     * A run out, after the batters had completed some runs.
+     *
+     * @param runs          the runs completed before the run out, which count and are the striker's
+     * @param nonStrikerOut whether it's the non-striker who is out rather than the striker
+     */
+    public static BallResult runOut(int runs, Player batter, boolean nonStrikerOut) {
+        return new BallResult(runs, true, batter, WicketType.RUN_OUT, null, null, null, nonStrikerOut);
     }
 
     /**
@@ -32,7 +57,22 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     }
 
     public BallResult withFielder(Player fielder) {
-        return new BallResult(runs, wicket, batter, wicketType, fielder, extra);
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut);
+    }
+
+    public BallResult withNonStriker(Player nonStriker) {
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut);
+    }
+
+    /**
+     * @return who is out: the striker, or for a run out at the other end the {@linkplain #nonStriker() non-striker};
+     * {@code null} if there's no wicket, or if the non-striker is out but isn't known yet
+     */
+    public Player dismissed() {
+        if (!wicket) {
+            return null;
+        }
+        return nonStrikerOut ? nonStriker : batter;
     }
 
     /**

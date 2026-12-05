@@ -245,7 +245,8 @@ class MatchFlowIntegrationTest {
         while (!state.inningsComplete()) {
             assertNull(state.error());
             if (state.needsBatter()) {
-                assertNull(state.striker(), "the batter out has gone");
+                assertTrue(state.striker() == null ^ state.nonStriker() == null,
+                        "the batter out has gone, leaving the other in");
                 assertFalse(state.batterChoices().isEmpty());
                 state = stomp.nextBatter(matchId, state.batterChoices().getFirst().name());
             } else {

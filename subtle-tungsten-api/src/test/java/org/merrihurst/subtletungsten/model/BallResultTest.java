@@ -83,6 +83,24 @@ class BallResultTest {
     }
 
     @Test
+    void theStrikerIsOutUnlessTheNonStrikerIsRunOut() {
+        Player other = new Player("B", new BattingAttributes(50), new BowlingAttributes(50));
+        assertNull(new BallResult(1, false, BATTER, null).withNonStriker(other).dismissed());
+        assertEquals(BATTER, new BallResult(0, true, BATTER, WicketType.CAUGHT).withNonStriker(other).dismissed());
+        assertEquals(BATTER, BallResult.runOut(1, BATTER, false).withNonStriker(other).dismissed());
+        BallResult nonStrikerOut = BallResult.runOut(2, BATTER, true);
+        assertNull(nonStrikerOut.dismissed(), "not known until the non-striker is filled in");
+        assertEquals(other, nonStrikerOut.withNonStriker(other).withFielder(BATTER).dismissed());
+        assertEquals(2, nonStrikerOut.batterRuns(), "the runs completed are the striker's");
+    }
+
+    @Test
+    void onlyARunOutCanDismissTheNonStriker() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new BallResult(0, true, BATTER, WicketType.CAUGHT, null, null, null, true));
+    }
+
+    @Test
     void extrasHaveScorecardSymbols() {
         assertEquals("wd", Extra.WIDE.symbol());
         assertEquals("nb", Extra.NO_BALL.symbol());

@@ -104,7 +104,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         if (partOver != null && partOver.needsBatter()) {
             batterChoices = innings.yetToBat();
             BallResult out = partOver.balls().getLast();
-            wicket = out.batter().name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " " + runsScored(innings, out.batter());
+            Player dismissed = out.dismissed();
+            wicket = dismissed.name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " " + runsScored(innings, dismissed);
         }
 
         // A break can only come at the end of an over. One that fell between innings was shown before this one began
@@ -170,7 +171,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      */
     private static String symbol(BallResult ball) {
         if (ball.wicket()) {
-            return "W";
+            // Runs completed before a run out still count, so they're shown too, e.g. 1W
+            return ball.runs() == 0 ? "W" : ball.runs() + "W";
         }
         if (ball.extra() != null) {
             return ball.runs() + ball.extra().symbol();
@@ -191,10 +193,6 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .summary(summary)
                 .requiredRunRate(requiredRunRate)
                 .thisOver(thisOver)
-                .nonStriker(nonStriker.name())
-                .nonStrikerHand(nonStriker.hand())
-                .nonStrikerScore(nonStriker.score())
-                .nonStrikerAggression(nonStriker.aggression())
                 .canDeclare(canDeclare)
                 .declareWarning(declareWarning)
                 .day(day)
@@ -204,6 +202,12 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     .strikerHand(striker.hand())
                     .strikerScore(striker.score())
                     .strikerAggression(striker.aggression());
+        }
+        if (nonStriker != null) {
+            state.nonStriker(nonStriker.name())
+                    .nonStrikerHand(nonStriker.hand())
+                    .nonStrikerScore(nonStriker.score())
+                    .nonStrikerAggression(nonStriker.aggression());
         }
         if (nextBowler != null) {
             state.nextBowler(nextBowler.name()).nextBowlerType(nextBowler.bowlingAttributes().bowlingType());

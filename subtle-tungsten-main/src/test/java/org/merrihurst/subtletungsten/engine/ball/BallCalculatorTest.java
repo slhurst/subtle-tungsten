@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -70,5 +71,44 @@ class BallCalculatorTest {
     })
     void rareDismissals(int roll, WicketType expected) {
         assertEquals(expected, wicketType(ints(99, roll)));
+    }
+
+    /**
+     * The dismissal is drawn out of 100, then for a run out the runs completed out of 20 and the batter out of 3.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "0, 0, 1, false", "10, 0, 0, true",
+            "11, 1, 1, false", "17, 1, 2, false",
+            "18, 2, 0, true", "19, 2, 2, false",
+    })
+    void runOutsCompleteSomeRunsAndCanBeEitherBatters(int runsRoll, int runs, int batterRoll, boolean nonStrikerOut) {
+        int[] rolls = {96, runsRoll, batterRoll};
+        int[] bounds = {100, 20, 3};
+        RandomGenerator random = new RandomGenerator() {
+            private int next;
+
+            @Override
+            public int nextInt(int bound) {
+                assertEquals(bounds[next], bound);
+                return rolls[next++];
+            }
+
+            @Override
+            public long nextLong() {
+                throw new UnsupportedOperationException();
+            }
+        };
+        BallResult ball = calculator.wicket(random, MEDIUM_PACER, MEDIUM_PACER, BattingAggression.NEUTRAL,
+                PitchAttributes.MIDWAY);
+        assertEquals(BallResult.runOut(runs, MEDIUM_PACER, nonStrikerOut), ball);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, BOWLED", "40, CAUGHT"})
+    void otherDismissalsScoreNothingAndAreTheStrikers(int roll, WicketType expected) {
+        BallResult ball = calculator.wicket(ints(roll), MEDIUM_PACER, MEDIUM_PACER, BattingAggression.NEUTRAL,
+                PitchAttributes.MIDWAY);
+        assertEquals(new BallResult(0, true, MEDIUM_PACER, expected), ball);
     }
 }
