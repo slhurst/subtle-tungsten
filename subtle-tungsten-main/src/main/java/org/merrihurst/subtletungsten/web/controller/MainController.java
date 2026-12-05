@@ -298,6 +298,16 @@ public class MainController {
         return afterInnings(form.matchId(), clientSession.clientId(session), model);
     }
 
+    /**
+     * The same page by address. The innings page switches to this address while it replays an innings' last over, so a
+     * refresh then lands here, rather than posting the form that started the innings again.
+     */
+    @GetMapping("/afterInnings")
+    public ModelAndView showAfterInnings(@RequestParam("matchId") long matchId, HttpSession session,
+                                         Map<String, Object> model) {
+        return afterInnings(matchId, clientSession.clientId(session), model);
+    }
+
     ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
         Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);

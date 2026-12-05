@@ -11,11 +11,15 @@ import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Where the latest innings of a match has got to, as the user sees it, both on the innings page when it loads and in
@@ -36,6 +40,7 @@ import java.util.List;
  * @param bowlers        when the user's side is bowling, who it can choose to bowl: everyone but the wicketkeeper;
  *                       otherwise empty
  * @param thisOver       the balls of the over just bowled, or bowled so far, e.g. {@code [".", "4", "1", "W"]}
+ * @param balls          the same balls as {@code thisOver} in detail, for the page to replay
  * @param batterChoices  who could go in next, in batting order; empty unless a wicket has stopped the over
  * @param wicket         the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} unless a
  *                       wicket has stopped the over
@@ -48,7 +53,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, List<Player> bowlers, Scorecard scorecard,
-                          List<String> thisOver, List<Player> batterChoices, String wicket, String declareWarning,
+                          List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket, String declareWarning,
                           Interval interval) {
 
     /**
@@ -116,7 +121,111 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, bowlers, Scorecard.of(innings),
-                thisOver, batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
+                thisOver, replayBalls(innings), batterChoices, wicket, innings.canDeclare() ? declareWarning(match) : null, interval);
+    }
+
+    /**
+     * Describes each delivery of the over just bowled, or bowled so far, along with how things stood after it. Call it
+     * while holding the innings' lock.
+     *
+     * @return the over's balls from its first, or an empty list if nothing has been bowled
+     */
+    static List<MatchState.Ball> replayBalls(Innings innings) {
+        List<Over> overs = innings.getOvers();
+        PartOver partOver = innings.getPartOver();
+        if (partOver == null && overs.isEmpty()) {
+            return List.of();
+        }
+        Over last = partOver == null ? overs.getLast() : null;
+        List<Over> earlier = partOver == null ? overs.subList(0, overs.size() - 1) : overs;
+        List<BallResult> balls = partOver == null ? last.ballResults() : partOver.balls();
+        Player bowler = partOver == null ? last.bowler() : partOver.bowler();
+
+        Tally tally = new Tally();
+        earlier.forEach(o -> o.ballResults().forEach(tally::add));
+        List<MatchState.Ball> replay = new ArrayList<>();
+        int legalBalls = 0;
+        for (int i = 0; i < balls.size(); i++) {
+            BallResult ball = balls.get(i);
+            int number = legalBalls + 1;
+            if (ball.isLegal()) {
+                legalBalls++;
+            }
+            tally.add(ball);
+            Ends after;
+            if (i + 1 < balls.size()) {
+                // Whoever was there for the next delivery, which takes in any new batter
+                after = new Ends(balls.get(i + 1).batter(), balls.get(i + 1).nonStriker());
+            } else if (partOver != null) {
+                after = new Ends(partOver.striker(), partOver.nonStriker());
+            } else {
+                after = endsAfterLastBall(last);
+            }
+            Player dismissed = ball.dismissed();
+            replay.add(new MatchState.Ball(earlier.size() + 1, number, bowler.name(), ball.batter().name(), symbol(ball),
+                    ball.wicket(), dismissed == null ? null : dismissed.name(),
+                    dismissed == null ? null : Scorecard.dismissal(ball, bowler),
+                    dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
+                    tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
+                    tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker())));
+        }
+        return List.copyOf(replay);
+    }
+
+    private record Ends(Player striker, Player nonStriker) {
+    }
+
+    /**
+     * A finished over only records where the batters were once they had changed ends for the next one, so where they
+     * were straight after its last ball has to be worked out from the ball itself.
+     */
+    private static Ends endsAfterLastBall(Over over) {
+        BallResult ball = over.ballResults().getLast();
+        boolean crossed = ball.runsRun() % 2 == 1;
+        Player striker = crossed ? ball.nonStriker() : ball.batter();
+        Player nonStriker = crossed ? ball.batter() : ball.nonStriker();
+        Player out = ball.dismissed();
+        if (out == null) {
+            return new Ends(striker, nonStriker);
+        }
+        boolean strikerOut = out.equals(striker);
+        Player survivor = strikerOut ? nonStriker : striker;
+        // Anyone else there for the next over came in for the batter out. If the side is all out, nobody did
+        Player newcomer = Stream.of(over.nextOverStriker(), over.nextOverNonStriker())
+                .filter(p -> p != null && !p.equals(survivor))
+                .findFirst().orElse(null);
+        return strikerOut ? new Ends(newcomer, survivor) : new Ends(survivor, newcomer);
+    }
+
+    /**
+     * Running totals for the innings as its balls are gone through in order.
+     */
+    private static final class Tally {
+        private int runs;
+        private int wickets;
+        private int legalBalls;
+        private final Map<Player, Integer> scores = new HashMap<>();
+        private final Map<Player, Integer> faced = new HashMap<>();
+
+        void add(BallResult ball) {
+            runs += ball.runs();
+            if (ball.wicket()) {
+                wickets++;
+            }
+            if (ball.isLegal()) {
+                legalBalls++;
+            }
+            scores.merge(ball.batter(), ball.batterRuns(), Integer::sum);
+            if (ball.faced()) {
+                faced.merge(ball.batter(), 1, Integer::sum);
+            }
+        }
+
+        MatchState.AtCrease atCrease(Innings innings, Player player) {
+            return player == null ? null : new MatchState.AtCrease(player.name(),
+                    player.battingAttributes().hand().description(), scores.getOrDefault(player, 0),
+                    faced.getOrDefault(player, 0), innings.getAggression(player));
+        }
     }
 
     private static Batter batter(Innings innings, Player player) {
@@ -193,6 +302,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .summary(summary)
                 .requiredRunRate(requiredRunRate)
                 .thisOver(thisOver)
+                .balls(balls)
                 .canDeclare(canDeclare)
                 .declareWarning(declareWarning)
                 .day(day)

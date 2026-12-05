@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
@@ -347,7 +348,7 @@ class MatchServiceTest {
         // Every ball would be a four, so any change to the innings would show up in the overs
         ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(4, false, batter, null);
 
-        assertEquals(new MatchService.Reply.InningsComplete(id), action.get(), message);
+        assertEquals(new MatchService.Reply.InningsComplete(id, List.of()), action.get(), message);
 
         assertEquals(oversBefore, innings.getOvers());
         assertEquals(partOverBefore, innings.getPartOver());
@@ -404,6 +405,59 @@ class MatchServiceTest {
     void askingAboutACompletedInningsSaysItIsComplete() {
         long id = completedWhileBatting();
         assertCompleteAndUnchanged(id, () -> service.state(client, id));
+    }
+
+    @Test
+    void theReplyThatEndsAnInningsCarriesTheLastOver() {
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
+        service.bowl(client, id, "You2");
+        List<MatchState.Ball> balls = assertInstanceOf(MatchService.Reply.InningsComplete.class,
+                service.bowl(client, id, "You3")).balls();
+        assertEquals(4, balls.size(), "the six wickets of the first over leave four");
+        MatchState.Ball last = balls.getLast();
+        assertEquals(2, last.over());
+        assertEquals(4, last.ball());
+        assertEquals("You3", last.bowler());
+        assertEquals("W", last.symbol());
+        assertEquals(10, last.wickets());
+        assertEquals("1.4", last.overs());
+        assertTrue(last.striker() == null ^ last.nonStriker() == null, "one batter is left not out");
+    }
+
+    @Test
+    void winningTheMatchCarriesTheBallThatWonIt() {
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
+        service.bowl(client, id, "You2");
+        service.bowl(client, id, "You3");
+        service.startInnings(client, id, you.id(), them.id());
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) -> new BallResult(1, false, batter, null);
+        List<MatchState.Ball> balls = assertInstanceOf(MatchService.Reply.InningsComplete.class,
+                service.nextOver(client, id)).balls();
+        assertEquals(1, balls.size());
+        assertEquals(1, balls.getFirst().runs());
+        assertEquals("You2", balls.getFirst().striker().name(), "the batters crossed for the run");
+    }
+
+    @Test
+    void declaringAfterAnOverHasNothingToReplay() {
+        long id = youBatting();
+        service.nextOver(client, id);
+        assertEquals(new MatchService.Reply.InningsComplete(id, List.of()), service.declare(client, id));
+    }
+
+    @Test
+    void declaringInTheMiddleOfAnOverIsRefused() {
+        long id = youBatting();
+        ballCalculator = (bowler, batter, type, aggression, pitch, ballsFaced) ->
+                new BallResult(0, true, batter, WicketType.BOWLED);
+        service.nextOver(client, id);
+        assertEquals("You can't declare now", refusal(service.declare(client, id)));
     }
 
     @Test
@@ -483,7 +537,8 @@ class MatchServiceTest {
         for (int over = 1; over < 18; over++) {
             assertInstanceOf(MatchService.Reply.InPlay.class, service.bowl(client, id, "You" + (10 + over % 2)));
         }
-        assertEquals(new MatchService.Reply.InningsComplete(id), service.bowl(client, id, "You10"));
+        assertEquals(6, assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, "You10"))
+                .balls().size(), "the over that brought the declaration is still to be seen");
         Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
         assertTrue(innings.isDeclared());
         assertEquals(648, innings.getRuns());

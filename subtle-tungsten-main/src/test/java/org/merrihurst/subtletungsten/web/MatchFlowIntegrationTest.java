@@ -182,6 +182,10 @@ class MatchFlowIntegrationTest {
         assertNotNull(firstOver.strikerHand(), "batting hands should be sent with each over");
         assertNotNull(firstOver.nonStrikerHand());
         assertFalse(firstOver.inningsComplete());
+        assertEquals(firstOver.thisOver(), firstOver.balls().stream().map(MatchState.Ball::symbol).toList(),
+                "each ball is sent for the page to replay");
+        assertEquals(firstOver.runs(), firstOver.balls().getLast().runs());
+        assertEquals(firstOver.balls(), aliceStomp.state(1L).balls(), "the page needs them to know what it has seen");
 
         MatchState sameBowlerAgain = aliceStomp.bowl(1L, bowlers.get(0));
         assertNotNull(sameBowlerAgain.error(), "a bowler can't bowl consecutive overs");
@@ -211,6 +215,10 @@ class MatchFlowIntegrationTest {
         }
         assertTrue(state.inningsComplete());
         assertEquals(1L, state.matchId());
+        assertFalse(state.balls().isEmpty(), "the last over is sent for the page to replay");
+        assertEquals(List.of(), aliceStomp.state(1L).balls(), "but not again to a page that asks later");
+        assertEquals(200, alice.get("/afterInnings?matchId=1").statusCode(), "a refresh during that replay");
+        assertEquals(404, bob.get("/afterInnings?matchId=1").statusCode());
 
         HttpResponse<String> afterInnings = alice.post("/afterInnings", "matchId=1");
         assertEquals(200, afterInnings.statusCode());
@@ -417,7 +425,9 @@ class MatchFlowIntegrationTest {
         assertTrue(state.scorecard().batters().stream().anyMatch(b -> b.name().equals(chosen)),
                 chosen + " should have come in");
 
-        assertTrue(stomp.declare(1L).inningsComplete());
+        MatchState declared = stomp.declare(1L);
+        assertTrue(declared.inningsComplete());
+        assertEquals(List.of(), declared.balls(), "declaring bowls nothing to replay");
         String after = jo.post("/afterInnings", "matchId=1").body();
         assertTrue(after.contains(" dec</span>"), "the scorecard should show the declaration");
         assertTrue(after.contains("startInnings(1, 1, 2)"), "the opposition bats next");

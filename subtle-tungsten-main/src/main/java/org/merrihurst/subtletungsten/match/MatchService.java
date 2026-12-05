@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
@@ -90,8 +91,11 @@ public class MatchService {
 
         /**
          * The innings is over, whether it ended just now or already had.
+         *
+         * @param balls the last over, for the page to replay, if this request ended the innings by bowling; otherwise
+         *              empty, as nothing has been bowled that the page could be waiting for
          */
-        record InningsComplete(long matchId) implements Reply {
+        record InningsComplete(long matchId, List<MatchState.Ball> balls) implements Reply {
         }
 
         /**
@@ -287,7 +291,7 @@ public class MatchService {
             }
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
             battingApproachChooser.applyTo(innings);
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
+            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
                     Workload.of(match)));
         });
     }
@@ -304,7 +308,7 @@ public class MatchService {
             MatchStage stage = MatchStage.of(match);
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
                     innings.getMaxOversPerBowler(), stage, innings.battersAtTheCrease());
-            return reply(match, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
+            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
                     stage.workload()));
         });
     }
@@ -327,7 +331,7 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
+            return reply(match, innings, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
                     Workload.of(match)));
         });
     }
@@ -363,7 +367,9 @@ public class MatchService {
             if (!isPlayerBatting(match, innings)) {
                 return new Reply.Refused("Your side isn't batting");
             }
-            return reply(match, inningsCalculator.declare(innings));
+            OverOutcome outcome = inningsCalculator.declare(innings);
+            // Declaring bowls nothing, so there's nothing to replay: the last over has been seen already
+            return outcome instanceof OverOutcome.Complete ? alreadyComplete(match) : reply(match, innings, outcome);
         });
     }
 
@@ -390,7 +396,7 @@ public class MatchService {
         // A new innings may have started since the match was looked up. If so, this one is over, so it's checked
         // here, once the lock is held, rather than by each action
         return locked(innings, () -> innings.getStatus() == InningsStatus.COMPLETE
-                ? new Reply.InningsComplete(match.id()) : action.apply(match, innings));
+                ? alreadyComplete(match) : action.apply(match, innings));
     }
 
     /**
@@ -403,9 +409,16 @@ public class MatchService {
         }
     }
 
-    private Reply reply(Match match, OverOutcome outcome) {
+    private static Reply alreadyComplete(Match match) {
+        return new Reply.InningsComplete(match.id(), List.of());
+    }
+
+    /**
+     * @return the reply to a request that bowled, or tried to. Call it while holding the innings' lock
+     */
+    private Reply reply(Match match, Innings innings, OverOutcome outcome) {
         return switch (outcome) {
-            case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id());
+            case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(), InningsView.replayBalls(innings));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
             case OverOutcome.Bowled _, OverOutcome.NeedsBatter _ -> inPlay(match);
         };

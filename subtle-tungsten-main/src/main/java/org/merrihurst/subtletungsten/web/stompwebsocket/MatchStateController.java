@@ -94,7 +94,7 @@ public class MatchStateController {
         return switch (reply) {
             case MatchService.Reply.Refused refused -> MatchState.error(refused.reason());
             case MatchService.Reply.InningsComplete complete ->
-                    MatchState.builder().matchId(complete.matchId()).inningsComplete(true).build();
+                    MatchState.builder().matchId(complete.matchId()).inningsComplete(true).balls(complete.balls()).build();
             case MatchService.Reply.InPlay inPlay -> inPlay.view().toMatchState();
         };
     }
