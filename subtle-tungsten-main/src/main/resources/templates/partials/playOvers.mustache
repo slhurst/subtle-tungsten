@@ -1,0 +1,13 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+    <label for="playCount" class="small text-body-secondary">Play</label>
+    <select id="playCount" class="form-select form-select-sm w-auto" disabled>
+        <option value="2">2 overs</option>
+        <option value="5" selected>5 overs</option>
+        <option value="10">10 overs</option>
+        <option value="20">20 overs</option>
+    </select>
+    <button id="playOvers" type="button" class="btn btn-sm btn-outline-primary px-3" aria-keyshortcuts="P" disabled>Play overs</button>
+    {{! Left out on a narrow screen, where the card is stuck to the bottom and has to stay short }}
+    <span class="small text-body-secondary d-none d-lg-inline">Stops for a wicket, break or milestone{{^playerBatting}}. Your captain picks after the first over{{/playerBatting}}</span>
+</div>
+<div id="playStatus" class="small fw-semibold mt-2 hidden"></div>

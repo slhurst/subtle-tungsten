@@ -1,0 +1,48 @@
+{{#playerBatting}}
+<dialog id="declareDialog" class="st-dialog" aria-labelledby="declareTitle" aria-describedby="declareScore declareWarning">
+    <div class="p-4">
+        <h2 id="declareTitle" class="h4">Declare the innings closed?</h2>
+        <p id="declareScore" class="mb-3"></p>
+        <div id="declareWarning" class="alert alert-danger hidden"></div>
+        <div class="d-flex justify-content-end gap-2">
+            {{! Focused first, so that pressing Enter by mistake doesn't end the innings }}
+            <button id="declareCancel" type="button" class="btn btn-outline-secondary" autofocus>Keep batting</button>
+            <button id="declareConfirm" type="button" class="btn btn-danger">Declare</button>
+        </div>
+    </div>
+</dialog>
+{{/playerBatting}}
+<dialog id="shortcutsDialog" class="st-dialog" aria-labelledby="shortcutsTitle">
+    <div class="p-4">
+        <h2 id="shortcutsTitle" class="h4 mb-3">Keyboard shortcuts</h2>
+        <dl class="shortcut-list">
+            <dt><kbd>N</kbd></dt>
+            <dd>{{#playerBatting}}Bowl the next over, resume play, or go to the choice of the next batter{{/playerBatting}}{{^playerBatting}}Bowl the next over, or resume play{{/playerBatting}}</dd>
+            <dt><kbd>P</kbd></dt>
+            <dd>Play several overs, or stop playing them</dd>
+            <dt><kbd>Esc</kbd></dt>
+            <dd>Stop playing overs</dd>
+            <dt><kbd>S</kbd></dt>
+            <dd>Skip the replay</dd>
+            {{#playerBatting}}
+            <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt>
+            <dd>Tell the striker to attack, play neutral or defend</dd>
+            <dt><kbd>D</kbd></dt>
+            <dd>Declare, once confirmed</dd>
+            {{/playerBatting}}
+            {{^playerBatting}}
+            <dt><kbd>B</kbd></dt>
+            <dd>Choose a bowler with the arrow keys, then <kbd>Enter</kbd> to bowl</dd>
+            {{/playerBatting}}
+            <dt><kbd>?</kbd></dt>
+            <dd>Show this list</dd>
+        </dl>
+        <div class="form-check form-switch mb-3">
+            <input id="shortcutsOn" class="form-check-input" type="checkbox" role="switch">
+            <label for="shortcutsOn" class="form-check-label">Single-key shortcuts</label>
+        </div>
+        <form method="dialog" class="text-end">
+            <button class="btn btn-primary px-4" autofocus>Close</button>
+        </form>
+    </div>
+</dialog>
