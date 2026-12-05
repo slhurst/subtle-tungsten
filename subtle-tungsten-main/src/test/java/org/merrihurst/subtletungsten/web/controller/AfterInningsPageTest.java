@@ -103,6 +103,15 @@ class AfterInningsPageTest {
     }
 
     @Test
+    void aChaseAfterAFollowOnIsByTheSideThatBattedFirst() {
+        Map<String, Object> model = breakPage(match(MatchType.TEST,
+                declared(them, you), declared(you, them),
+                InningsFixtures.innings(you, them, MatchType.TEST).runs(50).wickets(10).overs(30).build()));
+        // They scored 100; you followed on and now lead by 50
+        assertEquals(51, ((AfterInningsPage.Target) model.get("target")).runs());
+    }
+
+    @Test
     void aWinListsTheSidesInTheOrderTheyBatted() {
         Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
                 twenty(them, you, 120, 10), twenty(you, them, 121, 3)));
