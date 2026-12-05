@@ -116,7 +116,8 @@ to see them all, or to switch the single keys off.
 
 A picture of the ground shows where each ball of the over went, with the latest picked out. The match doesn't model
 shot direction: `ShotDirection` makes it up to suit the result and the batter's hand, from the match, innings, over and
-delivery numbers, so it's the same after a refresh and leaves the engine's random numbers alone. Wickets, fours and
+delivery numbers, so it's the same after a refresh and leaves the engine's random numbers alone. Its title hides or shows
+the picture, which starts hidden on a narrow screen. Wickets, fours and
 sixes light up the scoreboard, without movement if the system asks for reduced motion. The Sound switch by the picture,
 off until you turn it on, adds bat, crowd and stumps noises, synthesised in the browser. The browser remembers it.
 

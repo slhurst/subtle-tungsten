@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -41,13 +42,13 @@ class AfterInningsPageTest {
 
     private static Map<String, Object> breakPage(Match match) {
         Map<String, Object> model = new HashMap<>();
-        AfterInningsPage.putBreak(match, MainController.scorecardsWithLeads(match.inningses()), model);
+        AfterInningsPage.putBreak(match, MainController.scorecardsWithLeads(match.inningses(), false), model);
         return model;
     }
 
     private static Map<String, Object> resultPage(Match match) {
         Map<String, Object> model = new HashMap<>();
-        AfterInningsPage.putResult(match, match.result(), MainController.scorecardsWithLeads(match.inningses()), model);
+        AfterInningsPage.putResult(match, match.result(), MainController.scorecardsWithLeads(match.inningses(), false), model);
         return model;
     }
 
@@ -56,7 +57,7 @@ class AfterInningsPageTest {
      */
     private static String render(Match match) {
         Map<String, Object> model = resultPage(match);
-        model.put("innings", MainController.scorecardsWithLeads(match.inningses()));
+        model.put("innings", MainController.scorecardsWithLeads(match.inningses(), false));
         Mustache.Compiler compiler = Mustache.compiler().withLoader(AfterInningsPageTest::template);
         return compiler.loadTemplate("endMatch").execute(model);
     }
@@ -119,6 +120,15 @@ class AfterInningsPageTest {
         assertEquals(true, model.get("won"));
         assertEquals(List.of(new AfterInningsPage.TeamScore("Them", "120", false),
                 new AfterInningsPage.TeamScore("You", "121/3", true)), model.get("teamScores"));
+    }
+
+    @Test
+    void aDecidedMatchShowsNoLeadAfterTheLastInnings() {
+        Match match = match(MatchType.TEST, declared(you, them), declared(them, you), declared(you, them));
+        assertEquals("You lead by 100", MainController.scorecardsWithLeads(match.inningses(), false).getLast().lead());
+        List<Scorecard> decided = MainController.scorecardsWithLeads(match.inningses(), true);
+        assertEquals("", decided.getLast().lead());
+        assertEquals("Scores are level", decided.get(1).lead(), "earlier innings keep theirs");
     }
 
     @Test

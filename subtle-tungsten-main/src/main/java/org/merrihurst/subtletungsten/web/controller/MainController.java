@@ -300,13 +300,19 @@ public class MainController {
 
     /**
      * Scorecards for each innings, each with the lead its batting side held once that innings was over.
+     *
+     * @param decided whether the match has been won or tied, when the result says how it ended and a lead after the last
+     *                innings would only muddle it
      */
-    static List<Scorecard> scorecardsWithLeads(List<Innings> innings) {
+    static List<Scorecard> scorecardsWithLeads(List<Innings> innings, boolean decided) {
         Map<String, Integer> runsByTeam = new LinkedHashMap<>();
         List<Scorecard> cards = new ArrayList<>();
         for (Innings inningsDone : innings) {
             runsByTeam.merge(inningsDone.getBattingTeam().name(), inningsDone.getRuns(), Integer::sum);
             cards.add(Scorecard.of(inningsDone).withLead(lead(runsByTeam)));
+        }
+        if (decided) {
+            cards.set(cards.size() - 1, cards.getLast().withLead(""));
         }
         return cards;
     }
@@ -352,10 +358,11 @@ public class MainController {
     ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
         Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
-        List<Scorecard> scorecards = scorecardsWithLeads(match.innings);
+        MatchResult result = m.result();
+        boolean decided = result != null && !result.drawn();
+        List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
         model.put("innings", scorecards);
         model.put("matchId", match.matchId);
-        MatchResult result = m.result();
         if (result != null) {
             AfterInningsPage.putResult(m, result, scorecards, model);
             return new ModelAndView("endMatch", model);

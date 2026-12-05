@@ -246,7 +246,7 @@ class MatchFlowIntegrationTest {
         assertEquals(200, batting.statusCode());
         assertTrue(batting.body().contains("id=\"nextBowler\""), "the batting page should say who bowls next");
         assertFalse(batting.body().contains("name=\"bowler\""), "the user doesn't choose the opposition's bowlers");
-        assertTrue(batting.body().contains("id=\"declare\" class=\"btn btn-outline-danger invisible\""), "a T20 innings can't be declared");
+        assertFalse(batting.body().contains("id=\"declare\""), "a T20 innings can't be declared, so has no button for it");
         assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").error(), "the user can't choose the opposition's bowler");
         assertNotNull(aliceStomp.declare(1L).error());
         state = batInnings(aliceStomp, 1L);

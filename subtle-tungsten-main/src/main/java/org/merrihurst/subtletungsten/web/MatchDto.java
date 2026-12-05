@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +24,7 @@ public class MatchDto {
      */
     public String format;
     /**
-     * How far the match has got, e.g. {@code 2nd innings}.
+     * How far the match has got, e.g. {@code 2nd innings}, or {@code 1st innings over} between innings.
      */
     public String progress;
     /**
@@ -42,22 +43,25 @@ public class MatchDto {
         this.innings = innings;
         this.complete = isComplete;
         this.format = format;
-        this.progress = progress(innings.size(), toss);
+        boolean latestOver = !innings.isEmpty() && innings.getLast().getStatus() == InningsStatus.COMPLETE;
+        this.progress = progress(innings.size(), latestOver, toss);
     }
 
     /**
+     * @param latestOver whether the last of those innings has finished
      * @param toss the match's toss, or {@code null} if the coin hasn't been tossed
      * @return how far a match has got from how many innings have started: {@code Toss to come} or the toss if none.
      * A match has at most four innings (two each in a Test), so the general case only needs to cover the 4th.
      */
-    static String progress(int inningsStarted, Toss toss) {
-        return switch (inningsStarted) {
+    static String progress(int inningsStarted, boolean latestOver, Toss toss) {
+        String innings = switch (inningsStarted) {
             case 0 -> toss == null ? "Toss to come" : toss.summary();
             case 1 -> "1st innings";
             case 2 -> "2nd innings";
             case 3 -> "3rd innings";
             default -> inningsStarted + "th innings";
         };
+        return latestOver ? innings + " over" : innings;
     }
 
     public static MatchDto fromMatch(UUID clientId, Match match) {

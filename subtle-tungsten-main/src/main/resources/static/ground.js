@@ -73,3 +73,16 @@ function drawGround(balls) {
     document.getElementById("groundCaption").textContent = (last.over - 1) + "." + last.ball + " " + last.batter + ": "
             + describeOutcome(last) + (last.shot ? " (" + last.shot.region + ")" : "");
 }
+
+// Shows or hides the picture, leaving the line in words under it either way
+function showGroundPicture(show) {
+    $("#groundPicture").toggleClass("hidden", !show);
+    $("#groundToggle").attr("aria-expanded", String(show));
+}
+
+$(function () {
+    showGroundPicture(!window.matchMedia("(max-width: 991.98px)").matches);
+    $("#groundToggle").on("click", function () {
+        showGroundPicture($("#groundPicture").hasClass("hidden"));
+    });
+});
