@@ -68,8 +68,8 @@ public class MatchRepository {
 
     /**
      * @return the client's matches, loading them first if need be, and marks the client as just used
-     * @throws MatchStore.MatchStoreException if they have to be loaded and can't be. Nothing is kept, so the next
-     *                                        call tries again
+     * @throws MatchStore.MatchStoreException if they have to be loaded and can't be. The client is forgotten, so the
+     *                                        next call tries again
      */
     private ClientMatches forClient(UUID clientId) {
         ClientMatches clientMatches = matchesByClient.compute(clientId, (_, existing) -> {
@@ -82,7 +82,13 @@ public class MatchRepository {
             // so it's loaded once however many requests arrive together
             synchronized (clientMatches) {
                 if (!clientMatches.loaded) {
-                    store.load(clientId.toString()).forEach(stored -> load(clientMatches, stored));
+                    try {
+                        store.load(clientId.toString()).forEach(stored -> load(clientMatches, stored));
+                    } catch (RuntimeException e) {
+                        // Only if it's still this one, as another request may have replaced it since
+                        matchesByClient.remove(clientId, clientMatches);
+                        throw e;
+                    }
                     clientMatches.loaded = true;
                 }
             }

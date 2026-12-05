@@ -675,8 +675,11 @@ class MatchSavingTest {
         service(MatchStore.NONE, 1);
         IdleClientEvictor evictor = new IdleClientEvictor(repository, new MatchSaver(MatchStore.NONE, 1, Runnable::run),
                 30);
+        evictor.start();
         assertDoesNotThrow(evictor::close);
-        assertDoesNotThrow(evictor(new MatchSaver(MatchStore.NONE, 1, Runnable::run))::close);
+        IdleClientEvictor unstarted = evictor(new MatchSaver(MatchStore.NONE, 1, Runnable::run));
+        unstarted.start();
+        assertDoesNotThrow(unstarted::close);
     }
 
     @Test

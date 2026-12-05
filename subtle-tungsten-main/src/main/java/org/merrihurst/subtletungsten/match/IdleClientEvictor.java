@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import com.google.common.base.Preconditions;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.slf4j.Logger;
@@ -31,7 +32,7 @@ public class IdleClientEvictor {
     private final ScheduledExecutorService timer;
 
     /**
-     * Checks for idle clients every minute.
+     * Checks for idle clients every minute, once started.
      *
      * @param idleMinutes how long a client must go unused before its matches are dropped
      */
@@ -40,7 +41,16 @@ public class IdleClientEvictor {
                              @Value("${subtletungsten.idle-client-minutes:30}") int idleMinutes) {
         this(repository, saver, Duration.ofMinutes(idleMinutes), Executors.newSingleThreadScheduledExecutor(
                 Thread.ofPlatform().name("idle-client-evictor").daemon().factory()));
-        timer.scheduleWithFixedDelay(this::evictIdleClients, 1, 1, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Starts checking once this is fully made, rather than from the constructor, so the timer never sees it half made.
+     */
+    @PostConstruct
+    public void start() {
+        if (timer != null) {
+            timer.scheduleWithFixedDelay(this::evictIdleClients, 1, 1, TimeUnit.MINUTES);
+        }
     }
 
     /**
