@@ -40,8 +40,8 @@ public class InningsCalculator {
     }
 
     /**
-     * Bowls the next over on a {@link PitchAttributes#MIDWAY} pitch, sending in the next batter in the order whenever
-     * a wicket falls.
+     * Bowls the next over on a {@link PitchAttributes#MIDWAY} pitch, with the computer's captain sending in a batter
+     * whenever a wicket falls.
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler) {
         return calculateNextOver(innings, bowler, false);
@@ -57,7 +57,8 @@ public class InningsCalculator {
     /**
      * @param chooseBatters whether to stop the over when a wicket falls, so the batting side can choose who goes in
      *                      next with {@link #sendInBatter}. It doesn't stop when there's only one batter left to choose
-     *                      from, or nobody needs to come in because the innings is over
+     *                      from, or nobody needs to come in because the innings is over. Otherwise the computer's
+     *                      captain chooses (see {@link BattingOrderCaptain})
      * @param pitch         how the pitch is playing. It's taken as the same for the whole over, as the match's pitch
      *                      only changes between overs
      */
@@ -185,8 +186,18 @@ public class InningsCalculator {
             innings.setPartOver(decided);
             return new OverOutcome.NeedsBatter(decided);
         }
-        return bowl(innings, decided.withNewBatter(choices.getFirst()), chooseBatters, pitch, workload, weather,
-                userSide);
+        return bowl(innings, sendComputersBatter(innings, decided, choices, workload), chooseBatters, pitch, workload,
+                weather, userSide);
+    }
+
+    /**
+     * Sends someone in without asking the user: the {@linkplain BattingOrderCaptain computer's captain's} choice, or,
+     * with nothing to choose, the next in the order.
+     */
+    private static PartOver sendComputersBatter(Innings innings, PartOver stopped, List<Player> choices,
+                                                Workload workload) {
+        return stopped.withNewBatter(canChooseBatter(innings, stopped, choices)
+                ? BattingOrderCaptain.nextBatter(innings, stopped, workload) : choices.getFirst());
     }
 
     /**
@@ -261,10 +272,10 @@ public class InningsCalculator {
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
-                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
+                    OverCalculator.OnWicket.STOP,
                     innings::getAggression, pitch,
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
-                    innings.getMatchType().ballAge(innings.getOvers().size()), fatigue,
+                    NewBallRule.ballFor(innings).age(), fatigue,
                     Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather,
                     InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size()),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
@@ -280,12 +291,11 @@ public class InningsCalculator {
                 }
                 case OverCalculator.Result.Stopped(PartOver stopped) -> {
                     List<Player> choices = innings.yetToBat(stopped);
-                    if (canChooseBatter(innings, stopped, choices)) {
+                    if (chooseBatters && canChooseBatter(innings, stopped, choices)) {
                         innings.setPartOver(stopped);
                         return new OverOutcome.NeedsBatter(stopped);
                     }
-                    // Nothing to choose: send in the next batter and carry on
-                    state = stopped.withNewBatter(choices.getFirst());
+                    state = sendComputersBatter(innings, stopped, choices, workload);
                 }
             }
         }
