@@ -124,6 +124,23 @@ class BowlerStrengthsTest {
     }
 
     @Test
+    void bigSeamMoverGainsOnAFreshPitchAndLosesOnAWornOne() {
+        // An old ball and a cloudy sky leave only the pitch to tell the two stages apart
+        double fresh = preference(SWINGER, new MatchStage(0, false), overs(OLDER_BALL, 1));
+        double midway = preference(SWINGER, MatchStage.NO_MATCH, overs(OLDER_BALL, 1));
+        double worn = preference(SWINGER, new MatchStage(1, false), overs(OLDER_BALL, 1));
+        assertTrue(fresh > midway);
+        assertTrue(worn < midway);
+    }
+
+    @Test
+    void captainTurnsToASpinnerUnderClearSkies() {
+        Team team = side(PLAIN, spinner("Spinner", 68, 68));
+        assertEquals(PLAIN, choose(team, MatchStage.NO_MATCH, ImmutableList.of()));
+        assertEquals("Spinner", choose(team, under(Weather.Sky.CLEAR), ImmutableList.of()).name());
+    }
+
+    @Test
     void bowlersWithNoSpecialStrengthsAreJudgedAsBeforeInNeutralWeather() {
         for (ImmutableList<Over> previous : List.of(ImmutableList.<Over>of(), overs(10, 0), overs(70, 1))) {
             for (Player bowler : List.of(PLAIN, spinner("Plain spinner", 70, 70))) {

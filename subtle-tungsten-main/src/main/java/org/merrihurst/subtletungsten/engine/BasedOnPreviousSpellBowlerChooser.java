@@ -92,16 +92,18 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
                 p -> workload.tiredness(p, previousOvers)));
 
         // A bowler who has used up their overs comes off, even part way through a spell
-        ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
-        List<Player> available = sortTeamByBowling(team, stage, batters, tiredness, strengths).stream()
+        List<Player> eligible = team.players().stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && oversBowled(player, previousOvers) < maxOversPerBowler)
                 .toList();
-        if (lastBowlerThisEnd != null && available.contains(lastBowlerThisEnd)
+        if (lastBowlerThisEnd != null && eligible.contains(lastBowlerThisEnd)
                 && tiredness.get(lastBowlerThisEnd).total() < REST_AT + WICKET_LEEWAY * wicketsInSpell(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;
         }
+        // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell
+        ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
+        List<Player> available = sortByBowling(eligible, stage, batters, tiredness, strengths);
         List<Player> notJustOff = available.stream()
                 .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
                 .toList();
@@ -136,12 +138,12 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      * Best first, by how well each is expected to bowl the next over, tiredness included. The sort is stable, so
      * bowlers the chooser rates equally stay in team order.
      */
-    private static List<Player> sortTeamByBowling(Team team, MatchStage stage, List<Player> batters,
-                                                  Map<Player, Workload.Tiredness> tiredness,
-                                                  ToDoubleFunction<Player> strengths) {
+    private static List<Player> sortByBowling(List<Player> players, MatchStage stage, List<Player> batters,
+                                              Map<Player, Workload.Tiredness> tiredness,
+                                              ToDoubleFunction<Player> strengths) {
         Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
                 + strengths.applyAsDouble(p) - Workload.ratingCost(tiredness.get(p).total())).reversed();
-        return team.players().stream().sorted(bestFirst).toList();
+        return players.stream().sorted(bestFirst).toList();
     }
 
     /**
