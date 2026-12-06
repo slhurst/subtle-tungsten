@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -13,6 +14,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -131,6 +133,18 @@ class BowlerStrengthsTest {
         double worn = preference(SWINGER, new MatchStage(1, false), overs(OLDER_BALL, 1));
         assertTrue(fresh > midway);
         assertTrue(worn < midway);
+    }
+
+    @Test
+    void swingerWaitsForTheNewBallWhileTheOldOneIsKept() {
+        // A wicket in the 80th over keeps the old ball going, though a new one is due
+        List<Over> overs = new ArrayList<>(overs(80, 1));
+        Over last = overs.removeLast();
+        overs.add(new Over(last.bowler(), ImmutableList.of(new BallResult(0, true, BATTER, WicketType.BOWLED)),
+                BATTER, BATTER));
+        double kept = preference(SWINGER, MatchStage.NO_MATCH, ImmutableList.copyOf(overs));
+        double taken = preference(SWINGER, MatchStage.NO_MATCH, overs(80, 1));
+        assertTrue(kept < taken);
     }
 
     @Test

@@ -12,15 +12,13 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Players
 
-- **Batter trait follow-ups.** Let the non-striker's running count too, have the computer's captain bring on its
-  quickest bowler to a batter weak against the short ball, and promote its power hitters when runs are needed.
+- **Batter trait follow-ups.** Let the non-striker's running count too, and have the computer's captain bring on its
+  quickest bowler to a batter weak against the short ball.
 
 ## Captaincy and tactics
 
 - **Field settings.** An attacking, balanced or defensive field for the bowling side, mirroring batting aggression:
   attacking fields bring more catches and more boundaries, defensive ones fewer wickets and more singles.
-- **A smarter computer captain.** Promoting a hitter when runs are needed quickly, a nightwatchman before stumps,
-  choosing when to take the new ball, and declaring by the time left (extend `DeclarationRule`).
 - **Reviews (DRS).** A limited number of reviews per side for LBWs and catches behind, with umpiring errors drawn
   separately. It adds drama and a decision for the user.
 
