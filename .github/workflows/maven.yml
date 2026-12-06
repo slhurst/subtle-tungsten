@@ -42,6 +42,8 @@ jobs:
         retention-days: 14
 
   dependency-graph:
+    # Gated on the build so a broken commit doesn't update the graph.
+    needs: build
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
