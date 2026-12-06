@@ -179,6 +179,12 @@ class WorkloadTest {
     }
 
     @Test
+    void theClockCountsTimeLostDuringTheInnings() {
+        assertEquals(9, rainedOffAfter(10, 5).elapsedAfter(9));
+        assertEquals(17, rainedOffAfter(10, 5).elapsedAfter(12));
+    }
+
+    @Test
     void rainInEarlierInningsRestsTheBowlersWhoCarryOn() {
         Team a = team("A", 1);
         Team b = team("B", 2);

@@ -15,10 +15,11 @@ import java.util.function.Function;
  * far through the match it is, rather than by the pitch itself.
  * <p>
  * Batting first, or second, the side bats on to a big total, and settles for less as the match goes on and the pitch
- * wears. Batting third, it's setting the other side a target, so it declares once the target would take a scoring
- * rate that side can't expect to reach in the time left, while leaving enough overs to bowl it out. The rate falls as
- * the pitch wears, because batting last on a worn pitch is harder. That holds after a follow-on too: the side following
- on bats third, and only declares once it has got far enough ahead to set a target.
+ * wears. Once there's only just time left to force a result, it declares on any competitive total (batting second, as
+ * long as it's well ahead). Batting third, it's setting the other side a target, so it declares once the target would
+ * take a scoring rate that side can't expect to reach in the time left, while leaving enough overs to bowl it out. The
+ * rate falls as the pitch wears, because batting last on a worn pitch is harder. That holds after a follow-on too: the
+ * side following on bats third, and only declares once it has got far enough ahead to set a target.
  */
 public final class DeclarationRule {
 
@@ -38,6 +39,15 @@ public final class DeclarationRule {
      * A side batting second only declares this far ahead, so it can't end up batting last with a chase it might lose.
      */
     static final int LEAD_TO_DECLARE_SECOND = 150;
+    /**
+     * With no more than this many overs left, two days' play, a side batting first or second has to leave itself time
+     * to force a result.
+     */
+    static final int OVERS_TO_FORCE_A_RESULT = 180;
+    /**
+     * The first-innings total that's worth declaring on when time is short.
+     */
+    static final int COMPETITIVE_TOTAL = 300;
     /**
      * No side has ever chased this many in the last innings of a Test, so it's always enough to set.
      */
@@ -75,13 +85,22 @@ public final class DeclarationRule {
      */
     public static boolean shouldDeclare(Situation situation) {
         return switch (situation.inningsOfMatch()) {
-            case 1, 2 -> situation.inningsRuns() >= bigTotal(situation.progress())
-                    && (situation.inningsOfMatch() == 1 || situation.lead() >= LEAD_TO_DECLARE_SECOND);
+            case 1 -> situation.inningsRuns() >= bigTotal(situation.progress())
+                    || (isShortOfTime(situation) && situation.inningsRuns() >= COMPETITIVE_TOTAL);
+            case 2 -> situation.lead() >= LEAD_TO_DECLARE_SECOND
+                    && (situation.inningsRuns() >= bigTotal(situation.progress()) || isShortOfTime(situation));
             case 3 -> situation.oversLeft() >= OVERS_TO_BOWL_A_SIDE_OUT
                     && situation.lead() >= Math.min(SAFE_TARGET, situation.oversLeft() * unchaseableRate(situation.progress()));
             // The side batting last is chasing a target, so it can't declare
             default -> false;
         };
+    }
+
+    /**
+     * Whether time is short for forcing a result, but not so short that there's no longer any point in trying.
+     */
+    private static boolean isShortOfTime(Situation situation) {
+        return situation.oversLeft() <= OVERS_TO_FORCE_A_RESULT && situation.oversLeft() >= OVERS_TO_BOWL_A_SIDE_OUT;
     }
 
     private static double bigTotal(double progress) {

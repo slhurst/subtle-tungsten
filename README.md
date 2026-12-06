@@ -146,6 +146,22 @@ format and in the death overs (the last fifth) of a limited-overs innings. In a 
 powerplay, until one of them is out. They defend when only the tail is left with plenty of overs to bat, and in a Test
 when the target is out of reach or the wickets to chase it are gone, to save the draw.
 
+### The computer's captain
+
+When a wicket falls and the computer's side is batting, its captain usually sends in the next in the order, but:
+
+- **Nightwatchman.** With 8 overs or fewer left in a day of a multi-day match (not the last), and a specialist next in
+  while another is at the crease, the best defender in the lower order goes in instead.
+- **Hitters.** In the death overs, or chasing well above a normal rate (in a Test, only while the target is in reach),
+  it promotes the biggest power hitter (see [Batter traits](#batter-traits)) who isn't much worse a batter.
+
+It declares a Test innings once it has a big total, which shrinks as the match goes on. With two days' overs or fewer
+left, it declares a first innings of 300, or a second one that leads by 150. Setting a target in the third innings, it
+declares once the chase would take a rate the other side can't expect to reach in the time left. `DeclarationRule` has
+the numbers.
+
+The batch simulator uses the same captain.
+
 ### Getting set
 
 A new batter is more likely to get out and less likely to score: on their first ball, about twice as likely to get out
@@ -188,9 +204,11 @@ says when the pressure starts to build.
 ### The ball
 
 Each innings starts with a new ball, which helps seamers for its first 15 overs. Over the next 10 it goes soft, which
-helps the batters. In a Test the fielding side takes a second new ball as soon as it's due, after 80 overs. Once a Test
-ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers, fully so by 60 overs. A 50-over
-innings uses a new ball from each end, so each is only 25 overs old by the end, and neither reverses.
+helps the batters. In a Test a second new ball is due after 80 overs. The fielding captain, which for now decides this
+for your side too, keeps the old one while it has taken a wicket in the last 6 overs, unless 7 wickets are down, and
+never beyond 100 overs. Once a Test ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers,
+fully so by 60 overs. A 50-over innings uses a new ball from each end, so each is only 25 overs old by the end, and
+neither reverses.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
 
 ### Weather

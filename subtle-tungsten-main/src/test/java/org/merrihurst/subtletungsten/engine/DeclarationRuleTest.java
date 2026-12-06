@@ -66,6 +66,21 @@ class DeclarationRuleTest {
     }
 
     @Test
+    void aSideShortOfTimeDeclaresOnACompetitiveTotal() {
+        assertFalse(shouldDeclare(new Situation(1, 320, 320, 181, 0.2)), "there's still time");
+        assertTrue(shouldDeclare(new Situation(1, 320, 320, 180, 0.2)));
+        assertFalse(shouldDeclare(new Situation(1, 299, 299, 180, 0.2)), "not yet competitive");
+        assertTrue(shouldDeclare(new Situation(1, 320, 320, 20, 0.2)));
+        assertFalse(shouldDeclare(new Situation(1, 320, 320, 19, 0.2)), "too late to bowl anyone out");
+    }
+
+    @Test
+    void aSideBattingSecondShortOfTimeDeclaresOnceWellAhead() {
+        assertFalse(shouldDeclare(new Situation(2, 320, 149, 150, 0.2)));
+        assertTrue(shouldDeclare(new Situation(2, 250, 150, 150, 0.2)));
+    }
+
+    @Test
     void aSideSettingATargetLeavesTimeToBowlTheOtherSideOut() {
         assertFalse(shouldDeclare(new Situation(3, 200, 300, 100, 0.75)), "they could score 3 an over");
         assertTrue(shouldDeclare(new Situation(3, 300, 400, 100, 0.75)), "they'd need 4 an over");

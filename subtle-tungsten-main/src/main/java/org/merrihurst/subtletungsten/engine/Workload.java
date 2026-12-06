@@ -217,6 +217,18 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
+     * @param oversBowled the innings' overs so far
+     * @return how much of the match's time has gone, in overs, counting any the weather has cost during the innings
+     */
+    int elapsedAfter(int oversBowled) {
+        int elapsed = startElapsed;
+        for (int over = 0; over < oversBowled; over++) {
+            elapsed = Stoppage.playResumes(stoppages, elapsed + 1);
+        }
+        return elapsed;
+    }
+
+    /**
      * Batters feel the breaks too: one unsettles a set batter (see {@code BallOdds}), so they need to know when the
      * latest fell. A stoppage for the weather in a multi-day match is a break as much as lunch is.
      *
