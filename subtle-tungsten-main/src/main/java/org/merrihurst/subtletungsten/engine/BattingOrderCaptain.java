@@ -82,7 +82,7 @@ final class BattingOrderCaptain {
         if (!type.isMultiDay() || oversPerDay == 0) {
             return false;
         }
-        int elapsed = workload.startElapsed() + innings.getOvers().size();
+        int elapsed = workload.elapsedAfter(innings.getOvers().size());
         int leftToday = oversPerDay - elapsed % oversPerDay;
         boolean lastBallOfDay = leftToday == 1 && stopped.legalBalls() == 6;
         return elapsed / oversPerDay < type.getDays() - 1 && leftToday <= NIGHTWATCH_OVERS && !lastBallOfDay;

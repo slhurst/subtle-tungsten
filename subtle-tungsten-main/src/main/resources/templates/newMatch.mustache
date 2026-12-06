@@ -18,7 +18,8 @@
         <div class="card-body p-4">
             <h1 class="h6 text-body-secondary text-uppercase mb-1">Match start · {{format}}</h1>
             <p class="small text-body-secondary mb-1">{{formatDetail}}</p>
-            <p id="forecast" class="small text-body-secondary mb-4">{{forecast}}</p>
+            <p id="forecast" class="small text-body-secondary {{#delay}}mb-1{{/delay}}{{^delay}}mb-4{{/delay}}">{{forecast}}</p>
+            {{#delay}}<p id="delay" class="small fw-semibold mb-4">{{delay}}</p>{{/delay}}
             <div class="row align-items-center mb-4">
                 <div class="col">
                     <div class="small text-body-secondary">Your team</div>

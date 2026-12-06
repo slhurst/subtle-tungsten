@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.match;
 
+import java.util.random.RandomGenerator;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.Position;
@@ -731,5 +735,86 @@ class MatchServiceTest {
         }
         assertEquals(0, overlaps.get());
         assertEquals(1, matchRepository.getMatch(client, id).getLatestInnings().getOvers().size());
+    }
+
+    private long rainedOn(MatchType type, Stoppage... stoppages) {
+        long id = matchRepository.createMatch(client, you, them, type,
+                MatchWeather.NEUTRAL.withStoppages(List.of(stoppages))).id();
+        service.toss(client, id, landing);
+        service.startInnings(client, id, them.id(), you.id());
+        return id;
+    }
+
+    @Test
+    void aStoppageHoldsUpPlayAndTakesOversFromTheInnings() {
+        long id = rainedOn(MatchType.TEST, new Stoppage(Stoppage.Cause.RAIN, 2, 10));
+        MatchState first = state(service.bowl(client, id, at(id), "You2"));
+        assertNull(first.intervalTitle());
+
+        MatchState second = state(service.bowl(client, id, at(id), "You3"));
+
+        assertEquals("Rain stopped play", second.intervalTitle());
+        assertEquals("10 overs lost to rain.", second.breakDetail());
+        assertEquals("Resume play", second.resumeLabel());
+        assertEquals(440, matchRepository.getMatch(client, id).getLatestInnings().getMaxOvers());
+    }
+
+    private static MatchState state(MatchService.Reply reply) {
+        return assertInstanceOf(MatchService.Reply.InPlay.class, reply).view().toMatchState();
+    }
+
+    @Test
+    void rainAfterAnOverAWicketStoppedIsTakenOnceTheOverIsFinished() {
+        ballCalculator = d -> d.batter().equals(you.players().getFirst())
+                ? new BallResult(0, true, d.batter(), WicketType.BOWLED) : new BallResult(0, false, d.batter(), null);
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST,
+                MatchWeather.NEUTRAL.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 1, 449)))).id();
+        service.toss(client, id, landing);
+        service.startInnings(client, id, you.id(), them.id());
+        MatchState stopped = state(service.nextOver(client, id, at(id)));
+        assertTrue(stopped.needsBatter());
+        assertNull(stopped.intervalTitle(), "the over isn't finished, so no time has gone");
+
+        assertInstanceOf(MatchService.Reply.InningsComplete.class,
+                service.nextBatter(client, id, at(id), "You3", null));
+
+        assertTrue(matchRepository.getMatch(client, id).result().drawn());
+    }
+
+    @Test
+    void rainThatTakesTheRestOfTheMatchEndsItInADraw() {
+        long id = rainedOn(MatchType.TEST, new Stoppage(Stoppage.Cause.RAIN, 2, 448));
+        service.bowl(client, id, at(id), "You2");
+
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, at(id), "You3"));
+
+        Match match = matchRepository.getMatch(client, id);
+        assertEquals(InningsStatus.COMPLETE, match.getLatestInnings().getStatus());
+        assertTrue(match.result().drawn());
+    }
+
+    @Test
+    void aDelayedLimitedOversInningsIsShorter() {
+        long id = rainedOn(MatchType.TWENTY_OVER, new Stoppage(Stoppage.Cause.RAIN, 0, 15));
+
+        assertEquals(5, matchRepository.getMatch(client, id).getLatestInnings().getMaxOvers());
+    }
+
+    @Test
+    void aNewMatchHasItsStoppagesDrawn() {
+        Stoppage delay = new Stoppage(Stoppage.Cause.RAIN, 0, 3);
+        RainForecast wet = new RainForecast() {
+            @Override
+            public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+                return weather.withStoppages(List.of(delay));
+            }
+        };
+        MatchService rainy = new MatchService(matchRepository,
+                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser(),
+                new SituationalBattingApproachChooser(), coin, unsaved(), wet);
+
+        assertEquals(List.of(delay), rainy.createMatch(client, you, them, MatchType.TEST).weather().stoppages());
+        assertEquals(List.of(delay), rainy.createMatch(client, UUID.randomUUID(), you, them, MatchType.TWENTY_OVER)
+                .weather().stoppages());
     }
 }

@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
+import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.TossChooser;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -24,6 +25,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -57,15 +59,28 @@ public class MatchService {
     private final BattingApproachChooser battingApproachChooser;
     private final CoinToss coinToss;
     private final MatchSaver matchSaver;
+    private final RainForecast rainForecast;
 
+    /**
+     * Draws stoppages as the app does.
+     */
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
                         BattingApproachChooser battingApproachChooser, CoinToss coinToss, MatchSaver matchSaver) {
+        this(matchRepository, inningsCalculator, bowlerChooser, battingApproachChooser, coinToss, matchSaver,
+                new RainForecast());
+    }
+
+    @Autowired
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
+                        BattingApproachChooser battingApproachChooser, CoinToss coinToss, MatchSaver matchSaver,
+                        RainForecast rainForecast) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.bowlerChooser = bowlerChooser;
         this.battingApproachChooser = battingApproachChooser;
         this.coinToss = coinToss;
         this.matchSaver = matchSaver;
+        this.rainForecast = rainForecast;
     }
 
     /**
@@ -129,13 +144,14 @@ public class MatchService {
     }
 
     /**
-     * Creates a match with each player's form and the weather drawn for it. They come from {@link ThreadLocalRandom},
-     * not the ball calculator's generator, so drawing them doesn't use up numbers that decide balls.
+     * Creates a match with each player's form and the weather, stoppages included, drawn for it. They come from
+     * {@link ThreadLocalRandom}, not the ball calculator's generator, so drawing them doesn't use up numbers that decide
+     * balls.
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
-                Form.drawFor(oppositionTeam, random), type, WeatherForecast.draw(type, random));
+                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random));
         save(clientId, match.id());
         return match;
     }
@@ -159,7 +175,7 @@ public class MatchService {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Team formedPlayer = Form.drawFor(playerTeam, random);
         Team formedOpposition = Form.drawFor(oppositionTeam, random);
-        MatchWeather weather = WeatherForecast.draw(type, random);
+        MatchWeather weather = drawWeather(type, random);
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
                 weather);
         // A match this call has just created already has these teams. One the form started earlier is changed here, in
@@ -172,6 +188,10 @@ public class MatchService {
                         weather));
         save(clientId, updated.id());
         return updated;
+    }
+
+    private MatchWeather drawWeather(MatchType type, ThreadLocalRandom random) {
+        return rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
     }
 
     /**
@@ -590,13 +610,27 @@ public class MatchService {
      * @return the reply to a request that bowled, or tried to. Call it while holding the innings' lock
      */
     private Reply reply(Match match, Innings innings, OverOutcome outcome) {
-        return switch (outcome) {
+        return switch (afterTimeLost(match, innings, outcome)) {
             case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(), Commentator.annotate(
                     InningsView.replayBalls(match.id(), match.inningses().size(), innings),
                     Commentator.commentary(match)));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
             case OverOutcome.Bowled _, OverOutcome.NeedsBatter _ -> inPlay(match);
         };
+    }
+
+    /**
+     * Takes from a multi-day match's innings any time the weather has cost since the over just bowled, which may end it,
+     * and the match with it. Call it while holding the innings' lock.
+     *
+     * @return the outcome, which is that the innings is complete if the weather has ended it
+     */
+    private static OverOutcome afterTimeLost(Match match, Innings innings, OverOutcome outcome) {
+        if (!(outcome instanceof OverOutcome.Bowled) || !match.type().isMultiDay()) {
+            return outcome;
+        }
+        innings.cutShort(match.oversAvailableToLatestInnings());
+        return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE : outcome;
     }
 
     private Reply inPlay(Match match) {

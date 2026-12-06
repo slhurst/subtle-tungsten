@@ -10,12 +10,14 @@ import java.util.Objects;
  * @param skies the sky for each day of a multi-day match, first day first, or a single sky for a match played in a day
  * @param dew   whether dew will settle in the evening, under lights. Only a limited-overs match played into the night
  *              has it, and only its second innings is bowled in it
+ * @param stoppages when rain or bad light keeps the players off, in the order they come, without overlapping. Nobody in
+ *                  the match, user or computer, is told of one before it comes
  */
-public record MatchWeather(List<Weather.Sky> skies, boolean dew) {
+public record MatchWeather(List<Weather.Sky> skies, boolean dew, List<Stoppage> stoppages) {
 
     /**
      * The weather of a match from before the weather counted: some cloud all match, and no dew. Every delivery is
-     * bowled in {@link Weather#NEUTRAL}.
+     * bowled in {@link Weather#NEUTRAL}, and play is never stopped.
      */
     public static final MatchWeather NEUTRAL = new MatchWeather(List.of(Weather.Sky.CLOUDY), false);
 
@@ -24,6 +26,26 @@ public record MatchWeather(List<Weather.Sky> skies, boolean dew) {
         if (skies.isEmpty()) {
             throw new IllegalArgumentException("A match needs the sky for at least one day");
         }
+        stoppages = List.copyOf(Objects.requireNonNull(stoppages, "stoppages"));
+        for (int i = 1; i < stoppages.size(); i++) {
+            if (stoppages.get(i).from() < stoppages.get(i - 1).end()) {
+                throw new IllegalArgumentException("Stoppages must be in order and not overlap");
+            }
+        }
+    }
+
+    /**
+     * Weather that never stops play.
+     */
+    public MatchWeather(List<Weather.Sky> skies, boolean dew) {
+        this(skies, dew, List.of());
+    }
+
+    /**
+     * @return this weather, with these stoppages instead
+     */
+    public MatchWeather withStoppages(List<Stoppage> stoppages) {
+        return new MatchWeather(skies, dew, stoppages);
     }
 
     /**

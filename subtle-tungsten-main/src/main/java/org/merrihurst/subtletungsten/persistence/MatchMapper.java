@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -31,6 +32,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPartOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPlayer;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedStoppage;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTeam;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
@@ -59,9 +61,15 @@ public final class MatchMapper {
      * {@link SavedMatch}, is only read to move it into rows (see {@link #upgrade}). Version 2 is read as it is, as only
      * its match row differs, by having no weather (see {@link SavedMatch}). Versions 1 to 3 don't hold bowlers'
      * accuracy or movement, which are read as their overall rating (see {@link #withBowlerRatings}), and versions 1 to
-     * 4 don't hold batters' traits, which are read the same way (see {@link #withBatterTraits}).
+     * 4 don't hold batters' traits, which are read the same way (see {@link #withBatterTraits}). Versions 3 to 5 don't
+     * hold stoppages, as the weather never stopped play then (see {@link #withNoStoppages}).
      */
-    public static final int FORMAT_VERSION = 5;
+    public static final int FORMAT_VERSION = 6;
+
+    /**
+     * The version before the weather's stoppages were saved.
+     */
+    static final int WITHOUT_STOPPAGES = 5;
 
     /**
      * The version before batters' running, power and play against the short ball were saved.
@@ -125,10 +133,11 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_BATTER_TRAITS -> JSON.treeToValue(withBatterTraits(JSON.readTree(stored.json())),
-                    MatchRow.class);
-            case WITHOUT_BOWLER_RATINGS -> JSON.treeToValue(withMissingRatings(JSON.readTree(stored.json())),
-                    MatchRow.class);
+            case WITHOUT_STOPPAGES -> JSON.treeToValue(withNoStoppages(JSON.readTree(stored.json())), MatchRow.class);
+            case WITHOUT_BATTER_TRAITS -> JSON.treeToValue(
+                    withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))), MatchRow.class);
+            case WITHOUT_BOWLER_RATINGS -> JSON.treeToValue(
+                    withNoStoppages(withMissingRatings(JSON.readTree(stored.json()))), MatchRow.class);
             case WITHOUT_WEATHER -> rowWithoutWeather(stored.json());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
@@ -165,6 +174,19 @@ public final class MatchMapper {
     }
 
     /**
+     * Gives the weather of a match row saved before version {@link #FORMAT_VERSION} an empty list of stoppages. Like
+     * {@link #withBowlerRatings}, it only touches objects.
+     *
+     * @return the same tree, changed in place
+     */
+    private static JsonNode withNoStoppages(JsonNode row) {
+        if (row.path("weather") instanceof ObjectNode weather && !weather.has("stoppages")) {
+            weather.putArray("stoppages");
+        }
+        return row;
+    }
+
+    /**
      * Gives each bowler in a match saved before version {@link #WITHOUT_BATTER_TRAITS} the accuracy and movement they
      * played with, which was their overall rating, as that's what the bowling played as before the two counted. Only
      * objects are touched, so JSON of the wrong shape is still refused as it would have been.
@@ -192,9 +214,9 @@ public final class MatchMapper {
     }
 
     /**
-     * Gives each batter in a match saved before version {@link #FORMAT_VERSION} the running, power and play against the
-     * short ball they played with, which was their overall rating. Like {@link #withBowlerRatings}, it only touches
-     * objects.
+     * Gives each batter in a match saved before version {@link #WITHOUT_STOPPAGES} the running, power and play against
+     * the short ball they played with, which was their overall rating. Like {@link #withBowlerRatings}, it only
+     * touches objects.
      *
      * @param match as for {@link #withBowlerRatings}
      * @return the same tree, changed in place
@@ -308,11 +330,15 @@ public final class MatchMapper {
     }
 
     private static SavedWeather saved(MatchWeather weather) {
-        return new SavedWeather(weather.skies(), weather.dew());
+        return new SavedWeather(weather.skies(), weather.dew(), weather.stoppages().stream()
+                .map(s -> new SavedStoppage(s.cause(), s.from(), s.overs()))
+                .toList());
     }
 
     private static MatchWeather weather(SavedWeather saved) {
-        return new MatchWeather(saved.skies(), saved.dew());
+        return new MatchWeather(saved.skies(), saved.dew(), saved.stoppages().stream()
+                .map(s -> new Stoppage(s.cause(), s.from(), s.overs()))
+                .toList());
     }
 
     private static SavedToss saved(Toss toss) {

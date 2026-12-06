@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.web.MatchDto;
-import org.merrihurst.subtletungsten.model.Interval;
+import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -381,9 +381,12 @@ public class MainController {
 
     private static void putInterval(Match match, Map<String, Object> model) {
         // Mustache treats a missing value as false, so the templates can test for the break with {{#interval}}
-        Interval interval = match.currentInterval();
+        BreakInPlay interval = match.currentBreak();
         if (interval != null) {
             model.put("interval", interval);
+            if (interval.detail() != null) {
+                model.put("breakDetail", interval.detail());
+            }
         }
     }
 

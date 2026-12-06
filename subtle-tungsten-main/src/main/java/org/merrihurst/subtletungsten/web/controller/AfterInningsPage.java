@@ -61,7 +61,9 @@ final class AfterInningsPage {
     static void putResult(Match match, MatchResult result, List<Scorecard> scorecards, Map<String, Object> model) {
         if (result.drawn()) {
             model.put("headline", "Match drawn");
-            model.put("detail", "Time ran out after " + match.type().getDays() + " days.");
+            int lost = match.oversLostToWeather();
+            model.put("detail", "Time ran out after " + match.type().getDays() + " days."
+                    + (lost == 0 ? "" : " The weather cost " + lost + (lost == 1 ? " over." : " overs.")));
         } else if (result.isTie()) {
             model.put("headline", "It's a tie!");
             model.put("detail", "The scores finished level.");
