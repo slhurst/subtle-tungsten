@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.api.dto.toserver.ReviewDecision;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -57,6 +58,16 @@ public class MatchStateController {
     public MatchState nextBatter(@Payload NextBatter nextBatter, SimpMessageHeaderAccessor headers) {
         return toMatchState(matchService.nextBatter(clientId(headers), nextBatter.matchId, nextBatter.position,
                 nextBatter.batterName, nextBatter.aggression));
+    }
+
+    /**
+     * Reviews or accepts the umpire's decision that has stopped the over, then bowls the rest of it.
+     */
+    @MessageMapping("/review")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState review(@Payload ReviewDecision decision, SimpMessageHeaderAccessor headers) {
+        return toMatchState(matchService.review(clientId(headers), decision.matchId, decision.position,
+                decision.review));
     }
 
     /**

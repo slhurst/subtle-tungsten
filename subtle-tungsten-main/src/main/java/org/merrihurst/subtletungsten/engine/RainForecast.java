@@ -1,0 +1,104 @@
+package org.merrihurst.subtletungsten.engine;
+
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+/**
+ * Draws when rain or bad light will stop a match, from the skies {@link WeatherForecast} drew for it. Like those, the
+ * draws must never come from the generator that decides each ball. It's a component of its own so that tests can keep
+ * the players on.
+ * <p>
+ * Clear days are never interrupted. In a multi-day match, each cloudy or overcast day may see a spell of rain, starting
+ * at any time and lasting up to the rest of the day, and may close early for bad light. A limited-overs match is only
+ * delayed by rain before it starts, and then each side loses the same number of overs, so no target needs revising. It
+ * always leaves each side enough overs for a result.
+ */
+@Component
+public class RainForecast {
+    /**
+     * The chance of rain on a cloudy day of a multi-day match, and on an overcast one.
+     */
+    static final double CLOUDY_RAIN = 0.2;
+    static final double OVERCAST_RAIN = 0.5;
+
+    /**
+     * The chance that a cloudy day of a multi-day match closes early for bad light, and that an overcast one does.
+     */
+    static final double CLOUDY_BAD_LIGHT = 0.1;
+    static final double OVERCAST_BAD_LIGHT = 0.25;
+
+    /**
+     * The most overs bad light takes off the end of a day.
+     */
+    static final int MOST_LOST_TO_LIGHT = 15;
+
+    /**
+     * The chance that rain delays the start of a limited-overs match under a cloudy sky, and under an overcast one.
+     */
+    static final double CLOUDY_DELAY = 0.1;
+    static final double OVERCAST_DELAY = 0.3;
+
+    /**
+     * @return the fewest overs a delay leaves each side in a limited-overs match, as the laws need for a result
+     */
+    static int fewestOvers(MatchType type) {
+        return type == MatchType.TWENTY_OVER ? 5 : 20;
+    }
+
+    /**
+     * @return the weather with the match's stoppages drawn for it
+     */
+    public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+        return weather.withStoppages(type.isMultiDay() ? overDays(weather, type, random)
+                : delayedStart(weather.skyOn(1), type, random));
+    }
+
+    private static List<Stoppage> overDays(MatchWeather weather, MatchType type, RandomGenerator random) {
+        List<Stoppage> stoppages = new ArrayList<>();
+        for (int day = 1; day <= type.getDays(); day++) {
+            Weather.Sky sky = weather.skyOn(day);
+            if (sky == Weather.Sky.CLEAR) {
+                continue;
+            }
+            boolean overcast = sky == Weather.Sky.OVERCAST;
+            int end = day * type.getOversPerDay();
+            int start = end - type.getOversPerDay();
+            int dryFrom = start;
+            if (random.nextDouble() < (overcast ? OVERCAST_RAIN : CLOUDY_RAIN)) {
+                int from = start + random.nextInt(type.getOversPerDay());
+                Stoppage rain = new Stoppage(Stoppage.Cause.RAIN, from, 1 + random.nextInt(end - from));
+                stoppages.add(rain);
+                dryFrom = rain.end();
+            }
+            if (random.nextDouble() < (overcast ? OVERCAST_BAD_LIGHT : CLOUDY_BAD_LIGHT)) {
+                int from = Math.max(dryFrom, end - 1 - random.nextInt(MOST_LOST_TO_LIGHT));
+                if (from < end) {
+                    stoppages.add(new Stoppage(Stoppage.Cause.BAD_LIGHT, from, end - from));
+                }
+            }
+        }
+        return stoppages;
+    }
+
+    private static List<Stoppage> delayedStart(Weather.Sky sky, MatchType type, RandomGenerator random) {
+        double chance = switch (sky) {
+            case CLEAR -> 0;
+            case CLOUDY -> CLOUDY_DELAY;
+            case OVERCAST -> OVERCAST_DELAY;
+        };
+        if (random.nextDouble() >= chance) {
+            return List.of();
+        }
+        // Squared, so short delays are much commoner than long ones
+        double length = random.nextDouble();
+        int lost = 1 + (int) (length * length * (type.getMaxOvers() - fewestOvers(type)));
+        return List.of(new Stoppage(Stoppage.Cause.RAIN, 0, lost));
+    }
+}

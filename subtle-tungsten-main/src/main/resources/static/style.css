@@ -215,7 +215,8 @@ body {
     border-left-color: var(--bs-danger);
 }
 
-.commentary-callout[data-kind=CHANCE] {
+.commentary-callout[data-kind=CHANCE],
+.commentary-callout[data-kind=REVIEW] {
     border-left-color: var(--bs-warning);
 }
 

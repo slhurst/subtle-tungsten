@@ -10,18 +10,10 @@ each, as getting set and fielding did, so totals stay realistic.
   and ends (a green seamer, a subcontinent dustbowl, a flat road), and its boundary size could shift the share of 4s and
   6s. A home side could get a small edge. Mostly data, as the pitch curve already exists.
 
-## Players
-
-- **Captains who use their bowlers' strengths.** The computer's captain picks bowlers by overall rating, style and the
-  pitch. It could turn to its biggest swinger under cloud or with the new ball, and to its most accurate bowler to
-  build pressure.
-
 ## Captaincy and tactics
 
 - **Field settings.** An attacking, balanced or defensive field for the bowling side, mirroring batting aggression:
   attacking fields bring more catches and more boundaries, defensive ones fewer wickets and more singles.
-- **Reviews (DRS).** A limited number of reviews per side for LBWs and catches behind, with umpiring errors drawn
-  separately. It adds drama and a decision for the user.
 
 ## Longer arcs
 
@@ -32,8 +24,7 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Shot direction for real.** `ShotDirection` is made up to suit the result. Modelling it from the bowler's line, the
   batter's hand and the field would make the picture of the ground mean something, and would underpin field settings.
   The `simulate.des` experiment is a natural home for it.
-- **Rain and bad light.** `Weather` (skies and dew) changes how the ball behaves but never stops play. Rain or bad
-  light could cost overs, making a multi-day draw likelier, and shorten a limited-overs match.
-- **Rain-revised targets.** Once weather can cost a limited-overs match overs, revise the target (DLS-style).
+- **Rain-revised targets.** Rain only delays the start of a limited-overs match, so both sides lose the same overs. With
+  a revised target (DLS-style), it could also stop either innings part way through.
 - **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew
   assumes a limited-overs match has exactly two innings, which a super over would break.

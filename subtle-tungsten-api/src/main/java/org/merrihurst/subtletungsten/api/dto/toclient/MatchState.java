@@ -44,12 +44,15 @@ import java.util.List;
  * @param day                  the day on which the next over will be bowled, or 0 if the match isn't split into days
  * @param nextBreak            the next break and how many overs away it is, e.g. {@code "Lunch in 12 overs"}, or an
  *                             empty string if the match isn't split into days
- * @param intervalTitle        the break the over just bowled has brought about, e.g. {@code "Lunch on day 1"}, or
- *                             {@code null} if play goes straight on
+ * @param intervalTitle        the break the over just bowled has brought about, e.g. {@code "Lunch on day 1"} or
+ *                             {@code "Rain stopped play"}, or {@code null} if play goes straight on
  * @param resumeLabel          what to call restarting play after the break, or {@code null} if there isn't one
+ * @param breakDetail          what the weather cost during that break, e.g. {@code "12 overs lost to rain."}, or
+ *                             {@code null} if it cost nothing
  * @param insight              the partnership, recent overs, charts and conditions
  * @param controls             what helps the user choose a bowler, or play several overs in a row
  * @param saveWarning          what to tell the user if the match isn't being saved, otherwise {@code null}
+ * @param reviews              the reviews left, any decision waiting for the user, and the latest verdict
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -60,8 +63,9 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String nextBowler, String nextBowlerType, String defaultBowler,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
+                         String breakDetail,
                          MatchInsight insight, PlayControls controls,
-                         boolean movedOn, Position position, String saveWarning) {
+                         boolean movedOn, Position position, String saveWarning, ReviewState reviews) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -186,11 +190,13 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String nextBreak = "";
         private String intervalTitle;
         private String resumeLabel;
+        private String breakDetail;
         private MatchInsight insight;
         private PlayControls controls;
         private boolean movedOn;
         private Position position;
         private String saveWarning;
+        private ReviewState reviews;
 
         private Builder() {
         }
@@ -345,6 +351,11 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder breakDetail(String breakDetail) {
+            this.breakDetail = breakDetail;
+            return this;
+        }
+
         public Builder resumeLabel(String resumeLabel) {
             this.resumeLabel = resumeLabel;
             return this;
@@ -375,13 +386,18 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder reviews(ReviewState reviews) {
+            this.reviews = reviews;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
-                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel,
-                    insight, controls, movedOn, position, saveWarning);
+                    canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
+                    insight, controls, movedOn, position, saveWarning, reviews);
         }
     }
 }

@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
@@ -151,7 +152,8 @@ final class Commentator {
             conceded += ball.bowlerRuns();
             wicket |= ball.wicket();
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
-                    + outcome(ball, bowler, wording(number, i + 1)) + pressure(ball);
+                    + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1))
+                    : appealed(ball, bowler, wording(number, i + 1))) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
             // Once six legal balls are bowled the over is done, even if it's still waiting for a new batter
             if (i == balls.size() - 1 && legalBalls == 6 && conceded == 0) {
@@ -197,6 +199,10 @@ final class Commentator {
             callouts.add(new Callout(Kind.WICKET, "Wicket! " + out.name() + " " + Scorecard.dismissal(ball, bowler)
                     + " " + scores.getOrDefault(out, 0) + " " + ballsFaced(out)));
         }
+        if (ball.appeal() != null && ball.appeal().status() == Appeal.Status.OVERTURNED) {
+            callouts.add(new Callout(Kind.REVIEW, "Overturned on review! " + batter.name()
+                    + (ball.wicket() ? " has to go" : " survives on " + score)));
+        }
         if (ball.missed() != null) {
             String what = ball.missed().type() == WicketType.STUMPED ? "Missed stumping! " : "Dropped! ";
             callouts.add(new Callout(Kind.CHANCE, what + batter.name() + " survives on " + score));
@@ -215,6 +221,22 @@ final class Commentator {
             partnership = 0;
         }
         return callouts;
+    }
+
+    /**
+     * @return what happened to a ball there was an appeal on, and what came of any review
+     */
+    private String appealed(BallResult ball, Player bowler, int wording) {
+        Appeal appeal = ball.appeal();
+        String given = appeal.givenOut() ? "given out " + Reviews.appealedFor(appeal)
+                : "a big appeal for " + Reviews.appealedFor(appeal) + " turned down";
+        return switch (appeal.status()) {
+            case PENDING, NOT_REVIEWED -> appeal.givenOut() ? outcome(ball, bowler, wording) : "no run, " + given;
+            case UPHELD -> (appeal.givenOut() ? outcome(ball, bowler, wording) : "no run, " + given)
+                    + ". Reviewed, and the decision stands";
+            case OVERTURNED -> appeal.givenOut() ? "no run, " + given + ", but overturned on review"
+                    : outcome(ball, bowler, wording) + ". Given not out, but overturned on review";
+        };
     }
 
     private static String milestone(int runs) {

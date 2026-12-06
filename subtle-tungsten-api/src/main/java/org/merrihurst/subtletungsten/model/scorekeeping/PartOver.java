@@ -21,6 +21,34 @@ public record PartOver(Player bowler, ImmutableList<BallResult> balls, Player st
     }
 
     /**
+     * @return whether the over has stopped for a side to decide whether to review its last ball
+     */
+    public boolean awaitingReview() {
+        return !balls.isEmpty() && balls.getLast().awaitingReview();
+    }
+
+    /**
+     * Settles the review the over is waiting on. A batter reprieved goes back on strike; one now out leaves it empty.
+     *
+     * @param review whether the side asks for a review
+     * @throws IllegalStateException if the over isn't {@linkplain #awaitingReview() waiting for one}
+     */
+    public PartOver decideReview(boolean review) {
+        if (!awaitingReview()) {
+            throw new IllegalStateException("There's nothing to review");
+        }
+        BallResult before = balls.getLast();
+        BallResult after = before.decideReview(review);
+        ImmutableList<BallResult> decided = ImmutableList.<BallResult>builder()
+                .addAll(balls.subList(0, balls.size() - 1))
+                .add(after)
+                .build();
+        // An appealed ball scores nothing, so its batter was on strike and the batters haven't crossed
+        Player onStrike = before.wicket() == after.wicket() ? striker : after.wicket() ? null : after.batter();
+        return new PartOver(bowler, decided, onStrike, nonStriker);
+    }
+
+    /**
      * @return whether a wicket has left one end empty, waiting for the next batter
      */
     public boolean needsBatter() {

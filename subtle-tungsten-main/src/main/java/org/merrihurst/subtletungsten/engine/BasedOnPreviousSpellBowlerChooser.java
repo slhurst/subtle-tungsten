@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -32,7 +33,10 @@ import java.util.stream.Collectors;
  * because the batters have changed.
  * <p>
  * In the same way it prefers a quick bowler when a batter at the crease is weak against the short ball, the quicker the
- * bowler the more so.
+ * bowler the more so. That too only counts when a new bowler comes on.
+ * <p>
+ * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
+ * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
  */
 @Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
@@ -98,15 +102,18 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
                 p -> workload.tiredness(p, previousOvers)));
 
         // A bowler who has used up their overs comes off, even part way through a spell
-        List<Player> available = sortTeamByBowling(team, stage, batters, tiredness).stream()
+        List<Player> eligible = team.players().stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && oversBowled(player, previousOvers) < maxOversPerBowler)
                 .toList();
-        if (lastBowlerThisEnd != null && available.contains(lastBowlerThisEnd)
+        if (lastBowlerThisEnd != null && eligible.contains(lastBowlerThisEnd)
                 && tiredness.get(lastBowlerThisEnd).total() < REST_AT + WICKET_LEEWAY * wicketsInSpell(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;
         }
+        // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell
+        ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
+        List<Player> available = sortByBowling(eligible, stage, batters, tiredness, strengths);
         List<Player> notJustOff = available.stream()
                 .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
                 .toList();
@@ -141,36 +148,46 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      * Best first, by how well each is expected to bowl the next over, tiredness included. The sort is stable, so
      * bowlers the chooser rates equally stay in team order.
      */
-    private static List<Player> sortTeamByBowling(Team team, MatchStage stage, List<Player> batters,
-                                                  Map<Player, Workload.Tiredness> tiredness) {
+    private static List<Player> sortByBowling(List<Player> players, MatchStage stage, List<Player> batters,
+                                              Map<Player, Workload.Tiredness> tiredness,
+                                              ToDoubleFunction<Player> strengths) {
         Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
-                - Workload.ratingCost(tiredness.get(p).total())).reversed();
-        return team.players().stream().sorted(bestFirst).toList();
+                + strengths.applyAsDouble(p) - Workload.ratingCost(tiredness.get(p).total())).reversed();
+        return players.stream().sorted(bestFirst).toList();
     }
 
     /**
      * How good the chooser expects the bowler to be at this stage of the match, against these batters.
      */
     static double expectedRating(Player bowler, MatchStage stage, List<Player> batters) {
-        double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
-                * PREFERENCE_PER_PROGRESS;
         BowlingAttributes bowling = bowler.bowlingAttributes();
         int rating = bowling.overallRating();
         if (bowling.style().isSpin()) {
             long turnedAwayFrom = batters.stream()
                     .filter(batter -> bowling.turnsAwayFrom(batter.battingAttributes().hand()))
                     .count();
-            return rating + spinFavoured + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
+            return rating + pitchPreference(bowling, stage) + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
-        return rating - spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0)
-                + shortBallPreference(bowling, batters);
+        return rating + pitchPreference(bowling, stage) + shortBallPreference(bowling, batters);
+    }
+
+    /**
+     * What the captain expects the pitch to be worth to a bowler of this style, judging from the stage of the match.
+     */
+    static double pitchPreference(BowlingAttributes bowling, MatchStage stage) {
+        double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
+                * PREFERENCE_PER_PROGRESS;
+        if (bowling.style().isSpin()) {
+            return spinFavoured;
+        }
+        return -spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
     }
 
     /**
      * Rating points the chooser credits a bowler with for the weaknesses against the short ball of the batters at the
      * crease. Each counts for their {@link #SHARE_OF_THE_OVER} of what {@code AttributeBasedBallCalculator} takes off
-     * their edge against this bowler, which grows with the bowler's speed.
-     * A batter strong against the short ball costs nothing, as a captain looks for a weakness to attack.
+     * their edge against this bowler, which grows with the bowler's speed. A batter strong against the short ball costs
+     * nothing, as a captain looks for a weakness to attack.
      */
     private static double shortBallPreference(BowlingAttributes bowling, List<Player> batters) {
         return batters.stream()

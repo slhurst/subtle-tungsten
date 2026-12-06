@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -209,6 +210,23 @@ public class Innings {
     }
 
     /**
+     * Takes away overs the innings no longer has time for, e.g. because rain has eaten into a match's time, ending it
+     * if it has already bowled all it now can. It does nothing to an innings that's complete, or part way through an
+     * over, as time is only lost between overs.
+     *
+     * @param maxOvers the most overs the innings can now last; it never raises the limit
+     */
+    public void cutShort(int maxOvers) {
+        if (status == COMPLETE || partOver != null) {
+            return;
+        }
+        setMaxOvers(Math.min(getMaxOvers(), maxOvers));
+        if (overs.size() >= getMaxOvers()) {
+            status = COMPLETE;
+        }
+    }
+
+    /**
      * @return the most overs one bowler may bowl in this innings, worked out from its {@linkplain #getMaxOvers() overs}
      * so that an innings cut short by time has a lower limit, or {@link Integer#MAX_VALUE} if there's no limit
      */
@@ -309,6 +327,24 @@ public class Innings {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();
+    }
+
+    /**
+     * @return how many reviews the side has left this innings, counting an over stopped part way through
+     */
+    public int reviewsLeft(Appeal.Side side) {
+        return reviewsLeft(side, partOver);
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet, or
+     *                {@code null} if there isn't one
+     * @return how many reviews the side has left this innings
+     */
+    public int reviewsLeft(Appeal.Side side, PartOver current) {
+        Stream<BallResult> balls = Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()),
+                current == null ? Stream.empty() : current.balls().stream());
+        return Math.max(0, matchType.reviewsPerInnings() - Appeal.reviewsLost(balls.toList(), side));
     }
 
     /**

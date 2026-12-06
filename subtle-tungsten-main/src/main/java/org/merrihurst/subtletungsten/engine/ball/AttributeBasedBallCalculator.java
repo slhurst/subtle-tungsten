@@ -187,13 +187,13 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * How much of the gap between a bowler's accuracy and their overall rating counts towards how hard they are to
      * score off. It's half, as for a batter's specific abilities, which share the edge equally with another.
      */
-    static final double ACCURACY_WEIGHT = 0.5;
+    public static final double ACCURACY_WEIGHT = 0.5;
 
     /**
      * How much of the gap between a bowler's movement and their overall rating counts towards how hard they are to
      * stay in against, for the same reason as {@link #ACCURACY_WEIGHT}.
      */
-    static final double MOVEMENT_WEIGHT = 0.5;
+    public static final double MOVEMENT_WEIGHT = 0.5;
 
     /**
      * How far a bowler's movement must be above their overall rating to double what the conditions that help movement
@@ -339,7 +339,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * falling to none as far below. A big swinger gets more out of a new ball or a cloudy day, and loses more when
      * the ball goes soft or the sky clears, than a bowler who relies on line and length.
      */
-    static double movementFactor(BowlingAttributes bowling) {
+    public static double movementFactor(BowlingAttributes bowling) {
         return Math.clamp(1 + (bowling.movement() - bowling.overallRating()) / MOVEMENT_POINTS_PER_CONDITIONS, 0, 2);
     }
 
@@ -356,7 +356,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * Like {@link #weatherRating(BowlingStyle, Weather)}, but the sky's effect on a seamer's swing is scaled by how much
      * they move the ball (see {@link #movementFactor}). Dew takes away everyone's grip alike.
      */
-    static double weatherRating(BowlingAttributes bowling, Weather weather) {
+    public static double weatherRating(BowlingAttributes bowling, Weather weather) {
         return weatherRating(bowling.style(), weather, movementFactor(bowling));
     }
 
@@ -378,7 +378,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * the rating as it was before the ball's age counted. Spinners don't care how old the ball is, so it's only applied
      * to seamers, and {@code style} only decides whether they reverse it.
      */
-    static double ballAgeRating(BowlingStyle style, int ballAge) {
+    public static double ballAgeRating(BowlingStyle style, int ballAge) {
         double newBall = NEW_BALL_RATING * Math.clamp(1 - ballAge / (double) NEW_BALL_OVERS, 0, 1);
         double soft = SOFT_BALL_RATING * Math.clamp((ballAge - NEW_BALL_OVERS) / (double) SOFT_BALL_OVERS, 0, 1);
         if (style != BowlingStyle.FAST && style != BowlingStyle.FAST_MEDIUM) {

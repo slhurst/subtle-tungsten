@@ -1,0 +1,12 @@
+{{! Shown instead of the usual controls while play waits for the user to review a decision or accept it }}
+<div id="reviewControls" class="hidden">
+    <div class="alert alert-warning">
+        <div id="reviewDecision" class="fw-semibold"></div>
+        <div id="reviewFeeling"></div>
+        <div id="reviewCount" class="small"></div>
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+        <button id="acceptDecision" type="button" class="btn btn-outline-secondary" aria-keyshortcuts="A" disabled>Accept decision</button>
+        <button id="takeReview" type="button" class="btn btn-primary px-4" aria-keyshortcuts="R" disabled>Review</button>
+    </div>
+</div>

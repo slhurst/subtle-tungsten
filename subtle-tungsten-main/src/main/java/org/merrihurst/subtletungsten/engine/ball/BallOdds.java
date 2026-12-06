@@ -322,6 +322,13 @@ final class BallOdds {
         return pressureOdds.pressingDotBalls(pressure);
     }
 
+    /**
+     * @return whether the partnership has lasted long enough to be settled, and so give the batters its full relief
+     */
+    boolean settledPartnership(Pressure pressure) {
+        return pressure.partnershipBalls() >= pressureOdds.settledBalls();
+    }
+
     static BallOdds of(MatchType matchType) {
         return switch (matchType) {
             case TEST -> TEST;
