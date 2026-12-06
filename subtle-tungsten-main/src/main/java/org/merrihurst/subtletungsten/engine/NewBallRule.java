@@ -41,7 +41,8 @@ public final class NewBallRule {
     }
 
     /**
-     * @return the ball for the over to come, or the one in progress
+     * @return the ball for the over to come, or the one in progress. Only finished overs count, as a ball is only
+     * changed between overs
      */
     public static BallInUse ballFor(Innings innings) {
         MatchType type = innings.getMatchType();

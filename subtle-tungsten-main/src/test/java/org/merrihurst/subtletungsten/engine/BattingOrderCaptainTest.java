@@ -79,6 +79,15 @@ class BattingOrderCaptainTest {
     }
 
     @Test
+    void theWicketkeeperIsNeverTheNightwatchman() {
+        List<Player> players = new ArrayList<>(batting(false).players());
+        // A better defender than the usual nightwatchman, but the keeper
+        players.set(DEFENDER - 1, new Player("Keeper", new BattingAttributes(50), new BowlingAttributes(50), true));
+        Team team = new Team(players, "Bat", 1);
+        assertEquals(team.players().get(DEFENDER), sentIn(innings(team, MatchType.TEST), elapsed(85)));
+    }
+
+    @Test
     void nobodyIsProtectedEarlierInTheDayOrOnTheLastOne() {
         Team team = batting(false);
         Player next = team.players().get(NEXT_IN);

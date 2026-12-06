@@ -22,7 +22,8 @@ public record BallCondition(String name, String detail) {
     private static final int NEW_BALL_DUE_NOTICE = 10;
 
     /**
-     * The condition of the ball if every new one is taken as soon as it's due.
+     * The condition of the ball if every new one is taken as soon as it's due. A captain may hold one back, so for an
+     * innings in play, ask the engine's {@code NewBallRule} which ball is in use.
      *
      * @param oversBowled the overs of the innings finished, so the condition is that of the ball for the over to come,
      *                    or the one in progress

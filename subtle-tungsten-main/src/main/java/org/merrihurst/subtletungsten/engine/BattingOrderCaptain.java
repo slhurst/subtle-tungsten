@@ -144,13 +144,13 @@ final class BattingOrderCaptain {
      */
     private static Player hitter(List<Player> waiting) {
         Player next = waiting.getFirst();
-        BattingAttributes usual = next.battingAttributes();
+        BattingAttributes nextIn = next.battingAttributes();
         return waiting.stream()
                 .filter(p -> {
                     BattingAttributes batting = p.battingAttributes();
                     return batting.powerAbility() > batting.overallRating()
-                            && batting.powerAbility() >= usual.powerAbility() + POWER_TO_PROMOTE
-                            && batting.overallRating() >= usual.overallRating() - MOST_RATING_GIVEN_UP;
+                            && batting.powerAbility() >= nextIn.powerAbility() + POWER_TO_PROMOTE
+                            && batting.overallRating() >= nextIn.overallRating() - MOST_RATING_GIVEN_UP;
                 })
                 .max(Comparator.comparingInt(p -> p.battingAttributes().powerAbility()))
                 .orElse(next);

@@ -15,10 +15,10 @@ import java.util.function.Function;
  * <p>
  * Batting first, or second, the side bats on to a big total, and settles for less as the match goes on and the pitch
  * wears. Once there's only just time left to force a result, it declares on any competitive total (batting second, as
- * long as it's well ahead). Batting third, it's setting the other side a target, so it declares once the target would take a scoring
- * rate that side can't expect to reach in the time left, while leaving enough overs to bowl it out. The rate falls as
- * the pitch wears, because batting last on a worn pitch is harder. That holds after a follow-on too: the side following
- on bats third, and only declares once it has got far enough ahead to set a target.
+ * long as it's well ahead). Batting third, it's setting the other side a target, so it declares once the target would
+ * take a scoring rate that side can't expect to reach in the time left, while leaving enough overs to bowl it out. The
+ * rate falls as the pitch wears, because batting last on a worn pitch is harder. That holds after a follow-on too: the
+ * side following on bats third, and only declares once it has got far enough ahead to set a target.
  */
 public final class DeclarationRule {
 

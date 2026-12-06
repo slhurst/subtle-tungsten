@@ -67,6 +67,7 @@ class DeclarationRuleTest {
         assertFalse(shouldDeclare(new Situation(1, 320, 320, 181, 0.2)), "there's still time");
         assertTrue(shouldDeclare(new Situation(1, 320, 320, 180, 0.2)));
         assertFalse(shouldDeclare(new Situation(1, 299, 299, 180, 0.2)), "not yet competitive");
+        assertTrue(shouldDeclare(new Situation(1, 320, 320, 20, 0.2)));
         assertFalse(shouldDeclare(new Situation(1, 320, 320, 19, 0.2)), "too late to bowl anyone out");
     }
 
