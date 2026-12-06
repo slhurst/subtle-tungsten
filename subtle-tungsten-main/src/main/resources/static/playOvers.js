@@ -38,6 +38,9 @@ function createOverRun(options) {
 
     // Why play should stop after the over a reply describes, or null if it can carry on
     function stopReason(state) {
+        if (state.reviews && state.reviews.decision) {
+            return "there's a decision to review";
+        }
         if (state.needsBatter || (state.balls || []).some(function (ball) { return ball.wicket; })) {
             return "a wicket fell";
         }

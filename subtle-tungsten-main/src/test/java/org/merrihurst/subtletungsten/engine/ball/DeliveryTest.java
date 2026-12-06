@@ -22,7 +22,7 @@ class DeliveryTest {
     void anOrdinaryBallChangesNothing() {
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
                         BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
-                        FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE),
+                        FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null),
                 Delivery.of(BOWLER, BATTER, MatchType.TEST));
     }
 
@@ -34,14 +34,14 @@ class DeliveryTest {
         Delivery changed = Delivery.of(BOWLER, BATTER, MatchType.FIFTY_OVER)
                 .withAggression(BattingAggression.ATTACK).withPitch(PitchAttributes.WORN).withBatterState(state)
                 .withBallAge(63).withFatigue(2.5).withKeeping(85).withPressure(pressure).withWeather(weather)
-                .withPhase(InningsPhase.POWERPLAY);
+                .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
-                PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY), changed);
+                PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER), changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }
 
     @Test
-    void everyPartIsNeeded() {
+    void everyPartButTheNonStrikerIsNeeded() {
         Delivery ball = Delivery.of(BOWLER, BATTER, MatchType.TEST);
         assertThrows(NullPointerException.class, () -> Delivery.of(null, BATTER, MatchType.TEST));
         assertThrows(NullPointerException.class, () -> Delivery.of(BOWLER, null, MatchType.TEST));

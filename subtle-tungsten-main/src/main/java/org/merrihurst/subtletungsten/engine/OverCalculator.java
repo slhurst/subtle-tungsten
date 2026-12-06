@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -17,6 +18,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayDeque;
@@ -32,27 +34,48 @@ public class OverCalculator {
 
     private final BallCalculator ballCalculator;
     private final Fielding fielding;
+    private final Umpiring umpiring;
 
     /**
-     * Fields with {@link Fielding#unseeded()}, as the app does.
+     * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
      */
-    @Autowired
     public OverCalculator(BallCalculator ballCalculator) {
         this(ballCalculator, Fielding.unseeded());
     }
 
+    /**
+     * Plays under a {@linkplain Umpiring#perfect() perfect} umpire.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding) {
+        this(ballCalculator, fielding, Umpiring.perfect());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring) {
         this.ballCalculator = ballCalculator;
         this.fielding = fielding;
+        this.umpiring = umpiring;
+    }
+
+    /**
+     * The app's: unseeded fielding, and an umpire who makes mistakes unless that's switched off, as it is for tests
+     * that play the whole app, so that chance doesn't stop them for a review.
+     */
+    @Autowired
+    public OverCalculator(BallCalculator ballCalculator,
+                          @Value("${subtletungsten.umpiring-errors:true}") boolean umpiringErrors) {
+        this(ballCalculator, Fielding.unseeded(), umpiringErrors ? Umpiring.unseeded() : Umpiring.perfect());
     }
 
     /**
      * Bowls the rest of an over: until six legal balls have been bowled, so a wide or no-ball is bowled again.
      *
      * @param start the over so far, with a batter on strike
-     * @return the finished over, or the part-over waiting for a batter
+     * @return the finished over, or the part-over waiting for a batter or a review
      */
     public Result bowl(PartOver start, Conditions conditions) {
+        if (start.awaitingReview()) {
+            throw new IllegalArgumentException("A review is waiting to be decided");
+        }
         if (start.needsBatter()) {
             throw new IllegalArgumentException("A batter is needed on strike");
         }
@@ -68,9 +91,20 @@ public class OverCalculator {
         int keeping = keeping(conditions.bowlingTeam());
         while (legalBalls < 6) {
             BallResult ballResult = ballCalculator.calculateBall(conditions.delivery(bowler, striker,
-                    batterState(striker, conditions, balls, start.balls().size()), keeping, pressure));
-            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler).withNonStriker(nonStriker);
+                    nonStriker, batterState(striker, conditions, balls, start.balls().size()), keeping, pressure));
+            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
+            ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
+                    .withNonStriker(nonStriker);
+            if (ballResult.awaitingReview()) {
+                ballResult = review(ballResult, conditions, balls.subList(start.balls().size(), balls.size()),
+                        waiting.isEmpty());
+            }
             balls.add(ballResult);
+            if (ballResult.awaitingReview()) {
+                // Nobody comes in until it's decided, even if the wicket would end the innings
+                return new Result.UnderReview(new PartOver(bowler, ImmutableList.copyOf(balls),
+                        ballResult.wicket() ? null : striker, nonStriker));
+            }
             // After fielding, so a dropped catch counts as the dot ball it is
             pressure = pressure.after(ballResult);
             if (ballResult.isLegal()) {
@@ -108,6 +142,27 @@ public class OverCalculator {
             }
         }
         return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), nonStriker, striker));
+    }
+
+    /**
+     * Decides an appeal, unless it's the user's to decide, in which case it's left waiting for them.
+     *
+     * @param bowledSinceStart the balls bowled since {@link #bowl} was called, whose lost reviews
+     *                         {@link Conditions#reviews()} doesn't count yet
+     * @param nobodyWaiting    whether a wicket would end the innings
+     */
+    private static BallResult review(BallResult ball, Conditions conditions, List<BallResult> bowledSinceStart,
+                                     boolean nobodyWaiting) {
+        Appeal appeal = ball.appeal();
+        Appeal.Side side = appeal.reviewer();
+        int left = conditions.reviews().left(side) - Appeal.reviewsLost(bowledSinceStart, side);
+        if (left <= 0) {
+            return ball.decideReview(false);
+        }
+        if (side == conditions.reviews().userSide()) {
+            return ball;
+        }
+        return ball.decideReview(ReviewRule.reviews(appeal.doubt(), left, ball.wicket() && nobodyWaiting));
     }
 
     /**
@@ -149,41 +204,49 @@ public class OverCalculator {
      * @param weather     the weather the over is bowled in. It's the same for the whole over, as the day and the
      *                    innings, which decide it, only change between overs
      * @param phase       the phase of the innings the over is bowled in, which sets the field
+     * @param reviews     the reviews each side had left at the start of the (part-)over being bowled, and whose are the
+     *                    user's to ask for
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, Function<Player, BattingAggression> aggression,
                              PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
-                             Pressure pressure, Weather weather, InningsPhase phase) {
+                             Pressure pressure, Weather weather, InningsPhase phase, Reviews reviews) {
         /**
          * Conditions for a fresh bowler with a new ball, at the start of an innings with no pressure on the batting
          * side, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so with the field set as in
-         * a Test. The {@code with} methods change one thing from there.
+         * a Test, and with no reviews. The {@code with} methods change one thing from there.
          */
         public static Conditions of(MatchType matchType, List<Player> yetToBat, Team bowlingTeam,
                                     OptionalInt runsNeeded, OnWicket onWicket,
                                     Function<Player, BattingAggression> aggression, PitchAttributes pitch,
                                     Function<Player, BatterState> batters) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    0, 0, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE);
+                    0, 0, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    ballAge, fatigue, pressure, weather, phase);
+                    ballAge, fatigue, pressure, weather, phase, reviews);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    ballAge, fatigue, pressure, weather, phase);
+                    ballAge, fatigue, pressure, weather, phase, reviews);
+        }
+
+        public Conditions withReviews(Reviews reviews) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
+                    ballAge, fatigue, pressure, weather, phase, reviews);
         }
 
         /**
-         * The ball the {@code striker} faces next, which differs from the others of the over only in what the
-         * striker's innings and the pressure have come to.
+         * The ball the {@code striker} faces next, which differs from the others of the over only in who is at which
+         * end, what the striker's innings has come to and the pressure.
          */
-        Delivery delivery(Player bowler, Player striker, BatterState batterState, int keeping, Pressure pressure) {
+        Delivery delivery(Player bowler, Player striker, Player nonStriker, BatterState batterState, int keeping,
+                          Pressure pressure) {
             return new Delivery(bowler, striker, matchType, aggression.apply(striker), pitch, batterState, ballAge,
-                    fatigue, keeping, pressure, weather, phase);
+                    fatigue, keeping, pressure, weather, phase, nonStriker);
         }
 
         public Conditions {
@@ -197,6 +260,23 @@ public class OverCalculator {
             Objects.requireNonNull(pressure, "pressure");
             Objects.requireNonNull(weather, "weather");
             Objects.requireNonNull(phase, "phase");
+            Objects.requireNonNull(reviews, "reviews");
+        }
+    }
+
+    /**
+     * The reviews to be had.
+     *
+     * @param batting  how many the batting side has left
+     * @param bowling  how many the bowling side has left
+     * @param userSide the side whose reviews the user asks for, so the over stops for them, or {@code null} if the
+     *                 computer's captain decides for both
+     */
+    public record Reviews(int batting, int bowling, Appeal.Side userSide) {
+        public static final Reviews NONE = new Reviews(0, 0, null);
+
+        int left(Appeal.Side side) {
+            return side == Appeal.Side.BATTING ? batting : bowling;
         }
     }
 
@@ -214,9 +294,15 @@ public class OverCalculator {
     }
 
     /**
-     * Either a finished over, or one stopped part way through.
+     * Either a finished over, or one stopped part way through, for a batter or a review.
      */
     public sealed interface Result {
+        /**
+         * The over has stopped for the user to decide whether to review its last ball.
+         */
+        record UnderReview(PartOver partOver) implements Result {
+        }
+
         /**
          * The over was bowled to its end, or until the match was won or the batting side was all out.
          */

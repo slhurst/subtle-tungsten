@@ -111,7 +111,8 @@ waits for a replay to end.
 
 ### Controls
 
-"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a break, a
+"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a
+[review](#reviews) for you to decide, a break, a
 milestone (a batter reaching a multiple of 50, or the side a multiple of 100), the end of the innings, or when you press
 Stop. When your side is bowling, your chosen bowler takes the first of those overs and the computer's captain picks for
 the rest.
@@ -246,6 +247,22 @@ interrupted, and the batch simulator never stops.
   in a T20 and 20 in a 50-over match, with short delays much the commonest. The bowlers' allowance and the powerplay
   shrink with the innings. Once play starts it isn't stopped, as that would need a revised target. No match is abandoned.
 
+### Reviews
+
+Umpires sometimes get LBWs and catches behind wrong. About one batter in ten who's really out that way is given not
+out, and about as many are wrongly given out, so innings totals stay where they were. Other appeals are rightly turned
+down. Each side can review a decision that goes against it: the batting side when given out, the bowling side when its
+appeal is turned down. A review shows what really happened, with no "umpire's call". Each side has 3 unsuccessful
+reviews an innings in a Test and 2 in a limited-overs match; a successful one is kept.
+
+When your side can review, play stops, part way through the over if need be, until you review or accept the decision
+(R or A). All you have to go on is how sure your player is that the umpire is wrong. It tends to be right, but not
+always. The computer's captain decides for its side by the same measure, asking more of its last review, and always
+reviews a wicket that would end its innings. It decides for both sides in the batch simulator.
+
+The umpire draws from a generator of their own, like fielding, and is perfect if the app is started with
+`subtletungsten.umpiring-errors=false`. `FallibleUmpiring` has the numbers.
+
 ### Powerplays and phases
 
 A limited-overs innings has three phases (`InningsPhase`). The powerplay is the first 10 overs of a 50-over innings and
@@ -296,12 +313,16 @@ rating is judged by them as before.
 Besides their other ratings, each batter has three traits on the same scale, so two of the same overall rating can score
 in different ways:
 
-- **Running.** Each 10 points above their overall rating gives a fifth fewer run outs, and a fifth more of their scoring
-  shots' share of 2s and 3s, at the expense of singles. Below it, the reverse. It's the striker's running that counts.
+- **Running.** A run needs both batters, so what counts is the pair's average gap between running and overall rating.
+  Each 10 points of it above level gives the striker a fifth fewer run outs, and a fifth more of their scoring shots'
+  share of 2s and 3s, at the expense of singles. Below level, the reverse. So one batter's running counts for half.
 - **Power.** A batter with more power than their overall rating hits more 4s and 6s but scores off fewer balls; one with
   less rotates the strike. The two about cancel out in runs.
 - **The short ball.** Only seamers quicker than 75mph test it, fully so from 90mph, where half the gap between the trait
   and the overall rating is added to the batter's edge.
+
+When the computer brings on a new bowler, it favours a quick one if a batter at the crease is weak against the short
+ball, by half of what the weakness is worth against that bowler for each such batter.
 
 The batters in the squads rated 55 or more have their own traits; anyone else's equal their overall rating, and they bat
 exactly as before. The other calculators ignore all three.

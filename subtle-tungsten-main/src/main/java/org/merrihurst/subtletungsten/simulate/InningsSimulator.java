@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
@@ -99,14 +100,17 @@ public class InningsSimulator {
      * Simulates one innings, as if it were a match of its own, so each player's form is drawn for it. The form comes
      * from a generator of its own, seeded from the same seed but with a different algorithm from the ball
      * calculator's, so the innings is still the same every time for a seed and the balls draw the same numbers as
-     * they would without form. Fielding draws from a generator split off the form's once the form is drawn, for the
-     * same reason.
+     * they would without form. Fielding and umpiring draw from generators split off the form's once the form is drawn,
+     * for the same reason. The computer's captain asks for both sides' reviews.
      */
     private static Innings calculateParticularSeed(Team bowlingXi, Team battingXi, int seed, MatchType matchType, BallCalculator ballCalculator) {
         SplittableRandom formRandom = new SplittableRandom(seed);
         Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
         Team battingTeam = Form.drawFor(battingXi, formRandom);
-        OverCalculator overCalculator = new OverCalculator(ballCalculator, Fielding.seeded(formRandom.split()));
+        // Split in this order, so that fielding draws what it did before there were umpiring errors
+        Fielding fielding = Fielding.seeded(formRandom.split());
+        OverCalculator overCalculator = new OverCalculator(ballCalculator, fielding,
+                Umpiring.seeded(formRandom.split()));
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         BattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();

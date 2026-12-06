@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * The commentary on one delivery. The page tells lines apart by their over and delivery, so it shows each only once,
- * however many times it's sent.
+ * however many times it's sent. A line only changes if a review is decided after it was first shown.
  *
  * @param over     which over of the innings it was bowled in, counting from 1
  * @param delivery which of the over's deliveries it was, counting from 1, wides and no-balls included
@@ -15,7 +15,7 @@ import java.util.List;
 public record CommentaryLine(int over, int delivery, String label, String text, List<Callout> callouts) {
 
     public enum Kind {
-        WICKET, CHANCE, MILESTONE, PARTNERSHIP, MAIDEN
+        WICKET, CHANCE, REVIEW, MILESTONE, PARTNERSHIP, MAIDEN
     }
 
     /**

@@ -10,17 +10,10 @@ each, as getting set and fielding did, so totals stay realistic.
   and ends (a green seamer, a subcontinent dustbowl, a flat road), and its boundary size could shift the share of 4s and
   6s. A home side could get a small edge. Mostly data, as the pitch curve already exists.
 
-## Players
-
-- **Batter trait follow-ups.** Let the non-striker's running count too, and have the computer's captain bring on its
-  quickest bowler to a batter weak against the short ball.
-
 ## Captaincy and tactics
 
 - **Field settings.** An attacking, balanced or defensive field for the bowling side, mirroring batting aggression:
   attacking fields bring more catches and more boundaries, defensive ones fewer wickets and more singles.
-- **Reviews (DRS).** A limited number of reviews per side for LBWs and catches behind, with umpiring errors drawn
-  separately. It adds drama and a decision for the user.
 
 ## Playing
 

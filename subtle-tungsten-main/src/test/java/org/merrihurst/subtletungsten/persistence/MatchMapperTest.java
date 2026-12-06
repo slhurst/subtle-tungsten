@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
@@ -346,9 +347,9 @@ class MatchMapperTest {
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
         // Nothing is dropped or renamed on the way back out, so the version 1 records have changed only by gaining the
         // bowlers' accuracy and movement and the batters' traits, which a version 1 match is given as their overall
-        // ratings
+        // ratings, and appeals, of which it had none
         JsonMapper json = JsonMapper.builder().build();
-        assertEquals(MatchMapper.withMissingRatings(json.readTree(sample())),
+        assertEquals(MatchMapper.withMissingAppeals(MatchMapper.withMissingRatings(json.readTree(sample()))),
                 json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
     }
 
@@ -417,11 +418,67 @@ class MatchMapperTest {
     }
 
     /**
+     * An old match's overs aren't written again when its own row moves to the current version.
+     */
+    @Test
+    void oversSavedBeforeAppealsLoadUnderACurrentRow() throws IOException {
+        StoredMatch old = sampleOfVersion(6);
+        StoredMatch mixed = new StoredMatch(old.clientId(), old.matchId(), old.formToken(),
+                MatchMapper.FORMAT_VERSION, old.json(), old.inningses());
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(mixed));
+    }
+
+    @Test
+    void aReviewWaitingToBeDecidedRoundTrips() {
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        BallResult dot = new BallResult(0, false, striker, null).withNonStriker(nonStriker);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                dot.withAppeal(Appeal.pending(WicketType.LBW, null, false, false, 12)).decideReview(true),
+                dot.withAppeal(Appeal.pending(WicketType.CAUGHT, them.players().get(1), true, false, 77))),
+                null, nonStriker));
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertTrue(loaded.getPartOver().awaitingReview());
+        assertEquals(2, loaded.reviewsLeft(Appeal.Side.BOWLING));
+        assertEquals(striker.name(), loaded.getPartOver().decideReview(true).striker().name());
+    }
+
+    @Test
+    void aReviewOfTheLastWicketCanStillBeDecidedAfterLoading() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).wickets(9).overs(2).inProgress()
+                .build();
+        Player striker = innings.nextStriker();
+        Player nonStriker = innings.nextNonStriker();
+        BallResult out = new BallResult(0, true, striker, WicketType.LBW).withNonStriker(nonStriker)
+                .withAppeal(Appeal.pending(WicketType.LBW, null, true, false, 90));
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(out), null, nonStriker));
+
+        Innings loaded = roundTrip(match(MatchType.TWENTY_OVER, innings)).getLatestInnings();
+
+        assertEquals(InningsStatus.IN_PROGRESS, loaded.getStatus());
+        assertEquals(10, loaded.getWickets());
+        assertEquals(striker.name(), loaded.getPartOver().decideReview(true).striker().name());
+    }
+
+    /**
+     * The rows of the version 1 sample, as they were stored before appeals were. Like that sample, don't edit it to
+     * make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion6LoadsWithoutAppeals() throws IOException {
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(sampleOfVersion(6)));
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion6Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(6);
+    void sampleOfFormatVersion7Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(7);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
