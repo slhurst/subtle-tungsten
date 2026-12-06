@@ -525,19 +525,30 @@ class BallOddsTest {
 
     @Test
     void battersWithTraitsEqualToTheirOverallRatingGetTheUsualOdds() {
-        assertEquals(1, BallOdds.running(traits(70, 70)));
-        assertEquals(1, BallOdds.runOutRisk(traits(70, 70)));
+        assertEquals(1, BallOdds.running(traits(70, 70), traits(70, 70)));
+        assertEquals(1, BallOdds.runOutRisk(traits(70, 70), traits(70, 70)));
         assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.power(traits(70, 70)));
     }
 
     @Test
     void runningScalesRunOutsAndTwosWithinLimits() {
-        assertEquals(0.8, BallOdds.runOutRisk(traits(80, 70)), 1e-9);
-        assertEquals(1.2, BallOdds.running(traits(80, 70)), 1e-9);
-        assertEquals(0.25, BallOdds.runOutRisk(traits(200, 70)));
-        assertEquals(2, BallOdds.running(traits(200, 70)));
-        assertEquals(2, BallOdds.runOutRisk(traits(0, 70)));
-        assertEquals(0.25, BallOdds.running(traits(0, 70)));
+        assertEquals(0.8, BallOdds.runOutRisk(traits(80, 70), traits(80, 70)), 1e-9);
+        assertEquals(1.2, BallOdds.running(traits(80, 70), traits(80, 70)), 1e-9);
+        assertEquals(0.25, BallOdds.runOutRisk(traits(200, 70), traits(200, 70)));
+        assertEquals(2, BallOdds.running(traits(200, 70), traits(200, 70)));
+        assertEquals(2, BallOdds.runOutRisk(traits(0, 70), traits(0, 70)));
+        assertEquals(0.25, BallOdds.running(traits(0, 70), traits(0, 70)));
+    }
+
+    @Test
+    void thePairsRunningIsTheAverageOfTheTwoBatters() {
+        BattingAttributes usual = traits(70, 70);
+        BattingAttributes quick = traits(90, 70);
+        assertEquals(1.2, BallOdds.running(usual, quick), 1e-9, "a quick partner counts for half");
+        assertEquals(1.2, BallOdds.running(quick, usual), 1e-9, "whichever end they're at");
+        assertEquals(0.8, BallOdds.runOutRisk(usual, quick), 1e-9);
+        assertEquals(1, BallOdds.running(quick, traits(50, 70)), "a slow partner cancels out a quick one");
+        assertEquals(1, BallOdds.runOutRisk(quick, traits(50, 70)));
     }
 
     @Test

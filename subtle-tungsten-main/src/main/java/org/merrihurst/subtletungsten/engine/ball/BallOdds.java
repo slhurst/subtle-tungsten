@@ -32,9 +32,10 @@ final class BallOdds {
     static final double ACCURACY_POINTS_PER_WAYWARDNESS = 50;
 
     /**
-     * How far a batter's running must be from their overall rating to change how often they're run out, and how many
-     * twos and threes they take, by the usual amount: 10 points above means a fifth fewer run outs and a fifth more of
-     * the scoring shots' share going for 2 or 3, and 10 below the reverse.
+     * How far a pair's running (the average of how far each batter's is from their overall rating) must be from level
+     * to change how often they're run out, and how many twos and threes they take, by the usual amount: 10 points above
+     * means a fifth fewer run outs and a fifth more of the scoring shots' share going for 2 or 3, and 10 below the
+     * reverse.
      */
     static final double RUNNING_POINTS_PER_USUAL_RATE = 50;
 
@@ -533,24 +534,29 @@ final class BallOdds {
     }
 
     /**
-     * How many times as often as usual a batter of this running ability is run out. It's 1 when it equals their overall
-     * rating, falls by a fiftieth for each point above it and rises by as much for each point below, between a quarter
-     * and twice as often.
+     * How many times as often as usual the striker is run out, running with this partner. It's 1 when the pair's
+     * {@link #runningGap running} is level, falls by a fiftieth for each point above and rises by as much for each point
+     * below, between a quarter and twice as often.
      */
-    static double runOutRisk(BattingAttributes batting) {
-        return Math.clamp(1 - runningGap(batting) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
+    static double runOutRisk(BattingAttributes striker, BattingAttributes nonStriker) {
+        return Math.clamp(1 - runningGap(striker, nonStriker) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
     }
 
     /**
-     * How many times their usual share of the scoring shots a batter of this running ability takes 2 or 3 off, at the
-     * expense of singles: the mirror image of {@link #runOutRisk}.
+     * How many times their usual share of the scoring shots a striker running with this partner takes 2 or 3 off, at
+     * the expense of singles: the mirror image of {@link #runOutRisk}.
      */
-    static double running(BattingAttributes batting) {
-        return Math.clamp(1 + runningGap(batting) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
+    static double running(BattingAttributes striker, BattingAttributes nonStriker) {
+        return Math.clamp(1 + runningGap(striker, nonStriker) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
     }
 
-    private static int runningGap(BattingAttributes batting) {
-        return batting.runningAbility() - batting.overallRating();
+    /**
+     * A run needs both batters, so the pair's running is the average of how far each one's is above their overall
+     * rating: a quick partner makes up for a slow batter.
+     */
+    private static double runningGap(BattingAttributes striker, BattingAttributes nonStriker) {
+        return (striker.runningAbility() - striker.overallRating()
+                + nonStriker.runningAbility() - nonStriker.overallRating()) / 2.0;
     }
 
     /**

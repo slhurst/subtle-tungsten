@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -29,6 +30,9 @@ import java.util.stream.Collectors;
  * It also prefers a spinner who turns the ball away from the batters at the crease, as captains bring on an
  * off-spinner to left-handers. That only counts when a new bowler comes on: a bowler isn't taken off mid-spell
  * because the batters have changed.
+ * <p>
+ * In the same way it prefers a quick bowler when a batter at the crease is weak against the short ball, the quicker the
+ * bowler the more so.
  */
 @Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
@@ -152,6 +156,20 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
                     .count();
             return rating + spinFavoured + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
-        return rating - spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
+        return rating - spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0)
+                + shortBallPreference(bowling, batters);
+    }
+
+    /**
+     * Rating points the chooser credits a bowler with for the weaknesses against the short ball of the batters at the
+     * crease. Each batter faces about half the over, so each counts for half of what
+     * {@code AttributeBasedBallCalculator} takes off their edge against this bowler, which grows with the bowler's speed.
+     * A batter strong against the short ball costs nothing, as a captain looks for a weakness to attack.
+     */
+    private static double shortBallPreference(BowlingAttributes bowling, List<Player> batters) {
+        return batters.stream()
+                .mapToDouble(batter -> Math.max(0,
+                        -AttributeBasedBallCalculator.shortBallEdge(batter.battingAttributes(), bowling)) / 2)
+                .sum();
     }
 }

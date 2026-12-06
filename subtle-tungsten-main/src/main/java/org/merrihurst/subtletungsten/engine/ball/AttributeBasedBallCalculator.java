@@ -31,8 +31,9 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a bowler quicker than is typical for their style is a little harder to face, and a slower one a little easier</li>
  *     <li>a quick bowler is harder to face for a batter weaker against the short ball than their overall rating, and
  *     easier for one stronger against it (see {@link #shortBallEdge})</li>
- *     <li>a batter who runs well takes more 2s and 3s and is run out less (see {@link BallOdds#running}), and a power
- *     hitter hits more boundaries but scores off fewer balls (see {@link BallOdds#power})</li>
+ *     <li>a pair who run well take more 2s and 3s and are run out less, the striker and non-striker counting alike
+ *     (see {@link BallOdds#running})</li>
+ *     <li>a power hitter hits more boundaries but scores off fewer balls (see {@link BallOdds#power})</li>
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
@@ -278,9 +279,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
         BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase)).withField(BallOdds.power(batting));
-        double running = BallOdds.running(batting);
-        double runOutRisk = BallOdds.runOutRisk(batting);
-        // A poor runner gets out more often, and a good one less, by as much as their run outs change
+        // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
+        BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
+        double running = BallOdds.running(batting, partner);
+        double runOutRisk = BallOdds.runOutRisk(batting, partner);
+        // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         BallOdds.Approach survival = chosen.withWickets(
                 DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge).wicketsWithRunOuts(runOutRisk));
 
@@ -302,7 +305,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * it. Like the gaps for a batter's other abilities it isn't clamped here, as {@link BallOdds} clamps the edge's
      * final effect on the odds.
      */
-    static double shortBallEdge(BattingAttributes batting, BowlingAttributes bowling) {
+    public static double shortBallEdge(BattingAttributes batting, BowlingAttributes bowling) {
         if (bowling.style().isSpin()) {
             return 0;
         }
