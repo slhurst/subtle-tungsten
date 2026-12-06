@@ -113,7 +113,8 @@ public class InningsSimulator {
         Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forSingleInnings(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
-        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType));
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
+                .withMatchType(matchType);
         do {
             Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
                     innings.battersAtTheCrease());

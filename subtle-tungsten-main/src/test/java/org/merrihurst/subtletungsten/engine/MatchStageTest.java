@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -27,11 +28,12 @@ class MatchStageTest {
 
     @Test
     void aTestStartsInTheMorningSession() {
-        assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST)), atStart(MatchType.TEST));
+        assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST), MatchType.TEST, Weather.NEUTRAL),
+                atStart(MatchType.TEST));
     }
 
     @Test
     void aOneDayMatchHasNoMorningSession() {
-        assertEquals(new MatchStage(0, false), atStart(MatchType.FIFTY_OVER));
+        assertEquals(new MatchStage(0, false).withMatchType(MatchType.FIFTY_OVER), atStart(MatchType.FIFTY_OVER));
     }
 }

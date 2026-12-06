@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -29,6 +30,9 @@ import java.util.stream.Collectors;
  * It also prefers a spinner who turns the ball away from the batters at the crease, as captains bring on an
  * off-spinner to left-handers. That only counts when a new bowler comes on: a bowler isn't taken off mid-spell
  * because the batters have changed.
+ * <p>
+ * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
+ * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
  */
 @Component
 public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
@@ -88,7 +92,8 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
                 p -> workload.tiredness(p, previousOvers)));
 
         // A bowler who has used up their overs comes off, even part way through a spell
-        List<Player> available = sortTeamByBowling(team, stage, batters, tiredness).stream()
+        ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
+        List<Player> available = sortTeamByBowling(team, stage, batters, tiredness, strengths).stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && oversBowled(player, previousOvers) < maxOversPerBowler)
@@ -132,9 +137,10 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      * bowlers the chooser rates equally stay in team order.
      */
     private static List<Player> sortTeamByBowling(Team team, MatchStage stage, List<Player> batters,
-                                                  Map<Player, Workload.Tiredness> tiredness) {
+                                                  Map<Player, Workload.Tiredness> tiredness,
+                                                  ToDoubleFunction<Player> strengths) {
         Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
-                - Workload.ratingCost(tiredness.get(p).total())).reversed();
+                + strengths.applyAsDouble(p) - Workload.ratingCost(tiredness.get(p).total())).reversed();
         return team.players().stream().sorted(bestFirst).toList();
     }
 
@@ -142,16 +148,26 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      * How good the chooser expects the bowler to be at this stage of the match, against these batters.
      */
     static double expectedRating(Player bowler, MatchStage stage, List<Player> batters) {
-        double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
-                * PREFERENCE_PER_PROGRESS;
         BowlingAttributes bowling = bowler.bowlingAttributes();
         int rating = bowling.overallRating();
         if (bowling.style().isSpin()) {
             long turnedAwayFrom = batters.stream()
                     .filter(batter -> bowling.turnsAwayFrom(batter.battingAttributes().hand()))
                     .count();
-            return rating + spinFavoured + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
+            return rating + pitchPreference(bowling, stage) + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
-        return rating - spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
+        return rating + pitchPreference(bowling, stage);
+    }
+
+    /**
+     * What the captain expects the pitch to be worth to a bowler of this style, judging from the stage of the match.
+     */
+    static double pitchPreference(BowlingAttributes bowling, MatchStage stage) {
+        double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
+                * PREFERENCE_PER_PROGRESS;
+        if (bowling.style().isSpin()) {
+            return spinFavoured;
+        }
+        return -spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
     }
 }
