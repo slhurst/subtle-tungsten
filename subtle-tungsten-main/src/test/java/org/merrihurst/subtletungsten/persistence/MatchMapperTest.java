@@ -443,6 +443,23 @@ class MatchMapperTest {
         assertEquals(striker.name(), loaded.getPartOver().decideReview(true).striker().name());
     }
 
+    @Test
+    void aReviewOfTheLastWicketCanStillBeDecidedAfterLoading() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).wickets(9).overs(2).inProgress()
+                .build();
+        Player striker = innings.nextStriker();
+        Player nonStriker = innings.nextNonStriker();
+        BallResult out = new BallResult(0, true, striker, WicketType.LBW).withNonStriker(nonStriker)
+                .withAppeal(Appeal.pending(WicketType.LBW, null, true, false, 90));
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(out), null, nonStriker));
+
+        Innings loaded = roundTrip(match(MatchType.TWENTY_OVER, innings)).getLatestInnings();
+
+        assertEquals(InningsStatus.IN_PROGRESS, loaded.getStatus());
+        assertEquals(10, loaded.getWickets());
+        assertEquals(striker.name(), loaded.getPartOver().decideReview(true).striker().name());
+    }
+
     /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */

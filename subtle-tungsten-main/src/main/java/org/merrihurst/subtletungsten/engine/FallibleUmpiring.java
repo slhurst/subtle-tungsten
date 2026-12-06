@@ -41,7 +41,8 @@ final class FallibleUmpiring implements Umpiring {
     /**
      * The chance that a dot ball is wrongly given out. It's set so that about as many batters are wrongly given out as
      * wrongly reprieved, which keeps innings totals where they were before there were umpiring errors. The shorter the
-     * format, the more wickets and the fewer dot balls, so the higher it is.
+     * format, the more wickets and the fewer dot balls, so the higher it is. After changing it, compare the totals and
+     * balls per wicket that {@code InningsSimulatorRunner} reports with those for a perfect umpire.
      */
     static double wrongOut(MatchType matchType) {
         return switch (matchType) {

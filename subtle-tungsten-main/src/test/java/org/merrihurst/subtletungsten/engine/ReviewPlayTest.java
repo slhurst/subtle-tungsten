@@ -166,6 +166,22 @@ class ReviewPlayTest {
                 false, PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL, Appeal.Side.BOWLING));
     }
 
+    @Test
+    void reviewsLostEarlierInTheOverStillCountOnceItResumes() {
+        appeals.put(1, lbw(false, false, 90));
+        appeals.put(2, lbw(false, false, 90));
+        appeals.put(3, lbw(false, true, 90));
+        Innings innings = fresh();
+        assertInstanceOf(OverOutcome.NeedsReview.class, bowl(innings, Appeal.Side.BOWLING));
+        assertInstanceOf(OverOutcome.NeedsReview.class, decide(innings, true, Appeal.Side.BOWLING));
+
+        // With both lost, the third appeal doesn't stop the over
+        assertInstanceOf(OverOutcome.Bowled.class, decide(innings, true, Appeal.Side.BOWLING));
+
+        assertEquals(0, innings.reviewsLeft(Appeal.Side.BOWLING));
+        assertEquals(Appeal.Status.NOT_REVIEWED, latestOver(innings).get(2).appeal().status());
+    }
+
     private Innings lastPair() {
         return InningsFixtures.innings(batting, bowling, MatchType.TWENTY_OVER).wickets(9).overs(2).inProgress().build();
     }
