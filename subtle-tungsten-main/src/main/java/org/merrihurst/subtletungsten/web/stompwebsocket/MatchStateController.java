@@ -71,6 +71,16 @@ public class MatchStateController {
     }
 
     /**
+     * Lets the computer's captain choose the next batter, or whether to review, for the user's side, then bowls the
+     * rest of the over.
+     */
+    @MessageMapping("/captain")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState captain(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
+        return toMatchState(matchService.captainDecides(clientId(headers), action.matchId, action.position));
+    }
+
+    /**
      * Tells one of the user's batters at the crease how to play, from the next ball on.
      */
     @MessageMapping("/aggression")

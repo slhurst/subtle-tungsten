@@ -476,6 +476,19 @@ public class MatchService {
     }
 
     /**
+     * Lets the computer's captain make the decision play is waiting on for the user's side, the next batter or whether
+     * to review, then bowls the rest of the over, exactly as if the user had chosen the same. It's for playing on
+     * without stopping for every decision.
+     */
+    public Reply captainDecides(UUID clientId, Long matchId, Position position) {
+        return play(clientId, matchId, position, (match, innings) -> {
+            Appeal.Side userSide = isPlayerBatting(match, innings) ? Appeal.Side.BATTING : Appeal.Side.BOWLING;
+            return reply(match, innings, inningsCalculator.captainDecides(innings, userSide, match.pitch(),
+                    Workload.of(match), match.weatherNow()));
+        });
+    }
+
+    /**
      * Tells one of the user's batters at the crease how to play, from the next ball on.
      */
     public Reply setAggression(UUID clientId, Long matchId, Position position, String batterName,

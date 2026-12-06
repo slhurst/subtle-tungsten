@@ -32,6 +32,7 @@ import java.util.OptionalInt;
 public class InningsCalculator {
 
     private static final String DECIDE_REVIEW_FIRST = "Please decide whether to review first";
+    private static final String NO_DECISION_WAITING = "There's no decision waiting";
 
     private final OverCalculator overCalculator;
 
@@ -188,6 +189,37 @@ public class InningsCalculator {
         }
         return bowl(innings, sendComputersBatter(innings, decided, choices, workload), chooseBatters, pitch, workload,
                 weather, userSide);
+    }
+
+    /**
+     * Lets the computer's captain make the decision the over is waiting on for the user's side, then goes on exactly
+     * as if the user had made it: as {@link #decideReview} for a review, or as {@link #sendInBatter} for the next
+     * batter, whose aggression is left as it was. The captain decides as it does for its own side, by
+     * {@link ReviewRule} and {@link BattingOrderCaptain}, both of which work from the scorecard alone, so the decision
+     * draws no random numbers and the balls after it are drawn as they would have been had the user chosen the same.
+     *
+     * @param userSide the user's side, which is the only one play ever waits for
+     */
+    public OverOutcome captainDecides(Innings innings, Appeal.Side userSide, PitchAttributes pitch, Workload workload,
+                                      Weather weather) {
+        if (innings.getStatus() == InningsStatus.COMPLETE) {
+            return OverOutcome.COMPLETE;
+        }
+        PartOver partOver = innings.getPartOver();
+        if (partOver != null && partOver.awaitingReview()) {
+            BallResult appealed = partOver.balls().getLast();
+            // As OverCalculator judges it while bowling: the appeal's ball hasn't cost a review yet, and with nobody
+            // left to come in, a wicket would end the innings
+            boolean lastWicket = appealed.wicket() && innings.yetToBat(partOver).isEmpty();
+            boolean review = ReviewRule.reviews(appealed.appeal().doubt(),
+                    innings.reviewsLeft(appealed.appeal().reviewer(), partOver), lastWicket);
+            return decideReview(innings, review, userSide, pitch, workload, weather);
+        }
+        if (partOver != null && partOver.needsBatter() && userSide == Appeal.Side.BATTING) {
+            return sendInBatter(innings, BattingOrderCaptain.nextBatter(innings, partOver, workload), null, pitch,
+                    workload, weather, userSide);
+        }
+        return rejected(NO_DECISION_WAITING);
     }
 
     /**

@@ -412,6 +412,7 @@ class MatchFlowIntegrationTest {
         assertTrue(page.contains("id=\"declare\" class=\"btn btn-outline-danger\""), "a Test innings can be declared");
         Stomp stomp = jo.connectStomp();
         assertNotNull(stomp.nextBatter(1L, "JE Root").error(), "nobody is out yet");
+        assertEquals("There's no decision waiting", stomp.captain(1L).error());
 
         // Each batter at the crease can be told how to play; it lasts until changed
         MatchState opening = stomp.state(1L);
@@ -474,8 +475,10 @@ class MatchFlowIntegrationTest {
         } else if (chosen.equals(state.nonStriker())) {
             assertEquals(BattingAggression.DEFEND, state.nonStrikerAggression());
         }
+        // The captain chooses for the user if asked
         while (state.needsBatter()) {
-            state = stomp.nextBatter(1L, state.batterChoices().getFirst().name());
+            state = stomp.captain(1L);
+            assertNull(state.error());
         }
         assertTrue(state.scorecard().batters().stream().anyMatch(b -> b.name().equals(chosen)),
                 chosen + " should have come in");
@@ -935,6 +938,10 @@ class MatchFlowIntegrationTest {
 
         MatchState nextOver(Long matchId) throws InterruptedException {
             return send("/match/nextOver", action(matchId, position(matchId)));
+        }
+
+        MatchState captain(Long matchId) throws InterruptedException {
+            return send("/match/captain", action(matchId, position(matchId)));
         }
 
         MatchState declare(Long matchId) throws InterruptedException {
