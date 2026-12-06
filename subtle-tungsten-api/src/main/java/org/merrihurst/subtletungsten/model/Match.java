@@ -444,6 +444,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         if (interval == null && lost == 0) {
             return null;
         }
+        // Time is only lost to a stoppage overlapping it, so whenever any was there's a cause to name
         String causes = weather.stoppages().stream()
                 .filter(s -> s.from() < clock.elapsed() && s.end() > clock.due())
                 .map(s -> s.cause().label())

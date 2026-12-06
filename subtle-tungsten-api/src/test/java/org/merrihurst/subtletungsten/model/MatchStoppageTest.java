@@ -153,6 +153,14 @@ class MatchStoppageTest {
     }
 
     @Test
+    void anInningsEndingAtABreakThatRainFollowsShowsBoth() {
+        Match match = match(TEST, List.of(rain(30, 5)), allOut(a, b, 100, 30));
+
+        assertEquals(35, match.oversElapsed(), "a change of innings at a break costs nothing");
+        assertEquals(new BreakInPlay("Lunch on day 1", "5 overs lost to rain.", "Resume play"), match.currentBreak());
+    }
+
+    @Test
     void rainCanLeaveAMatchDrawn() {
         Innings chasing = InningsFixtures.innings(b, a, TEST).runs(10).overs(10).inProgress().build();
         chasing.setRunsToWin(100);

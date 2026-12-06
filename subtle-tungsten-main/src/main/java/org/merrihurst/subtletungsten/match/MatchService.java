@@ -74,13 +74,13 @@ public class MatchService {
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
                         BattingApproachChooser battingApproachChooser, CoinToss coinToss, MatchSaver matchSaver,
                         RainForecast rainForecast) {
-        this.rainForecast = rainForecast;
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.bowlerChooser = bowlerChooser;
         this.battingApproachChooser = battingApproachChooser;
         this.coinToss = coinToss;
         this.matchSaver = matchSaver;
+        this.rainForecast = rainForecast;
     }
 
     /**
