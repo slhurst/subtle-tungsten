@@ -1,13 +1,23 @@
+{{! Auto-play, run by playOvers.js }}
 <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-    <label for="playCount" class="small text-body-secondary">Play</label>
-    <select id="playCount" class="form-select form-select-sm w-auto" disabled>
+    <label for="playMode" class="small text-body-secondary">Auto-play</label>
+    <select id="playMode" class="form-select form-select-sm w-auto" disabled>
         <option value="2">2 overs</option>
         <option value="5" selected>5 overs</option>
         <option value="10">10 overs</option>
         <option value="20">20 overs</option>
+        <option value="wicket">until a wicket</option>
+        <option value="break">until the next break</option>
+        <option value="change">until a bowling change</option>
+        <option value="expensive">until an expensive over</option>
     </select>
-    <button id="playOvers" type="button" class="btn btn-sm btn-outline-primary px-3" aria-keyshortcuts="P" disabled>Play overs</button>
-    {{! Left out on a narrow screen, where the card is stuck to the bottom and has to stay short }}
-    <span class="small text-body-secondary d-none d-lg-inline">Stops for a wicket, review, break or milestone{{^playerBatting}}. Your captain picks after the first over{{/playerBatting}}</span>
+    <button id="playOvers" type="button" class="btn btn-sm btn-outline-primary px-3" aria-keyshortcuts="P" aria-describedby="playHint" disabled>Start</button>
+    <div class="form-check small mb-0">
+        <input id="playCaptain" class="form-check-input" type="checkbox" checked disabled>
+        <label for="playCaptain" class="form-check-label">Captain decides wickets and reviews</label>
+    </div>
 </div>
+{{! Left out on a narrow screen, where the card is stuck to the bottom and has to stay short. playOvers.js rewrites it
+    to suit the choices above. }}
+<div id="playHint" class="small text-body-secondary mt-1 d-none d-lg-block">{{#playerBatting}}Your captain sends in batters and decides reviews. Plays on through breaks.{{/playerBatting}}{{^playerBatting}}Your captain decides reviews. Plays on through breaks. Your captain picks bowlers after the first over.{{/playerBatting}}</div>
 <div id="playStatus" class="small fw-semibold mt-2 hidden"></div>
