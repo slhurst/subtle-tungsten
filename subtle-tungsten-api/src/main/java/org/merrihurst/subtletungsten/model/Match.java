@@ -411,7 +411,10 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         if (!type.isMultiDay() || isComplete()) {
             return null;
         }
-        Clock clock = clockBefore(inningses.size());
+        return intervalAt(clockBefore(inningses.size()));
+    }
+
+    private Interval intervalAt(Clock clock) {
         Interval reached = intervalAt(clock.due());
         return reached != null ? reached : intervalAt(clock.elapsed());
     }
@@ -435,8 +438,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         if (!type.isMultiDay() || isComplete()) {
             return null;
         }
-        Interval interval = currentInterval();
         Clock clock = clockBefore(inningses.size());
+        Interval interval = intervalAt(clock);
         int lost = clock.elapsed() - clock.due();
         if (interval == null && lost == 0) {
             return null;

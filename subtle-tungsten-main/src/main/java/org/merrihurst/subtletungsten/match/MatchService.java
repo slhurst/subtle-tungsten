@@ -144,8 +144,9 @@ public class MatchService {
     }
 
     /**
-     * Creates a match with each player's form and the weather, stoppages included, drawn for it. They come from {@link ThreadLocalRandom},
-     * not the ball calculator's generator, so drawing them doesn't use up numbers that decide balls.
+     * Creates a match with each player's form and the weather, stoppages included, drawn for it. They come from
+     * {@link ThreadLocalRandom}, not the ball calculator's generator, so drawing them doesn't use up numbers that decide
+     * balls.
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
         ThreadLocalRandom random = ThreadLocalRandom.current();

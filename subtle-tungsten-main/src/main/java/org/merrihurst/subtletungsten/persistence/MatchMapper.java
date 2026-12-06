@@ -214,9 +214,9 @@ public final class MatchMapper {
     }
 
     /**
-     * Gives each batter in a match saved before version {@link #WITHOUT_STOPPAGES} the running, power and play against the
-     * short ball they played with, which was their overall rating. Like {@link #withBowlerRatings}, it only touches
-     * objects.
+     * Gives each batter in a match saved before version {@link #WITHOUT_STOPPAGES} the running, power and play against
+     * the short ball they played with, which was their overall rating. Like {@link #withBowlerRatings}, it only
+     * touches objects.
      *
      * @param match as for {@link #withBowlerRatings}
      * @return the same tree, changed in place

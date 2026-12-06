@@ -764,6 +764,24 @@ class MatchServiceTest {
     }
 
     @Test
+    void rainAfterAnOverAWicketStoppedIsTakenOnceTheOverIsFinished() {
+        ballCalculator = d -> d.batter().equals(you.players().getFirst())
+                ? new BallResult(0, true, d.batter(), WicketType.BOWLED) : new BallResult(0, false, d.batter(), null);
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST,
+                MatchWeather.NEUTRAL.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 1, 449)))).id();
+        service.toss(client, id, landing);
+        service.startInnings(client, id, you.id(), them.id());
+        MatchState stopped = state(service.nextOver(client, id, at(id)));
+        assertTrue(stopped.needsBatter());
+        assertNull(stopped.intervalTitle(), "the over isn't finished, so no time has gone");
+
+        assertInstanceOf(MatchService.Reply.InningsComplete.class,
+                service.nextBatter(client, id, at(id), "You3", null));
+
+        assertTrue(matchRepository.getMatch(client, id).result().drawn());
+    }
+
+    @Test
     void rainThatTakesTheRestOfTheMatchEndsItInADraw() {
         long id = rainedOn(MatchType.TEST, new Stoppage(Stoppage.Cause.RAIN, 2, 448));
         service.bowl(client, id, at(id), "You2");
