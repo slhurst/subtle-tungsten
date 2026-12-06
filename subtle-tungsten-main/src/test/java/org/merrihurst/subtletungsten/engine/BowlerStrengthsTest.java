@@ -134,6 +134,15 @@ class BowlerStrengthsTest {
     }
 
     @Test
+    void strengthsDoNotEndASpellEarly() {
+        // The metronome is an over into a spell from this end when the cloud comes over, which suits the swinger
+        Over spell = new Over(METRONOME, ImmutableList.of(), BATTER, BATTER);
+        Over otherEnd = overs(1, 1).getFirst();
+        assertEquals(METRONOME, choose(side(METRONOME, SWINGER), under(Weather.Sky.OVERCAST),
+                ImmutableList.of(spell, otherEnd)));
+    }
+
+    @Test
     void captainTurnsToASpinnerUnderClearSkies() {
         Team team = side(PLAIN, spinner("Spinner", 68, 68));
         assertEquals(PLAIN, choose(team, MatchStage.NO_MATCH, ImmutableList.of()));
