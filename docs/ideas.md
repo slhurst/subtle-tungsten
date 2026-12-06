@@ -18,7 +18,8 @@ each, as getting set and fielding did, so totals stay realistic.
 ## Playing
 
 - **Auto-mode.** The user can have play progress automatically for a defined stretch: a number of overs, until a
-  wicket, until the next break, until a bowling change or until an expensive over.
+  wicket, until the next break, until a bowling change or until an expensive over. It saves clicking through routine
+  overs, and needs to say how it meets wickets waiting on the next batter, reviews and breaks in play.
 
 ## Longer arcs
 
