@@ -111,7 +111,8 @@ waits for a replay to end.
 
 ### Controls
 
-"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a break, a
+"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a
+[review](#reviews) for you to decide, a break, a
 milestone (a batter reaching a multiple of 50, or the side a multiple of 100), the end of the innings, or when you press
 Stop. When your side is bowling, your chosen bowler takes the first of those overs and the computer's captain picks for
 the rest.
@@ -211,6 +212,22 @@ dew is the neutral weather, which plays exactly as matches did before the weathe
 load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its results
 don't change. Rain and bad light don't stop play yet, and so there are no rain-revised targets either.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+
+### Reviews
+
+Umpires sometimes get LBWs and catches behind wrong. About one batter in ten who's really out that way is given not
+out, and about as many are wrongly given out, so innings totals stay where they were. Other appeals are rightly turned
+down. Each side can review a decision that goes against it: the batting side when given out, the bowling side when its
+appeal is turned down. A review shows what really happened. Each side has 3 unsuccessful reviews an innings in a Test
+and 2 in a limited-overs match; a successful one is kept.
+
+When your side can review, play stops, part way through the over if need be, until you review or accept the decision
+(R or A). All you have to go on is how sure your player is that the umpire is wrong. It tends to be right, but not
+always. The computer's captain decides for its side by the same measure, asking more of its last review, and always
+reviews a wicket that would end its innings. It decides for both sides in the batch simulator.
+
+The umpire draws from a generator of their own, like fielding, and is perfect if the app is started with
+`subtletungsten.umpiring-errors=false`. `FallibleUmpiring` has the numbers.
 
 ### Powerplays and phases
 

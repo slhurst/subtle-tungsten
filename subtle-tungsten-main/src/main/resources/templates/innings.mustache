@@ -56,6 +56,8 @@
                         </div>
                     </div>
                     <div id="summary" class="mt-3{{^summary}} hidden{{/summary}}">{{summary}}</div>
+                    <div id="reviewsLeft" class="muted mt-2 hidden" data-fielding="{{bowlingTeam}}"></div>
+                    <div id="reviewVerdict" class="mt-2 fw-semibold hidden"></div>
                     <div id="thisOverRow" class="mt-3 hidden">
                         <span class="label me-2">This over</span><span id="thisOver" class="this-over"></span>
                     </div>
@@ -145,6 +147,7 @@
                         </div>
                         <div class="form-text"><span id="partOverBowler"></span> to finish the over</div>
                     </form>
+                    {{> partials/reviewControls}}
                     <div id="battingError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>
                 </div>
                 {{> partials/replayControls}}
@@ -156,6 +159,7 @@
                     <form id="bowlerControls">
                         {{> partials/bowlerPicker}}
                     </form>
+                    {{> partials/reviewControls}}
                     <div id="bowlerError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>
                 </div>
                 {{> partials/replayControls}}

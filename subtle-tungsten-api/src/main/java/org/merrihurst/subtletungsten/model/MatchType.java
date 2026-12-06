@@ -100,6 +100,14 @@ public enum MatchType {
         return oversPerDay;
     }
 
+    /**
+     * @return how many unsuccessful reviews each side may ask for in an innings: more in a Test, whose inningses are
+     * far longer
+     */
+    public int reviewsPerInnings() {
+        return isMultiDay() ? 3 : 2;
+    }
+
     public boolean isMultiDay() {
         return days > 0;
     }

@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -29,6 +30,8 @@ import java.util.OptionalInt;
  */
 @Component
 public class InningsCalculator {
+
+    private static final String DECIDE_REVIEW_FIRST = "Please decide whether to review first";
 
     private final OverCalculator overCalculator;
 
@@ -75,8 +78,17 @@ public class InningsCalculator {
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch,
                                          Workload workload, Weather weather) {
+        return calculateNextOver(innings, bowler, chooseBatters, pitch, workload, weather, null);
+    }
+
+    /**
+     * @param userSide the side whose reviews the user asks for, so the over stops for them with
+     *                 {@link OverOutcome.NeedsReview}, or {@code null} if the computer's captain decides for both
+     */
+    public OverOutcome calculateNextOver(Innings innings, Player bowler, boolean chooseBatters, PitchAttributes pitch,
+                                         Workload workload, Weather weather, Appeal.Side userSide) {
         return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE
-                : doOverCalculation(innings, bowler, chooseBatters, pitch, workload, weather);
+                : doOverCalculation(innings, bowler, chooseBatters, pitch, workload, weather, userSide);
     }
 
     /**
@@ -115,10 +127,21 @@ public class InningsCalculator {
      */
     public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
                                     PitchAttributes pitch, Workload workload, Weather weather) {
+        return sendInBatter(innings, batter, aggression, pitch, workload, weather, null);
+    }
+
+    /**
+     * @param userSide as for {@link #calculateNextOver}
+     */
+    public OverOutcome sendInBatter(Innings innings, Player batter, BattingAggression aggression,
+                                    PitchAttributes pitch, Workload workload, Weather weather, Appeal.Side userSide) {
         if (innings.getStatus() == InningsStatus.COMPLETE) {
             return OverOutcome.COMPLETE;
         }
         PartOver partOver = innings.getPartOver();
+        if (partOver != null && partOver.awaitingReview()) {
+            return rejected(DECIDE_REVIEW_FIRST);
+        }
         if (partOver == null || !partOver.needsBatter()) {
             return rejected("No batter is needed at the moment");
         }
@@ -128,7 +151,51 @@ public class InningsCalculator {
         if (aggression != null) {
             innings.setAggression(batter, aggression);
         }
-        return bowl(innings, partOver.withNewBatter(batter), true, pitch, workload, weather);
+        return bowl(innings, partOver.withNewBatter(batter), true, pitch, workload, weather, userSide);
+    }
+
+    /**
+     * Settles the review the over is waiting on, then bowls the rest of the over, unless that leaves a batter for the
+     * user to choose.
+     *
+     * @param review   whether the user's side asks for a review
+     * @param userSide the user's side. If it's the batting side, a wicket stops the over as in {@link #sendInBatter}
+     * @param pitch    how the pitch is playing for the rest of the over
+     */
+    public OverOutcome decideReview(Innings innings, boolean review, Appeal.Side userSide, PitchAttributes pitch,
+                                    Workload workload, Weather weather) {
+        if (innings.getStatus() == InningsStatus.COMPLETE) {
+            return OverOutcome.COMPLETE;
+        }
+        PartOver partOver = innings.getPartOver();
+        if (partOver == null || !partOver.awaitingReview()) {
+            return rejected("There's nothing to review at the moment");
+        }
+        PartOver decided = partOver.decideReview(review);
+        boolean chooseBatters = userSide == Appeal.Side.BATTING;
+        if (!decided.needsBatter()) {
+            return bowl(innings, decided, chooseBatters, pitch, workload, weather, userSide);
+        }
+        List<Player> choices = innings.yetToBat(decided);
+        if (choices.isEmpty()) {
+            innings.addOver(new Over(decided.bowler(), decided.balls(), decided.striker(), decided.nonStriker()));
+            return OverOutcome.COMPLETE;
+        }
+        if (chooseBatters && canChooseBatter(innings, decided, choices)) {
+            innings.setPartOver(decided);
+            return new OverOutcome.NeedsBatter(decided);
+        }
+        return bowl(innings, decided.withNewBatter(choices.getFirst()), chooseBatters, pitch, workload, weather,
+                userSide);
+    }
+
+    /**
+     * @return whether it's worth stopping for the next batter to be chosen: there's more than one to choose from, and
+     * the innings has a ball left for them to come in for
+     */
+    private static boolean canChooseBatter(Innings innings, PartOver stopped, List<Player> choices) {
+        boolean lastBallOfInnings = stopped.legalBalls() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
+        return choices.size() > 1 && !lastBallOfInnings;
     }
 
     /**
@@ -146,9 +213,11 @@ public class InningsCalculator {
     }
 
     private OverOutcome doOverCalculation(Innings innings, Player bowler, boolean chooseBatters,
-                                          PitchAttributes pitch, Workload workload, Weather weather) {
+                                          PitchAttributes pitch, Workload workload, Weather weather,
+                                          Appeal.Side userSide) {
         if (innings.getPartOver() != null) {
-            return rejected("Please choose the next batter first");
+            return rejected(innings.getPartOver().awaitingReview() ? DECIDE_REVIEW_FIRST
+                    : "Please choose the next batter first");
         }
         ImmutableList<Over> previousOvers = innings.getOvers();
         Over previousOver = previousOvers.isEmpty() ? null : previousOvers.getLast();
@@ -168,7 +237,7 @@ public class InningsCalculator {
                     + "! Please choose someone else");
         }
         return bowl(innings, PartOver.start(bowler, innings.nextStriker(), innings.nextNonStriker()), chooseBatters,
-                pitch, workload, weather);
+                pitch, workload, weather, userSide);
     }
 
     /**
@@ -176,7 +245,7 @@ public class InningsCalculator {
      * anything goes wrong on the way, the part-over it had is kept.
      */
     private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters, PitchAttributes pitch,
-                             Workload workload, Weather weather) {
+                             Workload workload, Weather weather, Appeal.Side userSide) {
         // The innings' overs don't include this one, so the bowler is as tired as when it started
         double fatigue = workload.ratingCost(start.bowler(), innings.getOvers());
         List<BallResult> ballsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).toList();
@@ -197,16 +266,21 @@ public class InningsCalculator {
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
                     innings.getMatchType().ballAge(innings.getOvers().size()), fatigue,
                     Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather,
-                    InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size())));
+                    InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size()),
+                    new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
+                            innings.reviewsLeft(Appeal.Side.BOWLING, current), userSide)));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
                     return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE : new OverOutcome.Bowled(over);
                 }
+                case OverCalculator.Result.UnderReview(PartOver underReview) -> {
+                    innings.setPartOver(underReview);
+                    return new OverOutcome.NeedsReview(underReview);
+                }
                 case OverCalculator.Result.Stopped(PartOver stopped) -> {
                     List<Player> choices = innings.yetToBat(stopped);
-                    boolean lastBallOfInnings = stopped.legalBalls() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
-                    if (choices.size() > 1 && !lastBallOfInnings) {
+                    if (canChooseBatter(innings, stopped, choices)) {
                         innings.setPartOver(stopped);
                         return new OverOutcome.NeedsBatter(stopped);
                     }

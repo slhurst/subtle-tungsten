@@ -50,6 +50,7 @@ import java.util.List;
  * @param insight              the partnership, recent overs, charts and conditions
  * @param controls             what helps the user choose a bowler, or play several overs in a row
  * @param saveWarning          what to tell the user if the match isn't being saved, otherwise {@code null}
+ * @param reviews              the reviews left, any decision waiting for the user, and the latest verdict
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -61,7 +62,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
                          MatchInsight insight, PlayControls controls,
-                         boolean movedOn, Position position, String saveWarning) {
+                         boolean movedOn, Position position, String saveWarning, ReviewState reviews) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -191,6 +192,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private boolean movedOn;
         private Position position;
         private String saveWarning;
+        private ReviewState reviews;
 
         private Builder() {
         }
@@ -375,13 +377,18 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder reviews(ReviewState reviews) {
+            this.reviews = reviews;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel,
-                    insight, controls, movedOn, position, saveWarning);
+                    insight, controls, movedOn, position, saveWarning, reviews);
         }
     }
 }

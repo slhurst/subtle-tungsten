@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
+import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
@@ -55,6 +56,7 @@ import java.util.stream.Stream;
  * @param controls       what helps the user choose a bowler, or play several overs in a row
  * @param saveWarning    what to tell the user if the match isn't being saved, otherwise {@code null}. Matches are saved
  *                       after the innings' lock is released, so it's {@linkplain #withSaveWarning added} afterwards
+ * @param reviews        the reviews left, any decision waiting for the user, and the latest verdict
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -63,7 +65,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, Interval interval, List<CommentaryLine> commentary,
-                          MatchInsight insight, PlayControls controls, Position position, String saveWarning) {
+                          MatchInsight insight, PlayControls controls, Position position, String saveWarning,
+                          ReviewState reviews) {
 
     /**
      * A batter at the crease.
@@ -124,12 +127,16 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         List<Player> batterChoices = List.of();
         String wicket = null;
-        if (partOver != null && partOver.needsBatter()) {
+        // A batter given out leaves nobody to choose until any review is decided
+        if (partOver != null && partOver.needsBatter() && !partOver.awaitingReview()) {
             batterChoices = innings.yetToBat();
             BallResult out = partOver.balls().getLast();
             Player dismissed = out.dismissed();
             wicket = dismissed.name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " " + runsScored(innings, dismissed);
         }
+
+        Player overBowler = partOver != null ? partOver.bowler()
+                : innings.getOvers().isEmpty() ? null : innings.getOvers().getLast().bowler();
 
         // A break can only come at the end of an over. One that fell between innings was shown before this one began
         Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
@@ -148,14 +155,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 MatchInsights.of(match),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings)),
-                position(match), null);
+                position(match), null, Reviews.of(innings, balls, overBowler));
     }
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, interval, commentary,
-                insight, controls, position, warning);
+                insight, controls, position, warning, reviews);
     }
 
     /**
@@ -360,7 +367,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .nextBreak(nextBreak)
                 .controls(controls)
                 .position(position)
-                .saveWarning(saveWarning);
+                .saveWarning(saveWarning)
+                .reviews(reviews);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

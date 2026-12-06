@@ -18,9 +18,11 @@ import org.merrihurst.subtletungsten.model.players.Player;
  * @param nonStrikerOut  whether the wicket was the non-striker's rather than the striker's, which only a run out can be
  * @param missed         the chance the fielding side let go off this delivery, or {@code null} if there wasn't one. It
  *                       changes nothing in the score
+ * @param appeal         the appeal for LBW or a catch behind that the umpire decided, or {@code null} if there wasn't
+ *                       one. The rest of the ball is how things stand: as given, or as a review left them
  */
 public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
-                         Player nonStriker, boolean nonStrikerOut, MissedChance missed) {
+                         Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal) {
 
     public BallResult {
         if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
@@ -29,6 +31,18 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
         if (wicket && missed != null) {
             throw new IllegalArgumentException("A wicket can't also be a missed chance");
         }
+        if (appeal != null && (runs != 0 || extra != null || missed != null || nonStrikerOut
+                || wicket != appeal.standsAsOut())) {
+            throw new IllegalArgumentException("An appeal is for a wicket or a dot ball, as it was decided");
+        }
+    }
+
+    /**
+     * A ball without an appeal.
+     */
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
+                      Player nonStriker, boolean nonStrikerOut, MissedChance missed) {
+        this(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed, null);
     }
 
     public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType) {
@@ -69,11 +83,45 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     }
 
     public BallResult withFielder(Player fielder) {
-        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed);
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
+                appeal);
     }
 
     public BallResult withNonStriker(Player nonStriker) {
-        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed);
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
+                appeal);
+    }
+
+    /**
+     * @return this delivery as the umpire's decision on the appeal leaves it: a wicket, or a dot ball
+     */
+    public BallResult withAppeal(Appeal appeal) {
+        boolean out = appeal.standsAsOut();
+        return new BallResult(0, out, batter, out ? appeal.type() : null, out ? appeal.fielder() : null, null,
+                nonStriker, false, null, appeal);
+    }
+
+    /**
+     * @return whether a side has yet to decide whether to review this ball
+     */
+    public boolean awaitingReview() {
+        return appeal != null && appeal.status() == Appeal.Status.PENDING;
+    }
+
+    /**
+     * Settles a ball {@linkplain #awaitingReview() awaiting a review}.
+     *
+     * @param review whether the side asks for one, which shows what really happened
+     * @return the ball as it now stands
+     * @throws IllegalStateException if there's nothing to decide
+     */
+    public BallResult decideReview(boolean review) {
+        if (!awaitingReview()) {
+            throw new IllegalStateException("There's nothing to review");
+        }
+        Appeal.Status status = !review ? Appeal.Status.NOT_REVIEWED
+                : appeal.out() == appeal.givenOut() ? Appeal.Status.UPHELD : Appeal.Status.OVERTURNED;
+        return withAppeal(appeal.withStatus(status));
     }
 
     /**

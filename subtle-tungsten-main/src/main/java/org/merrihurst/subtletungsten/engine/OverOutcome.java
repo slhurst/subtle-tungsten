@@ -27,6 +27,15 @@ public sealed interface OverOutcome {
     }
 
     /**
+     * An appeal stopped the over, for the user to decide whether to review it with
+     * {@link InningsCalculator#decideReview}.
+     *
+     * @param partOver the over so far, its last ball as the umpire gave it
+     */
+    record NeedsReview(PartOver partOver) implements OverOutcome {
+    }
+
+    /**
      * The innings is over, whether it ended just now or already had. Reported rather than refused, so the client
      * moves on to the end of the innings.
      */

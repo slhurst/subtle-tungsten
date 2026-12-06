@@ -1,9 +1,10 @@
 // Plays an innings over by over. The page is either for bowling (#bowling: the user picks each bowler) or for
 // batting (#batting: the bowler is picked for the opposition, and the user picks each new batter and can declare).
+// Either way, play can stop for the user to review an umpire's decision.
 // Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
 var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, "
-        + "#nextBatterAggression, .aggression input, #playCount";
+        + "#nextBatterAggression, .aggression input, #playCount, #takeReview, #acceptDecision";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
@@ -124,8 +125,9 @@ function startReplay(balls, from, endsInnings) {
     renderThisOver(symbols(balls.slice(0, from)));
     showCommentary(balls.slice(0, from));
     $("#thisOverRow").removeClass("hidden");
-    $("#overControls").removeClass("hidden");
-    $("#batterControls").addClass("hidden");
+    $("#overControls, #bowlerControls").removeClass("hidden");
+    // The verdict of a review in these balls would give them away
+    $("#batterControls, #reviewControls, #reviewVerdict").addClass("hidden");
     replay.play(balls, from, endsInnings, finishReply);
     updateControls();
 }
@@ -290,13 +292,15 @@ function updateState(newState, catchingUp, showStoppage) {
         $("#nextBreak").text(newState.nextBreak);
         showCrease(atCrease(newState, "striker"), atCrease(newState, "nonStriker"));
         document.title = $("#battingTeam").text() + " " + newState.runs + "/" + newState.wickets + " · Subtle Tungsten";
-        $("#creaseHeader").text(newState.needsBatter ? "At the crease" : "At the start of the next over");
+        $("#creaseHeader").text(newState.needsBatter || newState.reviews.decision ? "At the crease"
+                : "At the start of the next over");
         $("#summary").text(newState.summary || "").toggleClass("hidden", !newState.summary);
         renderThisOver(newState.thisOver || []);
         renderScorecard(newState.scorecard);
         renderInsight(newState.insight);
         bowlerPicker.render(newState.controls);
         updateBatting(newState);
+        updateReviews(newState.reviews);
         // During a break the scoreboard keeps showing the day being played; it moves on when play resumes
         if (newState.day && !newState.intervalTitle) {
             $("#day").text(newState.day);
@@ -306,6 +310,11 @@ function updateState(newState, catchingUp, showStoppage) {
             announce(newState.intervalTitle + ".");
         } else if (newState.needsBatter && showStoppage) {
             announce("Choose the next batter.");
+        } else if (newState.reviews.decision && showStoppage) {
+            announce(newState.reviews.decision + ". " + newState.reviews.feeling + ". Review it or accept it.");
+        }
+        if (newState.reviews.verdict && showStoppage) {
+            announce(newState.reviews.verdict + ".");
         }
     }
     updateControls();
@@ -360,6 +369,34 @@ function updateBatting(state) {
         }));
         $("#partOverBowler").text(state.nextBowler);
     }
+}
+
+// Shows the reviews left, the latest verdict, and, if play is waiting for one, the choice of whether to review. Call
+// after updateBatting, as the choice takes the place of the usual controls
+function updateReviews(reviews) {
+    var batting = $("#battingTeam").text();
+    $("#reviewsLeft").text("Reviews left: " + batting + " " + reviews.battingReviews + ", "
+            + $("#reviewsLeft").attr("data-fielding") + " " + reviews.bowlingReviews).removeClass("hidden");
+    $("#reviewVerdict").text(reviews.verdict || "").toggleClass("hidden", !reviews.verdict);
+    var waitingFor = Boolean(reviews.decision);
+    $("#reviewControls").toggleClass("hidden", !waitingFor);
+    if ($("#bowling").length) {
+        $("#bowlerControls").toggleClass("hidden", waitingFor);
+    } else if (waitingFor) {
+        $("#overControls, #batterControls").addClass("hidden");
+    }
+    if (waitingFor) {
+        var left = $("#bowling").length ? reviews.bowlingReviews : reviews.battingReviews;
+        $("#reviewDecision").text(reviews.decision);
+        $("#reviewFeeling").text(reviews.feeling);
+        $("#reviewCount").text("You have " + left + (left === 1 ? " review" : " reviews")
+                + " left. You only lose one if the decision stands.");
+    }
+}
+
+function decideReview(review) {
+    overRun.clearStatus();
+    send("/match/review", { review: review });
 }
 
 function ballsFaced(scorecard, name) {
@@ -429,6 +466,12 @@ $(function () {
     $("#bowlNextOver").on("click", bowlNextOver);
     $("#sendBatter").on("click", sendInBatter);
     $("#declare").on("click", declare);
+    $("#takeReview").on("click", function () {
+        decideReview(true);
+    });
+    $("#acceptDecision").on("click", function () {
+        decideReview(false);
+    });
     $(".aggression input").on("change", chooseAggression);
     $("#resumePlay").on("click", resumePlay);
     $("#skipReplay").on("click", replay.skip);

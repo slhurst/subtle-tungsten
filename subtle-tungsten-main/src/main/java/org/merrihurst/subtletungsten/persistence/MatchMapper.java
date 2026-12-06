@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -22,6 +23,7 @@ import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.InningsRow;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.MatchRow;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedAppeal;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBall;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBatting;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
@@ -59,9 +61,15 @@ public final class MatchMapper {
      * {@link SavedMatch}, is only read to move it into rows (see {@link #upgrade}). Version 2 is read as it is, as only
      * its match row differs, by having no weather (see {@link SavedMatch}). Versions 1 to 3 don't hold bowlers'
      * accuracy or movement, which are read as their overall rating (see {@link #withBowlerRatings}), and versions 1 to
-     * 4 don't hold batters' traits, which are read the same way (see {@link #withBatterTraits}).
+     * 4 don't hold batters' traits, which are read the same way (see {@link #withBatterTraits}). Versions 1 to 5 don't
+     * hold appeals (see {@link #withMissingAppeals}).
      */
-    public static final int FORMAT_VERSION = 5;
+    public static final int FORMAT_VERSION = 6;
+
+    /**
+     * The version before appeals and reviews were saved. Its match rows are the same as the current ones.
+     */
+    static final int WITHOUT_REVIEWS = 5;
 
     /**
      * The version before batters' running, power and play against the short ball were saved.
@@ -124,7 +132,7 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case FORMAT_VERSION, WITHOUT_REVIEWS -> JSON.readValue(stored.json(), MatchRow.class);
             case WITHOUT_BATTER_TRAITS -> JSON.treeToValue(withBatterTraits(JSON.readTree(stored.json())),
                     MatchRow.class);
             case WITHOUT_BOWLER_RATINGS -> JSON.treeToValue(withMissingRatings(JSON.readTree(stored.json())),
@@ -138,11 +146,12 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            InningsRow innings = JSON.readValue(storedInnings.json(), InningsRow.class);
+            InningsRow innings = JSON.treeToValue(withMissingAppeals(JSON.readTree(storedInnings.json())),
+                    InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
                 checkIndex("Over", over.index(), overs.size());
-                overs.add(JSON.readValue(over.json(), SavedOver.class));
+                overs.add(JSON.treeToValue(withMissingAppeals(JSON.readTree(over.json())), SavedOver.class));
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
                     innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
@@ -192,7 +201,7 @@ public final class MatchMapper {
     }
 
     /**
-     * Gives each batter in a match saved before version {@link #FORMAT_VERSION} the running, power and play against the
+     * Gives each batter in a match saved before version {@link #WITHOUT_REVIEWS} the running, power and play against the
      * short ball they played with, which was their overall rating. Like {@link #withBowlerRatings}, it only touches
      * objects.
      *
@@ -220,6 +229,35 @@ public final class MatchMapper {
      */
     static JsonNode withMissingRatings(JsonNode match) {
         return withBatterTraits(withBowlerRatings(match));
+    }
+
+    /**
+     * Says of each ball saved before version {@link #FORMAT_VERSION} that there was no appeal. Unlike the ratings,
+     * whether it's needed can't be told from the match's version: a save only writes the rows that may have changed,
+     * so an old match's overs stay as they were after its own row has moved on. So it's done to every row read. Like
+     * {@link #withBowlerRatings}, it only touches objects.
+     *
+     * @param tree an over's row, an innings' row or a version 1 match
+     * @return the same tree, changed in place
+     */
+    static JsonNode withMissingAppeals(JsonNode tree) {
+        addMissingAppeals(tree);
+        addMissingAppeals(tree.path("partOver"));
+        for (JsonNode innings : tree.path("inningses")) {
+            addMissingAppeals(innings.path("partOver"));
+            for (JsonNode over : innings.path("overs")) {
+                addMissingAppeals(over);
+            }
+        }
+        return tree;
+    }
+
+    private static void addMissingAppeals(JsonNode over) {
+        for (JsonNode ball : over.path("balls")) {
+            if (ball instanceof ObjectNode object && !object.has("appeal")) {
+                object.putNull("appeal");
+            }
+        }
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -252,7 +290,8 @@ public final class MatchMapper {
      * @return the match saved as JSON in version 1 of the format, with each innings ready to be played on
      */
     static Match decodeVersion1(String json) {
-        return fromSaved(JSON.treeToValue(withMissingRatings(JSON.readTree(json)), SavedMatch.class));
+        return fromSaved(JSON.treeToValue(withMissingAppeals(withMissingRatings(JSON.readTree(json))),
+                SavedMatch.class));
     }
 
     /**
@@ -379,7 +418,13 @@ public final class MatchMapper {
         MissedChance missed = ball.missed();
         return new SavedBall(ball.runs(), ball.wicket(), name(ball.batter()), ball.wicketType(), name(ball.fielder()),
                 ball.extra(), name(ball.nonStriker()), ball.nonStrikerOut(),
-                missed == null ? null : new SavedMissedChance(missed.type(), name(missed.fielder())));
+                missed == null ? null : new SavedMissedChance(missed.type(), name(missed.fielder())),
+                saved(ball.appeal()));
+    }
+
+    private static SavedAppeal saved(Appeal appeal) {
+        return appeal == null ? null : new SavedAppeal(appeal.type(), name(appeal.fielder()), appeal.givenOut(),
+                appeal.out(), appeal.doubt(), appeal.status());
     }
 
     private static String name(Player player) {
@@ -459,7 +504,13 @@ public final class MatchMapper {
             return new BallResult(ball.runs(), ball.wicket(), batting.player(ball.batter()), ball.wicketType(),
                     bowling.player(ball.fielder()), ball.extra(), batting.player(ball.nonStriker()),
                     ball.nonStrikerOut(),
-                    missed == null ? null : new MissedChance(missed.type(), bowling.player(missed.fielder())));
+                    missed == null ? null : new MissedChance(missed.type(), bowling.player(missed.fielder())),
+                    appeal(ball.appeal(), bowling));
         }).collect(ImmutableList.toImmutableList());
+    }
+
+    private static Appeal appeal(SavedAppeal saved, Side bowling) {
+        return saved == null ? null : new Appeal(saved.type(), bowling.player(saved.fielder()), saved.givenOut(),
+                saved.out(), saved.doubt(), saved.status());
     }
 }

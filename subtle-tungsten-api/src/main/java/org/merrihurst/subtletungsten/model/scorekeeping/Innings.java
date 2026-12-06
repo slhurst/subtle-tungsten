@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -309,6 +310,24 @@ public class Innings {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();
+    }
+
+    /**
+     * @return how many reviews the side has left this innings, counting an over stopped part way through
+     */
+    public int reviewsLeft(Appeal.Side side) {
+        return reviewsLeft(side, partOver);
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet, or
+     *                {@code null} if there isn't one
+     * @return how many reviews the side has left this innings
+     */
+    public int reviewsLeft(Appeal.Side side, PartOver current) {
+        Stream<BallResult> balls = Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()),
+                current == null ? Stream.empty() : current.balls().stream());
+        return Math.max(0, matchType.reviewsPerInnings() - Appeal.reviewsLost(balls.toList(), side));
     }
 
     /**

@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.TossChooser;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -397,7 +398,7 @@ public class MatchService {
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
             battingApproachChooser.applyTo(innings);
             return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
-                    Workload.of(match), match.weatherNow()));
+                    Workload.of(match), match.weatherNow(), Appeal.Side.BOWLING));
         });
     }
 
@@ -414,7 +415,7 @@ public class MatchService {
             Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
                     innings.getMaxOversPerBowler(), stage, innings.battersAtTheCrease());
             return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
-                    stage.workload(), match.weatherNow()));
+                    stage.workload(), match.weatherNow(), Appeal.Side.BATTING));
         });
     }
 
@@ -438,6 +439,21 @@ public class MatchService {
                         + " XI! Please choose someone still to bat");
             }
             return reply(match, innings, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
+                    Workload.of(match), match.weatherNow(), Appeal.Side.BATTING));
+        });
+    }
+
+    /**
+     * Reviews or accepts the decision play is waiting on, then bowls the rest of the over. Play only ever waits for
+     * the user's side, as the computer's captain decides for the other as the balls are bowled.
+     */
+    public Reply review(UUID clientId, Long matchId, Position position, Boolean review) {
+        return play(clientId, matchId, position, (match, innings) -> {
+            if (review == null) {
+                return new Reply.Refused("Please say whether to review");
+            }
+            Appeal.Side userSide = isPlayerBatting(match, innings) ? Appeal.Side.BATTING : Appeal.Side.BOWLING;
+            return reply(match, innings, inningsCalculator.decideReview(innings, review, userSide, match.pitch(),
                     Workload.of(match), match.weatherNow()));
         });
     }
@@ -595,7 +611,7 @@ public class MatchService {
                     InningsView.replayBalls(match.id(), match.inningses().size(), innings),
                     Commentator.commentary(match)));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
-            case OverOutcome.Bowled _, OverOutcome.NeedsBatter _ -> inPlay(match);
+            case OverOutcome.Bowled _, OverOutcome.NeedsBatter _, OverOutcome.NeedsReview _ -> inPlay(match);
         };
     }
 
