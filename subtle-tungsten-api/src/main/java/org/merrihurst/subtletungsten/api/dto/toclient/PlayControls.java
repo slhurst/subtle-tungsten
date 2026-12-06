@@ -11,8 +11,16 @@ import java.util.List;
  *                        when several overs are played in a row; otherwise {@code null}
  * @param milestone       the milestones reached in the over just bowled, or bowled so far, e.g.
  *                        {@code "AN Cook reaches 50"}, or {@code null} if there were none
+ * @param bowlingChange   when the next over's bowler differs from whoever bowled the last over from that end, e.g.
+ *                        {@code "Bowling change: JM Anderson replaces SCJ Broad"}; otherwise {@code null}, as it is
+ *                        while an over is in progress, or before an over has been bowled from that end. The next
+ *                        bowler is the {@code suggestedBowler} when the user's side is bowling, and the opposition's
+ *                        choice when it's batting
+ * @param expensiveOver   when the over just bowled cost a lot for the format, e.g. {@code "18 off the over"};
+ *                        otherwise {@code null}, as it always is while an over is in progress
  */
-public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone) {
+public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone, String bowlingChange,
+                           String expensiveOver) {
 
     /**
      * A bowler the user could choose, with what a captain would weigh up. The text is ready to show.

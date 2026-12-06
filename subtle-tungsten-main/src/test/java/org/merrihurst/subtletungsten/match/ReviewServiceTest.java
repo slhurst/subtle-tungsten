@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
+import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.ReviewDecision;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.Fielding;
@@ -206,6 +207,87 @@ class ReviewServiceTest {
         assertEquals(1, bowled.wickets());
         assertEquals(1, bowled.reviews().battingReviews());
         assertTrue(bowled.reviews().verdict().startsWith("Review by Them: the decision stands"));
+    }
+
+    @Test
+    void theCaptainReviewsForTheBattingUser() {
+        long id = start(you, them);
+        appeals.add(behind(true, false, 95));
+        view(service.nextOver(client, id, at(id)));
+
+        InningsView decided = view(service.captainDecides(client, id, at(id)));
+
+        assertEquals(0, decided.wickets());
+        assertEquals(1, decided.oversBowled(), "the rest of the over is bowled");
+        assertEquals("Review by You: overturned. You1 is not out", decided.reviews().verdict());
+    }
+
+    @Test
+    void theCaptainAcceptsADecisionThenSendsInTheNextBatter() {
+        long id = start(you, them);
+        appeals.add(lbw(true, true, 10));
+        view(service.nextOver(client, id, at(id)));
+
+        InningsView accepted = view(service.captainDecides(client, id, at(id)));
+        assertEquals(1, accepted.wickets());
+        assertEquals(2, accepted.reviews().battingReviews(), "a doubtful decision isn't reviewed");
+        assertFalse(accepted.batterChoices().isEmpty(), "the batter is chosen as a separate decision");
+
+        InningsView sentIn = view(service.captainDecides(client, id, at(id)));
+        assertEquals(1, sentIn.oversBowled(), "the rest of the over is bowled");
+        assertTrue(sentIn.batterChoices().isEmpty());
+        assertTrue(sentIn.scorecard().batters().stream().anyMatch(b -> b.name().equals("You3")),
+                "the next in the order goes in");
+        assertEquals("There's no decision waiting", refusal(service.captainDecides(client, id, at(id))));
+    }
+
+    @Test
+    void theCaptainReviewsForTheFieldingUser() {
+        long id = start(them, you);
+        appeals.add(lbw(false, true, 65));
+        view(service.bowl(client, id, at(id), "You5"));
+
+        InningsView decided = view(service.captainDecides(client, id, at(id)));
+
+        assertEquals(1, decided.wickets());
+        assertEquals(1, decided.oversBowled(), "the computer's batter comes in and the over is finished");
+        assertTrue(decided.reviews().verdict().startsWith("Review by You: overturned. Them1 is out, lbw b You5"));
+    }
+
+    @Test
+    void theCaptainHasNothingToDecideWithoutAStoppedOver() {
+        long id = start(you, them);
+        assertEquals("There's no decision waiting", refusal(service.captainDecides(client, id, at(id))));
+        long bowling = start(them, you);
+        assertEquals("There's no decision waiting", refusal(service.captainDecides(client, bowling, at(bowling))));
+    }
+
+    @Test
+    void theCaptainWontDecideForAPageThatIsOutOfDate() {
+        long id = start(you, them);
+        Position before = at(id);
+        appeals.add(lbw(true, true, 10));
+        view(service.nextOver(client, id, before));
+
+        assertEquals(MatchService.PLAYED_ELSEWHERE, refusal(service.captainDecides(client, id, before)));
+        assertNotNull(view(service.state(client, id, null)).reviews().decision(), "the decision is still waiting");
+    }
+
+    @Test
+    void theCaptainCanBeAskedOverStomp() {
+        long id = start(you, them);
+        appeals.add(lbw(true, true, 10));
+        view(service.nextOver(client, id, at(id)));
+        SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create();
+        headers.setSessionAttributes(new HashMap<>(Map.of(ClientSession.CLIENT_ID_ATTRIBUTE, client)));
+        MatchAction action = new MatchAction();
+        action.matchId = id;
+        action.position = at(id);
+
+        MatchState state = new MatchStateController(service).captain(action, headers);
+
+        assertNull(state.error());
+        assertTrue(state.needsBatter());
     }
 
     @Test

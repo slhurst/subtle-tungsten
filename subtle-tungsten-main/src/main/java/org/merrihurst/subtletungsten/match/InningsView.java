@@ -155,7 +155,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
                 MatchInsights.of(match),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
-                        Milestones.reached(innings)),
+                        Milestones.reached(innings),
+                        PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
+                        PlayAlerts.expensiveOver(innings)),
                 position(match), null, Reviews.of(innings, balls, overBowler));
     }
 
