@@ -123,8 +123,8 @@ The bowler list shows each bowler's figures, the overs they have left in a limit
 (and what that takes off their bowling rating), and who the captain would bowl. On a narrow screen it opens from
 "Choose a bowler".
 
-The innings page has keyboard shortcuts, e.g. N for the next over, P to start or stop auto-play and S to skip a replay. Press ?
-to see them all, or to switch the single keys off.
+The innings page has keyboard shortcuts, e.g. N for the next over, P to start or stop auto-play and S to skip a
+replay. Press ? to see them all, or to switch the single keys off.
 
 ### Atmosphere
 

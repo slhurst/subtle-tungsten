@@ -94,11 +94,10 @@ function createOverRun(options) {
                 && !(run.mode === "wicket" && state.needsBatter);
     }
 
-    // Why play should stop before the next over, after one that has been finished, or null if it can carry on
-    function stopReason(state) {
+    // Why play should stop before the next over, after one that has been finished, or null if it can carry on.
+    // wicketFell: whether a wicket has fallen since the last over finished
+    function stopReason(state, wicketFell) {
         var controls = state.controls || {};
-        var wicketFell = state.wickets > run.wickets;
-        run.wickets = state.wickets;
         if (wicketFell && (run.mode === "wicket" || !run.captain)) {
             return "a wicket fell";
         }
@@ -159,7 +158,8 @@ function createOverRun(options) {
         if (!run) {
             return;
         }
-        // Between requests there's nothing to wait for. Otherwise the one under way is seen through
+        // Between requests there's nothing to wait for. Otherwise the one under way is seen through. Stopping during a
+        // break leaves it on screen, for the user to resume play as usual
         if (run.timer) {
             end("you stopped play");
         } else {
@@ -196,8 +196,11 @@ function createOverRun(options) {
                 decide(state);
                 return;
             }
+            // The over is finished. One that waited on the captain is counted only now, as the captain's reply
+            // bowls the rest of the same over, never a new one
             run.played++;
-            var reason = stopReason(state);
+            var reason = stopReason(state, state.wickets > run.wickets);
+            run.wickets = state.wickets;
             if (reason || run.played === run.total) {
                 end(reason);
                 return;
