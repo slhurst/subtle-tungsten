@@ -1,14 +1,13 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
-import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.MatchService;
@@ -45,7 +44,7 @@ class MainControllerFollowOnTest {
     private final MainController controller = new MainController(new ClientSession(), null,
             new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
                     d -> new BallResult(0, false, d.batter(), null))),
-                    new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
+                    new RulebookCaptain(), new CoinToss(),
                     new MatchSaver(MatchStore.NONE, 1, Runnable::run)));
 
     private static Team team(String name, long id) {

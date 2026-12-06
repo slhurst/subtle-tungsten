@@ -2,8 +2,6 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
-import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
-import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -13,6 +11,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.TossChooser;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -56,8 +55,7 @@ public class MatchService {
 
     private final MatchRepository matchRepository;
     private final InningsCalculator inningsCalculator;
-    private final BowlerChooser bowlerChooser;
-    private final BattingApproachChooser battingApproachChooser;
+    private final Captain captain;
     private final CoinToss coinToss;
     private final MatchSaver matchSaver;
     private final RainForecast rainForecast;
@@ -65,20 +63,20 @@ public class MatchService {
     /**
      * Draws stoppages as the app does.
      */
-    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
-                        BattingApproachChooser battingApproachChooser, CoinToss coinToss, MatchSaver matchSaver) {
-        this(matchRepository, inningsCalculator, bowlerChooser, battingApproachChooser, coinToss, matchSaver,
-                new RainForecast());
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
+                        CoinToss coinToss, MatchSaver matchSaver) {
+        this(matchRepository, inningsCalculator, captain, coinToss, matchSaver, new RainForecast());
     }
 
+    /**
+     * @param captain the computer's captain, who decides for the opposition
+     */
     @Autowired
-    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, BowlerChooser bowlerChooser,
-                        BattingApproachChooser battingApproachChooser, CoinToss coinToss, MatchSaver matchSaver,
-                        RainForecast rainForecast) {
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
+                        CoinToss coinToss, MatchSaver matchSaver, RainForecast rainForecast) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
-        this.bowlerChooser = bowlerChooser;
-        this.battingApproachChooser = battingApproachChooser;
+        this.captain = captain;
         this.coinToss = coinToss;
         this.matchSaver = matchSaver;
         this.rainForecast = rainForecast;
@@ -225,7 +223,7 @@ public class MatchService {
         Match match = match(clientId, matchId);
         Innings latest = match.getLatestInnings();
         InningsView view = latest == null ? null : locked(latest,
-                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, bowlerChooser));
+                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, captain));
         if (view == null) {
             return null;
         }
@@ -339,7 +337,7 @@ public class MatchService {
     }
 
     private InningsView view(Match match) {
-        return locked(match.getLatestInnings(), () -> InningsView.of(match, bowlerChooser));
+        return locked(match.getLatestInnings(), () -> InningsView.of(match, captain));
     }
 
     private static Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
@@ -416,7 +414,7 @@ public class MatchService {
                         + " XI! Please choose someone else");
             }
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
-            battingApproachChooser.applyTo(innings);
+            captain.instructBatters(innings);
             return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
                     Workload.of(match), match.weatherNow(), Appeal.Side.BOWLING));
         });
@@ -432,8 +430,7 @@ public class MatchService {
                 return new Reply.Refused("Your side is bowling! Please choose a bowler");
             }
             MatchStage stage = MatchStage.of(match);
-            Player bowler = bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(),
-                    innings.getMaxOversPerBowler(), stage, innings.battersAtTheCrease());
+            Player bowler = captain.chooseBowler(innings, stage);
             return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
                     stage.workload(), match.weatherNow(), Appeal.Side.BATTING));
         });
@@ -650,7 +647,7 @@ public class MatchService {
     }
 
     private Reply inPlay(Match match) {
-        return new Reply.InPlay(InningsView.of(match, bowlerChooser));
+        return new Reply.InPlay(InningsView.of(match, captain));
     }
 
     /**

@@ -4,7 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls.BowlerOption;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -48,7 +48,7 @@ class BowlerOptionsTest {
 
     private PlayControls controls(Innings innings) {
         Match match = new Match(1, ImmutableList.of(innings), you, them, innings.getMatchType());
-        return InningsView.of(match, new BasedOnPreviousSpellBowlerChooser()).controls();
+        return InningsView.of(match, new RulebookCaptain()).controls();
     }
 
     private static BowlerOption option(PlayControls controls, Player bowler) {
@@ -162,7 +162,7 @@ class BowlerOptionsTest {
     void theReplyCarriesTheControls() {
         Innings innings = bowling(you, them, MatchType.TWENTY_OVER);
         Match match = new Match(1, ImmutableList.of(innings), you, them, MatchType.TWENTY_OVER);
-        InningsView view = InningsView.of(match, new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match, new RulebookCaptain());
         assertEquals(view.controls(), view.toMatchState().controls());
     }
 }

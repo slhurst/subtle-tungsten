@@ -2,20 +2,18 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
-import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
-import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -112,17 +110,16 @@ public class InningsSimulator {
         OverCalculator overCalculator = new OverCalculator(ballCalculator, fielding,
                 Umpiring.seeded(formRandom.split()));
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
-        BowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
-        BattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
+        // Both sides are captained by the same rules
+        Captain captain = new RulebookCaptain();
         Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forSingleInnings(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
                 .withMatchType(matchType);
         do {
-            Player bowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                    innings.battersAtTheCrease());
-            battingApproachChooser.applyTo(innings);
+            Player bowler = captain.chooseBowler(innings, stage);
+            captain.instructBatters(innings);
             inningsCalculator.calculateNextOver(innings, bowler, false, PitchAttributes.MIDWAY, stage.workload());
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;

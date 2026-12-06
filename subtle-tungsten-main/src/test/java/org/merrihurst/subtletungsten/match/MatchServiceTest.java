@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import java.util.random.RandomGenerator;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
@@ -69,7 +70,7 @@ class MatchServiceTest {
 
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))),
-            new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), coin, unsaved());
+            new RulebookCaptain(), coin, unsaved());
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -328,8 +329,8 @@ class MatchServiceTest {
         };
         long id = vanishing.createMatch(client, you, them, MatchType.TEST).id();
         MatchService racing = new MatchService(vanishing,
-                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser(),
-                new SituationalBattingApproachChooser(), coin, unsaved());
+                new InningsCalculator(new OverCalculator(ballCalculator)), new RulebookCaptain(),
+                coin, unsaved());
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
                 refusedToStart(() -> racing.startInnings(client, id, you.id(), them.id())));
         assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND,
@@ -566,8 +567,8 @@ class MatchServiceTest {
             return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
         };
         MatchService recorded = new MatchService(matchRepository,
-                new InningsCalculator(new OverCalculator(ballCalculator)), recording,
-                new SituationalBattingApproachChooser(), coin, unsaved());
+                new InningsCalculator(new OverCalculator(ballCalculator)),
+                new RulebookCaptain(recording, new SituationalBattingApproachChooser()), coin, unsaved());
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         // Nobody bowled before this innings, so the bowlers carry nothing into it
@@ -611,8 +612,8 @@ class MatchServiceTest {
             return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
         };
         MatchService recorded = new MatchService(matchRepository,
-                new InningsCalculator(new OverCalculator(ballCalculator)), recording,
-                new SituationalBattingApproachChooser(), coin, unsaved());
+                new InningsCalculator(new OverCalculator(ballCalculator)),
+                new RulebookCaptain(recording, new SituationalBattingApproachChooser()), coin, unsaved());
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         assertEquals(List.of(you.players().subList(0, 2)), seen, "the openers");
@@ -810,8 +811,8 @@ class MatchServiceTest {
             }
         };
         MatchService rainy = new MatchService(matchRepository,
-                new InningsCalculator(new OverCalculator(ballCalculator)), new BasedOnPreviousSpellBowlerChooser(),
-                new SituationalBattingApproachChooser(), coin, unsaved(), wet);
+                new InningsCalculator(new OverCalculator(ballCalculator)), new RulebookCaptain(),
+                coin, unsaved(), wet);
 
         assertEquals(List.of(delay), rainy.createMatch(client, you, them, MatchType.TEST).weather().stoppages());
         assertEquals(List.of(delay), rainy.createMatch(client, UUID.randomUUID(), you, them, MatchType.TWENTY_OVER)

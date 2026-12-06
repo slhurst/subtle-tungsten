@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
@@ -285,7 +285,7 @@ class CommentatorTest {
         for (int i = 0; i < Commentator.FEED_OVERS + 2; i++) {
             bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
         }
-        InningsView view = InningsView.of(match(1, innings), new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match(1, innings), new RulebookCaptain());
 
         assertEquals(Commentator.FEED_OVERS * 6, view.commentary().size());
         assertEquals(3, view.commentary().getFirst().over());
@@ -297,7 +297,7 @@ class CommentatorTest {
         Innings innings = innings();
         bowl(innings, runs(4), runs(0), runs(0), runs(0), runs(0), runs(0));
         bowl(innings, runs(0), runs(6), runs(0), runs(0), runs(0), runs(0));
-        InningsView view = InningsView.of(match(1, innings), new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match(1, innings), new RulebookCaptain());
 
         assertEquals(Commentator.commentary(match(1, innings)).subList(6, 12),
                 view.toMatchState().balls().stream().map(MatchState.Ball::commentary).toList());

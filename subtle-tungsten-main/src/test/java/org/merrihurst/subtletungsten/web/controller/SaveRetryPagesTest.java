@@ -2,10 +2,9 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
-import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.MatchService;
@@ -59,7 +58,7 @@ class SaveRetryPagesTest {
     private final MatchRepository matchRepository = new MatchRepository(store);
     private final MatchService service = new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
             d -> new BallResult(0, false, d.batter(), null))),
-            new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), new CoinToss(),
+            new RulebookCaptain(), new CoinToss(),
             new MatchSaver(store, 1, Runnable::run));
     private final ClientSession clientSession = new ClientSession();
     private final MainController controller = new MainController(clientSession, null, service);

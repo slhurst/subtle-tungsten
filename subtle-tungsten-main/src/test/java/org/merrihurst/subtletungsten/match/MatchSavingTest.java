@@ -4,11 +4,10 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.api.dto.Position;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
-import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -167,7 +166,7 @@ class MatchSavingTest {
         };
         service = new MatchService(repository,
                 new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))),
-                new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), heads,
+                new RulebookCaptain(), heads,
                 saver);
         return service;
     }
