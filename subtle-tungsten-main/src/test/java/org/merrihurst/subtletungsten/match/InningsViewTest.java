@@ -4,9 +4,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -125,7 +125,7 @@ class InningsViewTest {
         innings.addOver(new Over(them.players().get(10), ImmutableList.of(BallResult.extra(Extra.WIDE, 1, first),
                 BallResult.extra(Extra.NO_BALL, 5, first), BallResult.extra(Extra.LEG_BYE, 1, first), ball(0, second),
                 ball(0, second), ball(0, second), ball(0, second), ball(4, second)), second, first));
-        InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match(innings), new RulebookCaptain());
         assertEquals(List.of("1wd", "5nb", "1lb", ".", ".", ".", ".", "4"), view.thisOver());
         assertEquals(4, InningsView.runsScored(innings, first), "only the four off the no-ball");
         assertEquals(11, view.runs());
@@ -139,7 +139,7 @@ class InningsViewTest {
         Player bowler = them.players().get(10);
         innings.setPartOver(new PartOver(bowler, ImmutableList.of(ball(4, out), new BallResult(0, true, out, WicketType.BOWLED)),
                 null, you.players().get(1)));
-        InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match(innings), new RulebookCaptain());
         assertNull(view.striker());
         assertEquals(bowler, view.nextBowler(), "the bowler finishes the over");
         assertEquals(List.of("4", "W"), view.thisOver());
@@ -163,7 +163,7 @@ class InningsViewTest {
         // The non-striker is run out going for a second run, after the batters had crossed for the first
         innings.setPartOver(new PartOver(bowler, ImmutableList.of(BallResult.runOut(1, striker, true)
                 .withNonStriker(nonStriker).withFielder(bowler)), striker, null));
-        InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match(innings), new RulebookCaptain());
         assertEquals(List.of("1W"), view.thisOver(), "the completed run is shown with the wicket");
 
         MatchState state = view.toMatchState();
@@ -217,7 +217,7 @@ class InningsViewTest {
                 "straight after the last ball, before the ends change for the next over");
         assertEquals(first.name(), name(balls.getLast().nonStriker()));
         assertEquals(Commentator.annotate(balls, Commentator.commentary(match(innings))),
-                InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState().balls());
+                InningsView.of(match(innings), new RulebookCaptain()).toMatchState().balls());
     }
 
     @Test
@@ -334,7 +334,7 @@ class InningsViewTest {
     @Test
     void whenTheUserIsBowlingTheyChooseFromEveryoneButTheKeeper() {
         Innings innings = innings(them, you);
-        InningsView view = InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser());
+        InningsView view = InningsView.of(match(innings), new RulebookCaptain());
         assertFalse(view.playerBatting());
         assertNull(view.nextBowler());
         assertNull(view.defaultBowler(), "nobody has bowled from this end yet");
@@ -354,7 +354,7 @@ class InningsViewTest {
                     ball(0, first), ball(0, first), ball(0, first)), second, first));
             Player twoOversAgo = innings.bowlerTwoOversAgo();
             InningsView view = InningsView.of(new Match(1, ImmutableList.of(innings), you, them, MatchType.TWENTY_OVER),
-                    new BasedOnPreviousSpellBowlerChooser());
+                    new RulebookCaptain());
             // The eighth over is the first bowler's fourth, which is all they get in a T20
             assertEquals(i < 7 ? twoOversAgo : null, view.defaultBowler(), "after " + (i + 1) + " overs");
         }
@@ -380,7 +380,7 @@ class InningsViewTest {
                 InningsFixtures.innings(them, you, MatchType.TWENTY_OVER).runs(50).wickets(1).overs(10).inProgress().build()),
                 you, them, MatchType.TWENTY_OVER);
         // 101 needed from the 10 overs left: 10.10 an over
-        MatchState state = InningsView.of(match, new BasedOnPreviousSpellBowlerChooser()).toMatchState();
+        MatchState state = InningsView.of(match, new RulebookCaptain()).toMatchState();
         assertEquals("10.10", state.requiredRunRate());
 
         JsonNode json = JsonMapper.builder().build().valueToTree(state);
@@ -392,7 +392,7 @@ class InningsViewTest {
     void theReplyHasEveryKeyThePageReads() {
         Innings innings = innings(you, them);
         JsonNode json = JsonMapper.builder().build()
-                .valueToTree(InningsView.of(match(innings), new BasedOnPreviousSpellBowlerChooser()).toMatchState());
+                .valueToTree(InningsView.of(match(innings), new RulebookCaptain()).toMatchState());
         Set<String> keys = new HashSet<>(json.propertyNames());
         assertTrue(keys.containsAll(Set.of("balls", "batterChoices", "canDeclare", "day", "declareWarning", "defaultBowler", "error",
                 "inningsComplete", "intervalTitle", "matchId", "needsBatter", "nextBowler", "nextBowlerType", "nextBreak",

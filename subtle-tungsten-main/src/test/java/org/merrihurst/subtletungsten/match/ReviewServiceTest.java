@@ -7,12 +7,11 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.api.dto.toserver.ReviewDecision;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
-import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -66,7 +65,7 @@ class ReviewServiceTest {
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator(d -> new BallResult(0, false, d.batter(), null),
                     Fielding.seeded(new SplittableRandom(1)), umpiring)),
-            new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser(), coin, saver);
+            new RulebookCaptain(), coin, saver);
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();

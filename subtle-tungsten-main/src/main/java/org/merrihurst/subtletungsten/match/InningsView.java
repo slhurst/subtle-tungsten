@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
-import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
@@ -89,10 +89,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     }
 
     /**
-     * @param bowlerChooser picks the opposition's bowler when the user's side is batting, and suggests one when it's
-     *                      bowling
+     * @param captain the computer's captain, who picks the opposition's bowler when the user's side is batting, and
+     *                suggests one when it's bowling
      */
-    public static InningsView of(Match match, BowlerChooser bowlerChooser) {
+    public static InningsView of(Match match, Captain captain) {
         Innings innings = match.getLatestInnings();
         Team bowlingTeam = innings.getBowlingTeam();
         boolean playerBatting = innings.getBattingTeam().equals(match.playerTeam());
@@ -105,8 +105,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Scorecard scorecard = Scorecard.of(innings);
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
-                    : bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    MatchStage.of(match), innings.battersAtTheCrease());
+                    : captain.chooseBowler(innings, MatchStage.of(match));
         } else {
             // Offering a bowler who has bowled out would only get the user's choice refused
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();
@@ -116,8 +115,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             List<Player> bowlers = bowlingTeam.players().stream()
                     .filter(p -> !p.equals(bowlingTeam.wicketkeeper())).toList();
             MatchStage stage = MatchStage.of(match);
-            suggestedBowler = bowlerChooser.choose(bowlingTeam, innings.getOvers(), innings.getMaxOversPerBowler(),
-                    stage, innings.battersAtTheCrease());
+            suggestedBowler = captain.chooseBowler(innings, stage);
             options = BowlerOptions.of(innings, bowlers, stage.workload(), scorecard,
                     defaultBowler != null ? defaultBowler : suggestedBowler, suggestedBowler);
         }

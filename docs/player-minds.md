@@ -1,0 +1,111 @@
+# Plan: each player as an independent mind
+
+## Goal
+
+Give every player a `PlayerMind` that perceives the match and makes the decisions that belong to them, instead of
+the engine's free-standing rules deciding for whole teams. This refactoring moves the existing decisions behind minds
+without changing what they decide. Features that make minds differ (temperament, memory, disobeying the captain,
+bowling plans) come later.
+
+**Equivalence bar:** every step leaves `InningsSimulatorDeterminismTest` unchanged. That is stricter than "roughly the
+same", but it's free to check and it proves that the refactoring changed nothing. Behaviour changes come only in later
+feature PRs.
+
+## Status
+
+- **Step 1 (captain role) is done.** See the steps below for what it did.
+- **Next: step 2 (player minds).** Start a branch from `master`. Each step is one PR, squash-merged.
+- **Open questions for the user**, which are listed at the end. Ask them before starting step 2, as the first one
+  shapes it.
+
+## Where decisions are made today
+
+| Decision                         | Today                                                     | Mind that will own it         |
+|----------------------------------|-----------------------------------------------------------|-------------------------------|
+| How to bat this over             | `SituationalBattingApproachChooser.applyTo` (whole side)  | Captain instructs, batter acts |
+| Who bowls                        | `BasedOnPreviousSpellBowlerChooser` (+ `BowlerStrengths`) | Bowling captain               |
+| Who goes in next                 | `BattingOrderCaptain`                                     | Batting captain               |
+| Whether to review                | `ReviewRule`, called from `OverCalculator.review`         | The appealing side's captain  |
+| Whether to declare               | `DeclarationRule`                                         | Batting captain               |
+| Bat or bowl first                | `TossChooser`                                             | Toss winner's captain         |
+| When to take the new ball        | `NewBallRule`                                             | Bowling captain               |
+| How set, tired, nervous a batter is | `BatterState`, counted from the scorecard              | The batter's own perception   |
+| How tired a bowler is            | `Workload.ratingCost`                                     | The bowler's own perception   |
+| Pressure on the batting side     | `Pressure`, counted from the scorecard                    | Each batter's perception      |
+| Who fields a chance, drops       | `Fielding` (own random stream)                            | Stays as is for now (see later) |
+| The umpire's decision            | `Umpiring` (own random stream)                            | Stays as is for now           |
+
+The ball itself stays with `BallCalculator`: minds supply intent (the `Delivery`'s aggression) and state (batter
+state, fatigue, pressure), and the calculator stays the neutral "world" that resolves a ball.
+
+## Design
+
+New package `org.merrihurst.subtletungsten.engine.mind`.
+
+- **`PlayerMind`**: one for each player in the match, keyed by `Player` (equal by name). It holds what the player
+  perceives (`BatterState`, fatigue, pressure as they see it) and exposes role methods:
+  - as a batter: `BattingAggression intent(BallSituation)` (for now, it always returns the captain's instruction)
+  - as a bowler: `double fatigue()` (for now, `Workload.ratingCost`)
+  - `observe(BallResult)`, `observeBreak()`: these replace the `BatterState.after`/`afterBreak` and `Pressure.after`
+    calls that are spread over `InningsCalculator` and `OverCalculator`.
+- **`Captain`**: the captaincy role held by one player's mind. It has `chooseBowler`, `instruct` (approach),
+  `nextBatter`, `review`, `declare`, `batFirst`, `takeNewBall`. The first implementation, `RulebookCaptain`, delegates
+  to the existing rule classes unchanged, so they become a captain's strategies rather than being deleted.
+- **`UserCaptain`**: the user's side. Instead of the `chooseBatters`/`userSide` flags, its decisions return
+  "ask the user", which becomes `OverOutcome.NeedsBatter`/`NeedsReview` as now. One captain type per side makes
+  auto-mode (#117's `captainDecides`) simply "swap in a `RulebookCaptain` for a stretch".
+- **`SideMinds`** (the dressing room): a side's minds plus its captain. **`MatchMinds`**: both sides.
+
+### Constraints the design must respect
+
+- **Determinism.** Minds only read the scorecard and the conditions. They never draw from the ball calculator's stream.
+  If a later feature needs chance in a mind, it gets its own generator split from the form's, like `Fielding`.
+- **No minds kept beyond a request.** `IdleClientEvictor` replaces a client's `Match` objects, so long-lived minds
+  would go stale. For now minds are **rebuilt from the `Innings` at the start of each request** (as `BatterState`
+  already is), so nothing new needs persisting. Memory that the scorecard can't rebuild (grudges, confidence from
+  earlier matches) will need `SavedMatch`/`MatchMapper` changes. That's a later decision.
+- **Locking.** Building or consulting minds happens under the innings' lock, inside `MatchService.play`, like the
+  choosers today. Minds hold no reference to the `Innings` afterwards.
+- **Captain identity.** Decided: the captain is a role (`engine.mind.Captain`) with no player behind it, so it decides
+  the same way whoever is in the XI. Giving a player the role, and `Team` a captain, is a later, separate step.
+
+## Steps (one PR each, determinism test green throughout)
+
+1. **Captain role (done, branch `captain-role`).** `engine.mind.Captain`, with `chooseBowler` and
+   `instructBatters`, implemented by `RulebookCaptain`, which wraps `BowlerChooser` and `BattingApproachChooser`.
+   `MatchService`, `InningsView` and `InningsSimulator` ask the captain instead of the choosers. `Innings.setAggression`
+   stays as the record of the instruction, since it's persisted. The captain is called `Captain` rather than
+   `Captain`, since it's a role, not a player's mind.
+2. **Player minds.** Add `PlayerMind`, `SideMinds` and `MatchMinds.of(Innings, MatchStage)`, built from the scorecard.
+3. **Minds inside the over.** In `OverCalculator.Conditions`, replace the `aggression` and `batters` functions (and
+   `fatigue`) with `MatchMinds`. `Conditions.delivery` asks the striker's mind for intent and state, and each ball is
+   passed to `observe`. `InningsCalculator.batterState` becomes the mind's catch-up from the scorecard.
+4. **Captain decides batters and reviews.** `BattingOrderCaptain` and `ReviewRule` are called through `Captain`.
+   `UserCaptain` replaces the `chooseBatters`/`userSide` flags on `InningsCalculator` (and collapses many of its
+   overloads).
+5. **Captain decides declarations, the toss and the new ball.** `DeclarationRule.forCaptainOf`, `TossChooser` and
+   `NewBallRule` go through the captain.
+6. **Tidy up.** Remove the now-unused chooser interfaces from Spring wiring, update `CLAUDE.md` (where decisions live,
+   the rule that minds never draw from the ball stream), and update the root `pom.xml` coverage exclusions if needed.
+
+Steps 2–5 can each be reviewed by checking that the determinism test and `MatchFlowIntegrationTest` didn't change.
+
+## Sequencing with work in flight
+
+PR #117 (auto-mode server) adds `captainDecides` to `MatchService` and `InningsCalculator`. It doesn't use the
+choosers that step 1 replaced, so at most a textual conflict is expected. Step 4 overlaps more, so merge #117/#118
+before it.
+
+## Later features this enables (not in this plan)
+
+- Temperament per player: a batter who ignores "defend", a nervous starter, a bowler who loses control as they tire.
+- Batter and bowler intentions resolved together: the bowler chooses a plan (short ball, line, field), the batter reads
+  it, and the calculator resolves both. This needs a new `Delivery` component, not an overload.
+- Fielder and umpire minds (`Fielding`, `Umpiring`), keeping their own random streams.
+- Minds acting in the `simulate.des` events (`BatterMeetsBallEvent` and the rest).
+- Memory across matches, which brings persistence (see the constraints above).
+
+## Decisions for you
+
+1. Is "minds are rebuilt from the scorecard on each request, nothing new persisted" acceptable for the first features?
+2. Should the order be to land #117/#118 before step 4?

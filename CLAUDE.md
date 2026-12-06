@@ -13,6 +13,8 @@ ball calculator profiles.
   `BallCalculator.calculateBall`: a new influence on the ball is a new component there (and, if it's the same for a
   whole over, on `OverCalculator.Conditions`), not a new overload. Tests start from `Delivery.of` and
   `Conditions.of` and change what they need with the `with` methods.
+- `engine.mind` holds the computer's `Captain` (`RulebookCaptain` wraps the bowler and batting-approach choosers). It
+  is the start of modelling each player as a mind: `docs/player-minds.md` has the plan, its status and the next step.
 
 ## Building and testing
 
