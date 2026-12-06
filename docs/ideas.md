@@ -12,9 +12,6 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Players
 
-- **Captains who use their bowlers' strengths.** The computer's captain picks bowlers by overall rating, style and the
-  pitch. It could turn to its biggest swinger under cloud or with the new ball, and to its most accurate bowler to
-  build pressure.
 - **Batter trait follow-ups.** Let the non-striker's running count too, and have the computer's captain bring on its
   quickest bowler to a batter weak against the short ball.
 

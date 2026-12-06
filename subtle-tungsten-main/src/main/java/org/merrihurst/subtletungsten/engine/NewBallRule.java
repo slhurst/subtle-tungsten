@@ -45,8 +45,15 @@ public final class NewBallRule {
      * changed between overs
      */
     public static BallInUse ballFor(Innings innings) {
-        MatchType type = innings.getMatchType();
-        List<Over> overs = innings.getOvers();
+        return ballFor(innings.getMatchType(), innings.getOvers());
+    }
+
+    /**
+     * As {@link #ballFor(Innings)}, for the bowling captain, who is told the overs rather than given the innings.
+     *
+     * @param overs the finished overs of the innings
+     */
+    static BallInUse ballFor(MatchType type, List<Over> overs) {
         if (type != MatchType.TEST) {
             return new BallInUse(type.ballAge(overs.size()), 0);
         }
