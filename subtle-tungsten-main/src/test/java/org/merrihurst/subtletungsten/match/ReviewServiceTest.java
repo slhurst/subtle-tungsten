@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -239,6 +240,24 @@ class ReviewServiceTest {
         assertTrue(sentIn.scorecard().batters().stream().anyMatch(b -> b.name().equals("You3")),
                 "the next in the order goes in");
         assertEquals("There's no decision waiting", refusal(service.captainDecides(client, id, at(id))));
+    }
+
+    @Test
+    void theCaptainReviewsTheLastWicketHoweverSureTheBattersAre() {
+        long id = start(you, them);
+        for (int i = 0; i < 10; i++) {
+            appeals.add(lbw(true, true, 10));
+        }
+        MatchService.Reply reply = service.nextOver(client, id, at(id));
+        while (reply instanceof MatchService.Reply.InPlay) {
+            MatchService.Reply decided = service.captainDecides(client, id, at(id));
+            reply = decided instanceof MatchService.Reply.Refused ? service.nextOver(client, id, at(id)) : decided;
+        }
+
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, reply);
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        assertEquals(10, innings.getWickets());
+        assertEquals(1, innings.reviewsLeft(Appeal.Side.BATTING), "only the last wicket was reviewed");
     }
 
     @Test

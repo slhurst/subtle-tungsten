@@ -15,7 +15,8 @@ import java.util.List;
  *                        {@code "Bowling change: JM Anderson replaces SCJ Broad"}; otherwise {@code null}, as it is
  *                        while an over is in progress, or before an over has been bowled from that end. The next
  *                        bowler is the {@code suggestedBowler} when the user's side is bowling, and the opposition's
- *                        choice when it's batting
+ *                        choice when it's batting. When the user's side is bowling it's only a forecast, as the user
+ *                        may choose someone else
  * @param expensiveOver   when the over just bowled cost a lot for the format, e.g. {@code "18 off the over"};
  *                        otherwise {@code null}, as it always is while an over is in progress
  */
