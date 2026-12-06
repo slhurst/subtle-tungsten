@@ -2,7 +2,7 @@
 // is disabled or out of sight. They can be switched off, as single keys are easily set off by accident, e.g. by speech
 // input.
 
-// overs.stop() stops several overs being played, if they are
+// overs.stop() stops auto-play, if it is running
 function setUpShortcuts(overs) {
     // Storage can be unavailable, e.g. in a private window, in which case the choice lasts for the page only
     var on = true;

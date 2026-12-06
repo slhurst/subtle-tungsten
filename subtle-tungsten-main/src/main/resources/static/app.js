@@ -4,7 +4,7 @@
 // Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
 var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, "
-        + "#nextBatterAggression, .aggression input, #playCount, #takeReview, #acceptDecision";
+        + "#nextBatterAggression, .aggression input, #playMode, #playCaptain, #takeReview, #acceptDecision";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
@@ -48,7 +48,7 @@ function updateControls() {
     var busy = !connected || waiting || replay.active() || overRun.active();
     $(CONTROLS).prop("disabled", busy);
     bowlerPicker.restrict();
-    // While overs are being played the button stops them, so it stays usable during and between them
+    // While auto-play runs the button stops it, so it stays usable during and between them
     $("#playOvers").prop("disabled", overRun.active() ? !connected : busy);
     $("#skipReplay").prop("disabled", !replay.active()).toggleClass("invisible", !replay.active());
 }
@@ -232,9 +232,14 @@ var overRun = createOverRun({
     bowlNext: function (state) {
         bowl(state.controls.suggestedBowler);
     },
-    // Long enough to take in the end of one over before the next starts
-    pause: function () {
-        return { instant: 400, normal: 900, slow: 1800 }[replay.speed()];
+    captain: function () {
+        send("/match/captain", {});
+    },
+    resume: resumePlay,
+    // Long enough to take in the end of one over before the next starts, or at a break to see what it is and why
+    pause: function (atBreak) {
+        return (atBreak ? { instant: 2000, normal: 3000, slow: 5000 } : { instant: 400, normal: 900, slow: 1800 })[
+            replay.speed()];
     },
     changed: updateControls,
     announce: announce
@@ -308,6 +313,8 @@ function updateState(newState, catchingUp, showStoppage) {
         if (newState.intervalTitle && showStoppage) {
             showInterval(newState);
             announce(newState.intervalTitle + "." + (newState.breakDetail ? " " + newState.breakDetail : ""));
+        } else if (overRun.captainDecides(newState)) {
+            // Auto-play leaves it to the captain, and says so
         } else if (newState.needsBatter && showStoppage) {
             announce("Choose the next batter.");
         } else if (newState.reviews.decision && showStoppage) {

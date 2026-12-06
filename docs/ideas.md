@@ -15,12 +15,6 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Field settings.** An attacking, balanced or defensive field for the bowling side, mirroring batting aggression:
   attacking fields bring more catches and more boundaries, defensive ones fewer wickets and more singles.
 
-## Playing
-
-- **Auto-mode.** The user can have play progress automatically for a defined stretch: a number of overs, until a
-  wicket, until the next break, until a bowling change or until an expensive over. It saves clicking through routine
-  overs, and needs to say how it meets wickets waiting on the next batter, reviews and breaks in play.
-
 ## Longer arcs
 
 - **Series and seasons.** Form carried from match to match, fast bowlers' workload carried too (so they're rested and

@@ -111,18 +111,20 @@ waits for a replay to end.
 
 ### Controls
 
-"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a
-[review](#reviews) for you to decide, a break, a
-milestone (a batter reaching a multiple of 50, or the side a multiple of 100), the end of the innings, or when you press
-Stop. When your side is bowling, your chosen bowler takes the first of those overs and the computer's captain picks for
-the rest.
+Auto-play bowls overs one after another, replaying each as usual, for 2, 5, 10 or 20 overs, or until a wicket, the
+next break, a bowling change (stopping before the new bowler's over) or an expensive over. It also stops at the end of
+the innings, when you press Stop (or Esc), or if an over is refused. With "Captain decides wickets and reviews" ticked
+(the default), the computer's captain sends in the next batter and decides any [review](#reviews) for your side, and
+says so; unticked, play stops for you to decide. "Until a wicket" always stops at a wicket. Play goes on through breaks
+after a longer pause, except when playing until the next break. Milestones are shown but don't stop it. When your side
+is bowling, your chosen bowler takes the first over and the computer's captain picks for the rest.
 
 The bowler list shows each bowler's figures, the overs they have left in a limited-overs innings, how tired they are
 (and what that takes off their bowling rating), and who the captain would bowl. On a narrow screen it opens from
 "Choose a bowler".
 
-The innings page has keyboard shortcuts, e.g. N for the next over, P to play several and S to skip a replay. Press ?
-to see them all, or to switch the single keys off.
+The innings page has keyboard shortcuts, e.g. N for the next over, P to start or stop auto-play and S to skip a
+replay. Press ? to see them all, or to switch the single keys off.
 
 ### Atmosphere
 
