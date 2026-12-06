@@ -80,6 +80,12 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      */
     static final double TURNING_AWAY_PREFERENCE = 5;
 
+    /**
+     * The share of an over's balls each batter at the crease is expected to face, so how much of a weakness of theirs
+     * the chooser counts.
+     */
+    private static final double SHARE_OF_THE_OVER = 0.5;
+
     @Override
     public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
                          List<Player> batters) {
@@ -162,14 +168,15 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
 
     /**
      * Rating points the chooser credits a bowler with for the weaknesses against the short ball of the batters at the
-     * crease. Each batter faces about half the over, so each counts for half of what
-     * {@code AttributeBasedBallCalculator} takes off their edge against this bowler, which grows with the bowler's speed.
+     * crease. Each counts for their {@link #SHARE_OF_THE_OVER} of what {@code AttributeBasedBallCalculator} takes off
+     * their edge against this bowler, which grows with the bowler's speed.
      * A batter strong against the short ball costs nothing, as a captain looks for a weakness to attack.
      */
     private static double shortBallPreference(BowlingAttributes bowling, List<Player> batters) {
         return batters.stream()
                 .mapToDouble(batter -> Math.max(0,
-                        -AttributeBasedBallCalculator.shortBallEdge(batter.battingAttributes(), bowling)) / 2)
+                        -AttributeBasedBallCalculator.shortBallEdge(batter.battingAttributes(), bowling))
+                        * SHARE_OF_THE_OVER)
                 .sum();
     }
 }

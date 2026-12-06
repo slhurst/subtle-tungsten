@@ -303,7 +303,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * than {@link #SHORT_BALL_FROM_MPH}, rising evenly to {@link #SHORT_BALL_WEIGHT} of the gap between their
      * short-ball ability and their overall rating at {@link #SHORT_BALL_FULL_MPH}. Negative for a batter weaker against
      * it. Like the gaps for a batter's other abilities it isn't clamped here, as {@link BallOdds} clamps the edge's
-     * final effect on the odds.
+     * final effect on the odds. It's public so that the computer's captain judges a weakness against the short ball by
+     * the same measure, whichever calculator is in use.
      */
     public static double shortBallEdge(BattingAttributes batting, BowlingAttributes bowling) {
         if (bowling.style().isSpin()) {
