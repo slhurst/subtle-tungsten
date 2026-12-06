@@ -268,6 +268,13 @@ The regular bowlers in the squads are rated so that their two ratings average ou
 is as accurate, and moves the ball as much, as their overall rating says, and bowls exactly as before. The other
 calculators ignore both.
 
+The computer's captain plays to these strengths when bringing on a new bowler (`BowlerStrengths`). With the new ball or
+under an overcast sky it favours its biggest swinger; when there's a run of dot balls to keep going, or a settled
+partnership to tie down, its most accurate bowler. It credits a bowler who moves the ball with more of what the ball and
+the pitch it expects can offer, and it picks to suit the weather: seamers under cloud, and away from the spinners in the
+dew. It doesn't take a bowler off mid-spell for any of this. A bowler whose accuracy and movement equal their overall
+rating is judged by them as before.
+
 ### Batter traits
 
 Besides their other ratings, each batter has three traits on the same scale, so two of the same overall rating can score
