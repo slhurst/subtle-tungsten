@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -96,6 +97,14 @@ class PlayAlertsTest {
         assertNull(PlayAlerts.expensiveOver(t20));
         bowl(t20, broad, 18);
         assertEquals("18 off the over", PlayAlerts.expensiveOver(t20));
+    }
+
+    @Test
+    void extrasCountTowardsAnExpensiveOver() {
+        Innings innings = innings(MatchType.TEST);
+        List<BallResult> balls = new ArrayList<>(Collections.nCopies(6, BallResult.extra(Extra.BYE, 2, first)));
+        innings.addOver(new Over(anderson, ImmutableList.copyOf(balls), first, second));
+        assertEquals("12 off the over", PlayAlerts.expensiveOver(innings));
     }
 
     @Test
