@@ -19,8 +19,6 @@ each, as getting set and fielding did, so totals stay realistic.
 
 - **Field settings.** An attacking, balanced or defensive field for the bowling side, mirroring batting aggression:
   attacking fields bring more catches and more boundaries, defensive ones fewer wickets and more singles.
-- **Reviews (DRS).** A limited number of reviews per side for LBWs and catches behind, with umpiring errors drawn
-  separately. It adds drama and a decision for the user.
 
 ## Longer arcs
 

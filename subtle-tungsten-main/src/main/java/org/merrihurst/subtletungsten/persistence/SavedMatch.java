@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -29,7 +30,8 @@ import java.util.Objects;
  * and its row is written in version 3 the next time it's saved. Version 1 has no weather, so this record has none.
  * Version 4 adds bowlers' accuracy and movement, and version 5 batters' traits. A match saved before either is read
  * with the missing ratings equal to the player's overall bowling or batting rating (see {@link MatchMapper}). Version 6
- * adds the stoppages to the weather; a match saved before has none.
+ * adds the stoppages to the weather; a match saved before has none. Version 7 adds the appeal a ball may have had, with
+ * any review of it. A ball saved before had none.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -184,7 +186,18 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
-                            String nonStriker, boolean nonStrikerOut, SavedMissedChance missed) {
+                            String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal) {
+    }
+
+    /**
+     * @param fielder the keeper's name for a catch behind, or {@code null} for an LBW
+     */
+    public record SavedAppeal(WicketType type, String fielder, boolean givenOut, boolean out, int doubt,
+                              Appeal.Status status) {
+        public SavedAppeal {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(status, "status");
+        }
     }
 
     public record SavedMissedChance(WicketType type, String fielder) {

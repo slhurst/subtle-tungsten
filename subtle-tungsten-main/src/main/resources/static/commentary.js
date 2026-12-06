@@ -4,12 +4,20 @@
 // How many of the latest overs the feed holds, as many as the page starts with (Commentator.FEED_OVERS)
 var COMMENTARY_OVERS = 10;
 
-// Adds the lines for any of these balls, given in the order bowled, that the feed doesn't have yet
+// Adds the lines for any of these balls, given in the order bowled, that the feed doesn't have yet, and rewords any
+// that a review has since changed
 function showCommentary(balls) {
     var list = $("#commentaryLines");
     balls.forEach(function (ball) {
         var line = ball.commentary;
-        if (!line || list.children('[data-over="' + line.over + '"][data-delivery="' + line.delivery + '"]').length) {
+        if (!line) {
+            return;
+        }
+        var shown = list.children('[data-over="' + line.over + '"][data-delivery="' + line.delivery + '"]');
+        if (shown.length) {
+            if (shown.children("div").children().first().text().trim() !== line.text) {
+                shown.replaceWith(commentaryItem(line));
+            }
             return;
         }
         $("#commentaryEmpty").remove();

@@ -65,6 +65,12 @@ function setUpShortcuts(overs) {
             press("#declare");
         },
         b: chooseBowler,
+        r: function () {
+            press("#takeReview");
+        },
+        a: function () {
+            press("#acceptDecision");
+        },
         "1": function () {
             aggression("strikerAttack");
         },

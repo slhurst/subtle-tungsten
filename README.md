@@ -111,7 +111,8 @@ waits for a replay to end.
 
 ### Controls
 
-"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a break, a
+"Play overs" bowls 2, 5, 10 or 20 overs in a row, replaying each as usual. It stops early for a wicket, a
+[review](#reviews) for you to decide, a break, a
 milestone (a batter reaching a multiple of 50, or the side a multiple of 100), the end of the innings, or when you press
 Stop. When your side is bowling, your chosen bowler takes the first of those overs and the computer's captain picks for
 the rest.
@@ -245,6 +246,22 @@ interrupted, and the batch simulator never stops.
   the same number of overs, so the target is still one more than the first innings' score. Each keeps at least 5 overs
   in a T20 and 20 in a 50-over match, with short delays much the commonest. The bowlers' allowance and the powerplay
   shrink with the innings. Once play starts it isn't stopped, as that would need a revised target. No match is abandoned.
+
+### Reviews
+
+Umpires sometimes get LBWs and catches behind wrong. About one batter in ten who's really out that way is given not
+out, and about as many are wrongly given out, so innings totals stay where they were. Other appeals are rightly turned
+down. Each side can review a decision that goes against it: the batting side when given out, the bowling side when its
+appeal is turned down. A review shows what really happened, with no "umpire's call". Each side has 3 unsuccessful
+reviews an innings in a Test and 2 in a limited-overs match; a successful one is kept.
+
+When your side can review, play stops, part way through the over if need be, until you review or accept the decision
+(R or A). All you have to go on is how sure your player is that the umpire is wrong. It tends to be right, but not
+always. The computer's captain decides for its side by the same measure, asking more of its last review, and always
+reviews a wicket that would end its innings. It decides for both sides in the batch simulator.
+
+The umpire draws from a generator of their own, like fielding, and is perfect if the app is started with
+`subtletungsten.umpiring-errors=false`. `FallibleUmpiring` has the numbers.
 
 ### Powerplays and phases
 

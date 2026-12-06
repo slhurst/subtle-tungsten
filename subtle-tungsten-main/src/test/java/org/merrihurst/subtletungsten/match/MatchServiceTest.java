@@ -208,7 +208,7 @@ class MatchServiceTest {
         assertEquals(1, service.matches(client).size());
     }
 
-    private static MatchSaver unsaved() {
+    static MatchSaver unsaved() {
         return new MatchSaver(MatchStore.NONE, 1, Runnable::run);
     }
 
