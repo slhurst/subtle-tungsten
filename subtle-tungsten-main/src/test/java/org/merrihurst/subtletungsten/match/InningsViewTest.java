@@ -5,8 +5,8 @@ import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
-import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
@@ -67,6 +67,19 @@ class InningsViewTest {
 
     private static BallResult ball(int runs, Player batter) {
         return new BallResult(runs, false, batter, null);
+    }
+
+    private static Captain captainChoosing(Player bowler) {
+        return new Captain() {
+            @Override
+            public Player chooseBowler(Innings innings, MatchStage stage) {
+                return bowler;
+            }
+
+            @Override
+            public void instructBatters(Innings innings) {
+            }
+        };
     }
 
     @Test
@@ -345,19 +358,6 @@ class InningsViewTest {
         assertEquals(10, view.controls().bowlers().size());
         assertTrue(view.controls().bowlers().stream().noneMatch(b -> b.name().equals(you.wicketkeeper().name())));
         assertNull(view.toMatchState().nextBowler());
-    }
-
-    private static Captain captainChoosing(Player bowler) {
-        return new Captain() {
-            @Override
-            public Player chooseBowler(Innings innings, MatchStage stage) {
-                return bowler;
-            }
-
-            @Override
-            public void instructBatters(Innings innings) {
-            }
-        };
     }
 
     @Test
