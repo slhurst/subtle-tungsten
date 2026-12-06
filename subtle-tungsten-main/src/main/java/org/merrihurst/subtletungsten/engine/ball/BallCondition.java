@@ -22,16 +22,26 @@ public record BallCondition(String name, String detail) {
     private static final int NEW_BALL_DUE_NOTICE = 10;
 
     /**
+     * The condition of the ball if every new one is taken as soon as it's due.
+     *
      * @param oversBowled the overs of the innings finished, so the condition is that of the ball for the over to come,
      *                    or the one in progress
      */
     public static BallCondition of(MatchType type, int oversBowled) {
-        int age = type.ballAge(oversBowled);
+        return of(type, type.ballAge(oversBowled),
+                type == MatchType.TEST ? oversBowled / MatchType.OVERS_PER_TEST_BALL : 0);
+    }
+
+    /**
+     * @param age          how many overs old the ball is
+     * @param earlierBalls how many balls the innings used before this one
+     */
+    public static BallCondition of(MatchType type, int age, int earlierBalls) {
         String name;
         String effect;
         if (age < NEW_BALL_OVERS) {
             // Half way through its spell it's still helping, but calling it new would sound odd
-            name = age < NEW_BALL_OVERS / 2 ? newBallName(type, oversBowled) : "Newish ball";
+            name = age < NEW_BALL_OVERS / 2 ? newBallName(earlierBalls) : "Newish ball";
             effect = "Helping the seamers, a little less as it ages.";
         } else if (age == NEW_BALL_OVERS) {
             name = "Older ball";
@@ -55,14 +65,15 @@ public record BallCondition(String name, String detail) {
         }
         detail.append(". ").append(effect);
         int untilNewBall = MatchType.OVERS_PER_TEST_BALL - age;
-        if (type == MatchType.TEST && untilNewBall <= NEW_BALL_DUE_NOTICE) {
+        if (type == MatchType.TEST && untilNewBall <= 0) {
+            detail.append(" A new ball is due, but the captain is keeping this one while it takes wickets.");
+        } else if (type == MatchType.TEST && untilNewBall <= NEW_BALL_DUE_NOTICE) {
             detail.append(" New ball due in ").append(overs(untilNewBall)).append('.');
         }
         return new BallCondition(name, detail.toString());
     }
 
-    private static String newBallName(MatchType type, int oversBowled) {
-        int earlierBalls = type == MatchType.TEST ? oversBowled / MatchType.OVERS_PER_TEST_BALL : 0;
+    private static String newBallName(int earlierBalls) {
         return switch (earlierBalls) {
             case 0 -> "New ball";
             case 1 -> "Second new ball";
