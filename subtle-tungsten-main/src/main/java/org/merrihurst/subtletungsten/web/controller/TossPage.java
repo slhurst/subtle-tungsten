@@ -28,8 +28,13 @@ final class TossPage {
         model.put("oppositionTeamId", match.opposingTeam().id());
         model.put("matchId", match.id());
         model.put("format", match.type().getLabel());
-        model.put("formatDetail", describe(match.type()));
+        model.put("formatDetail", describe(match));
         model.put("forecast", WeatherCondition.forecast(match.weather()));
+        int lost = match.oversLostToWeather();
+        if (lost > 0) {
+            model.put("delay", "Rain has delayed the start: " + (match.type().isMultiDay() ? "the match has lost "
+                    : "each side has lost ") + lost + (lost == 1 ? " over." : " overs."));
+        }
         model.put("playerXi", xi(match.playerTeam()));
         model.put("oppositionXi", xi(match.opposingTeam()));
         // Only a tossed match keeps its XIs, whatever the address says
@@ -49,10 +54,11 @@ final class TossPage {
         return team.players().stream().map(p -> new XiPlayer(p.name(), p.equals(team.wicketkeeper()))).toList();
     }
 
-    private static String describe(MatchType type) {
+    private static String describe(Match match) {
+        MatchType type = match.type();
         if (type.isMultiDay()) {
             return "Two innings a side over " + type.getDays() + " days of " + type.getOversPerDay() + " overs";
         }
-        return "One innings a side of " + type.getMaxOvers() + " overs";
+        return "One innings a side of " + match.oversPerInnings() + " overs";
     }
 }

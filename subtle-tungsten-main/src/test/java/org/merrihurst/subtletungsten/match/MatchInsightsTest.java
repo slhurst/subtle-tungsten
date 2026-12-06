@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.Stoppage;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
@@ -200,5 +201,18 @@ class MatchInsightsTest {
         chase.setRunsToWin(151);
 
         assertEquals(151, MatchInsights.of(match(MatchType.TWENTY_OVER, first, chase)).target());
+    }
+
+    @Test
+    void theConditionsSayWhatTheWeatherHasCost() {
+        MatchWeather delayed = MatchWeather.NEUTRAL.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 0, 8)));
+        MatchType t = MatchType.TWENTY_OVER;
+        Match limited = new Match(1, ImmutableList.of(innings(t)), you, them, t, null, delayed);
+        assertTrue(MatchInsights.of(limited).conditions().weatherDetail()
+                .endsWith("Rain delayed the start, so each side has 12 overs."));
+
+        Match test = new Match(1, ImmutableList.of(innings(MatchType.TEST)), you, them, MatchType.TEST, null, delayed);
+        assertTrue(MatchInsights.of(test).conditions().weatherDetail()
+                .endsWith("Stoppages for the weather have cost 8 overs so far."));
     }
 }

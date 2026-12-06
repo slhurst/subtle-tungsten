@@ -307,7 +307,7 @@ function updateState(newState, catchingUp, showStoppage) {
         }
         if (newState.intervalTitle && showStoppage) {
             showInterval(newState);
-            announce(newState.intervalTitle + ".");
+            announce(newState.intervalTitle + "." + (newState.breakDetail ? " " + newState.breakDetail : ""));
         } else if (newState.needsBatter && showStoppage) {
             announce("Choose the next batter.");
         } else if (newState.reviews.decision && showStoppage) {
@@ -415,10 +415,11 @@ function renderThisOver(balls) {
     $("#thisOverRow").toggleClass("hidden", balls.length === 0);
 }
 
-// Holds up play for lunch, tea or stumps until the user restarts it
+// Holds up play for lunch, tea, stumps or the weather until the user restarts it
 function showInterval(state) {
     $("#intervalTitle").text(state.intervalTitle);
     $("#resumePlay").text(state.resumeLabel).data("day", state.day);
+    $("#intervalDetail").text(state.breakDetail || "").toggleClass("hidden", !state.breakDetail);
     $("#intervalSummary").text(state.summary || "").toggleClass("hidden", !state.summary);
     $("#bowling, #batting").addClass("hidden");
     $("#interval").removeClass("hidden");

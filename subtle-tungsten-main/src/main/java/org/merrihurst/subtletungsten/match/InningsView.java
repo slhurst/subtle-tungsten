@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.model.BallResult;
-import org.merrihurst.subtletungsten.model.Interval;
+import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -51,7 +51,8 @@ import java.util.stream.Stream;
  *                       wicket has stopped the over
  * @param declareWarning what declaring now would cost the batting side, or {@code null} if it can't declare or isn't
  *                       behind
- * @param interval       the break the over just bowled has brought about, or {@code null} if play goes straight on
+ * @param breakInPlay    the break or stoppage the over just bowled has brought about, or {@code null} if play goes
+ *                       straight on
  * @param insight        the partnership, recent overs, charts and conditions
  * @param controls       what helps the user choose a bowler, or play several overs in a row
  * @param saveWarning    what to tell the user if the match isn't being saved, otherwise {@code null}. Matches are saved
@@ -64,7 +65,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
-                          String declareWarning, Interval interval, List<CommentaryLine> commentary,
+                          String declareWarning, BreakInPlay breakInPlay, List<CommentaryLine> commentary,
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
                           ReviewState reviews) {
 
@@ -139,7 +140,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 : innings.getOvers().isEmpty() ? null : innings.getOvers().getLast().bowler();
 
         // A break can only come at the end of an over. One that fell between innings was shown before this one began
-        Interval interval = partOver == null && !innings.getOvers().isEmpty() ? match.currentInterval() : null;
+        BreakInPlay breakInPlay = partOver == null && !innings.getOvers().isEmpty() ? match.currentBreak() : null;
 
         List<CommentaryLine> commentary = Commentator.commentary(match);
 
@@ -151,7 +152,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 thisOver,
                 Commentator.annotate(replayBalls(match.id(), match.inningses().size(), innings), commentary),
                 batterChoices, wicket,
-                innings.canDeclare() ? declareWarning(match) : null, interval, Commentator.recent(commentary),
+                innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
                 MatchInsights.of(match),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings)),
@@ -161,7 +162,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
-                defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, interval, commentary,
+                defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
                 insight, controls, position, warning, reviews);
     }
 
@@ -393,8 +394,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                             .map(p -> new MatchState.Candidate(p.name(), p.battingAttributes().hand().description())).toList())
                     .wicket(wicket);
         }
-        if (interval != null) {
-            state.intervalTitle(interval.title()).resumeLabel(interval.resumeLabel());
+        if (breakInPlay != null) {
+            state.intervalTitle(breakInPlay.title()).breakDetail(breakInPlay.detail())
+                    .resumeLabel(breakInPlay.resumeLabel());
         }
         return state.build();
     }

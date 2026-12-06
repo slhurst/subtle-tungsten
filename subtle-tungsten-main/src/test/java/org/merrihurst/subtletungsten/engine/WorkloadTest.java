@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
@@ -154,5 +156,48 @@ class WorkloadTest {
         assertEquals(10 * Workload.effort(BowlingStyle.MEDIUM_FAST), carried.workload(), 1e-9);
         assertFalse(workload.carried().containsKey(b.players().get(0)), "didn't bowl, so is fresh");
         assertEquals(workload.carried().get(b.players().get(10)), workload.tiredness(b.players().get(10), List.of()));
+    }
+
+    private static Workload rainedOffAfter(int from, int overs) {
+        return new Workload(ImmutableMap.of(), 0, 30, List.of(new Stoppage(Stoppage.Cause.RAIN, from, overs)));
+    }
+
+    @Test
+    void timeLostToRainRestsABowler() {
+        List<Over> spell = spell(QUICK, 5);
+        Workload dry = Workload.freshAtStartOf(MatchType.TEST);
+        assertTrue(rainedOffAfter(10, 10).tiredness(QUICK, spell).spell() < dry.tiredness(QUICK, spell).spell());
+    }
+
+    @Test
+    void aStoppageForRainIsABreakForTheBatters() {
+        Workload wet = rainedOffAfter(10, 5);
+        assertEquals(0, wet.oversBeforeLatestBreak(9));
+        assertEquals(10, wet.oversBeforeLatestBreak(12));
+        // Lunch comes after 30 overs of time, 5 of them lost
+        assertEquals(25, wet.oversBeforeLatestBreak(27));
+    }
+
+    @Test
+    void theClockCountsTimeLostDuringTheInnings() {
+        assertEquals(9, rainedOffAfter(10, 5).elapsedAfter(9));
+        assertEquals(17, rainedOffAfter(10, 5).elapsedAfter(12));
+    }
+
+    @Test
+    void rainInEarlierInningsRestsTheBowlersWhoCarryOn() {
+        Team a = team("A", 1);
+        Team b = team("B", 2);
+        MatchType t = MatchType.TEST;
+        MatchWeather wet = MatchWeather.NEUTRAL.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 20, 15)));
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(a, b, t).runs(50).wickets(10).overs(20).build(),
+                InningsFixtures.innings(b, a, t).inProgress().overs(0).build()), a, b, t, null, wet);
+
+        Workload workload = Workload.of(match);
+
+        assertEquals(35, workload.startElapsed());
+        assertEquals(wet.stoppages(), workload.stoppages());
+        assertEquals(0, workload.tiredness(b.players().get(10), List.of()).spell());
     }
 }

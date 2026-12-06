@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.BreakInPlay;
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
@@ -106,5 +109,48 @@ class MainControllerFollowOnTest {
         assertEquals(2L, model.get("nextBattingTeamId"));
         assertEquals(1L, model.get("nextBowlingTeamId"));
         assertEquals("Them lead You by 199", model.get("summary"));
+    }
+
+    private long rainedOn(MatchType type, Stoppage stoppage) {
+        return matchRepository.createMatch(client, you, them, type,
+                MatchWeather.NEUTRAL.withStoppages(List.of(stoppage))).id();
+    }
+
+    @Test
+    void theTossPageSaysRainHasDelayedTheStart() {
+        Map<String, Object> limited = new HashMap<>();
+        TossPage.put(matchRepository.getMatch(client, rainedOn(MatchType.TWENTY_OVER,
+                new Stoppage(Stoppage.Cause.RAIN, 0, 6))), false, null, limited);
+        assertEquals("Rain has delayed the start: each side has lost 6 overs.", limited.get("delay"));
+        assertEquals("One innings a side of 14 overs", limited.get("formatDetail"));
+
+        Map<String, Object> test = new HashMap<>();
+        TossPage.put(matchRepository.getMatch(client, rainedOn(MatchType.TEST,
+                new Stoppage(Stoppage.Cause.RAIN, 0, 1))), false, null, test);
+        assertEquals("Rain has delayed the start: the match has lost 1 over.", test.get("delay"));
+    }
+
+    @Test
+    void thePageBetweenInningsShowsAStoppage() {
+        long id = rainedOn(MatchType.TEST, new Stoppage(Stoppage.Cause.RAIN, 100, 15));
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).overs(100).build()));
+        Map<String, Object> model = new HashMap<>();
+
+        controller.afterInnings(id, client, model);
+
+        assertEquals("Rain stopped play", ((BreakInPlay) model.get("interval")).title());
+        assertEquals("13 overs lost to rain.", model.get("breakDetail"));
+    }
+
+    @Test
+    void aDrawSaysWhatTheWeatherCost() {
+        long id = rainedOn(MatchType.TEST, new Stoppage(Stoppage.Cause.RAIN, 100, 350));
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).overs(100).build()));
+        Map<String, Object> model = new HashMap<>();
+
+        assertEquals("endMatch", controller.afterInnings(id, client, model).getViewName());
+        assertEquals("Time ran out after 5 days. The weather cost 350 overs.", model.get("detail"));
     }
 }

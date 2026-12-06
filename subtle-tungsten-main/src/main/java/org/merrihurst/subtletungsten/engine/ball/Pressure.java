@@ -54,4 +54,12 @@ public record Pressure(int dotBalls, int partnershipBalls) {
     public boolean building(MatchType matchType) {
         return BallOdds.of(matchType).pressingDotBalls(this) > 0;
     }
+
+    /**
+     * @return whether the batters at the crease have been together long enough in this format to be a settled
+     * partnership, as the attribute-based and probability-based calculators judge it
+     */
+    public boolean settledPartnership(MatchType matchType) {
+        return BallOdds.of(matchType).settledPartnership(this);
+    }
 }

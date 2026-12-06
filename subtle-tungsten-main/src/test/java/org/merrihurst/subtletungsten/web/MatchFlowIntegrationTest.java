@@ -10,7 +10,10 @@ import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.match.CoinToss;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -55,6 +58,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.random.RandomGenerator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -71,9 +75,21 @@ class MatchFlowIntegrationTest {
 
     /**
      * The coin always lands heads, so a browser that calls heads wins the toss and can bat or bowl as the test needs.
+     * It never rains, so the overs and breaks are the format's.
      */
     @TestConfiguration
     static class HeadsEveryTime {
+        @Bean
+        @Primary
+        RainForecast dry() {
+            return new RainForecast() {
+                @Override
+                public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+                    return weather;
+                }
+            };
+        }
+
         @Bean
         @Primary
         CoinToss heads() {

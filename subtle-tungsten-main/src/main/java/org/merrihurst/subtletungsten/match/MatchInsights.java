@@ -80,7 +80,21 @@ final class MatchInsights {
         return new MatchInsight(partnership(innings, stand), List.copyOf(fallen), List.copyOf(recent),
                 List.copyOf(progress), match.type().isMultiDay() ? 0 : innings.getMaxOvers(), innings.getRunsToWin(),
                 new MatchInsight.Conditions(pitch.name(), pitch.detail(), ball.name(), ball.detail(), weather.name(),
-                        weather.detail(), phase.label(), phase.detail()));
+                        weather.detail() + timeLost(match), phase.label(), phase.detail()));
+    }
+
+    /**
+     * @return a sentence on what stoppages have cost the match, with a space before it, or an empty string if nothing
+     */
+    private static String timeLost(Match match) {
+        int lost = match.oversLostToWeather();
+        if (lost == 0) {
+            return "";
+        }
+        if (!match.type().isMultiDay()) {
+            return " Rain delayed the start, so each side has " + match.oversPerInnings() + " overs.";
+        }
+        return " Stoppages for the weather have cost " + lost + (lost == 1 ? " over" : " overs") + " so far.";
     }
 
     /**
