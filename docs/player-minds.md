@@ -15,8 +15,8 @@ feature PRs.
 
 - **Step 1 (captain role) is done.** See the steps below for what it did.
 - **Next: step 2 (player minds).** Start a branch from `master`. Each step is one PR, squash-merged.
-- **Open questions for the user**, which are listed at the end. Ask them before starting step 2, as the first one
-  shapes it.
+- **Open questions**, listed at the end, are for the user to answer. Ask them before starting step 2, as the first
+  one shapes it.
 
 ## Where decisions are made today
 
@@ -48,7 +48,7 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
   - as a bowler: `double fatigue()` (for now, `Workload.ratingCost`)
   - `observe(BallResult)`, `observeBreak()`: these replace the `BatterState.after`/`afterBreak` and `Pressure.after`
     calls that are spread over `InningsCalculator` and `OverCalculator`.
-- **`Captain`**: the captaincy role held by one player's mind. It has `chooseBowler`, `instruct` (approach),
+- **`Captain`**: the captaincy role, not tied to a player for now. It has `chooseBowler`, `instructBatters`,
   `nextBatter`, `review`, `declare`, `batFirst`, `takeNewBall`. The first implementation, `RulebookCaptain`, delegates
   to the existing rule classes unchanged, so they become a captain's strategies rather than being deleted.
 - **`UserCaptain`**: the user's side. Instead of the `chooseBatters`/`userSide` flags, its decisions return
@@ -71,11 +71,10 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
 
 ## Steps (one PR each, determinism test green throughout)
 
-1. **Captain role (done, branch `captain-role`).** `engine.mind.Captain`, with `chooseBowler` and
+1. **Captain role (done, #119).** `engine.mind.Captain`, with `chooseBowler` and
    `instructBatters`, implemented by `RulebookCaptain`, which wraps `BowlerChooser` and `BattingApproachChooser`.
    `MatchService`, `InningsView` and `InningsSimulator` ask the captain instead of the choosers. `Innings.setAggression`
-   stays as the record of the instruction, since it's persisted. The captain is called `Captain` rather than
-   `Captain`, since it's a role, not a player's mind.
+   stays as the record of the instruction, since it's persisted.
 2. **Player minds.** Add `PlayerMind`, `SideMinds` and `MatchMinds.of(Innings, MatchStage)`, built from the scorecard.
 3. **Minds inside the over.** In `OverCalculator.Conditions`, replace the `aggression` and `batters` functions (and
    `fatigue`) with `MatchMinds`. `Conditions.delivery` asks the striker's mind for intent and state, and each ball is
@@ -105,7 +104,7 @@ before it.
 - Minds acting in the `simulate.des` events (`BatterMeetsBallEvent` and the rest).
 - Memory across matches, which brings persistence (see the constraints above).
 
-## Decisions for you
+## Open questions
 
 1. Is "minds are rebuilt from the scorecard on each request, nothing new persisted" acceptable for the first features?
 2. Should the order be to land #117/#118 before step 4?
