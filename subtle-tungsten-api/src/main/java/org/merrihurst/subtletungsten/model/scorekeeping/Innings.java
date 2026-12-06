@@ -209,6 +209,23 @@ public class Innings {
     }
 
     /**
+     * Takes away overs the innings no longer has time for, e.g. because rain has eaten into a match's time, ending it
+     * if it has already bowled all it now can. It does nothing to an innings that's complete, or part way through an
+     * over, as time is only lost between overs.
+     *
+     * @param maxOvers the most overs the innings can now last; it never raises the limit
+     */
+    public void cutShort(int maxOvers) {
+        if (status == COMPLETE || partOver != null) {
+            return;
+        }
+        setMaxOvers(Math.min(getMaxOvers(), maxOvers));
+        if (overs.size() >= getMaxOvers()) {
+            status = COMPLETE;
+        }
+    }
+
+    /**
      * @return the most overs one bowler may bowl in this innings, worked out from its {@linkplain #getMaxOvers() overs}
      * so that an innings cut short by time has a lower limit, or {@link Integer#MAX_VALUE} if there's no limit
      */

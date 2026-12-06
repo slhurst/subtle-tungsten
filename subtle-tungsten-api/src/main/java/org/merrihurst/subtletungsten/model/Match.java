@@ -6,7 +6,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * @param toss    the toss, or {@code null} until the coin has been tossed
@@ -255,8 +257,9 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
 
     /**
      * How much of a multi-day match's time has gone, in overs: the overs bowled, plus {@link #CHANGEOVER_OVERS} for
-     * each change of innings. A change of innings that falls at a break costs nothing, and one that would run into a
-     * break brings the break forward instead.
+     * each change of innings, plus the overs lost to rain and bad light. A change of innings that falls at a break
+     * costs nothing, one that would run into a break brings the break forward instead, and one made while the weather
+     * has the players off costs nothing for as long as that lasts.
      *
      * @return the overs elapsed, which is just the overs bowled if the match isn't split into days
      */
@@ -274,30 +277,87 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         if (!type.isMultiDay()) {
             return inningses.subList(0, inningsIndex).stream().mapToInt(i -> i.getOvers().size()).sum();
         }
-        int oversPerSession = oversPerSession();
-        int elapsed = 0;
-        for (int i = 0; i < inningsIndex; i++) {
-            Innings innings = inningses.get(i);
-            elapsed += innings.getOvers().size();
-            boolean anotherInningsFollows = innings.getStatus() == InningsStatus.COMPLETE
-                    && (i < inningses.size() - 1 || !isDecided());
-            if (anotherInningsFollows && elapsed % oversPerSession != 0) {
-                int nextBreak = (elapsed / oversPerSession + 1) * oversPerSession;
-                elapsed = Math.min(elapsed + CHANGEOVER_OVERS, nextBreak);
-            }
-        }
-        return elapsed;
+        return clockBefore(inningsIndex).elapsed();
     }
 
     /**
-     * @return the most overs the next innings can last: the match type's per-innings limit, or less if a multi-day
-     * match will run out of time before then
+     * Where a multi-day match's clock stands.
+     *
+     * @param due     the time the latest over, or change of innings, took the match to
+     * @param elapsed the time once any stoppage then has passed, so the same as {@code due} unless the weather struck
+     * @param lost    all the overs the weather has cost so far
+     */
+    private record Clock(int due, int elapsed, int lost) {
+        /**
+         * @return the clock after play, or a change of innings, has taken it to {@code time}
+         */
+        Clock to(int time, List<Stoppage> stoppages) {
+            // A stoppage already under way carries on past anything that happens during it
+            int resumes = Math.max(elapsed, Stoppage.playResumes(stoppages, time));
+            return new Clock(time, resumes, lost + resumes - Math.max(elapsed, time));
+        }
+    }
+
+    private Clock clockBefore(int inningsIndex) {
+        int oversPerSession = oversPerSession();
+        // The weather can delay the start
+        Clock clock = new Clock(0, 0, 0).to(0, weather.stoppages());
+        for (int i = 0; i < inningsIndex; i++) {
+            Innings innings = inningses.get(i);
+            int overs = innings.getOvers().size();
+            for (int over = 0; over < overs; over++) {
+                clock = clock.to(clock.elapsed() + 1, weather.stoppages());
+            }
+            // When the last ball was bowled, which is before any stoppage that followed it
+            int played = overs == 0 ? clock.elapsed() : clock.due();
+            boolean anotherInningsFollows = innings.getStatus() == InningsStatus.COMPLETE
+                    && (i < inningses.size() - 1 || !isDecided());
+            if (anotherInningsFollows && played % oversPerSession != 0) {
+                int nextBreak = (played / oversPerSession + 1) * oversPerSession;
+                clock = clock.to(Math.min(played + CHANGEOVER_OVERS, nextBreak), weather.stoppages());
+            }
+        }
+        return clock;
+    }
+
+    /**
+     * @return the overs rain and bad light have cost so far: of the match's time if it's split into days, otherwise of
+     * each side's innings
+     */
+    public int oversLostToWeather() {
+        if (!type.isMultiDay()) {
+            return weather.stoppages().stream().mapToInt(Stoppage::overs).sum();
+        }
+        return clockBefore(inningses.size()).lost();
+    }
+
+    /**
+     * Both sides of a limited-overs match lose the same overs to a delayed start, so the target needs no revising.
+     *
+     * @return the most overs an innings can last in this match: the format's, less any the weather has taken from a
+     * limited-overs match
+     */
+    public int oversPerInnings() {
+        return type.isMultiDay() ? type.getMaxOvers() : Math.max(1, type.getMaxOvers() - oversLostToWeather());
+    }
+
+    /**
+     * @return the most overs the next innings can last: {@link #oversPerInnings()}, or less if a multi-day match will
+     * run out of time before then. Weather still to come isn't allowed for, as nobody knows of it
      */
     public int maxOversForNextInnings() {
         if (!type.isMultiDay()) {
-            return type.getMaxOvers();
+            return oversPerInnings();
         }
         return Math.min(type.getMaxOvers(), oversLeftInMatch());
+    }
+
+    /**
+     * @return the most overs the latest innings can now last, counting those it has bowled: in a multi-day match the
+     * weather may have taken time from it since it started
+     */
+    public int oversAvailableToLatestInnings() {
+        return type.isMultiDay() ? getLatestInnings().getOvers().size() + oversLeftInMatch() : oversPerInnings();
     }
 
     /**
@@ -344,21 +404,58 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * Each day's overs are split evenly into sessions, one for each kind of {@link Interval}: lunch and tea, then
      * stumps at the close of play.
      *
-     * @return the break that the last over bowled, or the change of innings after it, has brought about, or
-     * {@code null} if play goes straight on
+     * @return the break that the last over bowled, or the change of innings after it, has brought about, whether by
+     * reaching it or because the weather then washed out the rest of the session, or {@code null} if there's none
      */
     public Interval currentInterval() {
-        if (!type.isMultiDay()) {
+        if (!type.isMultiDay() || isComplete()) {
             return null;
         }
-        int overs = oversElapsed();
+        Clock clock = clockBefore(inningses.size());
+        Interval reached = intervalAt(clock.due());
+        return reached != null ? reached : intervalAt(clock.elapsed());
+    }
+
+    private Interval intervalAt(int overs) {
         int oversPerSession = oversPerSession();
-        if (overs == 0 || isComplete() || overs % oversPerSession != 0) {
+        if (overs == 0 || overs % oversPerSession != 0) {
             return null;
         }
         Interval.Kind[] kinds = Interval.Kind.values();
         int session = overs / oversPerSession - 1;
         return new Interval(kinds[session % kinds.length], session / kinds.length + 1);
+    }
+
+    /**
+     * @return the pause that the last over bowled, or the change of innings after it, has brought about: a scheduled
+     * break, a stoppage for the weather, or both; {@code null} if play goes straight on, or the match is over or isn't
+     * split into days
+     */
+    public BreakInPlay currentBreak() {
+        if (!type.isMultiDay() || isComplete()) {
+            return null;
+        }
+        Interval interval = currentInterval();
+        Clock clock = clockBefore(inningses.size());
+        int lost = clock.elapsed() - clock.due();
+        if (interval == null && lost == 0) {
+            return null;
+        }
+        String causes = weather.stoppages().stream()
+                .filter(s -> s.from() < clock.elapsed() && s.end() > clock.due())
+                .map(s -> s.cause().label())
+                .distinct()
+                .collect(Collectors.joining(" and "));
+        String detail = lost == 0 ? null : plural(lost, "over") + " lost to " + causes + ".";
+        String title = interval != null ? interval.title() : capitalised(causes) + " stopped play";
+        String resume = interval == null ? "Resume play"
+                // The weather may have washed out the rest of the day, or more
+                : day() > interval.day() ? "Start day " + day() : interval.resumeLabel();
+        return new BreakInPlay(title, detail, resume);
+    }
+
+    private static String capitalised(String text) {
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     /**

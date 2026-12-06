@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
@@ -122,8 +123,13 @@ public final class DeclarationRule {
         double scheduled = elapsedBefore + oversLeftBefore;
         return overs -> {
             int runs = runs(overs);
+            // The captain knows the time the weather has cost so far, but not what's to come
+            int elapsed = elapsedBefore;
+            for (int over = 0; over < overs.size(); over++) {
+                elapsed = Stoppage.playResumes(match.weather().stoppages(), elapsed + 1);
+            }
             return shouldDeclare(new Situation(inningsOfMatch, runs, leadBefore + runs,
-                    oversLeftBefore - overs.size(), (elapsedBefore + overs.size()) / scheduled));
+                    oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled));
         };
     }
 

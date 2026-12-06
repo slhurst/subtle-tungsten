@@ -160,7 +160,8 @@ seeded simulations draw the same numbers as before:
 
 - **Breaks.** Lunch, tea and stumps unsettle a set batter, who starts again as if they'd faced 20 balls, so is a
   little more vulnerable for the first ten or so balls after it. A batter still getting set gains nothing from the
-  break. Only multi-day matches have breaks.
+  break. Only multi-day matches have breaks, which include
+  [stoppages for the weather](#rain-and-bad-light).
 - **Long innings.** After 150 balls a batter's concentration starts to go: they're a tenth more likely to get out for
   every hundred balls beyond that, up to three tenths.
 - **Nervous nineties.** Within ten runs of a hundred (or two hundred, and so on), a batter is 15% more likely to get
@@ -209,8 +210,23 @@ doing now.
 The computer's captain bowls first on winning the toss if the first day is overcast or dew is forecast. Cloudy with no
 dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved before then
 load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its results
-don't change. Rain and bad light don't stop play yet, and so there are no rain-revised targets either.
-`AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+don't change. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+
+### Rain and bad light
+
+Rain and bad light cost overs, whichever ball calculator is in use. They're drawn with the weather, from the skies, and
+saved with the match; neither you nor the computer's captain knows of a stoppage before it comes. Clear days are never
+interrupted, and the batch simulator never stops.
+
+- **Multi-day matches.** A day sees rain with a 20% chance if it's cloudy and 50% if it's overcast, starting at any time
+  and lasting up to the rest of the day. It may also close up to 15 overs early for bad light (10% cloudy, 25%
+  overcast). The overs are gone for good, with no extra time to make them up, so a draw is likelier: a Test loses about
+  25 overs on average. Play only stops between overs. The page says what was lost, and that counts as a break: it rests
+  the bowlers and unsettles set batters. A change of innings made during a stoppage costs nothing extra.
+- **Limited-overs matches.** Rain only delays the start (10% of cloudy days, 30% of overcast ones), and both sides lose
+  the same number of overs, so the target is still one more than the first innings' score. Each keeps at least 5 overs
+  in a T20 and 20 in a 50-over match, with short delays much the commonest. The bowlers' allowance and the powerplay
+  shrink with the innings. Once play starts it isn't stopped, as that would need a revised target. No match is abandoned.
 
 ### Powerplays and phases
 

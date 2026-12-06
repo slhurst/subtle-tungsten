@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import java.util.List;
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.DeclarationRule.Situation;
@@ -104,5 +107,15 @@ class DeclarationRuleTest {
     void aSingleInningsIsTakenAsTheFirstOfAMatch() {
         assertFalse(DeclarationRule.forSingleInnings(MatchType.TEST).apply(overs(100, 5)));
         assertTrue(DeclarationRule.forSingleInnings(MatchType.TEST).apply(overs(130, 5)));
+    }
+
+    @Test
+    void timeLostToRainMakesASideSettleForLess() {
+        MatchWeather wet = MatchWeather.NEUTRAL.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 10, 100)));
+        Match dry = new Match(1, ImmutableList.of(), US, THEM, MatchType.TEST);
+        Match rained = new Match(1, ImmutableList.of(), US, THEM, MatchType.TEST, null, wet);
+
+        assertFalse(DeclarationRule.forNextInnings(dry, US).apply(overs(100, 5)));
+        assertTrue(DeclarationRule.forNextInnings(rained, US).apply(overs(100, 5)));
     }
 }

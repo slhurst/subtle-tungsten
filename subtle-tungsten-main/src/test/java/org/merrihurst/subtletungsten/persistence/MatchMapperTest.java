@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -404,11 +405,23 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before stoppages were. Like that sample, don't edit it to
+     * make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion5LoadsWithoutStoppages() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(5));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        assertEquals(List.of(), match.weather().stoppages());
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion5Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(5);
+    void sampleOfFormatVersion6Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(6);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
@@ -511,6 +524,22 @@ class MatchMapperTest {
 
         roundTrip(new Match(8, ImmutableList.of(), you, them, MatchType.TWENTY_OVER, null,
                 new MatchWeather(List.of(Weather.Sky.CLEAR), true)));
+    }
+
+    @Test
+    void stoppagesAndAnInningsCutShortByThemAreSaved() {
+        Match match = new Match(10, ImmutableList.of(), you, them, MatchType.TEST, null, new MatchWeather(
+                List.of(Weather.Sky.OVERCAST), false,
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 1, 20), new Stoppage(Stoppage.Cause.BAD_LIGHT, 80, 10))));
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        innings.cutShort(200);
+        match = match.withInnings(innings);
+
+        Match saved = roundTrip(match);
+
+        assertEquals(match.weather(), saved.weather());
+        assertEquals(200, saved.getLatestInnings().getMaxOvers());
+        assertEquals(match.oversElapsed(), saved.oversElapsed());
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMap;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -23,7 +24,8 @@ import java.util.Map;
  *     <li>the day's workload, which only builds, and which is halved overnight, so a bowler who bowled a lot
  *     yesterday starts today a little tired</li>
  * </ul>
- * Quicker bowlers put more effort into each over, so tire sooner. Breaks only fall in a match split into days.
+ * Quicker bowlers put more effort into each over, so tire sooner. Breaks only fall in a match split into days, where
+ * time lost to the weather rests everyone too.
  * <p>
  * This is what a captain sees of their bowlers, not anything hidden: everyone can count the overs. It holds what the
  * bowlers carry into the innings and when the breaks fall, and works out the rest from the innings' overs, so it
@@ -32,8 +34,17 @@ import java.util.Map;
  * @param carried         each bowler's tiredness at the start of the innings; those not listed start fresh
  * @param startElapsed    how many overs of the match's time had gone when the innings started
  * @param oversPerSession how many overs each session lasts, or 0 if there are no breaks
+ * @param stoppages       when the weather stops a match split into days; empty otherwise
  */
-public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed, int oversPerSession) {
+public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed, int oversPerSession,
+                       List<Stoppage> stoppages) {
+
+    /**
+     * A workload in an innings the weather never stops.
+     */
+    public Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed, int oversPerSession) {
+        this(carried, startElapsed, oversPerSession, List.of());
+    }
 
     /**
      * The spell tiredness a bowler sheds for each over they don't bowl. A spell adds an over's effort, at most 1, for
@@ -123,6 +134,8 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         Map<Player, Tiredness> state = new HashMap<>();
         fielding.players().forEach(p -> state.put(p, Tiredness.FRESH));
         int oversPerSession = match.oversPerSession();
+        // A limited-overs match's stoppage comes before it starts, so rests nobody
+        List<Stoppage> stoppages = match.type().isMultiDay() ? match.weather().stoppages() : List.of();
         int elapsed = 0;
         int last = match.inningses().size() - 1;
         for (int i = 0; i < last; i++) {
@@ -133,13 +146,14 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
                 int after = ++elapsed;
                 Player bowler = bowling ? over.bowler() : null;
                 state.replaceAll((p, t) -> after(t, p.equals(bowler) ? effort(p) : 0, after, oversPerSession));
+                elapsed = restUntil(state, elapsed, Stoppage.playResumes(stoppages, elapsed), oversPerSession);
             }
         }
         int start = match.oversElapsedBefore(last);
         restUntil(state, elapsed, start, oversPerSession);
         // Fresh bowlers are left out, so that a side that hasn't bowled carries nothing
         state.values().removeIf(Tiredness.FRESH::equals);
-        return new Workload(ImmutableMap.copyOf(state), start, oversPerSession);
+        return new Workload(ImmutableMap.copyOf(state), start, oversPerSession, stoppages);
     }
 
     private static int restUntil(Map<Player, Tiredness> state, int from, int to, int oversPerSession) {
@@ -191,16 +205,20 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     public Tiredness tiredness(Player bowler, List<Over> overs) {
         Tiredness tiredness = carried.getOrDefault(bowler, Tiredness.FRESH);
         double effort = effort(bowler);
-        for (int i = 0; i < overs.size(); i++) {
-            tiredness = after(tiredness, overs.get(i).bowler().equals(bowler) ? effort : 0, startElapsed + i + 1,
-                    oversPerSession);
+        int elapsed = startElapsed;
+        for (Over over : overs) {
+            tiredness = after(tiredness, over.bowler().equals(bowler) ? effort : 0, ++elapsed, oversPerSession);
+            int resumes = Stoppage.playResumes(stoppages, elapsed);
+            while (elapsed < resumes) {
+                tiredness = after(tiredness, 0, ++elapsed, oversPerSession);
+            }
         }
         return tiredness;
     }
 
     /**
      * Batters feel the breaks too: one unsettles a set batter (see {@code BallOdds}), so they need to know when the
-     * latest fell.
+     * latest fell. A stoppage for the weather in a multi-day match is a break as much as lunch is.
      *
      * @param oversBowled the innings' overs so far
      * @return how many of the innings' overs had been bowled when the latest break in it fell, or 0 if none has
@@ -209,8 +227,16 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         if (oversPerSession == 0) {
             return 0;
         }
-        int elapsed = startElapsed + oversBowled;
-        return Math.max(0, elapsed / oversPerSession * oversPerSession - startElapsed);
+        int elapsed = startElapsed;
+        int latest = 0;
+        for (int over = 1; over <= oversBowled; over++) {
+            int resumes = Stoppage.playResumes(stoppages, elapsed + 1);
+            if (resumes > elapsed + 1 || resumes / oversPerSession > elapsed / oversPerSession) {
+                latest = over;
+            }
+            elapsed = resumes;
+        }
+        return latest;
     }
 
     /**
