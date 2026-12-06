@@ -37,8 +37,8 @@ public class InningsCalculator {
     }
 
     /**
-     * Bowls the next over on a {@link PitchAttributes#MIDWAY} pitch, sending in the next batter in the order whenever
-     * a wicket falls.
+     * Bowls the next over on a {@link PitchAttributes#MIDWAY} pitch, with the computer's captain sending in a batter
+     * whenever a wicket falls.
      */
     public OverOutcome calculateNextOver(Innings innings, Player bowler) {
         return calculateNextOver(innings, bowler, false);
@@ -54,7 +54,8 @@ public class InningsCalculator {
     /**
      * @param chooseBatters whether to stop the over when a wicket falls, so the batting side can choose who goes in
      *                      next with {@link #sendInBatter}. It doesn't stop when there's only one batter left to choose
-     *                      from, or nobody needs to come in because the innings is over
+     *                      from, or nobody needs to come in because the innings is over. Otherwise the computer's
+     *                      captain chooses (see {@link BattingOrderCaptain})
      * @param pitch         how the pitch is playing. It's taken as the same for the whole over, as the match's pitch
      *                      only changes between overs
      */
@@ -192,10 +193,10 @@ public class InningsCalculator {
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
-                    chooseBatters ? OverCalculator.OnWicket.STOP : OverCalculator.OnWicket.SEND_IN_NEXT,
+                    OverCalculator.OnWicket.STOP,
                     innings::getAggression, pitch,
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
-                    innings.getMatchType().ballAge(innings.getOvers().size()), fatigue,
+                    NewBallRule.ballFor(innings).age(), fatigue,
                     Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather,
                     InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size())));
             switch (result) {
@@ -206,12 +207,14 @@ public class InningsCalculator {
                 case OverCalculator.Result.Stopped(PartOver stopped) -> {
                     List<Player> choices = innings.yetToBat(stopped);
                     boolean lastBallOfInnings = stopped.legalBalls() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
-                    if (choices.size() > 1 && !lastBallOfInnings) {
+                    boolean worthChoosing = choices.size() > 1 && !lastBallOfInnings;
+                    if (chooseBatters && worthChoosing) {
                         innings.setPartOver(stopped);
                         return new OverOutcome.NeedsBatter(stopped);
                     }
-                    // Nothing to choose: send in the next batter and carry on
-                    state = stopped.withNewBatter(choices.getFirst());
+                    // Send someone in and carry on. With nothing to choose, it's the next in the order
+                    state = stopped.withNewBatter(worthChoosing
+                            ? BattingOrderCaptain.nextBatter(innings, stopped, workload) : choices.getFirst());
                 }
             }
         }
