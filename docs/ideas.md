@@ -22,6 +22,11 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Reviews (DRS).** A limited number of reviews per side for LBWs and catches behind, with umpiring errors drawn
   separately. It adds drama and a decision for the user.
 
+## Playing
+
+- **Auto-mode.** The user can have play progress automatically for a defined stretch: a number of overs, until a
+  wicket, until the next break, until a bowling change or until an expensive over.
+
 ## Longer arcs
 
 - **Series and seasons.** Form carried from match to match, fast bowlers' workload carried too (so they're rested and
