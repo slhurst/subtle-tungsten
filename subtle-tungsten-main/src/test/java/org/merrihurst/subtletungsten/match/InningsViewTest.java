@@ -6,6 +6,8 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
@@ -345,6 +347,19 @@ class InningsViewTest {
         assertNull(view.toMatchState().nextBowler());
     }
 
+    private static Captain captainChoosing(Player bowler) {
+        return new Captain() {
+            @Override
+            public Player chooseBowler(Innings innings, MatchStage stage) {
+                return bowler;
+            }
+
+            @Override
+            public void instructBatters(Innings innings) {
+            }
+        };
+    }
+
     @Test
     void theNextBowlerForEitherSideCanBeABowlingChange() {
         Player batter = them.players().get(0);
@@ -353,7 +368,7 @@ class InningsViewTest {
         Innings bowling = innings(them, you);
         bowling.addOver(new Over(you.players().get(10), ImmutableList.copyOf(expensive), batter, batter));
         bowling.addOver(new Over(you.players().get(9), ImmutableList.copyOf(expensive), batter, batter));
-        PlayControls controls = InningsView.of(match(bowling), (_, _, _, _, _) -> you.players().get(8)).controls();
+        PlayControls controls = InningsView.of(match(bowling), captainChoosing(you.players().get(8))).controls();
         assertEquals("You9", controls.suggestedBowler());
         assertEquals("Bowling change: You9 replaces You11", controls.bowlingChange());
         assertEquals("16 off the over", controls.expensiveOver());
@@ -363,7 +378,7 @@ class InningsViewTest {
                 you.players().get(1)));
         batting.addOver(new Over(them.players().get(9), ImmutableList.copyOf(Collections.nCopies(6, ball(0, you.players().get(0)))),
                 you.players().get(0), you.players().get(1)));
-        controls = InningsView.of(match(batting), (_, _, _, _, _) -> them.players().get(8)).controls();
+        controls = InningsView.of(match(batting), captainChoosing(them.players().get(8))).controls();
         assertEquals("Bowling change: Them9 replaces Them11", controls.bowlingChange());
         assertNull(controls.expensiveOver());
     }
