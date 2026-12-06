@@ -759,4 +759,34 @@ class AttributeBasedBallCalculatorTest {
         Totals slow = bowl(SEAMER, traits(35, 70, 70), MatchType.TWENTY_OVER);
         assertTrue(quick.runs() > slow.runs() && quick.wickets() < slow.wickets(), "quick " + quick + ", slow " + slow);
     }
+
+    @Test
+    void aGoodRunnerAtTheOtherEndHelpsTheStriker() {
+        Player striker = traits(70, 70, 70);
+        Totals quick = bowlRunningWith(striker, traits(100, 70, 70));
+        Totals slow = bowlRunningWith(striker, traits(35, 70, 70));
+        assertTrue(quick.runs() > slow.runs() && quick.wickets() < slow.wickets(), "quick " + quick + ", slow " + slow);
+    }
+
+    @Test
+    void aPartnerWhoRunsLikeTheStrikerPlaysAsThoughOnlyTheStrikerCounted() {
+        Player striker = traits(90, 70, 70);
+        assertEquals(bowl(SEAMER, striker, MatchType.TWENTY_OVER), bowlRunningWith(striker, striker));
+    }
+
+    private static Totals bowlRunningWith(Player striker, Player nonStriker) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        Delivery delivery = Delivery.of(SEAMER, striker, MatchType.TWENTY_OVER)
+                .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withNonStriker(nonStriker);
+        int wickets = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(delivery);
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) wickets++;
+        }
+        return new Totals(wickets, runs, boundaries);
+    }
 }

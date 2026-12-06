@@ -548,6 +548,17 @@ class OverCalculatorTest {
     }
 
     @Test
+    void eachBallSaysWhoIsAtTheOtherEnd() {
+        expect(ballCalculator.calculateBall(to(player1, d -> d.nonStriker().equals(player2))))
+                .andReturn(new BallResult(1, false, player1, null));
+        expect(ballCalculator.calculateBall(to(player2, d -> d.nonStriker().equals(player1))))
+                .andStubReturn(new BallResult(0, false, player2, null));
+        mocksControl.replay();
+        bowlOver(null, new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2, null);
+        mocksControl.verify();
+    }
+
+    @Test
     void widesAndNoBallsAreBowledAgain() {
         expect(ballCalculator.calculateBall(to(player1)))
                 .andReturn(BallResult.extra(Extra.WIDE, 1, player1))

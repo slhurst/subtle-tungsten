@@ -253,7 +253,7 @@ class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
-    void seamersAreJudgedTheSameWhoeverIsBatting() {
+    void seamersAreJudgedTheSameWhicheverHandTheBattersUse() {
         Player seamer = seamerAndSpinner(50, 50).players().getFirst();
         assertEquals(50, BasedOnPreviousSpellBowlerChooser.expectedRating(seamer, MatchStage.NO_MATCH,
                 List.of(LEFT_HANDER, OTHER_LEFT_HANDER)));
@@ -272,6 +272,54 @@ class BasedOnPreviousSpellBowlerChooserTest {
                 new Over(rest, ImmutableList.of(), LEFT_HANDER, OTHER_LEFT_HANDER));
         assertEquals(seamer, objUnderTest.choose(side, overs, Integer.MAX_VALUE, MatchStage.NO_MATCH,
                 List.of(LEFT_HANDER, OTHER_LEFT_HANDER)));
+    }
+
+    private static Player againstTheShortBall(String name, int shortBall) {
+        return new Player(name, new BattingAttributes(70, 70, 70, 70, 70, BattingHand.RIGHT, 70, 70, shortBall),
+                new BowlingAttributes(0));
+    }
+
+    private static final Player WEAK_AGAINST_BOUNCERS = againstTheShortBall("Weak", 30);
+    private static final Player STRONG_AGAINST_BOUNCERS = againstTheShortBall("Strong", 100);
+
+    private static Player bowler(String name, BowlingStyle style, int rating, int speed) {
+        return new Player(name, new BattingAttributes(0), new BowlingAttributes(rating, BowlingArm.RIGHT, style, speed));
+    }
+
+    @Test
+    void theQuickestBowlerComesOnToABatterWeakAgainstTheShortBall() {
+        Player slower = bowler("Slower", BowlingStyle.FAST_MEDIUM, 74, 80);
+        Player quickest = bowler("Quickest", BowlingStyle.FAST, 70, 90);
+        ImmutableList.Builder<Player> builder = ImmutableList.<Player>builder().add(slower, quickest);
+        IntStream.range(0, 9).forEach(i -> builder.add(bowler("Rest " + i, BowlingStyle.MEDIUM, 0, 70)));
+        Team side = new Team(builder.build(), "Pace", 1);
+        assertEquals(slower, objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(STRONG_AGAINST_BOUNCERS, STRONG_AGAINST_BOUNCERS)));
+        assertEquals(quickest, objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_BOUNCERS, STRONG_AGAINST_BOUNCERS)));
+    }
+
+    @Test
+    void eachBatterWeakAgainstTheShortBallCountsForHalfWhatItIsWorth() {
+        Player quick = bowler("Quick", BowlingStyle.FAST, 50, 90);
+        // 40 points weaker than their overall rating, half of which counts at full pace, and half of that for one end
+        assertEquals(60, BasedOnPreviousSpellBowlerChooser.expectedRating(quick, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_BOUNCERS, STRONG_AGAINST_BOUNCERS)));
+        assertEquals(70, BasedOnPreviousSpellBowlerChooser.expectedRating(quick, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_BOUNCERS, WEAK_AGAINST_BOUNCERS)));
+        assertEquals(50, BasedOnPreviousSpellBowlerChooser.expectedRating(quick, MatchStage.NO_MATCH,
+                List.of(STRONG_AGAINST_BOUNCERS, STRONG_AGAINST_BOUNCERS)), "a strength costs nothing");
+    }
+
+    @Test
+    void theShortBallIsNoThreatFromSpinOrGentlePace() {
+        List<Player> weak = List.of(WEAK_AGAINST_BOUNCERS, WEAK_AGAINST_BOUNCERS);
+        for (Player gentle : List.of(bowler("Medium", BowlingStyle.MEDIUM, 50, 70),
+                bowler("Spinner", BowlingStyle.FINGER_SPIN, 50, 90))) {
+            assertEquals(BasedOnPreviousSpellBowlerChooser.expectedRating(gentle, MatchStage.NO_MATCH, NO_BATTERS),
+                    BasedOnPreviousSpellBowlerChooser.expectedRating(gentle, MatchStage.NO_MATCH, weak),
+                    gentle.name());
+        }
     }
 
     private static MatchStage afterLunch(double progress) {

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -30,6 +31,9 @@ import java.util.stream.Collectors;
  * It also prefers a spinner who turns the ball away from the batters at the crease, as captains bring on an
  * off-spinner to left-handers. That only counts when a new bowler comes on: a bowler isn't taken off mid-spell
  * because the batters have changed.
+ * <p>
+ * In the same way it prefers a quick bowler when a batter at the crease is weak against the short ball, the quicker the
+ * bowler the more so. That too only counts when a new bowler comes on.
  * <p>
  * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
  * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
@@ -79,6 +83,12 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      * it's only a captain's hunch.
      */
     static final double TURNING_AWAY_PREFERENCE = 5;
+
+    /**
+     * The share of an over's balls each batter at the crease is expected to face, so how much of a weakness of theirs
+     * the chooser counts.
+     */
+    private static final double SHARE_OF_THE_OVER = 0.5;
 
     @Override
     public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
@@ -158,7 +168,7 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
                     .count();
             return rating + pitchPreference(bowling, stage) + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
-        return rating + pitchPreference(bowling, stage);
+        return rating + pitchPreference(bowling, stage) + shortBallPreference(bowling, batters);
     }
 
     /**
@@ -171,5 +181,19 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
             return spinFavoured;
         }
         return -spinFavoured + (stage.firstSession() ? MORNING_SEAM_PREFERENCE : 0);
+    }
+
+    /**
+     * Rating points the chooser credits a bowler with for the weaknesses against the short ball of the batters at the
+     * crease. Each counts for their {@link #SHARE_OF_THE_OVER} of what {@code AttributeBasedBallCalculator} takes off
+     * their edge against this bowler, which grows with the bowler's speed. A batter strong against the short ball costs
+     * nothing, as a captain looks for a weakness to attack.
+     */
+    private static double shortBallPreference(BowlingAttributes bowling, List<Player> batters) {
+        return batters.stream()
+                .mapToDouble(batter -> Math.max(0,
+                        -AttributeBasedBallCalculator.shortBallEdge(batter.battingAttributes(), bowling))
+                        * SHARE_OF_THE_OVER)
+                .sum();
     }
 }

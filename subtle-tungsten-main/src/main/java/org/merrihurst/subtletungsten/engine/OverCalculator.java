@@ -91,7 +91,7 @@ public class OverCalculator {
         int keeping = keeping(conditions.bowlingTeam());
         while (legalBalls < 6) {
             BallResult ballResult = ballCalculator.calculateBall(conditions.delivery(bowler, striker,
-                    batterState(striker, conditions, balls, start.balls().size()), keeping, pressure));
+                    nonStriker, batterState(striker, conditions, balls, start.balls().size()), keeping, pressure));
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
             ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
                     .withNonStriker(nonStriker);
@@ -240,12 +240,13 @@ public class OverCalculator {
         }
 
         /**
-         * The ball the {@code striker} faces next, which differs from the others of the over only in what the
-         * striker's innings and the pressure have come to.
+         * The ball the {@code striker} faces next, which differs from the others of the over only in who is at which
+         * end, what the striker's innings has come to and the pressure.
          */
-        Delivery delivery(Player bowler, Player striker, BatterState batterState, int keeping, Pressure pressure) {
+        Delivery delivery(Player bowler, Player striker, Player nonStriker, BatterState batterState, int keeping,
+                          Pressure pressure) {
             return new Delivery(bowler, striker, matchType, aggression.apply(striker), pitch, batterState, ballAge,
-                    fatigue, keeping, pressure, weather, phase);
+                    fatigue, keeping, pressure, weather, phase, nonStriker);
         }
 
         public Conditions {

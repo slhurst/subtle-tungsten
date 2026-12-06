@@ -313,12 +313,16 @@ rating is judged by them as before.
 Besides their other ratings, each batter has three traits on the same scale, so two of the same overall rating can score
 in different ways:
 
-- **Running.** Each 10 points above their overall rating gives a fifth fewer run outs, and a fifth more of their scoring
-  shots' share of 2s and 3s, at the expense of singles. Below it, the reverse. It's the striker's running that counts.
+- **Running.** A run needs both batters, so what counts is the pair's average gap between running and overall rating.
+  Each 10 points of it above level gives the striker a fifth fewer run outs, and a fifth more of their scoring shots'
+  share of 2s and 3s, at the expense of singles. Below level, the reverse. So one batter's running counts for half.
 - **Power.** A batter with more power than their overall rating hits more 4s and 6s but scores off fewer balls; one with
   less rotates the strike. The two about cancel out in runs.
 - **The short ball.** Only seamers quicker than 75mph test it, fully so from 90mph, where half the gap between the trait
   and the overall rating is added to the batter's edge.
+
+When the computer brings on a new bowler, it favours a quick one if a batter at the crease is weak against the short
+ball, by half of what the weakness is worth against that bowler for each such batter.
 
 The batters in the squads rated 55 or more have their own traits; anyone else's equal their overall rating, and they bat
 exactly as before. The other calculators ignore all three.
