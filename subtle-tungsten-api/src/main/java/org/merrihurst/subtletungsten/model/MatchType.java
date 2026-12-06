@@ -64,10 +64,12 @@ public enum MatchType {
     }
 
     /**
-     * How many overs old the ball is at the start of an over. Every innings starts with a new ball, and:
+     * How many overs old the ball is at the start of an over, if every new ball is taken as soon as it's due. Every
+     * innings starts with a new ball, and:
      * <ul>
      *     <li>in a Test the fielding side may take another once the old one has bowled {@link #OVERS_PER_TEST_BALL}
-     *     overs. Captains nearly always take it as soon as it's due, so it's taken then;</li>
+     *     overs. The fielding captain may keep the old one a while longer, which the engine's {@code NewBallRule}
+     *     decides;</li>
      *     <li>a 50-over innings uses a new ball from each end, so each has bowled half the innings' overs;</li>
      *     <li>a T20 innings uses one ball throughout.</li>
      * </ul>
