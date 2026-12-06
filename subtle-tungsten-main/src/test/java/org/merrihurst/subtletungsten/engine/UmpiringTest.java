@@ -103,6 +103,12 @@ class UmpiringTest {
         double wrong = appeals.stream().filter(a -> !a.givenOut()).mapToInt(Appeal::doubt).average().orElseThrow();
         double right = appeals.stream().filter(Appeal::givenOut).mapToInt(Appeal::doubt).average().orElseThrow();
         assertTrue(wrong > 70 && right < 30, wrong + " against " + right);
+        // Wrong decisions are the rare ones, so being sure has to be far likelier about them to be worth acting on
+        long sureAndWrong = appeals.stream().filter(a -> !a.givenOut() && a.doubt() >= 75).count();
+        long sureAndRight = appeals.stream().filter(a -> a.givenOut() && a.doubt() >= 75).count();
+        double wrongOnes = appeals.stream().filter(a -> !a.givenOut()).count();
+        assertTrue(sureAndWrong / wrongOnes > 0.5, sureAndWrong + " of " + wrongOnes);
+        assertTrue(sureAndRight / (appeals.size() - wrongOnes) < 0.05, sureAndRight + " sure but mistaken");
     }
 
     @Test

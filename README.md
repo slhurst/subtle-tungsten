@@ -236,8 +236,8 @@ don't change. Rain and bad light don't stop play yet, and so there are no rain-r
 Umpires sometimes get LBWs and catches behind wrong. About one batter in ten who's really out that way is given not
 out, and about as many are wrongly given out, so innings totals stay where they were. Other appeals are rightly turned
 down. Each side can review a decision that goes against it: the batting side when given out, the bowling side when its
-appeal is turned down. A review shows what really happened. Each side has 3 unsuccessful reviews an innings in a Test
-and 2 in a limited-overs match; a successful one is kept.
+appeal is turned down. A review shows what really happened, with no "umpire's call". Each side has 3 unsuccessful
+reviews an innings in a Test and 2 in a limited-overs match; a successful one is kept.
 
 When your side can review, play stops, part way through the over if need be, until you review or accept the decision
 (R or A). All you have to go on is how sure your player is that the umpire is wrong. It tends to be right, but not

@@ -222,8 +222,7 @@ class ReviewPlayTest {
     }
 
     @Test
-    void anOverCannotBeBowledOnWhileAReviewWaits() {
-        appeals.put(1, lbw(false, false, 0));
+    void anOverCannotBeBowledOnWhileAReviewWaits() {        appeals.put(1, lbw(false, false, 0));
         Innings innings = fresh();
         bowl(innings, Appeal.Side.BOWLING);
         OverCalculator overCalculator = new OverCalculator(dots);
