@@ -14,9 +14,9 @@ feature PRs.
 ## Status
 
 - **Step 1 (captain role) is done.** See the steps below for what it did.
-- **Next: step 2 (player minds).** Start a branch from `master`. Each step is one PR, squash-merged.
-- **Open questions**, listed at the end, are for the user to answer. Ask them before starting step 2, as the first
-  one shapes it.
+- **Step 2 (player minds) is done.** See the steps below for what it did.
+- **Next: step 3 (minds inside the over).** Start a branch from `master`. Each step is one PR, squash-merged.
+- **Open questions**, listed at the end, have been answered there.
 
 ## Where decisions are made today
 
@@ -75,7 +75,12 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
    `instructBatters`, implemented by `RulebookCaptain`, which wraps `BowlerChooser` and `BattingApproachChooser`.
    `MatchService`, `InningsView` and `InningsSimulator` ask the captain instead of the choosers. `Innings.setAggression`
    stays as the record of the instruction, since it's persisted.
-2. **Player minds.** Add `PlayerMind`, `SideMinds` and `MatchMinds.of(Innings, MatchStage)`, built from the scorecard.
+2. **Player minds (done).** `PlayerMind`, `SideMinds` and
+   `MatchMinds.of(Innings, MatchStage, Captain batting, Captain bowling)`: each side's captain is passed in, as it
+   isn't on the scorecard. Each mind starts fresh and is shown every ball and break so far through its own
+   `observe`/`observeBreak`, so catching up from the scorecard and following the over are the same code. Fatigue is
+   `Workload.ratingCost` for the side bowling, 0 for the side batting. `intent()` takes no `BallSituation` yet, as
+   nothing it would hold is used; the batter-temperament feature can add one. Nothing in the engine uses minds yet.
 3. **Minds inside the over.** In `OverCalculator.Conditions`, replace the `aggression` and `batters` functions (and
    `fatigue`) with `MatchMinds`. `Conditions.delivery` asks the striker's mind for intent and state, and each ball is
    passed to `observe`. `InningsCalculator.batterState` becomes the mind's catch-up from the scorecard.
@@ -107,4 +112,5 @@ before it.
 ## Open questions
 
 1. Is "minds are rebuilt from the scorecard on each request, nothing new persisted" acceptable for the first features?
-2. Should the order be to land #117/#118 before step 4?
+   **Yes.**
+2. Should the order be to land #117/#118 before step 4? **Moot: both are merged.**
