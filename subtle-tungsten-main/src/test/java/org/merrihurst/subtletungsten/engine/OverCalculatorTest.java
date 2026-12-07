@@ -11,7 +11,14 @@ import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.ProbabilityBasedBallCalculator;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
+import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.engine.mind.SideMinds;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -30,6 +37,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static org.easymock.EasyMock.*;
@@ -43,6 +51,7 @@ class OverCalculatorTest {
     private Team team;
     private BallCalculator ballCalculator;
     private OverCalculator objUnderTest;
+    private final Captain captain = new RulebookCaptain();
     private final BattingAttributes battingAttributes = new BattingAttributes(0);
     private final BowlingAttributes bowlingAttributes = new BowlingAttributes(0);
     private final Player player3 = new Player("Player 3", battingAttributes, bowlingAttributes);
@@ -99,6 +108,28 @@ class OverCalculatorTest {
     }
 
     /**
+     * Fresh minds for {@link #team} batting against {@code bowlingTeam}, or, if that's {@code null}, against a side
+     * of bowlers named like the "Bowler 1" these tests bowl. Every batter plays as told by {@code aggression}, and
+     * nobody is tired.
+     */
+    private MatchMinds minds(Team bowlingTeam, Function<Player, BattingAggression> aggression) {
+        Team bowling = bowlingTeam;
+        if (bowling == null) {
+            ImmutableList.Builder<Player> bowlers = ImmutableList.builder();
+            for (int i = 1; i <= 11; i++) {
+                bowlers.add(new Player("Bowler " + i, battingAttributes, bowlingAttributes));
+            }
+            bowling = new Team(bowlers.build(), "bowlers", 2);
+        }
+        return new MatchMinds(new SideMinds(team, captain, p -> new PlayerMind(p, aggression.apply(p), 0)),
+                new SideMinds(bowling, captain, p -> new PlayerMind(p, BattingAggression.NEUTRAL, 0)));
+    }
+
+    private MatchMinds minds(Team bowlingTeam) {
+        return minds(bowlingTeam, _ -> BattingAggression.NEUTRAL);
+    }
+
+    /**
      * Bowls a whole over to {@link #team}. When a wicket falls the next batter in the order comes in: everyone below
      * whichever of the two batters in is lower in the order.
      */
@@ -108,7 +139,7 @@ class OverCalculatorTest {
         OptionalInt needed = runsNeeded == null ? OptionalInt.empty() : OptionalInt.of(runsNeeded);
         OverCalculator.Result result = objUnderTest.bowl(PartOver.start(bowler, striker, nonStriker),
                 OverCalculator.Conditions.of(MATCH_TYPE, yetToBat, bowlingTeam, needed, OverCalculator.OnWicket.SEND_IN_NEXT,
-                        p -> BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, p -> BatterState.NEW));
+                        PitchAttributes.MIDWAY, minds(bowlingTeam)));
         return ((OverCalculator.Result.Finished) result).over();
     }
 
@@ -420,9 +451,8 @@ class OverCalculatorTest {
 
         mocksControl.replay();
         OverCalculator.Result result = objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null,
-                OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT,
-                p -> p.equals(player1) ? BattingAggression.ATTACK : BattingAggression.DEFEND,
-                PitchAttributes.MIDWAY, p -> BatterState.NEW));
+                OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY,
+                minds(null, p -> p.equals(player1) ? BattingAggression.ATTACK : BattingAggression.DEFEND)));
         Assertions.assertEquals(6, ((OverCalculator.Result.Finished) result).over().ballResults().size());
         mocksControl.verify();
     }
@@ -443,10 +473,18 @@ class OverCalculatorTest {
         expect(ballCalculator.calculateBall(to(player2, d -> d.batterState().equals(BatterState.faced(5)))))
                 .andReturn(new BallResult(0, false, player2, null));
 
+        MatchMinds minds = minds(null);
+        for (int ball = 0; ball < 10; ball++) {
+            minds.observe(new BallResult(0, false, player1, null));
+        }
+        for (int ball = 0; ball < 3; ball++) {
+            minds.observe(new BallResult(0, false, player2, null));
+        }
+        start.balls().forEach(minds::observe);
+
         mocksControl.replay();
         objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null, OptionalInt.empty(),
-                OverCalculator.OnWicket.SEND_IN_NEXT, p -> BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
-                p -> BatterState.faced(p.equals(player1) ? 11 : 3)));
+                OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds));
         mocksControl.verify();
     }
 
@@ -458,8 +496,7 @@ class OverCalculatorTest {
 
         mocksControl.replay();
         objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null, OptionalInt.empty(),
-                OverCalculator.OnWicket.SEND_IN_NEXT, p -> BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
-                p -> BatterState.NEW).withBallAge(37));
+                OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds(null)).withBallAge(37));
         mocksControl.verify();
     }
 
@@ -467,7 +504,7 @@ class OverCalculatorTest {
         OptionalInt needed = runsNeeded == null ? OptionalInt.empty() : OptionalInt.of(runsNeeded);
         return objUnderTest.bowl(PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), striker, nonStriker),
                 OverCalculator.Conditions.of(MATCH_TYPE, yetToBat, null, needed, OverCalculator.OnWicket.STOP,
-                        p -> BattingAggression.NEUTRAL, PitchAttributes.MIDWAY, p -> BatterState.NEW));
+                        PitchAttributes.MIDWAY, minds(null)));
     }
 
     @Test
@@ -642,8 +679,69 @@ class OverCalculatorTest {
 
         mocksControl.replay();
         objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null, OptionalInt.empty(),
-                OverCalculator.OnWicket.SEND_IN_NEXT, p -> BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
-                p -> BatterState.NEW).withPhase(InningsPhase.POWERPLAY));
+                OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds(null))
+                .withPhase(InningsPhase.POWERPLAY));
         mocksControl.verify();
+    }
+
+    @Test
+    void theMindsFollowTheOverBallByBall() {
+        PartOver start = PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2);
+        // A four, then a single, then four dots to Player 2
+        expect(ballCalculator.calculateBall(to(player1, d -> d.pressure().equals(Pressure.NONE))))
+                .andReturn(new BallResult(4, false, player1, null));
+        expect(ballCalculator.calculateBall(to(player1, d -> d.pressure().equals(new Pressure(0, 1))
+                && d.batterState().equals(new BatterState(1, 1, 4)))))
+                .andReturn(new BallResult(1, false, player1, null));
+        expect(ballCalculator.calculateBall(to(player2)))
+                .andReturn(new BallResult(0, false, player2, null)).times(4);
+        MatchMinds minds = minds(null);
+
+        mocksControl.replay();
+        objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null, OptionalInt.empty(),
+                OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds));
+        mocksControl.verify();
+
+        Assertions.assertEquals(new BatterState(2, 2, 5), minds.mind(player1).batterState());
+        Assertions.assertEquals(new BatterState(4, 4, 0), minds.mind(player2).batterState());
+        Assertions.assertEquals(new Pressure(4, 6), minds.mind(new Player("Bowler 7", battingAttributes,
+                bowlingAttributes)).pressure(), "the fielding side sees every ball too");
+    }
+
+    @Test
+    void aBallWaitingForAReviewIsntTakenInUntilItsDecided() {
+        // The user's side is batting and has a review, so an LBW given out waits for them
+        Player bowler = new Player("Bowler 1", battingAttributes, bowlingAttributes);
+        OverCalculator umpired = new OverCalculator(d -> new BallResult(0, true, d.batter(), WicketType.LBW),
+                Fielding.unseeded(), (ball, _, _) -> ball.withAppeal(Appeal.pending(WicketType.LBW, null, true, false,
+                50)));
+        MatchMinds minds = minds(null);
+
+        OverCalculator.Result result = umpired.bowl(PartOver.start(bowler, player1, player2),
+                OverCalculator.Conditions.of(MATCH_TYPE, List.of(player3), null, OptionalInt.empty(),
+                        OverCalculator.OnWicket.STOP, PitchAttributes.MIDWAY, minds)
+                        .withReviews(new OverCalculator.Reviews(1, 1, Appeal.Side.BATTING)));
+
+        Assertions.assertInstanceOf(OverCalculator.Result.UnderReview.class, result);
+        Assertions.assertEquals(BatterState.NEW, minds.mind(player1).batterState());
+        Assertions.assertEquals(Pressure.NONE, minds.mind(player1).pressure());
+    }
+
+    @Test
+    void theBowlersMindSaysHowTiredTheyAre() {
+        Player bowler = new Player("Bowler 1", battingAttributes, bowlingAttributes);
+        List<Double> fatigue = new ArrayList<>();
+        OverCalculator calculator = new OverCalculator(d -> {
+            fatigue.add(d.fatigue());
+            return new BallResult(0, false, d.batter(), null);
+        });
+        Team bowlers = minds(null).bowling().team();
+        MatchMinds minds = new MatchMinds(minds(null).batting(), new SideMinds(bowlers, captain,
+                p -> new PlayerMind(p, BattingAggression.NEUTRAL, p.equals(bowler) ? 3.5 : 0)));
+
+        calculator.bowl(PartOver.start(bowler, player1, player2), OverCalculator.Conditions.of(MATCH_TYPE, List.of(),
+                null, OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds));
+
+        Assertions.assertEquals(List.of(3.5, 3.5, 3.5, 3.5, 3.5, 3.5), fatigue);
     }
 }

@@ -3,18 +3,29 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -127,6 +138,186 @@ class MatchMindsTest {
 
         assertEquals(0, minds.mind(batter(1)).batterState().ballsSinceBreak());
         assertEquals(0, minds.mind(batter(2)).batterState().ballsSinceBreak());
+    }
+
+    @Test
+    void theOverInProgressCountsFromTheBreakBeforeIt() {
+        // Lunch falls after 30 overs, and the opener has faced two balls of the 31st since
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(30).inProgress().build();
+        innings.setPartOver(new PartOver(bowling.players().get(9), ImmutableList.of(
+                new BallResult(0, false, batter(1), null), new BallResult(4, false, batter(1), null)),
+                batter(1), batter(2)));
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(new Workload(ImmutableMap.of(), 0, 30));
+
+        MatchMinds minds = minds(innings, stage);
+
+        assertEquals(new BatterState(92, 2, 4), minds.mind(batter(1)).batterState());
+        assertEquals(new BatterState(90, 0, 0), minds.mind(batter(2)).batterState());
+    }
+
+    @Test
+    void theBatterWhoComesInAfterAWicketStartsNew() {
+        // Eleven dots, then the striker is bowled with the last ball of the second over
+        Innings innings = innings(batting, bowling, MatchType.TEST).wickets(1).overs(2).inProgress().build();
+        BallResult wicket = innings.getOvers().getLast().ballResults().getLast();
+        assertTrue(wicket.wicket());
+
+        MatchMinds minds = minds(innings, MatchStage.NO_MATCH);
+
+        assertEquals(new BatterState(6, 6, 0), minds.mind(wicket.batter()).batterState());
+        assertEquals(BatterState.NEW, minds.mind(batter(3)).batterState());
+        assertEquals(new Pressure(12, 0), minds.mind(batter(3)).pressure(), "the partnership starts again");
+    }
+
+    @Test
+    void theOverBeingBowledCountsRatherThanTheInnings() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build();
+        innings.setPartOver(new PartOver(bowling.players().get(9),
+                ImmutableList.of(new BallResult(1, false, batter(2), null)), batter(1), batter(2)));
+        PartOver current = new PartOver(bowling.players().get(9),
+                ImmutableList.of(new BallResult(4, false, batter(2), null)), batter(2), batter(1));
+
+        MatchMinds minds = MatchMinds.of(innings, current, Workload.NONE, battingCaptain, bowlingCaptain);
+
+        assertEquals(new BatterState(1, 1, 4), minds.mind(batter(2)).batterState());
+    }
+
+    /**
+     * Balls that depend only on how many have been bowled: a wicket every 23rd, a four every 5th, a wide every 7th
+     * and a single every 3rd, and otherwise a dot.
+     */
+    private static BallCalculator countingBalls() {
+        int[] bowled = {0};
+        return d -> {
+            int ball = ++bowled[0];
+            if (ball % 23 == 0) {
+                return new BallResult(0, true, d.batter(), WicketType.BOWLED);
+            }
+            if (ball % 7 == 0 && ball % 5 != 0) {
+                return new BallResult(1, false, d.batter(), null, null, Extra.WIDE);
+            }
+            return new BallResult(ball % 5 == 0 ? 4 : ball % 3 == 0 ? 1 : 0, false, d.batter(), null);
+        };
+    }
+
+    @Test
+    void catchingUpCountsAsTheScorecardCountDid() {
+        // Recorded from the count InningsCalculator made from the scorecard before minds replaced it: eight overs
+        // with a break every four, and a wicket every 23rd ball, a four every 5th and a single every 3rd
+        int[] bowled = {0};
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(d -> {
+            int ball = ++bowled[0];
+            if (ball % 23 == 0) {
+                return new BallResult(0, true, d.batter(), WicketType.BOWLED);
+            }
+            return new BallResult(ball % 5 == 0 ? 4 : ball % 3 == 0 ? 1 : 0, false, d.batter(), null);
+        }));
+        Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(workload);
+        for (int over = 0; over < 8; over++) {
+            calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), false, PitchAttributes.MIDWAY,
+                    workload);
+        }
+
+        MatchMinds afterEight = minds(innings, stage);
+        assertEquals(new BatterState(24, 0, 26), afterEight.mind(batter(1)).batterState());
+        assertEquals(new BatterState(8, 0, 6), afterEight.mind(batter(2)).batterState());
+        assertEquals(new BatterState(14, 0, 16), afterEight.mind(batter(3)).batterState());
+        assertEquals(new BatterState(2, 0, 1), afterEight.mind(batter(4)).batterState());
+        assertEquals(BatterState.NEW, afterEight.mind(batter(5)).batterState());
+        assertEquals(new Pressure(0, 2), afterEight.mind(batter(1)).pressure());
+
+        for (int over = 8; over < 10; over++) {
+            calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), false, PitchAttributes.MIDWAY,
+                    workload);
+        }
+
+        MatchMinds afterTen = minds(innings, stage);
+        assertEquals(new BatterState(30, 6, 32), afterTen.mind(batter(1)).batterState());
+        assertEquals(new BatterState(8, 0, 6), afterTen.mind(batter(2)).batterState());
+        assertEquals(new BatterState(14, 0, 16), afterTen.mind(batter(3)).batterState());
+        assertEquals(new BatterState(8, 6, 10), afterTen.mind(batter(4)).batterState());
+        assertEquals(new Pressure(0, 14), afterTen.mind(batter(1)).pressure());
+    }
+
+    /**
+     * How {@code InningsCalculator} counted a batter's innings from the scorecard before minds replaced it, kept as
+     * the yardstick that minds must match, so that the balls are drawn exactly as they were.
+     */
+    private static BatterState scorecardCount(Innings innings, PartOver current, Player batter, Workload workload) {
+        List<List<BallResult>> overs = new ArrayList<>();
+        innings.getOvers().forEach(o -> overs.add(o.ballResults()));
+        overs.add(current == null ? List.of() : current.balls());
+        int oversBeforeBreak = workload.oversBeforeLatestBreak(innings.getOvers().size());
+        BatterState state = BatterState.NEW;
+        for (int i = 0; i < overs.size(); i++) {
+            if (i == oversBeforeBreak && i > 0) {
+                state = state.afterBreak();
+            }
+            for (BallResult ball : overs.get(i)) {
+                if (batter.equals(ball.batter())) {
+                    state = state.after(ball);
+                }
+            }
+        }
+        return state;
+    }
+
+    /**
+     * Checks every mind against the old scorecard count, and against minds that followed the innings ball by ball.
+     */
+    private void assertCaughtUp(Innings innings, PartOver current, Workload workload) {
+        MatchMinds minds = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain);
+        MatchMinds following = new MatchMinds(new SideMinds(batting, battingCaptain, p -> new PlayerMind(p, NEUTRAL, 0)),
+                new SideMinds(bowling, bowlingCaptain, p -> new PlayerMind(p, NEUTRAL, 0)));
+        int oversBeforeBreak = workload.oversBeforeLatestBreak(innings.getOvers().size());
+        List<BallResult> balls = new ArrayList<>();
+        for (int i = 0; i < innings.getOvers().size(); i++) {
+            if (i == oversBeforeBreak && i > 0) {
+                following.observeBreak();
+            }
+            innings.getOvers().get(i).ballResults().forEach(following::observe);
+            balls.addAll(innings.getOvers().get(i).ballResults());
+        }
+        if (oversBeforeBreak == innings.getOvers().size() && oversBeforeBreak > 0) {
+            following.observeBreak();
+        }
+        if (current != null) {
+            current.balls().forEach(following::observe);
+            balls.addAll(current.balls());
+        }
+        for (Player player : batting.players()) {
+            assertEquals(scorecardCount(innings, current, player, workload), minds.mind(player).batterState());
+            assertEquals(following.mind(player).batterState(), minds.mind(player).batterState());
+        }
+        Pressure pressure = Pressure.of(balls);
+        minds.batting().minds().forEach(m -> assertEquals(pressure, m.pressure()));
+        minds.bowling().minds().forEach(m -> assertEquals(pressure, m.pressure()));
+        assertEquals(following.mind(batter(1)).pressure(), pressure);
+    }
+
+    @Test
+    void catchingUpMatchesTheScorecardCountWhereverTheBreaksFall() {
+        // Sessions of 1 to 7 overs, starting at different points of the day, so breaks fall within the innings and
+        // straight after its latest over. Batters are chosen, so the over stops part way at each wicket
+        for (int session = 1; session <= 7; session++) {
+            for (int start = 0; start < session; start++) {
+                Workload workload = new Workload(ImmutableMap.of(), start, session);
+                InningsCalculator calculator = new InningsCalculator(new OverCalculator(countingBalls()));
+                Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+                for (int over = 0; over < 30 && innings.getStatus() != InningsStatus.COMPLETE; over++) {
+                    assertCaughtUp(innings, null, workload);
+                    OverOutcome outcome = calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2),
+                            true, PitchAttributes.MIDWAY, workload);
+                    while (outcome instanceof OverOutcome.NeedsBatter(PartOver stopped)) {
+                        assertCaughtUp(innings, stopped, workload);
+                        outcome = calculator.sendInBatter(innings, innings.yetToBat().getLast(), null,
+                                PitchAttributes.MIDWAY, workload);
+                    }
+                }
+            }
+        }
     }
 
     @Test

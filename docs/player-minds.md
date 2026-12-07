@@ -15,12 +15,14 @@ feature PRs.
 
 - **Step 1 (captain role) is done.** See the steps below for what it did.
 - **Step 2 (player minds) is done.** See the steps below for what it did.
+- **Step 3 (minds inside the over) is done.** See the steps below for what it did.
 - **Step 5 (declarations, the toss and the new ball) is done**, landed ahead of steps 3–4 as it doesn't depend on
   them. `Captain` gained `declare` (one for a match's next innings, one for an innings on its own),
   `batFirst` and `takeNewBall`. `MatchService`, `InningsCalculator`, `MatchInsights` and `InningsSimulator` ask the
   captain. `MatchMapper` still restores a saved innings' declaration rule from `DeclarationRule` directly, since it's
   static and has no captain; `BowlerStrengths` still reads `NewBallRule` inside the bowler chooser.
-- **Next: step 3 (minds inside the over).** Start a branch from `master`. Each step is one PR, squash-merged.
+- **Next: step 4 (captain decides batters and reviews).** Start a branch from `master`. Each step is one PR,
+  squash-merged.
 - **Open questions**, listed at the end, have been answered there.
 
 ## Where decisions are made today
@@ -86,9 +88,16 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
    `observe`/`observeBreak`, so catching up from the scorecard and following the over are the same code. Fatigue is
    `Workload.ratingCost` for the side bowling, 0 for the side batting. `intent()` takes no `BallSituation` yet, as
    nothing it would hold is used; the batter-temperament feature can add one. Nothing in the engine uses minds yet.
-3. **Minds inside the over.** In `OverCalculator.Conditions`, replace the `aggression` and `batters` functions (and
-   `fatigue`) with `MatchMinds`. `Conditions.delivery` asks the striker's mind for intent and state, and each ball is
-   passed to `observe`. `InningsCalculator.batterState` becomes the mind's catch-up from the scorecard.
+3. **Minds inside the over (done).** `OverCalculator.Conditions` holds a `MatchMinds` in place of the `aggression`,
+   `batters`, `fatigue` and `pressure` components, and `Conditions.of` takes the minds. `Conditions.delivery` asks
+   the striker's mind for intent, batter state and pressure, and the bowler's for fatigue. Each settled ball is passed
+   to `observe` (a ball left waiting for a review isn't, until it's decided). `InningsCalculator` builds the minds once
+   per call, with `MatchMinds.of(Innings, PartOver current, Workload, ...)` from the over being bowled, which may
+   differ from the innings' part-over, and they follow the over through any wickets after that.
+   `InningsCalculator.batterState` is gone. The catch-up works out each batter's state and the pressure once rather
+   than showing every ball to all 22 minds, which made the batch simulator several times slower. `InningsCalculator`
+   gives its `Captain` (the one step 5 gave it) to both sides' minds; step 4 gives the user's side a
+   `UserCaptain`.
 4. **Captain decides batters and reviews.** `BattingOrderCaptain` and `ReviewRule` are called through `Captain`.
    `UserCaptain` replaces the `chooseBatters`/`userSide` flags on `InningsCalculator` (and collapses many of its
    overloads).
