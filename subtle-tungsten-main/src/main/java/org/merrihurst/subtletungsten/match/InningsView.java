@@ -239,7 +239,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      */
     private static Ends endsAfterLastBall(Over over) {
         BallResult ball = over.ballResults().getLast();
-        boolean crossed = ball.runsRun() % 2 == 1;
+        boolean crossed = ball.runsRun() % 2 != 0;
         Player striker = crossed ? ball.nonStriker() : ball.batter();
         Player nonStriker = crossed ? ball.batter() : ball.nonStriker();
         Player out = ball.dismissed();

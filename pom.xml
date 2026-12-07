@@ -53,6 +53,25 @@
 
     <build>
         <plugins>
+            <!-- Bug patterns for every module; verify fails on any bug at Medium priority or above. Generated jOOQ classes are not ours to fix. -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Medium</threshold>
+                    <failOnError>true</failOnError>
+                    <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclude.xml</excludeFilterFile>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Coverage for every module: the report is at target/site/jacoco, and verify fails below the limits -->
             <plugin>
                 <groupId>org.jacoco</groupId>
