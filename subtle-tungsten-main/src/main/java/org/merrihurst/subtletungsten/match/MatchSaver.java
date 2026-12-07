@@ -20,6 +20,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 /**
@@ -64,7 +65,7 @@ public class MatchSaver {
         private final AtomicBoolean changed = new AtomicBoolean();
         // Only changed while holding the lock, but read without it, so that showing a saved match never waits for a
         // write. Above zero, the latest save failed
-        private volatile int failuresInARow;
+        private final AtomicInteger failuresInARow = new AtomicInteger();
         // Every request for the same match supplies an equivalent snapshot, so whichever came last will do
         private volatile Function<Progress, MatchStore.StoredMatch> snapshot;
         // Only used while holding the lock. A write that fails leaves it as it was, so the next covers what it missed
@@ -123,7 +124,7 @@ public class MatchSaver {
      */
     void retry(UUID clientId, long matchId, Function<Progress, MatchStore.StoredMatch> snapshot) {
         Saves match = saves.get(new Key(clientId, matchId));
-        if (match == null || match.failuresInARow == 0) {
+        if (match == null || match.failuresInARow.get() == 0) {
             return;
         }
         match.snapshot = snapshot;
@@ -150,7 +151,7 @@ public class MatchSaver {
         synchronized (match) {
             match.queued.set(false);
             // Another save may have succeeded while a retry waited, leaving nothing for it to do
-            if (match.changed.getAndSet(false) || match.failuresInARow > 0) {
+            if (match.changed.getAndSet(false) || match.failuresInARow.get() > 0) {
                 write(match, matchId);
             }
         }
@@ -164,10 +165,10 @@ public class MatchSaver {
             MatchStore.StoredMatch rows = match.snapshot.apply(match.stored);
             store.write(rows);
             match.stored = rows.after(match.stored);
-            match.failuresInARow = 0;
+            match.failuresInARow.set(0);
         } catch (RuntimeException e) {
-            match.failuresInARow++;
-            logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, match.failuresInARow, e);
+            match.failuresInARow.incrementAndGet();
+            logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, match.failuresInARow.get(), e);
         }
     }
 
@@ -202,7 +203,7 @@ public class MatchSaver {
 
     private static boolean settled(Saves match) {
         synchronized (match) {
-            return !match.queued.get() && !match.changed.get() && match.failuresInARow == 0;
+            return !match.queued.get() && !match.changed.get() && match.failuresInARow.get() == 0;
         }
     }
 
@@ -220,6 +221,6 @@ public class MatchSaver {
      */
     String warning(UUID clientId, long matchId) {
         Saves match = saves.get(new Key(clientId, matchId));
-        return match != null && match.failuresInARow >= alertThreshold ? NOT_SAVED : null;
+        return match != null && match.failuresInARow.get() >= alertThreshold ? NOT_SAVED : null;
     }
 }

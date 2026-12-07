@@ -116,7 +116,7 @@ public class OverCalculator {
             // batter takes the end of whoever is out. Other dismissals score no runs, so the new batter takes strike,
             // as the Laws have said they must after a catch since 2022.
             Player out = !ballResult.wicket() ? null : ballResult.nonStrikerOut() ? nonStriker : striker;
-            if (ballResult.runsRun() % 2 == 1) {
+            if (ballResult.runsRun() % 2 != 0) {
                 Player crossed = striker;
                 striker = nonStriker;
                 nonStriker = crossed;

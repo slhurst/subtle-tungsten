@@ -12,8 +12,8 @@ public final class BowlerBowlsEvent extends Event {
 
     @Override
     public Event execute() {
-        int speedInMph = bowler.speedInMph();//TODO: calculate time of bounce, possibility of full toss
-        //calculateLength(speedInMph);
+        //TODO: calculate time of bounce, possibility of full toss, from bowler.speedInMph()
+        //calculateLength(bowler.speedInMph());
         //calculateLine(bowler);
         // Pitch object to define evenness of bounce, cracks, rough etc
         // Does the ball calculator need a detailed view of the ball's position?

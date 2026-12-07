@@ -81,8 +81,12 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
     SqliteMatchStore(String file, Opener opener) {
         this.file = Path.of(file).toAbsolutePath();
         this.opener = opener;
+        // A root path has no parent directory to create, and then the file is at the top of the filesystem already
+        Path directory = this.file.getParent();
         try {
-            Files.createDirectories(this.file.getParent());
+            if (directory != null) {
+                Files.createDirectories(directory);
+            }
         } catch (IOException e) {
             throw new MatchStoreException("Can't create the directory for the matches database " + this.file, e);
         }
