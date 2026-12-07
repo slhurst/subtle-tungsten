@@ -5,7 +5,7 @@
     <Match>
         <Package name="~org\.merrihurst\.subtletungsten\.jooq.*"/>
     </Match>
-    <!-- records and DTOs hold their lists as given; copying every list on every construction would cost more than the aliasing it guards against -->
+    <!-- records hold their lists as given, across the model, the views and the DTOs. Copying every list on every construction would cost more than the aliasing it guards against. This is global, so a new mutable-exposure bug in a class that isn't a record won't fail the build -->
     <Match>
         <Bug code="EI,EI2"/>
     </Match>

@@ -18,6 +18,8 @@ ball calculator profiles.
 
 ## Building and testing
 
+- **Static analysis.** SpotBugs runs in `verify` on every module and fails the build on Medium-or-higher bugs. Its
+  exclusions, each with a reason, are in `spotbugs-exclude.xml`. Run `./mvnw spotbugs:check` after a compile.
 - **Build first.** `./mvnw verify` generates the SQLite database
   (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql` and `teams.sql`) and the jOOQ
   classes. Neither is checked in, so nothing compiles in an IDE before a build.

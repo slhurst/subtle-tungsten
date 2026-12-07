@@ -64,7 +64,8 @@ public class MatchSaver {
         // failure, so it writes nothing if another save has succeeded since it was asked for
         private final AtomicBoolean changed = new AtomicBoolean();
         // Only changed while holding the lock, but read without it, so that showing a saved match never waits for a
-        // write. Above zero, the latest save failed
+        // write, so it's atomic for visibility rather than because the increment could race. Above zero, the latest
+        // save failed
         private final AtomicInteger failuresInARow = new AtomicInteger();
         // Every request for the same match supplies an equivalent snapshot, so whichever came last will do
         private volatile Function<Progress, MatchStore.StoredMatch> snapshot;
@@ -167,8 +168,8 @@ public class MatchSaver {
             match.stored = rows.after(match.stored);
             match.failuresInARow.set(0);
         } catch (RuntimeException e) {
-            match.failuresInARow.incrementAndGet();
-            logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, match.failuresInARow.get(), e);
+            int failures = match.failuresInARow.incrementAndGet();
+            logger.warn("Couldn't save match {}; failed saves in a row: {}", matchId, failures, e);
         }
     }
 
