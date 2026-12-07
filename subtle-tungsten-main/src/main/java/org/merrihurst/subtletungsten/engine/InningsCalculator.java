@@ -5,6 +5,8 @@ import com.google.common.collect.Iterables;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -16,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -35,9 +38,22 @@ public class InningsCalculator {
     private static final String NO_DECISION_WAITING = "There's no decision waiting";
 
     private final OverCalculator overCalculator;
+    private final Captain captain;
 
+    /**
+     * Plays with the computer's captain going by the engine's rules of thumb.
+     */
     public InningsCalculator(OverCalculator overCalculator) {
+        this(overCalculator, new RulebookCaptain());
+    }
+
+    /**
+     * @param captain decides, for the side bowling, when to take a new ball
+     */
+    @Autowired
+    public InningsCalculator(OverCalculator overCalculator, Captain captain) {
         this.overCalculator = overCalculator;
+        this.captain = captain;
     }
 
     /**
@@ -307,7 +323,7 @@ public class InningsCalculator {
                     OverCalculator.OnWicket.STOP,
                     innings::getAggression, pitch,
                     batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
-                    NewBallRule.ballFor(innings).age(), fatigue,
+                    captain.takeNewBall(innings).age(), fatigue,
                     Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather,
                     InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size()),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),

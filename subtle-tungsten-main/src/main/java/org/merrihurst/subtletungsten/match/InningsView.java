@@ -89,8 +89,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     }
 
     /**
-     * @param captain the computer's captain, who picks the opposition's bowler when the user's side is batting, and
-     *                suggests one when it's bowling
+     * @param captain the computer's captain, who picks the opposition's bowler when the user's side is batting,
+     *                suggests one when it's bowling, and says which ball is in use
      */
     public static InningsView of(Match match, Captain captain) {
         Innings innings = match.getLatestInnings();
@@ -151,7 +151,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 Commentator.annotate(replayBalls(match.id(), match.inningses().size(), innings), commentary),
                 batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
-                MatchInsights.of(match),
+                MatchInsights.of(match, captain),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings),
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import java.util.random.RandomGenerator;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -31,6 +32,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
@@ -42,6 +44,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
@@ -369,6 +372,43 @@ class MatchServiceTest {
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
         assertEquals("Them won the toss and chose to bowl", refused.getMessage());
         service.startInnings(client, t20, you.id(), them.id());
+    }
+
+    @Test
+    void theOppositionsCaptainDecidesTheToss() {
+        Captain alwaysBowls = new RulebookCaptain() {
+            @Override
+            public boolean batFirst(Match match) {
+                return false;
+            }
+        };
+        MatchService captained = new MatchService(matchRepository,
+                new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))), alwaysBowls, coin,
+                unsaved());
+        landing = Toss.Coin.TAILS;
+        long id = untossed(MatchType.TEST);
+        assertEquals(new Toss(Toss.Coin.TAILS, them, you), captained.toss(client, id, Toss.Coin.HEADS).toss(),
+                "a Test's rules would bat first");
+    }
+
+    @Test
+    void theOppositionsCaptainDecidesWhenToDeclare() {
+        List<Team> asked = new ArrayList<>();
+        Captain declaresAtOnce = new RulebookCaptain() {
+            @Override
+            public Function<ImmutableList<Over>, Boolean> declare(Match match, Team battingTeam) {
+                asked.add(battingTeam);
+                return overs -> !overs.isEmpty();
+            }
+        };
+        MatchService captained = new MatchService(matchRepository,
+                new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))), declaresAtOnce, coin,
+                unsaved());
+        long id = newMatch();
+        captained.startInnings(client, id, them.id(), you.id());
+        captained.bowl(client, id, at(id), "You2");
+        assertEquals(List.of(them), asked);
+        assertTrue(matchRepository.getMatch(client, id).getLatestInnings().isDeclared());
     }
 
     @Test

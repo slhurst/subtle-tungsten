@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
@@ -50,6 +51,10 @@ class MatchInsightsTest {
         return new Innings(them, you, _ -> false, type);
     }
 
+    private static MatchInsight insights(Match match) {
+        return MatchInsights.of(match, new RulebookCaptain());
+    }
+
     private static BallResult ball(int runs, Player batter) {
         return new BallResult(runs, false, batter, null);
     }
@@ -66,7 +71,7 @@ class MatchInsightsTest {
 
     @Test
     void beforeABallTheOpenersHaveNothingBetweenThem() {
-        MatchInsight insight = MatchInsights.of(match(MatchType.TWENTY_OVER, innings(MatchType.TWENTY_OVER)));
+        MatchInsight insight = insights(match(MatchType.TWENTY_OVER, innings(MatchType.TWENTY_OVER)));
         assertEquals(new MatchInsight.Partnership(0, 0, List.of(new MatchInsight.Contribution("You1", 0, 0),
                 new MatchInsight.Contribution("You2", 0, 0))), insight.partnership());
         assertEquals(List.of(), insight.fallOfWickets());
@@ -84,14 +89,14 @@ class MatchInsightsTest {
         MatchType t = MatchType.TWENTY_OVER;
         MatchWeather dewy = new MatchWeather(List.of(Weather.Sky.OVERCAST), true);
         Match first = new Match(1, ImmutableList.of(innings(t)), you, them, t, null, dewy);
-        MatchInsight.Conditions before = MatchInsights.of(first).conditions();
+        MatchInsight.Conditions before = insights(first).conditions();
         assertEquals("Overcast", before.weather());
         assertTrue(before.weatherDetail().endsWith("Dew is expected under the lights in the second innings."));
 
         Innings finished = InningsFixtures.innings(you, them, t).runs(150).wickets(10).build();
         Match second = new Match(1, ImmutableList.of(finished, new Innings(you, them, _ -> false, t)), you, them, t,
                 null, dewy);
-        assertEquals("Dew", MatchInsights.of(second).conditions().weather());
+        assertEquals("Dew", insights(second).conditions().weather());
     }
 
     @Test
@@ -102,7 +107,7 @@ class MatchInsightsTest {
                 BallResult.extra(Extra.LEG_BYE, 1, partner), ball(2, third), ball(0, third), ball(0, third)),
                 partner, third));
 
-        MatchInsight insight = MatchInsights.of(match(MatchType.TWENTY_OVER, innings));
+        MatchInsight insight = insights(match(MatchType.TWENTY_OVER, innings));
 
         assertEquals(new MatchInsight.Partnership(8, 6, List.of(new MatchInsight.Contribution("You2", 2, 2),
                 new MatchInsight.Contribution("You3", 3, 4))), insight.partnership());
@@ -115,7 +120,7 @@ class MatchInsightsTest {
         innings.addOver(dots(bowler, opener, partner));
         innings.setPartOver(new PartOver(otherBowler, ImmutableList.of(ball(2, partner), bowled(partner)), null, opener));
 
-        MatchInsight insight = MatchInsights.of(match(MatchType.TWENTY_OVER, innings));
+        MatchInsight insight = insights(match(MatchType.TWENTY_OVER, innings));
 
         assertNull(insight.partnership());
         assertEquals(List.of(new MatchInsight.FallOfWicket(1, 2, "You2", "1.2", 2)), insight.fallOfWickets());
@@ -132,7 +137,7 @@ class MatchInsightsTest {
                 ImmutableList.of(BallResult.runOut(1, opener, true).withNonStriker(partner)), null, opener));
 
         assertEquals(List.of(new MatchInsight.FallOfWicket(1, 1, "You2", "0.1", 1)),
-                MatchInsights.of(match(MatchType.TWENTY_OVER, innings)).fallOfWickets());
+                insights(match(MatchType.TWENTY_OVER, innings)).fallOfWickets());
     }
 
     @Test
@@ -142,7 +147,7 @@ class MatchInsightsTest {
             innings.addOver(i % 2 == 0 ? dots(bowler, opener, partner) : dots(otherBowler, partner, opener));
         }
 
-        List<MatchInsight.RecentOver> recent = MatchInsights.of(match(MatchType.TWENTY_OVER, innings)).recentOvers();
+        List<MatchInsight.RecentOver> recent = insights(match(MatchType.TWENTY_OVER, innings)).recentOvers();
 
         assertEquals(List.of(3, 4, 5, 6, 7), recent.stream().map(MatchInsight.RecentOver::over).toList());
         assertTrue(recent.stream().allMatch(MatchInsight.RecentOver::finished));
@@ -154,7 +159,7 @@ class MatchInsightsTest {
         Innings second = InningsFixtures.innings(them, you, MatchType.TEST).runs(6).declared().build();
         Innings third = InningsFixtures.innings(you, them, MatchType.TEST).runs(6).overs(2).inProgress().build();
 
-        MatchInsight insight = MatchInsights.of(match(MatchType.TEST, first, second, third));
+        MatchInsight insight = insights(match(MatchType.TEST, first, second, third));
 
         assertEquals(List.of(false, true, false),
                 insight.inningses().stream().map(MatchInsight.InningsProgress::opponents).toList());
@@ -170,14 +175,14 @@ class MatchInsightsTest {
     @Test
     void aLimitedOversInningsShowsItsPhaseAndATestNone() {
         Innings powerplay = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).overs(5).inProgress().build();
-        assertEquals("Powerplay", MatchInsights.of(match(MatchType.TWENTY_OVER, powerplay)).conditions().phase());
+        assertEquals("Powerplay", insights(match(MatchType.TWENTY_OVER, powerplay)).conditions().phase());
         Innings after = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).overs(6).inProgress().build();
-        MatchInsight.Conditions middle = MatchInsights.of(match(MatchType.TWENTY_OVER, after)).conditions();
+        MatchInsight.Conditions middle = insights(match(MatchType.TWENTY_OVER, after)).conditions();
         assertEquals("Middle overs", middle.phase());
         assertFalse(middle.phaseDetail().isEmpty());
 
         Innings test = InningsFixtures.innings(you, them, MatchType.TEST).overs(5).inProgress().build();
-        MatchInsight.Conditions conditions = MatchInsights.of(match(MatchType.TEST, test)).conditions();
+        MatchInsight.Conditions conditions = insights(match(MatchType.TEST, test)).conditions();
         assertNull(conditions.phase());
         assertNull(conditions.phaseDetail());
     }
@@ -191,7 +196,7 @@ class MatchInsightsTest {
 
         assertEquals(new MatchInsight.Partnership(6, 8, List.of(new MatchInsight.Contribution("You1", 0, 6),
                         new MatchInsight.Contribution("You2", 6, 2))),
-                MatchInsights.of(match(MatchType.TWENTY_OVER, innings)).partnership());
+                insights(match(MatchType.TWENTY_OVER, innings)).partnership());
     }
 
     @Test
@@ -200,7 +205,7 @@ class MatchInsightsTest {
         Innings chase = innings(MatchType.TWENTY_OVER);
         chase.setRunsToWin(151);
 
-        assertEquals(151, MatchInsights.of(match(MatchType.TWENTY_OVER, first, chase)).target());
+        assertEquals(151, insights(match(MatchType.TWENTY_OVER, first, chase)).target());
     }
 
     @Test
@@ -208,11 +213,11 @@ class MatchInsightsTest {
         MatchWeather delayed = MatchWeather.NEUTRAL.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 0, 8)));
         MatchType t = MatchType.TWENTY_OVER;
         Match limited = new Match(1, ImmutableList.of(innings(t)), you, them, t, null, delayed);
-        assertTrue(MatchInsights.of(limited).conditions().weatherDetail()
+        assertTrue(insights(limited).conditions().weatherDetail()
                 .endsWith("Rain delayed the start, so each side has 12 overs."));
 
         Match test = new Match(1, ImmutableList.of(innings(MatchType.TEST)), you, them, MatchType.TEST, null, delayed);
-        assertTrue(MatchInsights.of(test).conditions().weatherDetail()
+        assertTrue(insights(test).conditions().weatherDetail()
                 .endsWith("Stoppages for the weather have cost 8 overs so far."));
     }
 }

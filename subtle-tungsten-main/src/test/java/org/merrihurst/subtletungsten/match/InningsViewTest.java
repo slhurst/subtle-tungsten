@@ -70,7 +70,8 @@ class InningsViewTest {
     }
 
     private static Captain captainChoosing(Player bowler) {
-        return new Captain() {
+        // Goes by the rules for everything else, such as which ball is in use
+        return new RulebookCaptain() {
             @Override
             public Player chooseBowler(Innings innings, MatchStage stage) {
                 return bowler;
