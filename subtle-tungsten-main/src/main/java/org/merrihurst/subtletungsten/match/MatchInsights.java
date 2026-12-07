@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.ball.BallCondition;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -32,7 +33,10 @@ final class MatchInsights {
     private MatchInsights() {
     }
 
-    static MatchInsight of(Match match) {
+    /**
+     * @param captain says which ball the side bowling is using
+     */
+    static MatchInsight of(Match match, Captain captain) {
         Innings innings = match.getLatestInnings();
         List<Bowled> overs = overs(innings);
 
@@ -73,7 +77,7 @@ final class MatchInsights {
         }
 
         PitchCondition pitch = PitchCondition.of(match.pitch());
-        NewBallRule.BallInUse inUse = NewBallRule.ballFor(innings);
+        NewBallRule.BallInUse inUse = captain.takeNewBall(innings);
         BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls());
         WeatherCondition weather = WeatherCondition.of(match.weatherNow(), match.isDewToCome());
         InningsPhase phase = InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size());

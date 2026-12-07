@@ -1,8 +1,16 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
+import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.function.Function;
 
 /**
  * The computer's captain, who makes a side's decisions. It's a role rather than one of the players, so it decides
@@ -30,4 +38,33 @@ public interface Captain {
      * Tells the side batting in the innings how to play the next over.
      */
     void instructBatters(Innings innings);
+
+    /**
+     * Decides when the side batting in the next innings of a match will declare. The innings keeps the answer and
+     * consults it after each over, as it's saved and restored without the captain.
+     *
+     * @param match       the match as it stands before that innings starts
+     * @param battingTeam the side about to bat
+     * @return whether the side should declare, given the overs bowled in its innings so far
+     */
+    Function<ImmutableList<Over>, Boolean> declare(Match match, Team battingTeam);
+
+    /**
+     * As {@link #declare(Match, Team)}, for an innings played on its own, as in the batch simulator, where there's no
+     * match around it.
+     */
+    Function<ImmutableList<Over>, Boolean> declare(MatchType type);
+
+    /**
+     * Decides whether to bat first, having won the toss.
+     *
+     * @param match the match before a ball has been bowled, so its pitch is as fresh as it will ever be
+     */
+    boolean batFirst(Match match);
+
+    /**
+     * Decides, over by over, when the side bowling in the innings has taken a new ball, and so which ball it will
+     * bowl the next over with. It's worked out again from the overs bowled each time, so nothing extra needs saving.
+     */
+    NewBallRule.BallInUse takeNewBall(Innings innings);
 }

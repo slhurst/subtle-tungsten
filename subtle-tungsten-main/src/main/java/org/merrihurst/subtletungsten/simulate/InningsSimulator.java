@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
-import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -109,10 +108,10 @@ public class InningsSimulator {
         Fielding fielding = Fielding.seeded(formRandom.split());
         OverCalculator overCalculator = new OverCalculator(ballCalculator, fielding,
                 Umpiring.seeded(formRandom.split()));
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         // Both sides are captained by the same rules
         Captain captain = new RulebookCaptain();
-        Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forSingleInnings(matchType), matchType);
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, captain);
+        Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))

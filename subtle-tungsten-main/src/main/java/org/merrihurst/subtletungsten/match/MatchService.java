@@ -2,13 +2,11 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
-import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.RainForecast;
-import org.merrihurst.subtletungsten.engine.TossChooser;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
@@ -290,13 +288,13 @@ public class MatchService {
         return tossed;
     }
 
-    private static Toss toss(Match match, Toss.Coin call, Toss.Coin landed) {
+    private Toss toss(Match match, Toss.Coin call, Toss.Coin landed) {
         if (call == landed) {
             return new Toss(landed, match.playerTeam(), null);
         }
         Team opposition = match.opposingTeam();
         // Nothing has been bowled, so this is the pitch as it is at the start
-        boolean batsFirst = TossChooser.batsFirst(match.type(), match.pitch(), match.weather());
+        boolean batsFirst = captain.batFirst(match);
         return new Toss(landed, opposition, batsFirst ? opposition : match.playerTeam());
     }
 
@@ -329,7 +327,7 @@ public class MatchService {
     /**
      * @return the match as it is if that innings is already in play, otherwise with the innings added
      */
-    private static Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId) {
+    private Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId) {
         Innings latest = match.getLatestInnings();
         boolean inPlay = latest != null && latest.getStatus() != InningsStatus.COMPLETE
                 && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
@@ -340,7 +338,7 @@ public class MatchService {
         return locked(match.getLatestInnings(), () -> InningsView.of(match, captain));
     }
 
-    private static Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
+    private Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
         if (match.isComplete()) {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT, "Match " + match.id() + " is over");
         }
@@ -362,7 +360,7 @@ public class MatchService {
                     ? due.name() + " must follow on"
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
-        Innings innings = new Innings(bowlingTeam, battingTeam, DeclarationRule.forCaptainOf(match, battingTeam),
+        Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(match, battingTeam),
                 match.type());
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target

@@ -6,6 +6,8 @@ import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -269,6 +271,24 @@ class InningsCalculatorTest {
         alternate(new InningsCalculator(new OverCalculator(recordingBallAge)), innings(MatchType.TEST), 82);
         assertEquals(List.of(0, 0, 0, 0, 0, 0, 1), ballAges.subList(0, 7));
         assertEquals(List.of(79, 0, 1), List.of(ballAges.get(79 * 6), ballAges.get(80 * 6), ballAges.get(81 * 6)));
+    }
+
+    @Test
+    void bowlsWithTheBallTheCaptainHasTaken() {
+        List<Integer> ballAges = new ArrayList<>();
+        BallCalculator recordingBallAge = d -> {
+            ballAges.add(d.ballAge());
+            return new BallResult(1, false, d.batter(), null);
+        };
+        Captain keepsAnOldBall = new RulebookCaptain() {
+            @Override
+            public NewBallRule.BallInUse takeNewBall(Innings innings) {
+                return new NewBallRule.BallInUse(90, 1);
+            }
+        };
+        new InningsCalculator(new OverCalculator(recordingBallAge), keepsAnOldBall)
+                .calculateNextOver(innings(MatchType.TEST), bowler1);
+        assertEquals(List.of(90), ballAges.stream().distinct().toList());
     }
 
     @Test
