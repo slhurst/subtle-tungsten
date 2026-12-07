@@ -14,6 +14,11 @@ feature PRs.
 ## Status
 
 - **Step 1 (captain role) is done.** See the steps below for what it did.
+- **Step 5 (declarations, the toss and the new ball) is done**, landed ahead of steps 2–4 as it doesn't depend on
+  them. `Captain` gained `declare` (one for a match's next innings, one for an innings on its own),
+  `batFirst` and `takeNewBall`. `MatchService`, `InningsCalculator`, `MatchInsights` and `InningsSimulator` ask the
+  captain. `MatchMapper` still restores a saved innings' declaration rule from `DeclarationRule` directly, since it's
+  static and has no captain; `BowlerStrengths` still reads `NewBallRule` inside the bowler chooser.
 - **Next: step 2 (player minds).** Start a branch from `master`. Each step is one PR, squash-merged.
 - **Open questions**, listed at the end, are for the user to answer. Ask them before starting step 2, as the first
   one shapes it.

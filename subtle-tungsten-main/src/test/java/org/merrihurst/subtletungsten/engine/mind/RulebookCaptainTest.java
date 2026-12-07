@@ -3,18 +3,24 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.ATTACK;
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures.innings;
 
@@ -70,5 +76,34 @@ class RulebookCaptainTest {
         new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(), _ -> ATTACK).instructBatters(innings);
 
         batting.players().forEach(batter -> assertEquals(ATTACK, innings.getAggression(batter), batter.name()));
+    }
+
+    @Test
+    void declaresAsTheDeclarationRuleWould() {
+        Match match = new Match(1, ImmutableList.of(), batting, bowling, MatchType.TEST);
+        ImmutableList<Over> big = innings(batting, bowling, MatchType.TEST).overs(130).runs(650).inProgress().build()
+                .getOvers();
+        RulebookCaptain captain = new RulebookCaptain();
+
+        assertFalse(captain.declare(match, batting).apply(big), "the user declares for their own side");
+        assertTrue(DeclarationRule.forNextInnings(match, bowling).apply(big));
+        assertTrue(captain.declare(match, bowling).apply(big), "the computer declares on a big total");
+        assertTrue(captain.declare(MatchType.TEST).apply(big));
+        assertFalse(captain.declare(MatchType.TWENTY_OVER).apply(big));
+    }
+
+    @Test
+    void batsFirstAsTheTossChooserWould() {
+        RulebookCaptain captain = new RulebookCaptain();
+
+        assertTrue(captain.batFirst(new Match(1, ImmutableList.of(), batting, bowling, MatchType.TEST)));
+        assertFalse(captain.batFirst(new Match(1, ImmutableList.of(), batting, bowling, MatchType.TWENTY_OVER)));
+    }
+
+    @Test
+    void takesTheNewBallAsTheNewBallRuleWould() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(85).inProgress().build();
+
+        assertEquals(NewBallRule.ballFor(innings), new RulebookCaptain().takeNewBall(innings));
     }
 }

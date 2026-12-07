@@ -1,16 +1,25 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
+import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.TossChooser;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * A captain who goes by the engine's rules of thumb, so decides exactly as the computer did before it had a captain.
@@ -43,5 +52,28 @@ public class RulebookCaptain implements Captain {
     @Override
     public void instructBatters(Innings innings) {
         battingApproachChooser.applyTo(innings);
+    }
+
+    /**
+     * The user declares their own side's innings when they choose, so this never declares for them.
+     */
+    @Override
+    public Function<ImmutableList<Over>, Boolean> declare(Match match, Team battingTeam) {
+        return DeclarationRule.forCaptainOf(match, battingTeam);
+    }
+
+    @Override
+    public Function<ImmutableList<Over>, Boolean> declare(MatchType type) {
+        return DeclarationRule.forSingleInnings(type);
+    }
+
+    @Override
+    public boolean batFirst(Match match) {
+        return TossChooser.batsFirst(match.type(), match.pitch(), match.weather());
+    }
+
+    @Override
+    public NewBallRule.BallInUse takeNewBall(Innings innings) {
+        return NewBallRule.ballFor(innings);
     }
 }
