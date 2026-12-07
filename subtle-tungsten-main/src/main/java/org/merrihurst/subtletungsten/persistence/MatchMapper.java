@@ -519,6 +519,8 @@ public final class MatchMapper {
                 batting.player(savedPartOver.nonStriker()));
         Map<Player, BattingAggression> aggression = saved.aggression().entrySet().stream()
                 .collect(Collectors.toMap(e -> batting.player(e.getKey()), Map.Entry::getValue));
+        // The rule isn't saved, and the mapper has no captain, so a restored innings declares by the rulebook. A captain
+        // whose declarations differ from RulebookCaptain's would need the rule (or the captain) restored here
         return Innings.restore(bowling.team(), batting.team(), DeclarationRule.forCaptainOf(before, batting.team()),
                 before.type(), new Innings.State(overs, partOver, saved.status(), saved.declared(), saved.runsToWin(),
                         saved.maxOvers(), aggression));
