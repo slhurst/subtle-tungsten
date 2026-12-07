@@ -1,0 +1,93 @@
+package org.merrihurst.subtletungsten.engine.mind;
+
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.Objects;
+
+/**
+ * One player's mind: what they perceive of the innings and the decisions that are theirs to make. For now it only
+ * holds what the engine already counted from the scorecard, so a player decides exactly as the engine did for them.
+ * <p>
+ * A mind lasts no longer than a request, as {@link MatchMinds#of} builds it afresh from the scorecard each time. It
+ * never draws a random number, so it can't change which numbers decide the balls.
+ */
+public final class PlayerMind {
+
+    private final Player player;
+    private final BattingAggression instruction;
+    private final double fatigue;
+    private BatterState batterState = BatterState.NEW;
+    private Pressure pressure = Pressure.NONE;
+
+    /**
+     * A mind that has seen nothing of the innings yet: it learns where the innings has got to from {@link #observe}
+     * and {@link #observeBreak}.
+     *
+     * @param instruction how the captain has told the player to bat
+     * @param fatigue     the bowling rating points the player would lose to tiredness if they bowled the next over
+     */
+    public PlayerMind(Player player, BattingAggression instruction, double fatigue) {
+        this.player = Objects.requireNonNull(player, "player");
+        this.instruction = Objects.requireNonNull(instruction, "instruction");
+        if (fatigue < 0) {
+            throw new IllegalArgumentException("Fatigue can't be negative");
+        }
+        this.fatigue = fatigue;
+    }
+
+    public Player player() {
+        return player;
+    }
+
+    /**
+     * @return how the player means to bat the next ball. A batter doesn't yet think for themselves, so it's always
+     * what the captain told them
+     */
+    public BattingAggression intent() {
+        return instruction;
+    }
+
+    /**
+     * @return the bowling rating points the player would lose to tiredness in the next over, as a captain counts it
+     * with {@code Workload}. It's the same for the whole over, so balls don't change it
+     */
+    public double fatigue() {
+        return fatigue;
+    }
+
+    /**
+     * @return how set, tired and nervous the player is as a batter, before the next ball
+     */
+    public BatterState batterState() {
+        return batterState;
+    }
+
+    /**
+     * @return the pressure on the batting side before the next ball, as the player sees it
+     */
+    public Pressure pressure() {
+        return pressure;
+    }
+
+    /**
+     * Takes in a ball once it's been fielded and umpired, so a dropped catch counts as the dot ball it is. Every mind
+     * sees every ball, but only the batter who faced it counts it towards their own innings.
+     */
+    public void observe(BallResult ball) {
+        if (player.equals(ball.batter())) {
+            batterState = batterState.after(ball);
+        }
+        pressure = pressure.after(ball);
+    }
+
+    /**
+     * Takes in a break in play, which unsettles a set batter.
+     */
+    public void observeBreak() {
+        batterState = batterState.afterBreak();
+    }
+}

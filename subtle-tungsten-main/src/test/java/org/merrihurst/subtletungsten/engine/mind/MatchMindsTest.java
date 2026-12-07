@@ -1,0 +1,178 @@
+package org.merrihurst.subtletungsten.engine.mind;
+
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.merrihurst.subtletungsten.model.players.BattingAggression.ATTACK;
+import static org.merrihurst.subtletungsten.model.players.BattingAggression.NEUTRAL;
+import static org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures.innings;
+
+class MatchMindsTest {
+
+    private final Team batting = team("Bat", 1);
+    private final Team bowling = team("Bowl", 2);
+    private final Captain battingCaptain = new RulebookCaptain();
+    private final Captain bowlingCaptain = new RulebookCaptain();
+
+    private static Team team(String name, long id) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 1; i <= 11; i++) {
+            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(40 + i), i == 1));
+        }
+        return new Team(players.build(), name, id);
+    }
+
+    private MatchMinds minds(Innings innings, MatchStage stage) {
+        return MatchMinds.of(innings, stage, battingCaptain, bowlingCaptain);
+    }
+
+    private Player batter(int number) {
+        return batting.players().get(number - 1);
+    }
+
+    @Test
+    void eachSideHasItsOwnCaptain() {
+        MatchMinds minds = minds(innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build(),
+                MatchStage.NO_MATCH);
+
+        assertSame(batting, minds.batting().team());
+        assertSame(bowling, minds.bowling().team());
+        assertSame(battingCaptain, minds.batting().captain());
+        assertSame(bowlingCaptain, minds.bowling().captain());
+    }
+
+    @Test
+    void findsAMindOnEitherSide() {
+        MatchMinds minds = minds(innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build(),
+                MatchStage.NO_MATCH);
+
+        assertSame(batter(1), minds.mind(batter(1)).player());
+        assertSame(bowling.players().getLast(), minds.mind(bowling.players().getLast()).player());
+        Player outsider = new Player("Outsider", new BattingAttributes(50), new BowlingAttributes(50), false);
+        assertThrows(IllegalArgumentException.class, () -> minds.mind(outsider));
+    }
+
+    @Test
+    void battersRememberTheirInningsFromTheScorecard() {
+        // Ten dots to the first opener, then the batters change ends and the second hits a 6 and a 4
+        Innings innings = innings(batting, bowling, MatchType.TEST).runs(10).overs(2).inProgress().build();
+
+        MatchMinds minds = minds(innings, MatchStage.NO_MATCH);
+
+        assertEquals(new BatterState(6, 6, 0), minds.mind(batter(1)).batterState());
+        assertEquals(new BatterState(6, 6, 10), minds.mind(batter(2)).batterState());
+        assertEquals(BatterState.NEW, minds.mind(batter(3)).batterState());
+    }
+
+    @Test
+    void everyoneFeelsThePressureOfTheInningsSoFar() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(3).inProgress().build();
+        Pressure expected = Pressure.of(innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).toList());
+
+        MatchMinds minds = minds(innings, MatchStage.NO_MATCH);
+
+        assertEquals(new Pressure(18, 18), expected);
+        minds.batting().minds().forEach(m -> assertEquals(expected, m.pressure()));
+        minds.bowling().minds().forEach(m -> assertEquals(expected, m.pressure()));
+    }
+
+    @Test
+    void countsTheOverInProgress() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build();
+        innings.setPartOver(new PartOver(bowling.players().get(9),
+                ImmutableList.of(new BallResult(1, false, batter(2), null)), batter(1), batter(2)));
+
+        MatchMinds minds = minds(innings, MatchStage.NO_MATCH);
+
+        assertEquals(new BatterState(1, 1, 1), minds.mind(batter(2)).batterState());
+        assertEquals(new Pressure(0, 7), minds.mind(batter(1)).pressure());
+    }
+
+    @Test
+    void theLatestBreakUnsettlesTheBatters() {
+        // Lunch falls after 30 overs, and two more have been bowled since, one to each opener
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(32).inProgress().build();
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(new Workload(ImmutableMap.of(), 0, 30));
+
+        MatchMinds minds = minds(innings, stage);
+
+        assertEquals(new BatterState(96, 6, 0), minds.mind(batter(1)).batterState());
+        assertEquals(new BatterState(96, 6, 0), minds.mind(batter(2)).batterState());
+    }
+
+    @Test
+    void aBreakAfterTheLatestOverUnsettlesTheBattersBeforeTheNextBall() {
+        // Lunch falls straight after the 32nd over, and the 33rd hasn't started
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(32).inProgress().build();
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(new Workload(ImmutableMap.of(), 0, 32));
+
+        MatchMinds minds = minds(innings, stage);
+
+        assertEquals(0, minds.mind(batter(1)).batterState().ballsSinceBreak());
+        assertEquals(0, minds.mind(batter(2)).batterState().ballsSinceBreak());
+    }
+
+    @Test
+    void bowlersFeelTheirWorkload() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(12).inProgress().build();
+        Workload workload = Workload.NONE;
+
+        MatchMinds minds = minds(innings, MatchStage.NO_MATCH.withWorkload(workload));
+
+        Player opening = bowling.players().getLast();
+        double fatigue = minds.mind(opening).fatigue();
+        assertEquals(workload.ratingCost(opening, innings.getOvers()), fatigue);
+        assertTrue(fatigue > 0, "six overs in a row tire a bowler");
+        assertEquals(0, minds.mind(bowling.players().getFirst()).fatigue(), "one who hasn't bowled is fresh");
+        minds.batting().minds().forEach(m -> assertEquals(0, m.fatigue()));
+    }
+
+    @Test
+    void battersIntendWhatTheirCaptainSaid() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build();
+        innings.setAggression(batter(1), ATTACK);
+
+        MatchMinds minds = minds(innings, MatchStage.NO_MATCH);
+
+        assertEquals(ATTACK, minds.mind(batter(1)).intent());
+        assertEquals(NEUTRAL, minds.mind(batter(2)).intent());
+    }
+
+    @Test
+    void bothSidesSeeEachBallAndBreak() {
+        MatchMinds minds = minds(innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build(),
+                MatchStage.NO_MATCH);
+
+        minds.observe(new BallResult(4, false, batter(2), null));
+        minds.observeBreak();
+
+        assertEquals(new BatterState(1, 0, 4), minds.mind(batter(2)).batterState());
+        assertEquals(new Pressure(0, 7), minds.mind(bowling.players().getLast()).pressure());
+        assertEquals(new BatterState(6, 0, 0), minds.mind(batter(1)).batterState());
+    }
+
+    @Test
+    void sidesAreNeeded() {
+        SideMinds side = new SideMinds(batting, battingCaptain, p -> new PlayerMind(p, NEUTRAL, 0));
+
+        assertThrows(NullPointerException.class, () -> new MatchMinds(null, side));
+        assertThrows(NullPointerException.class, () -> new MatchMinds(side, null));
+    }
+}
