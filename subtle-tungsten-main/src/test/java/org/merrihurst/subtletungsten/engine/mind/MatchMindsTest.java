@@ -118,6 +118,18 @@ class MatchMindsTest {
     }
 
     @Test
+    void aBreakAfterTheLatestOverUnsettlesTheBattersBeforeTheNextBall() {
+        // Lunch falls straight after the 32nd over, and the 33rd hasn't started
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(32).inProgress().build();
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(new Workload(ImmutableMap.of(), 0, 32));
+
+        MatchMinds minds = minds(innings, stage);
+
+        assertEquals(0, minds.mind(batter(1)).batterState().ballsSinceBreak());
+        assertEquals(0, minds.mind(batter(2)).batterState().ballsSinceBreak());
+    }
+
+    @Test
     void bowlersFeelTheirWorkload() {
         Innings innings = innings(batting, bowling, MatchType.TEST).overs(12).inProgress().build();
         Workload workload = Workload.NONE;

@@ -50,10 +50,10 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
 
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
+        // The next over always has a slot, even before its first ball, so that a break straight after the latest
+        // finished over still falls before the ball to come
         PartOver partOver = innings.getPartOver();
-        if (partOver != null) {
-            balls.add(partOver.balls());
-        }
+        balls.add(partOver != null ? partOver.balls() : List.of());
         int oversBeforeBreak = workload.oversBeforeLatestBreak(overs.size());
         for (int i = 0; i < balls.size(); i++) {
             // Only the latest break matters, as each one starts the count again. One before the first over is no
