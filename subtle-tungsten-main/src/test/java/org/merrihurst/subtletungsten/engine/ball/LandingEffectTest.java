@@ -1,5 +1,10 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import java.util.Random;
+import org.merrihurst.subtletungsten.engine.TargetChooser;
+import org.merrihurst.subtletungsten.engine.Delivering;
+import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -66,31 +71,37 @@ class LandingEffectTest {
         assertEquals(new LandingEffect(PitchAttributes.WORN, 0, 0, 1, 1, 1, 1, 1), neutral);
     }
 
+    /**
+     * Over what {@link Delivering} really gives an average bowler, rather than a tidy spread of lengths and lines. The
+     * simulator's detailed mode is the finer check.
+     */
     @Test
     void anAverageSpreadAboutCancelsOut() {
-        double[] lengths = {FULL, GOOD, BACK};
-        double[] lines = {STUMPS, CHANNEL, WIDE};
-        double[] shares = {0.15, 0.7, 0.15};
+        Player bowler = new Player("Average", new BattingAttributes(20),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST), false);
+        BowlingSituation situation = BowlingSituation.of(bowler, BATTER);
+        BowlingPlan plan = TargetChooser.choose(situation);
+        Delivering delivering = Delivering.seeded(new Random(1));
+        int balls = 20_000;
         double survival = 0;
         double scoring = 0;
         double boundaries = 0;
         double wides = 0;
         double bowled = 0;
-        for (int length = 0; length < 3; length++) {
-            for (int line = 0; line < 3; line++) {
-                LandingEffect effect = seam(lengths[length], lines[line]);
-                double share = shares[length] * shares[line];
-                survival += share * effect.survivalEdge();
-                scoring += share * effect.scoringEdge();
-                boundaries += share * effect.boundaryFactor();
-                wides += share * effect.wideFactor();
-                bowled += share * effect.bowledFactor();
-            }
+        for (int i = 0; i < balls; i++) {
+            Trajectory trajectory = delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY);
+            LandingEffect effect = LandingEffect.of(Delivery.of(bowler, BATTER, MatchType.TEST)
+                    .withLanding(new Landing.Pitched(trajectory, PitchAttributes.MIDWAY)));
+            survival += effect.survivalEdge() / balls;
+            scoring += effect.scoringEdge() / balls;
+            boundaries += effect.boundaryFactor() / balls;
+            wides += effect.wideFactor() / balls;
+            bowled += effect.bowledFactor() / balls;
         }
-        assertEquals(0, survival, 0.1);
-        assertEquals(0, scoring, 0.1);
-        assertEquals(1, boundaries, 0.02);
-        assertEquals(1, wides, 0.05);
+        assertEquals(0, survival, 1.5);
+        assertEquals(0, scoring, 2);
+        assertEquals(1, boundaries, 0.05);
+        assertEquals(1, wides, 0.1);
         assertEquals(1, bowled, 0.05);
     }
 

@@ -25,7 +25,7 @@ class InningsSimulatorDetailedDeterminismTest {
         InningsSimulator.InningsSimulatorResultWrapper result = inningsSimulator.detailedAnalysis(1000, matchType,
                 InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND);
 
-        assertEquals(runsAverage, Arrays.stream(result.runs()).average().orElseThrow());
+        assertEquals(runsAverage,Arrays.stream(result.runs()).average().orElseThrow());
         assertEquals(oversAverage, Arrays.stream(result.overs()).average().orElseThrow());
         assertEquals(maxRuns, Arrays.stream(result.runs()).max().orElseThrow());
         assertEquals(minRuns, Arrays.stream(result.runs()).min().orElseThrow());
@@ -34,16 +34,16 @@ class InningsSimulatorDetailedDeterminismTest {
 
     @Test
     void testInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.TEST, 0, 0, 0, 0, 0);
+        assertResults(MatchType.TEST, 335.864, 101.067, 541, 63, 64.242);
     }
 
     @Test
     void fiftyOverInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.FIFTY_OVER, 0, 0, 0, 0, 0);
+        assertResults(MatchType.FIFTY_OVER, 303.193, 47.582, 438, 62, 63.540);
     }
 
     @Test
     void twentyOverInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.TWENTY_OVER, 0, 0, 0, 0, 0);
+        assertResults(MatchType.TWENTY_OVER, 165.587, 19.541, 247, 36, 65.460);
     }
 }

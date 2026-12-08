@@ -11,9 +11,8 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
  * What where a ball landed does to its odds. It only reads the {@link Trajectory}, so it doesn't matter what worked the
  * trajectory out.
  * <p>
- * The values for lengths and lines are set so that they about cancel out over an average bowler's spread: a good length
- * (or line, in the off channel) 70% of the time, and 15% each of a fuller and a shorter one (or a straighter and a wider
- * one). Yorkers, full tosses, long hops and balls down the leg side are on top of that. They're calibrated so that the
+ * The values for lengths and lines are set so that they about cancel out over the spread an average bowler really has
+ * (see {@code Delivering}). They're calibrated so that the
  * batch simulator's detailed mode on a balanced pitch gets about the results of its neutral one; check any change with
  * {@code CalibrationReport}.
  *

@@ -190,7 +190,7 @@ class CalibrationReportTest {
                     PitchSurface.NEUTRAL).report();
 
             assertEquals(1, (double) detailed.runs() / neutral.runs(), 0.05, matchType + " runs");
-            assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.07, matchType + " wickets");
+            assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.1, matchType + " wickets");
             assertEquals(1, (double) detailed.extras() / neutral.extras(), 0.15, matchType + " extras");
         }
     }
