@@ -67,6 +67,7 @@ public enum Length {
             case SHORT -> BACK_OF_LENGTH;
             case YORKER, FULL, GOOD, BACK_OF_LENGTH -> this;
         };
+        // The lengths are declared from fullest to shortest, so each starts where the one declared before it ends
         return (measured.upToM(speedInMph) - values()[measured.ordinal() - 1].upToM(speedInMph)) / 2;
     }
 
