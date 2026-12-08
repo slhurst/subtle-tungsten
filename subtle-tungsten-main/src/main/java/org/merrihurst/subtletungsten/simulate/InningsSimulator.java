@@ -162,7 +162,8 @@ public class InningsSimulator {
      * for the same reason. The computer's captain asks for both sides' reviews.
      * <p>
      * In detail, the generator that lands the balls and the one that draws the pitch are split off after those, so
-     * they move nothing else.
+     * they move nothing else. The captain also sets fields in detail, which draws nothing; otherwise the sides have the
+     * standard field throughout.
      */
     private static SimulationResult calculateParticularSeed(Team bowlingXi, Team battingXi, int seed,
                                                             MatchType matchType,
@@ -200,7 +201,8 @@ public class InningsSimulator {
                 Footmarks footmarks = Match.footmarksFrom(List.of(innings));
                 List<PitchFeature> learnt = Match.patchesLearntFrom(surface, List.of(innings));
                 stage = stage.withFootmarks(footmarks).withPatches(learnt);
-                calculator = inningsCalculator.on(new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt));
+                calculator = inningsCalculator.on(new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt))
+                        .settingFields(stage);
             }
             Player bowler = captain.chooseBowler(innings, stage);
             captain.instructBatters(innings);

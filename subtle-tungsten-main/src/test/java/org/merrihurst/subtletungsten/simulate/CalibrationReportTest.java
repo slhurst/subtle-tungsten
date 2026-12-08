@@ -3,9 +3,13 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -14,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -193,6 +198,56 @@ class CalibrationReportTest {
             assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.1, matchType + " wickets");
             assertEquals(1, (double) detailed.extras() / neutral.extras(), 0.15, matchType + " extras");
         }
+    }
+
+    @Test
+    void neutralInningsAreBowledToNoSetFields() throws ExecutionException, InterruptedException {
+        CalibrationReport report = simulate(MatchType.TWENTY_OVER).report();
+
+        assertTrue(report.fields().isEmpty());
+        assertFalse(report.format().contains("4s/6s%"));
+    }
+
+    @Test
+    void detailedInningsReportWhatCameOfEachField() throws ExecutionException, InterruptedException {
+        CalibrationReport report = inningsSimulator.detailedAnalysis(200, MatchType.TWENTY_OVER,
+                InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND).report();
+        Collection<CalibrationReport.Bowled> fields = report.fields().values();
+
+        assertTrue(report.fields().containsKey(FieldPreset.DEATH));
+        assertEquals(report.balls(), fields.stream().mapToInt(CalibrationReport.Bowled::balls).sum());
+        assertEquals(report.bowling().stream().mapToInt(CalibrationReport.Bowling::runs).sum(),
+                fields.stream().mapToInt(CalibrationReport.Bowled::runs).sum());
+        assertEquals(report.bowling().stream().mapToInt(CalibrationReport.Bowling::wickets).sum(),
+                fields.stream().mapToInt(CalibrationReport.Bowled::wickets).sum());
+        assertTrue(report.format().contains("4s/6s%"));
+    }
+
+    @Test
+    void aRunOutIsNoWicketForTheField() {
+        Team england = InningsSimulatorDeterminismTest.ENGLAND;
+        Player striker = england.players().get(0);
+        Innings innings = new Innings(InningsSimulatorDeterminismTest.SOUTH_AFRICA, england, _ -> false,
+                MatchType.TWENTY_OVER);
+        innings.setField(new FieldSetting(
+                FieldPreset.STANDARD.field(InningsPhase.POWERPLAY, BowlingStyle.FAST), FieldPreset.STANDARD));
+        innings.addOver(new Over(InningsSimulatorDeterminismTest.SOUTH_AFRICA.players().get(10),
+                ImmutableList.of(BallResult.runOut(1, striker, true).withNonStriker(england.players().get(1))),
+                striker, england.players().get(2)));
+
+        CalibrationReport.Bowled bowled = CalibrationReport.of(List.of(innings)).fields().get(FieldPreset.STANDARD);
+
+        assertEquals(new CalibrationReport.Bowled(1, 1, 0, 0), bowled);
+        assertTrue(Double.isNaN(bowled.ballsPerWicket()));
+    }
+
+    @Test
+    void aFieldsFiguresArePerBallBowledToIt() {
+        CalibrationReport.Bowled bowled = new CalibrationReport.Bowled(60, 50, 6, 2);
+
+        assertEquals(5, bowled.economy());
+        assertEquals(30, bowled.ballsPerWicket());
+        assertEquals(10, bowled.boundaryShare());
     }
 
     @Test

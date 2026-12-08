@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.simulate;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
@@ -37,10 +39,40 @@ import java.util.Set;
  * @param boundaryRuns runs off the bat in 4s and 6s
  * @param extras       runs that weren't off the bat
  * @param landings     where the balls landed, which has no balls in it unless that was modelled
+ * @param fields       what came of the balls bowled to each preset, which is empty unless fields were set. Captains pick
+ *                     presets to suit the situation, so these say as much about when a field is set as what it does
  */
 public record CalibrationReport(MatchType matchType, int innings, List<Batting> batting, List<Bowling> bowling,
                                 Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns,
-                                int extras, Landings landings) {
+                                int extras, Landings landings, Map<FieldPreset, Bowled> fields) {
+
+    /**
+     * What came of the balls bowled to a field.
+     *
+     * @param balls      legal balls
+     * @param runs       runs against the bowlers
+     * @param boundaries 4s and 6s off the bat
+     * @param wickets    wickets credited to the bowlers
+     */
+    public record Bowled(int balls, int runs, int boundaries, int wickets) {
+        public double economy() {
+            return ratio(6.0 * runs, balls);
+        }
+
+        public double ballsPerWicket() {
+            return ratio(balls, wickets);
+        }
+
+        public double boundaryShare() {
+            return ratio(100.0 * boundaries, balls);
+        }
+
+        private Bowled plus(BallResult ball) {
+            return new Bowled(balls + (ball.isLegal() ? 1 : 0), runs + ball.bowlerRuns(),
+                    boundaries + (isBoundary(ball) ? 1 : 0),
+                    wickets + (ball.wicket() && ball.wicketType().bowlerCredit ? 1 : 0));
+        }
+    }
 
     /**
      * Where balls landed, and who they got out. Only balls with a trajectory count, wides and no-balls among them.
@@ -188,8 +220,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                     bowler.runs += ball.bowlerRuns();
                     runs += ball.runs();
                     extras += ball.extraRuns();
-                    // Every 4 and 6 off the bat is a boundary, as the simulator has no all-run fours or overthrows
-                    if (ball.batterRuns() == 4 || ball.batterRuns() == 6) {
+                    if (isBoundary(ball)) {
                         boundaryRuns += ball.batterRuns();
                     }
                     if (ball.wicket()) {
@@ -227,7 +258,32 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         List<Bowling> bowlers = new ArrayList<>();
         bowling.forEach((name, t) -> bowlers.add(new Bowling(name, t.balls, t.runs, t.wickets)));
         return new CalibrationReport(completed.getFirst().getMatchType(), completed.size(), List.copyOf(batters),
-                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, landings(completed, surfaces));
+                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, landings(completed, surfaces),
+                fields(completed));
+    }
+
+    /**
+     * Every 4 and 6 off the bat is a boundary, as the simulator has no all-run fours or overthrows.
+     */
+    private static boolean isBoundary(BallResult ball) {
+        return ball.batterRuns() == 4 || ball.batterRuns() == 6;
+    }
+
+    private static Map<FieldPreset, Bowled> fields(List<Innings> completed) {
+        Map<FieldPreset, Bowled> fields = new EnumMap<>(FieldPreset.class);
+        for (Innings innings : completed) {
+            int index = 0;
+            for (Over over : innings.getOvers()) {
+                for (BallResult ball : over.ballResults()) {
+                    // A field that came from no preset has no row to go in
+                    FieldPreset preset = innings.fieldAt(index++).map(FieldSetting::preset).orElse(null);
+                    if (preset != null) {
+                        fields.put(preset, fields.getOrDefault(preset, new Bowled(0, 0, 0, 0)).plus(ball));
+                    }
+                }
+            }
+        }
+        return fields;
     }
 
     private static Landings landings(List<Innings> completed, List<PitchSurface> surfaces) {
@@ -342,6 +398,11 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         line(out, "%n%-20s%8s%8s%8s%8s", "Bowler", "Overs", "Wickets", "Average", "Econ");
         bowling.forEach(b -> line(out, "%-20s%8s%8d%8s%8s", b.name(), Scorecard.formatOvers(b.balls()), b.wickets(),
                 figure(b.average()), figure(b.economy())));
+        if (!fields.isEmpty()) {
+            line(out, "%n%-16s%10s%8s%8s%8s%8s", "Field", "Balls", "Wickets", "B/W", "Econ", "4s/6s%");
+            fields.forEach((preset, b) -> line(out, "%-16s%10d%8d%8s%8s%8s", preset.label(), b.balls(), b.wickets(),
+                    figure(b.ballsPerWicket()), figure(b.economy()), figure(b.boundaryShare())));
+        }
         if (landings.balls() > 0) {
             line(out, "%nLanded on target: %.1f%%", landings.onTargetShare());
             outcomes(out, "Length", landings.byLength());

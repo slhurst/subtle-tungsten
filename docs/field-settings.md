@@ -141,7 +141,9 @@ changes ("Defensive field: sweepers out for the set batter").
    fields in the app.
 4. **Simulator and calibration.** The detailed mode plays the captain's fields; `CalibrationReport` gains wickets and
    economy by preset. Tune `FieldEffect` so the computer's fields leave averages in range. The detailed mode's
-   determinism test is re-pinned here, deliberately.
+   determinism test is re-pinned here, deliberately. Done: close catchers are worth less than first guessed
+   (`FieldOdds`), and with the computer's fields every measure is in range. Wickets still come about 2% faster than
+   to standard fields. `FieldChooser`'s thresholds are unchanged.
 5. **Fielders and directions.** `Fielding` picks by position, `ShotDirection` follows the field, the commentary names
    positions, and the ground shows the fielders.
 6. **Presets for the user.** The button group, shortcuts, and the message endpoint (`/match/field`), refused when the
