@@ -29,8 +29,9 @@ class TossChooserTest {
 
     @Test
     void chasesInAT20() {
-        assertFalse(batsFirst(MatchType.TWENTY_OVER, PitchType.BALANCED));
-        assertFalse(batsFirst(MatchType.TWENTY_OVER, PitchType.ROAD));
+        for (PitchType pitch : PitchType.values()) {
+            assertFalse(batsFirst(MatchType.TWENTY_OVER, pitch), pitch.label());
+        }
     }
 
     @Test
@@ -61,15 +62,10 @@ class TossChooserTest {
     }
 
     @Test
-    void batsFirstOnADustbowlWhateverTheSky() {
-        for (MatchType type : MatchType.values()) {
-            assertTrue(batsFirst(type, PitchType.DUSTBOWL), type.getLabel());
-            assertTrue(TossChooser.batsFirst(type, PitchType.DUSTBOWL, OVERCAST), type.getLabel());
+    void anOvercastSkyIsNoReasonToBowlOnADustbowlOrARoad() {
+        for (PitchType pitch : List.of(PitchType.DUSTBOWL, PitchType.ROAD)) {
+            assertTrue(TossChooser.batsFirst(MatchType.TEST, pitch, OVERCAST), pitch.label());
+            assertTrue(TossChooser.batsFirst(MatchType.FIFTY_OVER, pitch, OVERCAST), pitch.label());
         }
-    }
-
-    @Test
-    void anOvercastSkyIsNoReasonToBowlOnARoad() {
-        assertTrue(TossChooser.batsFirst(MatchType.TEST, PitchType.ROAD, OVERCAST));
     }
 }

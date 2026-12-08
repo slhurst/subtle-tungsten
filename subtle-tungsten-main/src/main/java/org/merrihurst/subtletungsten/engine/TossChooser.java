@@ -19,18 +19,15 @@ public final class TossChooser {
      * it. A T20 is the exception: it's short enough that knowing the target, and so how hard to go, is worth more. An
      * overcast first day is worth bowling in.
      * <p>
-     * Some things outweigh those. A green seamer is worth bowling on while it's fresh, and dew will make the ball hard
-     * to grip for whoever bowls second. Otherwise a dustbowl is worth batting on before it turns, even in a T20, and a
-     * road has too little in it for a cloudy sky to matter.
+     * A green seamer is worth bowling on while it's fresh, whatever the format, and dew will make the ball hard to grip
+     * for whoever bowls second. A dustbowl is worth batting on before it turns and a road has little in it for a cloudy
+     * sky to help, so on either the sky doesn't matter.
      *
      * @return whether to bat first
      */
     public static boolean batsFirst(MatchType type, PitchType pitch, MatchWeather weather) {
         if (pitch == PitchType.GREEN_SEAMER || weather.dew()) {
             return false;
-        }
-        if (pitch == PitchType.DUSTBOWL) {
-            return true;
         }
         if (pitch == PitchType.BALANCED && weather.skyOn(1) == Weather.Sky.OVERCAST) {
             return false;
