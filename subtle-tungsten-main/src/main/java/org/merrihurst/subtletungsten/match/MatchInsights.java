@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ball.BallCondition;
-import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.engine.mind.Captain;

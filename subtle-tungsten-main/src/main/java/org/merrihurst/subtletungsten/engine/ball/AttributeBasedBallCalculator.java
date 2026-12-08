@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;

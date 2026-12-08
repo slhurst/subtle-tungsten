@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
-import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;

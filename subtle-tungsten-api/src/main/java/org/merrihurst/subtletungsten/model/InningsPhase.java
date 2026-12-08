@@ -1,11 +1,9 @@
-package org.merrihurst.subtletungsten.engine.ball;
-
-import org.merrihurst.subtletungsten.model.MatchType;
+package org.merrihurst.subtletungsten.model;
 
 /**
  * The phases of a limited-overs innings. The fielding restrictions differ between them, so the odds of each ball do
- * too (see {@link BallOdds#inPhase}), and so does how a captain tells the batters to play. Like {@link BallCondition},
- * it lives beside the calculator, so what the user is told can't drift from what the field does.
+ * too (see the engine's {@code BallOdds.inPhase}), and so does how a captain tells the batters to play. It's in the
+ * model because the field's restrictions and presets depend on it.
  */
 public enum InningsPhase {
     /**

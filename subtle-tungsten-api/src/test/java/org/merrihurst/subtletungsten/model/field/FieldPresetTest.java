@@ -1,0 +1,73 @@
+package org.merrihurst.subtletungsten.model.field;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FieldPresetTest {
+
+    private static List<InningsPhase> phases(MatchType type) {
+        return type.isMultiDay() ? List.of(InningsPhase.NONE)
+                : List.of(InningsPhase.POWERPLAY, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS);
+    }
+
+    @Test
+    void theStandardFieldIsLegalAndOfferedEverywhere() {
+        for (MatchType type : MatchType.values()) {
+            for (InningsPhase phase : phases(type)) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    Field field = FieldPreset.STANDARD.field(phase, style);
+                    assertEquals(Optional.empty(), FieldRestrictions.check(field, type, phase),
+                            type + " " + phase + " " + style);
+                    assertTrue(FieldPreset.suiting(type, phase, style).contains(FieldPreset.STANDARD));
+                }
+            }
+        }
+    }
+
+    /**
+     * Only the circle may rule out a preset meant for the occasion, and only for the defensive ones in a powerplay, so a
+     * preset can't quietly vanish because it was drawn up wrongly.
+     */
+    @Test
+    void presetsAreLegalWhereverTheyAreMeantFor() {
+        for (MatchType type : MatchType.values()) {
+            for (InningsPhase phase : phases(type)) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    for (FieldPreset preset : FieldPreset.values()) {
+                        boolean tooDefensive = phase == InningsPhase.POWERPLAY
+                                && (preset == FieldPreset.DEFENSIVE || preset == FieldPreset.SPIN_DEFENSIVE);
+                        assertEquals(preset.isFor(phase, style) && !tooDefensive, preset.suits(type, phase, style),
+                                preset + " " + type + " " + phase + " " + style);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void offersPaceAndSpinTheirOwnPresets() {
+        assertEquals(List.of(FieldPreset.ATTACKING, FieldPreset.STANDARD, FieldPreset.DEFENSIVE,
+                        FieldPreset.SHORT_BALL_TRAP, FieldPreset.SAVE_THE_SINGLE),
+                FieldPreset.suiting(MatchType.TEST, InningsPhase.NONE, BowlingStyle.FAST));
+        assertEquals(List.of(FieldPreset.STANDARD, FieldPreset.SPIN_ATTACKING, FieldPreset.POWERPLAY,
+                        FieldPreset.SAVE_THE_SINGLE),
+                FieldPreset.suiting(MatchType.TWENTY_OVER, InningsPhase.POWERPLAY, BowlingStyle.WRIST_SPIN));
+        assertTrue(FieldPreset.suiting(MatchType.FIFTY_OVER, InningsPhase.DEATH_OVERS, BowlingStyle.MEDIUM)
+                .contains(FieldPreset.DEATH));
+    }
+
+    @Test
+    void everyPresetIsNamedAndDescribed() {
+        for (FieldPreset preset : FieldPreset.values()) {
+            assertFalse(preset.label().isBlank());
+            assertTrue(preset.description().endsWith("."));
+        }
+    }
+}
