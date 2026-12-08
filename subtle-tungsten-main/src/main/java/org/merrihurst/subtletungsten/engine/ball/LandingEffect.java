@@ -12,9 +12,8 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
  * trajectory out.
  * <p>
  * The values for lengths and lines are set so that they about cancel out over the spread an average bowler really has
- * (see {@code Delivering}). They're calibrated so that the
- * batch simulator's detailed mode on a balanced pitch gets about the results of its neutral one; check any change with
- * {@code CalibrationReport}.
+ * (see {@code Delivering}). They're calibrated so that the batch simulator's detailed mode on a balanced pitch gets
+ * about the results of its neutral one; check any change with {@code CalibrationReport}.
  *
  * @param surface        how the pitch plays for this ball, in place of the pitch as a whole
  * @param survivalEdge   added to the batter's survival edge, in rating points

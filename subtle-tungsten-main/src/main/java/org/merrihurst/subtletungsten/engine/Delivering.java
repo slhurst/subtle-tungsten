@@ -99,7 +99,7 @@ public final class Delivering implements TrajectoryModel {
         PitchSpot target = plan.target();
         int speed = bowling.speedInMph();
         // The same whatever the target: a full length is twice as long as a good one, which doesn't make a bowler aiming
-        // for it twice as wild
+        // for it twice as wild.
         double lengthSpread = Length.GOOD.halfWidthM(speed) / z;
         double lineSpread = Line.of(target, hand).halfWidthCm() / z;
 
