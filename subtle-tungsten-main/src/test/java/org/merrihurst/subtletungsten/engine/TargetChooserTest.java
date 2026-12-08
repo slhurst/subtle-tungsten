@@ -147,4 +147,14 @@ class TargetChooserTest {
         return new Player("Facer", new BattingAttributes(50, 50, 50, 50, 50, hand),
                 new BowlingAttributes(20, BowlingArm.RIGHT, BowlingStyle.MEDIUM, 70), false, 0);
     }
+
+    @Test
+    void aKnownPatchIsAimedAtWhenThereIsNoCrack() {
+        Player seamer = new Player("Seamer", new BattingAttributes(20), new BowlingAttributes(60));
+        BowlingSituation situation = BowlingSituation.of(seamer,
+                new Player("Facing", new BattingAttributes(60), new BowlingAttributes(10)));
+        PitchSpot spot = TargetChooser.choose(situation).target().plus(0.2, 0);
+
+        assertEquals(spot, TargetChooser.choose(situation.withPatches(List.of(new PitchArea(spot, 1, 20)))).target());
+    }
 }

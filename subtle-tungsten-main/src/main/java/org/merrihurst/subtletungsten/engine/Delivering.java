@@ -16,7 +16,6 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
@@ -46,6 +45,9 @@ public final class Delivering implements TrajectoryModel {
 
     /** The chance of the ball keeping low or climbing, on a pitch of 100 uneven bounce. */
     static final double UNEVEN_CHANCE = 0.3;
+
+    /** How much more often a ball landing on a low patch keeps low, or one on a high spot kicks. */
+    static final double PATCH_CHANCE = 0.3;
 
     private final Supplier<RandomGenerator> random;
 
@@ -85,7 +87,7 @@ public final class Delivering implements TrajectoryModel {
      */
     @Override
     public Trajectory bowl(BowlingSituation situation, BowlingPlan plan,
-                           Function<PitchSpot, PitchAttributes> surfaceAt) {
+                           Surface pitch) {
         Player bowler = situation.bowler();
         BowlingAttributes bowling = bowler.bowlingAttributes();
         BattingHand hand = situation.batter().battingAttributes().hand();
@@ -114,7 +116,7 @@ public final class Delivering implements TrajectoryModel {
         double lineMiss = lineDraw * Math.sqrt(lineSpread * lineSpread - swingSpread * swingSpread);
         PitchSpot landed = target.plus(lengthDraw * lengthSpread, lineMiss + swingVariation);
 
-        PitchAttributes surface = surfaceAt.apply(landed);
+        PitchAttributes surface = pitch.at(landed);
         double deviation;
         if (bowling.style().isSpin()) {
             // Positive lines are towards a left-hander's off side
@@ -128,7 +130,11 @@ public final class Delivering implements TrajectoryModel {
         }
 
         double uneven = UNEVEN_CHANCE * surface.unevenBounce() / 100;
-        Bounce bounce = bounceDraw >= uneven ? Bounce.TRUE : bounceDraw < uneven / 2 ? Bounce.KEPT_LOW : Bounce.STEEP;
+        // A patch takes its share from the balls that would otherwise have bounced truly, using the same draw
+        Bounce bounce = bounceDraw < uneven / 2 ? Bounce.KEPT_LOW
+                : bounceDraw < uneven ? Bounce.STEEP
+                : bounceDraw < uneven + PATCH_CHANCE ? pitch.bounceBias(landed)
+                : Bounce.TRUE;
         return new Trajectory(plan.angle(), target, landed, expectedSwing + swingVariation, deviation, bounce);
     }
 
