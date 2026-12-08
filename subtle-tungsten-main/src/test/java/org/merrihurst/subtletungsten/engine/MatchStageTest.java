@@ -6,6 +6,12 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -30,7 +36,8 @@ class MatchStageTest {
 
     @Test
     void aTestStartsInTheMorningSession() {
-        assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST), MatchType.TEST, Weather.NEUTRAL),
+        assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST), MatchType.TEST, Weather.NEUTRAL,
+                        PitchSurface.NEUTRAL),
                 atStart(MatchType.TEST));
     }
 
@@ -39,6 +46,20 @@ class MatchStageTest {
         MatchWeather overcast = new MatchWeather(List.of(Weather.Sky.OVERCAST), false);
         Match match = new Match(1, ImmutableList.of(), team(1), team(2), MatchType.TWENTY_OVER, null, overcast);
         assertEquals(new Weather(Weather.Sky.OVERCAST, false), MatchStage.of(match).weather());
+    }
+
+    @Test
+    void theStageShowsThePitchsTypeAndCracksButNotItsPatches() {
+        PitchArea area = new PitchArea(new PitchSpot(5, 0), 2, 20);
+        PitchFeature crack = new PitchFeature.Crack(End.A, area);
+        PitchSurface surface = new PitchSurface(PitchType.DUSTBOWL, List.of(
+                new PitchFeature.LowPatch(End.A, area), crack, new PitchFeature.HighSpot(End.B, area)));
+        Match match = new Match(1, ImmutableList.of(), team(1), team(2), MatchType.TEST, null, MatchWeather.NEUTRAL,
+                surface);
+
+        PitchSurface seen = new PitchSurface(PitchType.DUSTBOWL, List.of(crack));
+        assertEquals(seen, MatchStage.of(match).pitch());
+        assertEquals(seen, MatchStage.NO_MATCH.withPitch(surface).pitch());
     }
 
     @Test

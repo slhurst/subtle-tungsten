@@ -24,6 +24,14 @@ public record PitchSurface(PitchType type, List<PitchFeature> features) {
     }
 
     /**
+     * @return this pitch with only what can be seen by looking at it: its cracks. Low patches and high spots show only
+     * in what the ball does there
+     */
+    public PitchSurface visible() {
+        return new PitchSurface(type, features.stream().filter(PitchFeature.Crack.class::isInstance).toList());
+    }
+
+    /**
      * @return the features under a spot at this end
      */
     public List<PitchFeature> featuresAt(End end, PitchSpot spot) {

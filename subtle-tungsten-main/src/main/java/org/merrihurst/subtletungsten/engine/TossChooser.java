@@ -2,44 +2,34 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
-import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 /**
- * Decides whether the computer bats or bowls first when it wins the toss. Unlike
- * {@link BasedOnPreviousSpellBowlerChooser}, it's shown the pitch, because captains inspect it before the toss and it
- * hasn't been played on yet.
+ * Decides whether the computer bats or bowls first when it wins the toss, from what a captain can see before it: the
+ * sort of pitch, the sky and the forecast.
  */
 public final class TossChooser {
-
-    /**
-     * Seam movement from which the pitch is green enough to bowl on first, whatever the format. Bowling on it while
-     * it's fresh is then worth more than avoiding batting last on it once it's worn.
-     */
-    static final int GREEN_SEAM = 75;
 
     private TossChooser() {
     }
 
     /**
      * The pitch wears through a match, so batting last is the hardest, and the side batting first gets the best of
-     * it. A T20 is the exception: it's short enough that knowing the target, and so how hard to go, is worth more.
-     * Either way a green pitch is worth bowling on first.
+     * it. A T20 is the exception: it's short enough that knowing the target, and so how hard to go, is worth more. An
+     * overcast first day is worth bowling in.
+     * <p>
+     * A green seamer is worth bowling on while it's fresh, whatever the format, and dew will make the ball hard to grip
+     * for whoever bowls second. A dustbowl is worth batting on before it turns and a road has little in it for a cloudy
+     * sky to help, so on either the sky doesn't matter.
      *
-     * @param pitch the pitch before a ball has been bowled
      * @return whether to bat first
      */
-    public static boolean batsFirst(MatchType type, PitchAttributes pitch) {
-        return batsFirst(type, pitch, MatchWeather.NEUTRAL);
-    }
-
-    /**
-     * As for {@link #batsFirst(MatchType, PitchAttributes)}, but the captain also looks at the sky and the forecast:
-     * an overcast first day is worth bowling in, and so is a match where dew will make the ball hard to grip for
-     * whoever bowls second.
-     */
-    public static boolean batsFirst(MatchType type, PitchAttributes pitch, MatchWeather weather) {
-        if (pitch.seamMovement() >= GREEN_SEAM || weather.skyOn(1) == Weather.Sky.OVERCAST || weather.dew()) {
+    public static boolean batsFirst(MatchType type, PitchType pitch, MatchWeather weather) {
+        if (pitch == PitchType.GREEN_SEAMER || weather.dew()) {
+            return false;
+        }
+        if (pitch == PitchType.BALANCED && weather.skyOn(1) == Weather.Sky.OVERCAST) {
             return false;
         }
         return type != MatchType.TWENTY_OVER;

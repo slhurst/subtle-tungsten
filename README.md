@@ -228,10 +228,12 @@ doing now.
   the lights, and a Test never does. It settles for the second innings, and the wet ball is hard to grip: spinners lose
   8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
 
-The computer's captain bowls first on winning the toss if the first day is overcast or dew is forecast. Cloudy with no
-dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved before then
-load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its results
-don't change. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+The computer's captain bowls first on winning the toss in a T20, when dew is forecast, on a green seamer, or on a
+balanced pitch under an overcast first day. Otherwise it bats.
+
+Cloudy with no dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved
+before then load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its
+results don't change. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
 
 ### Rain and bad light
 
