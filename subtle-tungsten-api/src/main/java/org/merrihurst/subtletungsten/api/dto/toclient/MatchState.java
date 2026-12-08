@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
 import org.merrihurst.subtletungsten.api.dto.Position;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
@@ -53,6 +55,7 @@ import java.util.List;
  * @param controls             what helps the user choose a bowler, or play several overs in a row
  * @param saveWarning          what to tell the user if the match isn't being saved, otherwise {@code null}
  * @param reviews              the reviews left, any decision waiting for the user, and the latest verdict
+ * @param pitch                what can be seen on the pitch
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -65,7 +68,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
                          String breakDetail,
                          MatchInsight insight, PlayControls controls,
-                         boolean movedOn, Position position, String saveWarning, ReviewState reviews) {
+                         boolean movedOn, Position position, String saveWarning, ReviewState reviews,
+                         PitchMap pitch) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -89,10 +93,12 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param shot       where the ball went, for the page to draw, or {@code null} if it went nowhere, e.g. left alone
      *                   or bowled
      * @param commentary what was said about it, or {@code null} until it has been commentated on
+     * @param landing    where it pitched, or {@code null} if that wasn't modelled
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
-                       AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary) {
+                       AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
+                       Landing landing) {
 
         /**
          * A delivery that hasn't been commentated on.
@@ -101,13 +107,29 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                     String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
                     AtCrease striker, AtCrease nonStriker, Shot shot) {
             this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
-                    striker, nonStriker, shot, null);
+                    striker, nonStriker, shot, null, null);
         }
 
         public Ball withCommentary(CommentaryLine line) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, line);
+                    overs, striker, nonStriker, shot, line, landing);
         }
+
+        public Ball withLanding(Landing landing) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, shot, commentary, landing);
+        }
+    }
+
+    /**
+     * Where a ball pitched, measured as in {@link PitchMap}.
+     *
+     * @param end         the end it was bowled towards
+     * @param fromStumpsM how far from that end's stumps, which is negative for a full toss
+     * @param lineCm      how far across, positive towards the bowler's right
+     * @param bounce      how it bounced
+     */
+    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce) {
     }
 
     /**
@@ -197,6 +219,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private Position position;
         private String saveWarning;
         private ReviewState reviews;
+        private PitchMap pitch;
 
         private Builder() {
         }
@@ -391,13 +414,18 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder pitch(PitchMap pitch) {
+            this.pitch = pitch;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
-                    insight, controls, movedOn, position, saveWarning, reviews);
+                    insight, controls, movedOn, position, saveWarning, reviews, pitch);
         }
     }
 }

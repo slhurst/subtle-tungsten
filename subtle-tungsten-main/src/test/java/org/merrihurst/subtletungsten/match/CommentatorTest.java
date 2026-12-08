@@ -18,6 +18,8 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -28,6 +30,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -170,6 +173,66 @@ class CommentatorTest {
         assertEquals(start + "pitched short, " + outcome, dotOn(12, Bounce.TRUE));
         assertEquals(start + "kept low, " + outcome, dotOn(7, Bounce.KEPT_LOW));
         assertEquals(start + "pitched short and climbed steeply, " + outcome, dotOn(12, Bounce.STEEP));
+    }
+
+    @Test
+    void aWideOnlyRemarksOnABouncer() {
+        assertStarts("Anderson to Amla, wide, ", lineOn(extra(Extra.WIDE, 1), 4, Bounce.KEPT_LOW));
+        assertStarts("Anderson to Amla, pitched short, wide, ", lineOn(extra(Extra.WIDE, 1), 12, Bounce.STEEP));
+        assertStarts("Anderson to Amla, pitched up and kept low, 1 leg bye, ",
+                lineOn(extra(Extra.LEG_BYE, 1), 4, Bounce.KEPT_LOW));
+    }
+
+    @Test
+    void aYorkerIsntSaidToHaveKeptLow() {
+        assertStarts("Anderson to Amla, a yorker, no run, ", lineOn(runs(0), 1, Bounce.KEPT_LOW));
+    }
+
+    private CommentaryLine lineOn(BallResult ball, double fromStumpsM, Bounce bounce) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        PitchSpot spot = new PitchSpot(fromStumpsM, 0);
+        Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce);
+        return Commentator.commentary(match(1, innings), _ -> trajectory).getFirst();
+    }
+
+    @Test
+    void aBallThatMisbehavesInTheRoughSpitsOutOfIt() {
+        PitchSpot inRough = new PitchSpot(3.5, 40);
+        Innings innings = innings();
+        // Anderson's follow-throughs from end A, over after over, rough up the pitch there
+        for (int i = 0; i < 81; i++) {
+            // Balls from the other end have no path, so leave no mark at theirs
+            if (i % 2 == 0) {
+                bowl(innings, six(inRough, Bounce.TRUE));
+            } else {
+                bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
+            }
+        }
+        bowl(innings, six(inRough, Bounce.STEEP));
+        bowl(innings, six(inRough, Bounce.STEEP));
+
+        // A spinner turning it sharply, with no odd bounce, from end B into the same rough
+        Player spinner = new Player("A Spinner", new BattingAttributes(50),
+                new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN), false);
+        BallResult turned = runs(0).withTrajectory(
+                new Trajectory(Angle.OVER_THE_WICKET, inRough, inRough, 0, 30, Bounce.TRUE));
+        innings.addOver(new Over(spinner, ImmutableList.copyOf(Collections.nCopies(6, turned)), cook, amla));
+
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+
+        assertTrue(lines.getLast().text().contains("spat out of the rough"), lines.getLast().text());
+        // Over 82 is bowled from end B, into the rough at A; over 83 is towards B, which nobody from A has marked
+        assertTrue(lines.get(81 * 6).text().contains("spat out of the rough"), lines.get(81 * 6).text());
+        assertFalse(lines.get(82 * 6).text().contains("rough"), lines.get(82 * 6).text());
+        assertFalse(lines.get(6).text().contains("rough"), "there was none yet");
+    }
+
+    private BallResult[] six(PitchSpot spot, Bounce bounce) {
+        BallResult[] balls = new BallResult[6];
+        Arrays.fill(balls, runs(0).withTrajectory(
+                new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce)));
+        return balls;
     }
 
     @Test

@@ -303,6 +303,7 @@ function updateState(newState, catchingUp, showStoppage) {
         renderThisOver(newState.thisOver || []);
         renderScorecard(newState.scorecard);
         renderInsight(newState.insight);
+        showPitch(newState.pitch);
         bowlerPicker.render(newState.controls);
         updateBatting(newState);
         updateReviews(newState.reviews);

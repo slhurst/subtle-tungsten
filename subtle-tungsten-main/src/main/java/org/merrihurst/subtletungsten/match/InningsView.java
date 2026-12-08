@@ -6,12 +6,15 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.api.dto.toclient.PitchMap;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -58,6 +61,7 @@ import java.util.stream.Stream;
  * @param saveWarning    what to tell the user if the match isn't being saved, otherwise {@code null}. Matches are saved
  *                       after the innings' lock is released, so it's {@linkplain #withSaveWarning added} afterwards
  * @param reviews        the reviews left, any decision waiting for the user, and the latest verdict
+ * @param pitch          what can be seen on the pitch
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -67,7 +71,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, BreakInPlay breakInPlay, List<CommentaryLine> commentary,
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
-                          ReviewState reviews) {
+                          ReviewState reviews, PitchMap pitch) {
 
     /**
      * A batter at the crease.
@@ -156,14 +160,15 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                         Milestones.reached(innings),
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
                         PlayAlerts.expensiveOver(innings)),
-                position(match), null, Reviews.of(innings, balls, overBowler));
+                position(match), null, Reviews.of(innings, balls, overBowler),
+                PitchMaps.of(match));
     }
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
-                insight, controls, position, warning, reviews);
+                insight, controls, position, warning, reviews, pitch);
     }
 
     /**
@@ -218,16 +223,23 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 after = endsAfterLastBall(last);
             }
             Player dismissed = ball.dismissed();
-            replay.add(new MatchState.Ball(earlier.size() + 1, number, bowler.name(), ball.batter().name(), symbol(ball),
+            MatchState.Ball described = new MatchState.Ball(earlier.size() + 1, number, bowler.name(),
+                    ball.batter().name(), symbol(ball),
                     ball.wicket(), dismissed == null ? null : dismissed.name(),
                     dismissed == null ? null : Scorecard.dismissal(ball, bowler),
                     dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
                     tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
                     ShotDirection.of(matchId, inningsNumber, earlier.size() + 1, i + 1, ball, bowler,
-                            innings.getBowlingTeam().wicketkeeper(), ball.trajectory())));
+                            innings.getBowlingTeam().wicketkeeper(), ball.trajectory()));
+            replay.add(described.withLanding(landing(End.of(earlier.size()).opposite(), ball.trajectory())));
         }
         return List.copyOf(replay);
+    }
+
+    private static MatchState.Landing landing(End towards, Trajectory trajectory) {
+        return trajectory == null ? null : new MatchState.Landing(towards, trajectory.landed().fromStumpsM(),
+                trajectory.landed().lineCm(), trajectory.bounce());
     }
 
     private record Ends(Player striker, Player nonStriker) {
@@ -369,7 +381,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .controls(controls)
                 .position(position)
                 .saveWarning(saveWarning)
-                .reviews(reviews);
+                .reviews(reviews)
+                .pitch(pitch);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())
