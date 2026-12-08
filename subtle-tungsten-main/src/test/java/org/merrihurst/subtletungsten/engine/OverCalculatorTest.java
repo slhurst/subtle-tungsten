@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.engine.mind.SideMinds;
+import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -715,12 +716,13 @@ class OverCalculatorTest {
         OverCalculator umpired = new OverCalculator(d -> new BallResult(0, true, d.batter(), WicketType.LBW),
                 Fielding.unseeded(), (ball, _, _) -> ball.withAppeal(Appeal.pending(WicketType.LBW, null, true, false,
                 50)));
-        MatchMinds minds = minds(null);
+        MatchMinds minds = new MatchMinds(new SideMinds(team, new UserCaptain(),
+                p -> new PlayerMind(p, BattingAggression.NEUTRAL, 0)), minds(null).bowling());
 
         OverCalculator.Result result = umpired.bowl(PartOver.start(bowler, player1, player2),
                 OverCalculator.Conditions.of(MATCH_TYPE, List.of(player3), null, OptionalInt.empty(),
                         OverCalculator.OnWicket.STOP, PitchAttributes.MIDWAY, minds)
-                        .withReviews(new OverCalculator.Reviews(1, 1, Appeal.Side.BATTING)));
+                        .withReviews(new OverCalculator.Reviews(1, 1)));
 
         Assertions.assertInstanceOf(OverCalculator.Result.UnderReview.class, result);
         Assertions.assertEquals(BatterState.NEW, minds.mind(player1).batterState());

@@ -17,20 +17,17 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /**
- * The captain of the user's side, who leaves the decisions that stop play to the user. It stands in for the flags the
- * engine takes today for the user's side:
+ * The captain of the user's side, who leaves the decisions that stop play to the user:
  * <ul>
- *     <li>{@link #nextBatter} always asks the user, as {@code chooseBatters} being {@code true} on
- *     {@code InningsCalculator} does: the over stops with {@code OverOutcome.NeedsBatter}.</li>
- *     <li>{@link #review} asks the user whenever the side has a review left, as the appeal's reviewer being
- *     {@code userSide} does in {@code OverCalculator.review}: the over stops with {@code OverOutcome.NeedsReview}.
- *     With none left it declines there and then, as that does.</li>
- *     <li>{@link #declare(Match, Team)} never declares, as {@code DeclarationRule.forCaptainOf} never does for the
- *     user's side: the user declares when they choose.</li>
+ *     <li>{@link #nextBatter} always asks the user, so the over stops with {@code OverOutcome.NeedsBatter}. It's
+ *     only asked when there's a choice to make, so with one batter left, or no ball left for them, play goes on.</li>
+ *     <li>{@link #review} asks the user whenever the side has a review left, so the over stops with
+ *     {@code OverOutcome.NeedsReview}. With none left it declines there and then.</li>
+ *     <li>{@link #declare(Match, Team)} never declares: the user declares when they choose.</li>
  * </ul>
  * The user's other decisions come with their requests rather than from a captain, so the rest only advise or follow
- * the rules the engine applies to both sides. Auto-mode can hand the user's side to a {@link RulebookCaptain} for a
- * stretch instead.
+ * the rules the engine applies to both sides. Auto-mode has a {@link RulebookCaptain} make the decision play is
+ * waiting on instead, through {@code InningsCalculator.captainDecides}.
  */
 public final class UserCaptain implements Captain {
 

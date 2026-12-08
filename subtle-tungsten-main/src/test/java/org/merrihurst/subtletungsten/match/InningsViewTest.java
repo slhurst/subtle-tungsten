@@ -4,17 +4,21 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.TestCaptains;
+import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
-import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
-import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -303,7 +307,8 @@ class InningsViewTest {
         AtomicInteger bowled = new AtomicInteger(runsToWin == null ? 0 : 5);
         new InningsCalculator(new OverCalculator(d ->
                 bowled.incrementAndGet() < 6 ? ball(0, d.batter()) : last.apply(d.batter())))
-                .calculateNextOver(innings, them.players().get(10));
+                .calculateNextOver(innings, them.players().get(10), TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
+                        Workload.NONE, Weather.NEUTRAL);
         return InningsView.replayBalls(1, 1, innings).getLast();
     }
 
@@ -337,9 +342,11 @@ class InningsViewTest {
         InningsCalculator calculator = new InningsCalculator(new OverCalculator(d -> bowled.incrementAndGet() < 6
                 ? ball(0, d.batter()) : BallResult.runOut(1, d.batter(), false)));
 
-        calculator.calculateNextOver(innings, them.players().get(10), true);
+        calculator.calculateNextOver(innings, them.players().get(10), TestCaptains.USER_BATTING, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
         MatchState.Ball stopped = InningsView.replayBalls(1, 1, innings).getLast();
-        calculator.sendInBatter(innings, you.players().get(2));
+        calculator.sendInBatter(innings, you.players().get(2), null, TestCaptains.USER_BATTING, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
         MatchState.Ball finished = InningsView.replayBalls(1, 1, innings).getLast();
 
         assertEquals(1, innings.getOvers().size(), "there was nothing left to bowl");

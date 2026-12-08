@@ -7,7 +7,9 @@ import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -61,10 +63,34 @@ class InningsCalculatorTest {
         return new Innings(bowling, batting, overs -> false, type);
     }
 
+    /**
+     * Bowls the next over with the computer captaining both sides, so it never stops for a batter to be chosen.
+     */
+    private static OverOutcome over(InningsCalculator calculator, Innings innings, Player bowler) {
+        return calculator.calculateNextOver(innings, bowler, TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+    }
+
+    /**
+     * Bowls the next over at the user's side, so it stops for them to choose who goes in next.
+     */
+    private static OverOutcome overAtUser(InningsCalculator calculator, Innings innings, Player bowler) {
+        return calculator.calculateNextOver(innings, bowler, TestCaptains.USER_BATTING, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+    }
+
+    /**
+     * Sends in the user's choice of batter, then bowls on, stopping again for the user's next choice.
+     */
+    private static OverOutcome sendIn(InningsCalculator calculator, Innings innings, Player batter) {
+        return calculator.sendInBatter(innings, batter, null, TestCaptains.USER_BATTING, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+    }
+
     @Test
     void openersBatFirst() {
         Innings innings = innings(MatchType.TEST);
-        OverOutcome.Bowled bowled = assertInstanceOf(OverOutcome.Bowled.class, calculator().calculateNextOver(innings, bowler1));
+        OverOutcome.Bowled bowled = assertInstanceOf(OverOutcome.Bowled.class, over(calculator(), innings, bowler1));
         assertEquals(batting.players().get(0), battersFaced.getFirst());
         assertEquals(batting.players().get(1), battersFaced.get(1));
         assertEquals(1, innings.getOvers().size());
@@ -77,9 +103,9 @@ class InningsCalculatorTest {
         ballCalculator = d -> new BallResult(0, false, d.batter(), null);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1);
+        over(calculator, innings, bowler1);
         battersFaced.clear();
-        Over over = ((OverOutcome.Bowled) calculator.calculateNextOver(innings, bowler2)).over();
+        Over over = ((OverOutcome.Bowled) over(calculator, innings, bowler2)).over();
         // Six dots, so the ends swap and the other opener is on strike
         assertEquals(batting.players().get(1), battersFaced.getFirst());
         // ...and after another six dots they swap back
@@ -102,10 +128,10 @@ class InningsCalculatorTest {
         };
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1);
-        calculator.calculateNextOver(innings, bowler2);
-        assertInstanceOf(OverOutcome.NeedsBatter.class, calculator.calculateNextOver(innings, bowler1, true));
-        calculator.sendInBatter(innings, newBatter);
+        over(calculator, innings, bowler1);
+        over(calculator, innings, bowler2);
+        assertInstanceOf(OverOutcome.NeedsBatter.class, overAtUser(calculator, innings, bowler1));
+        sendIn(calculator, innings, newBatter);
         assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7), openerFaced);
         assertEquals(List.of(0, 1, 2, 3), newBatterFaced);
     }
@@ -122,12 +148,12 @@ class InningsCalculatorTest {
         InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingFatigue));
         Innings innings = innings(MatchType.TEST);
         for (int i = 0; i < 6; i++) {
-            calculator.calculateNextOver(innings, bowler1, true, PitchAttributes.MIDWAY, Workload.NONE);
-            calculator.calculateNextOver(innings, bowler2, true, PitchAttributes.MIDWAY, Workload.NONE);
+            overAtUser(calculator, innings, bowler1);
+            overAtUser(calculator, innings, bowler2);
         }
         assertInstanceOf(OverOutcome.NeedsBatter.class,
-                calculator.calculateNextOver(innings, bowler1, true, PitchAttributes.MIDWAY, Workload.NONE));
-        calculator.sendInBatter(innings, batting.players().get(5), null, PitchAttributes.MIDWAY, Workload.NONE);
+                overAtUser(calculator, innings, bowler1));
+        sendIn(calculator, innings, batting.players().get(5));
 
         assertEquals(0, fatigue.getFirst(), "fresh for the first over");
         double seventhOver = Workload.NONE.ratingCost(bowler1, innings.getOvers().subList(0, 12));
@@ -154,8 +180,10 @@ class InningsCalculatorTest {
         Workload workload = Workload.freshAtStartOf(MatchType.TEST);
         // A Test breaks for lunch after 30 overs, of which the opener faced 15
         for (int i = 0; i < 16; i++) {
-            calculator.calculateNextOver(innings, bowler1, false, PitchAttributes.MIDWAY, workload);
-            calculator.calculateNextOver(innings, bowler2, false, PitchAttributes.MIDWAY, workload);
+            calculator.calculateNextOver(innings, bowler1, TestCaptains.COMPUTER, PitchAttributes.MIDWAY, workload,
+                    Weather.NEUTRAL);
+            calculator.calculateNextOver(innings, bowler2, TestCaptains.COMPUTER, PitchAttributes.MIDWAY, workload,
+                    Weather.NEUTRAL);
         }
 
         assertEquals(new BatterState(89, 89, 60), openerStates.get(89), "the last ball before lunch");
@@ -176,11 +204,13 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TWENTY_OVER);
         Weather dew = new Weather(Weather.Sky.OVERCAST, true);
         assertInstanceOf(OverOutcome.NeedsBatter.class,
-                calculator.calculateNextOver(innings, bowler1, true, PitchAttributes.MIDWAY, Workload.NONE, dew));
-        calculator.sendInBatter(innings, batting.players().get(5), null, PitchAttributes.MIDWAY, Workload.NONE, dew);
+                calculator.calculateNextOver(innings, bowler1, TestCaptains.USER_BATTING, PitchAttributes.MIDWAY,
+                        Workload.NONE, dew));
+        calculator.sendInBatter(innings, batting.players().get(5), null, TestCaptains.USER_BATTING,
+                PitchAttributes.MIDWAY, Workload.NONE, dew);
         assertEquals(List.of(dew, dew, dew, dew, dew, dew), seen);
 
-        calculator.calculateNextOver(innings, bowler2, true, PitchAttributes.MIDWAY, Workload.NONE);
+        overAtUser(calculator, innings, bowler2);
         assertEquals(Weather.NEUTRAL, seen.getLast(), "with no weather given, it's neutral");
     }
 
@@ -188,15 +218,16 @@ class InningsCalculatorTest {
     void sameBowlerCannotBowlConsecutiveOvers() {
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1);
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.calculateNextOver(innings, bowler1));
+        over(calculator, innings, bowler1);
+        assertInstanceOf(OverOutcome.Rejected.class, over(calculator, innings, bowler1));
         assertEquals(1, innings.getOvers().size(), "the rejected over shouldn't be bowled");
     }
 
     @Test
     void wicketkeeperCannotBowl() {
         Innings innings = innings(MatchType.TEST);
-        OverOutcome.Rejected rejected = assertInstanceOf(OverOutcome.Rejected.class, calculator().calculateNextOver(innings, keeper));
+        OverOutcome.Rejected rejected = assertInstanceOf(OverOutcome.Rejected.class, over(calculator(), innings,
+                keeper));
         assertTrue(rejected.reason().contains("wicketkeeper"));
         assertTrue(innings.getOvers().isEmpty());
     }
@@ -206,8 +237,8 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TEST);
         Player outsider = new Player("Outsider", new BattingAttributes(50), new BowlingAttributes(50));
         assertEquals(new OverOutcome.Rejected("Outsider isn't in the Bowl XI! Please choose someone else"),
-                calculator().calculateNextOver(innings, outsider));
-        assertInstanceOf(OverOutcome.Rejected.class, calculator().calculateNextOver(innings, batting.players().get(5)),
+                over(calculator(), innings, outsider));
+        assertInstanceOf(OverOutcome.Rejected.class, over(calculator(), innings, batting.players().get(5)),
                 "batters can't bowl at themselves");
         assertTrue(innings.getOvers().isEmpty());
     }
@@ -215,7 +246,7 @@ class InningsCalculatorTest {
     /** Bowls {@code overs} overs, alternating between the two bowlers, starting with {@code bowler1}. */
     private void alternate(InningsCalculator calculator, Innings innings, int overs) {
         for (int i = 0; i < overs; i++) {
-            assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, i % 2 == 0 ? bowler1 : bowler2));
+            assertInstanceOf(OverOutcome.Bowled.class, over(calculator, innings, i % 2 == 0 ? bowler1 : bowler2));
         }
     }
 
@@ -231,9 +262,9 @@ class InningsCalculatorTest {
         };
         InningsCalculator calculator = new InningsCalculator(new OverCalculator(recordingPressure));
         Innings innings = innings(MatchType.TEST);
-        calculator.calculateNextOver(innings, bowler1);
-        assertInstanceOf(OverOutcome.NeedsBatter.class, calculator.calculateNextOver(innings, bowler2, true));
-        calculator.sendInBatter(innings, batting.players().get(5));
+        over(calculator, innings, bowler1);
+        assertInstanceOf(OverOutcome.NeedsBatter.class, overAtUser(calculator, innings, bowler2));
+        sendIn(calculator, innings, batting.players().get(5));
         assertEquals(List.of(new Pressure(0, 0), new Pressure(0, 1), new Pressure(1, 2), new Pressure(2, 3),
                 new Pressure(3, 4), new Pressure(4, 5), new Pressure(5, 6), new Pressure(6, 7), new Pressure(7, 8),
                 new Pressure(8, 9), new Pressure(9, 0), new Pressure(10, 1)), pressures);
@@ -250,7 +281,7 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TWENTY_OVER);
         // Five bowlers share the 20 overs, four each
         for (int i = 0; i < 20; i++) {
-            calculator.calculateNextOver(innings, bowling.players().get(1 + i % 5));
+            over(calculator, innings, bowling.players().get(1 + i % 5));
         }
         List<InningsPhase> byOver = new ArrayList<>();
         for (int over = 0; over < 20; over++) {
@@ -286,8 +317,9 @@ class InningsCalculatorTest {
                 return new NewBallRule.BallInUse(90, 1);
             }
         };
-        new InningsCalculator(new OverCalculator(recordingBallAge), keepsAnOldBall)
-                .calculateNextOver(innings(MatchType.TEST), bowler1);
+        new InningsCalculator(new OverCalculator(recordingBallAge)).calculateNextOver(innings(MatchType.TEST), bowler1,
+                new InningsCalculator.Captains(new RulebookCaptain(), keepsAnOldBall), PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
         assertEquals(List.of(90), ballAges.stream().distinct().toList());
     }
 
@@ -296,9 +328,9 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.FIFTY_OVER);
         InningsCalculator calculator = calculator();
         alternate(calculator, innings, 20);
-        calculator.calculateNextOver(innings, bowling.players().get(5));
+        over(calculator, innings, bowling.players().get(5));
         assertEquals(new OverOutcome.Rejected("Bowl10 has bowled their 10 overs! Please choose someone else"),
-                calculator.calculateNextOver(innings, bowler1));
+                over(calculator, innings, bowler1));
         assertEquals(21, innings.getOvers().size(), "the rejected over shouldn't be bowled");
     }
 
@@ -307,8 +339,8 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TWENTY_OVER);
         InningsCalculator calculator = calculator();
         alternate(calculator, innings, 8);
-        calculator.calculateNextOver(innings, bowling.players().get(5));
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.calculateNextOver(innings, bowler1));
+        over(calculator, innings, bowling.players().get(5));
+        assertInstanceOf(OverOutcome.Rejected.class, over(calculator, innings, bowler1));
     }
 
     @Test
@@ -318,7 +350,7 @@ class InningsCalculatorTest {
         InningsCalculator calculator = calculator();
         alternate(calculator, innings, 4);
         assertEquals(new OverOutcome.Rejected("Bowl10 has bowled their 2 overs! Please choose someone else"),
-                calculator.calculateNextOver(innings, bowler1));
+                over(calculator, innings, bowler1));
     }
 
     @Test
@@ -328,7 +360,7 @@ class InningsCalculatorTest {
         InningsCalculator calculator = calculator();
         alternate(calculator, innings, 2);
         assertEquals(new OverOutcome.Rejected("Bowl10 has bowled their 1 over! Please choose someone else"),
-                calculator.calculateNextOver(innings, bowler1));
+                over(calculator, innings, bowler1));
     }
 
     @Test
@@ -343,7 +375,7 @@ class InningsCalculatorTest {
     void completeInningsReportsCompletionWithoutBowling() {
         Innings innings = innings(MatchType.TEST);
         innings.declare();
-        assertEquals(OverOutcome.COMPLETE, calculator().calculateNextOver(innings, bowler1));
+        assertEquals(OverOutcome.COMPLETE, over(calculator(), innings, bowler1));
         assertTrue(innings.getOvers().isEmpty());
         assertTrue(battersFaced.isEmpty());
     }
@@ -352,9 +384,9 @@ class InningsCalculatorTest {
     void bowlerCanComeBackAfterAnotherBowlersOver() {
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1);
-        calculator.calculateNextOver(innings, bowler2);
-        assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, bowler1));
+        over(calculator, innings, bowler1);
+        over(calculator, innings, bowler2);
+        assertInstanceOf(OverOutcome.Bowled.class, over(calculator, innings, bowler1));
         assertEquals(3, innings.getOvers().size());
         assertEquals(bowler1, innings.getOvers().getLast().bowler());
     }
@@ -365,8 +397,8 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.setRunsToWin(50);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1);
-        assertEquals(OverOutcome.COMPLETE, calculator.calculateNextOver(innings, bowler2));
+        over(calculator, innings, bowler1);
+        assertEquals(OverOutcome.COMPLETE, over(calculator, innings, bowler2));
         assertEquals(0, innings.getRuns());
     }
 
@@ -375,8 +407,8 @@ class InningsCalculatorTest {
         ballCalculator = d -> new BallResult(0, true, d.batter(), WicketType.BOWLED);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, bowler1), "six wickets in the first over");
-        assertEquals(OverOutcome.COMPLETE, calculator.calculateNextOver(innings, bowler2));
+        assertInstanceOf(OverOutcome.Bowled.class, over(calculator, innings, bowler1), "six wickets in the first over");
+        assertEquals(OverOutcome.COMPLETE, over(calculator, innings, bowler2));
         assertEquals(4, innings.getOvers().getLast().ballResults().size(), "the over stops at the last wicket");
         assertEquals(10, innings.getWickets());
         assertEquals(InningsStatus.COMPLETE, innings.getStatus());
@@ -387,8 +419,8 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.setRunsToWin(8);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1);
-        assertEquals(OverOutcome.COMPLETE, calculator.calculateNextOver(innings, bowler2));
+        over(calculator, innings, bowler1);
+        assertEquals(OverOutcome.COMPLETE, over(calculator, innings, bowler2));
         assertEquals(8, innings.getRuns(), "6 then 2 more singles, not a full second over");
         assertEquals(2, innings.getOvers().getLast().ballResults().size());
     }
@@ -406,7 +438,8 @@ class InningsCalculatorTest {
         wicketsOnBalls(3);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        OverOutcome.NeedsBatter stopped = assertInstanceOf(OverOutcome.NeedsBatter.class, calculator.calculateNextOver(innings, bowler1, true));
+        OverOutcome.NeedsBatter stopped = assertInstanceOf(OverOutcome.NeedsBatter.class, overAtUser(calculator,
+                innings, bowler1));
         assertTrue(stopped.partOver().needsBatter());
         assertEquals(bowler1, stopped.partOver().bowler());
         assertEquals(stopped.partOver(), innings.getPartOver());
@@ -417,12 +450,13 @@ class InningsCalculatorTest {
         assertEquals(batting.players().get(1), innings.getPartOver().nonStriker());
         assertEquals(2, innings.getRuns(), "runs earlier in the over count while it's stopped");
 
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.calculateNextOver(innings, bowler2, true), "the next batter must come in first");
+        assertInstanceOf(OverOutcome.Rejected.class, overAtUser(calculator, innings, bowler2),
+                "the next batter must come in first");
         assertInstanceOf(OverOutcome.Rejected.class, calculator.declare(innings), "a side can't declare mid-over");
 
         Player chosen = batting.players().get(6);
         battersFaced.clear();
-        assertInstanceOf(OverOutcome.Bowled.class, calculator.sendInBatter(innings, chosen));
+        assertInstanceOf(OverOutcome.Bowled.class, sendIn(calculator, innings, chosen));
         assertNull(innings.getPartOver());
         assertEquals(1, innings.getOvers().size());
         assertEquals(6, innings.getOvers().getFirst().ballResults().size(), "the over is finished, not restarted");
@@ -437,16 +471,17 @@ class InningsCalculatorTest {
         wicketsOnBalls(3);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1, true);
+        overAtUser(calculator, innings, bowler1);
         Player chosen = batting.players().get(6);
         innings.setAggression(chosen, BattingAggression.ATTACK);
-        assertFalse(calculator.sendInBatter(innings, chosen, null) instanceof OverOutcome.Rejected);
+        assertFalse(sendIn(calculator, innings, chosen) instanceof OverOutcome.Rejected);
         assertEquals(BattingAggression.ATTACK, innings.getAggression(chosen), "no choice leaves it as it was");
 
         wicketsOnBalls(1);
-        calculator.calculateNextOver(innings, bowler2, true);
+        overAtUser(calculator, innings, bowler2);
         Player next = innings.yetToBat().getFirst();
-        assertFalse(calculator.sendInBatter(innings, next, BattingAggression.DEFEND) instanceof OverOutcome.Rejected);
+        assertFalse(calculator.sendInBatter(innings, next, BattingAggression.DEFEND, TestCaptains.USER_BATTING,
+                PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL) instanceof OverOutcome.Rejected);
         assertEquals(BattingAggression.DEFEND, innings.getAggression(next));
     }
 
@@ -455,11 +490,15 @@ class InningsCalculatorTest {
         wicketsOnBalls(1);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.sendInBatter(innings, batting.players().get(2)), "nobody is out");
-        calculator.calculateNextOver(innings, bowler1, true);
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.sendInBatter(innings, batting.players().get(0)), "Bat1 is out");
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.sendInBatter(innings, batting.players().get(1)), "Bat2 is in");
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.sendInBatter(innings, bowler1), "only the batting side can bat");
+        assertInstanceOf(OverOutcome.Rejected.class, sendIn(calculator, innings, batting.players().get(2)),
+                "nobody is out");
+        overAtUser(calculator, innings, bowler1);
+        assertInstanceOf(OverOutcome.Rejected.class, sendIn(calculator, innings, batting.players().get(0)),
+                "Bat1 is out");
+        assertInstanceOf(OverOutcome.Rejected.class, sendIn(calculator, innings, batting.players().get(1)),
+                "Bat2 is in");
+        assertInstanceOf(OverOutcome.Rejected.class, sendIn(calculator, innings, bowler1),
+                "only the batting side can bat");
         assertTrue(innings.getPartOver().needsBatter(), "still waiting");
     }
 
@@ -468,10 +507,10 @@ class InningsCalculatorTest {
         wicketsOnBalls(6);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1, true);
+        overAtUser(calculator, innings, bowler1);
         assertEquals(6, innings.getPartOver().balls().size());
         Player chosen = batting.players().get(10);
-        Over over = ((OverOutcome.Bowled) calculator.sendInBatter(innings, chosen)).over();
+        Over over = ((OverOutcome.Bowled) sendIn(calculator, innings, chosen)).over();
         // The ends change at the end of the over, so the new batter starts at the non-striker's end
         assertEquals(chosen, over.nextOverNonStriker());
         assertEquals(batting.players().get(0), over.nextOverStriker());
@@ -484,13 +523,13 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
         int choices = 0;
-        OverOutcome state = calculator.calculateNextOver(innings, bowler1, true);
+        OverOutcome state = overAtUser(calculator, innings, bowler1);
         while (state != OverOutcome.COMPLETE) {
             if (innings.getPartOver() != null) {
                 choices++;
-                state = calculator.sendInBatter(innings, innings.yetToBat().getFirst());
+                state = sendIn(calculator, innings, innings.yetToBat().getFirst());
             } else {
-                state = calculator.calculateNextOver(innings, innings.getOvers().size() % 2 == 0 ? bowler1 : bowler2, true);
+                state = overAtUser(calculator, innings, innings.getOvers().size() % 2 == 0 ? bowler1 : bowler2);
             }
         }
         assertEquals(10, innings.getWickets());
@@ -502,8 +541,93 @@ class InningsCalculatorTest {
         wicketsOnBalls(6);
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.setMaxOvers(1);
-        assertEquals(OverOutcome.COMPLETE, calculator().calculateNextOver(innings, bowler1, true));
+        assertEquals(OverOutcome.COMPLETE, overAtUser(calculator(), innings, bowler1));
         assertNull(innings.getPartOver());
+    }
+
+    /**
+     * A batting captain who asks the user, as {@link UserCaptain} does, and counts how often they're asked.
+     */
+    private static final class CountingAsks extends RulebookCaptain {
+        private int asked;
+
+        @Override
+        public Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload) {
+            asked++;
+            return Decision.askUser();
+        }
+    }
+
+    @Test
+    void theBattingCaptainIsOnlyAskedWhenThereIsAChoice() {
+        ballCalculator = d -> new BallResult(0, true, d.batter(), WicketType.BOWLED);
+        Innings innings = innings(MatchType.TEST);
+        InningsCalculator calculator = calculator();
+        CountingAsks captain = new CountingAsks();
+        InningsCalculator.Captains captains = new InningsCalculator.Captains(captain, new RulebookCaptain());
+        OverOutcome state = calculator.calculateNextOver(innings, bowler1, captains, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+        while (state != OverOutcome.COMPLETE) {
+            state = innings.getPartOver() != null
+                    ? calculator.sendInBatter(innings, innings.yetToBat().getFirst(), null, captains,
+                    PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL)
+                    : calculator.calculateNextOver(innings, innings.getOvers().size() % 2 == 0 ? bowler1 : bowler2,
+                    captains, PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL);
+        }
+        assertEquals(10, innings.getWickets());
+        assertEquals(8, captain.asked, "not once only one batter is left to come in, nor when nobody is");
+    }
+
+    @Test
+    void theBattingCaptainIsntAskedWithNoBallLeftInTheInnings() {
+        wicketsOnBalls(6);
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        innings.setMaxOvers(1);
+        CountingAsks captain = new CountingAsks();
+        assertEquals(OverOutcome.COMPLETE, calculator().calculateNextOver(innings, bowler1,
+                new InningsCalculator.Captains(captain, new RulebookCaptain()), PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL));
+        assertEquals(0, captain.asked);
+    }
+
+    @Test
+    void theComputersCaptainSendsInTheirChoiceWithoutStopping() {
+        wicketsOnBalls(3);
+        Player chosen = batting.players().get(8);
+        Captain picksBat9 = new RulebookCaptain() {
+            @Override
+            public Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload) {
+                return Decision.made(chosen);
+            }
+        };
+        Innings innings = innings(MatchType.TEST);
+        assertInstanceOf(OverOutcome.Bowled.class, calculator().calculateNextOver(innings, bowler1,
+                InningsCalculator.Captains.both(picksBat9), PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL));
+        assertEquals(chosen, battersFaced.get(3));
+        assertEquals(batting.players().get(2), innings.yetToBat().getFirst());
+    }
+
+    @Test
+    void aStandInChoosesTheNextBatterForTheUser() {
+        wicketsOnBalls(3);
+        Innings innings = innings(MatchType.TEST);
+        InningsCalculator calculator = calculator();
+        overAtUser(calculator, innings, bowler1);
+        PartOver stopped = innings.getPartOver();
+        Player computersChoice = BattingOrderCaptain.nextBatter(innings, stopped, Workload.NONE);
+
+        assertEquals(new OverOutcome.NeedsBatter(stopped), calculator.captainDecides(innings,
+                TestCaptains.USER_BATTING, new UserCaptain(), PitchAttributes.MIDWAY, Workload.NONE,
+                Weather.NEUTRAL), "a stand-in who asks the user leaves play waiting");
+        assertEquals(stopped, innings.getPartOver());
+
+        battersFaced.clear();
+        assertInstanceOf(OverOutcome.Bowled.class, calculator.captainDecides(innings, TestCaptains.USER_BATTING,
+                new RulebookCaptain(), PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL));
+        assertEquals(computersChoice, battersFaced.getFirst());
+        assertEquals(new OverOutcome.Rejected("There's no decision waiting"), calculator.captainDecides(innings,
+                TestCaptains.USER_BATTING, new RulebookCaptain(), PitchAttributes.MIDWAY, Workload.NONE,
+                Weather.NEUTRAL));
     }
 
     @Test
@@ -512,8 +636,8 @@ class InningsCalculatorTest {
         Innings innings = innings(MatchType.TWENTY_OVER);
         innings.setRunsToWin(4);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1, true);
-        assertEquals(OverOutcome.COMPLETE, calculator.sendInBatter(innings, batting.players().get(3)));
+        overAtUser(calculator, innings, bowler1);
+        assertEquals(OverOutcome.COMPLETE, sendIn(calculator, innings, batting.players().get(3)));
         assertEquals(4, innings.getRuns());
         assertEquals(5, innings.getOvers().getFirst().ballResults().size(), "1, W, then three singles");
     }
@@ -522,11 +646,11 @@ class InningsCalculatorTest {
     void declaringEndsATestInnings() {
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1, true);
+        overAtUser(calculator, innings, bowler1);
         assertEquals(OverOutcome.COMPLETE, calculator.declare(innings));
         assertTrue(innings.isDeclared());
         assertEquals(OverOutcome.COMPLETE, calculator.declare(innings), "a repeat just reports the innings is over");
-        assertEquals(OverOutcome.COMPLETE, calculator.sendInBatter(innings, batting.players().get(2)));
+        assertEquals(OverOutcome.COMPLETE, sendIn(calculator, innings, batting.players().get(2)));
     }
 
     @Test
@@ -541,12 +665,12 @@ class InningsCalculatorTest {
         wicketsOnBalls(2);
         Innings innings = innings(MatchType.TEST);
         InningsCalculator calculator = calculator();
-        calculator.calculateNextOver(innings, bowler1, true);
+        overAtUser(calculator, innings, bowler1);
         PartOver stopped = innings.getPartOver();
         ballCalculator = d -> {
             throw new IllegalStateException("broken");
         };
-        assertThrows(IllegalStateException.class, () -> calculator.sendInBatter(innings, batting.players().get(4)));
+        assertThrows(IllegalStateException.class, () -> sendIn(calculator, innings, batting.players().get(4)));
         assertEquals(stopped, innings.getPartOver(), "the wicket and the ball before it are still there");
         assertEquals(1, innings.getRuns());
         assertEquals(1, innings.getWickets());

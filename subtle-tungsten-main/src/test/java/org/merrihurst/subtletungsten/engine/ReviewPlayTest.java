@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -64,13 +66,13 @@ class ReviewPlayTest {
     }
 
     private OverOutcome bowl(Innings innings, Appeal.Side userSide) {
-        return calculator.calculateNextOver(innings, bowler, userSide == Appeal.Side.BATTING, PitchAttributes.MIDWAY,
-                Workload.NONE, Weather.NEUTRAL, userSide);
+        return calculator.calculateNextOver(innings, bowler, TestCaptains.userOn(userSide), PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
     }
 
     private OverOutcome decide(Innings innings, boolean review, Appeal.Side userSide) {
-        return calculator.decideReview(innings, review, userSide, PitchAttributes.MIDWAY, Workload.NONE,
-                Weather.NEUTRAL);
+        return calculator.decideReview(innings, review, TestCaptains.userOn(userSide), PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
     }
 
     private static List<BallResult> latestOver(Innings innings) {
@@ -89,7 +91,8 @@ class ReviewPlayTest {
         assertEquals(1, innings.getWickets());
         assertNull(waiting.striker());
         assertInstanceOf(OverOutcome.Rejected.class, bowl(innings, Appeal.Side.BATTING));
-        assertInstanceOf(OverOutcome.Rejected.class, calculator.sendInBatter(innings, batting.players().get(2)));
+        assertInstanceOf(OverOutcome.Rejected.class, calculator.sendInBatter(innings, batting.players().get(2), null,
+                TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL));
         assertInstanceOf(OverOutcome.Bowled.class, decide(innings, true, Appeal.Side.BATTING));
         assertEquals(0, innings.getWickets());
         assertEquals(6, latestOver(innings).size());
@@ -163,7 +166,7 @@ class ReviewPlayTest {
         assertEquals(Appeal.Status.NOT_REVIEWED, latestOver(innings).get(2).appeal().status());
         appeals.put(7, lbw(false, true, 100));
         assertInstanceOf(OverOutcome.Bowled.class, calculator.calculateNextOver(innings, bowling.players().get(6),
-                false, PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL, Appeal.Side.BOWLING));
+                TestCaptains.USER_BOWLING, PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL));
     }
 
     @Test
@@ -180,6 +183,26 @@ class ReviewPlayTest {
 
         assertEquals(0, innings.reviewsLeft(Appeal.Side.BOWLING));
         assertEquals(Appeal.Status.NOT_REVIEWED, latestOver(innings).get(2).appeal().status());
+    }
+
+    @Test
+    void aStandInDecidesOnlyTheReviewWaitingAndTheUserIsAskedTheNext() {
+        appeals.put(1, lbw(false, true, 90));
+        appeals.put(2, lbw(false, true, 90));
+        Innings innings = fresh();
+        bowl(innings, Appeal.Side.BOWLING);
+        PartOver waiting = innings.getPartOver();
+
+        assertEquals(new OverOutcome.NeedsReview(waiting), calculator.captainDecides(innings,
+                TestCaptains.USER_BOWLING, new UserCaptain(), PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL),
+                "a stand-in who asks the user leaves play waiting");
+        assertEquals(waiting, innings.getPartOver());
+
+        OverOutcome.NeedsReview next = assertInstanceOf(OverOutcome.NeedsReview.class,
+                calculator.captainDecides(innings, TestCaptains.USER_BOWLING, new RulebookCaptain(),
+                        PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL));
+        assertEquals(2, next.partOver().balls().size());
+        assertEquals(Appeal.Status.OVERTURNED, next.partOver().balls().getFirst().appeal().status());
     }
 
     private Innings lastPair() {

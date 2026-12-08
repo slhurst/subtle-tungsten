@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -64,7 +65,8 @@ class BattingOrderCaptainTest {
             return faced.size() == 1 ? new BallResult(0, true, d.batter(), WicketType.BOWLED)
                     : new BallResult(0, false, d.batter(), null);
         }));
-        calculator.calculateNextOver(innings, BOWLING.players().get(10), false, PitchAttributes.MIDWAY, workload);
+        calculator.calculateNextOver(innings, BOWLING.players().get(10), TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
+                workload, Weather.NEUTRAL);
         return faced.get(1);
     }
 
@@ -166,6 +168,7 @@ class BattingOrderCaptainTest {
         InningsCalculator calculator = new InningsCalculator(new OverCalculator(
                 d -> new BallResult(0, true, d.batter(), WicketType.BOWLED)));
         assertInstanceOf(OverOutcome.NeedsBatter.class,
-                calculator.calculateNextOver(innings, BOWLING.players().get(10), true));
+                calculator.calculateNextOver(innings, BOWLING.players().get(10), TestCaptains.USER_BATTING,
+                        PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL));
     }
 }

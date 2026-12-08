@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -110,7 +111,8 @@ public class InningsSimulator {
                 Umpiring.seeded(formRandom.split()));
         // Both sides are captained by the same rules
         Captain captain = new RulebookCaptain();
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator, captain);
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
+        InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
@@ -119,7 +121,8 @@ public class InningsSimulator {
         do {
             Player bowler = captain.chooseBowler(innings, stage);
             captain.instructBatters(innings);
-            inningsCalculator.calculateNextOver(innings, bowler, false, PitchAttributes.MIDWAY, stage.workload());
+            inningsCalculator.calculateNextOver(innings, bowler, captains, PitchAttributes.MIDWAY, stage.workload(),
+                    Weather.NEUTRAL);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return innings;
     }
