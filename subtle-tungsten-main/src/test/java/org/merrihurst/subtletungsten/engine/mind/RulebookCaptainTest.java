@@ -22,9 +22,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,24 +60,11 @@ class RulebookCaptainTest {
     }
 
     @Test
-    void asksItsChooserWithTheInningsAsTheCaptainSeesIt() {
-        Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).overs(3).inProgress().build();
-        List<Object> asked = new ArrayList<>();
-        RulebookCaptain captain = new RulebookCaptain((team, overs, maxOversPerBowler, stage, batters) -> {
-            asked.addAll(List.of(team, overs, maxOversPerBowler, stage, batters));
-            return team.players().getLast();
-        }, _ -> ATTACK);
-
-        assertEquals(bowling.players().getLast(), captain.chooseBowler(innings, MatchStage.NO_MATCH));
-        assertEquals(List.of(bowling, innings.getOvers(), innings.getMaxOversPerBowler(), MatchStage.NO_MATCH,
-                innings.battersAtTheCrease()), asked);
-    }
-
-    @Test
     void tellsEveryBatterOnTheSideHowToPlay() {
-        Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).inProgress().build();
+        // The first ball of a T20, when the openers attack the powerplay
+        Innings innings = innings(batting, bowling, MatchType.TWENTY_OVER).inProgress().build();
 
-        new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(), _ -> ATTACK).instructBatters(innings);
+        new RulebookCaptain().instructBatters(innings);
 
         batting.players().forEach(batter -> assertEquals(ATTACK, innings.getAggression(batter), batter.name()));
     }

@@ -6,8 +6,9 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 
 /**
- * Decides whether the computer bats or bowls first when it wins the toss. Unlike {@link BowlerChooser}, it's shown
- * the pitch, because captains inspect it before the toss and it hasn't been played on yet.
+ * Decides whether the computer bats or bowls first when it wins the toss. Unlike
+ * {@link BasedOnPreviousSpellBowlerChooser}, it's shown the pitch, because captains inspect it before the toss and it
+ * hasn't been played on yet.
  */
 public final class TossChooser {
 

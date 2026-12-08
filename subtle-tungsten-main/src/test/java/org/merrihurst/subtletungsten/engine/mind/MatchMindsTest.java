@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -69,6 +70,21 @@ class MatchMindsTest {
         assertSame(bowling, minds.bowling().team());
         assertSame(battingCaptain, minds.batting().captain());
         assertSame(bowlingCaptain, minds.bowling().captain());
+        assertSame(battingCaptain, minds.captainOf(Appeal.Side.BATTING));
+        assertSame(bowlingCaptain, minds.captainOf(Appeal.Side.BOWLING));
+    }
+
+    @Test
+    void aNameOnBothSidesFindsTheBatter() {
+        // Players are equal by name, so a bowler who shares a batter's name can't be told apart from them
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        players.add(new Player(batter(1).name(), new BattingAttributes(50), new BowlingAttributes(90), true));
+        players.addAll(bowling.players().subList(1, 11));
+        Team namesake = new Team(players.build(), "Namesake", 3);
+        MatchMinds minds = MatchMinds.of(innings(batting, namesake, MatchType.TEST).overs(1).inProgress().build(),
+                MatchStage.NO_MATCH, battingCaptain, bowlingCaptain);
+
+        assertSame(batter(1), minds.mind(namesake.players().getFirst()).player());
     }
 
     @Test

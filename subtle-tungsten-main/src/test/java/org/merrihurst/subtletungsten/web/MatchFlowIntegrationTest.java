@@ -103,6 +103,8 @@ class MatchFlowIntegrationTest {
     }
 
     private static final Pattern BOWLER_OPTION = Pattern.compile("name=\"bowler\" value=\"([^\"]+)\"");
+    private static final Pattern BOWLERS_WICKETS =
+            Pattern.compile("<td class=\"text-end fw-semibold\">[1-9]\\d*</td>\\s*</tr>");
 
     @LocalServerPort
     int port;
@@ -243,9 +245,7 @@ class MatchFlowIntegrationTest {
 
         // A T20 innings ends within 20 overs, whoever is out. Five bowlers share them, as each may only bowl four
         MatchState state = firstOver;
-        boolean bowlerHasWicket = false;
         for (int over = 2; over <= 20 && !state.inningsComplete(); over++) {
-            bowlerHasWicket |= state.scorecard().bowlers().stream().anyMatch(b -> b.wickets() > 0);
             state = aliceStomp.bowl(1L, bowlers.get((over - 1) % 5));
             assertNull(state.error(), "over " + over);
         }
@@ -266,7 +266,7 @@ class MatchFlowIntegrationTest {
         assertTrue(afterInnings.body().contains("to win"), "the chasing side should be told what it needs");
         assertTrue(afterInnings.body().contains("Required R.P.O."));
         // Now and then no bowler takes a wicket all innings, and then there's no best bowling to list
-        assertTrue(!bowlerHasWicket || afterInnings.body().contains("Top bowling"));
+        assertEquals(showsABowlersWicket(afterInnings.body()), afterInnings.body().contains("Top bowling"));
 
         // The player's side then bats against bowlers chosen for the opposition, over by over
         HttpResponse<String> batting = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
@@ -282,8 +282,11 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> result = alice.post("/afterInnings", "matchId=1");
         assertTrue(result.body().contains("Match end"), "the match should be over");
         assertTrue(result.body().contains("won by") || result.body().contains("tie"), "the result should be shown");
-        assertTrue(result.body().contains("Top batting") && result.body().contains("Top bowling"),
-                "the best players should be shown");
+        assertTrue(result.body().contains("Top batting"), "the best batters should be shown");
+        // Play is random, so now and then no bowler takes a wicket in either innings, and then there's no best
+        // bowling to list. The scorecards on the same page say whether one did
+        assertEquals(showsABowlersWicket(result.body()), result.body().contains("Top bowling"),
+                "the best bowlers should be shown");
         String menu = alice.get("/").body();
         assertTrue(menu.contains("<optgroup label=\"Finished\">") && !menu.contains("<optgroup label=\"In progress\">"),
                 "a finished match can be looked back at");
@@ -301,6 +304,14 @@ class MatchFlowIntegrationTest {
         assertEquals(404, notFound.statusCode());
         assertTrue(notFound.body().contains("Something went wrong (404)."),
                 "an error the app didn't raise on purpose shouldn't show its message");
+    }
+
+    /**
+     * Whether a scorecard on the page credits a bowler with a wicket. A bowler's wickets are the last cell in their
+     * row, so a bold count ending a row is one, unlike a batter's runs or the extras.
+     */
+    private static boolean showsABowlersWicket(String page) {
+        return BOWLERS_WICKETS.matcher(page).find();
     }
 
     /**

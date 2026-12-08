@@ -11,12 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
-import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
@@ -602,13 +599,15 @@ class MatchServiceTest {
     @Test
     void theOppositionChoosesItsBowlerForTheStageOfTheMatch() {
         List<MatchStage> seen = new ArrayList<>();
-        BowlerChooser recording = (team, overs, maxOversPerBowler, stage, batters) -> {
-            seen.add(stage);
-            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
+        Captain recording = new RulebookCaptain() {
+            @Override
+            public Player chooseBowler(Innings innings, MatchStage stage) {
+                seen.add(stage);
+                return super.chooseBowler(innings, stage);
+            }
         };
         MatchService recorded = new MatchService(matchRepository,
-                new InningsCalculator(new OverCalculator(ballCalculator)),
-                new RulebookCaptain(recording, new SituationalBattingApproachChooser()), coin, unsaved());
+                new InningsCalculator(new OverCalculator(ballCalculator)), recording, coin, unsaved());
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         // Nobody bowled before this innings, so the bowlers carry nothing into it
@@ -647,13 +646,15 @@ class MatchServiceTest {
     @Test
     void theOppositionChoosesItsBowlerForTheBattersAtTheCrease() {
         List<List<Player>> seen = new ArrayList<>();
-        BowlerChooser recording = (team, overs, maxOversPerBowler, stage, batters) -> {
-            seen.add(batters);
-            return new BasedOnPreviousSpellBowlerChooser().choose(team, overs, maxOversPerBowler, stage, batters);
+        Captain recording = new RulebookCaptain() {
+            @Override
+            public Player chooseBowler(Innings innings, MatchStage stage) {
+                seen.add(innings.battersAtTheCrease());
+                return super.chooseBowler(innings, stage);
+            }
         };
         MatchService recorded = new MatchService(matchRepository,
-                new InningsCalculator(new OverCalculator(ballCalculator)),
-                new RulebookCaptain(recording, new SituationalBattingApproachChooser()), coin, unsaved());
+                new InningsCalculator(new OverCalculator(ballCalculator)), recording, coin, unsaved());
         long id = newMatch();
         recorded.startInnings(client, id, you.id(), them.id());
         assertEquals(List.of(you.players().subList(0, 2)), seen, "the openers");

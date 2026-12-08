@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -92,10 +93,20 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
     }
 
     /**
+     * Players are equal by name, so a name on both XIs finds the batting side's player, as the side batting is
+     * looked at first.
+     *
      * @throws IllegalArgumentException if the player is in neither side's XI
      */
     public PlayerMind mind(Player player) {
         return batting.includes(player) ? batting.mind(player) : bowling.mind(player);
+    }
+
+    /**
+     * @return the captain of the side batting or bowling, such as the side that could review an appeal
+     */
+    public Captain captainOf(Appeal.Side side) {
+        return side == Appeal.Side.BATTING ? batting.captain() : bowling.captain();
     }
 
     /**

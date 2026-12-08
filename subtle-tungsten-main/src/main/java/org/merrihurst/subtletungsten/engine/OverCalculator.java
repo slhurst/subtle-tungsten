@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
-import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
@@ -163,9 +162,7 @@ public class OverCalculator {
         if (left <= 0) {
             return ball.decideReview(false);
         }
-        Captain captain = side == Appeal.Side.BATTING ? conditions.minds().batting().captain()
-                : conditions.minds().bowling().captain();
-        return switch (captain.review(appeal, left, ball.wicket() && nobodyWaiting)) {
+        return switch (conditions.minds().captainOf(side).review(appeal, left, ball.wicket() && nobodyWaiting)) {
             case Decision.Made(Boolean review) -> ball.decideReview(review);
             case Decision.AskUser() -> ball;
         };
