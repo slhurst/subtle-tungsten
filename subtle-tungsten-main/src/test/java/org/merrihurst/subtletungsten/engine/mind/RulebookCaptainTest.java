@@ -3,17 +3,24 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
+import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.engine.ReviewRule;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,5 +112,31 @@ class RulebookCaptainTest {
         Innings innings = innings(batting, bowling, MatchType.TEST).overs(85).inProgress().build();
 
         assertEquals(NewBallRule.ballFor(innings), new RulebookCaptain().takeNewBall(innings));
+    }
+
+    @Test
+    void sendsInTheBatterTheBattingOrderCaptainWould() {
+        Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).overs(48).wickets(3).inProgress().build();
+        PartOver stopped = new PartOver(bowling.players().get(5),
+                ImmutableList.of(new BallResult(0, true, innings.nextStriker(), WicketType.BOWLED)), null,
+                innings.nextNonStriker());
+
+        assertEquals(Decision.made(BattingOrderCaptain.nextBatter(innings, stopped, Workload.NONE)),
+                new RulebookCaptain().nextBatter(innings, stopped, Workload.NONE));
+    }
+
+    @Test
+    void reviewsAsTheReviewRuleWould() {
+        RulebookCaptain captain = new RulebookCaptain();
+
+        for (int doubt : new int[]{0, 59, 60, 74, 75, 100}) {
+            for (int left = 0; left <= 2; left++) {
+                for (boolean lastWicket : new boolean[]{false, true}) {
+                    Appeal appeal = Appeal.pending(WicketType.LBW, null, true, false, doubt);
+                    assertEquals(Decision.made(ReviewRule.reviews(doubt, left, lastWicket)),
+                            captain.review(appeal, left, lastWicket), doubt + " " + left + " " + lastWicket);
+                }
+            }
+        }
     }
 }

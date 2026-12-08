@@ -3,18 +3,23 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
+import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.engine.ReviewRule;
 import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.TossChooser;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -52,6 +57,16 @@ public class RulebookCaptain implements Captain {
     @Override
     public void instructBatters(Innings innings) {
         battingApproachChooser.applyTo(innings);
+    }
+
+    @Override
+    public Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload) {
+        return Decision.made(BattingOrderCaptain.nextBatter(innings, stopped, workload));
+    }
+
+    @Override
+    public Decision<Boolean> review(Appeal appeal, int left, boolean lastWicket) {
+        return Decision.made(ReviewRule.reviews(appeal.doubt(), left, lastWicket));
     }
 
     /**
