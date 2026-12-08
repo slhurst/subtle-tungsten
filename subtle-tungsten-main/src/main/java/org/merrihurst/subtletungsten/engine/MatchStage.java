@@ -68,47 +68,41 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      * @return this stage, with the bowlers' workload replaced
      */
     public MatchStage withWorkload(Workload workload) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
-                patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
     }
 
     /**
      * @return this stage, in a match of the given format
      */
     public MatchStage withMatchType(MatchType matchType) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
-                patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
     }
 
     /**
      * @return this stage, with the weather replaced
      */
     public MatchStage withWeather(Weather weather) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
-                patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
     }
 
     /**
      * @return this stage, on the given pitch, of which only what can be seen is kept
      */
     public MatchStage withPitch(PitchSurface pitch) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
-                patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
     }
 
     /**
      * @return this stage, with this rough on the pitch
      */
     public MatchStage withFootmarks(Footmarks footmarks) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
-                patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
     }
 
     /**
      * @return this stage, with these patches found out about
      */
     public MatchStage withPatches(List<PitchFeature> patches) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
-                patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
     }
 }

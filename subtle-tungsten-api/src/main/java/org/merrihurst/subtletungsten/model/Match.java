@@ -444,7 +444,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
 
     /**
      * The low patches and high spots that bowlers have found out about. They can't be seen, so one is only known once
-     * {@value #BALLS_TO_LEARN_A_PATCH} balls landing on it have kept low or kicked, as the case may be. Like
+     * {@value #BALLS_TO_LEARN_A_PATCH} balls landing on it have kept low or kicked, as the case may be. Only a real
+     * patch is ever learnt, though an uneven pitch may supply some of the balls that give it away. Like
      * {@link #footmarks()} it's worked out from the saved trajectories, and reads the latest innings, so call it while
      * holding that innings' lock.
      */

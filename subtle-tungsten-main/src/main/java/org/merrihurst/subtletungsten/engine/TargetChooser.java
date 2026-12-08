@@ -38,11 +38,11 @@ public final class TargetChooser {
 
     /**
      * A spinner aims at deep enough rough outside the batter's off stump, going round the wicket or over it so as to
-     * bowl from that side; otherwise at an open crack, or failing that a patch known to keep low or kick; otherwise they bowl their stock ball: a good length, which at
-     * their speed is fuller than a seamer's, on the line that lets it turn past the edge or back into the stumps. A
-     * seamer bowls a good length in the off channel unless, in this order of preference, it's the death (yorkers are
-     * hardest to hit), the batter is weak against the short ball, there's a crack or known patch to hit, or the new ball is swinging
-     * (so it's pitched up to give it time to).
+     * bowl from that side; otherwise at an open crack, or failing that a patch known to keep low or kick; otherwise
+     * they bowl their stock ball: a good length, which at their speed is fuller than a seamer's, on the line that lets
+     * it turn past the edge or back into the stumps. A seamer bowls a good length in the off channel unless, in this
+     * order of preference, it's the death (yorkers are hardest to hit), the batter is weak against the short ball,
+     * there's a crack or known patch to hit, or the new ball is swinging (so it's pitched up to give it time to).
      */
     public static BowlingPlan choose(BowlingSituation situation) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();

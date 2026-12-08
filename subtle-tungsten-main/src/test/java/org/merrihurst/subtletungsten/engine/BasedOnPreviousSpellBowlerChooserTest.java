@@ -346,5 +346,12 @@ class BasedOnPreviousSpellBowlerChooserTest {
                 MatchStage.NO_MATCH.withFootmarks(atB), batters));
         assertEquals(seamer, objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE,
                 MatchStage.NO_MATCH.withFootmarks(atA), batters));
+        // The second over comes from the other end, so it's the rough at end A that it lands in
+        Player other = side.players().getLast();
+        ImmutableList<Over> one = ImmutableList.of(new Over(other, ImmutableList.of(), batters.get(0), batters.get(1)));
+        assertEquals(spinner, objUnderTest.choose(side, one, Integer.MAX_VALUE,
+                MatchStage.NO_MATCH.withFootmarks(atA), batters));
+        assertEquals(seamer, objUnderTest.choose(side, one, Integer.MAX_VALUE,
+                MatchStage.NO_MATCH.withFootmarks(atB), batters));
     }
 }
