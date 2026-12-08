@@ -1,10 +1,9 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-
-import java.util.function.Function;
 
 /**
  * Works out what a ball does once the bowler has decided what to do with it. {@link Delivering} draws it from the
@@ -13,8 +12,27 @@ import java.util.function.Function;
 public interface TrajectoryModel {
 
     /**
-     * @param surfaceAt how the pitch plays at a spot, which is asked about wherever the ball lands
+     * @param pitch the pitch at the end the ball is bowled towards, which is asked about wherever the ball lands
      * @return the path of the ball
      */
-    Trajectory bowl(BowlingSituation situation, BowlingPlan plan, Function<PitchSpot, PitchAttributes> surfaceAt);
+    Trajectory bowl(BowlingSituation situation, BowlingPlan plan, Surface pitch);
+
+    /**
+     * What's under a spot.
+     */
+    @FunctionalInterface
+    interface Surface {
+
+        /**
+         * @return how the pitch plays there
+         */
+        PitchAttributes at(PitchSpot spot);
+
+        /**
+         * @return which way the ball tends to bounce there, or {@link Bounce#TRUE} if neither
+         */
+        default Bounce bounceBias(PitchSpot spot) {
+            return Bounce.TRUE;
+        }
+    }
 }

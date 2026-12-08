@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Match;
@@ -37,7 +38,7 @@ class MatchStageTest {
     @Test
     void aTestStartsInTheMorningSession() {
         assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST), MatchType.TEST, Weather.NEUTRAL,
-                        PitchSurface.NEUTRAL),
+                        PitchSurface.NEUTRAL, Footmarks.NONE, List.of()),
                 atStart(MatchType.TEST));
     }
 

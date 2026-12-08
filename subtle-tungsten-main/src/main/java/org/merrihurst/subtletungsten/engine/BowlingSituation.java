@@ -23,9 +23,11 @@ import java.util.Objects;
  * @param weather the weather the ball is bowled in
  * @param rough   the rough at the end the ball is bowled towards
  * @param cracks  the open cracks at that end
+ * @param patches the low patches and high spots at that end that have been found out about
  */
 public record BowlingSituation(Player bowler, Player batter, InningsPhase phase, int ballAge, double fatigue,
-                               Weather weather, List<Footmarks.Rough> rough, List<PitchArea> cracks) {
+                               Weather weather, List<Footmarks.Rough> rough, List<PitchArea> cracks,
+                               List<PitchArea> patches) {
 
     public BowlingSituation {
         Objects.requireNonNull(bowler, "bowler");
@@ -34,6 +36,7 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
         Objects.requireNonNull(weather, "weather");
         rough = List.copyOf(rough);
         cracks = List.copyOf(cracks);
+        patches = List.copyOf(patches);
         if (ballAge < 0 || fatigue < 0) {
             throw new IllegalArgumentException("Ball age and fatigue can't be negative: " + ballAge + ", " + fatigue);
         }
@@ -44,30 +47,34 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
      */
     public static BowlingSituation of(Player bowler, Player batter) {
         return new BowlingSituation(bowler, batter, InningsPhase.NONE, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
-                Weather.NEUTRAL, List.of(), List.of());
+                Weather.NEUTRAL, List.of(), List.of(), List.of());
     }
 
     public BowlingSituation withPhase(InningsPhase phase) {
-        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks);
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
     }
 
     public BowlingSituation withBallAge(int ballAge) {
-        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks);
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
     }
 
     public BowlingSituation withFatigue(double fatigue) {
-        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks);
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
     }
 
     public BowlingSituation withWeather(Weather weather) {
-        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks);
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
     }
 
     public BowlingSituation withRough(List<Footmarks.Rough> rough) {
-        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks);
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
     }
 
     public BowlingSituation withCracks(List<PitchArea> cracks) {
-        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks);
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
+    }
+
+    public BowlingSituation withPatches(List<PitchArea> patches) {
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches);
     }
 }
