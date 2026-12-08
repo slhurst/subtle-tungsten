@@ -91,6 +91,8 @@ final class Commentator {
     private static final double SHARP_TURN_CM = 20;
 
     private final Match match;
+    /** The rough before each over that has needed it, as working it out goes through every earlier ball. */
+    private final Map<Integer, Footmarks> roughBefore = new HashMap<>();
     private final long matchId;
     private final int inningsNumber;
     private final MatchType matchType;
@@ -241,7 +243,7 @@ final class Commentator {
     private boolean inTheRough(Trajectory trajectory, int over) {
         End towards = End.of(over - 1).opposite();
         // An over's own follow-throughs are at the other end, so the rough before it is the rough all through it
-        return match.footmarksBefore(over - 1).patches().stream()
+        return roughBefore.computeIfAbsent(over - 1, match::footmarksBefore).patches().stream()
                 .anyMatch(rough -> rough.depth() >= Footmarks.Rough.VISIBLE_DEPTH
                         && rough.covers(towards, trajectory.landed()));
     }

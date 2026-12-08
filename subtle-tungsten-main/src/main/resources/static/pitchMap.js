@@ -28,7 +28,7 @@ function drawMark(group, facing, mark) {
     var centre = pitchPoint(facing, mark.end, mark.fromStumpsM, mark.lineCm);
     var width = mark.widthCm * PITCH_MAP.unitsPerCm;
     var height = mark.lengthM * PITCH_MAP.unitsPerMetre;
-    var kind = "pitch-" + mark.kind.toLowerCase().replace("_", "-");
+    var kind = "pitch-" + mark.kind.toLowerCase().replace(/_/g, "-");
     if (mark.kind === "CRACK") {
         // A jagged line along the longer side of the area it covers
         var upright = height >= width;
