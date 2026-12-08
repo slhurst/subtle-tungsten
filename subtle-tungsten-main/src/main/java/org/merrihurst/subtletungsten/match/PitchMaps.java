@@ -25,7 +25,10 @@ final class PitchMaps {
     static PitchMap of(Match match) {
         List<PitchMap.Mark> marks = new ArrayList<>();
         // Only what anyone can see, so that the user is told no more than the computer's captain
-        for (PitchFeature feature : MatchStage.of(match).pitch().features()) {
+        MatchStage stage = MatchStage.of(match);
+        List<PitchFeature> known = new ArrayList<>(stage.pitch().features());
+        known.addAll(stage.patches());
+        for (PitchFeature feature : known) {
             PitchMap.Kind kind = switch (feature) {
                 case PitchFeature.Crack _ -> PitchMap.Kind.CRACK;
                 case PitchFeature.LowPatch _ -> PitchMap.Kind.LOW_PATCH;
@@ -39,7 +42,7 @@ final class PitchMaps {
                         area.lengthM(), area.widthCm(), 1));
             }
         }
-        for (Footmarks.Rough rough : match.footmarks().patches()) {
+        for (Footmarks.Rough rough : stage.footmarks().patches()) {
             if (rough.depth() >= Footmarks.Rough.VISIBLE_DEPTH) {
                 marks.add(new PitchMap.Mark(PitchMap.Kind.ROUGH, rough.end(), rough.centre().fromStumpsM(),
                         rough.centre().lineCm(), 2 * Footmarks.Rough.HALF_LENGTH_M,

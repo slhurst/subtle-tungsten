@@ -51,10 +51,14 @@ class PitchMapsTest {
     }
 
     private Innings bowled(int overs) {
+        return bowled(overs, Bounce.TRUE);
+    }
+
+    private Innings bowled(int overs, Bounce bounce) {
         Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
         BallResult ball = new BallResult(0, false, you.players().get(0), null)
                 .withNonStriker(you.players().get(1))
-                .withTrajectory(new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE));
+                .withTrajectory(new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce));
         for (int i = 0; i < overs; i++) {
             innings.addOver(new Over(them.players().get(2), ImmutableList.copyOf(Collections.nCopies(6, ball)),
                     you.players().get(1), you.players().get(0)));
@@ -75,6 +79,13 @@ class PitchMapsTest {
         assertEquals(End.A, map.facing());
         assertEquals(List.of(PitchMap.Kind.CRACK, PitchMap.Kind.ROUGH, PitchMap.Kind.ROUGH),
                 map.marks().stream().map(PitchMap.Mark::kind).toList());
+    }
+
+    @Test
+    void aLowPatchShowsOnceBallsHaveKeptLowOnIt() {
+        PitchMap map = PitchMaps.of(match(bowled(2, Bounce.KEPT_LOW)));
+
+        assertEquals(List.of(PitchMap.Kind.LOW_PATCH), map.marks().stream().map(PitchMap.Mark::kind).toList());
     }
 
     @Test
