@@ -89,8 +89,8 @@ final class ShotDirection {
                               Player keeper, Trajectory trajectory) {
         SplittableRandom random = new SplittableRandom(((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery);
         BattingHand hand = ball.batter().battingAttributes().hand();
-        int[] weights = trajectory == null ? null : weights(trajectory, hand, bowler);
-        ToIntFunction<Zone> shots = weighted(Zone::weight, weights);
+        int[] multipliers = trajectory == null ? null : weights(trajectory, hand, bowler);
+        int[] shots = weighted(Zone::weight, multipliers);
         if (ball.wicket()) {
             return wicket(random, hand, ball, bowler, keeper, shots);
         }
@@ -111,7 +111,7 @@ final class ShotDirection {
             return shot(hand, between(random, -160, -95), reach, false);
         }
         return offTheBat(random, hand, ball.batterRuns(), ball.extra() == Extra.NO_BALL, shots,
-                weighted(Zone::sixWeight, weights));
+                weighted(Zone::sixWeight, multipliers));
     }
 
     /**
@@ -137,18 +137,18 @@ final class ShotDirection {
     }
 
     /**
-     * @return the weight of each zone, multiplied by the ball's weights if it has any
+     * @param multipliers what to multiply each zone's weight by, in the order of {@code ZONES}, or {@code null} to leave
+     *                    them as they are
+     * @return the weight of each zone, in the same order
      */
-    private static ToIntFunction<Zone> weighted(ToIntFunction<Zone> weight, int[] weights) {
-        if (weights == null) {
-            return weight;
-        }
-        // Zones are all different, so each is found at its own place
-        return zone -> weight.applyAsInt(zone) * weights[Arrays.asList(ZONES).indexOf(zone)];
+    private static int[] weighted(ToIntFunction<Zone> weight, int[] multipliers) {
+        return IntStream.range(0, ZONES.length)
+                .map(i -> weight.applyAsInt(ZONES[i]) * (multipliers == null ? 1 : multipliers[i]))
+                .toArray();
     }
 
     private static MatchState.Shot offTheBat(SplittableRandom random, BattingHand hand, int runs, boolean noBall,
-                                             ToIntFunction<Zone> shots, ToIntFunction<Zone> sixes) {
+                                             int[] shots, int[] sixes) {
         // Half of the balls not scored off are left alone or missed
         if (runs == 0 && (noBall || random.nextBoolean())) {
             return null;
@@ -169,7 +169,7 @@ final class ShotDirection {
     }
 
     private static MatchState.Shot wicket(SplittableRandom random, BattingHand hand, BallResult ball, Player bowler,
-                                          Player keeper, ToIntFunction<Zone> shots) {
+                                          Player keeper, int[] shots) {
         return switch (ball.wicketType()) {
             case CAUGHT -> catchingChance(random, hand, ball.fielder(), bowler, keeper, shots);
             case RUN_OUT -> {
@@ -185,7 +185,7 @@ final class ShotDirection {
      */
     private static MatchState.Shot catchingChance(SplittableRandom random, BattingHand hand, Player fielder,
                                                   Player bowler, Player keeper,
-                                                  ToIntFunction<Zone> shots) {
+                                                  int[] shots) {
         if (keeper != null && keeper.equals(fielder)) {
             // Mostly off the outside edge
             int side = random.nextInt(5) == 0 ? -1 : 1;
@@ -200,11 +200,11 @@ final class ShotDirection {
         return shot(hand, angle, reach, true);
     }
 
-    private static int angle(SplittableRandom random, ToIntFunction<Zone> weight) {
-        int pick = random.nextInt(Arrays.stream(ZONES).mapToInt(weight).sum());
+    private static int angle(SplittableRandom random, int[] weights) {
+        int pick = random.nextInt(Arrays.stream(weights).sum());
         int i = 0;
-        while (pick >= weight.applyAsInt(ZONES[i])) {
-            pick -= weight.applyAsInt(ZONES[i]);
+        while (pick >= weights[i]) {
+            pick -= weights[i];
             i++;
         }
         return between(random, ZONES[i].from(), ZONES[i].to());
