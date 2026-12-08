@@ -13,8 +13,8 @@ ball calculator profiles.
   `BallCalculator.calculateBall`: a new influence on the ball is a new component there (and, if it's the same for a
   whole over, on `OverCalculator.Conditions`), not a new overload. Tests start from `Delivery.of` and
   `Conditions.of` and change what they need with the `with` methods.
-- The pitch is becoming a surface with places that play differently, and each ball a `Trajectory` that lands
-  somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the plan and its status.
+- The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
+  somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
   reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,

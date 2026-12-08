@@ -18,7 +18,11 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 
 ## Status
 
-- **Step 1 (types) is done.** The `model.pitch` types and `Delivery.landing` exist; nothing uses them yet.
+All eight steps are done. Still open:
+
+- The calibration plays every innings half way through a match, so late-match rough isn't calibrated.
+- Accuracy counts twice: in how widely a bowler's landings spread, and in the older scoring edge and wides.
+- A wide is drawn separately from where the ball landed, so the pitch map can show one pitching near the stumps.
 
 ## Principles
 
@@ -114,7 +118,7 @@ zones by line, length and hand when a ball has a trajectory.
 
 ## Steps (one PR each, with the determinism test unchanged)
 
-1. **Types (done).** The `model.pitch` types, `Landing` and `Delivery.landing`. Nothing uses them.
+1. **Types.** The `model.pitch` types, `Landing` and `Delivery.landing`.
 2. **Pitch types and surface.** `PitchType`, `PitchFeature`, `PitchSurface`, drawn when a match is made, saved (format
    8), and described in the conditions panel. `Match.pitch()` follows the type's curve.
 3. **Plans and bowling them.** `TargetChooser`, `PlayerMind.plan`, `TrajectoryModel` with `Delivering`, and the
