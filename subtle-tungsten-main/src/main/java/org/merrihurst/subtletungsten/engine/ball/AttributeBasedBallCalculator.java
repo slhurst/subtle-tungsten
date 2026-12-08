@@ -64,14 +64,16 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     {@link BallOdds#extra})</li>
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
  *     pitch (see {@link DismissalMix})</li>
+ *     <li>a ball with a {@link Landing.Pitched pitched landing} is judged on the pitch where it landed, and its length,
+ *     line, movement and bounce shift the edges, the wides and how a wicket falls (see {@link LandingEffect})</li>
  * </ul>
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
- * speed on a {@link PitchAttributes#MIDWAY} pitch in {@link Weather#NEUTRAL} weather with a ball
- * {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any {@link InningsPhase phase} (so in a Test, or
- * when no phase is given), gets the same odds as from {@link ProbabilityBasedBallCalculator}, unless they're a spinner
- * turning the ball away from the batter. The probability-based calculator ignores phases, so in a limited-overs match
- * the two differ by the phase's field.
+ * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in
+ * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any
+ * {@link InningsPhase phase} (so in a Test, or when no phase is given), gets the same odds as from
+ * {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
+ * probability-based calculator ignores phases, so in a limited-overs match the two differ by the phase's field.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")
@@ -244,7 +246,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * way; the keeping decides how many byes get through (see {@link BallOdds#byeFactor}); the batter's state how set,
      * tired and nervous they are (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)}); the pressure shifts
      * the chance of a wicket (see {@link BallOdds#underPressure}); the weather shifts the bowler's rating (see
-     * {@link #weatherRating}); and the phase sets the field (see {@link BallOdds#inPhase}).
+     * {@link #weatherRating}); the phase sets the field (see {@link BallOdds#inPhase}); and the landing says how the
+     * pitch played and what else the ball did (see {@link LandingEffect}).
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {
@@ -252,7 +255,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         Player batter = delivery.batter();
         MatchType matchType = delivery.matchType();
         BattingAggression aggression = delivery.aggression();
-        PitchAttributes pitch = delivery.pitch();
+        LandingEffect landing = LandingEffect.of(delivery);
+        PitchAttributes pitch = landing.surface();
         int ballAge = delivery.ballAge();
         InningsPhase phase = delivery.phase();
         BallOdds odds = BallOdds.of(matchType);
@@ -272,27 +276,30 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
         double shortBall = shortBallEdge(batting, bowling);
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating
-                - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall;
+                - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
+                + landing.survivalEdge();
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
-                - (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT - NEUTRAL_EDGE + shortBall;
+                - (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT - NEUTRAL_EDGE + shortBall
+                + landing.scoringEdge();
 
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
-        BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase)).withField(BallOdds.power(batting));
+        BallOdds.Approach scoring = chosen.withField(BallOdds.inPhase(phase)).withField(BallOdds.power(batting))
+                .withField(new BallOdds.Approach(1, 1, landing.boundaryFactor()));
         // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
         double running = BallOdds.running(batting, partner);
         double runOutRisk = BallOdds.runOutRisk(batting, partner);
+        DismissalMix mix = landing.applyTo(DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
-        BallOdds.Approach survival = chosen.withWickets(
-                DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge).wicketsWithRunOuts(runOutRisk));
+        BallOdds.Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
 
-        Extra extra = odds.extra(random, bowling, delivery.keeping());
+        Extra extra = odds.extra(random, bowling, delivery.keeping(), landing.wideFactor());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }
         return switch (odds.wicket(random, survivalEdge, survival, phase)) {
-            case OUT -> wicket(random, bowler, batter, aggression, pitch, matchType, ballAge, runOutRisk);
+            case OUT -> wicket(random, batter, mix.withRunOuts(runOutRisk));
             case CAUGHT_IN_THE_RING -> new BallResult(0, true, batter, WicketType.CAUGHT);
             case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring, running), false, batter, null);
         };
