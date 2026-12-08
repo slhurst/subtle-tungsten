@@ -527,17 +527,9 @@ public class MatchService {
      *                   whose bowler is already known
      */
     public Reply setField(UUID clientId, Long matchId, Position position, FieldPreset preset, String bowlerName) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side isn't bowling");
-            }
+        return onTheField(clientId, matchId, position, bowlerName, (match, innings, bowler) -> {
             if (preset == null) {
                 return new Reply.Refused("Please choose a field");
-            }
-            PartOver partOver = innings.getPartOver();
-            Player bowler = partOver != null ? partOver.bowler() : inXi(innings.getBowlingTeam(), bowlerName);
-            if (bowler == null) {
-                return new Reply.Refused("Please choose a bowler");
             }
             BowlingStyle style = bowler.bowlingAttributes().style();
             InningsPhase phase = innings.phase();
@@ -550,8 +542,80 @@ public class MatchService {
             if (!preset.suits(innings.getMatchType(), phase, style)) {
                 return new Reply.Refused("The " + preset.label() + " field doesn't suit " + bowler.name() + " now");
             }
-            innings.setField(new FieldSetting(field, preset));
+            return setFieldFor(match, innings, bowler, new FieldSetting(field, preset));
+        });
+    }
+
+    /**
+     * Sets the field of the user's side to one they've placed themselves, from the next ball on.
+     *
+     * @param adjustedFrom the preset they started from, or {@code null} if none
+     * @param bowlerName   as for {@link #setField}
+     */
+    public Reply setCustomField(UUID clientId, Long matchId, Position position,
+                                List<org.merrihurst.subtletungsten.model.field.Position> positions,
+                                FieldPreset adjustedFrom, String bowlerName) {
+        return onTheField(clientId, matchId, position, bowlerName, (match, innings, bowler) -> {
+            if (positions.size() != Field.SIZE || positions.stream().anyMatch(Objects::isNull)
+                    || positions.stream().distinct().count() != Field.SIZE) {
+                return new Reply.Refused("A field needs " + Field.SIZE + " fielders in different positions");
+            }
+            Field field = new Field(positions);
+            InningsPhase phase = innings.phase();
+            Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
+            if (broken.isPresent()) {
+                return new Reply.Refused(broken.get());
+            }
+            // Fielders put back where the preset has them leave it as it was, free to follow the phase and bowler
+            boolean adjusted = adjustedFrom == null
+                    || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).equals(field);
+            return setFieldFor(match, innings, bowler, new FieldSetting(field, adjustedFrom, adjusted));
+        });
+    }
+
+    /**
+     * Keeps the field a bowler has now, to be set again whenever they bowl, or stops keeping it. While one is kept,
+     * changing the bowler's field changes what's kept.
+     *
+     * @param bowlerName as for {@link #setField}
+     */
+    public Reply keepField(UUID clientId, Long matchId, Position position, String bowlerName, boolean keep) {
+        return onTheField(clientId, matchId, position, bowlerName, (match, innings, bowler) -> {
+            FieldSetting current = FieldViews.next(innings, bowler);
+            if (keep) {
+                innings.keepField(bowler, current);
+            } else {
+                // So the bowler's coming over still has the field the page shows
+                innings.setField(current);
+                innings.forgetField(bowler);
+            }
             return inPlay(match);
+        });
+    }
+
+    private Reply setFieldFor(Match match, Innings innings, Player bowler, FieldSetting setting) {
+        innings.setField(setting);
+        if (innings.getKeptFields().containsKey(bowler)) {
+            innings.keepField(bowler, setting);
+        }
+        return inPlay(match);
+    }
+
+    private interface FieldAction {
+        Reply apply(Match match, Innings innings, Player bowler);
+    }
+
+    private Reply onTheField(UUID clientId, Long matchId, Position position, String bowlerName, FieldAction action) {
+        return play(clientId, matchId, position, (match, innings) -> {
+            if (isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side isn't bowling");
+            }
+            PartOver partOver = innings.getPartOver();
+            Player bowler = partOver != null ? partOver.bowler() : inXi(innings.getBowlingTeam(), bowlerName);
+            if (bowler == null) {
+                return new Reply.Refused("Please choose a bowler");
+            }
+            return action.apply(match, innings, bowler);
         });
     }
 

@@ -226,7 +226,7 @@ final class Commentator {
      */
     private String fieldChange(FieldSetting setting, Player bowler) {
         FieldPreset preset = setting.preset();
-        boolean unadjusted = FieldViews.unadjusted(setting);
+        boolean unadjusted = !setting.adjusted();
         Object now = unadjusted ? preset : setting.field();
         Object before = fields.put(bowler, now);
         if (now.equals(before == null ? FieldPreset.STANDARD : before)) {

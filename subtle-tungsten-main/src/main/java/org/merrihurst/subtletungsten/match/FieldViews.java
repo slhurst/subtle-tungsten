@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
@@ -11,7 +12,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
-import java.util.Arrays;
+import java.util.Optional;
 
 /**
  * Works out the field each ball was bowled to, and describes fields to the page.
@@ -36,19 +37,20 @@ final class FieldViews {
     }
 
     /**
-     * @return whether the field is its preset's as it comes, rather than adjusted. Any phase's version counts, as a
-     * field stays where it is when the phase or bowler changes
+     * @return the field the bowler would bowl the next ball to, on the user's side: during an over the one set, and
+     * between overs the one their over would start with
      */
-    static boolean unadjusted(FieldSetting setting) {
-        return setting.preset() != null && Arrays.stream(InningsPhase.values())
-                .anyMatch(phase -> Arrays.stream(BowlingStyle.values())
-                        .anyMatch(style -> setting.preset().field(phase, style).equals(setting.field())));
+    static FieldSetting next(Innings innings, Player bowler) {
+        Optional<FieldSetting> set = innings.getPartOver() == null
+                ? UserCaptain.fieldToStartAnOver(innings, bowler) : innings.getField();
+        return set.orElseGet(() -> new FieldSetting(
+                FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style()), FieldPreset.STANDARD));
     }
 
     static MatchState.FieldView view(FieldSetting setting, FieldPlacement placement, BattingHand hand) {
         FieldPreset preset = setting.preset();
         String label = preset == null ? "Custom"
-                : unadjusted(setting) ? preset.label() : "Custom (from " + preset.label() + ")";
+                : !setting.adjusted() ? preset.label() : "Custom (from " + preset.label() + ")";
         return new MatchState.FieldView(preset == null ? null : preset.name(), label,
                 setting.field().positions().stream().map(position -> {
                     Player player = placement.players().get(position);

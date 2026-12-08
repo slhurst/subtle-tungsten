@@ -1,16 +1,36 @@
 package org.merrihurst.subtletungsten.model.field;
 
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
  * A field as a captain has set it. Matches are saved with the positions' and preset's names.
  *
- * @param field  where the fielders stand
- * @param preset the preset the field is, or was adjusted from, or {@code null} if it came from none
+ * @param field    where the fielders stand
+ * @param preset   the preset the field is, or was adjusted from, or {@code null} if it came from none
+ * @param adjusted whether fielders have been moved, so the field stays as it is rather than following its preset to
+ *                 another phase or bowler. It's always so for a field that none of its preset's versions gives, and
+ *                 can be said of one that matches another phase's or bowler's version
  */
-public record FieldSetting(Field field, FieldPreset preset) {
+public record FieldSetting(Field field, FieldPreset preset, boolean adjusted) {
 
     public FieldSetting {
         Objects.requireNonNull(field, "field");
+        adjusted = adjusted || preset == null || !isVersion(field, preset);
+    }
+
+    /**
+     * A field adjusted only if its preset doesn't give it.
+     */
+    public FieldSetting(Field field, FieldPreset preset) {
+        this(field, preset, false);
+    }
+
+    private static boolean isVersion(Field field, FieldPreset preset) {
+        return Arrays.stream(InningsPhase.values()).anyMatch(phase -> Arrays.stream(BowlingStyle.values())
+                .anyMatch(style -> preset.field(phase, style).equals(field)));
     }
 }

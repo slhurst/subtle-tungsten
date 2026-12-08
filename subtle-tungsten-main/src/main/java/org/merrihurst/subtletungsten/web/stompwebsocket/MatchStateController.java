@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.stompwebsocket;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.FieldChoice;
+import org.merrihurst.subtletungsten.api.dto.toserver.FieldKeeping;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
@@ -92,13 +93,26 @@ public class MatchStateController {
     }
 
     /**
-     * Sets the field of the user's side to a preset, from the next ball on.
+     * Sets the field of the user's side, to a preset or as adjusted, from the next ball on.
      */
     @MessageMapping("/field")
     @SendToUser(destinations = "/queue/state", broadcast = false)
     public MatchState field(@Payload FieldChoice request, SimpMessageHeaderAccessor headers) {
-        return toMatchState(matchService.setField(clientId(headers), request.matchId, request.position,
+        return toMatchState(request.positions == null
+                ? matchService.setField(clientId(headers), request.matchId, request.position, request.preset,
+                request.bowlerName)
+                : matchService.setCustomField(clientId(headers), request.matchId, request.position, request.positions,
                 request.preset, request.bowlerName));
+    }
+
+    /**
+     * Keeps a bowler's field, or stops keeping it.
+     */
+    @MessageMapping("/keepField")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState keepField(@Payload FieldKeeping request, SimpMessageHeaderAccessor headers) {
+        return toMatchState(matchService.keepField(clientId(headers), request.matchId, request.position,
+                request.bowlerName, request.keep));
     }
 
     /**

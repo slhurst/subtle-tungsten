@@ -83,9 +83,15 @@ public final class MatchMapper {
      * hold appeals (see {@link #withMissingBallFields}). Versions 1 to 7 don't
      * hold the pitch, as every match was played on the same one (see {@link #withNeutralPitch}), and versions 1 to 8
      * don't hold trajectories, as where balls landed wasn't modelled (see {@link #withMissingBallFields}).
-     * Versions 1 to 9 don't hold fields, as none were set (see {@link #withMissingFields}).
+     * Versions 1 to 9 don't hold fields, as none were set, and version 10 doesn't say whether a field was adjusted, as
+     * fielders couldn't be moved (see {@link #withMissingFields}).
      */
-    public static final int FORMAT_VERSION = 10;
+    public static final int FORMAT_VERSION = 11;
+
+    /**
+     * The version before adjusted fields were saved. Its match rows are the same as the current ones.
+     */
+    static final int WITHOUT_ADJUSTED_FIELDS = 10;
 
     /**
      * The version before fields were saved. Its match rows are the same as the current ones.
@@ -173,7 +179,8 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES -> JSON.readValue(stored.json(), MatchRow.class);
+            case FORMAT_VERSION, WITHOUT_ADJUSTED_FIELDS, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES ->
+                    JSON.readValue(stored.json(), MatchRow.class);
             case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
             case WITHOUT_STOPPAGES -> beforePitch(withNoStoppages(JSON.readTree(stored.json())));
             case WITHOUT_BATTER_TRAITS -> beforePitch(withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))));
@@ -338,7 +345,8 @@ public final class MatchMapper {
     }
 
     /**
-     * Says of an innings saved before version {@link #FORMAT_VERSION} that no field was set or kept in it. As with
+     * Says of an innings saved before version {@link #WITHOUT_ADJUSTED_FIELDS} that no field was set or kept in it,
+     * and of one saved before version {@link #FORMAT_VERSION} that no fielder had been moved in its fields. As with
      * {@link #withMissingBallFields}, the match's version can't tell whether it's needed, as an old innings' row stays
      * as it was after the match's row has moved on. Like {@link #withBowlerRatings}, it only touches objects.
      *
@@ -352,8 +360,20 @@ public final class MatchMapper {
             if (!object.has("keptFields")) {
                 object.putObject("keptFields");
             }
+            for (JsonNode change : object.path("fieldChanges")) {
+                addMissingAdjusted(change.path("field"));
+            }
+            for (JsonNode kept : object.path("keptFields")) {
+                addMissingAdjusted(kept);
+            }
         }
         return innings;
+    }
+
+    private static void addMissingAdjusted(JsonNode field) {
+        if (field instanceof ObjectNode object && !object.has("adjusted")) {
+            object.put("adjusted", false);
+        }
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -551,11 +571,11 @@ public final class MatchMapper {
     }
 
     private static SavedField saved(FieldSetting setting) {
-        return new SavedField(setting.field().positions(), setting.preset());
+        return new SavedField(setting.field().positions(), setting.preset(), setting.adjusted());
     }
 
     private static FieldSetting setting(SavedField saved) {
-        return new FieldSetting(new Field(saved.positions()), saved.preset());
+        return new FieldSetting(new Field(saved.positions()), saved.preset(), saved.adjusted());
     }
 
     private static SavedOver saved(Over over) {

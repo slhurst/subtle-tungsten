@@ -41,6 +41,7 @@ import java.util.Objects;
  * Version 8 adds the pitch to the {@link MatchRow}; a match saved before is read with a balanced pitch with no features,
  * the one it was played on. Version 9 adds the trajectory a ball may have had. A ball saved before had none.
  * Version 10 adds each innings' field changes and the fields kept for bowlers. An innings saved before had none.
+ * Version 11 adds whether a field was adjusted by moving fielders. None saved before had been.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -211,9 +212,10 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     /**
-     * @param preset {@code null} if the field came from no preset
+     * @param preset   {@code null} if the field came from no preset
+     * @param adjusted whether fielders have been moved from where the preset puts them
      */
-    public record SavedField(List<Position> positions, FieldPreset preset) {
+    public record SavedField(List<Position> positions, FieldPreset preset, boolean adjusted) {
         public SavedField {
             positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
         }

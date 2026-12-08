@@ -159,6 +159,28 @@ class UserCaptainTest {
     }
 
     @Test
+    void aFieldKeptForTheBowlerComesBackAtTheStartOfTheirOverOnly() {
+        Innings innings = innings(bowling, batting, MatchType.TEST).inProgress().build();
+        Player bowler = bowling.players().get(5);
+        PartOver over = PartOver.start(bowler, batting.players().get(0), batting.players().get(1));
+        BowlingStyle style = bowler.bowlingAttributes().style();
+        FieldSetting kept = new FieldSetting(
+                preset(FieldPreset.STANDARD, InningsPhase.NONE, style).field(), FieldPreset.STANDARD, true);
+        FieldSetting other = preset(FieldPreset.SAVE_THE_SINGLE, InningsPhase.NONE, style);
+        innings.keepField(bowler, kept);
+
+        new UserCaptain().setField(innings, over, null);
+        assertEquals(kept, innings.fieldAt(0).orElseThrow());
+
+        PartOver afterWicket = new PartOver(bowler, ImmutableList.of(
+                new BallResult(0, true, batting.players().get(0), WicketType.BOWLED)),
+                batting.players().get(2), batting.players().get(1));
+        innings.setField(other, afterWicket);
+        new UserCaptain().setField(innings, afterWicket, null);
+        assertEquals(other, innings.fieldAt(1).orElseThrow(), "a change during the over isn't undone");
+    }
+
+    @Test
     void needsAnAdviser() {
         assertThrows(NullPointerException.class, () -> new UserCaptain(null));
     }

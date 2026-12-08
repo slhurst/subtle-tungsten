@@ -523,11 +523,20 @@ class MatchMapperTest {
     }
 
     /**
-     * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
+     * The rows of the version 1 sample, as they were stored before adjusted fields were. Like that sample, don't edit
+     * it to make this pass.
      */
     @Test
     void sampleOfFormatVersion10Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(10);
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(sampleOfVersion(10)));
+    }
+
+    /**
+     * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion11Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(11);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
@@ -539,6 +548,28 @@ class MatchMapperTest {
      */
     @Test
     void fieldsAreReadByTheNamesOfTheirPositionsAndPreset() throws IOException {
+        StoredMatch stored = sampleOfVersion(11);
+        MatchStore.StoredInnings first = stored.inningses().getFirst();
+        Match plain = MatchMapper.decode(stored);
+        String bowler = plain.inningses().getFirst().getBowlingTeam().players().getLast().name();
+        String field = "{\"positions\":[\"FIRST_SLIP\",\"SECOND_SLIP\",\"GULLY\",\"POINT\",\"COVER\",\"MID_OFF\","
+                + "\"MID_ON\",\"MIDWICKET\",\"LONG_LEG\"],\"preset\":\"STANDARD\",\"adjusted\":false}";
+        String row = first.json().replace("\"fieldChanges\":[],\"keptFields\":{}",
+                "\"fieldChanges\":[{\"ball\":3,\"field\":" + field + "}],\"keptFields\":{\"" + bowler + "\":" + field + "}");
+        List<MatchStore.StoredInnings> inningses = new ArrayList<>(stored.inningses());
+        inningses.set(0, new MatchStore.StoredInnings(0, row, first.overs()));
+
+        Innings loaded = MatchMapper.decode(new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json(), inningses)).inningses().getFirst();
+
+        FieldSetting standard = new FieldSetting(
+                FieldPreset.STANDARD.field(InningsPhase.NONE, BowlingStyle.FAST), FieldPreset.STANDARD);
+        assertEquals(List.of(new FieldChange(3, standard)), loaded.getFieldChanges());
+        assertEquals(standard, loaded.getKeptFields().get(loaded.getBowlingTeam().players().getLast()));
+    }
+
+    @Test
+    void fieldsSavedBeforeFieldersCouldBeMovedAreUnadjusted() throws IOException {
         StoredMatch stored = sampleOfVersion(10);
         MatchStore.StoredInnings first = stored.inningses().getFirst();
         Match plain = MatchMapper.decode(stored);
@@ -564,7 +595,8 @@ class MatchMapperTest {
         Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).overs(3).inProgress().build();
         FieldSetting attacking = new FieldSetting(
                 FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST), FieldPreset.ATTACKING);
-        FieldSetting custom = new FieldSetting(attacking.field().move(Position.COVER, Position.POINT), null);
+        // Adjusted, though it matches a version of its preset, which only the flag can say
+        FieldSetting custom = new FieldSetting(attacking.field(), FieldPreset.ATTACKING, true);
         innings.setField(attacking);
         innings.keepField(innings.getBowlingTeam().players().getLast(), custom);
 

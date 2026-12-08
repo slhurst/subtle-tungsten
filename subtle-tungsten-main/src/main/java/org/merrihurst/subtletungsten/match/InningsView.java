@@ -170,7 +170,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                         PlayAlerts.expensiveOver(innings)),
                 position(match), null, Reviews.of(innings, balls, overBowler),
                 PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
-                nextField(innings,
+                nextField(innings, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)));
     }
@@ -186,13 +186,19 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @param bowler who is bowling or expected to, or {@code null} if nobody can be said to
      * @return the field as it stands for the next ball, or {@code null} without a bowler to set it for
      */
-    private static MatchState.FieldView nextField(Innings innings, Player bowler) {
+    private static MatchState.FieldView nextField(Innings innings, boolean playerBatting, Player bowler) {
         if (bowler == null) {
             return null;
         }
-        PartOver partOver = innings.getPartOver();
-        FieldSetting setting = FieldViews.setting(innings, innings.ballsBowled(partOver), innings.getOvers().size(),
-                bowler);
+        // The computer's captain only chooses once the over starts, but the user's side's field can be told now
+        FieldSetting setting = playerBatting
+                ? FieldViews.setting(innings, innings.ballsBowled(innings.getPartOver()), innings.getOvers().size(),
+                bowler)
+                : FieldViews.next(innings, bowler);
+        return view(innings, setting, bowler);
+    }
+
+    static MatchState.FieldView view(Innings innings, FieldSetting setting, Player bowler) {
         Player striker = innings.nextStriker();
         return FieldViews.view(setting, FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler),
                 striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand());
