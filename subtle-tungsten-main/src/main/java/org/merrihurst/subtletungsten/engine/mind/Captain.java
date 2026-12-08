@@ -3,12 +3,15 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.function.Function;
 
@@ -38,6 +41,27 @@ public interface Captain {
      * Tells the side batting in the innings how to play the next over.
      */
     void instructBatters(Innings innings);
+
+    /**
+     * Decides who goes in next for the side batting, after a wicket has stopped the over. Only asked when there's a
+     * real choice: more than one batter still to come in, and a ball left in the innings for them to face. Otherwise
+     * the next in the order goes in without asking anyone.
+     *
+     * @param innings  the innings, whose finished overs don't include the one stopped
+     * @param stopped  the over the wicket has stopped, with nobody on strike
+     * @param workload the clock, which says how far off stumps is
+     */
+    Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload);
+
+    /**
+     * Decides whether to review the umpire's decision on an appeal, for the side that could review it.
+     *
+     * @param appeal     the appeal, as the umpire gave it
+     * @param left       the reviews the side has left, not counting any the appeal itself might cost
+     * @param lastWicket whether the decision ends the side's innings, so there's nothing to save a review for
+     * @return whether to review. A side with no reviews left never does, so isn't asked
+     */
+    Decision<Boolean> review(Appeal appeal, int left, boolean lastWicket);
 
     /**
      * Decides when the side batting in the next innings of a match will declare. The innings keeps the answer and

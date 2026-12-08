@@ -24,7 +24,7 @@ import java.util.List;
  * It's worked out from the scorecard and the clock, so draws no random numbers. A side whose batters' power equals
  * their overall rating has no hitters to promote.
  */
-final class BattingOrderCaptain {
+public final class BattingOrderCaptain {
 
     /**
      * A wicket with no more than this many overs left in the day, counting the one being bowled, brings in a
@@ -63,7 +63,7 @@ final class BattingOrderCaptain {
      * @param workload the clock, which says how far off stumps is
      * @return who should come in
      */
-    static Player nextBatter(Innings innings, PartOver stopped, Workload workload) {
+    public static Player nextBatter(Innings innings, PartOver stopped, Workload workload) {
         List<Player> waiting = innings.yetToBat(stopped);
         if (isNearlyStumps(innings, stopped, workload)) {
             // No hitter is promoted either, as this is no time to send in someone to take risks
