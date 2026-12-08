@@ -45,6 +45,9 @@ final class FieldOdds {
     /** The extra wickets from deep fielders covering every shot, who catch the ones hit in the air. */
     private static final double DEEP_CATCHES = 0.08;
 
+    /** The zone weights of a ball that wasn't landed, whatever the batter's hand and the bowler's speed. */
+    private static final int[] USUAL = ShotZones.shots(null, null, 0);
+
     private FieldOdds() {
     }
 
@@ -57,10 +60,8 @@ final class FieldOdds {
         return switch (effect) {
             case FieldEffect.Standard _ -> inPhase;
             case FieldEffect.Placed(Field field) -> {
-                // Without a trajectory the weights are the average ones, whatever the hand and speed
-                int[] zones = ShotZones.shots(null, null, 0);
-                BallOdds.Approach set = raw(field, zones);
-                BallOdds.Approach standard = raw(FieldPreset.STANDARD.field(phase, style), zones);
+                BallOdds.Approach set = raw(field, USUAL);
+                BallOdds.Approach standard = raw(FieldPreset.STANDARD.field(phase, style), USUAL);
                 // Each ratio is exactly 1 for the standard field, which leaves the phase's numbers untouched
                 yield new BallOdds.Approach(inPhase.wicketFactor() * (set.wicketFactor() / standard.wicketFactor()),
                         inPhase.scoringFactor() * (set.scoringFactor() / standard.scoringFactor()),
@@ -76,8 +77,7 @@ final class FieldOdds {
      */
     private static BallOdds.Approach raw(Field field, int[] weights) {
         double total = Arrays.stream(weights).sum();
-        int[] usual = ShotZones.shots(null, null, 0);
-        double usualTotal = Arrays.stream(usual).sum();
+        double usualTotal = Arrays.stream(USUAL).sum();
         double wickets = 1;
         double scoring = 1;
         double boundaries = 1;
@@ -87,7 +87,7 @@ final class FieldOdds {
             double deep = covered(count(field, zone, Depth.DEEP));
             // Close catchers wait for edges, which are far commoner than their zones' share of shots would suggest, so
             // they're only weighted by how much busier than usual the zone is
-            double busy = share / (usual[zone.ordinal()] / usualTotal);
+            double busy = share / (USUAL[zone.ordinal()] / usualTotal);
             double catchers = (1 - Math.pow(NEXT_CLOSE_CATCHER, count(field, zone, Depth.CLOSE)))
                     / (1 - NEXT_CLOSE_CATCHER);
             wickets += CLOSE_CATCHES * busy * catchers + share * (RING_CATCHES * ring + DEEP_CATCHES * deep);

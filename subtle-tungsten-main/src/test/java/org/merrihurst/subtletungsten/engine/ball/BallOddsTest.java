@@ -106,6 +106,17 @@ class BallOddsTest {
         assertEquals(1, middle.wicketFactor());
     }
 
+    /**
+     * A wicket factor below 1 takes catches out of the dismissal mix, which is meant for a defensive field. A phase
+     * with one would do that to the standard field too, so it would need thinking about.
+     */
+    @Test
+    void noPhaseMakesWicketsLessLikely() {
+        for (InningsPhase phase : InningsPhase.values()) {
+            assertTrue(BallOdds.inPhase(phase).wicketFactor() >= 1, phase.toString());
+        }
+    }
+
     @Test
     void outsideThePowerplayAWicketIsDrawnAsBefore() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
