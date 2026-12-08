@@ -73,7 +73,9 @@ final class FieldOdds {
     /**
      * What a field is worth on its own, which only means something compared with another's.
      *
-     * @param weights how often shots go to each zone, as {@link ShotZones#shots} gives them
+     * @param weights how often shots go to each zone, as {@link ShotZones#shots} gives them. It's only ever the usual
+     *                weights for now; it's a parameter so that the field can be judged against where a landed ball is
+     *                likely to go
      */
     private static BallOdds.Approach raw(Field field, int[] weights) {
         double total = Arrays.stream(weights).sum();

@@ -28,10 +28,10 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
 
     /**
      * Only overall ratings count here, so the batter's overall rating decides how well they attack or defend. The
-     * ball's age, the bowler's tiredness, the weather, the phase and the field don't count either, but like the attribute-based
-     * calculator it allows for how set, tired and nervous the batter is and for the pressure on the batting side, the
-     * keeper still decides how many byes get through, and the format still shapes how wickets fall (see
-     * {@link DismissalMix}).
+     * ball's age, the bowler's tiredness, the weather, the phase and the field don't count either, but like the
+     * attribute-based calculator it allows for how set, tired and nervous the batter is and for the pressure on the
+     * batting side, the keeper still decides how many byes get through, and the format still shapes how wickets fall
+     * (see {@link DismissalMix}).
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {

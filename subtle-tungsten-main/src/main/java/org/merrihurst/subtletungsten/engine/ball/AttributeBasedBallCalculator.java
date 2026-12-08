@@ -74,8 +74,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  * accuracy and movement), bowling at their style's typical
  * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in
  * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any
- * {@link InningsPhase phase} (so in a Test, or when no phase is given) to the standard field, gets the same odds as from
- * {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
+ * {@link InningsPhase phase} (so in a Test, or when no phase is given) to the standard field, gets the same odds as
+ * from {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
  * probability-based calculator ignores phases, so in a limited-overs match the two differ by the phase's field.
  */
 @Component
@@ -249,8 +249,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * way; the keeping decides how many byes get through (see {@link BallOdds#byeFactor}); the batter's state how set,
      * tired and nervous they are (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)}); the pressure shifts
      * the chance of a wicket (see {@link BallOdds#underPressure}); the weather shifts the bowler's rating (see
-     * {@link #weatherRating}); the phase and the field scale the odds (see {@link FieldOdds}); and the landing says how the
-     * pitch played and what else the ball did (see {@link LandingEffect}).
+     * {@link #weatherRating}); the phase and the field scale the odds (see {@link FieldOdds}); and the landing says how
+     * the pitch played and what else the ball did (see {@link LandingEffect}).
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {

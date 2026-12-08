@@ -50,7 +50,8 @@ class DeliveryTest {
                 .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER).withLanding(landing)
                 .withField(field);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
-                PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing, field),
+                PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing,
+                field),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }

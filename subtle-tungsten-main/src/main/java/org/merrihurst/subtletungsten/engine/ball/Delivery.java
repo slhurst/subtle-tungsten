@@ -55,9 +55,10 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
      * new batter playing normally on a {@link PitchAttributes#MIDWAY} pitch, a fresh bowler with a ball
      * {@link AttributeBasedBallCalculator#NEW_BALL_OVERS} overs old, an average keeper, no pressure,
      * {@link Weather#NEUTRAL} weather, no {@link InningsPhase phase}, no non-striker to count, a
-     * {@link Landing#NEUTRAL neutral} landing and the {@link FieldEffect#STANDARD standard} field. The {@code with} methods change one thing from there. Unlike
-     * {@code OverCalculator.Conditions.of}, which is the start of an innings and so has a new ball, the ball here is the
-     * age at which its age makes no difference, so that only what a test changes counts.
+     * {@link Landing#NEUTRAL neutral} landing and the {@link FieldEffect#STANDARD standard} field. The {@code with}
+     * methods change one thing from there. Unlike {@code OverCalculator.Conditions.of}, which is the start of an
+     * innings and so has a new ball, the ball here is the age at which its age makes no difference, so that only what a
+     * test changes counts.
      */
     public static Delivery of(Player bowler, Player batter, MatchType matchType) {
         return new Delivery(bowler, batter, matchType, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
