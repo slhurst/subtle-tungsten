@@ -308,7 +308,9 @@ class MatchFlowIntegrationTest {
 
     /**
      * Whether a scorecard on the page credits a bowler with a wicket. A bowler's wickets are the last cell in their
-     * row, so a bold count ending a row is one, unlike a batter's runs or the extras.
+     * row, so a bold count ending a row is one, unlike a batter's runs or the extras. It reads the markup of
+     * {@code partials/inningsSummary.mustache}, so a change to that table's cells or classes must change this too.
+     * The model can't be asked instead, as the scorecard is gone from the match state once the innings is complete.
      */
     private static boolean showsABowlersWicket(String page) {
         return BOWLERS_WICKETS.matcher(page).find();

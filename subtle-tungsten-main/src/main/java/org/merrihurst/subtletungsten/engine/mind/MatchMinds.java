@@ -103,7 +103,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
     }
 
     /**
-     * @return the captain of the side batting or bowling, such as the side that could review an appeal
+     * @return the captain of the side batting or bowling, for example to ask the side that could review an appeal
      */
     public Captain captainOf(Appeal.Side side) {
         return side == Appeal.Side.BATTING ? batting.captain() : bowling.captain();
