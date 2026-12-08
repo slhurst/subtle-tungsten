@@ -53,10 +53,12 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 - `Angle`: over or round the wicket.
 - `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.
 - `Trajectory(angle, target, landed, swingCm, deviationCm, bounce)`: one ball's path. Saved on `BallResult` from step 3.
-- To come in step 2: `PitchFeature` (sealed: `Crack`, `LowPatch`, `HighSpot`, each with an end, an area and an effect
-  that can grow with the match), `PitchType` (where the pitch's attributes start and end, and how many features of each
-  kind it gets; `BALANCED` is today's curve) and `PitchSurface(type, features)` on `Match`, beside the weather. There's
-  no ground or venue yet, so the type is drawn for each match.
+- `PitchFeature` (sealed: `Crack`, `LowPatch`, `HighSpot`): an end, a `PitchArea`, a bounce bias and an effect that
+  grows with the match.
+- `PitchType`: where the pitch's attributes start and end, and how many features of each kind it gets. `BALANCED` is
+  the curve there was before.
+- `PitchSurface(type, features)`: on `Match`, beside the weather, drawn by `PitchPreparation`. There's no ground or
+  venue yet, so the type is drawn for each match.
 
 ### Engine
 
@@ -65,8 +67,8 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 - `Footmarks.of(...)`: rebuilt from the saved trajectories. A bowler from end E scuffs end E on their follow-through
   side, decided by arm and angle: a right-armer over the wicket roughs up outside a left-hander's off stump. The rough
   deepens with balls bowled, more for quicker bowlers, and plays more as the pitch dries.
-- `PitchSurface.at(end, spot, progress, footmarks)`: the pitch as a whole, plus every feature and patch of rough at that
-  spot.
+- `PitchSurface.at(end, spot, progress, days)`: the pitch as a whole, plus every feature at that spot, where `end` is the
+  one the ball is bowled towards. Footmarks will add the rough there.
 - **Choosing the target** is the bowler's decision: `PlayerMind.plan(BowlingSituation)` returns a
   `BowlingPlan(angle, target)` by asking a new rulebook class, `TargetChooser`. The stock ball depends on style (a
   seamer on a good length in the off channel, a spinner fuller), and changes for rough outside the batter's off stump at
@@ -84,7 +86,8 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
   landed replaces the pitch as a whole in the bowler's rating; length and line add to the edges (full and straight
   threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
   deviation and bounce shift the dismissal mix (kept low: bowled and LBW; steep or big deviation: edges and gloves;
-  turn from the rough: bat-pad catches and stumpings). How likely a wide is follows the line, without changing how many
+  turn from the rough, meaning more spin where it landed than on the pitch as a whole: bat-pad catches
+  and stumpings; pitched outside leg: no LBW). How likely a wide is follows the line, without changing how many
   numbers are drawn. The other calculators ignore the landing.
 
 ### Perception and captaincy

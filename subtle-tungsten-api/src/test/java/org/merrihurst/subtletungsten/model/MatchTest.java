@@ -1,5 +1,11 @@
 package org.merrihurst.subtletungsten.model;
 
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -712,5 +718,18 @@ class MatchTest {
     void noDewIsToComeWithoutAnyInTheForecast() {
         MatchType t = MatchType.TWENTY_OVER;
         assertFalse(match(t, inProgress(innings(a, b, t, 100, 2))).isDewToCome());
+    }
+
+    @Test
+    void pitchAtASpotFollowsTheMatchesDaysAndFeatures() {
+        PitchSpot spot = new PitchSpot(6, 0);
+        PitchSurface surface = new PitchSurface(PitchType.DUSTBOWL,
+                List.of(new PitchFeature.LowPatch(End.A, new PitchArea(spot, 1, 20))));
+        Match match = new Match(1, ImmutableList.of(), a, b,
+                MatchType.TEST, null, MatchWeather.NEUTRAL, surface);
+
+        assertEquals(PitchType.DUSTBOWL.at(0, 5), match.pitch());
+        assertEquals(match.pitch(), match.pitchAt(End.B, spot));
+        assertEquals(surface.at(End.A, spot, 0, 5), match.pitchAt(End.A, spot));
     }
 }

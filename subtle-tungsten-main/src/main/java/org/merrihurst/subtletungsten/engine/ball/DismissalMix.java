@@ -29,6 +29,12 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
     static final int COMMON_ROLLS = 99;
 
     /**
+     * The rolls always left to catches however a ball landed, as the factors for a landing multiply together and could
+     * otherwise claim more than there are. A poor runner's extra run outs then take their share of these too.
+     */
+    static final double LEAST_CAUGHT_ROLLS = 5;
+
+    /**
      * How much more often the ball beats the bat and hits the stumps or pads per point of
      * {@link PitchAttributes#unevenBounce()} above a midway pitch's, or less often per point below. That's 15% per 25
      * points, so a {@link PitchAttributes#WORN} pitch gives 15% more bowleds and LBWs than a midway one, and a
@@ -139,6 +145,22 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
         }
         double share = 1 / wicketsWithRunOuts(runOutBy);
         return scaled(share, share, share, runOutBy * share);
+    }
+
+    /**
+     * @return this mix with the bowled, LBW and stumped chances multiplied by what the ball's landing makes of them,
+     * scaled back together if that would leave fewer than {@link #LEAST_CAUGHT_ROLLS} for catches. Run outs stay as
+     * they were, and with every factor 1 so does everything else.
+     */
+    DismissalMix landed(double bowledBy, double lbwBy, double stumpedBy) {
+        DismissalMix landed = scaled(bowledBy, lbwBy, stumpedBy, 1);
+        double claimed = landed.bowled + landed.lbw + landed.stumped;
+        double most = COMMON_ROLLS - runOut - LEAST_CAUGHT_ROLLS;
+        if (claimed <= most) {
+            return landed;
+        }
+        double share = most / claimed;
+        return landed.scaled(share, share, share, 1);
     }
 
     /** Whatever the other dismissals leave. */

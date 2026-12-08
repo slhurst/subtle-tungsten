@@ -225,7 +225,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
                     ShotDirection.of(matchId, inningsNumber, earlier.size() + 1, i + 1, ball, bowler,
-                            innings.getBowlingTeam().wicketkeeper())));
+                            // Balls don't record their trajectories yet
+                            innings.getBowlingTeam().wicketkeeper(), null)));
         }
         return List.copyOf(replay);
     }

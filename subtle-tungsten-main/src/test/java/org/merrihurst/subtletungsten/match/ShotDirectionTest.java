@@ -6,6 +6,10 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -15,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +36,7 @@ class ShotDirectionTest {
     }
 
     private static MatchState.Shot shot(long matchId, int over, int delivery, BallResult ball) {
-        return ShotDirection.of(matchId, 1, over, delivery, ball, BOWLER, KEEPER);
+        return ShotDirection.of(matchId, 1, over, delivery, ball, BOWLER, KEEPER, null);
     }
 
     /** The shots the same ball would be given at many different points in a match, leaving out those with none */
@@ -76,12 +81,12 @@ class ShotDirectionTest {
     void eachInningsOfAMatchSendsItsBallsDifferentWays() {
         BallResult four = scoring(4, RIGHT);
         assertNotEquals(IntStream.range(1, 20).mapToObj(over -> shot(1, over, 1, four)).toList(),
-                IntStream.range(1, 20).mapToObj(over -> ShotDirection.of(1, 2, over, 1, four, BOWLER, KEEPER)).toList());
+                IntStream.range(1, 20).mapToObj(over -> ShotDirection.of(1, 2, over, 1, four, BOWLER, KEEPER, null)).toList());
     }
 
     @Test
     void aCatchCanBePlacedForASideWithNoKeeper() {
-        assertTrue(ShotDirection.of(1, 1, 1, 1, caughtBy(FIELDER), BOWLER, null).aerial());
+        assertTrue(ShotDirection.of(1, 1, 1, 1, caughtBy(FIELDER), BOWLER, null, null).aerial());
     }
 
     @Test
@@ -165,6 +170,59 @@ class ShotDirectionTest {
     void aDismissalAtTheStumpsSendsItNowhere() {
         for (WicketType type : List.of(WicketType.BOWLED, WicketType.LBW, WicketType.STUMPED)) {
             assertEquals(List.of(), many(new BallResult(0, true, RIGHT, type)), type.name());
+        }
+    }
+
+    /** A ball landing this far up the pitch and this far towards the batter's off side */
+    private static Trajectory landing(double fromStumpsM, double offsideCm, Player batter) {
+        PitchSpot spot = PitchSpot.forBatter(fromStumpsM, offsideCm, batter.battingAttributes().hand());
+        return new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE);
+    }
+
+    private static List<MatchState.Shot> many(BallResult ball, Trajectory trajectory) {
+        return IntStream.range(0, 3000)
+                .mapToObj(i -> ShotDirection.of(1, 1, 1 + i / 6, 1 + i % 6, ball, BOWLER, KEEPER, trajectory))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    /** The share of a right-hander's shots that go to the off side */
+    private static double offSide(List<MatchState.Shot> shots) {
+        return shots.stream().filter(s -> s.bearing() < 180).count() / (double) shots.size();
+    }
+
+    @Test
+    void theLineDecidesWhichSideItTendsToGo() {
+        for (int runs : List.of(1, 6)) {
+            BallResult ball = scoring(runs, RIGHT);
+            List<Double> shares = Stream.of(-60, -25, 0, 25, 60)
+                    .map(cm -> offSide(many(ball, landing(6, cm, RIGHT))))
+                    .toList();
+            assertEquals(shares.stream().sorted().distinct().toList(), shares);
+        }
+    }
+
+    @Test
+    void shortBallsAreHitSquareAndFullOnesStraight() {
+        // Counts those within 35 degrees of straight past the bowler, from a full toss to a long hop
+        List<Long> straight = Stream.of(-0.5, 1.0, 4.0, 7.0, 9.0, 12.0)
+                .map(metres -> many(scoring(4, RIGHT), landing(metres, 0, RIGHT)).stream()
+                        .filter(s -> s.bearing() <= 35 || s.bearing() >= 325)
+                        .count())
+                .toList();
+        assertTrue(straight.get(2) > straight.get(3) && straight.get(3) > straight.get(4)
+                && straight.get(4) > straight.get(5), straight::toString);
+        assertTrue(straight.get(0) > straight.get(5) && straight.get(1) > straight.get(5), straight::toString);
+    }
+
+    @Test
+    void aLeftHandersShotsMirrorARightHandersForTheSameBallToThem() {
+        for (int over = 1; over <= 50; over++) {
+            MatchState.Shot right = ShotDirection.of(1, 1, over, 1, scoring(2, RIGHT), BOWLER, KEEPER,
+                    landing(9, 40, RIGHT));
+            MatchState.Shot left = ShotDirection.of(1, 1, over, 1, scoring(2, LEFT), BOWLER, KEEPER,
+                    landing(9, 40, LEFT));
+            assertEquals((360 - right.bearing()) % 360, left.bearing());
         }
     }
 

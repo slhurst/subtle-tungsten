@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
+import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -15,6 +16,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -148,7 +150,8 @@ public class MatchService {
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
-                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random));
+                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random),
+                PitchPreparation.draw(random));
         save(clientId, match.id());
         return match;
     }
@@ -173,16 +176,17 @@ public class MatchService {
         Team formedPlayer = Form.drawFor(playerTeam, random);
         Team formedOpposition = Form.drawFor(oppositionTeam, random);
         MatchWeather weather = drawWeather(type, random);
+        PitchSurface surface = PitchPreparation.draw(random);
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
-                weather);
+                weather, surface);
         // A match this call has just created already has these teams. One the form started earlier is changed here, in
-        // one atomic step, so that it can't change once a toss has got in first. Like the form, its weather is drawn
-        // afresh, as the format may have changed
+        // one atomic step, so that it can't change once a toss has got in first. Like the form, its weather and pitch are
+        // drawn afresh, as the format may have changed
         Match updated = matchRepository.update(clientId, match.id(),
                 current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather));
+                        weather, surface));
         save(clientId, updated.id());
         return updated;
     }

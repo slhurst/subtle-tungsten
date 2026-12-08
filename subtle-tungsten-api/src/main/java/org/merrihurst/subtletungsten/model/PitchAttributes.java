@@ -43,6 +43,17 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
      * @return the pitch at that point
      */
     public static PitchAttributes at(double progress, int days) {
+        return between(FRESH, WORN, progress, days);
+    }
+
+    /**
+     * Like {@link #at(double, int)}, for a pitch that starts and ends somewhere else, as the different
+     * {@link org.merrihurst.subtletungsten.model.pitch.PitchType types} do.
+     *
+     * @param fresh the pitch at the start of the match
+     * @param worn  the pitch at the end of it
+     */
+    public static PitchAttributes between(PitchAttributes fresh, PitchAttributes worn, double progress, int days) {
         if (days < 1) {
             throw new IllegalArgumentException("days must be at least 1, not " + days);
         }
@@ -52,13 +63,13 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
         double throughDay = p * days - day;
         // Each day falls by dailyFall, and the night gives back OVERNIGHT_SEAM_RECOVERY of it, so over the match the
         // seam falls by dailyFall * (days - (days - 1) * recovery), which must be the whole way from fresh to worn
-        double dailyFall = (FRESH.seamMovement - WORN.seamMovement)
+        double dailyFall = (fresh.seamMovement - worn.seamMovement)
                 / (days - (days - 1) * OVERNIGHT_SEAM_RECOVERY);
-        double seam = FRESH.seamMovement - dailyFall * (day * (1 - OVERNIGHT_SEAM_RECOVERY) + throughDay);
+        double seam = fresh.seamMovement - dailyFall * (day * (1 - OVERNIGHT_SEAM_RECOVERY) + throughDay);
         return new PitchAttributes(
                 (int) Math.round(seam),
-                interpolate(FRESH.unevenBounce, WORN.unevenBounce, p),
-                interpolate(FRESH.spin, WORN.spin, p));
+                interpolate(fresh.unevenBounce, worn.unevenBounce, p),
+                interpolate(fresh.spin, worn.spin, p));
     }
 
     private static int interpolate(int from, int to, double progress) {
