@@ -13,6 +13,8 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -83,6 +85,14 @@ final class Commentator {
             "the chance goes begging");
     private static final List<String> OTHER_OUT = List.of("a rare way to go", "you don't see that often");
 
+    /**
+     * How far a spinner's ball has to turn out of the rough to have spat out of it.
+     */
+    private static final double SHARP_TURN_CM = 20;
+
+    private final Match match;
+    /** The rough before each over that has needed it, as working it out goes through every earlier ball. */
+    private final Map<Integer, Footmarks> roughBefore = new HashMap<>();
     private final long matchId;
     private final int inningsNumber;
     private final MatchType matchType;
@@ -96,6 +106,7 @@ final class Commentator {
 
     private Commentator(Match match, Function<BallResult, Trajectory> trajectories) {
         this.trajectories = trajectories;
+        this.match = match;
         this.matchId = match.id();
         this.inningsNumber = match.inningses().size();
         this.matchType = match.type();
@@ -167,7 +178,7 @@ final class Commentator {
             conceded += ball.bowlerRuns();
             wicket |= ball.wicket();
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
-                    + pitched(trajectories.apply(ball), bowler)
+                    + pitched(ball, bowler, number)
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1))
                     : appealed(ball, bowler, wording(number, i + 1))) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
@@ -181,14 +192,21 @@ final class Commentator {
     }
 
     /**
+     * @param over which over of the innings it was bowled in, counting from 1
      * @return how the ball pitched and bounced, ready to go before what came of it, or nothing if there's nothing to
      * remark on: no trajectory, or a good length that bounced true
      */
-    private static String pitched(Trajectory trajectory, Player bowler) {
+    private String pitched(BallResult ball, Player bowler, int over) {
+        Trajectory trajectory = trajectories.apply(ball);
         if (trajectory == null) {
             return "";
         }
         Length length = Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph());
+        // A wide is called for passing out of reach, so how it came off the pitch is beside the point. Only a bouncer
+        // over the batter's head says why it was one
+        if (ball.extra() == Extra.WIDE) {
+            return length == Length.SHORT ? "pitched short, " : "";
+        }
         String where = switch (length) {
             case FULL_TOSS -> "a full toss";
             case YORKER -> "a yorker";
@@ -198,14 +216,36 @@ final class Commentator {
             case SHORT -> "pitched short";
         };
         // A full toss never touches the pitch, so has no bounce to speak of
-        Bounce bounce = length == Length.FULL_TOSS ? Bounce.TRUE : trajectory.bounce();
-        String how = switch (bounce) {
+        String how = length == Length.FULL_TOSS ? "" : offThePitch(trajectory, bowler, length, over);
+        String both = where.isEmpty() || how.isEmpty() ? where + how : where + " and " + how;
+        return both.isEmpty() ? "" : both + ", ";
+    }
+
+    private String offThePitch(Trajectory trajectory, Player bowler, Length length, int over) {
+        // Every yorker stays down, so one that kept low needn't be said to
+        Bounce bounce = length == Length.YORKER && trajectory.bounce() == Bounce.KEPT_LOW
+                ? Bounce.TRUE : trajectory.bounce();
+        boolean turned = bowler.bowlingAttributes().style().isSpin()
+                && Math.abs(trajectory.deviationCm()) >= SHARP_TURN_CM;
+        if ((turned || bounce != Bounce.TRUE) && inTheRough(trajectory, over)) {
+            return bounce == Bounce.KEPT_LOW ? "kept low out of the rough" : "spat out of the rough";
+        }
+        return switch (bounce) {
             case KEPT_LOW -> "kept low";
             case TRUE -> "";
             case STEEP -> "climbed steeply";
         };
-        String both = where.isEmpty() || how.isEmpty() ? where + how : where + " and " + how;
-        return both.isEmpty() ? "" : both + ", ";
+    }
+
+    /**
+     * @return whether it landed in rough that was there to be seen when the over began
+     */
+    private boolean inTheRough(Trajectory trajectory, int over) {
+        End towards = End.of(over - 1).opposite();
+        // An over's own follow-throughs are at the other end, so the rough before it is the rough all through it
+        return roughBefore.computeIfAbsent(over - 1, match::footmarksBefore).patches().stream()
+                .anyMatch(rough -> rough.depth() >= Footmarks.Rough.VISIBLE_DEPTH
+                        && rough.covers(towards, trajectory.landed()));
     }
 
     /**

@@ -26,7 +26,7 @@ public record PitchCondition(String name, String detail) {
     /**
      * How far through a match a crack has opened enough to be seen.
      */
-    private static final double CRACKS_SHOW = 0.3;
+    public static final double CRACKS_SHOW = 0.3;
 
     public static PitchCondition of(PitchAttributes pitch) {
         return of(pitch, PitchAttributes.MIDWAY);
