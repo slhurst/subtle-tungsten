@@ -81,13 +81,20 @@ function createBowlerPicker() {
             reveal();
         },
 
-        render: function (controls) {
+        // keepChoice: leave the user's choice as it is, rather than going back to the bowler offered
+        render: function (controls, keepChoice) {
             var list = $("#bowlers");
             if (!controls || !list.length) {
                 return;
             }
             var scrolled = list.scrollTop();
+            var chosen = keepChoice && chosenInput().val();
             list.empty().append(controls.bowlers.map(row)).scrollTop(scrolled);
+            if (chosen) {
+                list.find("input").filter(function () {
+                    return this.value === chosen;
+                }).prop("checked", true);
+            }
             showChosen();
             reveal();
         },

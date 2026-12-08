@@ -6,6 +6,10 @@ import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -114,6 +118,44 @@ class UserCaptainTest {
         Innings innings = innings(bowling, batting, MatchType.TEST).overs(85).inProgress().build();
 
         assertEquals(NewBallRule.ballFor(innings), new UserCaptain().takeNewBall(innings));
+    }
+
+    private FieldSetting fieldAfterAnOverStarts(FieldSetting set) {
+        Innings innings = innings(bowling, batting, MatchType.TWENTY_OVER).inProgress().build();
+        PartOver over = PartOver.start(bowling.players().get(5), batting.players().get(0), batting.players().get(1));
+        innings.setField(set, over);
+        new UserCaptain().setField(innings, over, null);
+        return innings.fieldAt(0).orElseThrow();
+    }
+
+    private static FieldSetting preset(FieldPreset preset, InningsPhase phase, BowlingStyle style) {
+        return new FieldSetting(preset.field(phase, style), preset);
+    }
+
+    @Test
+    void theStandardFieldFollowsThePhaseAndBowler() {
+        BowlingStyle style = bowling.players().get(5).bowlingAttributes().style();
+
+        assertEquals(preset(FieldPreset.STANDARD, InningsPhase.POWERPLAY, style),
+                fieldAfterAnOverStarts(preset(FieldPreset.STANDARD, InningsPhase.DEATH_OVERS, BowlingStyle.FINGER_SPIN)));
+    }
+
+    @Test
+    void anIllegalFieldFallsBackToTheStandardOne() {
+        BowlingStyle style = bowling.players().get(5).bowlingAttributes().style();
+
+        assertEquals(preset(FieldPreset.STANDARD, InningsPhase.POWERPLAY, style),
+                fieldAfterAnOverStarts(preset(FieldPreset.DEATH, InningsPhase.DEATH_OVERS, style)));
+    }
+
+    @Test
+    void keepsALegalFieldTheUserHasAdjusted() {
+        FieldSetting adjusted = new FieldSetting(
+                FieldPreset.SPIN_ATTACKING.field(InningsPhase.NONE, BowlingStyle.FINGER_SPIN), FieldPreset.STANDARD);
+
+        assertEquals(adjusted, fieldAfterAnOverStarts(adjusted));
+        FieldSetting fromNone = new FieldSetting(adjusted.field(), null);
+        assertEquals(fromNone, fieldAfterAnOverStarts(fromNone));
     }
 
     @Test

@@ -70,4 +70,18 @@ class FieldPresetTest {
             assertTrue(preset.description().endsWith("."));
         }
     }
+
+    /** The page offers presets by this alone. */
+    @Test
+    void presetsOnlyTellSeamFromSpin() {
+        for (InningsPhase phase : InningsPhase.values()) {
+            for (BowlingStyle style : BowlingStyle.values()) {
+                BowlingStyle alike = style.isSpin() ? BowlingStyle.FINGER_SPIN : BowlingStyle.FAST;
+                for (FieldPreset preset : FieldPreset.values()) {
+                    assertEquals(preset.field(phase, alike), preset.field(phase, style));
+                    assertEquals(preset.isFor(phase, alike), preset.isFor(phase, style));
+                }
+            }
+        }
+    }
 }

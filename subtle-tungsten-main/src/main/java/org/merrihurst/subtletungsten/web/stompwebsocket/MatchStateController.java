@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.stompwebsocket;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
+import org.merrihurst.subtletungsten.api.dto.toserver.FieldChoice;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
@@ -88,6 +89,16 @@ public class MatchStateController {
     public MatchState aggression(@Payload BatterAggression request, SimpMessageHeaderAccessor headers) {
         return toMatchState(matchService.setAggression(clientId(headers), request.matchId, request.position,
                 request.batterName, request.aggression));
+    }
+
+    /**
+     * Sets the field of the user's side to a preset, from the next ball on.
+     */
+    @MessageMapping("/field")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState field(@Payload FieldChoice request, SimpMessageHeaderAccessor headers) {
+        return toMatchState(matchService.setField(clientId(headers), request.matchId, request.position,
+                request.preset, request.bowlerName));
     }
 
     /**

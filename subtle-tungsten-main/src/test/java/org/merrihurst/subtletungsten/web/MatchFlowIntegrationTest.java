@@ -7,12 +7,14 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
+import org.merrihurst.subtletungsten.api.dto.toserver.FieldChoice;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -236,6 +238,9 @@ class MatchFlowIntegrationTest {
         assertNotNull(aliceStomp.nextOver(1L).error(), "Alice's side is bowling, so she must choose the bowler");
         assertNotNull(aliceStomp.nextBatter(1L, "AN Cook").error(), "nor choose batters");
         assertNotNull(aliceStomp.declare(1L).error(), "nor declare");
+        MatchState fieldSet = aliceStomp.field(1L, FieldPreset.STANDARD, bowlers.get(1));
+        assertNull(fieldSet.error());
+        assertEquals(FieldPreset.STANDARD, fieldSet.fieldControls().current(), "the page is told the field");
         assertEquals("Your side isn't batting", aliceStomp.aggression(1L, "AN Cook", BattingAggression.ATTACK).error(),
                 "nor tell batters how to play");
         assertEquals(1, aliceStomp.state(1L).overs(), "asking where play has got to changes nothing");
@@ -972,6 +977,15 @@ class MatchFlowIntegrationTest {
             nextBatter.aggression = aggression;
             nextBatter.position = position(matchId);
             return send("/match/nextBatter", nextBatter);
+        }
+
+        MatchState field(Long matchId, FieldPreset preset, String bowlerName) throws InterruptedException {
+            FieldChoice request = new FieldChoice();
+            request.matchId = matchId;
+            request.preset = preset;
+            request.bowlerName = bowlerName;
+            request.position = position(matchId);
+            return send("/match/field", request);
         }
 
         MatchState aggression(Long matchId, String batterName, BattingAggression aggression) throws InterruptedException {
