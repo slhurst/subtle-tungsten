@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -193,6 +195,38 @@ class CalibrationReportTest {
             assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.1, matchType + " wickets");
             assertEquals(1, (double) detailed.extras() / neutral.extras(), 0.15, matchType + " extras");
         }
+    }
+
+    @Test
+    void neutralInningsAreBowledToNoSetFields() throws ExecutionException, InterruptedException {
+        CalibrationReport report = simulate(MatchType.TWENTY_OVER).report();
+
+        assertTrue(report.fields().isEmpty());
+        assertFalse(report.format().contains("4s/6s%"));
+    }
+
+    @Test
+    void detailedInningsReportWhatCameOfEachField() throws ExecutionException, InterruptedException {
+        CalibrationReport report = inningsSimulator.detailedAnalysis(200, MatchType.TWENTY_OVER,
+                InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND).report();
+        Collection<CalibrationReport.Bowled> fields = report.fields().values();
+
+        assertTrue(report.fields().containsKey(FieldPreset.DEATH));
+        assertEquals(report.balls(), fields.stream().mapToInt(CalibrationReport.Bowled::balls).sum());
+        assertEquals(report.bowling().stream().mapToInt(CalibrationReport.Bowling::runs).sum(),
+                fields.stream().mapToInt(CalibrationReport.Bowled::runs).sum());
+        assertEquals(report.bowling().stream().mapToInt(CalibrationReport.Bowling::wickets).sum(),
+                fields.stream().mapToInt(CalibrationReport.Bowled::wickets).sum());
+        assertTrue(report.format().contains("4s/6s%"));
+    }
+
+    @Test
+    void aFieldsFiguresArePerBallBowledToIt() {
+        CalibrationReport.Bowled bowled = new CalibrationReport.Bowled(60, 50, 6, 2);
+
+        assertEquals(5, bowled.economy());
+        assertEquals(30, bowled.ballsPerWicket());
+        assertEquals(10, bowled.boundaryShare());
     }
 
     @Test

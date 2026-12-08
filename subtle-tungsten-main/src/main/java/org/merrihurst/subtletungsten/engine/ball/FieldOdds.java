@@ -34,7 +34,7 @@ final class FieldOdds {
     private static final double RING_SAVES_BOUNDARIES = 0.1;
 
     /** The extra wickets from the first close catcher in a zone, when it gets its usual share of the shots. */
-    private static final double CLOSE_CATCHES = 0.07;
+    private static final double CLOSE_CATCHES = 0.05;
 
     /** What each further close catcher in a zone is worth, as a share of the one before. */
     private static final double NEXT_CLOSE_CATCHER = 0.7;
