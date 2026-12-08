@@ -239,7 +239,8 @@ public class OverCalculator {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
          * with the field set as in a Test, and with no reviews or modelled landings. The
-         * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the bowler is are up to the {@code minds}.
+         * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the
+         * bowler is are up to the {@code minds}.
          */
         public static Conditions of(MatchType matchType, List<Player> yetToBat, Team bowlingTeam,
                                     OptionalInt runsNeeded, OnWicket onWicket, PitchAttributes pitch,

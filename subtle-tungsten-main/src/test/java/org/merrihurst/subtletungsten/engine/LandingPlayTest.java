@@ -103,4 +103,27 @@ class LandingPlayTest {
         assertFalse(pitch.roughAt(End.A).isEmpty());
         assertTrue(pitch.roughAt(End.B).isEmpty());
     }
+
+    @Test
+    void ballsWithoutATrajectoryLeaveNoFootmarks() {
+        bowl(calculator);
+        Match match = new Match(1, ImmutableList.of(innings), batting, bowling, MatchType.TEST);
+
+        assertTrue(PitchInPlay.of(match).roughAt(End.A).isEmpty());
+    }
+
+    @Test
+    void everyInningsStartsFromTheSameEnd() {
+        InningsCalculator landing = calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1));
+        bowl(landing);
+        Innings second = new Innings(batting, bowling, _ -> false, MatchType.TEST);
+        landing.calculateNextOver(second, batting.players().getLast(), TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+        Match match = new Match(1, ImmutableList.of(innings, second), batting, bowling, MatchType.TEST);
+
+        PitchInPlay pitch = PitchInPlay.of(match);
+
+        assertFalse(pitch.roughAt(End.A).isEmpty());
+        assertTrue(pitch.roughAt(End.B).isEmpty());
+    }
 }
