@@ -45,6 +45,8 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - The pitch's type and features (`PitchPreparation`) are drawn with the form too. The simulator plays on the
+    balanced curve with no features.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Equality.** `Player` equality is by name only; `Team` by id only.

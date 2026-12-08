@@ -1,6 +1,9 @@
 package org.merrihurst.subtletungsten.model;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -13,9 +16,10 @@ import java.util.stream.Collectors;
 /**
  * @param toss    the toss, or {@code null} until the coin has been tossed
  * @param weather the weather for the whole match, drawn when it was made
+ * @param surface the pitch's type and features, chosen when the match was made. {@link #pitch()} is how it plays now
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
-                    Toss toss, MatchWeather weather) {
+                    Toss toss, MatchWeather weather, PitchSurface surface) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -37,8 +41,17 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         this(id, inningses, playerTeam, opposingTeam, type, toss, MatchWeather.NEUTRAL);
     }
 
+    /**
+     * A match on {@link PitchSurface#NEUTRAL}, the pitch every match was played on before they differed.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                 Toss toss, MatchWeather weather) {
+        this(id, inningses, playerTeam, opposingTeam, type, toss, weather, PitchSurface.NEUTRAL);
+    }
+
     public Match {
         Objects.requireNonNull(weather, "weather");
+        Objects.requireNonNull(surface, "surface");
     }
 
     public Innings getLatestInnings() {
@@ -50,11 +63,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface);
     }
 
     public Match withToss(Toss toss) {
-        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather);
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface);
     }
 
     /**
@@ -369,7 +382,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return how the pitch is playing now
      */
     public PitchAttributes pitch() {
-        return PitchAttributes.at(progress(), type.isMultiDay() ? type.getDays() : 1);
+        return surface.type().at(progress(), pitchDays());
+    }
+
+    /**
+     * @return how the pitch is playing now at a spot at this end, with any features there
+     */
+    public PitchAttributes pitchAt(End end, PitchSpot spot) {
+        return surface.at(end, spot, progress(), pitchDays());
+    }
+
+    private int pitchDays() {
+        return type.isMultiDay() ? type.getDays() : 1;
     }
 
     /**

@@ -76,7 +76,7 @@ final class MatchInsights {
             batted.add(team);
         }
 
-        PitchCondition pitch = PitchCondition.of(match.pitch());
+        PitchCondition pitch = PitchCondition.of(match.surface(), match.pitch(), match.progress());
         NewBallRule.BallInUse inUse = captain.takeNewBall(innings);
         BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls());
         WeatherCondition weather = WeatherCondition.of(match.weatherNow(), match.isDewToCome());

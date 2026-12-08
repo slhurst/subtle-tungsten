@@ -22,6 +22,13 @@ import org.merrihurst.subtletungsten.persistence.MatchStore.Progress;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.FeatureKind;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPitch;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.InningsRow;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.MatchRow;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedAppeal;
@@ -65,9 +72,15 @@ public final class MatchMapper {
      * accuracy or movement, which are read as their overall rating (see {@link #withBowlerRatings}), and versions 1 to
      * 4 don't hold batters' traits, which are read the same way (see {@link #withBatterTraits}). Versions 3 to 5 don't
      * hold stoppages, as the weather never stopped play then (see {@link #withNoStoppages}), and versions 1 to 6 don't
-     * hold appeals (see {@link #withMissingAppeals}).
+     * hold appeals (see {@link #withMissingAppeals}). Versions 1 to 7 don't
+     * hold the pitch, as every match was played on the same one (see {@link #withNeutralPitch}).
      */
-    public static final int FORMAT_VERSION = 7;
+    public static final int FORMAT_VERSION = 8;
+
+    /**
+     * The version before the pitch was saved.
+     */
+    static final int WITHOUT_PITCH = 7;
 
     /**
      * The version before appeals and reviews were saved. Its match rows are the same as the current ones.
@@ -140,12 +153,12 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION, WITHOUT_REVIEWS -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_STOPPAGES -> JSON.treeToValue(withNoStoppages(JSON.readTree(stored.json())), MatchRow.class);
-            case WITHOUT_BATTER_TRAITS -> JSON.treeToValue(
-                    withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))), MatchRow.class);
-            case WITHOUT_BOWLER_RATINGS -> JSON.treeToValue(
-                    withNoStoppages(withMissingRatings(JSON.readTree(stored.json()))), MatchRow.class);
+            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
+            case WITHOUT_STOPPAGES -> beforePitch(withNoStoppages(JSON.readTree(stored.json())));
+            case WITHOUT_BATTER_TRAITS -> beforePitch(withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))));
+            case WITHOUT_BOWLER_RATINGS -> beforePitch(
+                    withNoStoppages(withMissingRatings(JSON.readTree(stored.json()))));
             case WITHOUT_WEATHER -> rowWithoutWeather(stored.json());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
@@ -167,7 +180,7 @@ public final class MatchMapper {
                     innings.aggression()));
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
-                match.opposingTeam(), inningses), weather(match.weather()));
+                match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()));
     }
 
     /**
@@ -179,7 +192,24 @@ public final class MatchMapper {
         if (row instanceof ObjectNode object) {
             object.set("weather", JSON.valueToTree(saved(MatchWeather.NEUTRAL)));
         }
-        return JSON.treeToValue(row, MatchRow.class);
+        return beforePitch(row);
+    }
+
+    private static MatchRow beforePitch(JsonNode row) {
+        return JSON.treeToValue(withNeutralPitch(row), MatchRow.class);
+    }
+
+    /**
+     * Gives a match row saved before version {@link #FORMAT_VERSION} the pitch it was played on. Like
+     * {@link #withBowlerRatings}, it only touches objects.
+     *
+     * @return the same tree, changed in place
+     */
+    private static JsonNode withNeutralPitch(JsonNode row) {
+        if (row instanceof ObjectNode object) {
+            object.set("pitch", JSON.valueToTree(saved(PitchSurface.NEUTRAL)));
+        }
+        return row;
     }
 
     /**
@@ -254,7 +284,7 @@ public final class MatchMapper {
     }
 
     /**
-     * Says of each ball saved before version {@link #FORMAT_VERSION} that there was no appeal. Unlike the ratings,
+     * Says of each ball saved before version {@link #WITHOUT_PITCH} that there was no appeal. Unlike the ratings,
      * whether it's needed can't be told from the match's version: a save only writes the rows that may have changed,
      * so an old match's overs stay as they were after its own row has moved on. So it's done to every row read. Like
      * {@link #withBowlerRatings}, it only touches objects.
@@ -331,14 +361,15 @@ public final class MatchMapper {
      *                                  inningses could have been played in that order
      */
     public static Match fromSaved(SavedMatch saved) {
-        return fromSaved(saved, MatchWeather.NEUTRAL);
+        return fromSaved(saved, MatchWeather.NEUTRAL, PitchSurface.NEUTRAL);
     }
 
     /**
      * @param weather the match's weather, which {@link SavedMatch} doesn't hold
+     * @param surface its pitch, likewise
      * @see #fromSaved(SavedMatch)
      */
-    static Match fromSaved(SavedMatch saved, MatchWeather weather) {
+    static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface) {
         Side player = Side.of(saved.playerTeam());
         Side opposition = Side.of(saved.opposingTeam());
         Function<Long, Side> sides = id -> {
@@ -354,7 +385,7 @@ public final class MatchMapper {
         Toss toss = savedToss == null ? null : new Toss(savedToss.landed(), sides.apply(savedToss.winnerTeamId()).team(),
                 savedToss.battingFirstTeamId() == null ? null : sides.apply(savedToss.battingFirstTeamId()).team());
         Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
-                weather);
+                weather, surface);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -365,7 +396,8 @@ public final class MatchMapper {
 
     private static MatchRow row(Match match) {
         return new MatchRow(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
-                saved(match.opposingTeam()), saved(match.weather()));
+                saved(match.opposingTeam()), saved(match.weather()),
+                saved(match.surface()));
     }
 
     private static SavedWeather saved(MatchWeather weather) {
@@ -378,6 +410,35 @@ public final class MatchMapper {
         return new MatchWeather(saved.skies(), saved.dew(), saved.stoppages().stream()
                 .map(s -> new Stoppage(s.cause(), s.from(), s.overs()))
                 .toList());
+    }
+
+    private static SavedPitch saved(PitchSurface surface) {
+        return new SavedPitch(surface.type(), surface.features().stream().map(MatchMapper::saved).toList());
+    }
+
+    private static SavedFeature saved(PitchFeature feature) {
+        FeatureKind kind = switch (feature) {
+            case PitchFeature.Crack _ -> FeatureKind.CRACK;
+            case PitchFeature.LowPatch _ -> FeatureKind.LOW_PATCH;
+            case PitchFeature.HighSpot _ -> FeatureKind.HIGH_SPOT;
+        };
+        PitchArea area = feature.area();
+        return new SavedFeature(kind, feature.end(), area.centre().fromStumpsM(), area.centre().lineCm(),
+                area.lengthM(), area.widthCm());
+    }
+
+    private static PitchSurface surface(SavedPitch saved) {
+        return new PitchSurface(saved.type(), saved.features().stream().map(MatchMapper::feature).toList());
+    }
+
+    private static PitchFeature feature(SavedFeature saved) {
+        PitchArea area = new PitchArea(new PitchSpot(saved.fromStumpsM(), saved.lineCm()), saved.lengthM(),
+                saved.widthCm());
+        return switch (saved.kind()) {
+            case CRACK -> new PitchFeature.Crack(saved.end(), area);
+            case LOW_PATCH -> new PitchFeature.LowPatch(saved.end(), area);
+            case HIGH_SPOT -> new PitchFeature.HighSpot(saved.end(), area);
+        };
     }
 
     private static SavedToss saved(Toss toss) {

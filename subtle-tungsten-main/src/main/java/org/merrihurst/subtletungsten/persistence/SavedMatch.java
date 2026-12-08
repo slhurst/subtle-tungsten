@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -32,6 +34,8 @@ import java.util.Objects;
  * with the missing ratings equal to the player's overall bowling or batting rating (see {@link MatchMapper}). Version 6
  * adds the stoppages to the weather; a match saved before has none. Version 7 adds the appeal a ball may have had, with
  * any review of it. A ball saved before had none.
+ * Version 8 adds the pitch to the {@link MatchRow}; a match saved before is read with a balanced pitch with no features,
+ * the one it was played on.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -57,12 +61,13 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param toss the toss, or {@code null} until the coin has been tossed
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
-                           SavedWeather weather) {
+                           SavedWeather weather, SavedPitch pitch) {
         public MatchRow {
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(playerTeam, "playerTeam");
             Objects.requireNonNull(opposingTeam, "opposingTeam");
             Objects.requireNonNull(weather, "weather");
+            Objects.requireNonNull(pitch, "pitch");
         }
     }
 
@@ -79,6 +84,25 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     public record SavedStoppage(Stoppage.Cause cause, int from, int overs) {
         public SavedStoppage {
             Objects.requireNonNull(cause, "cause");
+        }
+    }
+
+    public record SavedPitch(PitchType type, List<SavedFeature> features) {
+        public SavedPitch {
+            Objects.requireNonNull(type, "type");
+            features = List.copyOf(Objects.requireNonNull(features, "features"));
+        }
+    }
+
+    public enum FeatureKind {
+        CRACK, LOW_PATCH, HIGH_SPOT
+    }
+
+    public record SavedFeature(FeatureKind kind, End end, double fromStumpsM, double lineCm, double lengthM,
+                               double widthCm) {
+        public SavedFeature {
+            Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(end, "end");
         }
     }
 
