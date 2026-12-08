@@ -20,8 +20,8 @@ public final class PlayerMind {
     private final Player player;
     private final BattingAggression instruction;
     private final double fatigue;
-    private BatterState batterState = BatterState.NEW;
-    private Pressure pressure = Pressure.NONE;
+    private BatterState batterState;
+    private Pressure pressure;
 
     /**
      * A mind that has seen nothing of the innings yet: it learns where the innings has got to from {@link #observe}
@@ -31,12 +31,25 @@ public final class PlayerMind {
      * @param fatigue     the bowling rating points the player would lose to tiredness if they bowled the next over
      */
     public PlayerMind(Player player, BattingAggression instruction, double fatigue) {
+        this(player, instruction, fatigue, BatterState.NEW, Pressure.NONE);
+    }
+
+    /**
+     * A mind that has already caught up with the innings, as {@link MatchMinds#of} works it out.
+     *
+     * @param batterState where the player's own innings has got to
+     * @param pressure    the pressure on the batting side before the next ball
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, BatterState batterState,
+               Pressure pressure) {
         this.player = Objects.requireNonNull(player, "player");
         this.instruction = Objects.requireNonNull(instruction, "instruction");
         if (fatigue < 0) {
             throw new IllegalArgumentException("Fatigue can't be negative");
         }
         this.fatigue = fatigue;
+        this.batterState = Objects.requireNonNull(batterState, "batterState");
+        this.pressure = Objects.requireNonNull(pressure, "pressure");
     }
 
     public Player player() {

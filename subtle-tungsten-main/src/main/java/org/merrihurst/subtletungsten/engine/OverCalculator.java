@@ -2,16 +2,15 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
-import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
-import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
+import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
-import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -27,7 +26,6 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
-import java.util.function.Function;
 
 @Component
 public class OverCalculator {
@@ -68,6 +66,10 @@ public class OverCalculator {
 
     /**
      * Bowls the rest of an over: until six legal balls have been bowled, so a wide or no-ball is bowled again.
+     * <p>
+     * Every player's mind in the {@code conditions} is shown each ball once it's settled, so when the over finishes
+     * or stops for a batter, the minds are where the innings has got to and can bowl on from there. A ball left
+     * waiting for a review isn't shown, as it isn't settled yet.
      *
      * @param start the over so far, with a batter on strike
      * @return the finished over, or the part-over waiting for a batter or a review
@@ -87,11 +89,10 @@ public class OverCalculator {
         int runsInOver = 0;
         OptionalInt runsNeeded = conditions.runsNeeded();
         int legalBalls = Over.legalBalls(balls);
-        Pressure pressure = conditions.pressure();
         int keeping = keeping(conditions.bowlingTeam());
         while (legalBalls < 6) {
-            BallResult ballResult = ballCalculator.calculateBall(conditions.delivery(bowler, striker,
-                    nonStriker, batterState(striker, conditions, balls, start.balls().size()), keeping, pressure));
+            BallResult ballResult = ballCalculator.calculateBall(conditions.delivery(bowler, striker, nonStriker,
+                    keeping));
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
             ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
                     .withNonStriker(nonStriker);
@@ -105,8 +106,8 @@ public class OverCalculator {
                 return new Result.UnderReview(new PartOver(bowler, ImmutableList.copyOf(balls),
                         ballResult.wicket() ? null : striker, nonStriker));
             }
-            // After fielding, so a dropped catch counts as the dot ball it is
-            pressure = pressure.after(ballResult);
+            // After fielding, so a dropped catch counts as the dot ball it is, and only once any review is decided
+            conditions.minds().observe(ballResult);
             if (ballResult.isLegal()) {
                 legalBalls++;
             }
@@ -166,21 +167,6 @@ public class OverCalculator {
     }
 
     /**
-     * @param bowledSoFar every ball of the over so far, including the {@code fromStart} that were bowled before
-     *                    {@link #bowl} was called and so already counted by {@link Conditions#batters()}
-     */
-    private static BatterState batterState(Player batter, Conditions conditions, List<BallResult> bowledSoFar,
-                                           int fromStart) {
-        BatterState state = conditions.batters().apply(batter);
-        for (BallResult ball : bowledSoFar.subList(fromStart, bowledSoFar.size())) {
-            if (batter.equals(ball.batter())) {
-                state = state.after(ball);
-            }
-        }
-        return state;
-    }
-
-    /**
      * What an over is bowled under, apart from how far it has got.
      *
      * @param matchType   sets the odds of each ball
@@ -191,16 +177,13 @@ public class OverCalculator {
      * @param runsNeeded  the runs the batting side still needs to win, not counting those already scored in the over
      *                    so far, or empty if it isn't chasing. The over stops on the ball that gets them there
      * @param onWicket    what happens when a wicket falls
-     * @param aggression  how each batter has been told to play
      * @param pitch       how the pitch is playing
-     * @param batters     where each batter's innings had got to at the start of the (part-)over being bowled, so how
-     *                    set, tired and nervous they are
+     * @param minds       every player's mind, as the (part-)over being bowled starts: the striker's says how they
+     *                    mean to play, how set, tired and nervous they are and the pressure they feel, and the
+     *                    bowler's how tired they are. They're shown each ball as it's settled, so they follow the
+     *                    over, and they must include both batters, the bowler and everyone in {@code yetToBat}
      * @param ballAge     how many overs old the ball is; the same for the whole over, as a new one is only taken
      *                    between overs
-     * @param fatigue     the bowling rating points the bowler has lost to tiredness. It's the same for the whole over,
-     *                    as tiredness only changes between overs
-     * @param pressure    the pressure on the batting side at the start of the (part-)over being bowled, like
-     *                    {@code batters}; it's carried on ball by ball from there
      * @param weather     the weather the over is bowled in. It's the same for the whole over, as the day and the
      *                    innings, which decide it, only change between overs
      * @param phase       the phase of the innings the over is bowled in, which sets the field
@@ -208,45 +191,43 @@ public class OverCalculator {
      *                    user's to ask for
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
-                             OnWicket onWicket, Function<Player, BattingAggression> aggression,
-                             PitchAttributes pitch, Function<Player, BatterState> batters, int ballAge, double fatigue,
-                             Pressure pressure, Weather weather, InningsPhase phase, Reviews reviews) {
+                             OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
+                             Weather weather, InningsPhase phase, Reviews reviews) {
         /**
-         * Conditions for a fresh bowler with a new ball, at the start of an innings with no pressure on the batting
-         * side, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so with the field set as in
-         * a Test, and with no reviews. The {@code with} methods change one thing from there.
+         * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
+         * with the field set as in a Test, and with no reviews. The {@code with} methods change one thing from there.
+         * How the batters play, how they feel and how tired the bowler is are up to the {@code minds}.
          */
         public static Conditions of(MatchType matchType, List<Player> yetToBat, Team bowlingTeam,
-                                    OptionalInt runsNeeded, OnWicket onWicket,
-                                    Function<Player, BattingAggression> aggression, PitchAttributes pitch,
-                                    Function<Player, BatterState> batters) {
-            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    0, 0, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE);
+                                    OptionalInt runsNeeded, OnWicket onWicket, PitchAttributes pitch,
+                                    MatchMinds minds) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
+                    Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE);
         }
 
         public Conditions withBallAge(int ballAge) {
-            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    ballAge, fatigue, pressure, weather, phase, reviews);
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews);
         }
 
         public Conditions withPhase(InningsPhase phase) {
-            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    ballAge, fatigue, pressure, weather, phase, reviews);
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews);
         }
 
         public Conditions withReviews(Reviews reviews) {
-            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, aggression, pitch, batters,
-                    ballAge, fatigue, pressure, weather, phase, reviews);
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews);
         }
 
         /**
          * The ball the {@code striker} faces next, which differs from the others of the over only in who is at which
-         * end, what the striker's innings has come to and the pressure.
+         * end and in what the striker's mind makes of the innings so far.
          */
-        Delivery delivery(Player bowler, Player striker, Player nonStriker, BatterState batterState, int keeping,
-                          Pressure pressure) {
-            return new Delivery(bowler, striker, matchType, aggression.apply(striker), pitch, batterState, ballAge,
-                    fatigue, keeping, pressure, weather, phase, nonStriker);
+        Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping) {
+            PlayerMind batter = minds.batting().mind(striker);
+            return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
+                    minds.bowling().mind(bowler).fatigue(), keeping, batter.pressure(), weather, phase, nonStriker);
         }
 
         public Conditions {
@@ -254,10 +235,8 @@ public class OverCalculator {
             yetToBat = List.copyOf(Objects.requireNonNull(yetToBat, "yetToBat"));
             Objects.requireNonNull(runsNeeded, "runsNeeded");
             Objects.requireNonNull(onWicket, "onWicket");
-            Objects.requireNonNull(aggression, "aggression");
             Objects.requireNonNull(pitch, "pitch");
-            Objects.requireNonNull(batters, "batters");
-            Objects.requireNonNull(pressure, "pressure");
+            Objects.requireNonNull(minds, "minds");
             Objects.requireNonNull(weather, "weather");
             Objects.requireNonNull(phase, "phase");
             Objects.requireNonNull(reviews, "reviews");
