@@ -43,6 +43,16 @@ public interface Captain {
     void instructBatters(Innings innings);
 
     /**
+     * Sets the field of the side bowling in the innings, with {@link Innings#setField}, before an over and after each
+     * wicket. A field set must keep to the fielding restrictions.
+     *
+     * @param current the over about to be bowled or in progress, which the innings needn't know of yet, with its
+     *                bowler and the batter on strike
+     * @param stage   what the captain can see of where the match has got to
+     */
+    void setField(Innings innings, PartOver current, MatchStage stage);
+
+    /**
      * Decides who goes in next for the side batting, after a wicket has stopped the over. Only asked when there's a
      * real choice: more than one batter still to come in, and a ball left in the innings for them to face. Otherwise
      * the next in the order goes in without asking anyone.

@@ -9,6 +9,9 @@ import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldChange;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
@@ -35,6 +38,8 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBall;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBatting;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFielding;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedInnings;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
@@ -78,8 +83,14 @@ public final class MatchMapper {
      * hold appeals (see {@link #withMissingBallFields}). Versions 1 to 7 don't
      * hold the pitch, as every match was played on the same one (see {@link #withNeutralPitch}), and versions 1 to 8
      * don't hold trajectories, as where balls landed wasn't modelled (see {@link #withMissingBallFields}).
+     * Versions 1 to 9 don't hold fields, as none were set (see {@link #withMissingFields}).
      */
-    public static final int FORMAT_VERSION = 9;
+    public static final int FORMAT_VERSION = 10;
+
+    /**
+     * The version before fields were saved. Its match rows are the same as the current ones.
+     */
+    static final int WITHOUT_FIELDS = 9;
 
     /**
      * The version before balls' trajectories were saved. Its match rows are the same as the current ones.
@@ -162,7 +173,7 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION, WITHOUT_TRAJECTORIES -> JSON.readValue(stored.json(), MatchRow.class);
+            case FORMAT_VERSION, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES -> JSON.readValue(stored.json(), MatchRow.class);
             case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
             case WITHOUT_STOPPAGES -> beforePitch(withNoStoppages(JSON.readTree(stored.json())));
             case WITHOUT_BATTER_TRAITS -> beforePitch(withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))));
@@ -177,8 +188,8 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            InningsRow innings = JSON.treeToValue(withMissingBallFields(JSON.readTree(storedInnings.json())),
-                    InningsRow.class);
+            InningsRow innings = JSON.treeToValue(
+                    withMissingFields(withMissingBallFields(JSON.readTree(storedInnings.json()))), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
                 checkIndex("Over", over.index(), overs.size());
@@ -186,7 +197,7 @@ public final class MatchMapper {
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
                     innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
-                    innings.aggression()));
+                    innings.aggression(), innings.fieldChanges(), innings.keptFields()));
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()));
@@ -294,7 +305,7 @@ public final class MatchMapper {
 
     /**
      * Says of each ball saved before version {@link #WITHOUT_PITCH} that there was no appeal, and of each saved before
-     * version {@link #FORMAT_VERSION} that it had no trajectory. Unlike the ratings,
+     * version {@link #WITHOUT_FIELDS} that it had no trajectory. Unlike the ratings,
      * whether it's needed can't be told from the match's version: a save only writes the rows that may have changed,
      * so an old match's overs stay as they were after its own row has moved on. So it's done to every row read. Like
      * {@link #withBowlerRatings}, it only touches objects.
@@ -324,6 +335,25 @@ public final class MatchMapper {
                 }
             }
         }
+    }
+
+    /**
+     * Says of an innings saved before version {@link #FORMAT_VERSION} that no field was set or kept in it. As with
+     * {@link #withMissingBallFields}, the match's version can't tell whether it's needed, as an old innings' row stays
+     * as it was after the match's row has moved on. Like {@link #withBowlerRatings}, it only touches objects.
+     *
+     * @return the same tree, changed in place
+     */
+    static JsonNode withMissingFields(JsonNode innings) {
+        if (innings instanceof ObjectNode object) {
+            if (!object.has("fieldChanges")) {
+                object.putArray("fieldChanges");
+            }
+            if (!object.has("keptFields")) {
+                object.putObject("keptFields");
+            }
+        }
+        return innings;
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -356,8 +386,9 @@ public final class MatchMapper {
      * @return the match saved as JSON in version 1 of the format, with each innings ready to be played on
      */
     static Match decodeVersion1(String json) {
-        return fromSaved(JSON.treeToValue(withMissingBallFields(withMissingRatings(JSON.readTree(json))),
-                SavedMatch.class));
+        JsonNode match = withMissingBallFields(withMissingRatings(JSON.readTree(json)));
+        match.path("inningses").forEach(MatchMapper::withMissingFields);
+        return fromSaved(JSON.treeToValue(match, SavedMatch.class));
     }
 
     /**
@@ -463,7 +494,8 @@ public final class MatchMapper {
     private static InningsRow row(Innings innings) {
         SavedInnings saved = saved(innings, false);
         return new InningsRow(saved.battingTeamId(), saved.bowlingTeamId(), saved.partOver(), saved.status(),
-                saved.declared(), saved.runsToWin(), saved.maxOvers(), saved.aggression());
+                saved.declared(), saved.runsToWin(), saved.maxOvers(), saved.aggression(), saved.fieldChanges(),
+                saved.keptFields());
     }
 
     private static SavedTeam saved(Team team) {
@@ -498,12 +530,31 @@ public final class MatchMapper {
                 aggression.put(batter.name(), innings.getAggression(batter));
             }
         }
+        Map<String, SavedField> keptFields = new LinkedHashMap<>();
+        for (Player bowler : innings.getBowlingTeam().players()) {
+            FieldSetting kept = innings.getKeptFields().get(bowler);
+            if (kept != null) {
+                keptFields.put(bowler.name(), saved(kept));
+            }
+        }
         PartOver partOver = innings.getPartOver();
         return new SavedInnings(innings.getBattingTeam().id(), innings.getBowlingTeam().id(),
                 withOvers ? innings.getOvers().stream().map(MatchMapper::saved).toList() : List.of(),
                 partOver == null ? null : new SavedPartOver(name(partOver.bowler()), saved(partOver.balls()),
                         name(partOver.striker()), name(partOver.nonStriker())),
-                innings.getStatus(), innings.isDeclared(), innings.getRunsToWin(), innings.getMaxOvers(), aggression);
+                innings.getStatus(), innings.isDeclared(), innings.getRunsToWin(), innings.getMaxOvers(), aggression,
+                innings.getFieldChanges().stream()
+                        .map(change -> new SavedFieldChange(change.ball(), saved(change.setting())))
+                        .toList(),
+                keptFields);
+    }
+
+    private static SavedField saved(FieldSetting setting) {
+        return new SavedField(setting.field().positions(), setting.preset());
+    }
+
+    private static FieldSetting setting(SavedField saved) {
+        return new FieldSetting(new Field(saved.positions()), saved.preset());
     }
 
     private static SavedOver saved(Over over) {
@@ -616,7 +667,13 @@ public final class MatchMapper {
         // whose declarations differ from RulebookCaptain's would need the rule (or the captain) restored here
         return Innings.restore(bowling.team(), batting.team(), DeclarationRule.forCaptainOf(before, batting.team()),
                 before.type(), new Innings.State(overs, partOver, saved.status(), saved.declared(), saved.runsToWin(),
-                        saved.maxOvers(), aggression));
+                        saved.maxOvers(), aggression,
+                        saved.fieldChanges().stream()
+                                .map(change -> new FieldChange(change.ball(), setting(change.field())))
+                                .toList(),
+                        saved.keptFields().entrySet().stream()
+                                .collect(Collectors.toMap(e -> bowling.player(e.getKey()),
+                                        e -> setting(e.getValue())))));
     }
 
     private static ImmutableList<BallResult> balls(List<SavedBall> saved, Side batting, Side bowling) {

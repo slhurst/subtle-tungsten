@@ -4,6 +4,11 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldChange;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
@@ -356,9 +361,11 @@ class MatchMapperTest {
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
         // Nothing is dropped or renamed on the way back out, so the version 1 records have changed only by gaining the
         // bowlers' accuracy and movement and the batters' traits, which a version 1 match is given as their overall
-        // ratings, and appeals, of which it had none
+        // ratings, and appeals and fields, of which it had none
         JsonMapper json = JsonMapper.builder().build();
-        assertEquals(MatchMapper.withMissingBallFields(MatchMapper.withMissingRatings(json.readTree(sample()))),
+        JsonNode expected = MatchMapper.withMissingBallFields(MatchMapper.withMissingRatings(json.readTree(sample())));
+        expected.path("inningses").forEach(MatchMapper::withMissingFields);
+        assertEquals(expected,
                 json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
     }
 
@@ -504,15 +511,67 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before fields were. Like that sample, don't edit it to make
+     * this pass.
+     */
+    @Test
+    void sampleOfFormatVersion9LoadsWithoutFields() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(9));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        assertTrue(match.inningses().stream().allMatch(i -> i.getFieldChanges().isEmpty()));
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion9Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(9);
+    void sampleOfFormatVersion10Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(10);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
                 stored.formToken(), 1, sample(), List.of())), "a version 1 match is moved into these rows");
+    }
+
+    /**
+     * Matches are saved with these names, so a change that breaks this needs a new format version.
+     */
+    @Test
+    void fieldsAreReadByTheNamesOfTheirPositionsAndPreset() throws IOException {
+        StoredMatch stored = sampleOfVersion(10);
+        MatchStore.StoredInnings first = stored.inningses().getFirst();
+        Match plain = MatchMapper.decode(stored);
+        String bowler = plain.inningses().getFirst().getBowlingTeam().players().getLast().name();
+        String field = "{\"positions\":[\"FIRST_SLIP\",\"SECOND_SLIP\",\"GULLY\",\"POINT\",\"COVER\",\"MID_OFF\","
+                + "\"MID_ON\",\"MIDWICKET\",\"LONG_LEG\"],\"preset\":\"STANDARD\"}";
+        String row = first.json().replace("\"fieldChanges\":[],\"keptFields\":{}",
+                "\"fieldChanges\":[{\"ball\":3,\"field\":" + field + "}],\"keptFields\":{\"" + bowler + "\":" + field + "}");
+        List<MatchStore.StoredInnings> inningses = new ArrayList<>(stored.inningses());
+        inningses.set(0, new MatchStore.StoredInnings(0, row, first.overs()));
+
+        Innings loaded = MatchMapper.decode(new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json(), inningses)).inningses().getFirst();
+
+        FieldSetting standard = new FieldSetting(
+                FieldPreset.STANDARD.field(InningsPhase.NONE, BowlingStyle.FAST), FieldPreset.STANDARD);
+        assertEquals(List.of(new FieldChange(3, standard)), loaded.getFieldChanges());
+        assertEquals(standard, loaded.getKeptFields().get(loaded.getBowlingTeam().players().getLast()));
+    }
+
+    @Test
+    void fieldsSetAndKeptRoundTrip() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).overs(3).inProgress().build();
+        FieldSetting attacking = new FieldSetting(
+                FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST), FieldPreset.ATTACKING);
+        FieldSetting custom = new FieldSetting(attacking.field().move(Position.COVER, Position.POINT), null);
+        innings.setField(attacking);
+        innings.keepField(innings.getBowlingTeam().players().getLast(), custom);
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertEquals(innings.getFieldChanges(), loaded.getFieldChanges());
+        assertEquals(innings.getKeptFields(), loaded.getKeptFields());
     }
 
     @Test
