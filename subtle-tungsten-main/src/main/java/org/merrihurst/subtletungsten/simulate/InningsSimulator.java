@@ -18,11 +18,11 @@ import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -44,7 +44,7 @@ public class InningsSimulator {
     /**
      * Each innings is played on the pitch as it is half way through a match, which on a balanced pitch is
      * {@link PitchAttributes#MIDWAY}, so that detailed results can be set against neutral ones. Footmarks build up over
-     * the innings, but a spinner never bowls into rough left by earlier ones.
+     * the innings, and bowlers learn its patches, but there is nothing left by earlier innings.
      */
     static final double PROGRESS = 0.5;
 
@@ -193,29 +193,18 @@ public class InningsSimulator {
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
                 .withMatchType(matchType).withPitch(surface);
         PitchAttributes whole = surface.type().at(PROGRESS, 1);
-        List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
         do {
+            // As the app does, rebuild what the balls so far have done to the pitch and given away about it
+            Footmarks footmarks = Match.footmarksFrom(List.of(innings));
+            List<PitchFeature> learnt = Match.patchesLearntFrom(surface, List.of(innings));
+            stage = stage.withFootmarks(footmarks).withPatches(learnt);
             Player bowler = captain.chooseBowler(innings, stage);
             captain.instructBatters(innings);
             InningsCalculator calculator = pitches == null ? inningsCalculator : inningsCalculator.on(
-                    new PitchInPlay(surface, Footmarks.of(followThroughs), PROGRESS, 1));
-            int over = innings.getOvers().size();
+                    new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt));
             calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
-            if (pitches != null) {
-                addFollowThroughs(followThroughs, End.of(over), innings.getOvers().get(over));
-            }
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return new SimulationResult(seed, innings, surface);
-    }
-
-    static void addFollowThroughs(List<Footmarks.FollowThrough> followThroughs, End bowledFrom, Over over) {
-        BowlingAttributes bowling = over.bowler().bowlingAttributes();
-        for (BallResult ball : over.ballResults()) {
-            if (ball.trajectory() != null) {
-                followThroughs.add(new Footmarks.FollowThrough(bowledFrom, bowling.arm(), ball.trajectory().angle(),
-                        bowling.speedInMph()));
-            }
-        }
     }
 
     private void analyseInnings(Innings innings, Team battingTeam) {

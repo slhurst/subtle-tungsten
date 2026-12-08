@@ -238,6 +238,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         for (int i = 0; i < completed.size(); i++) {
             PitchSurface surface = surfaces.get(i);
             List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
+            // Gathered an over at a time, so that each ball is judged against the rough there was when it was bowled
             int overNumber = 0;
             for (Over over : completed.get(i).getOvers()) {
                 // The rough there was when the over was bowled, and the end its balls were bowled towards
@@ -264,7 +265,12 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                         }
                     }
                 }
-                InningsSimulator.addFollowThroughs(followThroughs, End.of(overNumber), over);
+                for (BallResult ball : over.ballResults()) {
+                    if (ball.trajectory() != null) {
+                        followThroughs.add(new Footmarks.FollowThrough(End.of(overNumber),
+                                over.bowler().bowlingAttributes().arm(), ball.trajectory().angle(), speed));
+                    }
+                }
                 overNumber++;
             }
         }
