@@ -52,6 +52,15 @@ public interface BallCalculator {
         return type == RUN_OUT ? drawRunOut(random, batter) : new BallResult(0, true, batter, type);
     }
 
+    /**
+     * Like {@link #wicket(RandomGenerator, Player, Player, BattingAggression, PitchAttributes, MatchType, int, double)},
+     * for a caller that has already worked out the mix, run outs and all. It makes the same draws.
+     */
+    default BallResult wicket(RandomGenerator random, Player batter, DismissalMix mix) {
+        WicketType type = getWicketType(random, mix);
+        return type == RUN_OUT ? drawRunOut(random, batter) : new BallResult(0, true, batter, type);
+    }
+
     /** Rolls out of {@link #RUN_OUT_ROLLS} below which a run out comes with no runs completed: 11, or 55%. */
     int NO_RUNS_ROLLS = 11;
 
@@ -103,11 +112,18 @@ public interface BallCalculator {
      */
     default WicketType getWicketType(RandomGenerator random, Player bowler, BattingAggression aggression,
                                      PitchAttributes pitch, MatchType matchType, int ballAge, double runOutRisk) {
+        return getWicketType(random, DismissalMix.of(bowler.bowlingAttributes().style(), aggression, pitch, matchType,
+                ballAge).withRunOuts(runOutRisk));
+    }
+
+    /**
+     * Picks how the batter got out from a mix already worked out.
+     */
+    default WicketType getWicketType(RandomGenerator random, DismissalMix mix) {
         int indicator = random.nextInt(100);
         if (indicator >= DismissalMix.COMMON_ROLLS)
             return calculateRareDismissal(random);
-        return DismissalMix.of(bowler.bowlingAttributes().style(), aggression, pitch, matchType, ballAge)
-                .withRunOuts(runOutRisk).pick(indicator);
+        return mix.pick(indicator);
     }
 
     default WicketType calculateRareDismissal(RandomGenerator random) {

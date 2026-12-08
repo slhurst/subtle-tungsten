@@ -368,7 +368,7 @@ final class BallOdds {
      * @return the kind of extra, or {@code null} if the ball is bowled to the batter as usual
      */
     Extra extra(RandomGenerator random, BowlingStyle style, int keeping) {
-        return extra(random, wayward(style), keeping);
+        return extra(random, wayward(style), keeping, 1);
     }
 
     /**
@@ -376,7 +376,17 @@ final class BallOdds {
      * bowls fewer wides and no-balls, and a less accurate one more (see {@link #inaccuracy}).
      */
     Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping) {
-        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping);
+        return extra(random, bowling, keeping, 1);
+    }
+
+    /**
+     * Like {@link #extra(RandomGenerator, BowlingAttributes, int)}, for a ball whose line makes it more or less likely
+     * than usual to be a wide. It draws once, as that does.
+     *
+     * @param wideFactor multiplies the chance of a wide
+     */
+    Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping, double wideFactor) {
+        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping, wideFactor);
     }
 
     /**
@@ -389,9 +399,9 @@ final class BallOdds {
                 0.25, 2);
     }
 
-    private Extra extra(RandomGenerator random, double wayward, int keeping) {
+    private Extra extra(RandomGenerator random, double wayward, int keeping, double wideFactor) {
         double draw = random.nextDouble();
-        double wide = extraOdds.wide() * wayward;
+        double wide = extraOdds.wide() * wayward * wideFactor;
         double noBall = wide + extraOdds.noBall() * wayward;
         double bye = noBall + extraOdds.bye() * byeFactor(keeping);
         double legBye = bye + extraOdds.legBye();

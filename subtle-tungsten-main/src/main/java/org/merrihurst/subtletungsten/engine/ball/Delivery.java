@@ -26,7 +26,7 @@ import java.util.Objects;
  * @param phase       the phase of the innings the ball is bowled in, which sets the field (see {@link InningsPhase#of})
  * @param nonStriker  the batter at the other end, whose running counts as much as the striker's, or {@code null} if
  *                    only the striker's is to count
- * @param landing     where the ball landed and how the pitch plays there. No calculator uses it yet
+ * @param landing     where the ball landed and how the pitch plays there. Only the attribute-based calculator uses it
  */
 public record Delivery(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                        PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue, int keeping,

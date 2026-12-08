@@ -83,7 +83,8 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
   landed replaces the pitch as a whole in the bowler's rating; length and line add to the edges (full and straight
   threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
   deviation and bounce shift the dismissal mix (kept low: bowled and LBW; steep or big deviation: edges and gloves;
-  turn from the rough: bat-pad catches and stumpings). How likely a wide is follows the line, without changing how many
+  turn from the rough, meaning more spin where it landed than on the pitch as a whole: bat-pad catches
+  and stumpings; pitched outside leg: no LBW). How likely a wide is follows the line, without changing how many
   numbers are drawn. The other calculators ignore the landing.
 
 ### Perception and captaincy
