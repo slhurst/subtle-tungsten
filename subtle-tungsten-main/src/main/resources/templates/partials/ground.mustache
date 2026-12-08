@@ -19,6 +19,7 @@
                     <rect class="ground-pitch" x="95" y="78" width="10" height="42" rx="1"/>
                     <path class="ground-creases" d="M93 85h14M93 113h14"/>
                     <path class="ground-stumps" d="M98 81h4M98 117h4"/>
+                    <g id="groundField"></g>
                     <g id="groundShots"></g>
                 </svg>
                 {{! The 22 yards from above, much widened. The stumps are at y 12 and 188, as pitchMap.js draws them }}
@@ -30,9 +31,11 @@
                     <g id="pitchBalls"></g>
                 </svg>
             </div>
-            <div class="small text-body-secondary">Bowler's end at the top. Curved lines went in the air. Dots on the pitch show where balls landed;
+            <div class="small text-body-secondary">Bowler's end at the top. Small dots on the ground are the fielders, with the 30-yard circle dashed. Curved lines went in the air. Dots on the pitch show where balls landed;
                 brown patches are rough, jagged lines are cracks, and once found out, grey patches keep low and pale ones kick.</div>
         </div>
+        {{! In words for screen readers too, as they skip the picture }}
+        <div id="fieldCaption" class="small text-body-secondary mt-2"></div>
         <div id="groundCaption" class="small mt-2">Each ball's path shows here once it's bowled.</div>
     </div>
 </div>

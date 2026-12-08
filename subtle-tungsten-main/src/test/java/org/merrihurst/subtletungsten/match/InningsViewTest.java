@@ -1,5 +1,13 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
@@ -447,5 +455,20 @@ class InningsViewTest {
                 "nonStriker", "nonStrikerAggression", "nonStrikerHand", "nonStrikerScore", "overs", "resumeLabel", "runs",
                 "saveWarning", "scorecard", "striker", "strikerAggression", "strikerHand", "strikerScore", "summary", "thisOver", "wicket",
                 "wickets")), keys::toString);
+    }
+
+    @Test
+    void aFieldIsPlacedAsTheBatterSeesItAndSaysIfItWasAdjusted() {
+        Field field = FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST);
+        FieldPlacement nobody = new FieldPlacement(field, java.util.Map.of());
+        MatchState.FieldView left = FieldViews.view(new FieldSetting(field, FieldPreset.ATTACKING), nobody,
+                BattingHand.LEFT);
+        assertEquals("Attacking", left.label());
+        assertEquals(360 - 163, left.fielders().getFirst().bearing());
+        Field moved = field.move(Position.GULLY, Position.DEEP_POINT);
+        assertEquals("Custom (from Attacking)", FieldViews.view(new FieldSetting(moved, FieldPreset.ATTACKING),
+                nobody, BattingHand.RIGHT).label());
+        assertEquals("Custom", FieldViews.view(new FieldSetting(moved, null), nobody,
+                BattingHand.RIGHT).label());
     }
 }

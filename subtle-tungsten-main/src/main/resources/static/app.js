@@ -311,6 +311,7 @@ function updateState(newState, catchingUp, showStoppage) {
         // Setting the field mustn't undo the user's choice of who bowls next
         bowlerPicker.render(newState.controls, lastDestination === "/match/field");
         fieldPresets.render(newState.fieldControls);
+        $(document).trigger("fieldShown", [newState.field]);
         updateBatting(newState);
         updateReviews(newState.reviews);
         // During a break the scoreboard keeps showing the day being played; it moves on when play resumes

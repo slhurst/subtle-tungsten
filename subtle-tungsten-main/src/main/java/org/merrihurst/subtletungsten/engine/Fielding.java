@@ -1,12 +1,19 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.ShotZones;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
@@ -17,6 +24,10 @@ import java.util.random.RandomGenerator;
  * Decides who fields a dismissal and whether they hold on to it. The ball calculator decides that a catch, stumping or
  * run out has come; this picks the fielder, better fielders more often, and lets a catch be dropped or a stumping
  * missed, worse fielders more often.
+ * <p>
+ * When a field has been set, a catch goes to a position first, by how often shots go there and how close it is, and
+ * then to whoever the captain has there. Without one, the fielder is picked by rating alone, drawing the same numbers
+ * as before fields existed.
  * <p>
  * It draws from a generator of its own rather than the ball calculator's, so whether a chance is taken doesn't change
  * which numbers decide the balls. A seeded simulation gives it its own seeded generator, so it stays reproducible.
@@ -39,6 +50,11 @@ public final class Fielding {
      * Who takes a catch when the side has a keeper: they stand behind the edge, so take about a quarter of them.
      */
     private static final int KEEPER_CATCHES_ONE_IN = 4;
+
+    /**
+     * With a field set, how often a catch the keeper doesn't take is the bowler's own.
+     */
+    private static final int CAUGHT_AND_BOWLED_ONE_IN = 20;
 
     private final Supplier<RandomGenerator> random;
 
@@ -84,6 +100,15 @@ public final class Fielding {
      * the {@linkplain BallResult#missed() chance missed}
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler) {
+        return field(ball, bowlingTeam, bowler, FieldEffect.STANDARD, null);
+    }
+
+    /**
+     * As {@link #field(BallResult, Team, Player)}, to the field the ball was bowled to.
+     *
+     * @param trajectory the ball's path, or {@code null} if it wasn't modelled
+     */
+    BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -98,6 +123,10 @@ public final class Fielding {
             fielder = keeper;
             // Behind the stumps, with gloves on, it's keeping that counts, even for a catch
             rating = keeper.fielding().keeping();
+        } else if (effect instanceof FieldEffect.Placed(Field field)) {
+            fielder = inTheField(random, ball, FieldPlacement.of(field, bowlingTeam, bowler), bowlingTeam, bowler,
+                    trajectory);
+            rating = fielder.fielding().fielding();
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
             List<Player> candidates = bowlingTeam.players().stream()
@@ -117,6 +146,43 @@ public final class Fielding {
             return BallResult.missedChance(ball.batter(), new MissedChance(type, fielder));
         }
         return ball.withFielder(fielder);
+    }
+
+    /**
+     * @return who takes the catch or makes the run out, with a field set. The keeper's catches are decided already
+     */
+    private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
+                                     Team bowlingTeam, Player bowler, Trajectory trajectory) {
+        if (ball.wicketType() != WicketType.CAUGHT) {
+            // A close catcher is rarely the one to run anybody out
+            return pick(random, bowlingTeam.players().stream()
+                    .filter(p -> placement.positionOf(p).map(at -> at.depth() != Depth.CLOSE).orElse(true))
+                    .toList());
+        }
+        if (random.nextInt(CAUGHT_AND_BOWLED_ONE_IN) == 0) {
+            return bowler;
+        }
+        int[] shots = ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),
+                bowler.bowlingAttributes().speedInMph());
+        List<Position> positions = List.copyOf(placement.players().keySet());
+        double[] weights = positions.stream()
+                .mapToDouble(at -> shots[at.zone().ordinal()] * catchingWeight(at.depth()))
+                .toArray();
+        double draw = random.nextDouble() * Arrays.stream(weights).sum();
+        int i = 0;
+        while (i < weights.length - 1 && draw >= weights[i]) {
+            draw -= weights[i];
+            i++;
+        }
+        return placement.players().get(positions.get(i));
+    }
+
+    /**
+     * How many more catches come to a fielder this close than to one in the same direction further out: edges and
+     * bat-pad chances go to the close catchers.
+     */
+    private static int catchingWeight(Depth depth) {
+        return depth == Depth.CLOSE ? 4 : 1;
     }
 
     private static Player pick(RandomGenerator random, List<Player> candidates) {

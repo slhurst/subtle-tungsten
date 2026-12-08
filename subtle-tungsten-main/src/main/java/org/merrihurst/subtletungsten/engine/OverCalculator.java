@@ -117,7 +117,8 @@ public class OverCalculator {
                         conditions.landingOn().at(conditions.end(), trajectory.landed())));
             }
             BallResult ballResult = ballCalculator.calculateBall(delivery);
-            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
+            ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler, conditions.field(),
+                    trajectory);
             ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
                     .withNonStriker(nonStriker)
                     .withTrajectory(trajectory);

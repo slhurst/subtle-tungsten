@@ -115,6 +115,8 @@
 .ground-pitch { fill: var(--st-pitch); }
 .ground-creases { stroke: #fff; stroke-width: .8; }
 .ground-stumps { stroke: #4a3418; stroke-width: 1.5; }
+.ground .fielder { fill: #fff; stroke: #14361f; stroke-width: .7; }
+.ground .fielder-active { fill: #ffd466; }
 
 /* Earlier balls of the over are faint, so the latest stands out. A dark edge keeps each colour clear of the grass */
 .ground .shot { color: #fff; opacity: .55; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .8)); }

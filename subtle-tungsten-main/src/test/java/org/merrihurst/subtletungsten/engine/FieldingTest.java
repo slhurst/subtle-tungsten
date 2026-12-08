@@ -1,5 +1,13 @@
 package org.merrihurst.subtletungsten.engine;
 
+import java.util.Optional;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -178,5 +186,43 @@ class FieldingTest {
         Team team = team(100, 100, 100);
         BallResult ball = Fielding.unseeded().field(chance(WicketType.STUMPED), team, team.players().getFirst());
         assertEquals("Keeper", ball.fielder().name());
+    }
+
+    private static final Field SLIPS = FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST);
+
+    private static List<BallResult> toTheField(Team team, WicketType type, int chances) {
+        Fielding fielding = Fielding.seeded(new SplittableRandom(11));
+        return Stream.generate(() -> fielding.field(chance(type), team, team.players().getFirst(),
+                FieldEffect.of(SLIPS), null)).limit(chances).filter(BallResult::wicket).toList();
+    }
+
+    @Test
+    void theBestCatchersStandClosestIn() {
+        Team team = team(70, 99, 70);
+        FieldPlacement placement = FieldPlacement.of(SLIPS, team, team.players().getFirst());
+        assertEquals(team.players().get(1), placement.players().get(Position.FIRST_SLIP));
+        assertEquals(Field.SIZE, placement.players().size());
+        assertEquals(Optional.empty(), placement.positionOf(team.wicketkeeper()));
+        assertEquals(Optional.empty(), placement.positionOf(team.players().getFirst()));
+    }
+
+    @Test
+    void withAFieldSetCatchesGoMostlyToTheCloseCatchers() {
+        Team team = team(70, 70, 70);
+        FieldPlacement placement = FieldPlacement.of(SLIPS, team, team.players().getFirst());
+        List<BallResult> catches = toTheField(team, WicketType.CAUGHT, 5_000);
+        long close = catches.stream().filter(b -> placement.positionOf(b.fielder())
+                .map(p -> p.depth() == Depth.CLOSE).orElse(false)).count();
+        long bowled = catches.stream().filter(b -> b.fielder().equals(team.players().getFirst())).count();
+        assertTrue(close > catches.size() / 2, "close " + close);
+        assertTrue(bowled > 0 && bowled < catches.size() / 10, "caught and bowled " + bowled);
+    }
+
+    @Test
+    void closeCatchersMakeNoRunOuts() {
+        Team team = team(70, 99, 70);
+        FieldPlacement placement = FieldPlacement.of(SLIPS, team, team.players().getFirst());
+        toTheField(team, WicketType.RUN_OUT, 2_000).forEach(b -> assertNotEquals(Optional.of(Depth.CLOSE),
+                placement.positionOf(b.fielder()).map(Position::depth)));
     }
 }

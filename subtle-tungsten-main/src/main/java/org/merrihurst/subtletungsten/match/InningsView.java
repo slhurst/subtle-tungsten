@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.api.dto.Position;
@@ -14,9 +15,11 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -28,6 +31,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -64,6 +68,7 @@ import java.util.stream.Stream;
  * @param reviews        the reviews left, any decision waiting for the user, and the latest verdict
  * @param pitch          what can be seen on the pitch
  * @param fieldControls  what the user can set the field to, or {@code null} while their side is batting
+ * @param field          where the fielders stand for the next ball
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -73,7 +78,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, BreakInPlay breakInPlay, List<CommentaryLine> commentary,
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
-                          ReviewState reviews, PitchMap pitch, FieldControls fieldControls) {
+                          ReviewState reviews, PitchMap pitch, FieldControls fieldControls,
+                          MatchState.FieldView field) {
 
     /**
      * A batter at the crease.
@@ -163,14 +169,33 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
                         PlayAlerts.expensiveOver(innings)),
                 position(match), null, Reviews.of(innings, balls, overBowler),
-                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings));
+                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
+                nextField(innings,
+                        Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
+                                suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)));
     }
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
-                insight, controls, position, warning, reviews, pitch, fieldControls);
+                insight, controls, position, warning, reviews, pitch, fieldControls, field);
+    }
+
+    /**
+     * @param bowler who is bowling or expected to, or {@code null} if nobody can be said to
+     * @return the field as it stands for the next ball, or {@code null} without a bowler to set it for
+     */
+    private static MatchState.FieldView nextField(Innings innings, Player bowler) {
+        if (bowler == null) {
+            return null;
+        }
+        PartOver partOver = innings.getPartOver();
+        FieldSetting setting = FieldViews.setting(innings, innings.ballsBowled(partOver), innings.getOvers().size(),
+                bowler);
+        Player striker = innings.nextStriker();
+        return FieldViews.view(setting, FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler),
+                striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand());
     }
 
     /**
@@ -207,6 +232,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Tally tally = new Tally();
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
+        int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
         int legalBalls = 0;
         for (int i = 0; i < balls.size(); i++) {
             BallResult ball = balls.get(i);
@@ -224,6 +250,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             } else {
                 after = endsAfterLastBall(last);
             }
+            FieldSetting setting = FieldViews.setting(innings, bowledBefore + i, earlier.size(), bowler);
+            FieldPlacement placement = FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler);
             Player dismissed = ball.dismissed();
             MatchState.Ball described = new MatchState.Ball(earlier.size() + 1, number, bowler.name(),
                     ball.batter().name(), symbol(ball),
@@ -233,8 +261,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
                     ShotDirection.of(matchId, inningsNumber, earlier.size() + 1, i + 1, ball, bowler,
-                            innings.getBowlingTeam().wicketkeeper(), ball.trajectory()));
-            replay.add(described.withLanding(landing(End.of(earlier.size()).opposite(), ball.trajectory())));
+                            innings.getBowlingTeam().wicketkeeper(), ball.trajectory(), placement));
+            replay.add(described.withLanding(landing(End.of(earlier.size()).opposite(), ball.trajectory()))
+                    .withField(FieldViews.view(setting, placement,
+                            ball.batter().battingAttributes().hand())));
         }
         return List.copyOf(replay);
     }
@@ -385,7 +415,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .saveWarning(saveWarning)
                 .reviews(reviews)
                 .pitch(pitch)
-                .fieldControls(fieldControls);
+                .fieldControls(fieldControls)
+                .field(field);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())
