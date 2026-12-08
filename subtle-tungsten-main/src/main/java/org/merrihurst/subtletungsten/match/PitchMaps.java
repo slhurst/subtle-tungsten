@@ -34,6 +34,7 @@ final class PitchMaps {
             // Cracks are closed at first, and show once the conditions panel says they've opened
             if (kind != PitchMap.Kind.CRACK || match.progress() >= PitchCondition.CRACKS_SHOW) {
                 PitchArea area = feature.area();
+                // Features are either there to see or not, so always stand out fully
                 marks.add(new PitchMap.Mark(kind, feature.end(), area.centre().fromStumpsM(), area.centre().lineCm(),
                         area.lengthM(), area.widthCm(), 1));
             }

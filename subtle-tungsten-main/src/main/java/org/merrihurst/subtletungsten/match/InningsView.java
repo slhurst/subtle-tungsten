@@ -223,7 +223,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 after = endsAfterLastBall(last);
             }
             Player dismissed = ball.dismissed();
-            MatchState.Ball described = new MatchState.Ball(earlier.size() + 1, number, bowler.name(), ball.batter().name(), symbol(ball),
+            MatchState.Ball described = new MatchState.Ball(earlier.size() + 1, number, bowler.name(),
+                    ball.batter().name(), symbol(ball),
                     ball.wicket(), dismissed == null ? null : dismissed.name(),
                     dismissed == null ? null : Scorecard.dismissal(ball, bowler),
                     dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
