@@ -4,6 +4,8 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -146,7 +148,8 @@ public class OverCalculator {
     }
 
     /**
-     * Decides an appeal, unless it's the user's to decide, in which case it's left waiting for them.
+     * Asks the captain of the side that could review an appeal whether to. If they ask the user, the ball is left
+     * waiting for them.
      *
      * @param bowledSinceStart the balls bowled since {@link #bowl} was called, whose lost reviews
      *                         {@link Conditions#reviews()} doesn't count yet
@@ -160,10 +163,12 @@ public class OverCalculator {
         if (left <= 0) {
             return ball.decideReview(false);
         }
-        if (side == conditions.reviews().userSide()) {
-            return ball;
-        }
-        return ball.decideReview(ReviewRule.reviews(appeal.doubt(), left, ball.wicket() && nobodyWaiting));
+        Captain captain = side == Appeal.Side.BATTING ? conditions.minds().batting().captain()
+                : conditions.minds().bowling().captain();
+        return switch (captain.review(appeal, left, ball.wicket() && nobodyWaiting)) {
+            case Decision.Made(Boolean review) -> ball.decideReview(review);
+            case Decision.AskUser() -> ball;
+        };
     }
 
     /**
@@ -187,8 +192,8 @@ public class OverCalculator {
      * @param weather     the weather the over is bowled in. It's the same for the whole over, as the day and the
      *                    innings, which decide it, only change between overs
      * @param phase       the phase of the innings the over is bowled in, which sets the field
-     * @param reviews     the reviews each side had left at the start of the (part-)over being bowled, and whose are the
-     *                    user's to ask for
+     * @param reviews     the reviews each side had left at the start of the (part-)over being bowled. Each side's
+     *                    captain, in the {@code minds}, decides whether to use one
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
@@ -246,13 +251,11 @@ public class OverCalculator {
     /**
      * The reviews to be had.
      *
-     * @param batting  how many the batting side has left
-     * @param bowling  how many the bowling side has left
-     * @param userSide the side whose reviews the user asks for, so the over stops for them, or {@code null} if the
-     *                 computer's captain decides for both
+     * @param batting how many the batting side has left
+     * @param bowling how many the bowling side has left
      */
-    public record Reviews(int batting, int bowling, Appeal.Side userSide) {
-        public static final Reviews NONE = new Reviews(0, 0, null);
+    public record Reviews(int batting, int bowling) {
+        public static final Reviews NONE = new Reviews(0, 0);
 
         int left(Appeal.Side side) {
             return side == Appeal.Side.BATTING ? batting : bowling;

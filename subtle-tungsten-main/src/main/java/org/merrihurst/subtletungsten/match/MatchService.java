@@ -10,7 +10,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
-import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -360,8 +360,8 @@ public class MatchService {
                     ? due.name() + " must follow on"
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
-        Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(match, battingTeam),
-                match.type());
+        Innings innings = new Innings(bowlingTeam, battingTeam,
+                captainOf(match, battingTeam).declare(match, battingTeam), match.type());
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);
@@ -413,8 +413,8 @@ public class MatchService {
             }
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
             captain.instructBatters(innings);
-            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, false, match.pitch(),
-                    Workload.of(match), match.weatherNow(), Appeal.Side.BOWLING));
+            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, captains(match, innings),
+                    match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
 
@@ -429,8 +429,8 @@ public class MatchService {
             }
             MatchStage stage = MatchStage.of(match);
             Player bowler = captain.chooseBowler(innings, stage);
-            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, true, match.pitch(),
-                    stage.workload(), match.weatherNow(), Appeal.Side.BATTING));
+            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, captains(match, innings),
+                    match.pitch(), stage.workload(), match.weatherNow()));
         });
     }
 
@@ -453,8 +453,8 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, innings, inningsCalculator.sendInBatter(innings, batter, aggression, match.pitch(),
-                    Workload.of(match), match.weatherNow(), Appeal.Side.BATTING));
+            return reply(match, innings, inningsCalculator.sendInBatter(innings, batter, aggression,
+                    captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
 
@@ -467,23 +467,20 @@ public class MatchService {
             if (review == null) {
                 return new Reply.Refused("Please say whether to review");
             }
-            Appeal.Side userSide = isPlayerBatting(match, innings) ? Appeal.Side.BATTING : Appeal.Side.BOWLING;
-            return reply(match, innings, inningsCalculator.decideReview(innings, review, userSide, match.pitch(),
-                    Workload.of(match), match.weatherNow()));
+            return reply(match, innings, inningsCalculator.decideReview(innings, review, captains(match, innings),
+                    match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
 
     /**
      * Lets the computer's captain make the decision play is waiting on for the user's side, the next batter or whether
      * to review, then bowls the rest of the over, exactly as if the user had chosen the same. It's for playing on
-     * without stopping for every decision.
+     * without stopping for every decision. Only that decision is the computer's: the user is asked for the next one.
      */
     public Reply captainDecides(UUID clientId, Long matchId, Position position) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            Appeal.Side userSide = isPlayerBatting(match, innings) ? Appeal.Side.BATTING : Appeal.Side.BOWLING;
-            return reply(match, innings, inningsCalculator.captainDecides(innings, userSide, match.pitch(),
-                    Workload.of(match), match.weatherNow()));
-        });
+        return play(clientId, matchId, position, (match, innings) ->
+                reply(match, innings, inningsCalculator.captainDecides(innings, captains(match, innings), captain,
+                        match.pitch(), Workload.of(match), match.weatherNow())));
     }
 
     /**
@@ -673,5 +670,18 @@ public class MatchService {
 
     private static boolean isPlayerBatting(Match match, Innings innings) {
         return innings.getBattingTeam().equals(match.playerTeam());
+    }
+
+    /**
+     * @return the captain of the side in the match: one who leaves the decisions that stop play to the user, for
+     * the user's side, advised by the computer's captain, or the computer's captain for the opposition
+     */
+    private Captain captainOf(Match match, Team team) {
+        return team.equals(match.playerTeam()) ? new UserCaptain(captain) : captain;
+    }
+
+    private InningsCalculator.Captains captains(Match match, Innings innings) {
+        return new InningsCalculator.Captains(captainOf(match, innings.getBattingTeam()),
+                captainOf(match, innings.getBowlingTeam()));
     }
 }

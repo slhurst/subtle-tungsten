@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
+import org.merrihurst.subtletungsten.engine.TestCaptains;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
@@ -15,6 +16,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -216,8 +218,8 @@ class MatchMindsTest {
         Workload workload = new Workload(ImmutableMap.of(), 0, 4);
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(workload);
         for (int over = 0; over < 8; over++) {
-            calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), false, PitchAttributes.MIDWAY,
-                    workload);
+            calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), TestCaptains.COMPUTER,
+                    PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
         }
 
         MatchMinds afterEight = minds(innings, stage);
@@ -229,8 +231,8 @@ class MatchMindsTest {
         assertEquals(new Pressure(0, 2), afterEight.mind(batter(1)).pressure());
 
         for (int over = 8; over < 10; over++) {
-            calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), false, PitchAttributes.MIDWAY,
-                    workload);
+            calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), TestCaptains.COMPUTER,
+                    PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
         }
 
         MatchMinds afterTen = minds(innings, stage);
@@ -309,11 +311,11 @@ class MatchMindsTest {
                 for (int over = 0; over < 30 && innings.getStatus() != InningsStatus.COMPLETE; over++) {
                     assertCaughtUp(innings, null, workload);
                     OverOutcome outcome = calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2),
-                            true, PitchAttributes.MIDWAY, workload);
+                            TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
                     while (outcome instanceof OverOutcome.NeedsBatter(PartOver stopped)) {
                         assertCaughtUp(innings, stopped, workload);
                         outcome = calculator.sendInBatter(innings, innings.yetToBat().getLast(), null,
-                                PitchAttributes.MIDWAY, workload);
+                                TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
                     }
                 }
             }

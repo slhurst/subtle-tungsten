@@ -21,8 +21,8 @@ feature PRs.
   `batFirst` and `takeNewBall`. `MatchService`, `InningsCalculator`, `MatchInsights` and `InningsSimulator` ask the
   captain. `MatchMapper` still restores a saved innings' declaration rule from `DeclarationRule` directly, since it's
   static and has no captain; `BowlerStrengths` still reads `NewBallRule` inside the bowler chooser.
-- **Next: step 4 (captain decides batters and reviews).** Start a branch from `master`. Each step is one PR,
-  squash-merged.
+- **Step 4 (captain decides batters and reviews) is done**, in two PRs. See the steps below for what it did.
+- **Next: step 6 (tidy up).** Start a branch from `master`. Each step is one PR, squash-merged.
 - **Open questions**, listed at the end, have been answered there.
 
 ## Where decisions are made today
@@ -31,8 +31,8 @@ feature PRs.
 |----------------------------------|-----------------------------------------------------------|-------------------------------|
 | How to bat this over             | `SituationalBattingApproachChooser.applyTo` (whole side)  | Captain instructs, batter acts |
 | Who bowls                        | `BasedOnPreviousSpellBowlerChooser` (+ `BowlerStrengths`) | Bowling captain               |
-| Who goes in next                 | `BattingOrderCaptain`                                     | Batting captain               |
-| Whether to review                | `ReviewRule`, called from `OverCalculator.review`         | The appealing side's captain  |
+| Who goes in next                 | `BattingOrderCaptain`, through `Captain.nextBatter`       | Batting captain               |
+| Whether to review                | `ReviewRule`, through `Captain.review`                    | The appealing side's captain  |
 | Whether to declare               | `DeclarationRule`                                         | Batting captain               |
 | Bat or bowl first                | `TossChooser`                                             | Toss winner's captain         |
 | When to take the new ball        | `NewBallRule`                                             | Bowling captain               |
@@ -98,9 +98,18 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
    than showing every ball to all 22 minds, which made the batch simulator several times slower. `InningsCalculator`
    gives its `Captain` (the one step 5 gave it) to both sides' minds; step 4 gives the user's side a
    `UserCaptain`.
-4. **Captain decides batters and reviews.** `BattingOrderCaptain` and `ReviewRule` are called through `Captain`.
-   `UserCaptain` replaces the `chooseBatters`/`userSide` flags on `InningsCalculator` (and collapses many of its
-   overloads).
+4. **Captain decides batters and reviews (done, #125 and the rewiring after it).** `Captain` gained `nextBatter` and
+   `review`, which return a `Decision`: `Made` with the choice, or `AskUser`, which stops the over with
+   `NeedsBatter`/`NeedsReview` as the flags did. `RulebookCaptain` asks `BattingOrderCaptain` and `ReviewRule`;
+   `UserCaptain` asks the user, declines a review with none left, never declares and takes advice from a
+   `RulebookCaptain` for the rest. `OverCalculator.review` asks the reviewing side's captain from the minds, and
+   `InningsCalculator` asks the batting side's captain, but only when there's a real choice of batter, so the next in
+   the order still goes in without asking otherwise. `InningsCalculator` takes `Captains` (batting, bowling) with
+   each call in place of the `chooseBatters`/`userSide` flags, so each of its methods has one signature; the bowling
+   side's captain also takes the new ball. `MatchService` gives the user's side a `UserCaptain` and the opposition
+   the computer's captain, and asks the batting side's captain whether to declare; the simulator gives both sides a
+   `RulebookCaptain`. Auto-mode (`captainDecides`) has a stand-in captain make only the decision play is waiting
+   on, so the user is asked for the next as before.
 5. **Captain decides declarations, the toss and the new ball.** `DeclarationRule.forCaptainOf`, `TossChooser` and
    `NewBallRule` go through the captain.
 6. **Tidy up.** Remove the now-unused chooser interfaces from Spring wiring, update `CLAUDE.md` (where decisions live,
