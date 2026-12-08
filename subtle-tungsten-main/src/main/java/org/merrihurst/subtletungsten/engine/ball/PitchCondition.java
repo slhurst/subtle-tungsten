@@ -40,6 +40,8 @@ public record PitchCondition(String name, String detail) {
      */
     public static PitchCondition of(PitchSurface surface, PitchAttributes pitch, double progress) {
         PitchType type = surface.type();
+        // Wear is judged against this type's own curve, but what the pitch offers against a typical pitch, so that
+        // a dustbowl turns from the start without being called worn
         PitchCondition condition = of(pitch, type.at(0.5, 1));
         String detail = type == PitchType.BALANCED ? condition.detail()
                 : "A " + type.label().toLowerCase(Locale.ROOT) + ". " + condition.detail();
