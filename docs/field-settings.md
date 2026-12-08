@@ -70,9 +70,10 @@ where the ball goes on the page, and the commentary names the fielder's position
   - ring fielders save singles (less scoring) and catch the mistimed shot;
   - deep fielders save boundaries (lower boundary factor) but give away singles.
 
-  `FieldEffect.of(field, phase) = inPhase(phase) × raw(field) / raw(standard(phase))`, so the standard field gives
-  `inPhase` exactly. A `Delivery.field` component carries it (`FieldEffect.STANDARD` from `Delivery.of`), with the
-  same field on `OverCalculator.Conditions` for the over and a way to change it between balls.
+  The odds are `inPhase(phase) × raw(field) / raw(standard(phase, style))` (`FieldOdds`), so the standard field gives
+  `inPhase` exactly. A `Delivery.field` component carries a `FieldEffect` (`FieldEffect.of(field)`, or
+  `FieldEffect.STANDARD` from `Delivery.of`), with the same on `OverCalculator.Conditions` (`withField`) for the
+  (part-)over. To change it between balls, bowl on from the part-over with new conditions.
 - **Fewer wickets.** `BallOdds.wicket(..., phase)` only handles a factor above 1 today. A factor below 1 (a defensive
   field) compares the same single draw with `usual × factor`, so the number of draws doesn't change; the wickets lost
   are catches, which the dismissal mix shows by scaling its caught weight by the field's catchers.

@@ -331,4 +331,23 @@ class DismissalMixTest {
         assertEquals(usual, usual.withRunOuts(1));
         assertEquals(1, usual.wicketsWithRunOuts(1));
     }
+
+    @Test
+    void theWicketsAFieldTakesAwayAreAllCatches() {
+        DismissalMix mix = DismissalMix.of(FAST, NEUTRAL, PitchAttributes.MIDWAY);
+        DismissalMix fewer = mix.withFewerCatches(0.8);
+        // Out of 0.8 times as many wickets, so each of the others is as likely per ball as it was
+        assertEquals(mix.bowled(), fewer.bowled() * 0.8, 1e-9);
+        assertEquals(mix.lbw(), fewer.lbw() * 0.8, 1e-9);
+        assertEquals(mix.runOut(), fewer.runOut() * 0.8, 1e-9);
+        assertEquals(mix.caught() - 0.2 * DismissalMix.COMMON_ROLLS, fewer.caught() * 0.8, 1e-9);
+        assertEquals(mix, mix.withFewerCatches(1));
+        assertEquals(mix, mix.withFewerCatches(1.1));
+    }
+
+    @Test
+    void someWicketsAreAlwaysCatchesHoweverFewAFieldLeaves() {
+        DismissalMix fewer = DismissalMix.of(FAST, NEUTRAL, PitchAttributes.MIDWAY).withFewerCatches(0.2);
+        assertEquals(DismissalMix.LEAST_CAUGHT_ROLLS, fewer.caught(), 1e-9);
+    }
 }

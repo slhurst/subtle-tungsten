@@ -163,6 +163,24 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
         return landed.scaled(share, share, share, 1);
     }
 
+    /**
+     * For a field that takes wickets away (see {@link FieldOdds}): the ones lost are all catches, so among those left
+     * the other ways of getting out are more common. Catches never fall below {@link #LEAST_CAUGHT_ROLLS}, so beyond
+     * that the others become rarer too.
+     *
+     * @param wickets multiplies how many wickets fall; 1 or more leaves the mix as it is
+     * @return the mix among the wickets that are left
+     */
+    DismissalMix withFewerCatches(double wickets) {
+        // Left alone otherwise, so that no rounding can change which dismissal a seeded roll gives
+        if (wickets >= 1) {
+            return this;
+        }
+        double others = bowled + lbw + stumped + runOut;
+        double share = Math.min(1 / wickets, Math.max(1, (COMMON_ROLLS - LEAST_CAUGHT_ROLLS) / others));
+        return scaled(share, share, share, share);
+    }
+
     /** Whatever the other dismissals leave. */
     double caught() {
         return COMMON_ROLLS - bowled - lbw - stumped - runOut;

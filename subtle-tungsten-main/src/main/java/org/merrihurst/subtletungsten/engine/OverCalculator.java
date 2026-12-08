@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
@@ -239,19 +240,20 @@ public class OverCalculator {
      *                    between overs
      * @param weather     the weather the over is bowled in. It's the same for the whole over, as the day and the
      *                    innings, which decide it, only change between overs
-     * @param phase       the phase of the innings the over is bowled in, which sets the field
+     * @param phase       the phase of the innings the over is bowled in, which sets the fielding restrictions
      * @param reviews     the reviews each side had left at the start of the (part-)over being bowled. Each side's
      *                    captain, in the {@code minds}, decides whether to use one
      * @param landingOn   the pitch the balls are landed on, or {@code null} not to model where they land
      * @param end         the end the over is bowled towards, so the one its balls land at
+     * @param field       the field the (part-)over is bowled to
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
-                             End end) {
+                             End end, FieldEffect field) {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
-         * with the field set as in a Test, and with no reviews or modelled landings. The
+         * with the odds as in a Test, to the standard field, and with no reviews or modelled landings. The
          * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the
          * bowler is are up to the {@code minds}.
          */
@@ -259,27 +261,37 @@ public class OverCalculator {
                                     OptionalInt runsNeeded, OnWicket onWicket, PitchAttributes pitch,
                                     MatchMinds minds) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
-                    Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B);
+                    Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B,
+                    FieldEffect.STANDARD);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end);
+                    weather, phase, reviews, landingOn, end, field);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end);
+                    weather, phase, reviews, landingOn, end, field);
         }
 
         public Conditions withReviews(Reviews reviews) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end);
+                    weather, phase, reviews, landingOn, end, field);
         }
 
         public Conditions withLandingOn(PitchInPlay landingOn, End end) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end);
+                    weather, phase, reviews, landingOn, end, field);
+        }
+
+        /**
+         * To change the field between balls, bowl on from the part-over with the conditions this gives. An over only
+         * stops part way for a batter (see {@link OnWicket#STOP}) or a review.
+         */
+        public Conditions withField(FieldEffect field) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field);
         }
 
         /**
@@ -290,7 +302,7 @@ public class OverCalculator {
             PlayerMind batter = minds.batting().mind(striker);
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     minds.bowling().mind(bowler).fatigue(), keeping, batter.pressure(), weather, phase, nonStriker,
-                    Landing.NEUTRAL);
+                    Landing.NEUTRAL, field);
         }
 
         public Conditions {
@@ -304,6 +316,7 @@ public class OverCalculator {
             Objects.requireNonNull(phase, "phase");
             Objects.requireNonNull(reviews, "reviews");
             Objects.requireNonNull(end, "end");
+            Objects.requireNonNull(field, "field");
         }
     }
 
