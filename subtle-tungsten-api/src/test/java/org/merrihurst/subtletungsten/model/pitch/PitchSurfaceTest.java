@@ -62,6 +62,16 @@ class PitchSurfaceTest {
     }
 
     @Test
+    void onlyCracksCanBeSeen() {
+        PitchFeature crack = new PitchFeature.Crack(End.A, AREA);
+        PitchSurface surface = new PitchSurface(PitchType.ROAD, List.of(
+                new PitchFeature.LowPatch(End.A, AREA), crack, new PitchFeature.HighSpot(End.B, AREA)));
+
+        assertEquals(new PitchSurface(PitchType.ROAD, List.of(crack)), surface.visible());
+        assertEquals(PitchSurface.NEUTRAL, PitchSurface.NEUTRAL.visible());
+    }
+
+    @Test
     void anAreaNeedsASize() {
         assertThrows(IllegalArgumentException.class, () -> new PitchArea(SPOT, 0, 1));
         assertThrows(IllegalArgumentException.class, () -> new PitchArea(SPOT, 1, 0));

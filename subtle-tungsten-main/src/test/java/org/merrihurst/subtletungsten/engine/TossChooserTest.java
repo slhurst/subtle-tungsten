@@ -63,6 +63,7 @@ class TossChooserTest {
     @Test
     void batsFirstOnADustbowlWhateverTheSky() {
         for (MatchType type : MatchType.values()) {
+            assertTrue(batsFirst(type, PitchType.DUSTBOWL), type.getLabel());
             assertTrue(TossChooser.batsFirst(type, PitchType.DUSTBOWL, OVERCAST), type.getLabel());
         }
     }
