@@ -62,9 +62,11 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 
 - `Landing` (`engine.ball`): `NEUTRAL`, or `Pitched(trajectory, surface)`, where the surface is how the pitch plays
   where the ball landed. Later it may carry the local bounce bias and how much the spot spreads the deviation.
-- `Footmarks.of(...)`: rebuilt from the saved trajectories. A bowler from end E scuffs end E on their follow-through
-  side, decided by arm and angle: a right-armer over the wicket roughs up outside a left-hander's off stump. The rough
-  deepens with balls bowled, more for quicker bowlers, and plays more as the pitch dries.
+- `Footmarks.of(followThroughs)` (in `model.pitch`, so that `PitchSurface` can use it): rebuilt from one
+  `FollowThrough(bowledFrom, arm, angle, speedInMph)` per ball, which will come from the saved trajectories. A bowler
+  from end E scuffs end E on their follow-through side, decided by arm and angle: a right-armer over the wicket roughs
+  up outside a left-hander's off stump. The rough deepens with balls bowled, more for quicker bowlers, and plays more
+  as the pitch dries: `footmarks.apply(surface, end, spot, progress)`, where `end` is the one the ball pitches at.
 - `PitchSurface.at(end, spot, progress, footmarks)`: the pitch as a whole, plus every feature and patch of rough at that
   spot.
 - **Choosing the target** is the bowler's decision: `PlayerMind.plan(BowlingSituation)` returns a
