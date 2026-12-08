@@ -1,0 +1,129 @@
+package org.merrihurst.subtletungsten.engine;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.ball.Delivery;
+import org.merrihurst.subtletungsten.engine.ball.Landing;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class LandingPlayTest {
+
+    private final List<Delivery> bowled = new ArrayList<>();
+    private final InningsCalculator calculator = new InningsCalculator(new OverCalculator(d -> {
+        bowled.add(d);
+        return new BallResult(0, false, d.batter(), null);
+    }));
+    private final Team batting = team("Bat", 1);
+    private final Team bowling = team("Bowl", 2);
+    private final Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+
+    private static Team team(String name, long id) {
+        ImmutableList.Builder<Player> players = ImmutableList.builder();
+        for (int i = 1; i <= 11; i++) {
+            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), false));
+        }
+        return new Team(players.build(), name, id);
+    }
+
+    private Over bowl(InningsCalculator on) {
+        on.calculateNextOver(innings, bowling.players().getLast(), TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+        return innings.getOvers().getLast();
+    }
+
+    @Test
+    void landingsAreNotModelledWithoutAPitch() {
+        Over over = bowl(calculator);
+
+        assertTrue(bowled.stream().allMatch(d -> d.landing() == Landing.NEUTRAL));
+        assertTrue(over.ballResults().stream().allMatch(b -> b.trajectory() == null));
+    }
+
+    @Test
+    void eachBallLandsOnTheLocalSurfaceAndKeepsItsTrajectory() {
+        // A crack over the whole of the end the first over is bowled towards
+        PitchSurface surface = new PitchSurface(PitchType.BALANCED, List.of(
+                new PitchFeature.Crack(End.B, new PitchArea(new PitchSpot(10, 0), 60, 1000))));
+        PitchInPlay pitch = new PitchInPlay(surface, Footmarks.NONE, 1, 1);
+
+        Over over = bowl(calculator.on(pitch));
+
+        assertEquals(6, bowled.size());
+        for (int i = 0; i < bowled.size(); i++) {
+            Landing.Pitched landing = (Landing.Pitched) bowled.get(i).landing();
+            assertEquals(over.ballResults().get(i).trajectory(), landing.trajectory());
+            assertEquals(pitch.at(End.B, landing.trajectory().landed()), landing.surface());
+            assertEquals(PitchAttributes.MIDWAY, bowled.get(i).pitch());
+        }
+    }
+
+    @Test
+    void cracksAreOnlySeenOnceOpenAndAtTheirOwnEnd() {
+        PitchArea area = new PitchArea(new PitchSpot(6, 0), 1, 10);
+        PitchSurface surface = new PitchSurface(PitchType.BALANCED,
+                List.of(new PitchFeature.Crack(End.A, area), new PitchFeature.LowPatch(End.A, area)));
+
+        assertTrue(new PitchInPlay(surface, Footmarks.NONE, 0, 1).cracksAt(End.A).isEmpty());
+        PitchInPlay worn = new PitchInPlay(surface, Footmarks.NONE, 0.5, 1);
+        assertEquals(List.of(area), worn.cracksAt(End.A));
+        assertTrue(worn.cracksAt(End.B).isEmpty());
+    }
+
+    @Test
+    void footmarksAreRebuiltAtTheEndsTheBallsWereBowledFrom() {
+        bowl(calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1)));
+        Match match = new Match(1, ImmutableList.of(innings), batting, bowling, MatchType.TEST);
+
+        PitchInPlay pitch = PitchInPlay.of(match);
+
+        assertFalse(pitch.roughAt(End.A).isEmpty());
+        assertTrue(pitch.roughAt(End.B).isEmpty());
+    }
+
+    @Test
+    void ballsWithoutATrajectoryLeaveNoFootmarks() {
+        bowl(calculator);
+        Match match = new Match(1, ImmutableList.of(innings), batting, bowling, MatchType.TEST);
+
+        assertTrue(PitchInPlay.of(match).roughAt(End.A).isEmpty());
+    }
+
+    @Test
+    void everyInningsStartsFromTheSameEnd() {
+        InningsCalculator landing = calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1));
+        bowl(landing);
+        Innings second = new Innings(batting, bowling, _ -> false, MatchType.TEST);
+        landing.calculateNextOver(second, batting.players().getLast(), TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
+                Workload.NONE, Weather.NEUTRAL);
+        Match match = new Match(1, ImmutableList.of(innings, second), batting, bowling, MatchType.TEST);
+
+        PitchInPlay pitch = PitchInPlay.of(match);
+
+        assertFalse(pitch.roughAt(End.A).isEmpty());
+        assertTrue(pitch.roughAt(End.B).isEmpty());
+    }
+}

@@ -13,6 +13,8 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -35,6 +37,7 @@ public class OverCalculator {
     private final BallCalculator ballCalculator;
     private final Fielding fielding;
     private final Umpiring umpiring;
+    private final TrajectoryModel trajectoryModel;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -50,7 +53,17 @@ public class OverCalculator {
         this(ballCalculator, fielding, Umpiring.perfect());
     }
 
+    /**
+     * Bowls with {@link Delivering#unseeded()}, which is only drawn from when the {@link Conditions} say what balls
+     * land on.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring) {
+        this(ballCalculator, fielding, umpiring, Delivering.unseeded());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel) {
+        this.trajectoryModel = trajectoryModel;
         this.ballCalculator = ballCalculator;
         this.fielding = fielding;
         this.umpiring = umpiring;
@@ -93,11 +106,18 @@ public class OverCalculator {
         int legalBalls = Over.legalBalls(balls);
         int keeping = keeping(conditions.bowlingTeam());
         while (legalBalls < 6) {
-            BallResult ballResult = ballCalculator.calculateBall(conditions.delivery(bowler, striker, nonStriker,
-                    keeping));
+            Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping);
+            Trajectory trajectory = null;
+            if (conditions.landingOn() != null) {
+                trajectory = trajectory(delivery, conditions);
+                delivery = delivery.withLanding(new Landing.Pitched(trajectory,
+                        conditions.landingOn().at(conditions.end(), trajectory.landed())));
+            }
+            BallResult ballResult = ballCalculator.calculateBall(delivery);
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler);
             ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
-                    .withNonStriker(nonStriker);
+                    .withNonStriker(nonStriker)
+                    .withTrajectory(trajectory);
             if (ballResult.awaitingReview()) {
                 ballResult = review(ballResult, conditions, balls.subList(start.balls().size(), balls.size()),
                         waiting.isEmpty());
@@ -148,6 +168,23 @@ public class OverCalculator {
     }
 
     /**
+     * Has the bowler decide where to aim, and bowls it.
+     */
+    private Trajectory trajectory(Delivery delivery, Conditions conditions) {
+        PitchInPlay pitch = conditions.landingOn();
+        End end = conditions.end();
+        BowlingSituation situation = BowlingSituation.of(delivery.bowler(), delivery.batter())
+                .withPhase(delivery.phase())
+                .withBallAge(delivery.ballAge())
+                .withFatigue(delivery.fatigue())
+                .withWeather(delivery.weather())
+                .withRough(pitch.roughAt(end))
+                .withCracks(pitch.cracksAt(end));
+        BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
+        return trajectoryModel.bowl(situation, plan, spot -> pitch.at(end, spot));
+    }
+
+    /**
      * Asks the captain of the side that could review an appeal whether to. If they ask the user, the ball is left
      * waiting for them.
      *
@@ -192,35 +229,44 @@ public class OverCalculator {
      * @param phase       the phase of the innings the over is bowled in, which sets the field
      * @param reviews     the reviews each side had left at the start of the (part-)over being bowled. Each side's
      *                    captain, in the {@code minds}, decides whether to use one
+     * @param landingOn   the pitch the balls are landed on, or {@code null} not to model where they land
+     * @param end         the end the over is bowled towards, so the one its balls land at
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
-                             Weather weather, InningsPhase phase, Reviews reviews) {
+                             Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
+                             End end) {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
-         * with the field set as in a Test, and with no reviews. The {@code with} methods change one thing from there.
-         * How the batters play, how they feel and how tired the bowler is are up to the {@code minds}.
+         * with the field set as in a Test, and with no reviews or modelled landings. The
+         * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the
+         * bowler is are up to the {@code minds}.
          */
         public static Conditions of(MatchType matchType, List<Player> yetToBat, Team bowlingTeam,
                                     OptionalInt runsNeeded, OnWicket onWicket, PitchAttributes pitch,
                                     MatchMinds minds) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
-                    Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE);
+                    Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews);
+                    weather, phase, reviews, landingOn, end);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews);
+                    weather, phase, reviews, landingOn, end);
         }
 
         public Conditions withReviews(Reviews reviews) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews);
+                    weather, phase, reviews, landingOn, end);
+        }
+
+        public Conditions withLandingOn(PitchInPlay landingOn, End end) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end);
         }
 
         /**
@@ -244,6 +290,7 @@ public class OverCalculator {
             Objects.requireNonNull(weather, "weather");
             Objects.requireNonNull(phase, "phase");
             Objects.requireNonNull(reviews, "reviews");
+            Objects.requireNonNull(end, "end");
         }
     }
 

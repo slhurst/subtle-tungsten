@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -35,7 +37,7 @@ import java.util.Objects;
  * adds the stoppages to the weather; a match saved before has none. Version 7 adds the appeal a ball may have had, with
  * any review of it. A ball saved before had none.
  * Version 8 adds the pitch to the {@link MatchRow}; a match saved before is read with a balanced pitch with no features,
- * the one it was played on.
+ * the one it was played on. Version 9 adds the trajectory a ball may have had. A ball saved before had none.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -210,7 +212,21 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
-                            String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal) {
+                            String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
+                            SavedTrajectory trajectory) {
+    }
+
+    public record SavedTrajectory(Angle angle, SavedSpot target, SavedSpot landed, double swingCm, double deviationCm,
+                                  Bounce bounce) {
+        public SavedTrajectory {
+            Objects.requireNonNull(angle, "angle");
+            Objects.requireNonNull(target, "target");
+            Objects.requireNonNull(landed, "landed");
+            Objects.requireNonNull(bounce, "bounce");
+        }
+    }
+
+    public record SavedSpot(double fromStumpsM, double lineCm) {
     }
 
     /**

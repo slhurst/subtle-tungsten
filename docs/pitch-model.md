@@ -101,8 +101,8 @@ batters' off stumps.
 
 ### Saving
 
-Format 8: the match row gains the pitch (type and features) and each saved ball an optional trajectory. Older saves
-load with a balanced pitch with no features, and their footmarks start from the next over.
+Format 8 added the pitch (type and features) to the match row, and format 9 an optional trajectory to each saved ball.
+Older saves load with a balanced pitch with no features, and their footmarks start from the next over.
 
 ### The page
 

@@ -5,12 +5,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -355,7 +358,7 @@ class MatchMapperTest {
         // bowlers' accuracy and movement and the batters' traits, which a version 1 match is given as their overall
         // ratings, and appeals, of which it had none
         JsonMapper json = JsonMapper.builder().build();
-        assertEquals(MatchMapper.withMissingAppeals(MatchMapper.withMissingRatings(json.readTree(sample()))),
+        assertEquals(MatchMapper.withMissingBallFields(MatchMapper.withMissingRatings(json.readTree(sample()))),
                 json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
     }
 
@@ -492,15 +495,40 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before trajectories were. Like that sample, don't edit it
+     * to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion8LoadsWithoutTrajectories() throws IOException {
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(sampleOfVersion(8)));
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion8Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(8);
+    void sampleOfFormatVersion9Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(9);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
                 stored.formToken(), 1, sample(), List.of())), "a version 1 match is moved into these rows");
+    }
+
+    @Test
+    void trajectoriesAreSaved() {
+        Trajectory trajectory = new Trajectory(Angle.ROUND_THE_WICKET, new PitchSpot(6.5, -12),
+                new PitchSpot(5.9, -3.5), -4.5, 2.25, Bounce.KEPT_LOW);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(1, false, striker, null).withNonStriker(nonStriker).withTrajectory(trajectory)),
+                nonStriker, striker));
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertEquals(trajectory, loaded.getPartOver().balls().getFirst().trajectory());
     }
 
     @Test
