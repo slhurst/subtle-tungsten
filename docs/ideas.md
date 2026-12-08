@@ -6,9 +6,8 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Conditions
 
-- **Grounds and pitch types.** `PitchAttributes` always runs from `FRESH` to `WORN`. A ground could set where it starts
-  and ends (a green seamer, a subcontinent dustbowl, a flat road), and its boundary size could shift the share of 4s and
-  6s. A home side could get a small edge. Mostly data, as the pitch curve already exists.
+- **Grounds.** Each match draws its own `PitchType`. A ground could have a type of its own, and its boundary size could
+  shift the share of 4s and 6s. A home side could get a small edge.
 
 ## Captaincy and tactics
 
@@ -21,9 +20,9 @@ each, as getting set and fielding did, so totals stay realistic.
   rotated), career statistics, and choosing the squad between matches.
 - **Injuries.** Rare, more likely for tired quick bowlers (`Workload` already measures it), and leaving the side a
   bowler short.
-- **Shot direction for real.** `ShotDirection` is made up to suit the result. Modelling it from the bowler's line, the
-  batter's hand and the field would make the picture of the ground mean something, and would underpin field settings.
-  The `simulate.des` experiment is a natural home for it.
+- **Shot direction for real.** `ShotDirection` is made up to suit the result, though weighted by the line, length and
+  batter's hand when a ball has a trajectory. Modelling it in the engine, with the field, would make the picture of the
+  ground mean something, and would underpin field settings. The `simulate.des` experiment is a natural home for it.
 - **Rain-revised targets.** Rain only delays the start of a limited-overs match, so both sides lose the same overs. With
   a revised target (DLS-style), it could also stop either innings part way through.
 - **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew
