@@ -38,12 +38,11 @@ public enum Length {
      */
     public static Length of(PitchSpot spot, int speedInMph) {
         for (Length length : values()) {
-            if (spot.fromStumpsM() <= length.upToM(speedInMph)) {
+            if (length != SHORT && spot.fromStumpsM() <= length.upToM(speedInMph)) {
                 return length;
             }
         }
-        // Only reached for a spot beyond every length's end, which SHORT's infinite one rules out
-        throw new IllegalStateException("No length for " + spot);
+        return SHORT;
     }
 
     /**

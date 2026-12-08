@@ -47,7 +47,9 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
   `forBatter` convert to and from a batter's off side.
 - `Length` (`FULL_TOSS` to `SHORT`) and `Line` (`WIDE_DOWN_LEG` to `WIDE_OUTSIDE_OFF`), relative to the batter. Lengths
   depend on pace: a spinner's good length is fuller, and they move evenly between 50 and 85 mph.
-- `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved.
+- `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved. Every innings is
+  taken to start from `A`, so in a multi-day match the wear on each end carries across innings by that rule. If a
+  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt.
 - `Angle`: over or round the wicket.
 - `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.
 - `Trajectory(angle, target, landed, swingCm, deviationCm, bounce)`: one ball's path. Saved on `BallResult` from step 3.
