@@ -194,14 +194,16 @@ public class InningsSimulator {
                 .withMatchType(matchType).withPitch(surface);
         PitchAttributes whole = surface.type().at(PROGRESS, 1);
         do {
-            // As the app does, rebuild what the balls so far have done to the pitch and given away about it
-            Footmarks footmarks = Match.footmarksFrom(List.of(innings));
-            List<PitchFeature> learnt = Match.patchesLearntFrom(surface, List.of(innings));
-            stage = stage.withFootmarks(footmarks).withPatches(learnt);
+            InningsCalculator calculator = inningsCalculator;
+            if (pitches != null) {
+                // As the app does, rebuild what the balls so far have done to the pitch and given away about it
+                Footmarks footmarks = Match.footmarksFrom(List.of(innings));
+                List<PitchFeature> learnt = Match.patchesLearntFrom(surface, List.of(innings));
+                stage = stage.withFootmarks(footmarks).withPatches(learnt);
+                calculator = inningsCalculator.on(new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt));
+            }
             Player bowler = captain.chooseBowler(innings, stage);
             captain.instructBatters(innings);
-            InningsCalculator calculator = pitches == null ? inningsCalculator : inningsCalculator.on(
-                    new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt));
             calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return new SimulationResult(seed, innings, surface);
