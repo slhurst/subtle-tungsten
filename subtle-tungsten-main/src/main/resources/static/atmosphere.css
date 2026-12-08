@@ -136,6 +136,28 @@
     from { opacity: 0; }
 }
 
+/* The pitch map beside the ground, with the same colours for the balls as their paths there */
+.pitch-map {
+    flex: none;
+    width: 6rem;
+    height: 15rem;
+}
+
+.pitch-map-strip { fill: var(--st-pitch); }
+.pitch-map-creases { stroke: #fff; stroke-width: 1; }
+.pitch-map-stumps { stroke: #4a3418; stroke-width: 2; }
+.pitch-rough { fill: #6b4a22; }
+.pitch-crack { fill: none; stroke: #3b2a12; stroke-width: 1; }
+.pitch-low-patch { fill: #3b2a12; fill-opacity: .25; }
+.pitch-high-spot { fill: #fff; fill-opacity: .4; }
+.pitch-map .pitched { fill: #fff; stroke: #222; stroke-width: .8; opacity: .7; }
+.pitch-map .pitched-four { fill: #a5dbff; }
+.pitch-map .pitched-six { fill: #ffd466; }
+.pitch-map .pitched-wicket { fill: #ff7a66; }
+.pitch-map .pitched-latest { opacity: 1; stroke-width: 1.4; }
+/* Faint inside, as it never touched the pitch */
+.pitch-map .pitched-full-toss { fill-opacity: .15; }
+
 .form-switch .form-check-input:checked {
     background-color: var(--st-green);
     border-color: var(--st-green-text);

@@ -72,6 +72,11 @@ public record Footmarks(List<Rough> patches) {
      */
     public record Rough(End end, PitchSpot centre, double depth) {
 
+        /**
+         * How deep rough has to be before it shows: about half a dozen overs by a fast bowler from one end.
+         */
+        public static final double VISIBLE_DEPTH = 0.1;
+
         /** How far the patch reaches either side of its centre, along the pitch. */
         public static final double HALF_LENGTH_M = 1.5;
 

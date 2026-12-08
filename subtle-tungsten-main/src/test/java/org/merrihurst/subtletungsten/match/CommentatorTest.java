@@ -173,6 +173,58 @@ class CommentatorTest {
     }
 
     @Test
+    void aWideOnlyRemarksOnABouncer() {
+        assertStarts("Anderson to Amla, wide, ", lineOn(extra(Extra.WIDE, 1), 4, Bounce.KEPT_LOW));
+        assertStarts("Anderson to Amla, pitched short, wide, ", lineOn(extra(Extra.WIDE, 1), 12, Bounce.STEEP));
+        assertStarts("Anderson to Amla, pitched up and kept low, 1 leg bye, ",
+                lineOn(extra(Extra.LEG_BYE, 1), 4, Bounce.KEPT_LOW));
+    }
+
+    @Test
+    void aYorkerIsntSaidToHaveKeptLow() {
+        assertStarts("Anderson to Amla, a yorker, no run, ", lineOn(runs(0), 1, Bounce.KEPT_LOW));
+    }
+
+    private CommentaryLine lineOn(BallResult ball, double fromStumpsM, Bounce bounce) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        PitchSpot spot = new PitchSpot(fromStumpsM, 0);
+        Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce);
+        return Commentator.commentary(match(1, innings), _ -> trajectory).getFirst();
+    }
+
+    @Test
+    void aBallThatMisbehavesInTheRoughSpitsOutOfIt() {
+        PitchSpot inRough = new PitchSpot(3.5, 40);
+        Innings innings = innings();
+        // Anderson's follow-throughs from end A, over after over, rough up the pitch there
+        for (int i = 0; i < 81; i++) {
+            // Balls from the other end have no path, so leave no mark at theirs
+            if (i % 2 == 0) {
+                bowl(innings, six(inRough, Bounce.TRUE));
+            } else {
+                bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));
+            }
+        }
+        bowl(innings, six(inRough, Bounce.STEEP));
+        bowl(innings, six(inRough, Bounce.STEEP));
+
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+
+        // Over 82 is bowled from end B, into the rough at A; over 83 is towards B, which nobody from A has marked
+        assertTrue(lines.get(81 * 6).text().contains("spat out of the rough"), lines.get(81 * 6).text());
+        assertFalse(lines.get(82 * 6).text().contains("rough"), lines.get(82 * 6).text());
+        assertFalse(lines.get(6).text().contains("rough"), "there was none yet");
+    }
+
+    private BallResult[] six(PitchSpot spot, Bounce bounce) {
+        BallResult[] balls = new BallResult[6];
+        Arrays.fill(balls, runs(0).withTrajectory(
+                new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce)));
+        return balls;
+    }
+
+    @Test
     void chancesLetGoAreCommentatedOn() {
         BallResult dropped = BallResult.missedChance(amla, new MissedChance(WicketType.CAUGHT, rabada));
         BallResult returned = BallResult.missedChance(amla, new MissedChance(WicketType.CAUGHT, anderson));

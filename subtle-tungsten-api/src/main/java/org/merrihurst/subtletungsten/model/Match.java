@@ -411,14 +411,26 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * the latest innings, so call it while holding that innings' lock.
      */
     public Footmarks footmarks() {
+        return footmarksBefore(Integer.MAX_VALUE);
+    }
+
+    /**
+     * {@link #footmarks()} as they were before an over of the latest innings, for describing a ball by the rough there
+     * was when it was bowled.
+     *
+     * @param over the over's place in the latest innings, counting from 0
+     */
+    public Footmarks footmarksBefore(int over) {
         List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
-        for (Innings innings : inningses) {
+        for (int n = 0; n < inningses.size(); n++) {
+            Innings innings = inningses.get(n);
+            int limit = n == inningses.size() - 1 ? over : Integer.MAX_VALUE;
             List<Over> overs = innings.getOvers();
-            for (int i = 0; i < overs.size(); i++) {
+            for (int i = 0; i < Math.min(overs.size(), limit); i++) {
                 addFollowThroughs(followThroughs, End.of(i), overs.get(i).bowler(), overs.get(i).ballResults());
             }
             PartOver partOver = innings.getPartOver();
-            if (partOver != null) {
+            if (partOver != null && overs.size() < limit) {
                 addFollowThroughs(followThroughs, End.of(overs.size()), partOver.bowler(), partOver.balls());
             }
         }

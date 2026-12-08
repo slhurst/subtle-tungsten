@@ -11,6 +11,7 @@
     <div class="card-body p-3 text-center">
         {{! The line under the picture says the same in words, so screen readers skip the picture }}
         <div id="groundPicture">
+            <div class="d-flex justify-content-center align-items-center gap-3">
             <svg class="ground" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
                 <circle class="ground-grass" cx="100" cy="100" r="98"/>
                 <circle class="ground-rope" cx="100" cy="100" r="88"/>
@@ -20,7 +21,16 @@
                 <path class="ground-stumps" d="M98 81h4M98 117h4"/>
                 <g id="groundShots"></g>
             </svg>
-            <div class="small text-body-secondary">Bowler's end at the top. Curved lines went in the air.</div>
+            {{! The 22 yards from above, much widened. The stumps are at y 12 and 188, as pitchMap.js draws them }}
+            <svg class="pitch-map" viewBox="0 0 80 200" aria-hidden="true" focusable="false">
+                <rect class="pitch-map-strip" x="4" y="2" width="72" height="196" rx="2"/>
+                <g id="pitchMarks"></g>
+                <path class="pitch-map-creases" d="M10 22.7h60M10 177.3h60"/>
+                <path class="pitch-map-stumps" d="M36 12h8M36 188h8"/>
+                <g id="pitchBalls"></g>
+            </svg>
+            </div>
+            <div class="small text-body-secondary">Bowler's end at the top. Curved lines went in the air. Dots on the pitch show where balls landed; brown patches are rough and jagged lines are cracks.</div>
         </div>
         <div id="groundCaption" class="small mt-2">Each ball's path shows here once it's bowled.</div>
     </div>
