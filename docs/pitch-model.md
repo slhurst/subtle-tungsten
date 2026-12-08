@@ -24,8 +24,8 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 
 - **Neutral changes nothing.** `Delivery.landing` is `Landing.NEUTRAL` unless a landing is modelled: a good length in
   line with the stumps, on a pitch that's the same everywhere. It must give exactly the odds there were before, so
-  `InningsSimulatorDeterminismTest` stays as it is. The batch simulator plays neutral until step 7 gives it a detailed
-  mode, which gets a determinism test of its own.
+  `InningsSimulatorDeterminismTest` stays as it is. The batch simulator's `massAnalysis` plays neutral; its
+  `detailedAnalysis` lands every ball, and has a determinism test of its own.
 - **Own random streams.** Where the ball lands, its swing, deviation and bounce are drawn by a new `Delivering`, built
   like `Fielding`: `ThreadLocalRandom` in the app, a generator split from the form's in the simulator (after fielding's
   and umpiring's, so theirs don't move). A pitch's features are drawn with the form, like the weather. A bowler's mind
@@ -78,8 +78,8 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
   yorkers at the death, a swinging new ball, and the batter's hand. `BowlingSituation` holds only what the bowler can
   see.
 - **Bowling it**: `Delivering`, the first `TrajectoryModel`, lands the ball at the target plus a spread in length and
-  line. The spread is such that the chance of landing in the target's length and line is `P_HIT` of the bowler's
-  accuracy that day (accuracy plus form, less fatigue): 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80% for 90.
+  line. The spread is such that the chance of landing a good-length ball in its length and line is `P_HIT` of the bowler's
+  accuracy that day (accuracy plus form, less fatigue): 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80% for 90. The spread in length is the same whatever the target.
   Swing moves the line before it lands (movement, ball age, sky). The bowler allows for the swing they expect, so only
   its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn from the
   surface where it lands (seam or spin, scaled by the bowler's movement; a crack spreads it widely); bounce comes from

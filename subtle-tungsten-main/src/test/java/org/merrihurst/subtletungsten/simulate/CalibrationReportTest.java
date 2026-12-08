@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
@@ -147,6 +149,50 @@ class CalibrationReportTest {
         assertEquals(new CalibrationReport.Batting(nonStriker.name(), 1, 0, 0, 1), report.batting().get(1));
         assertEquals(new CalibrationReport.Batting(newBatter.name(), 1, 0, 5, 0), report.batting().get(2));
         assertEquals(100, report.dismissalShare(WicketType.RUN_OUT));
+    }
+
+    @Test
+    void neutralInningsHaveNoLandings() throws ExecutionException, InterruptedException {
+        CalibrationReport report = simulate(MatchType.TWENTY_OVER).report();
+
+        assertEquals(0, report.landings().balls());
+        assertFalse(report.format().contains("Landed on target"));
+    }
+
+    @Test
+    void detailedInningsReportWhereBallsLanded() throws ExecutionException, InterruptedException {
+        CalibrationReport report = inningsSimulator.detailedAnalysis(200, MatchType.FIFTY_OVER,
+                InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND).report();
+        CalibrationReport.Landings landings = report.landings();
+
+        assertTrue(landings.balls() > report.balls(), "wides and no-balls land too");
+        assertEquals(landings.balls(),
+                landings.byLength().values().stream().mapToInt(CalibrationReport.Outcomes::balls).sum());
+        assertEquals(report.wickets(),
+                landings.byLength().values().stream().mapToInt(CalibrationReport.Outcomes::wickets).sum());
+        assertTrue(landings.onTargetShare() > 50 && landings.onTargetShare() < 80, landings.onTargetShare() + "%");
+        // Drawn pitches have every kind of feature between them, and the bowlers leave rough
+        assertEquals(EnumSet.allOf(CalibrationReport.Ground.class), landings.byGround().keySet());
+        assertTrue(report.format().contains("Landed on target"));
+        assertTrue(report.format().contains("LOW_PATCH"));
+    }
+
+    /**
+     * Landings are tuned to balance out, so on a balanced pitch with no features the detailed mode should score and
+     * take wickets about as the neutral one does.
+     */
+    @Test
+    void landingsAboutBalanceOutOnABalancedPitch() throws ExecutionException, InterruptedException {
+        for (MatchType matchType : MatchType.values()) {
+            CalibrationReport neutral = simulate(matchType).report();
+            CalibrationReport detailed = inningsSimulator.detailedAnalysis(200, matchType,
+                    InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND,
+                    PitchSurface.NEUTRAL).report();
+
+            assertEquals(1, (double) detailed.runs() / neutral.runs(), 0.05, matchType + " runs");
+            assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.07, matchType + " wickets");
+            assertEquals(1, (double) detailed.extras() / neutral.extras(), 0.15, matchType + " extras");
+        }
     }
 
     @Test

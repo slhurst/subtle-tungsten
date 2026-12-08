@@ -69,7 +69,8 @@ public final class Delivering implements TrajectoryModel {
     }
 
     /**
-     * The chance of landing the ball in the target's length and line, for a target in the middle of them.
+     * The chance of landing the ball in the target's length and line, for a target in the middle of a good length and
+     * of its line.
      *
      * @param accuracy the bowler's accuracy on the day, from 0 to 100
      */
@@ -95,7 +96,9 @@ public final class Delivering implements TrajectoryModel {
         double z = twoSidedQuantile(Math.sqrt(hitChance(bowling.accuracy() + onTheDay)));
         PitchSpot target = plan.target();
         int speed = bowling.speedInMph();
-        double lengthSpread = Length.of(target, speed).halfWidthM(speed) / z;
+        // The same whatever the target: a full length is twice as long as a good one, which doesn't make a bowler aiming
+        // for it twice as wild
+        double lengthSpread = Length.GOOD.halfWidthM(speed) / z;
         double lineSpread = Line.of(target, hand).halfWidthCm() / z;
 
         RandomGenerator random = this.random.get();

@@ -25,9 +25,11 @@ public class InningsSimulatorRunner {
     public static void main(String[] args) throws ExecutionException, InterruptedException {
         ConfigurableApplicationContext context = SpringApplication.run(InningsSimulatorRunner.class, args);
         InningsSimulator bean = context.getBean(InningsSimulator.class);
-        output(bean.massAnalysis(1000, MatchType.TEST));
-        output(bean.massAnalysis(1000, MatchType.FIFTY_OVER));
-        output(bean.massAnalysis(1000, MatchType.TWENTY_OVER));
+        for (MatchType matchType : MatchType.values()) {
+            output(bean.massAnalysis(1000, matchType));
+            System.out.println("Now in detail, with every ball landed:");
+            output(bean.detailedAnalysis(1000, matchType));
+        }
         System.exit(0);
     }
 
