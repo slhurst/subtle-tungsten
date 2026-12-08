@@ -159,7 +159,7 @@ public final class Fielding {
                     .filter(p -> placement.positionOf(p).map(at -> at.depth() != Depth.CLOSE).orElse(true))
                     .toList());
         }
-        if (random.nextInt(CAUGHT_AND_BOWLED_ONE_IN) == 0 || placement.players().isEmpty()) {
+        if (random.nextInt(CAUGHT_AND_BOWLED_ONE_IN) == 0) {
             return bowler;
         }
         int[] shots = ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),

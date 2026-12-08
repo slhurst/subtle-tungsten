@@ -19,7 +19,7 @@ import java.util.Optional;
  * finds the same players in the same places.
  *
  * @param field   where the fielders stand
- * @param players who is at each position. A side too short to fill the field leaves positions out
+ * @param players who is at each position, which {@link #of} fills from the side
  */
 public record FieldPlacement(Field field, Map<Position, Player> players) {
 
@@ -45,7 +45,7 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
                 }))
                 .toList();
         Map<Position, Player> players = new EnumMap<>(Position.class);
-        for (int i = 0; i < Math.min(positions.size(), fielders.size()); i++) {
+        for (int i = 0; i < positions.size(); i++) {
             players.put(positions.get(i), fielders.get(i));
         }
         return new FieldPlacement(field, players);

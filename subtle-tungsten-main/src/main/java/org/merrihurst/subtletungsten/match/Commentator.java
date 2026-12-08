@@ -101,6 +101,9 @@ final class Commentator {
      */
     private static final double SHARP_TURN_CM = 20;
 
+    /** A close catcher further round than this is behind the bat, so catches off the edge. */
+    private static final int SQUARE_DEGREES = 100;
+
     private final Match match;
     /** The rough before each over that has needed it, as working it out goes through every earlier ball. */
     private final Map<Integer, Footmarks> roughBefore = new HashMap<>();
@@ -471,7 +474,7 @@ final class Commentator {
             return false;
         }
         Position position = Position.valueOf(shot.position());
-        return position.depth() == Depth.CLOSE && Math.abs(position.angle()) > 100;
+        return position.depth() == Depth.CLOSE && Math.abs(position.angle()) > SQUARE_DEGREES;
     }
 
     private String missed(MissedChance chance, Player bowler, int wording, MatchState.Shot shot) {
