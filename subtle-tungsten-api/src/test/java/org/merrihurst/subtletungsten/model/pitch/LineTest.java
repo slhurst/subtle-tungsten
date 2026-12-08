@@ -35,4 +35,13 @@ class LineTest {
         assertEquals(Line.OFF_CHANNEL, Line.of(spot, BattingHand.LEFT));
         assertEquals(Line.LEG, Line.of(spot, BattingHand.RIGHT));
     }
+
+    @Test
+    void theMiddleOfEachLineIsThatLine() {
+        for (Line line : Line.values()) {
+            assertEquals(line, line(line.middleOffsideCm()));
+        }
+        assertEquals(HALF_STUMPS_CM, Line.STUMPS.halfWidthCm());
+        assertEquals(Line.CHANNEL_CM / 2, Line.OFF_CHANNEL.halfWidthCm());
+    }
 }

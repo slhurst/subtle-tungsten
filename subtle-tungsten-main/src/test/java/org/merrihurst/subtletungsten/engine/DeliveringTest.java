@@ -1,0 +1,134 @@
+package org.merrihurst.subtletungsten.engine;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Length;
+import org.merrihurst.subtletungsten.model.pitch.Line;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.List;
+import java.util.Random;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DeliveringTest {
+
+    private static final int BALLS = 20_000;
+
+    private static final Player BATTER = new Player("Batter", new BattingAttributes(60), new BowlingAttributes(10));
+
+    private static Player bowler(BowlingArm arm, BowlingStyle style, int accuracy) {
+        return new Player("Bowler", new BattingAttributes(20),
+                new BowlingAttributes(70, arm, style, style.typicalSpeedInMph(), accuracy, 80));
+    }
+
+    private static List<Trajectory> bowl(BowlingSituation situation, PitchAttributes surface) {
+        Delivering delivering = Delivering.seeded(new Random(1));
+        BowlingPlan plan = TargetChooser.choose(situation);
+        return Stream.generate(() -> delivering.bowl(situation, plan, _ -> surface)).limit(BALLS).toList();
+    }
+
+    private static double share(List<Trajectory> balls, Predicate<Trajectory> test) {
+        return (double) balls.stream().filter(test).count() / balls.size();
+    }
+
+    private static double onTarget(BowlingSituation situation) {
+        int speed = situation.bowler().speedInMph();
+        BattingHand hand = BattingHand.RIGHT;
+        return share(bowl(situation, PitchAttributes.MIDWAY),
+                t -> Length.of(t.landed(), speed) == Length.of(t.target(), speed)
+                        && Line.of(t.landed(), hand) == Line.of(t.target(), hand));
+    }
+
+    @Test
+    void accuracyDecidesHowOftenTheTargetIsHit() {
+        for (BowlingStyle style : List.of(BowlingStyle.FAST, BowlingStyle.WRIST_SPIN)) {
+            assertEquals(0.6, onTarget(BowlingSituation.of(bowler(BowlingArm.RIGHT, style, 50), BATTER)), 0.015);
+            assertEquals(0.8, onTarget(BowlingSituation.of(bowler(BowlingArm.RIGHT, style, 90), BATTER)), 0.015);
+        }
+    }
+
+    @Test
+    void swingDoesNotChangeHowOftenTheTargetIsHit() {
+        BowlingSituation swinging = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 50), BATTER)
+                .withBallAge(0).withWeather(new Weather(Weather.Sky.OVERCAST, false));
+        // The new ball is pitched up, so this is a different target from the others
+        assertEquals(0.6, onTarget(swinging), 0.015);
+    }
+
+    @Test
+    void formAndFatigueChangeAccuracyOnTheDay() {
+        Player bowler = bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 50);
+        assertEquals(0.55, onTarget(BowlingSituation.of(bowler, BATTER).withFatigue(10)), 0.015);
+        assertEquals(0.65, onTarget(BowlingSituation.of(bowler.withForm(10), BATTER)), 0.015);
+    }
+
+    private static double meanSwing(BowlingArm arm, BowlingStyle style, int ballAge, Weather weather) {
+        BowlingSituation situation = BowlingSituation.of(bowler(arm, style, 70), BATTER).withBallAge(ballAge)
+                .withWeather(weather);
+        return bowl(situation, PitchAttributes.MIDWAY).stream().mapToDouble(Trajectory::swingCm).average()
+                .orElseThrow();
+    }
+
+    @Test
+    void swingDependsOnArmBallAndSky() {
+        double newBall = meanSwing(BowlingArm.RIGHT, BowlingStyle.FAST, 0, Weather.NEUTRAL);
+        assertTrue(newBall < 0);
+        assertTrue(meanSwing(BowlingArm.LEFT, BowlingStyle.FAST, 0, Weather.NEUTRAL) > 0);
+        assertTrue(meanSwing(BowlingArm.RIGHT, BowlingStyle.FAST, 0,
+                new Weather(Weather.Sky.OVERCAST, false)) < newBall);
+        assertTrue(meanSwing(BowlingArm.RIGHT, BowlingStyle.FAST, 0,
+                new Weather(Weather.Sky.CLEAR, false)) > newBall);
+        assertTrue(meanSwing(BowlingArm.RIGHT, BowlingStyle.FAST, 0,
+                new Weather(Weather.Sky.CLOUDY, true)) > newBall);
+        // An old ball reverses for the quicker bowlers only
+        assertTrue(meanSwing(BowlingArm.RIGHT, BowlingStyle.FAST, 60, Weather.NEUTRAL) > 0);
+        assertTrue(meanSwing(BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 60, Weather.NEUTRAL) > 0);
+        assertEquals(0, meanSwing(BowlingArm.RIGHT, BowlingStyle.MEDIUM, 60, Weather.NEUTRAL));
+        assertEquals(0, meanSwing(BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN, 0, Weather.NEUTRAL));
+    }
+
+    private static double meanTurn(BowlingArm arm, BattingHand hand, PitchAttributes surface) {
+        Player batter = new Player("Batter", new BattingAttributes(60, hand), new BowlingAttributes(10));
+        return bowl(BowlingSituation.of(bowler(arm, BowlingStyle.FINGER_SPIN, 70), batter), surface).stream()
+                .mapToDouble(Trajectory::deviationCm).average().orElseThrow();
+    }
+
+    @Test
+    void spinTurnsTheStockWayAndMoreOnAWornPitch() {
+        // An off break moves towards the bowler's right, and a slow left-armer's stock ball towards their left
+        double worn = meanTurn(BowlingArm.RIGHT, BattingHand.RIGHT, PitchAttributes.WORN);
+        assertTrue(worn > meanTurn(BowlingArm.RIGHT, BattingHand.RIGHT, PitchAttributes.FRESH));
+        assertTrue(meanTurn(BowlingArm.RIGHT, BattingHand.LEFT, PitchAttributes.WORN) > 0);
+        assertTrue(meanTurn(BowlingArm.LEFT, BattingHand.RIGHT, PitchAttributes.WORN) < 0);
+        assertTrue(meanTurn(BowlingArm.LEFT, BattingHand.LEFT, PitchAttributes.WORN) < 0);
+    }
+
+    @Test
+    void bounceIsTrueUnlessThePitchIsUneven() {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER);
+        assertEquals(1, share(bowl(situation, new PitchAttributes(50, 0, 50)), t -> t.bounce() == Bounce.TRUE));
+        List<Trajectory> uneven = bowl(situation, new PitchAttributes(50, 100, 50));
+        assertEquals(0.15, share(uneven, t -> t.bounce() == Bounce.KEPT_LOW), 0.01);
+        assertEquals(0.15, share(uneven, t -> t.bounce() == Bounce.STEEP), 0.01);
+    }
+
+    @Test
+    void unseededBowlsABall() {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER);
+        assertNotNull(Delivering.unseeded()
+                .bowl(situation, TargetChooser.choose(situation), _ -> PitchAttributes.MIDWAY));
+    }
+}

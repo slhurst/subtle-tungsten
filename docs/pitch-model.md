@@ -75,8 +75,9 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
   see.
 - **Bowling it**: `Delivering`, the first `TrajectoryModel`, lands the ball at the target plus a spread in length and
   line. The spread is such that the chance of landing in the target's length and line is `P_HIT` of the bowler's
-  accuracy that day (accuracy plus form, less fatigue), for example 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80%
-  for 90. Swing moves the line before it lands (movement, ball age, sky); deviation off the pitch is drawn from the
+  accuracy that day (accuracy plus form, less fatigue): 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80% for 90.
+  Swing moves the line before it lands (movement, ball age, sky). The bowler allows for the swing they expect, so only
+  its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn from the
   surface where it lands (seam or spin, scaled by the bowler's movement; a crack spreads it widely); bounce comes from
   the spot's bounce bias and unevenness.
 - **Turning a landing into odds** (`LandingEffect`, used by `AttributeBasedBallCalculator`): the surface where it

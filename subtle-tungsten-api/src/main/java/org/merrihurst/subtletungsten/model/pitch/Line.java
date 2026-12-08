@@ -26,6 +26,28 @@ public enum Line {
     static final double CHANNEL_CM = 30;
 
     /**
+     * @return the middle of this line, in centimetres towards the batter's off side from the middle stump. The wide
+     * lines have no far edge, so are taken to be as wide as the channel
+     */
+    public double middleOffsideCm() {
+        double besideStumps = HALF_STUMPS_CM + CHANNEL_CM / 2;
+        return switch (this) {
+            case WIDE_DOWN_LEG -> -besideStumps - CHANNEL_CM;
+            case LEG -> -besideStumps;
+            case STUMPS -> 0;
+            case OFF_CHANNEL -> besideStumps;
+            case WIDE_OUTSIDE_OFF -> besideStumps + CHANNEL_CM;
+        };
+    }
+
+    /**
+     * @return half of how wide this line is, in centimetres
+     */
+    public double halfWidthCm() {
+        return this == STUMPS ? HALF_STUMPS_CM : CHANNEL_CM / 2;
+    }
+
+    /**
      * The line of a spot for a batter of this hand. A ball exactly on the edge of the stumps counts as on the stumps.
      */
     public static Line of(PitchSpot spot, BattingHand hand) {
