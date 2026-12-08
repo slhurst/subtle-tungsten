@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
+import org.merrihurst.subtletungsten.api.dto.toclient.FieldControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PitchMap;
@@ -62,6 +63,7 @@ import java.util.stream.Stream;
  *                       after the innings' lock is released, so it's {@linkplain #withSaveWarning added} afterwards
  * @param reviews        the reviews left, any decision waiting for the user, and the latest verdict
  * @param pitch          what can be seen on the pitch
+ * @param fieldControls  what the user can set the field to, or {@code null} while their side is batting
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -71,7 +73,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           List<String> thisOver, List<MatchState.Ball> balls, List<Player> batterChoices, String wicket,
                           String declareWarning, BreakInPlay breakInPlay, List<CommentaryLine> commentary,
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
-                          ReviewState reviews, PitchMap pitch) {
+                          ReviewState reviews, PitchMap pitch, FieldControls fieldControls) {
 
     /**
      * A batter at the crease.
@@ -161,14 +163,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
                         PlayAlerts.expensiveOver(innings)),
                 position(match), null, Reviews.of(innings, balls, overBowler),
-                PitchMaps.of(match));
+                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings));
     }
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
-                insight, controls, position, warning, reviews, pitch);
+                insight, controls, position, warning, reviews, pitch, fieldControls);
     }
 
     /**
@@ -382,7 +384,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .position(position)
                 .saveWarning(saveWarning)
                 .reviews(reviews)
-                .pitch(pitch);
+                .pitch(pitch)
+                .fieldControls(fieldControls);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

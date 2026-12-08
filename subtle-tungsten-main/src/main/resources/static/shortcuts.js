@@ -49,6 +49,14 @@ function setUpShortcuts(overs) {
         }
     }
 
+    // On the bowling page the numbers pick the field instead, in the order its buttons are shown
+    function field(number) {
+        var input = $("#fieldPresets input").eq(number - 1).filter(":enabled");
+        if (input.length && !input.prop("checked") && $("#fieldPresets").is(":visible")) {
+            input.prop("checked", true).trigger("change");
+        }
+    }
+
     function showHelp() {
         help.showModal();
     }
@@ -71,17 +79,19 @@ function setUpShortcuts(overs) {
         a: function () {
             press("#acceptDecision");
         },
-        "1": function () {
-            aggression("strikerAttack");
-        },
-        "2": function () {
-            aggression("strikerNeutral");
-        },
-        "3": function () {
-            aggression("strikerDefend");
-        },
         "?": showHelp
     };
+
+    // Each page has only one of the two for a number to act on
+    var aggressions = ["strikerAttack", "strikerNeutral", "strikerDefend"];
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (number) {
+        keys[number] = function () {
+            if (number <= aggressions.length) {
+                aggression(aggressions[number - 1]);
+            }
+            field(number);
+        };
+    });
 
     $(document).on("keydown", function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey || e.originalEvent.repeat || $("dialog[open]").length) {

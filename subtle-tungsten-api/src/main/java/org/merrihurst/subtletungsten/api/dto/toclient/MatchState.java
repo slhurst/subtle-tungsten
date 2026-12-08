@@ -56,6 +56,7 @@ import java.util.List;
  * @param saveWarning          what to tell the user if the match isn't being saved, otherwise {@code null}
  * @param reviews              the reviews left, any decision waiting for the user, and the latest verdict
  * @param pitch                what can be seen on the pitch
+ * @param fieldControls        what the user can set the field to, or {@code null} while their side is batting
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -69,7 +70,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String breakDetail,
                          MatchInsight insight, PlayControls controls,
                          boolean movedOn, Position position, String saveWarning, ReviewState reviews,
-                         PitchMap pitch) {
+                         PitchMap pitch, FieldControls fieldControls) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -220,6 +221,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String saveWarning;
         private ReviewState reviews;
         private PitchMap pitch;
+        private FieldControls fieldControls;
 
         private Builder() {
         }
@@ -414,6 +416,11 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder fieldControls(FieldControls fieldControls) {
+            this.fieldControls = fieldControls;
+            return this;
+        }
+
         public Builder pitch(PitchMap pitch) {
             this.pitch = pitch;
             return this;
@@ -425,7 +432,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
-                    insight, controls, movedOn, position, saveWarning, reviews, pitch);
+                    insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls);
         }
     }
 }

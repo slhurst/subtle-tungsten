@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -250,6 +251,47 @@ class MatchServiceTest {
         assertEquals("Please say which batter", refusal(service.setAggression(client, batting, at(batting), null, BattingAggression.ATTACK)));
         assertEquals("Please choose attack, neutral or defend", refusal(service.setAggression(client, batting, at(batting), "You1", null)));
         assertEquals("You5 isn't at the crease", refusal(service.setAggression(client, batting, at(batting), "You5", BattingAggression.ATTACK)));
+    }
+
+    @Test
+    void theUserSetsTheFieldWhileBowling() {
+        long id = youBowling();
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        MatchState before = state(service.state(client, id, at(id)));
+        assertEquals(FieldPreset.STANDARD, before.fieldControls().current(), "until one is set");
+        assertNull(before.fieldControls().bowler(), "between overs");
+
+        MatchState set = state(service.setField(client, id, at(id), FieldPreset.ATTACKING, "You2"));
+        assertEquals(FieldPreset.ATTACKING, set.fieldControls().current());
+        assertEquals("Attacking", set.fieldControls().label());
+        assertEquals(FieldPreset.ATTACKING, innings.getField().orElseThrow().preset());
+
+        service.bowl(client, id, at(id), "You2");
+        assertEquals(FieldPreset.ATTACKING, innings.getField().orElseThrow().preset(), "it stays");
+    }
+
+    @Test
+    void refusesAFieldThatCantBeSet() {
+        long batting = youBatting();
+        assertEquals("Your side isn't bowling",
+                refusal(service.setField(client, batting, at(batting), FieldPreset.STANDARD, "Them2")));
+        assertNull(state(service.state(client, batting, at(batting))).fieldControls());
+
+        long id = youBowling();
+        assertEquals("Please choose a field", refusal(service.setField(client, id, at(id), null, "You2")));
+        assertEquals("Please choose a bowler",
+                refusal(service.setField(client, id, at(id), FieldPreset.STANDARD, null)));
+        assertEquals("The Spin attacking field doesn't suit You2 now",
+                refusal(service.setField(client, id, at(id), FieldPreset.SPIN_ATTACKING, "You2")));
+        assertTrue(matchRepository.getMatch(client, id).getLatestInnings().getFieldChanges().isEmpty());
+    }
+
+    @Test
+    void refusesAFieldThatBreaksTheRestrictions() {
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        assertEquals("No more than 2 fielders may be outside the circle now.",
+                refusal(service.setField(client, id, at(id), FieldPreset.DEATH, "You2")));
     }
 
     @Test

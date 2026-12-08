@@ -13,16 +13,23 @@ import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
@@ -31,6 +38,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
@@ -508,6 +516,41 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't at the crease");
             }
             innings.setAggression(batter, aggression);
+            return inPlay(match);
+        });
+    }
+
+    /**
+     * Sets the field of the user's side to a preset, from the next ball on.
+     *
+     * @param bowlerName who is to bowl the next over, as some presets differ with the bowler; ignored during an over,
+     *                   whose bowler is already known
+     */
+    public Reply setField(UUID clientId, Long matchId, Position position, FieldPreset preset, String bowlerName) {
+        return play(clientId, matchId, position, (match, innings) -> {
+            if (isPlayerBatting(match, innings)) {
+                return new Reply.Refused("Your side isn't bowling");
+            }
+            if (preset == null) {
+                return new Reply.Refused("Please choose a field");
+            }
+            PartOver partOver = innings.getPartOver();
+            Player bowler = partOver != null ? partOver.bowler() : inXi(innings.getBowlingTeam(), bowlerName);
+            if (bowler == null) {
+                return new Reply.Refused("Please choose a bowler");
+            }
+            BowlingStyle style = bowler.bowlingAttributes().style();
+            InningsPhase phase = innings.phase();
+            Field field = preset.field(phase, style);
+            // The innings takes any field, so the rules are checked here
+            Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
+            if (broken.isPresent()) {
+                return new Reply.Refused(broken.get());
+            }
+            if (!preset.suits(innings.getMatchType(), phase, style)) {
+                return new Reply.Refused("The " + preset.label() + " field doesn't suit " + bowler.name() + " now");
+            }
+            innings.setField(new FieldSetting(field, preset));
             return inPlay(match);
         });
     }

@@ -19,11 +19,11 @@ ball calculator profiles.
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the plan;
   only its types exist so far.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
-  reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
+  the field, reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
-  `DeclarationRule`, `TossChooser`, `NewBallRule`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`).
+  `DeclarationRule`, `TossChooser`, `NewBallRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`).
   `UserCaptain` answers `Decision.AskUser` for what the user
-  decides, and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
+  decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
 

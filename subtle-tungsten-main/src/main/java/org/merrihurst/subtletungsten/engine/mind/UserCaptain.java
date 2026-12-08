@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -17,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -69,19 +71,32 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * Leaves the user's field as it is, unless the phase has changed so that it's no longer legal, when it falls back
-     * to the standard field.
+     * Leaves the user's field as they set it, except that a preset which differs by phase or bowler, such as the
+     * standard field, follows them. A field the phase has made illegal falls back to the standard one.
      */
     @Override
     public void setField(Innings innings, PartOver current, MatchStage stage) {
-        boolean illegal = innings.fieldAt(innings.ballsBowled(current))
-                .flatMap(set -> FieldRestrictions.check(set.field(), innings.getMatchType(), innings.phase()))
-                .isPresent();
-        if (illegal) {
-            BowlingStyle style = current.bowler().bowlingAttributes().style();
-            innings.setField(new FieldSetting(FieldPreset.STANDARD.field(innings.phase(), style),
-                    FieldPreset.STANDARD), current);
+        FieldSetting set = innings.fieldAt(innings.ballsBowled(current)).orElse(null);
+        if (set == null) {
+            return;
         }
+        MatchType type = innings.getMatchType();
+        InningsPhase phase = innings.phase();
+        BowlingStyle style = current.bowler().bowlingAttributes().style();
+        FieldPreset preset = set.preset();
+        if (preset != null && isUnadjusted(set) && preset.suits(type, phase, style)) {
+            innings.setField(new FieldSetting(preset.field(phase, style), preset), current);
+        } else if (FieldRestrictions.check(set.field(), type, phase).isPresent()) {
+            innings.setField(new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD), current);
+        }
+    }
+
+    /**
+     * @return whether the field is one its preset gives, rather than one adjusted from it
+     */
+    private static boolean isUnadjusted(FieldSetting set) {
+        return Arrays.stream(InningsPhase.values()).anyMatch(phase -> Arrays.stream(BowlingStyle.values())
+                .anyMatch(style -> set.preset().field(phase, style).equals(set.field())));
     }
 
     @Override
