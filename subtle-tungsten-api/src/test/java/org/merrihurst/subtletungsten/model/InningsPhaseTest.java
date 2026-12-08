@@ -1,12 +1,11 @@
-package org.merrihurst.subtletungsten.engine.ball;
+package org.merrihurst.subtletungsten.model;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.MatchType;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.merrihurst.subtletungsten.engine.ball.InningsPhase.*;
+import static org.merrihurst.subtletungsten.model.InningsPhase.*;
 
 class InningsPhaseTest {
 

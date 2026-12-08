@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
-import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;

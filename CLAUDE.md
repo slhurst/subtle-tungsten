@@ -15,6 +15,9 @@ ball calculator profiles.
   `Conditions.of` and change what they need with the `with` methods.
 - The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
   somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
+- A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
+  `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the plan;
+  only its types exist so far.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
   reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,

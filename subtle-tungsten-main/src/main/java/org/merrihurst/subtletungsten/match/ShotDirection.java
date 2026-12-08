@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
@@ -12,7 +13,6 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Arrays;
 import java.util.SplittableRandom;
-import java.util.function.ToIntFunction;
 import java.util.stream.IntStream;
 
 /**
@@ -26,30 +26,15 @@ import java.util.stream.IntStream;
  */
 final class ShotDirection {
 
-    /**
-     * A slice of the field between two angles on one side of the wicket.
-     *
-     * @param weight    how often a shot goes there, relative to the other zones
-     * @param sixWeight likewise for a six, which mostly goes in front of the wicket
+    /*
+     * How often a shot goes to each zone, relative to the others, in the order of Zone's constants. Sixes mostly go in
+     * front of the wicket, so they have their own.
      */
-    private record Zone(int from, int to, int weight, int sixWeight) {
-    }
-
-    private static final Zone[] ZONES = {
-            new Zone(-12, 12, 12, 18),
-            new Zone(13, 35, 12, 12),
-            new Zone(36, 70, 18, 8),
-            new Zone(71, 100, 10, 3),
-            new Zone(101, 130, 6, 1),
-            new Zone(131, 164, 8, 3),
-            new Zone(-35, -13, 12, 14),
-            new Zone(-70, -36, 18, 25),
-            new Zone(-110, -71, 12, 12),
-            new Zone(-164, -111, 10, 4)
-    };
+    private static final int[] SHOTS = {12, 12, 18, 10, 6, 8, 12, 18, 12, 10};
+    private static final int[] SIXES = {18, 12, 8, 3, 1, 3, 14, 25, 12, 4};
 
     /*
-     * How much more or less often a shot goes to each zone, in the order of ZONES, for the line and length of the ball.
+     * How much more or less often a shot goes to each zone, in the order of SHOTS, for the line and length of the ball.
      * They're in tenths, so 10 leaves a zone as it was. Straight balls are played straight, wide ones are hit to the
      * side they're on, full ones are driven and short ones cut and pulled.
      */
@@ -90,7 +75,7 @@ final class ShotDirection {
         SplittableRandom random = new SplittableRandom(((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery);
         BattingHand hand = ball.batter().battingAttributes().hand();
         int[] multipliers = trajectory == null ? null : weights(trajectory, hand, bowler);
-        int[] shots = weighted(Zone::weight, multipliers);
+        int[] shots = weighted(SHOTS, multipliers);
         if (ball.wicket()) {
             return wicket(random, hand, ball, bowler, keeper, shots);
         }
@@ -111,7 +96,7 @@ final class ShotDirection {
             return shot(hand, between(random, -160, -95), reach, false);
         }
         return offTheBat(random, hand, ball.batterRuns(), ball.extra() == Extra.NO_BALL, shots,
-                weighted(Zone::sixWeight, multipliers));
+                weighted(SIXES, multipliers));
     }
 
     /**
@@ -133,17 +118,17 @@ final class ShotDirection {
             case BACK_OF_LENGTH -> BACK_OF_LENGTH;
             case SHORT -> SHORT;
         };
-        return IntStream.range(0, ZONES.length).map(i -> line[i] * length[i]).toArray();
+        return IntStream.range(0, SHOTS.length).map(i -> line[i] * length[i]).toArray();
     }
 
     /**
-     * @param multipliers what to multiply each zone's weight by, in the order of {@code ZONES}, or {@code null} to leave
+     * @param multipliers what to multiply each zone's weight by, in the order of {@code Zone}, or {@code null} to leave
      *                    them as they are
      * @return the weight of each zone, in the same order
      */
-    private static int[] weighted(ToIntFunction<Zone> weight, int[] multipliers) {
-        return IntStream.range(0, ZONES.length)
-                .map(i -> weight.applyAsInt(ZONES[i]) * (multipliers == null ? 1 : multipliers[i]))
+    private static int[] weighted(int[] base, int[] multipliers) {
+        return IntStream.range(0, SHOTS.length)
+                .map(i -> base[i] * (multipliers == null ? 1 : multipliers[i]))
                 .toArray();
     }
 
@@ -207,7 +192,8 @@ final class ShotDirection {
             pick -= weights[i];
             i++;
         }
-        return between(random, ZONES[i].from(), ZONES[i].to());
+        Zone zone = Zone.values()[i];
+        return between(random, zone.from(), zone.to());
     }
 
     private static MatchState.Shot shot(BattingHand hand, int angle, int reach, boolean aerial) {
