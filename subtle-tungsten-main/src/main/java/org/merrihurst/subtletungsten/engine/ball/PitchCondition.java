@@ -1,9 +1,13 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The state of the pitch in words, for the user, who isn't shown its ratings. As in
@@ -19,16 +23,62 @@ public record PitchCondition(String name, String detail) {
      */
     private static final int NOTABLE = 10;
 
+    /**
+     * How far through a match a crack has opened enough to be seen.
+     */
+    private static final double CRACKS_SHOW = 0.3;
+
     public static PitchCondition of(PitchAttributes pitch) {
+        return of(pitch, PitchAttributes.MIDWAY);
+    }
+
+    /**
+     * The pitch with its type and the features that can be seen. Low patches and high spots can't be.
+     *
+     * @param pitch    how it's playing as a whole
+     * @param progress how far through the match it is
+     */
+    public static PitchCondition of(PitchSurface surface, PitchAttributes pitch, double progress) {
+        PitchType type = surface.type();
+        // Wear is judged against this type's own curve, but what the pitch offers against a typical pitch, so that
+        // a dustbowl turns from the start without being called worn
+        PitchCondition condition = of(pitch, type.at(0.5, 1));
+        String detail = type == PitchType.BALANCED ? condition.detail()
+                : "A " + type.label().toLowerCase(Locale.ROOT) + ". " + condition.detail();
+        return new PitchCondition(condition.name(), detail + cracks(surface, progress));
+    }
+
+    /**
+     * @return a sentence on the type of pitch, for before play, with a space before it, or an empty string for a
+     * balanced one, which there's nothing to say about
+     */
+    public static String report(PitchType type) {
+        return type == PitchType.BALANCED ? "" : " The pitch is a " + type.label().toLowerCase(Locale.ROOT) + ".";
+    }
+
+    private static String cracks(PitchSurface surface, double progress) {
+        List<PitchFeature> cracks = surface.features().stream().filter(PitchFeature.Crack.class::isInstance).toList();
+        if (progress < CRACKS_SHOW || cracks.isEmpty()) {
+            return "";
+        }
+        boolean bothEnds = cracks.stream().map(PitchFeature::end).distinct().count() > 1;
+        return (cracks.size() == 1 ? " A crack has" : " Cracks have") + " opened up at "
+                + (bothEnds ? "both ends." : "one end.");
+    }
+
+    /**
+     * @param typical this type of pitch halfway through a match, which says how worn it is now
+     */
+    private static PitchCondition of(PitchAttributes pitch, PitchAttributes typical) {
         PitchAttributes midway = PitchAttributes.MIDWAY;
         // Uneven bounce only ever rises as a match goes on, so unlike seam movement it says how worn the pitch is
-        int wear = pitch.unevenBounce() - midway.unevenBounce();
+        int wear = pitch.unevenBounce() - typical.unevenBounce();
         String name = wear <= -NOTABLE ? "Fresh pitch" : wear >= NOTABLE ? "Worn pitch" : "Used pitch";
 
         List<String> notes = new ArrayList<>();
         note(notes, pitch.seamMovement() - midway.seamMovement(), "movement for the seamers", "little seam movement");
         note(notes, pitch.spin() - midway.spin(), "turn for the spinners", "little turn");
-        note(notes, wear, "uneven bounce", "true bounce");
+        note(notes, pitch.unevenBounce() - midway.unevenBounce(), "uneven bounce", "true bounce");
         String detail = notes.isEmpty() ? "nothing much either way for bat or ball" : String.join(", ", notes);
         return new PitchCondition(name, Character.toUpperCase(detail.charAt(0)) + detail.substring(1) + ".");
     }
