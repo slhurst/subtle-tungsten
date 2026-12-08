@@ -3,10 +3,13 @@ package org.merrihurst.subtletungsten.simulate;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -218,6 +221,24 @@ class CalibrationReportTest {
         assertEquals(report.bowling().stream().mapToInt(CalibrationReport.Bowling::wickets).sum(),
                 fields.stream().mapToInt(CalibrationReport.Bowled::wickets).sum());
         assertTrue(report.format().contains("4s/6s%"));
+    }
+
+    @Test
+    void aRunOutIsNoWicketForTheField() {
+        Team england = InningsSimulatorDeterminismTest.ENGLAND;
+        Player striker = england.players().get(0);
+        Innings innings = new Innings(InningsSimulatorDeterminismTest.SOUTH_AFRICA, england, _ -> false,
+                MatchType.TWENTY_OVER);
+        innings.setField(new FieldSetting(
+                FieldPreset.STANDARD.field(InningsPhase.POWERPLAY, BowlingStyle.FAST), FieldPreset.STANDARD));
+        innings.addOver(new Over(InningsSimulatorDeterminismTest.SOUTH_AFRICA.players().get(10),
+                ImmutableList.of(BallResult.runOut(1, striker, true).withNonStriker(england.players().get(1))),
+                striker, england.players().get(2)));
+
+        CalibrationReport.Bowled bowled = CalibrationReport.of(List.of(innings)).fields().get(FieldPreset.STANDARD);
+
+        assertEquals(new CalibrationReport.Bowled(1, 1, 0, 0), bowled);
+        assertTrue(Double.isNaN(bowled.ballsPerWicket()));
     }
 
     @Test

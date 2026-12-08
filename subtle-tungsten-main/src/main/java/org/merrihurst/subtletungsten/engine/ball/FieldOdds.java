@@ -33,7 +33,11 @@ final class FieldOdds {
     /** The share of boundaries through a covered zone that a ring fielder cuts off. */
     private static final double RING_SAVES_BOUNDARIES = 0.1;
 
-    /** The extra wickets from the first close catcher in a zone, when it gets its usual share of the shots. */
+    /**
+     * The extra wickets from the first close catcher in a zone, when it gets its usual share of the shots. Set so that
+     * the computer's fields take wickets in the simulator's detailed mode about as fast as standard ones do, as its
+     * captain attacks more often than it defends.
+     */
     private static final double CLOSE_CATCHES = 0.05;
 
     /** What each further close catcher in a zone is worth, as a share of the one before. */
