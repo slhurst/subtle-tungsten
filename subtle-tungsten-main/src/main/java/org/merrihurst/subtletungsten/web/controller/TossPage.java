@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -29,7 +30,8 @@ final class TossPage {
         model.put("matchId", match.id());
         model.put("format", match.type().getLabel());
         model.put("formatDetail", describe(match));
-        model.put("forecast", WeatherCondition.forecast(match.weather()));
+        model.put("forecast", WeatherCondition.forecast(match.weather())
+                + PitchCondition.report(match.surface().type()));
         int lost = match.oversLostToWeather();
         if (lost > 0) {
             model.put("delay", "Rain has delayed the start: " + (match.type().isMultiDay() ? "the match has lost "

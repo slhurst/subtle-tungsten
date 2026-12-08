@@ -5,6 +5,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -424,7 +430,7 @@ class MatchMapperTest {
     void oversSavedBeforeAppealsLoadUnderACurrentRow() throws IOException {
         StoredMatch old = sampleOfVersion(6);
         StoredMatch mixed = new StoredMatch(old.clientId(), old.matchId(), old.formToken(),
-                MatchMapper.FORMAT_VERSION, old.json(), old.inningses());
+                MatchMapper.FORMAT_VERSION, sampleOfVersion(MatchMapper.FORMAT_VERSION).json(), old.inningses());
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(mixed));
     }
@@ -474,15 +480,39 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before the pitch was. Like that sample, don't edit it to
+     * make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion7LoadsOnABalancedPitch() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(7));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        assertEquals(PitchSurface.NEUTRAL, match.surface());
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion7Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(7);
+    void sampleOfFormatVersion8Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(8);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
                 stored.formToken(), 1, sample(), List.of())), "a version 1 match is moved into these rows");
+    }
+
+    @Test
+    void thePitchIsSaved() {
+        PitchArea area = new PitchArea(new PitchSpot(6.5, -12), 1.2, 30);
+        PitchSurface surface = new PitchSurface(PitchType.DUSTBOWL, List.of(new PitchFeature.Crack(End.A, area),
+                new PitchFeature.LowPatch(End.B, area), new PitchFeature.HighSpot(End.A, area)));
+
+        Match saved = roundTrip(new Match(11, ImmutableList.of(), you, them, MatchType.TEST, null,
+                MatchWeather.NEUTRAL, surface));
+
+        assertEquals(surface, saved.surface());
     }
 
     @Test
