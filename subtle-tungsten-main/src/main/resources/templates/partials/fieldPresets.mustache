@@ -2,4 +2,40 @@
 <fieldset id="field" class="mt-3 hidden">
     <legend class="label fs-6 mb-1">Field: <span id="fieldName"></span></legend>
     <div id="fieldPresets" class="d-flex flex-wrap gap-1"></div>
+    <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+        <button id="editField" type="button" class="btn btn-sm btn-outline-secondary" disabled>Edit field</button>
+        <div class="form-check mb-0">
+            <input id="keepField" class="form-check-input" type="checkbox" autocomplete="off" disabled>
+            <label id="keepFieldLabel" class="form-check-label small" for="keepField">Keep for this bowler</label>
+        </div>
+    </div>
 </fieldset>
+{{! Run by fieldEditor.js }}
+<dialog id="fieldEditor" class="field-editor rounded border p-3" aria-labelledby="fieldEditorTitle">
+    <h2 id="fieldEditorTitle" class="h5">Edit field</h2>
+    <p id="editorSelected" class="small mb-2" role="status"></p>
+    {{! The lists below do the same, so screen readers skip the picture }}
+    <svg id="editorGround" class="ground" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+        <circle class="ground-grass" cx="100" cy="100" r="98"/>
+        <circle class="ground-rope" cx="100" cy="100" r="88"/>
+        <ellipse class="ground-ring" cx="100" cy="99" rx="42" ry="50"/>
+        <rect class="ground-pitch" x="95" y="78" width="10" height="42" rx="1"/>
+        <path class="ground-creases" d="M93 85h14M93 113h14"/>
+        <path class="ground-stumps" d="M98 81h4M98 117h4"/>
+        <g id="editorSpots"></g>
+    </svg>
+    <button id="editorZoom" type="button" class="btn btn-link btn-sm p-0" aria-pressed="false">Zoom in on close catchers</button>
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <label class="small" for="editorFrom">Move</label>
+        <select id="editorFrom" class="form-select form-select-sm w-auto"></select>
+        <label class="small" for="editorTo">to</label>
+        <select id="editorTo" class="form-select form-select-sm w-auto"></select>
+        <button id="editorMove" type="button" class="btn btn-sm btn-outline-secondary">Move</button>
+    </div>
+    <ul id="editorCounts" class="list-unstyled small mt-2 mb-2" aria-live="polite"></ul>
+    <div class="d-flex justify-content-end gap-2">
+        <button id="editorReset" type="button" class="btn btn-sm btn-link me-auto">Reset</button>
+        <button id="editorCancel" type="button" class="btn btn-sm btn-outline-secondary">Cancel</button>
+        <button id="editorApply" type="button" class="btn btn-sm btn-primary">Apply</button>
+    </div>
+</dialog>

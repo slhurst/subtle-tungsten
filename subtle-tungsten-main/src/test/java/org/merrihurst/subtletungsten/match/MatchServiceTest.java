@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.api.dto.toclient.FieldControls;
 import java.util.random.RandomGenerator;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
@@ -258,16 +261,84 @@ class MatchServiceTest {
         long id = youBowling();
         Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
         MatchState before = state(service.state(client, id, at(id)));
-        assertEquals(FieldPreset.STANDARD, before.fieldControls().current(), "until one is set");
+        assertEquals(FieldPreset.STANDARD, choice(before, "You2").current(), "until one is set");
         assertNull(before.fieldControls().bowler(), "between overs");
 
         MatchState set = state(service.setField(client, id, at(id), FieldPreset.ATTACKING, "You2"));
-        assertEquals(FieldPreset.ATTACKING, set.fieldControls().current());
-        assertEquals("Attacking", set.fieldControls().label());
+        assertEquals(FieldPreset.ATTACKING, choice(set, "You2").current());
+        assertEquals("Attacking", choice(set, "You2").field().label());
         assertEquals(FieldPreset.ATTACKING, innings.getField().orElseThrow().preset());
 
         service.bowl(client, id, at(id), "You2");
         assertEquals(FieldPreset.ATTACKING, innings.getField().orElseThrow().preset(), "it stays");
+    }
+
+    private static FieldControls.Choice choice(MatchState state, String bowler) {
+        return state.fieldControls().bowlers().get(bowler);
+    }
+
+    private static List<org.merrihurst.subtletungsten.model.field.Position> adjustedAttacking() {
+        return FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST)
+                .move(org.merrihurst.subtletungsten.model.field.Position.COVER,
+                        org.merrihurst.subtletungsten.model.field.Position.POINT).positions();
+    }
+
+    @Test
+    void theUserMovesFielders() {
+        long id = youBowling();
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+
+        MatchState moved = state(service.setCustomField(client, id, at(id), adjustedAttacking(),
+                FieldPreset.ATTACKING, "You2"));
+
+        assertEquals("Custom (from Attacking)", choice(moved, "You2").field().label());
+        assertNull(choice(moved, "You2").current(), "no preset button is checked");
+        assertEquals(adjustedAttacking(), innings.getField().orElseThrow().field().positions());
+
+        MatchState back = state(service.setCustomField(client, id, at(id),
+                FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST).positions(),
+                FieldPreset.ATTACKING, "You2"));
+        assertEquals(FieldPreset.ATTACKING, choice(back, "You2").current(), "put back where the preset has them");
+    }
+
+    @Test
+    void aKeptFieldComesBackWhenItsBowlerBowls() {
+        long id = youBowling();
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        service.setCustomField(client, id, at(id), adjustedAttacking(), FieldPreset.ATTACKING, "You2");
+        assertTrue(choice(state(service.keepField(client, id, at(id), "You2", true)), "You2").kept());
+        service.bowl(client, id, at(id), "You2");
+
+        service.setField(client, id, at(id), FieldPreset.DEFENSIVE, "You3");
+        MatchState between = state(service.state(client, id, at(id)));
+        assertEquals("Defensive", choice(between, "You3").field().label());
+        assertEquals("Custom (from Attacking)", choice(between, "You2").field().label(), "what You2 would have");
+
+        service.bowl(client, id, at(id), "You3");
+        MatchState changed = state(service.setField(client, id, at(id), FieldPreset.STANDARD, "You2"));
+        assertEquals(FieldPreset.STANDARD, choice(changed, "You2").current(), "changing it changes what's kept");
+        assertEquals(FieldPreset.STANDARD, innings.getKeptFields().values().iterator().next().preset());
+
+        MatchState forgotten = state(service.keepField(client, id, at(id), "You2", false));
+        assertTrue(innings.getKeptFields().isEmpty());
+        assertEquals(FieldPreset.STANDARD, choice(forgotten, "You2").current(), "the field stays as shown");
+    }
+
+    @Test
+    void refusesAnAdjustedFieldThatCantBeSet() {
+        long batting = youBatting();
+        assertEquals("Your side isn't bowling", refusal(service.keepField(client, batting, at(batting), "Them2", true)));
+
+        long id = newMatch(MatchType.TWENTY_OVER);
+        service.startInnings(client, id, them.id(), you.id());
+        assertEquals("No more than 2 fielders may be outside the circle now.", refusal(service.setCustomField(client,
+                id, at(id), FieldPreset.DEATH.field(InningsPhase.DEATH_OVERS, BowlingStyle.FAST).positions(),
+                null, "You2")));
+        assertEquals("A field needs 9 fielders in different positions",
+                refusal(service.setCustomField(client, id, at(id), adjustedAttacking().subList(0, 8), null, "You2")));
+        assertEquals("Please choose a bowler",
+                refusal(service.setCustomField(client, id, at(id), adjustedAttacking(), null, null)));
+        assertTrue(matchRepository.getMatch(client, id).getLatestInnings().getFieldChanges().isEmpty());
     }
 
     @Test

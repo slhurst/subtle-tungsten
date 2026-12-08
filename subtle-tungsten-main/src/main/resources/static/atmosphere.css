@@ -117,6 +117,11 @@
 .ground-stumps { stroke: #4a3418; stroke-width: 1.5; }
 .ground .fielder { fill: #fff; stroke: #14361f; stroke-width: .7; }
 .ground .fielder-active { fill: #ffd466; }
+.field-editor { width: min(34rem, 95vw); background: var(--bs-body-bg); color: var(--bs-body-color); }
+.field-editor .ground { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; }
+.field-editor circle[data-position] { cursor: pointer; }
+.field-editor .spot { fill: rgba(255, 255, 255, .15); stroke: rgba(255, 255, 255, .8); stroke-width: .5; }
+.field-editor .spot:hover { fill: rgba(255, 212, 102, .8); }
 
 /* Earlier balls of the over are faint, so the latest stands out. A dark edge keeps each colour clear of the grass */
 .ground .shot { color: #fff; opacity: .55; filter: drop-shadow(0 0 1px rgba(0, 0, 0, .8)); }

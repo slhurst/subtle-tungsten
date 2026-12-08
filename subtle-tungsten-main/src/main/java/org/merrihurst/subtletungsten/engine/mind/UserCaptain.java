@@ -18,8 +18,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
-import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -71,32 +71,46 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * Leaves the user's field as they set it, except that a preset which differs by phase or bowler, such as the
-     * standard field, follows them. A field the phase has made illegal falls back to the standard one.
+     * Leaves the user's field as they set it, except that a field kept for the bowler comes back at the start of their
+     * over, and a preset which differs by phase or bowler, such as the standard field, follows them. A field the phase
+     * has made illegal falls back to the standard one.
      */
     @Override
     public void setField(Innings innings, PartOver current, MatchStage stage) {
-        FieldSetting set = innings.fieldAt(innings.ballsBowled(current)).orElse(null);
-        if (set == null) {
-            return;
-        }
-        MatchType type = innings.getMatchType();
-        InningsPhase phase = innings.phase();
-        BowlingStyle style = current.bowler().bowlingAttributes().style();
-        FieldPreset preset = set.preset();
-        if (preset != null && isUnadjusted(set) && preset.suits(type, phase, style)) {
-            innings.setField(new FieldSetting(preset.field(phase, style), preset), current);
-        } else if (FieldRestrictions.check(set.field(), type, phase).isPresent()) {
-            innings.setField(new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD), current);
-        }
+        int ball = innings.ballsBowled(current);
+        // After a wicket, the field kept for the bowler mustn't undo a change made during the over
+        Optional<FieldSetting> field = current.balls().isEmpty()
+                ? fieldToStartAnOver(innings, current.bowler(), ball)
+                : innings.fieldAt(ball).map(set -> follow(set, innings, current.bowler()));
+        field.ifPresent(set -> innings.setField(set, current));
     }
 
     /**
-     * @return whether the field is one its preset gives, rather than one adjusted from it
+     * @return the field the user's side will have if the bowler bowls the next over, or empty if they've set none, in
+     * which case it's the standard one
      */
-    private static boolean isUnadjusted(FieldSetting set) {
-        return Arrays.stream(InningsPhase.values()).anyMatch(phase -> Arrays.stream(BowlingStyle.values())
-                .anyMatch(style -> set.preset().field(phase, style).equals(set.field())));
+    public static Optional<FieldSetting> fieldToStartAnOver(Innings innings, Player bowler) {
+        return fieldToStartAnOver(innings, bowler, innings.ballsBowled(null));
+    }
+
+    private static Optional<FieldSetting> fieldToStartAnOver(Innings innings, Player bowler, int ball) {
+        return Optional.ofNullable(innings.getKeptFields().get(bowler))
+                .or(() -> innings.fieldAt(ball))
+                .map(set -> follow(set, innings, bowler));
+    }
+
+    private static FieldSetting follow(FieldSetting set, Innings innings, Player bowler) {
+        MatchType type = innings.getMatchType();
+        InningsPhase phase = innings.phase();
+        BowlingStyle style = bowler.bowlingAttributes().style();
+        FieldPreset preset = set.preset();
+        if (!set.adjusted() && preset.suits(type, phase, style)) {
+            return new FieldSetting(preset.field(phase, style), preset);
+        }
+        if (FieldRestrictions.check(set.field(), type, phase).isPresent()) {
+            return new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD);
+        }
+        return set;
     }
 
     @Override

@@ -112,15 +112,16 @@ Three levels, each building on the one before:
    count, leg side count) and the field can't be applied until it's legal. The adjusted field is shown as
    "Custom (from Attacking)".
 3. **Per bowler.** "Keep for this bowler" stores the field against the bowler, so it comes back each time they bowl,
-   as captains set fields with each bowler. A field that's illegal in a new phase falls back to that phase's standard,
-   with a message.
+   as captains set fields with each bowler. While it's kept, changing that bowler's field changes what's kept. A bowler
+   with no field kept has whatever is set. The restrictions only loosen as an innings goes on, so a kept field stays
+   legal and needs no message.
 
 Any of the three can be changed between any two balls, mid-over included. Placing named players on positions is left
 to the captain (see `docs/ideas.md`).
 
 ### Saving
 
-Format 10. Each innings saves its field changes: (ball index, field as position names, preset name if any) and the
+Format 10 (11 adds whether a field was adjusted). Each innings saves its field changes: (ball index, field as position names, preset name if any) and the
 fields kept per bowler. Positions are saved by name, so renaming one needs a new format. Older matches load with the
 standard field throughout, chosen by the computer from then on.
 
@@ -148,7 +149,7 @@ changes ("Defensive field: sweepers out for the set batter").
    positions, and the ground shows the fielders.
 6. **Presets for the user.** The button group, shortcuts, and the message endpoint (`/match/field`), refused when the
    user's side isn't bowling.
-7. **Adjusting and per-bowler fields.** The ground editor, live restriction checks, and fields kept per bowler.
+7. **Adjusting and per-bowler fields.** The ground editor, live restriction checks, and fields kept per bowler. Done.
 8. **Direction-aware odds.** The field's effect per ball from the landing's zones, so line and field have to match,
    recalibrated.
 

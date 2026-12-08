@@ -4,7 +4,7 @@
 // Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
 var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, "
-        + "#nextBatterAggression, .aggression input, #fieldPresets input, #playMode, #playCaptain, #takeReview, #acceptDecision";
+        + "#nextBatterAggression, .aggression input, #fieldPresets input, #editField, #keepField, #playMode, #playCaptain, #takeReview, #acceptDecision";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
@@ -39,6 +39,7 @@ function setConnected(isConnected) {
     if (!connected) {
         overRun.cancel();
         declareDialog.close();
+        fieldPresets.closeEditor();
     }
     updateControls();
     $("#connectionLost").toggleClass("hidden", connected);
@@ -93,7 +94,7 @@ function receive(newState) {
     var unseen = from < balls.length;
     replay.markSeen(balls);
     // A change of aggression or field bowls nothing, so mustn't bring back a break that play has already resumed from
-    var showStoppage = !catchingUp && ["/match/aggression", "/match/field"].indexOf(lastDestination) < 0;
+    var showStoppage = !catchingUp && ["/match/aggression", "/match/field", "/match/keepField"].indexOf(lastDestination) < 0;
     afterReplay = { state: newState, catchingUp: catchingUp, showStoppage: showStoppage };
     if (newState.inningsComplete) {
         // From here a refresh should show how the innings ended, not post the form that started it again
@@ -264,9 +265,7 @@ function showAggression(role, batter, aggression) {
     group.find('input[value="' + (aggression || "NEUTRAL") + '"]').prop("checked", true);
 }
 
-var fieldPresets = createFieldPresets(bowlerPicker, function (preset, bowlerName) {
-    send("/match/field", { preset: preset, bowlerName: bowlerName });
-});
+var fieldPresets = createFieldPresets(bowlerPicker, send);
 
 var declareDialog = createDeclareDialog(function () {
     // The page may have moved on while the dialog was open
@@ -309,9 +308,9 @@ function updateState(newState, catchingUp, showStoppage) {
         renderInsight(newState.insight);
         showPitch(newState.pitch);
         // Setting the field mustn't undo the user's choice of who bowls next
-        bowlerPicker.render(newState.controls, lastDestination === "/match/field");
-        fieldPresets.render(newState.fieldControls);
-        $(document).trigger("fieldShown", [newState.field]);
+        bowlerPicker.render(newState.controls, /^\/match\/(field|keepField)$/.test(lastDestination));
+        // Between overs the user may have someone else in mind to bowl, whose field is the one to show
+        $(document).trigger("fieldShown", [fieldPresets.render(newState.fieldControls) || newState.field]);
         updateBatting(newState);
         updateReviews(newState.reviews);
         // During a break the scoreboard keeps showing the day being played; it moves on when play resumes

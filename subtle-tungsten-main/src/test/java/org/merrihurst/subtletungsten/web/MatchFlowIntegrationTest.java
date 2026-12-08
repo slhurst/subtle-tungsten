@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
 import org.merrihurst.subtletungsten.api.dto.toserver.FieldChoice;
+import org.merrihurst.subtletungsten.api.dto.toserver.FieldKeeping;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
@@ -15,6 +16,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -240,7 +242,16 @@ class MatchFlowIntegrationTest {
         assertNotNull(aliceStomp.declare(1L).error(), "nor declare");
         MatchState fieldSet = aliceStomp.field(1L, FieldPreset.STANDARD, bowlers.get(1));
         assertNull(fieldSet.error());
-        assertEquals(FieldPreset.STANDARD, fieldSet.fieldControls().current(), "the page is told the field");
+        assertEquals(FieldPreset.STANDARD, fieldSet.fieldControls().bowlers().get(bowlers.get(1)).current(),
+                "the page is told the field");
+        List<org.merrihurst.subtletungsten.model.field.Position> moved = FieldPreset.STANDARD.field(InningsPhase.NONE, BowlingStyle.FAST)
+                .move(org.merrihurst.subtletungsten.model.field.Position.GULLY,
+                        org.merrihurst.subtletungsten.model.field.Position.SILLY_POINT).positions();
+        MatchState custom = aliceStomp.customField(1L, moved, FieldPreset.STANDARD, bowlers.get(1));
+        assertNull(custom.error());
+        assertNull(custom.fieldControls().bowlers().get(bowlers.get(1)).current(), "it's been adjusted");
+        MatchState kept = aliceStomp.keepField(1L, bowlers.get(1), true);
+        assertTrue(kept.fieldControls().bowlers().get(bowlers.get(1)).kept());
         assertEquals("Your side isn't batting", aliceStomp.aggression(1L, "AN Cook", BattingAggression.ATTACK).error(),
                 "nor tell batters how to play");
         assertEquals(1, aliceStomp.state(1L).overs(), "asking where play has got to changes nothing");
@@ -986,6 +997,26 @@ class MatchFlowIntegrationTest {
             request.bowlerName = bowlerName;
             request.position = position(matchId);
             return send("/match/field", request);
+        }
+
+        MatchState customField(Long matchId, List<org.merrihurst.subtletungsten.model.field.Position> positions, FieldPreset preset, String bowlerName)
+                throws InterruptedException {
+            FieldChoice request = new FieldChoice();
+            request.matchId = matchId;
+            request.positions = positions;
+            request.preset = preset;
+            request.bowlerName = bowlerName;
+            request.position = position(matchId);
+            return send("/match/field", request);
+        }
+
+        MatchState keepField(Long matchId, String bowlerName, boolean keep) throws InterruptedException {
+            FieldKeeping request = new FieldKeeping();
+            request.matchId = matchId;
+            request.bowlerName = bowlerName;
+            request.keep = keep;
+            request.position = position(matchId);
+            return send("/match/keepField", request);
         }
 
         MatchState aggression(Long matchId, String batterName, BattingAggression aggression) throws InterruptedException {
