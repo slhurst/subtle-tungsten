@@ -34,7 +34,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
         Objects.requireNonNull(workload, "workload");
         Objects.requireNonNull(matchType, "matchType");
         Objects.requireNonNull(weather, "weather");
-        pitch = pitch.visible();
+        pitch = Objects.requireNonNull(pitch, "pitch").visible();
     }
 
     /**
