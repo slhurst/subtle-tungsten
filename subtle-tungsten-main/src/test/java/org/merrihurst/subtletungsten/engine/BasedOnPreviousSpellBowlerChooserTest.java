@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
@@ -324,5 +327,31 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     private static MatchStage afterLunch(double progress) {
         return new MatchStage(progress, false);
+    }
+
+    @Test
+    void aSpinnerBowlsAtTheEndWithRoughOutsideTheOffStump() {
+        Player seamer = bowler("Seamer", BowlingStyle.MEDIUM, 55, 70);
+        Player spinner = bowler("Spinner", BowlingStyle.FINGER_SPIN, 50, 55);
+        ImmutableList.Builder<Player> builder = ImmutableList.<Player>builder().add(seamer, spinner);
+        IntStream.range(0, 9).forEach(i -> builder.add(bowler("Rest " + i, BowlingStyle.MEDIUM, 0, 70)));
+        Team side = new Team(builder.build(), "Rough", 1);
+        // Left-handers, whom an off-spinner turns away from, are left out so that only the rough tells
+        List<Player> batters = List.of(STRONG_AGAINST_BOUNCERS, STRONG_AGAINST_BOUNCERS);
+        // The first over is bowled from end A, so lands at end B; a right-hander's off side is negative there
+        Footmarks atB = new Footmarks(List.of(new Footmarks.Rough(End.B, new PitchSpot(3.5, -40), 0.5)));
+        Footmarks atA = new Footmarks(List.of(new Footmarks.Rough(End.A, new PitchSpot(3.5, -40), 0.5)));
+
+        assertEquals(spinner, objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE,
+                MatchStage.NO_MATCH.withFootmarks(atB), batters));
+        assertEquals(seamer, objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE,
+                MatchStage.NO_MATCH.withFootmarks(atA), batters));
+        // The second over comes from the other end, so it's the rough at end A that it lands in
+        Player other = side.players().getLast();
+        ImmutableList<Over> one = ImmutableList.of(new Over(other, ImmutableList.of(), batters.get(0), batters.get(1)));
+        assertEquals(spinner, objUnderTest.choose(side, one, Integer.MAX_VALUE,
+                MatchStage.NO_MATCH.withFootmarks(atA), batters));
+        assertEquals(seamer, objUnderTest.choose(side, one, Integer.MAX_VALUE,
+                MatchStage.NO_MATCH.withFootmarks(atB), batters));
     }
 }

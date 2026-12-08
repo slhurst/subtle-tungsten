@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -33,6 +34,9 @@ import java.util.stream.Collectors;
  * <p>
  * In the same way it prefers a quick bowler when a batter at the crease is weak against the short ball, the quicker the
  * bowler the more so. That too only counts when a new bowler comes on.
+ * <p>
+ * It prefers a spinner, too, when they'd be bowling at rough outside the off stump of a batter at the crease. Which
+ * end the over is bowled from decides which rough that is.
  * <p>
  * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
  * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
@@ -87,6 +91,13 @@ public final class BasedOnPreviousSpellBowlerChooser {
     static final double TURNING_AWAY_PREFERENCE = 5;
 
     /**
+     * Rating points the chooser credits a spinner with when there's rough worth aiming at outside the off stumps of
+     * both batters at the crease, or half that when only one. It's more than turning the ball away is worth, as the
+     * rough does more for a spinner than the angle does.
+     */
+    static final double ROUGH_PREFERENCE = 10;
+
+    /**
      * The share of an over's balls each batter at the crease is expected to face, so how much of a weakness of theirs
      * the chooser counts.
      */
@@ -125,7 +136,9 @@ public final class BasedOnPreviousSpellBowlerChooser {
         }
         // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell
         ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
-        List<Player> available = sortByBowling(eligible, stage, batters, tiredness, strengths);
+        double rough = roughPreference(stage, End.of(size).opposite(), batters);
+        List<Player> available = sortByBowling(eligible, stage, batters, tiredness,
+                p -> strengths.applyAsDouble(p) + (p.bowlingAttributes().style().isSpin() ? rough : 0));
         List<Player> notJustOff = available.stream()
                 .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
                 .toList();
@@ -166,6 +179,19 @@ public final class BasedOnPreviousSpellBowlerChooser {
         Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
                 + strengths.applyAsDouble(p) - Workload.ratingCost(tiredness.get(p).total())).reversed();
         return players.stream().sorted(bestFirst).toList();
+    }
+
+    /**
+     * @param pitchingAt the end the next over's balls will land at
+     * @return the rating points the rough there is worth to a spinner against these batters
+     */
+    private static double roughPreference(MatchStage stage, End pitchingAt, List<Player> batters) {
+        long exposed = batters.stream()
+                .filter(batter -> stage.footmarks().patches().stream()
+                        .anyMatch(r -> r.end() == pitchingAt
+                                && TargetChooser.worthAimingAt(r, batter.battingAttributes().hand())))
+                .count();
+        return exposed * ROUGH_PREFERENCE / 2;
     }
 
     /**

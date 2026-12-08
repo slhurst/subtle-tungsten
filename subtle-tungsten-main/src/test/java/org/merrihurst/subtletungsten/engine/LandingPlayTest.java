@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
@@ -68,7 +71,7 @@ class LandingPlayTest {
         // A crack over the whole of the end the first over is bowled towards
         PitchSurface surface = new PitchSurface(PitchType.BALANCED, List.of(
                 new PitchFeature.Crack(End.B, new PitchArea(new PitchSpot(10, 0), 60, 1000))));
-        PitchInPlay pitch = new PitchInPlay(surface, Footmarks.NONE, 1, 1);
+        PitchInPlay pitch = new PitchInPlay(surface, Footmarks.NONE, 1, 1, List.of());
 
         Over over = bowl(calculator.on(pitch));
 
@@ -87,15 +90,15 @@ class LandingPlayTest {
         PitchSurface surface = new PitchSurface(PitchType.BALANCED,
                 List.of(new PitchFeature.Crack(End.A, area), new PitchFeature.LowPatch(End.A, area)));
 
-        assertTrue(new PitchInPlay(surface, Footmarks.NONE, 0, 1).cracksAt(End.A).isEmpty());
-        PitchInPlay worn = new PitchInPlay(surface, Footmarks.NONE, 0.5, 1);
+        assertTrue(new PitchInPlay(surface, Footmarks.NONE, 0, 1, List.of()).cracksAt(End.A).isEmpty());
+        PitchInPlay worn = new PitchInPlay(surface, Footmarks.NONE, 0.5, 1, List.of());
         assertEquals(List.of(area), worn.cracksAt(End.A));
         assertTrue(worn.cracksAt(End.B).isEmpty());
     }
 
     @Test
     void footmarksAreRebuiltAtTheEndsTheBallsWereBowledFrom() {
-        bowl(calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1)));
+        bowl(calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1, List.of())));
         Match match = new Match(1, ImmutableList.of(innings), batting, bowling, MatchType.TEST);
 
         PitchInPlay pitch = PitchInPlay.of(match);
@@ -114,7 +117,7 @@ class LandingPlayTest {
 
     @Test
     void everyInningsStartsFromTheSameEnd() {
-        InningsCalculator landing = calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1));
+        InningsCalculator landing = calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1, List.of()));
         bowl(landing);
         Innings second = new Innings(batting, bowling, _ -> false, MatchType.TEST);
         landing.calculateNextOver(second, batting.players().getLast(), TestCaptains.COMPUTER, PitchAttributes.MIDWAY,
@@ -125,5 +128,37 @@ class LandingPlayTest {
 
         assertFalse(pitch.roughAt(End.A).isEmpty());
         assertTrue(pitch.roughAt(End.B).isEmpty());
+    }
+
+    /** A patch over the whole of the end the first over is bowled towards. */
+    private static final PitchFeature LOW_EVERYWHERE =
+            new PitchFeature.LowPatch(End.B, new PitchArea(new PitchSpot(10, 0), 60, 1000));
+
+    @Test
+    void aPatchIsLearntFromBallsThatKeptLowOnIt() {
+        PitchSurface surface = new PitchSurface(PitchType.BALANCED, List.of(LOW_EVERYWHERE,
+                new PitchFeature.HighSpot(End.A, LOW_EVERYWHERE.area())));
+        Match match = new Match(1, ImmutableList.of(innings), batting, bowling, MatchType.TEST, null,
+                MatchWeather.NEUTRAL, surface);
+        assertTrue(match.learntPatches().isEmpty());
+        InningsCalculator low = new InningsCalculator(new OverCalculator(
+                d -> new BallResult(0, false, d.batter(), null), Fielding.unseeded(), Umpiring.perfect(),
+                (_, plan, _) -> new Trajectory(plan.angle(), plan.target(), plan.target(), 0, 0, Bounce.KEPT_LOW)));
+
+        bowl(low.on(PitchInPlay.of(match)));
+
+        assertEquals(List.of(LOW_EVERYWHERE), match.learntPatches());
+        assertEquals(List.of(LOW_EVERYWHERE), MatchStage.of(match).patches());
+        assertEquals(List.of(LOW_EVERYWHERE.area()), PitchInPlay.of(match).patchesAt(End.B));
+        assertTrue(PitchInPlay.of(match).patchesAt(End.A).isEmpty());
+    }
+
+    @Test
+    void aPatchBiasesTheBounceWhetherOrNotItIsKnown() {
+        PitchInPlay pitch = new PitchInPlay(new PitchSurface(PitchType.BALANCED, List.of(LOW_EVERYWHERE)),
+                Footmarks.NONE, 0, 1, List.of());
+
+        assertEquals(Bounce.KEPT_LOW, pitch.bounceBiasAt(End.B, new PitchSpot(6, 0)));
+        assertEquals(Bounce.TRUE, pitch.bounceBiasAt(End.A, new PitchSpot(6, 0)));
     }
 }
