@@ -7,6 +7,10 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -62,6 +66,22 @@ public final class UserCaptain implements Captain {
     @Override
     public void instructBatters(Innings innings) {
         // The user's instructions are already on the innings, and this mustn't overwrite them
+    }
+
+    /**
+     * Leaves the user's field as it is, unless the phase has changed so that it's no longer legal, when it falls back
+     * to the standard field.
+     */
+    @Override
+    public void setField(Innings innings, PartOver current, MatchStage stage) {
+        boolean illegal = innings.fieldAt(innings.ballsBowled(current))
+                .flatMap(set -> FieldRestrictions.check(set.field(), innings.getMatchType(), innings.phase()))
+                .isPresent();
+        if (illegal) {
+            BowlingStyle style = current.bowler().bowlingAttributes().style();
+            innings.setField(new FieldSetting(FieldPreset.STANDARD.field(innings.phase(), style),
+                    FieldPreset.STANDARD), current);
+        }
     }
 
     @Override

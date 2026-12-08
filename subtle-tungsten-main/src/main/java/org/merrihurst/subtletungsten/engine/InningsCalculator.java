@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
-import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -41,14 +40,17 @@ public class InningsCalculator {
 
     private final PitchInPlay landingOn;
 
+    private final MatchStage fieldsFor;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null);
+        this(overCalculator, null, null);
     }
 
-    private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn) {
+    private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor) {
         this.overCalculator = overCalculator;
         this.landingOn = landingOn;
+        this.fieldsFor = fieldsFor;
     }
 
     /**
@@ -56,7 +58,16 @@ public class InningsCalculator {
      * isn't modelled
      */
     public InningsCalculator on(PitchInPlay pitch) {
-        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"));
+        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor);
+    }
+
+    /**
+     * @param stage what the bowling side's captain can see of the match
+     * @return a calculator that has the bowling side's captain set the field before each over and after each wicket.
+     * Without it, no field is set, so the sides have the standard field throughout
+     */
+    public InningsCalculator settingFields(MatchStage stage) {
+        return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"));
     }
 
     /**
@@ -283,19 +294,25 @@ public class InningsCalculator {
         PartOver state = start;
         while (true) {
             PartOver current = state;
+            // Not when an over resumes after a review that kept the batter in, so that a review can't change the field
+            if (fieldsFor != null && (current.balls().isEmpty() || current.balls().getLast().wicket())) {
+                captains.bowling().setField(innings, current, fieldsFor);
+            }
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
                     OverCalculator.OnWicket.STOP, pitch, minds, captains.bowling().takeNewBall(innings).age(), weather,
-                    InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size()),
+                    innings.phase(),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
                             innings.reviewsLeft(Appeal.Side.BOWLING, current)),
                     // Overs alternate ends, and balls land at the end they're bowled towards
                     landingOn, End.of(innings.getOvers().size()).opposite(),
-                    // Nobody sets fields yet, so every over is bowled to the standard one
-                    FieldEffect.STANDARD));
+                    // Until a field is set, the side has the standard one for the phase and bowler
+                    innings.fieldAt(innings.ballsBowled(current))
+                            .map(set -> FieldEffect.of(set.field()))
+                            .orElse(FieldEffect.STANDARD)));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

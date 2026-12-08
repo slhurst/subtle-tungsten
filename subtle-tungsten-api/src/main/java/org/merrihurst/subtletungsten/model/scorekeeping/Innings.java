@@ -3,8 +3,14 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldChange;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
@@ -13,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -38,6 +45,8 @@ public class Innings {
     private PartOver partOver;
     private boolean declared;
     private final Map<Player, BattingAggression> aggression = new HashMap<>();
+    private final List<FieldChange> fieldChanges = new ArrayList<>();
+    private final Map<Player, FieldSetting> keptFields = new HashMap<>();
 
     /**
      * @param shouldDeclare asked after each over whether the batting side declares, given the overs bowled so far. It's
@@ -61,10 +70,28 @@ public class Innings {
      * @param runsToWin  the runs needed to win the match, or {@code null} if it isn't a chase
      * @param maxOvers   the most overs the innings can last
      * @param aggression how batters have been told to play; any not listed are {@link BattingAggression#NEUTRAL}
+     * @param fieldChanges the fields set, in the order of the balls they were set before
+     * @param keptFields the fields kept for bowlers
      */
     public record State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
-                        int maxOvers, Map<Player, BattingAggression> aggression) {
+                        int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
+                        Map<Player, FieldSetting> keptFields) {
+        /**
+         * The state of an innings in which no field has been set or kept.
+         */
+        public State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
+                     int maxOvers, Map<Player, BattingAggression> aggression) {
+            this(overs, partOver, status, declared, runsToWin, maxOvers, aggression, List.of(), Map.of());
+        }
+
         public State {
+            fieldChanges = List.copyOf(fieldChanges);
+            keptFields = Map.copyOf(keptFields);
+            for (int i = 1; i < fieldChanges.size(); i++) {
+                if (fieldChanges.get(i).ball() <= fieldChanges.get(i - 1).ball()) {
+                    throw new IllegalArgumentException("Field changes must be in the order of their balls");
+                }
+            }
             overs = List.copyOf(overs);
             aggression = Map.copyOf(aggression);
             Objects.requireNonNull(status, "status");
@@ -95,6 +122,8 @@ public class Innings {
         innings.runsToWin = state.runsToWin();
         innings.setMaxOvers(state.maxOvers());
         innings.aggression.putAll(state.aggression());
+        innings.fieldChanges.addAll(state.fieldChanges());
+        innings.keptFields.putAll(state.keptFields());
         innings.extractRunsAndWickets();
         return innings;
     }
@@ -393,5 +422,96 @@ public class Innings {
 
     public void setAggression(Player batter, BattingAggression batterAggression) {
         aggression.put(batter, batterAggression);
+    }
+
+    /**
+     * @return the phase of the next over, or of the one in progress if one is
+     */
+    public InningsPhase phase() {
+        return InningsPhase.of(matchType, getMaxOvers(), overs.size());
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet, or
+     *                {@code null} if there isn't one
+     * @return how many balls have been bowled in the innings, wides and no-balls included
+     */
+    public int ballsBowled(PartOver current) {
+        return overs.stream().mapToInt(o -> o.ballResults().size()).sum()
+                + (current == null ? 0 : current.balls().size());
+    }
+
+    /**
+     * @return the field set for the next ball, or empty if none has been set, in which case the side has the
+     * {@linkplain FieldPreset#STANDARD standard} field of the moment
+     */
+    public Optional<FieldSetting> getField() {
+        return fieldAt(ballsBowled(partOver));
+    }
+
+    /**
+     * @param ball the index, from 0, of a ball of the innings
+     * @return the field set for that ball, or empty if none had been set by then
+     */
+    public Optional<FieldSetting> fieldAt(int ball) {
+        for (int i = fieldChanges.size() - 1; i >= 0; i--) {
+            if (fieldChanges.get(i).ball() <= ball) {
+                return Optional.of(fieldChanges.get(i).setting());
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet
+     * @return where the fielders stand for its next ball: the field set, or the standard one for the phase and bowler
+     */
+    public Field fieldFor(PartOver current) {
+        BowlingStyle style = current.bowler().bowlingAttributes().style();
+        return fieldAt(ballsBowled(current)).map(FieldSetting::field)
+                .orElseGet(() -> FieldPreset.STANDARD.field(phase(), style));
+    }
+
+    public ImmutableList<FieldChange> getFieldChanges() {
+        return ImmutableList.copyOf(fieldChanges);
+    }
+
+    /**
+     * Sets the field from the next ball. Whether the field is legal is for the caller to check, with
+     * {@code FieldRestrictions}.
+     */
+    public void setField(FieldSetting setting) {
+        setField(setting, partOver);
+    }
+
+    /**
+     * As {@link #setField(FieldSetting)}, for an over in progress. Setting the field that's already set changes
+     * nothing. Any change recorded for this ball or a later one is replaced.
+     *
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet, or
+     *                {@code null} if there isn't one
+     */
+    public void setField(FieldSetting setting, PartOver current) {
+        Objects.requireNonNull(setting, "setting");
+        int ball = ballsBowled(current);
+        fieldChanges.removeIf(change -> change.ball() >= ball);
+        if (fieldChanges.isEmpty() || !fieldChanges.getLast().setting().equals(setting)) {
+            fieldChanges.add(new FieldChange(ball, setting));
+        }
+    }
+
+    /**
+     * @return the fields kept for bowlers, to be set again when they bowl
+     */
+    public Map<Player, FieldSetting> getKeptFields() {
+        return Map.copyOf(keptFields);
+    }
+
+    public void keepField(Player bowler, FieldSetting setting) {
+        keptFields.put(Objects.requireNonNull(bowler, "bowler"), Objects.requireNonNull(setting, "setting"));
+    }
+
+    public void forgetField(Player bowler) {
+        keptFields.remove(bowler);
     }
 }

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.FieldChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ReviewRule;
@@ -40,6 +41,11 @@ public class RulebookCaptain implements Captain {
     @Override
     public void instructBatters(Innings innings) {
         battingApproachChooser.applyTo(innings);
+    }
+
+    @Override
+    public void setField(Innings innings, PartOver current, MatchStage stage) {
+        innings.setField(FieldChooser.choose(innings, current, stage, takeNewBall(innings).age()), current);
     }
 
     @Override

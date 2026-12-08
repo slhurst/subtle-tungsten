@@ -91,8 +91,8 @@ where the ball goes on the page, and the commentary names the fielder's position
 
 ### Decisions (`engine.mind`)
 
-- `Captain.setField(Innings, MatchStage, Player bowler)`, called before each over and after each wicket, alongside
-  `instructBatters`. `RulebookCaptain` asks a new rulebook class, `FieldChooser`, which picks a preset from: format and
+- `Captain.setField(Innings, PartOver, MatchStage)`, called by `InningsCalculator` before each over and after each wicket,
+  when asked to (`settingFields`). `RulebookCaptain` asks a new rulebook class, `FieldChooser`, which picks a preset from: format and
   phase, the bowler's style and the ball's age, the new batter (attack) or set batter (defend), the batter's
   weaknesses (the short-ball trap), the pitch's rough (spin attacking), runs to defend or a declaration to force,
   and the last balls of a close chase (save the single). It must give the same answer when asked again, as captains do.

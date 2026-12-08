@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -38,6 +40,7 @@ import java.util.Objects;
  * any review of it. A ball saved before had none.
  * Version 8 adds the pitch to the {@link MatchRow}; a match saved before is read with a balanced pitch with no features,
  * the one it was played on. Version 9 adds the trajectory a ball may have had. A ball saved before had none.
+ * Version 10 adds each innings' field changes and the fields kept for bowlers. An innings saved before had none.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -115,12 +118,17 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param partOver   {@code null} unless an over has been stopped part way through
      * @param runsToWin  {@code null} unless the innings is a chase
      * @param aggression by batter's name; any batter not listed is neutral
+     * @param fieldChanges the fields set, in the order of the balls they were set before
+     * @param keptFields by bowler's name
      */
     public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
                              boolean declared, Integer runsToWin, int maxOvers,
-                             Map<String, BattingAggression> aggression) {
+                             Map<String, BattingAggression> aggression,
+                             List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields) {
         public InningsRow {
             Objects.requireNonNull(status, "status");
+            fieldChanges = List.copyOf(Objects.requireNonNull(fieldChanges, "fieldChanges"));
+            keptFields = Map.copyOf(Objects.requireNonNull(keptFields, "keptFields"));
             Objects.requireNonNull(aggression, "aggression");
             if (aggression.containsValue(null)) {
                 throw new IllegalArgumentException("A batter listed needs an aggression");
@@ -183,17 +191,37 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param partOver   {@code null} unless an over has been stopped part way through
      * @param runsToWin  {@code null} unless the innings is a chase
      * @param aggression by batter's name; any batter not listed is neutral
+     * @param fieldChanges the fields set, in the order of the balls they were set before
+     * @param keptFields by bowler's name
      */
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
-                               Map<String, BattingAggression> aggression) {
+                               Map<String, BattingAggression> aggression,
+                             List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields) {
         public SavedInnings {
             Objects.requireNonNull(status, "status");
+            fieldChanges = List.copyOf(Objects.requireNonNull(fieldChanges, "fieldChanges"));
+            keptFields = Map.copyOf(Objects.requireNonNull(keptFields, "keptFields"));
             Objects.requireNonNull(aggression, "aggression");
             overs = List.copyOf(overs);
             if (aggression.containsValue(null)) {
                 throw new IllegalArgumentException("A batter listed needs an aggression");
             }
+        }
+    }
+
+    /**
+     * @param preset {@code null} if the field came from no preset
+     */
+    public record SavedField(List<Position> positions, FieldPreset preset) {
+        public SavedField {
+            positions = List.copyOf(Objects.requireNonNull(positions, "positions"));
+        }
+    }
+
+    public record SavedFieldChange(int ball, SavedField field) {
+        public SavedFieldChange {
+            Objects.requireNonNull(field, "field");
         }
     }
 
