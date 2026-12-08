@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
+import org.merrihurst.subtletungsten.engine.BowlingPlan;
+import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -84,6 +87,18 @@ public final class PlayerMind {
      */
     public Pressure pressure() {
         return pressure;
+    }
+
+    /**
+     * Where the player means to bowl the next ball, which is their own decision rather than their captain's.
+     *
+     * @throws IllegalArgumentException if the situation is another bowler's
+     */
+    public BowlingPlan plan(BowlingSituation situation) {
+        if (!player.equals(situation.bowler())) {
+            throw new IllegalArgumentException(player.name() + " can't plan another bowler's ball");
+        }
+        return TargetChooser.choose(situation);
     }
 
     /**

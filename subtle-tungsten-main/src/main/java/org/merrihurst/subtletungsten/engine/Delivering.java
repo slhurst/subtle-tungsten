@@ -1,0 +1,184 @@
+package org.merrihurst.subtletungsten.engine;
+
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Length;
+import org.merrihurst.subtletungsten.model.pitch.Line;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
+
+/**
+ * Bowls a ball: lands it around the target, more closely the more accurate the bowler, and draws its swing, its
+ * movement off the pitch and its bounce.
+ * <p>
+ * Like {@link Fielding}, it draws from a generator of its own rather than the ball calculator's, so where a ball lands
+ * doesn't change which numbers decide it. Every ball takes the same draws, whoever bowls it.
+ */
+public final class Delivering implements TrajectoryModel {
+
+    /** The chance that the least accurate bowler lands the ball in the length and line they aimed for. */
+    static final double HIT_AT_LEAST_ACCURATE = 0.35;
+
+    /** How much more often the most accurate bowler does than the least. */
+    static final double HIT_RANGE = 0.5;
+
+    /** How far a new ball swings in cloudy weather for a bowler with all the movement there is. */
+    static final double SWING_CM = 20;
+
+    /** The typical movement off the seam for a bowler of 100 movement on a pitch of 100 seam movement. */
+    static final double SEAM_CM = 15;
+
+    /** The average turn for a spinner of 100 movement on a pitch of 100 spin. */
+    static final double TURN_CM = 40;
+
+    /** The chance of the ball keeping low or climbing, on a pitch of 100 uneven bounce. */
+    static final double UNEVEN_CHANCE = 0.3;
+
+    private final Supplier<RandomGenerator> random;
+
+    private Delivering(Supplier<RandomGenerator> random) {
+        this.random = random;
+    }
+
+    /**
+     * For the app, which isn't seeded: each thread draws from its own {@link ThreadLocalRandom}.
+     */
+    public static Delivering unseeded() {
+        return new Delivering(ThreadLocalRandom::current);
+    }
+
+    /**
+     * For a seeded simulation. The generator isn't thread-safe, so it must only be used for one innings at a time.
+     */
+    public static Delivering seeded(RandomGenerator random) {
+        Objects.requireNonNull(random, "random");
+        return new Delivering(() -> random);
+    }
+
+    /**
+     * The chance of landing the ball in the target's length and line, for a target in the middle of them.
+     *
+     * @param accuracy the bowler's accuracy on the day, from 0 to 100
+     */
+    static double hitChance(double accuracy) {
+        return HIT_AT_LEAST_ACCURATE + HIT_RANGE * Math.clamp(accuracy, 0, 100) / 100;
+    }
+
+    /**
+     * The bowler allows for the swing they expect, so only the swing's variation takes the ball off its line. That
+     * variation is part of the spread in line rather than added to it, so the chance of hitting the target is the same
+     * however much the ball swings.
+     */
+    @Override
+    public Trajectory bowl(BowlingSituation situation, BowlingPlan plan,
+                           Function<PitchSpot, PitchAttributes> surfaceAt) {
+        Player bowler = situation.bowler();
+        BowlingAttributes bowling = bowler.bowlingAttributes();
+        BattingHand hand = situation.batter().battingAttributes().hand();
+        double onTheDay = bowler.form() - situation.fatigue();
+        double movement = Math.clamp(bowling.movement() + onTheDay, 0, 100) / 100;
+
+        // Length and line are independent, so each is hit with the square root of the chance of hitting both
+        double z = twoSidedQuantile(Math.sqrt(hitChance(bowling.accuracy() + onTheDay)));
+        PitchSpot target = plan.target();
+        int speed = bowling.speedInMph();
+        double lengthSpread = Length.of(target, speed).halfWidthM(speed) / z;
+        double lineSpread = Line.of(target, hand).halfWidthCm() / z;
+
+        RandomGenerator random = this.random.get();
+        double lengthDraw = random.nextGaussian();
+        double lineDraw = random.nextGaussian();
+        double swingDraw = random.nextGaussian();
+        double deviationDraw = random.nextGaussian();
+        double bounceDraw = random.nextDouble();
+
+        double expectedSwing = expectedSwing(situation, movement);
+        double swingSpread = Math.min(Math.abs(expectedSwing) / 2, lineSpread / 2);
+        double swingVariation = swingDraw * swingSpread;
+        double lineMiss = lineDraw * Math.sqrt(lineSpread * lineSpread - swingSpread * swingSpread);
+        PitchSpot landed = target.plus(lengthDraw * lengthSpread, lineMiss + swingVariation);
+
+        PitchAttributes surface = surfaceAt.apply(landed);
+        double deviation;
+        if (bowling.style().isSpin()) {
+            // Positive lines are towards a left-hander's off side
+            int away = hand == BattingHand.LEFT ? 1 : -1;
+            int direction = bowling.turnsAwayFrom(hand) ? away : -away;
+            // Some balls turn more than others, and a few hardly at all or even go the other way
+            deviation = direction * TURN_CM * movement * surface.spin() / 100 * (1 + deviationDraw / 2);
+        } else {
+            // A seamer can't tell which way the ball will go off the seam
+            deviation = SEAM_CM * movement * surface.seamMovement() / 100 * deviationDraw;
+        }
+
+        double uneven = UNEVEN_CHANCE * surface.unevenBounce() / 100;
+        Bounce bounce = bounceDraw >= uneven ? Bounce.TRUE : bounceDraw < uneven / 2 ? Bounce.KEPT_LOW : Bounce.STEEP;
+        return new Trajectory(plan.angle(), target, landed, expectedSwing + swingVariation, deviation, bounce);
+    }
+
+    /**
+     * Only seamers swing the ball: a new one, or for the quickest an old one that reverses and so goes the other way.
+     * Right-armers swing it towards their left, away from a right-hander, and left-armers towards their right.
+     */
+    private static double expectedSwing(BowlingSituation situation, double movement) {
+        BowlingAttributes bowling = situation.bowler().bowlingAttributes();
+        if (bowling.style().isSpin()) {
+            return 0;
+        }
+        int age = situation.ballAge();
+        boolean reverses = (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
+                && age > AttributeBasedBallCalculator.REVERSE_SWING_FROM;
+        // Conventional swing fades more slowly than the calculator's help from the new ball, as an old ball still
+        // moves a little
+        double fromBall = reverses ? 0.5
+                : Math.max(0, 1 - (double) age / (2 * AttributeBasedBallCalculator.NEW_BALL_OVERS));
+        Weather weather = situation.weather();
+        double fromSky = switch (weather.sky()) {
+            case CLEAR -> 0.5;
+            case CLOUDY -> 1;
+            case OVERCAST -> 1.5;
+        };
+        int direction = (bowling.arm() == BowlingArm.RIGHT ? -1 : 1) * (reverses ? -1 : 1);
+        // A ball wet from the dew is hard to keep shiny on one side
+        return direction * SWING_CM * movement * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
+    }
+
+    /**
+     * @return how many standard deviations either side of its mean a normal draw falls within with this probability,
+     * found by bisection as the JDK has no inverse of the normal distribution
+     */
+    static double twoSidedQuantile(double probability) {
+        double low = 0;
+        double high = 6;
+        for (int i = 0; i < 40; i++) {
+            double middle = (low + high) / 2;
+            if (erf(middle / Math.sqrt(2)) < probability) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        return (low + high) / 2;
+    }
+
+    /** Abramowitz and Stegun's approximation 7.1.26, good to about 1e-7, for {@code x} of 0 or more. */
+    private static double erf(double x) {
+        double t = 1 / (1 + 0.3275911 * x);
+        double sum = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027
+                + t * 1.061405429))));
+        return 1 - sum * Math.exp(-x * x);
+    }
+}

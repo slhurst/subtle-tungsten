@@ -18,7 +18,8 @@ ball calculator profiles.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
   reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
-  `DeclarationRule`, `TossChooser`, `NewBallRule`). `UserCaptain` answers `Decision.AskUser` for what the user
+  `DeclarationRule`, `TossChooser`, `NewBallRule`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`).
+  `UserCaptain` answers `Decision.AskUser` for what the user
   decides, and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
@@ -45,6 +46,7 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - Where a ball lands and what it does come from `Delivering`, which has its own generator too.
   - The pitch's type and features (`PitchPreparation`) are drawn with the form too. The simulator plays on the
     balanced curve with no features.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own

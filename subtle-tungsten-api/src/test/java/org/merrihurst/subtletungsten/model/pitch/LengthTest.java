@@ -42,4 +42,13 @@ class LengthTest {
         assertEquals(Length.FULL_TOSS, length(0, 90));
         assertEquals(Length.GOOD, length(8, 90));
     }
+
+    @Test
+    void theMiddleOfEachLengthIsThatLength() {
+        for (Length length : Length.values()) {
+            for (int speed : new int[]{50, 70, 90}) {
+                assertEquals(length, length(length.middleM(speed), speed));
+            }
+        }
+    }
 }

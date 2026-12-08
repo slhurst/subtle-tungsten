@@ -138,7 +138,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * How many overs old the ball must be before it starts to reverse swing for fast bowlers. Only a Test ball lasts
      * that long: a 50-over innings uses a ball from each end, so neither gets old enough, and a T20 is too short.
      */
-    static final int REVERSE_SWING_FROM = 40;
+    public static final int REVERSE_SWING_FROM = 40;
 
     /**
      * Bowling rating points a fast or fast-medium bowler gains once the old ball reverse swings fully. The bonus builds

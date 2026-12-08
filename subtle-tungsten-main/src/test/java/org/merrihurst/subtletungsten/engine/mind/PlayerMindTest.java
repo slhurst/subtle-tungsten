@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -41,6 +43,20 @@ class PlayerMindTest {
     @Test
     void fatigueIsWhatItWasGiven() {
         assertEquals(2.5, new PlayerMind(batter, NEUTRAL, 2.5).fatigue());
+    }
+
+    @Test
+    void bowlersPlanByTheRulebook() {
+        BowlingSituation situation = BowlingSituation.of(batter, partner);
+
+        assertEquals(TargetChooser.choose(situation), new PlayerMind(batter, NEUTRAL, 0).plan(situation));
+    }
+
+    @Test
+    void cannotPlanAnotherBowlersBall() {
+        PlayerMind mind = new PlayerMind(partner, NEUTRAL, 0);
+
+        assertThrows(IllegalArgumentException.class, () -> mind.plan(BowlingSituation.of(batter, partner)));
     }
 
     @Test

@@ -46,6 +46,32 @@ public enum Length {
     }
 
     /**
+     * @return the middle of this length, in metres from the stumps, for a ball of this speed, which is where a bowler
+     * aiming for it aims
+     */
+    public double middleM(int speedInMph) {
+        return switch (this) {
+            case FULL_TOSS -> -halfWidthM(speedInMph);
+            case SHORT -> BACK_OF_LENGTH.upToM(speedInMph) + halfWidthM(speedInMph);
+            case YORKER, FULL, GOOD, BACK_OF_LENGTH -> upToM(speedInMph) - halfWidthM(speedInMph);
+        };
+    }
+
+    /**
+     * @return half of how long this length is, in metres, for a ball of this speed. A full toss and a short ball have
+     * no far end, so are taken to be as long as a yorker and back of a length
+     */
+    public double halfWidthM(int speedInMph) {
+        Length measured = switch (this) {
+            case FULL_TOSS -> YORKER;
+            case SHORT -> BACK_OF_LENGTH;
+            case YORKER, FULL, GOOD, BACK_OF_LENGTH -> this;
+        };
+        // The lengths are declared from fullest to shortest, so each starts where the one declared before it ends
+        return (measured.upToM(speedInMph) - values()[measured.ordinal() - 1].upToM(speedInMph)) / 2;
+    }
+
+    /**
      * @return where this length ends, in metres from the stumps, for a ball of this speed
      */
     public double upToM(int speedInMph) {
