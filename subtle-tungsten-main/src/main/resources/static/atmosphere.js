@@ -2,6 +2,7 @@
 // sound. It only listens for the page's events, so play goes on the same without it:
 //   ballsShown(balls, from, to)  an over is shown up to index `to`, of which the balls from `from` are new
 //   ballsCaughtUp(balls)         an over is shown as it stands, without being replayed
+//   fieldShown(field)            everything is shown, so the field is the one for the next ball
 
 // How long a wicket or boundary stays up on the scoreboard, in ms
 var FLOURISH_TIME = 1600;
@@ -49,6 +50,11 @@ $(document).on("ballsShown", function (e, balls, from, to) {
     })) {
         sound.play("bat");
     }
+});
+
+$(document).on("fieldShown", function (e, field) {
+    // The fielder the latest ball went to stays picked out if they haven't moved
+    showField(field, $("#groundField .fielder-active").attr("data-position"));
 });
 
 $(document).on("ballsCaughtUp", function (e, balls) {

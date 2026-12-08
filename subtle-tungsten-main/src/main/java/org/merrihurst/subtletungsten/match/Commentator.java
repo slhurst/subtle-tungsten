@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -12,6 +13,10 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
@@ -30,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -38,7 +44,8 @@ import java.util.stream.Stream;
  * never draws from a random generator that decides play. A line depends only on its ball and those before it, so it
  * gives nothing away about what comes next.
  * <p>
- * The wording doesn't say where on the ground the ball went, as nothing models that.
+ * Where a ball is said to have gone is where {@link ShotDirection} draws it, and a change of field is called out on the
+ * first ball bowled to it.
  * <p>
  * It reads the mutable {@link Innings}, so call it while holding the innings' lock.
  */
@@ -54,10 +61,14 @@ final class Commentator {
      */
     private static final int MILESTONE = 50;
 
-    private static final List<String> DOT = List.of("defended solidly", "kept out", "no way through the field",
-            "watched carefully", "nothing doing", "tight stuff");
+    private static final List<String> DOT = List.of("defended solidly", "kept out", "watched carefully",
+            "nothing doing", "tight stuff");
     private static final List<String> SINGLE = List.of("nudged into a gap", "an easy single", "they scamper through",
             "keeping the board moving", "worked away");
+    private static final List<String> DOT_TO = List.of("straight to %s", "defended towards %s",
+            "no way past %s", "played to %s, no run there");
+    private static final List<String> SINGLE_TO = List.of("worked to %s", "pushed out to %s",
+            "an easy one to %s", "they scamper through as it goes to %s");
     private static final List<String> TWO = List.of("good running", "comfortably taken", "they come back for the second",
             "placed nicely");
     private static final List<String> SEVERAL = List.of("excellent running", "they run hard",
@@ -103,10 +114,15 @@ final class Commentator {
     private Pressure pressure = Pressure.NONE;
 
     private final Function<BallResult, Trajectory> trajectories;
+    private final Innings innings;
+    /** What each bowler's field was when they last bowled, to tell when it changes. */
+    private final Map<Player, Object> fields = new HashMap<>();
+    private int bowled;
 
     private Commentator(Match match, Function<BallResult, Trajectory> trajectories) {
         this.trajectories = trajectories;
         this.match = match;
+        this.innings = match.getLatestInnings();
         this.matchId = match.id();
         this.inningsNumber = match.inningses().size();
         this.matchType = match.type();
@@ -177,11 +193,19 @@ final class Commentator {
             }
             conceded += ball.bowlerRuns();
             wicket |= ball.wicket();
+            FieldSetting setting = FieldViews.setting(innings, bowled++, number - 1, bowler);
+            FieldPlacement placement = FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler);
+            MatchState.Shot shot = ShotDirection.of(matchId, inningsNumber, number, i + 1, ball, bowler,
+                    innings.getBowlingTeam().wicketkeeper(), ball.trajectory(), placement);
+            String fieldChange = fieldChange(setting, bowler);
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
                     + pitched(ball, bowler, number)
-                    + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1))
-                    : appealed(ball, bowler, wording(number, i + 1))) + pressure(ball);
+                    + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1), shot)
+                    : appealed(ball, bowler, wording(number, i + 1), shot)) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
+            if (fieldChange != null) {
+                callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
+            }
             // Once six legal balls are bowled the over is done, even if it's still waiting for a new batter
             if (i == balls.size() - 1 && legalBalls == 6 && conceded == 0) {
                 callouts.add(new Callout(Kind.MAIDEN, (wicket ? "Wicket maiden" : "Maiden over") + " from "
@@ -189,6 +213,33 @@ final class Commentator {
             }
             lines.add(new CommentaryLine(number, i + 1, label, text, List.copyOf(callouts)));
         }
+    }
+
+    /**
+     * A field is compared with the one the same bowler last had, as captains swap between bowlers' fields every over.
+     * A bowler's first is compared with the standard one.
+     *
+     * @return what to say about the field, or {@code null} if it hasn't changed
+     */
+    private String fieldChange(FieldSetting setting, Player bowler) {
+        FieldPreset preset = setting.preset();
+        boolean unadjusted = FieldViews.unadjusted(setting);
+        Object now = unadjusted ? preset : setting.field();
+        Object before = fields.put(bowler, now);
+        if (now.equals(before == null ? FieldPreset.STANDARD : before)) {
+            return null;
+        }
+        if (!unadjusted) {
+            String from = preset == null ? "" : ", adjusted from " + preset.label().toLowerCase(Locale.ROOT);
+            String deep = setting.field().positions().stream().filter(p -> p.depth() == Depth.DEEP)
+                    .map(Position::label).collect(Collectors.joining(", "));
+            return "A new field" + from + (deep.isEmpty() ? ", with nobody on the rope" : ", with men out at " + deep);
+        }
+        if (preset == FieldPreset.STANDARD) {
+            return "Back to the standard field";
+        }
+        String description = preset.description();
+        return preset.label() + " field: " + Character.toLowerCase(description.charAt(0)) + description.substring(1);
     }
 
     /**
@@ -310,16 +361,16 @@ final class Commentator {
     /**
      * @return what happened to a ball there was an appeal on, and what came of any review
      */
-    private String appealed(BallResult ball, Player bowler, int wording) {
+    private String appealed(BallResult ball, Player bowler, int wording, MatchState.Shot shot) {
         Appeal appeal = ball.appeal();
         String given = appeal.givenOut() ? "given out " + Reviews.appealedFor(appeal)
                 : "a big appeal for " + Reviews.appealedFor(appeal) + " turned down";
         return switch (appeal.status()) {
-            case PENDING, NOT_REVIEWED -> appeal.givenOut() ? outcome(ball, bowler, wording) : "no run, " + given;
-            case UPHELD -> (appeal.givenOut() ? outcome(ball, bowler, wording) : "no run, " + given)
+            case PENDING, NOT_REVIEWED -> appeal.givenOut() ? outcome(ball, bowler, wording, shot) : "no run, " + given;
+            case UPHELD -> (appeal.givenOut() ? outcome(ball, bowler, wording, shot) : "no run, " + given)
                     + ". Reviewed, and the decision stands";
             case OVERTURNED -> appeal.givenOut() ? "no run, " + given + ", but overturned on review"
-                    : outcome(ball, bowler, wording) + ". Given not out, but overturned on review";
+                    : outcome(ball, bowler, wording, shot) + ". Given not out, but overturned on review";
         };
     }
 
@@ -335,22 +386,22 @@ final class Commentator {
         return "(" + count(faced.getOrDefault(batter, 0), "ball") + ")";
     }
 
-    private String outcome(BallResult ball, Player bowler, int wording) {
+    private String outcome(BallResult ball, Player bowler, int wording, MatchState.Shot shot) {
         if (ball.wicket()) {
             String completed = ball.runs() == 0 ? "" : count(ball.runs(), "run") + ", ";
-            return completed + "OUT, " + dismissal(ball, bowler, wording);
+            return completed + "OUT, " + dismissal(ball, bowler, wording, shot);
         }
         if (ball.missed() != null) {
-            return "no run, " + missed(ball.missed(), bowler, wording);
+            return "no run, " + missed(ball.missed(), bowler, wording, shot);
         }
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
-                case 0 -> "no run, " + pick(DOT, wording);
-                case 1 -> "1 run, " + pick(SINGLE, wording);
+                case 0 -> "no run, " + toFielder(shot, DOT_TO, DOT, wording);
+                case 1 -> "1 run, " + toFielder(shot, SINGLE_TO, SINGLE, wording);
                 case 2 -> "2 runs, " + pick(TWO, wording);
-                case 4 -> "FOUR, " + pick(FOUR, wording);
-                case 6 -> "SIX, " + pick(SIX, wording);
+                case 4 -> "FOUR" + through(shot) + ", " + pick(FOUR, wording);
+                case 6 -> "SIX" + over(shot) + ", " + pick(SIX, wording);
                 default -> ball.runs() + " runs, " + pick(SEVERAL, wording);
             };
         }
@@ -358,8 +409,8 @@ final class Commentator {
             case WIDE -> "wide" + (ball.runs() == 1 ? "" : ", " + count(ball.runs(), "run")) + ", " + pick(WIDE, wording);
             case NO_BALL -> "no-ball" + switch (ball.batterRuns()) {
                 case 0 -> "";
-                case 4 -> " hit for FOUR";
-                case 6 -> " hit for SIX";
+                case 4 -> " hit for FOUR" + through(shot);
+                case 6 -> " hit for SIX" + over(shot);
                 default -> ", " + count(ball.runs(), "run");
             } + ", " + pick(NO_BALL, wording);
             case BYE -> count(ball.runs(), "bye") + ", " + pick(BYE, wording);
@@ -367,7 +418,36 @@ final class Commentator {
         };
     }
 
-    private String dismissal(BallResult ball, Player bowler, int wording) {
+    private static String toFielder(MatchState.Shot shot, List<String> to, List<String> otherwise, int wording) {
+        return shot == null || shot.position() == null ? pick(otherwise, wording)
+                : String.format(pick(to, wording), shot.region());
+    }
+
+    private static String through(MatchState.Shot shot) {
+        if (shot == null) {
+            return "";
+        }
+        if (shot.region().equals("straight")) {
+            return " straight down the ground";
+        }
+        return (shot.aerial() ? " over " : " through the gap at ") + shot.region();
+    }
+
+    private static String over(MatchState.Shot shot) {
+        if (shot == null) {
+            return "";
+        }
+        return shot.region().equals("straight") ? " straight down the ground" : " over " + shot.region();
+    }
+
+    /**
+     * @return where the fielder who got to it stands, or nothing for the bowler and keeper
+     */
+    private static String at(MatchState.Shot shot) {
+        return shot == null || shot.position() == null ? "" : " at " + shot.region();
+    }
+
+    private String dismissal(BallResult ball, Player bowler, int wording, MatchState.Shot shot) {
         if (ball.wicketType() == null) {
             return pick(OTHER_OUT, wording);
         }
@@ -376,21 +456,30 @@ final class Commentator {
         return switch (ball.wicketType()) {
             case BOWLED -> "bowled, " + pick(BOWLED, wording);
             case LBW -> "lbw, " + pick(LBW, wording);
-            case CAUGHT -> (bowler.equals(fielder) ? "caught and bowled" : "caught" + by) + ", " + pick(CAUGHT, wording);
+            case CAUGHT -> (bowler.equals(fielder) ? "caught and bowled"
+                    : (edged(shot) ? "edged and caught" : "caught") + by + at(shot)) + ", " + pick(CAUGHT, wording);
             case STUMPED -> "stumped" + by + ", " + pick(STUMPED, wording);
             // The batter out may be the non-striker, so they're named
-            case RUN_OUT -> shortName(ball.dismissed()) + " run out" + by + ", " + pick(RUN_OUT, wording);
+            case RUN_OUT -> shortName(ball.dismissed()) + " run out" + by + at(shot) + ", " + pick(RUN_OUT, wording);
             default -> ball.wicketType().name().toLowerCase(Locale.ROOT).replace('_', ' ') + ", "
                     + pick(OTHER_OUT, wording);
         };
     }
 
-    private String missed(MissedChance chance, Player bowler, int wording) {
+    private static boolean edged(MatchState.Shot shot) {
+        if (shot == null || shot.position() == null) {
+            return false;
+        }
+        Position position = Position.valueOf(shot.position());
+        return position.depth() == Depth.CLOSE && Math.abs(position.angle()) > 100;
+    }
+
+    private String missed(MissedChance chance, Player bowler, int wording, MatchState.Shot shot) {
         String fielder = shortName(chance.fielder());
         if (chance.type() == WicketType.STUMPED) {
             return "stumping missed by " + fielder + ", " + pick(NOT_STUMPED, wording);
         }
-        String how = bowler.equals(chance.fielder()) ? "DROPPED off their own bowling" : "DROPPED by " + fielder;
+        String how = bowler.equals(chance.fielder()) ? "DROPPED off their own bowling" : "DROPPED by " + fielder + at(shot);
         return how + ", " + pick(DROPPED, wording);
     }
 

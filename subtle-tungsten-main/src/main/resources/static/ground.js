@@ -57,6 +57,32 @@ function drawShot(group, ball, latest) {
     group.appendChild(shot);
 }
 
+// Draws the fielders in a group of their own. Each is placed as a shot's end is, by bearing and reach, and is marked
+// with its position's name in data-position, so that others can pick them out or listen for clicks
+function drawFielders(group, fielders) {
+    group.textContent = "";
+    fielders.forEach(function (fielder) {
+        var at = shotEnd(fielder);
+        var dot = svgElement("circle", { "class": "fielder", cx: at.x, cy: at.y, r: 2.3,
+            "data-position": fielder.position });
+        var title = svgElement("title", {});
+        title.textContent = fielder.label + (fielder.name ? ": " + fielder.name : "");
+        dot.appendChild(title);
+        group.appendChild(dot);
+    });
+}
+
+// Shows a field as the server describes it, picking out the position the latest ball went to, if any
+function showField(field, wentTo) {
+    var group = document.getElementById("groundField");
+    if (!group || !field) {
+        return;
+    }
+    drawFielders(group, field.fielders);
+    $(group).children('[data-position="' + wentTo + '"]').addClass("fielder-active");
+    $("#fieldCaption").text("Field: " + field.label);
+}
+
 // Shows the balls of one over bowled so far, the last of them picked out
 function drawGround(balls) {
     var group = document.getElementById("groundShots");
@@ -70,6 +96,7 @@ function drawGround(balls) {
         }
     });
     var last = balls[balls.length - 1];
+    showField(last.field, last.shot && last.shot.position);
     document.getElementById("groundCaption").textContent = (last.over - 1) + "." + last.ball + " " + last.batter + ": "
             + describeOutcome(last) + (last.shot ? " (" + last.shot.region + ")" : "");
 }

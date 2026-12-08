@@ -132,8 +132,9 @@ replay. Press ? to see them all, or to switch the single keys off.
 
 ### Atmosphere
 
-A picture of the ground shows where each ball of the over went, with the latest picked out. The match doesn't model shot
-direction: `ShotDirection` makes it up to suit the result and the batter's hand, from the match, innings, over and
+A picture of the ground shows the fielders and where each ball of the over went, with the latest picked out. The commentary
+names the same places, and says when the field changes. The match doesn't model shot
+direction: `ShotDirection` makes it up to suit the result, the field and the batter's hand, from the match, innings, over and
 delivery numbers, so it's the same after a refresh and leaves the engine's random numbers alone. Its title hides or
 shows the picture, which starts hidden on a narrow screen. Wickets, fours and sixes light up the scoreboard, without
 movement if the system asks for reduced motion. The Sound switch by the picture, off until you turn it on, adds bat,
@@ -370,7 +371,8 @@ Every player has a fielding rating out of 100, and wicketkeepers a keeping ratin
 fielder or keeper, and anyone the database doesn't rate is average. The ball calculator decides when a catch, stumping
 or run out comes; `Fielding` then decides who it goes to and whether they take it:
 
-- Catches and run outs go to better fielders more often. The keeper takes a quarter of the catches and every stumping.
+- The keeper takes a quarter of the catches and every stumping. With a field set, the other catches go to a position,
+  mostly close in and where the shots go, and the best catchers stand closest. Run outs go to better fielders more often.
 - An average fielder drops about one catch in eight, and an average keeper misses about one stumping in seven. The
   chance falls evenly to none for a 100-rated fielder and rises at the same rate below 70. Run outs are never missed.
   A dropped catch or missed stumping is a dot ball.

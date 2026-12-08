@@ -57,6 +57,7 @@ import java.util.List;
  * @param reviews              the reviews left, any decision waiting for the user, and the latest verdict
  * @param pitch                what can be seen on the pitch
  * @param fieldControls        what the user can set the field to, or {@code null} while their side is batting
+ * @param field                where the fielders stand for the next ball
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -70,7 +71,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String breakDetail,
                          MatchInsight insight, PlayControls controls,
                          boolean movedOn, Position position, String saveWarning, ReviewState reviews,
-                         PitchMap pitch, FieldControls fieldControls) {
+                         PitchMap pitch, FieldControls fieldControls, FieldView field) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -95,11 +96,12 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      *                   or bowled
      * @param commentary what was said about it, or {@code null} until it has been commentated on
      * @param landing    where it pitched, or {@code null} if that wasn't modelled
+     * @param field      the field it was bowled to, or {@code null} if that isn't known
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
                        AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
-                       Landing landing) {
+                       Landing landing, FieldView field) {
 
         /**
          * A delivery that hasn't been commentated on.
@@ -108,17 +110,22 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                     String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
                     AtCrease striker, AtCrease nonStriker, Shot shot) {
             this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
-                    striker, nonStriker, shot, null, null);
+                    striker, nonStriker, shot, null, null, null);
         }
 
         public Ball withCommentary(CommentaryLine line) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, line, landing);
+                    overs, striker, nonStriker, shot, line, landing, field);
         }
 
         public Ball withLanding(Landing landing) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing);
+                    overs, striker, nonStriker, shot, commentary, landing, field);
+        }
+
+        public Ball withField(FieldView field) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, shot, commentary, landing, field);
         }
     }
 
@@ -142,8 +149,36 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      *                cleared the rope
      * @param aerial  whether it went through the air
      * @param region  the part of the field it went to, e.g. {@code "cover"}, which allows for the striker's hand
+     * @param position the name of the field {@code Position} whose fielder it went to, e.g. {@code "SECOND_SLIP"}, or
+     *                {@code null} if it went to none of them
      */
-    public record Shot(int bearing, int reach, boolean aerial, String region) {
+    public record Shot(int bearing, int reach, boolean aerial, String region, String position) {
+
+        /**
+         * A shot that went to nobody in the field.
+         */
+        public Shot(int bearing, int reach, boolean aerial, String region) {
+            this(bearing, reach, aerial, region, null);
+        }
+    }
+
+    /**
+     * Where the nine fielders other than the bowler and keeper stand, as seen by the batter facing.
+     *
+     * @param preset the name of the {@code FieldPreset} it is, or was adjusted from, or {@code null} if none
+     * @param label  what to call it, e.g. {@code "Attacking"} or {@code "Custom (from Attacking)"}
+     */
+    public record FieldView(String preset, String label, List<Fielder> fielders) {
+    }
+
+    /**
+     * One fielder, placed as a {@link Shot} is.
+     *
+     * @param position the name of the field {@code Position}
+     * @param label    the position as people call it, e.g. {@code "second slip"}
+     * @param name     who is there, or {@code null} if nobody is
+     */
+    public record Fielder(String position, String label, String name, int bearing, int reach) {
     }
 
     /**
@@ -222,6 +257,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private ReviewState reviews;
         private PitchMap pitch;
         private FieldControls fieldControls;
+        private FieldView field;
 
         private Builder() {
         }
@@ -426,13 +462,18 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder field(FieldView field) {
+            this.field = field;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
-                    insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls);
+                    insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls, field);
         }
     }
 }

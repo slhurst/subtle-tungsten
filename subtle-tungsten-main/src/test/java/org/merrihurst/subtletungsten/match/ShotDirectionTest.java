@@ -1,6 +1,15 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -16,6 +25,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
@@ -31,12 +41,16 @@ class ShotDirectionTest {
     private static final Player KEEPER = player("Keeper", BattingHand.RIGHT);
     private static final Player FIELDER = player("Fielder", BattingHand.RIGHT);
 
+    private static final Field STANDARD = FieldPreset.STANDARD.field(InningsPhase.NONE, BowlingStyle.FAST);
+    /** The standard field, with none of the players above standing in it */
+    private static final FieldPlacement NOBODY = new FieldPlacement(STANDARD, Map.of());
+
     private static Player player(String name, BattingHand hand) {
         return new Player(name, new BattingAttributes(50, hand), new BowlingAttributes(50), false);
     }
 
     private static MatchState.Shot shot(long matchId, int over, int delivery, BallResult ball) {
-        return ShotDirection.of(matchId, 1, over, delivery, ball, BOWLER, KEEPER, null);
+        return ShotDirection.of(matchId, 1, over, delivery, ball, BOWLER, KEEPER, null, NOBODY);
     }
 
     /** The shots the same ball would be given at many different points in a match, leaving out those with none */
@@ -81,12 +95,12 @@ class ShotDirectionTest {
     void eachInningsOfAMatchSendsItsBallsDifferentWays() {
         BallResult four = scoring(4, RIGHT);
         assertNotEquals(IntStream.range(1, 20).mapToObj(over -> shot(1, over, 1, four)).toList(),
-                IntStream.range(1, 20).mapToObj(over -> ShotDirection.of(1, 2, over, 1, four, BOWLER, KEEPER, null)).toList());
+                IntStream.range(1, 20).mapToObj(over -> ShotDirection.of(1, 2, over, 1, four, BOWLER, KEEPER, null, NOBODY)).toList());
     }
 
     @Test
     void aCatchCanBePlacedForASideWithNoKeeper() {
-        assertTrue(ShotDirection.of(1, 1, 1, 1, caughtBy(FIELDER), BOWLER, null, null).aerial());
+        assertTrue(ShotDirection.of(1, 1, 1, 1, caughtBy(FIELDER), BOWLER, null, null, NOBODY).aerial());
     }
 
     @Test
@@ -181,7 +195,7 @@ class ShotDirectionTest {
 
     private static List<MatchState.Shot> many(BallResult ball, Trajectory trajectory) {
         return IntStream.range(0, 3000)
-                .mapToObj(i -> ShotDirection.of(1, 1, 1 + i / 6, 1 + i % 6, ball, BOWLER, KEEPER, trajectory))
+                .mapToObj(i -> ShotDirection.of(1, 1, 1 + i / 6, 1 + i % 6, ball, BOWLER, KEEPER, trajectory, NOBODY))
                 .filter(Objects::nonNull)
                 .toList();
     }
@@ -219,9 +233,9 @@ class ShotDirectionTest {
     void aLeftHandersShotsMirrorARightHandersForTheSameBallToThem() {
         for (int over = 1; over <= 50; over++) {
             MatchState.Shot right = ShotDirection.of(1, 1, over, 1, scoring(2, RIGHT), BOWLER, KEEPER,
-                    landing(9, 40, RIGHT));
+                    landing(9, 40, RIGHT), NOBODY);
             MatchState.Shot left = ShotDirection.of(1, 1, over, 1, scoring(2, LEFT), BOWLER, KEEPER,
-                    landing(9, 40, LEFT));
+                    landing(9, 40, LEFT), NOBODY);
             assertEquals((360 - right.bearing()) % 360, left.bearing());
         }
     }
@@ -240,5 +254,48 @@ class ShotDirectionTest {
         assertEquals("third man", ShotDirection.region(150, 100));
         assertEquals("the slips", ShotDirection.region(150, 30));
         assertEquals("behind the wicket", ShotDirection.region(-172, 20));
+    }
+
+    private static List<MatchState.Shot> manyTo(BallResult ball, FieldPlacement placement) {
+        return IntStream.range(0, 3000)
+                .mapToObj(i -> ShotDirection.of(1, 1, 1 + i / 6, 1 + i % 6, ball, BOWLER, KEEPER, null, placement))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    @Test
+    void aChanceGoesToWhereTheFielderStands() {
+        FieldPlacement placement = new FieldPlacement(STANDARD, Map.of(Position.SECOND_SLIP, FIELDER));
+        List<BallResult> chances = List.of(caughtBy(FIELDER),
+                BallResult.missedChance(RIGHT, new MissedChance(WicketType.CAUGHT, FIELDER)),
+                BallResult.runOut(0, RIGHT, false).withFielder(FIELDER));
+        for (BallResult ball : chances) {
+            allGo(manyTo(ball, placement), s -> s.position().equals("SECOND_SLIP") && s.region().equals("second slip")
+                    && Math.abs(s.bearing() - Position.SECOND_SLIP.angle()) <= 2);
+        }
+    }
+
+    @Test
+    void dotBallsAndSinglesGoToFielders() {
+        allGo(manyTo(scoring(0, RIGHT), NOBODY),
+                s -> Position.valueOf(s.position()).depth() != Depth.DEEP && STANDARD.has(Position.valueOf(s.position())));
+        allGo(manyTo(scoring(1, RIGHT), NOBODY), s -> Position.valueOf(s.position()).depth() != Depth.CLOSE);
+    }
+
+    @Test
+    void foursGoWhereNobodyIsOnTheRope() {
+        Field field = FieldPreset.DEATH.field(InningsPhase.DEATH_OVERS, BowlingStyle.FAST);
+        List<Zone> guarded = field.positions().stream().filter(Position::isOutsideCircle).map(Position::zone).toList();
+        allGo(manyTo(scoring(4, RIGHT), new FieldPlacement(field, Map.of())), s -> {
+            int angle = s.bearing() > 180 ? s.bearing() - 360 : s.bearing();
+            return s.position() == null && !guarded.contains(Zone.at(angle));
+        });
+    }
+
+    @Test
+    void anAppealTurnedDownIsNotShownAsHit() {
+        BallResult appealed = new BallResult(0, false, RIGHT, null, null, null, null, false, null,
+                new Appeal(WicketType.LBW, null, false, true, 50, Appeal.Status.NOT_REVIEWED));
+        assertEquals(List.of(), manyTo(appealed, NOBODY));
     }
 }

@@ -1,5 +1,10 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
@@ -126,8 +131,8 @@ class CommentatorTest {
         List<CommentaryLine> lines = commentaryOn(runs(0), runs(1), runs(2), runs(3), runs(4), runs(6),
                 extra(Extra.WIDE, 1), extra(Extra.WIDE, 3), extra(Extra.NO_BALL, 1), extra(Extra.NO_BALL, 3),
                 extra(Extra.NO_BALL, 5), extra(Extra.NO_BALL, 7), extra(Extra.BYE, 1), extra(Extra.LEG_BYE, 2));
-        List<String> outcomes = List.of("no run, ", "1 run, ", "2 runs, ", "3 runs, ", "FOUR, ", "SIX, ", "wide, ",
-                "wide, 3 runs, ", "no-ball, ", "no-ball, 3 runs, ", "no-ball hit for FOUR, ", "no-ball hit for SIX, ",
+        List<String> outcomes = List.of("no run, ", "1 run, ", "2 runs, ", "3 runs, ", "FOUR ", "SIX ", "wide, ",
+                "wide, 3 runs, ", "no-ball, ", "no-ball, 3 runs, ", "no-ball hit for FOUR ", "no-ball hit for SIX ",
                 "1 bye, ", "2 leg byes, ");
         for (int i = 0; i < outcomes.size(); i++) {
             assertStarts("Anderson to Amla, " + outcomes.get(i), lines.get(i));
@@ -140,7 +145,7 @@ class CommentatorTest {
                 out(WicketType.CAUGHT, rabada), out(WicketType.CAUGHT, anderson), out(WicketType.CAUGHT, null),
                 out(WicketType.STUMPED, deKock), BallResult.runOut(1, amla, true).withNonStriker(cook).withFielder(deKock),
                 out(WicketType.HIT_WICKET, null), out(null, null));
-        List<String> outcomes = List.of("OUT, bowled, ", "OUT, lbw, ", "OUT, caught by Rabada, ", "OUT, caught and bowled, ",
+        List<String> outcomes = List.of("OUT, bowled, ", "OUT, lbw, ", "OUT, edged and caught by Rabada at ", "OUT, caught and bowled, ",
                 "OUT, caught, ", "OUT, stumped by de Kock, ", "1 run, OUT, Cook run out by de Kock, ", "OUT, hit wicket, ",
                 "OUT, ");
         for (int i = 0; i < outcomes.size(); i++) {
@@ -242,7 +247,7 @@ class CommentatorTest {
         BallResult stumping = BallResult.missedChance(amla, new MissedChance(WicketType.STUMPED, deKock));
         List<CommentaryLine> lines = commentaryOn(runs(4), dropped, returned, stumping);
 
-        assertStarts("Anderson to Amla, no run, DROPPED by Rabada, ", lines.get(1));
+        assertStarts("Anderson to Amla, no run, DROPPED by Rabada at ", lines.get(1));
         assertStarts("Anderson to Amla, no run, DROPPED off their own bowling, ", lines.get(2));
         assertStarts("Anderson to Amla, no run, stumping missed by de Kock, ", lines.get(3));
         assertEquals(List.of("Dropped! HM Amla survives on 4"), callouts(lines.get(1), Kind.CHANCE));
@@ -395,5 +400,51 @@ class CommentatorTest {
 
         assertEquals(Commentator.commentary(match(1, innings)).subList(6, 12),
                 view.toMatchState().balls().stream().map(MatchState.Ball::commentary).toList());
+    }
+
+    private List<String> fieldCalls(Innings innings) {
+        return Commentator.commentary(match(1, innings)).stream()
+                .flatMap(line -> callouts(line, Kind.FIELD).stream()).toList();
+    }
+
+    private static FieldSetting preset(FieldPreset preset) {
+        return new FieldSetting(preset.field(InningsPhase.NONE, BowlingStyle.FAST), preset);
+    }
+
+    @Test
+    void aChangeOfFieldIsCalledOutOnce() {
+        Innings innings = innings();
+        bowl(innings, runs(1), runs(1));
+        assertEquals(List.of(), fieldCalls(innings));
+        innings.setField(preset(FieldPreset.ATTACKING));
+        bowl(innings, runs(1), runs(1));
+        innings.setField(preset(FieldPreset.STANDARD));
+        bowl(innings, runs(1), runs(1));
+        List<String> calls = fieldCalls(innings);
+        assertEquals(2, calls.size(), calls::toString);
+        assertTrue(calls.getFirst().startsWith("Attacking field: three slips"), calls.getFirst());
+        assertEquals("Back to the standard field", calls.getLast());
+    }
+
+    @Test
+    void anAdjustedFieldNamesWhoIsOut() {
+        Innings innings = innings();
+        Field standard = preset(FieldPreset.STANDARD).field();
+        innings.setField(new FieldSetting(standard.move(Position.GULLY, Position.DEEP_POINT), FieldPreset.STANDARD));
+        bowl(innings, runs(1));
+        innings.setField(new FieldSetting(standard.move(Position.GULLY, Position.SILLY_POINT), null));
+        bowl(innings, runs(1));
+        assertEquals(List.of("A new field, adjusted from standard, with men out at long leg, deep point",
+                "A new field, with men out at long leg"), fieldCalls(innings));
+    }
+
+    @Test
+    void theWordsSayWhereTheBallWent() {
+        List<CommentaryLine> lines = commentaryOn(runs(1), runs(4), runs(6),
+                out(WicketType.CAUGHT, africa.players().get(4)));
+        assertTrue(lines.get(1).text().matches(".*FOUR (through the gap at|over|straight down).*"),
+                lines.get(1).text());
+        assertTrue(lines.get(2).text().matches(".*SIX (over|straight down).*"), lines.get(2).text());
+        assertTrue(lines.get(3).text().matches(".*caught by Africa4 at .*"), lines.get(3).text());
     }
 }
