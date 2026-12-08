@@ -12,6 +12,9 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Length;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -24,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -88,7 +92,10 @@ final class Commentator {
     private int partnership;
     private Pressure pressure = Pressure.NONE;
 
-    private Commentator(Match match) {
+    private final Function<BallResult, Trajectory> trajectories;
+
+    private Commentator(Match match, Function<BallResult, Trajectory> trajectories) {
+        this.trajectories = trajectories;
         this.matchId = match.id();
         this.inningsNumber = match.inningses().size();
         this.matchType = match.type();
@@ -99,8 +106,17 @@ final class Commentator {
      * @return a line for every delivery of the latest innings, the first bowled first
      */
     static List<CommentaryLine> commentary(Match match) {
+        // Balls don't record their trajectories yet
+        return commentary(match, _ -> null);
+    }
+
+    /**
+     * @param trajectories gives a ball's path, or {@code null} if it wasn't modelled
+     * @return a line for every delivery of the latest innings, the first bowled first
+     */
+    static List<CommentaryLine> commentary(Match match, Function<BallResult, Trajectory> trajectories) {
         Innings innings = match.getLatestInnings();
-        Commentator commentator = new Commentator(match);
+        Commentator commentator = new Commentator(match, trajectories);
         List<CommentaryLine> lines = new ArrayList<>();
         List<Over> overs = innings.getOvers();
         for (int i = 0; i < overs.size(); i++) {
@@ -152,6 +168,7 @@ final class Commentator {
             conceded += ball.bowlerRuns();
             wicket |= ball.wicket();
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
+                    + pitched(trajectories.apply(ball), bowler)
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1))
                     : appealed(ball, bowler, wording(number, i + 1))) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
@@ -162,6 +179,34 @@ final class Commentator {
             }
             lines.add(new CommentaryLine(number, i + 1, label, text, List.copyOf(callouts)));
         }
+    }
+
+    /**
+     * @return how the ball pitched and bounced, ready to go before what came of it, or nothing if there's nothing to
+     * remark on: no trajectory, or a good length that bounced true
+     */
+    private static String pitched(Trajectory trajectory, Player bowler) {
+        if (trajectory == null) {
+            return "";
+        }
+        Length length = Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph());
+        String where = switch (length) {
+            case FULL_TOSS -> "a full toss";
+            case YORKER -> "a yorker";
+            case FULL -> "pitched up";
+            case GOOD -> "";
+            case BACK_OF_LENGTH -> "back of a length";
+            case SHORT -> "pitched short";
+        };
+        // A full toss never touches the pitch, so has no bounce to speak of
+        Bounce bounce = length == Length.FULL_TOSS ? Bounce.TRUE : trajectory.bounce();
+        String how = switch (bounce) {
+            case KEPT_LOW -> "kept low";
+            case TRUE -> "";
+            case STEEP -> "climbed steeply";
+        };
+        String both = where.isEmpty() || how.isEmpty() ? where + how : where + " and " + how;
+        return both.isEmpty() ? "" : both + ", ";
     }
 
     /**
