@@ -4,7 +4,12 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -94,6 +99,31 @@ class FieldOddsTest {
             assertTrue(odds.boundaryFactor() > 1, odds.toString());
         // A Test's standard field has hardly anyone back to begin with
         }, InningsPhase.POWERPLAY, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS);
+    }
+
+    private static Delivery landed(FieldPreset preset, double fromStumpsM, double offsideCm) {
+        Player bowler = new Player("Bowler", new BattingAttributes(10),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST));
+        Player batter = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(5));
+        PitchSpot spot = PitchSpot.forBatter(fromStumpsM, offsideCm, batter.battingAttributes().hand());
+        return Delivery.of(bowler, batter, MatchType.TEST)
+                .withLanding(new Landing.Pitched(
+                        new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE), PitchAttributes.MIDWAY))
+                .withField(FieldEffect.of(preset.field(InningsPhase.NONE, BowlingStyle.FAST)));
+    }
+
+    @Test
+    void theStandardFieldStaysNeutralWhereverTheBallLands() {
+        assertEquals(BallOdds.inPhase(InningsPhase.NONE), FieldOdds.of(landed(FieldPreset.STANDARD, 11, -30)));
+        assertEquals(BallOdds.inPhase(InningsPhase.NONE), FieldOdds.of(landed(FieldPreset.STANDARD, 2, 60)));
+    }
+
+    @Test
+    void aLegTrapOnlyWorksWithShortBallsOnTheBody() {
+        double shortOnTheBody = FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 11, -20)).wicketFactor();
+        double fullOutsideOff = FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 4, 60)).wicketFactor();
+        assertTrue(shortOnTheBody > 1, "short " + shortOnTheBody);
+        assertTrue(shortOnTheBody > fullOutsideOff, shortOnTheBody + " " + fullOutsideOff);
     }
 
     @Test
