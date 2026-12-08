@@ -63,6 +63,10 @@ final class FieldOdds {
      */
     static BallOdds.Approach of(Delivery delivery) {
         BowlingAttributes bowling = delivery.bowler().bowlingAttributes();
+        // Most balls are to the standard field, which doesn't care where they go
+        if (delivery.field() instanceof FieldEffect.Standard) {
+            return BallOdds.inPhase(delivery.phase());
+        }
         int[] weights = switch (delivery.landing()) {
             case Landing.Neutral _ -> USUAL;
             case Landing.Pitched pitched -> ShotZones.shots(pitched.trajectory(),

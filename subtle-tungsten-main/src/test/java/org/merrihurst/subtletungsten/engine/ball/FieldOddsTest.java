@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -102,10 +103,14 @@ class FieldOddsTest {
     }
 
     private static Delivery landed(FieldPreset preset, double fromStumpsM, double offsideCm) {
+        return landed(preset, fromStumpsM, offsideCm, BattingHand.RIGHT);
+    }
+
+    private static Delivery landed(FieldPreset preset, double fromStumpsM, double offsideCm, BattingHand hand) {
         Player bowler = new Player("Bowler", new BattingAttributes(10),
                 new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST));
-        Player batter = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(5));
-        PitchSpot spot = PitchSpot.forBatter(fromStumpsM, offsideCm, batter.battingAttributes().hand());
+        Player batter = new Player("Batter", new BattingAttributes(50, hand), new BowlingAttributes(5));
+        PitchSpot spot = PitchSpot.forBatter(fromStumpsM, offsideCm, hand);
         return Delivery.of(bowler, batter, MatchType.TEST)
                 .withLanding(new Landing.Pitched(
                         new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE), PitchAttributes.MIDWAY))
@@ -124,6 +129,12 @@ class FieldOddsTest {
         double fullOutsideOff = FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 4, 60)).wicketFactor();
         assertTrue(shortOnTheBody > 1, "short " + shortOnTheBody);
         assertTrue(shortOnTheBody > fullOutsideOff, shortOnTheBody + " " + fullOutsideOff);
+    }
+
+    @Test
+    void aFieldMirrorsItselfForALeftHander() {
+        assertEquals(FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 11, -20, BattingHand.RIGHT)),
+                FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 11, -20, BattingHand.LEFT)));
     }
 
     @Test

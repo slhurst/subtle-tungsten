@@ -250,8 +250,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * tired and nervous they are (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)}); the pressure shifts
      * the chance of a wicket (see {@link BallOdds#underPressure}); the weather shifts the bowler's rating (see
      * {@link #weatherRating}); the phase and the field scale the odds, the field by where the landing sends shots (see
-     * {@link FieldOdds}); and the landing says how
-     * the pitch played and what else the ball did (see {@link LandingEffect}).
+     * {@link FieldOdds}); and the landing says how the pitch played and what else the ball did (see
+     * {@link LandingEffect}).
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {
