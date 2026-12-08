@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The rulebook for where a bowler aims. It draws no random numbers, so the same situation always gets the same plan.
@@ -37,10 +38,10 @@ public final class TargetChooser {
 
     /**
      * A spinner aims at deep enough rough outside the batter's off stump, going round the wicket or over it so as to
-     * bowl from that side; otherwise at an open crack; otherwise they bowl their stock ball: a good length, which at
+     * bowl from that side; otherwise at an open crack, or failing that a patch known to keep low or kick; otherwise they bowl their stock ball: a good length, which at
      * their speed is fuller than a seamer's, on the line that lets it turn past the edge or back into the stumps. A
      * seamer bowls a good length in the off channel unless, in this order of preference, it's the death (yorkers are
-     * hardest to hit), the batter is weak against the short ball, there's a crack to hit, or the new ball is swinging
+     * hardest to hit), the batter is weak against the short ball, there's a crack or known patch to hit, or the new ball is swinging
      * (so it's pitched up to give it time to).
      */
     public static BowlingPlan choose(BowlingSituation situation) {
@@ -54,8 +55,7 @@ public final class TargetChooser {
 
         if (bowling.style().isSpin()) {
             Optional<Footmarks.Rough> rough = situation.rough().stream()
-                    .filter(r -> r.depth() >= ROUGH_WORTH_AIMING_AT
-                            && r.centre().offsideCm(hand) > PitchSpot.HALF_STUMPS_CM)
+                    .filter(r -> worthAimingAt(r, hand))
                     .findFirst();
             if (rough.isPresent()) {
                 PitchSpot centre = rough.get().centre();
@@ -82,16 +82,24 @@ public final class TargetChooser {
         }
         // Yorkers and short balls are bowled for what they are, whatever is on a good length
         if (length != Length.YORKER && length != Length.SHORT) {
-            Optional<PitchSpot> crack = situation.cracks().stream()
+            Optional<PitchSpot> blemish = Stream.concat(situation.cracks().stream(), situation.patches().stream())
                     .map(PitchArea::centre)
                     .filter(spot -> worthHitting(spot, bowling, hand))
                     .findFirst();
-            if (crack.isPresent()) {
-                return new BowlingPlan(angle, crack.get());
+            if (blemish.isPresent()) {
+                return new BowlingPlan(angle, blemish.get());
             }
         }
         return new BowlingPlan(angle,
                 PitchSpot.forBatter(length.middleM(bowling.speedInMph()), line.middleOffsideCm(), hand));
+    }
+
+    /**
+     * @return whether rough is deep enough, and far enough outside this batter's off stump, for a spinner to aim at
+     */
+    static boolean worthAimingAt(Footmarks.Rough rough, BattingHand hand) {
+        return rough.depth() >= ROUGH_WORTH_AIMING_AT
+                && rough.centre().offsideCm(hand) > PitchSpot.HALF_STUMPS_CM;
     }
 
     /**

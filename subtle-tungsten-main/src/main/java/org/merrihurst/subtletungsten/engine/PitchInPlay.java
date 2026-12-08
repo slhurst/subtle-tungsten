@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
@@ -17,10 +18,12 @@ import java.util.Objects;
  * snapshot, good for the over being bowled: the rough that over adds is at the bowler's own end, not the one its balls
  * land at.
  *
+ * @param learnt   the low patches and high spots bowlers have found out about, so can aim at
  * @param progress how far through the match it is, from 0 to 1
  * @param days     as for {@link PitchSurface#at(End, PitchSpot, double, int)}
  */
-public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double progress, int days) {
+public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double progress, int days,
+                          List<PitchFeature> learnt) {
 
     /** How far through a match its cracks have opened enough for a bowler to aim at them. */
     static final double CRACKS_OPEN = 0.25;
@@ -28,13 +31,15 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
     public PitchInPlay {
         Objects.requireNonNull(surface, "surface");
         Objects.requireNonNull(footmarks, "footmarks");
+        learnt = List.copyOf(learnt);
     }
 
     /**
      * Reads the latest innings, so call it while holding that innings' lock.
      */
     public static PitchInPlay of(Match match) {
-        return new PitchInPlay(match.surface(), match.footmarks(), match.progress(), match.pitchDays());
+        return new PitchInPlay(match.surface(), match.footmarks(), match.progress(), match.pitchDays(),
+                match.learntPatches());
     }
 
     /**
@@ -45,12 +50,32 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
         return footmarks.apply(surface.at(end, spot, progress, days), end, spot, progress);
     }
 
+    /**
+     * @return which way a patch at this spot, found out about or not, tends to make the ball bounce, or
+     * {@link Bounce#TRUE} where there's none
+     */
+    Bounce bounceBiasAt(End end, PitchSpot spot) {
+        return surface.featuresAt(end, spot).stream()
+                .map(PitchFeature::bounceBias)
+                .filter(bias -> bias != Bounce.TRUE)
+                .findFirst()
+                .orElse(Bounce.TRUE);
+    }
+
+    /**
+     * @return where the patches a bowler has found out about at this end are
+     */
+    List<PitchArea> patchesAt(End end) {
+        return learnt.stream().filter(f -> f.end() == end).map(PitchFeature::area).toList();
+    }
+
     List<Footmarks.Rough> roughAt(End end) {
         return footmarks.patches().stream().filter(r -> r.end() == end).toList();
     }
 
     /**
-     * @return where the cracks a bowler can see at this end are. Low and high patches can't be seen
+     * @return where the cracks a bowler can see at this end are. Low and high patches can't be seen,
+     * so are only had from {@link #patchesAt}
      */
     List<PitchArea> cracksAt(End end) {
         if (progress < CRACKS_OPEN) {

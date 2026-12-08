@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -130,5 +131,28 @@ class DeliveringTest {
         BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER);
         assertNotNull(Delivering.unseeded()
                 .bowl(situation, TargetChooser.choose(situation), _ -> PitchAttributes.MIDWAY));
+    }
+
+    @Test
+    void aPatchMakesItsBounceMoreLikely() {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER);
+        Delivering delivering = Delivering.seeded(new Random(1));
+        TrajectoryModel.Surface patch = new TrajectoryModel.Surface() {
+            @Override
+            public PitchAttributes at(PitchSpot spot) {
+                return new PitchAttributes(50, 0, 50);
+            }
+
+            @Override
+            public Bounce bounceBias(PitchSpot spot) {
+                return Bounce.STEEP;
+            }
+        };
+        List<Trajectory> balls = Stream
+                .generate(() -> delivering.bowl(situation, TargetChooser.choose(situation), patch))
+                .limit(BALLS).toList();
+
+        assertEquals(Delivering.PATCH_CHANCE, share(balls, t -> t.bounce() == Bounce.STEEP), 0.01);
+        assertEquals(0, share(balls, t -> t.bounce() == Bounce.KEPT_LOW));
     }
 }

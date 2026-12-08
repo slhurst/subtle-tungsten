@@ -3,8 +3,10 @@ package org.merrihurst.subtletungsten.model;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * @param toss    the toss, or {@code null} until the coin has been tossed
@@ -26,6 +29,9 @@ import java.util.stream.Collectors;
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                     Toss toss, MatchWeather weather, PitchSurface surface) {
+
+    /** One ball behaving oddly could happen anywhere on an uneven pitch, so it takes another to be sure. */
+    private static final int BALLS_TO_LEARN_A_PATCH = 2;
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -432,6 +438,52 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             if (ball.trajectory() != null) {
                 followThroughs.add(new Footmarks.FollowThrough(bowledFrom, bowling.arm(), ball.trajectory().angle(),
                         bowling.speedInMph()));
+            }
+        }
+    }
+
+    /**
+     * The low patches and high spots that bowlers have found out about. They can't be seen, so one is only known once
+     * {@value #BALLS_TO_LEARN_A_PATCH} balls landing on it have kept low or kicked, as the case may be. Like
+     * {@link #footmarks()} it's worked out from the saved trajectories, and reads the latest innings, so call it while
+     * holding that innings' lock.
+     */
+    public List<PitchFeature> learntPatches() {
+        List<PitchFeature> hidden = surface.features().stream()
+                .filter(f -> !(f instanceof PitchFeature.Crack))
+                .toList();
+        if (hidden.isEmpty()) {
+            return List.of();
+        }
+        int[] shown = new int[hidden.size()];
+        for (Innings innings : inningses) {
+            List<Over> overs = innings.getOvers();
+            for (int i = 0; i < overs.size(); i++) {
+                countShown(shown, hidden, End.of(i).opposite(), overs.get(i).ballResults());
+            }
+            PartOver partOver = innings.getPartOver();
+            if (partOver != null) {
+                countShown(shown, hidden, End.of(overs.size()).opposite(), partOver.balls());
+            }
+        }
+        return IntStream.range(0, hidden.size())
+                .filter(i -> shown[i] >= BALLS_TO_LEARN_A_PATCH)
+                .mapToObj(hidden::get)
+                .toList();
+    }
+
+    private static void countShown(int[] shown, List<PitchFeature> hidden, End pitchedAt, List<BallResult> balls) {
+        for (BallResult ball : balls) {
+            Trajectory trajectory = ball.trajectory();
+            if (trajectory == null) {
+                continue;
+            }
+            for (int i = 0; i < shown.length; i++) {
+                PitchFeature patch = hidden.get(i);
+                if (patch.end() == pitchedAt && patch.bounceBias() == trajectory.bounce()
+                        && patch.area().contains(trajectory.landed())) {
+                    shown[i]++;
+                }
             }
         }
     }

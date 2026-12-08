@@ -618,7 +618,7 @@ class MatchServiceTest {
         recorded.nextOver(client, id, at(id));
         Match match = recorded.match(client, id);
         assertEquals(new MatchStage(0, true, fresh), seen.getFirst(), "choosing who bowls the over");
-        assertEquals(new MatchStage(match.progress(), true, fresh), seen.getLast(), "choosing who bowls the next one");
+        assertEquals(new MatchStage(match.progress(), true, fresh).withFootmarks(match.footmarks()), seen.getLast(), "choosing who bowls the next one");
     }
 
     @Test

@@ -3,14 +3,17 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
  * What the computer's captain can see of where a match has got to, from which it judges the conditions. It's
- * deliberately not how the pitch is playing. The format, the weather, the sort of pitch and its cracks are there for
- * anyone to see.
+ * deliberately not how the pitch is playing. The format, the weather, the sort of pitch, its cracks and the rough are
+ * there for anyone to see, and some of its patches are given away by what the ball has done on them.
  *
  * @param progress     how far through its scheduled time the match is, from 0 at the start to 1 at the end
  * @param firstSession whether the next over is in the first session of a day, when there's moisture in the pitch
@@ -19,9 +22,11 @@ import java.util.Objects;
  * @param weather      the weather for the next over
  * @param pitch        the pitch as it looks: its type, and only the features that can be seen (see
  *                     {@link PitchSurface#visible()})
+ * @param footmarks    the rough bowlers have scuffed into it
+ * @param patches      the low patches and high spots found out about so far (see {@link Match#learntPatches()})
  */
 public record MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType,
-                         Weather weather, PitchSurface pitch) {
+                         Weather weather, PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches) {
 
     /**
      * The stage to assume when an innings isn't part of a match: halfway, and not in any particular session, so it
@@ -35,13 +40,16 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
         Objects.requireNonNull(matchType, "matchType");
         Objects.requireNonNull(weather, "weather");
         pitch = Objects.requireNonNull(pitch, "pitch").visible();
+        Objects.requireNonNull(footmarks, "footmarks");
+        patches = List.copyOf(patches);
     }
 
     /**
      * A stage of a Test in neutral weather on a neutral pitch.
      */
     public MatchStage(double progress, boolean firstSession, Workload workload) {
-        this(progress, firstSession, workload, MatchType.TEST, Weather.NEUTRAL, PitchSurface.NEUTRAL);
+        this(progress, firstSession, workload, MatchType.TEST, Weather.NEUTRAL, PitchSurface.NEUTRAL,
+                Footmarks.NONE, List.of());
     }
 
     /**
@@ -53,34 +61,54 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
 
     public static MatchStage of(Match match) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), Workload.of(match), match.type(),
-                match.weatherNow(), match.surface());
+                match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches());
     }
 
     /**
      * @return this stage, with the bowlers' workload replaced
      */
     public MatchStage withWorkload(Workload workload) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
+                patches);
     }
 
     /**
      * @return this stage, in a match of the given format
      */
     public MatchStage withMatchType(MatchType matchType) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
+                patches);
     }
 
     /**
      * @return this stage, with the weather replaced
      */
     public MatchStage withWeather(Weather weather) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
+                patches);
     }
 
     /**
      * @return this stage, on the given pitch, of which only what can be seen is kept
      */
     public MatchStage withPitch(PitchSurface pitch) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
+                patches);
+    }
+
+    /**
+     * @return this stage, with this rough on the pitch
+     */
+    public MatchStage withFootmarks(Footmarks footmarks) {
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
+                patches);
+    }
+
+    /**
+     * @return this stage, with these patches found out about
+     */
+    public MatchStage withPatches(List<PitchFeature> patches) {
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks,
+                patches);
     }
 }
