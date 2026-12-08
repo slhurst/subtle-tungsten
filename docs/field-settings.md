@@ -12,6 +12,20 @@ pick a preset with one click, as they set batting aggression, or move single fie
 computer's captain chooses fields from the situation. The field changes the odds of each ball, who takes a catch, and
 where the ball goes on the page, and the commentary names the fielder's position.
 
+## Status
+
+All eight steps are done. Still open:
+
+- `FieldChooser`'s thresholds are untuned: for one, the short-ball trap gets about 17% of a Test's balls.
+- With the computer's fields, wickets still come 1-2% faster than to standard ones, and a T20's balls per wicket with
+  the default teams (17.2) is only just above the target's floor of 17.
+- A spinner's Death preset barely differs from their standard field on boundaries, and nor does Save the single from
+  a Test's standard field, which has hardly anyone back.
+- There's no speed rating, so the captain puts the weakest catchers in the deep rather than the quickest fielders
+  anywhere in particular.
+- Bowlers don't bowl to their field: `TargetChooser` ignores it, so line and field only match by chance.
+- Only the attribute-based ball calculator uses the field.
+
 ## Principles
 
 - **The standard field changes nothing.** Each phase has a standard field, and it must give exactly the odds there
@@ -151,7 +165,8 @@ changes ("Defensive field: sweepers out for the set batter").
    user's side isn't bowling.
 7. **Adjusting and per-bowler fields.** The ground editor, live restriction checks, and fields kept per bowler. Done.
 8. **Direction-aware odds.** The field's effect per ball from the landing's zones, so line and field have to match,
-   recalibrated.
+   recalibrated. Done: averaged over an innings this moves little, so close catchers are only slightly cheaper than
+   before, and every measure is still in range in the detailed mode.
 
 ## Decisions
 

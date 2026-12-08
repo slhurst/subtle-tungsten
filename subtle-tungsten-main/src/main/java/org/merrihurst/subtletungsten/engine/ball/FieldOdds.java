@@ -5,13 +5,15 @@ import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.Arrays;
 
 /**
  * How a {@link FieldEffect} scales the odds. The constants say what fielders are worth, each as a share of the usual
- * chance, and only the difference from the standard field counts.
+ * chance, and only the difference from the standard field counts. Both fields are judged against where this ball's shots
+ * are likely to go, so a field has to suit the line and length being bowled to be worth anything.
  */
 final class FieldOdds {
 
@@ -38,7 +40,7 @@ final class FieldOdds {
      * the computer's fields take wickets in the simulator's detailed mode about as fast as standard ones do, as its
      * captain attacks more often than it defends.
      */
-    private static final double CLOSE_CATCHES = 0.05;
+    private static final double CLOSE_CATCHES = 0.045;
 
     /** What each further close catcher in a zone is worth, as a share of the one before. */
     private static final double NEXT_CLOSE_CATCHER = 0.7;
@@ -56,16 +58,37 @@ final class FieldOdds {
     }
 
     /**
-     * @return how this field scales the odds of a ball in this phase from a bowler of this style, the phase's own
-     * effect ({@link BallOdds#inPhase}) included
+     * @return how the delivery's field scales its odds, judged against where shots off its landing go, or against the
+     * usual spread of shots if it wasn't landed. The phase's own effect ({@link BallOdds#inPhase}) is included
+     */
+    static BallOdds.Approach of(Delivery delivery) {
+        BowlingAttributes bowling = delivery.bowler().bowlingAttributes();
+        // Most balls are to the standard field, which doesn't care where they go
+        if (delivery.field() instanceof FieldEffect.Standard) {
+            return BallOdds.inPhase(delivery.phase());
+        }
+        int[] weights = switch (delivery.landing()) {
+            case Landing.Neutral _ -> USUAL;
+            case Landing.Pitched pitched -> ShotZones.shots(pitched.trajectory(),
+                    delivery.batter().battingAttributes().hand(), bowling.speedInMph());
+        };
+        return of(delivery.field(), delivery.phase(), bowling.style(), weights);
+    }
+
+    /**
+     * Like {@link #of(Delivery)}, for a ball that wasn't landed.
      */
     static BallOdds.Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style) {
+        return of(effect, phase, style, USUAL);
+    }
+
+    private static BallOdds.Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style, int[] weights) {
         BallOdds.Approach inPhase = BallOdds.inPhase(phase);
         return switch (effect) {
             case FieldEffect.Standard _ -> inPhase;
             case FieldEffect.Placed(Field field) -> {
-                BallOdds.Approach set = raw(field, USUAL);
-                BallOdds.Approach standard = raw(FieldPreset.STANDARD.field(phase, style), USUAL);
+                BallOdds.Approach set = raw(field, weights);
+                BallOdds.Approach standard = raw(FieldPreset.STANDARD.field(phase, style), weights);
                 // Each ratio is exactly 1 for the standard field, which leaves the phase's numbers untouched
                 yield new BallOdds.Approach(inPhase.wicketFactor() * (set.wicketFactor() / standard.wicketFactor()),
                         inPhase.scoringFactor() * (set.scoringFactor() / standard.scoringFactor()),
@@ -77,9 +100,7 @@ final class FieldOdds {
     /**
      * What a field is worth on its own, which only means something compared with another's.
      *
-     * @param weights how often shots go to each zone, as {@link ShotZones#shots} gives them. It's only ever the usual
-     *                weights for now; it's a parameter so that the field can be judged against where a landed ball is
-     *                likely to go
+     * @param weights how often shots go to each zone, as {@link ShotZones#shots} gives them
      */
     private static BallOdds.Approach raw(Field field, int[] weights) {
         double total = Arrays.stream(weights).sum();
