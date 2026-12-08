@@ -31,7 +31,10 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
     /**
      * What one thing about a landing is worth.
      *
-     * @param stumps multiplies the chances of being bowled and LBW
+     * @param survival   added to the survival edge
+     * @param scoring    added to the scoring edge
+     * @param boundaries multiplies the boundary share
+     * @param stumps     multiplies the chances of being bowled and LBW
      */
     private record Worth(double survival, double scoring, double boundaries, double stumps) {
         static final Worth NOTHING = new Worth(0, 0, 1, 1);

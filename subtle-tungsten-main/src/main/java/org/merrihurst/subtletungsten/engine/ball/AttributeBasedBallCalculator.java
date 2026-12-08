@@ -69,11 +69,11 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  * </ul>
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
- * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in {@link Weather#NEUTRAL} weather with a ball
- * {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any {@link InningsPhase phase} (so in a Test, or
- * when no phase is given), gets the same odds as from {@link ProbabilityBasedBallCalculator}, unless they're a spinner
- * turning the ball away from the batter. The probability-based calculator ignores phases, so in a limited-overs match
- * the two differ by the phase's field.
+ * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in
+ * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any
+ * {@link InningsPhase phase} (so in a Test, or when no phase is given), gets the same odds as from
+ * {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
+ * probability-based calculator ignores phases, so in a limited-overs match the two differ by the phase's field.
  */
 @Component
 @Profile("!wicketOnly & !wicketLikely & !probabilityBased")

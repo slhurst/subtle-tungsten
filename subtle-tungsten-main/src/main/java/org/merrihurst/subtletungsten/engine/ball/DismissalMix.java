@@ -30,7 +30,7 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
 
     /**
      * The rolls always left to catches however a ball landed, as the factors for a landing multiply together and could
-     * otherwise claim more than there are.
+     * otherwise claim more than there are. A poor runner's extra run outs then take their share of these too.
      */
     static final double LEAST_CAUGHT_ROLLS = 5;
 
