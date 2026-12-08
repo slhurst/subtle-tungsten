@@ -12,12 +12,14 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -36,8 +38,24 @@ public class InningsCalculator {
 
     private final OverCalculator overCalculator;
 
+    private final PitchInPlay landingOn;
+
+    @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
+        this(overCalculator, null);
+    }
+
+    private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn) {
         this.overCalculator = overCalculator;
+        this.landingOn = landingOn;
+    }
+
+    /**
+     * @return a calculator that has bowlers aim their balls and lands them on this pitch. Without it, where balls land
+     * isn't modelled
+     */
+    public InningsCalculator on(PitchInPlay pitch) {
+        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"));
     }
 
     /**
@@ -272,7 +290,9 @@ public class InningsCalculator {
                     OverCalculator.OnWicket.STOP, pitch, minds, captains.bowling().takeNewBall(innings).age(), weather,
                     InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size()),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
-                            innings.reviewsLeft(Appeal.Side.BOWLING, current))));
+                            innings.reviewsLeft(Appeal.Side.BOWLING, current)),
+                    // Overs alternate ends, and balls land at the end they're bowled towards
+                    landingOn, End.of(innings.getOvers().size()).opposite()));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

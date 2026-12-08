@@ -2,13 +2,19 @@ package org.merrihurst.subtletungsten.model;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -392,8 +398,42 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return surface.at(end, spot, progress(), pitchDays());
     }
 
-    private int pitchDays() {
+    /**
+     * @return how many days the pitch's wear is spread over, as {@link PitchSurface#at} wants it
+     */
+    public int pitchDays() {
         return type.isMultiDay() ? type.getDays() : 1;
+    }
+
+    /**
+     * The rough bowled into the pitch so far, rebuilt from every innings' balls. A ball without a trajectory, such as
+     * one saved before they were, leaves no mark, as which side of the stumps it was bowled from isn't known. It reads
+     * the latest innings, so call it while holding that innings' lock.
+     */
+    public Footmarks footmarks() {
+        List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
+        for (Innings innings : inningses) {
+            List<Over> overs = innings.getOvers();
+            for (int i = 0; i < overs.size(); i++) {
+                addFollowThroughs(followThroughs, End.of(i), overs.get(i).bowler(), overs.get(i).ballResults());
+            }
+            PartOver partOver = innings.getPartOver();
+            if (partOver != null) {
+                addFollowThroughs(followThroughs, End.of(overs.size()), partOver.bowler(), partOver.balls());
+            }
+        }
+        return Footmarks.of(followThroughs);
+    }
+
+    private static void addFollowThroughs(List<Footmarks.FollowThrough> followThroughs, End bowledFrom, Player bowler,
+                                          List<BallResult> balls) {
+        BowlingAttributes bowling = bowler.bowlingAttributes();
+        for (BallResult ball : balls) {
+            if (ball.trajectory() != null) {
+                followThroughs.add(new Footmarks.FollowThrough(bowledFrom, bowling.arm(), ball.trajectory().angle(),
+                        bowling.speedInMph()));
+            }
+        }
     }
 
     /**

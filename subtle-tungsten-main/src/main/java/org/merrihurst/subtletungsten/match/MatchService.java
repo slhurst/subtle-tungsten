@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
@@ -417,7 +418,7 @@ public class MatchService {
             }
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
             captain.instructBatters(innings);
-            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, captains(match, innings),
+            return reply(match, innings, calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                     match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
@@ -433,7 +434,7 @@ public class MatchService {
             }
             MatchStage stage = MatchStage.of(match);
             Player bowler = captain.chooseBowler(innings, stage);
-            return reply(match, innings, inningsCalculator.calculateNextOver(innings, bowler, captains(match, innings),
+            return reply(match, innings, calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                     match.pitch(), stage.workload(), match.weatherNow()));
         });
     }
@@ -457,7 +458,7 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, innings, inningsCalculator.sendInBatter(innings, batter, aggression,
+            return reply(match, innings, calculator(match).sendInBatter(innings, batter, aggression,
                     captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
@@ -471,7 +472,7 @@ public class MatchService {
             if (review == null) {
                 return new Reply.Refused("Please say whether to review");
             }
-            return reply(match, innings, inningsCalculator.decideReview(innings, review, captains(match, innings),
+            return reply(match, innings, calculator(match).decideReview(innings, review, captains(match, innings),
                     match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
@@ -483,7 +484,7 @@ public class MatchService {
      */
     public Reply captainDecides(UUID clientId, Long matchId, Position position) {
         return play(clientId, matchId, position, (match, innings) ->
-                reply(match, innings, inningsCalculator.captainDecides(innings, captains(match, innings), captain,
+                reply(match, innings, calculator(match).captainDecides(innings, captains(match, innings), captain,
                         match.pitch(), Workload.of(match), match.weatherNow())));
     }
 
@@ -682,6 +683,13 @@ public class MatchService {
      */
     private Captain captainOf(Match match, Team team) {
         return team.equals(match.playerTeam()) ? new UserCaptain(captain) : captain;
+    }
+
+    /**
+     * Call it while holding the latest innings' lock.
+     */
+    private InningsCalculator calculator(Match match) {
+        return inningsCalculator.on(PitchInPlay.of(match));
     }
 
     private InningsCalculator.Captains captains(Match match, Innings innings) {

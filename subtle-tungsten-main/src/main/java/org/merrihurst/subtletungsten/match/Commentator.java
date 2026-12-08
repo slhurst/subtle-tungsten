@@ -106,8 +106,7 @@ final class Commentator {
      * @return a line for every delivery of the latest innings, the first bowled first
      */
     static List<CommentaryLine> commentary(Match match) {
-        // Balls don't record their trajectories yet
-        return commentary(match, _ -> null);
+        return commentary(match, BallResult::trajectory);
     }
 
     /**

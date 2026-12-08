@@ -4,14 +4,19 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -90,5 +95,56 @@ class TargetChooserTest {
         BowlingSituation situation = BowlingSituation.of(SEAMER, BATTER);
         assertThrows(IllegalArgumentException.class, () -> situation.withBallAge(-1));
         assertThrows(IllegalArgumentException.class, () -> situation.withFatigue(-1));
+    }
+
+    @Test
+    void spinnersAimAtRoughOutsideTheOffStumpFromThatSide() {
+        // A left-hander's off side is positive, and a right-armer releases there round the wicket
+        Footmarks.Rough rough = new Footmarks.Rough(End.B, new PitchSpot(3.5, 40), 0.5);
+
+        BowlingPlan plan = TargetChooser.choose(BowlingSituation.of(
+                aimer(BowlingStyle.FINGER_SPIN, 55), facer(BattingHand.LEFT)).withRough(List.of(rough)));
+
+        assertEquals(rough.centre(), plan.target());
+        assertEquals(Angle.ROUND_THE_WICKET, plan.angle());
+    }
+
+    @Test
+    void roughOnTheLegSideOrBarelyThereIsLeftAlone() {
+        BowlingSituation stock = BowlingSituation.of(aimer(BowlingStyle.FINGER_SPIN, 55), facer(BattingHand.RIGHT));
+        BowlingSituation marked = stock.withRough(List.of(
+                new Footmarks.Rough(End.B, new PitchSpot(3.5, 40), 0.5),
+                new Footmarks.Rough(End.B, new PitchSpot(3.5, -40), 0.05)));
+
+        assertEquals(TargetChooser.choose(stock), TargetChooser.choose(marked));
+    }
+
+    @Test
+    void bowlersHitAnOpenCrackOnAGoodLength() {
+        PitchSpot spot = PitchSpot.forBatter(6.5, 0, BattingHand.RIGHT);
+        PitchArea crack = new PitchArea(spot, 1, 10);
+
+        assertEquals(spot, TargetChooser.choose(BowlingSituation.of(aimer(BowlingStyle.FAST_MEDIUM, 85),
+                facer(BattingHand.RIGHT)).withCracks(List.of(crack))).target());
+    }
+
+    @Test
+    void aCrackOutOfReachIsIgnored() {
+        BowlingSituation stock = BowlingSituation.of(aimer(BowlingStyle.FAST_MEDIUM, 85), facer(BattingHand.RIGHT));
+        PitchArea wide = new PitchArea(new PitchSpot(6.5, 90), 1, 10);
+        PitchArea short_ = new PitchArea(new PitchSpot(12, 0), 1, 10);
+
+        assertEquals(TargetChooser.choose(stock),
+                TargetChooser.choose(stock.withCracks(List.of(wide, short_))));
+    }
+
+    private static Player aimer(BowlingStyle style, int mph) {
+        return new Player("Aimer", new BattingAttributes(50, 50, 50, 50, 50, BattingHand.RIGHT),
+                new BowlingAttributes(60, BowlingArm.RIGHT, style, mph), false, 0);
+    }
+
+    private static Player facer(BattingHand hand) {
+        return new Player("Facer", new BattingAttributes(50, 50, 50, 50, 50, hand),
+                new BowlingAttributes(20, BowlingArm.RIGHT, BowlingStyle.MEDIUM, 70), false, 0);
     }
 }
