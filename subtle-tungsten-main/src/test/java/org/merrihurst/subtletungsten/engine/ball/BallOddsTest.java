@@ -106,14 +106,6 @@ class BallOddsTest {
         assertEquals(1, middle.wicketFactor());
     }
 
-    /** The single wicket draw can only add catches on top of the usual wickets, never take any away */
-    @Test
-    void noPhaseMakesWicketsLessLikely() {
-        for (InningsPhase phase : InningsPhase.values()) {
-            assertTrue(BallOdds.inPhase(phase).wicketFactor() >= 1, phase.toString());
-        }
-    }
-
     @Test
     void outsideThePowerplayAWicketIsDrawnAsBefore() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
@@ -123,7 +115,8 @@ class BallOddsTest {
             for (int i = 0; i < 10_000; i++) {
                 boolean out = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
                 assertEquals(out ? BallOdds.Wicket.OUT : BallOdds.Wicket.NOT_OUT,
-                        odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL, phase), phase.toString());
+                        odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL,
+                                BallOdds.inPhase(phase).wicketFactor()), phase.toString());
             }
         }
     }
@@ -138,9 +131,10 @@ class BallOddsTest {
         int out = 0;
         for (int i = 0; i < 100_000; i++) {
             boolean usual = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
-            BallOdds.Wicket wicket = odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL, InningsPhase.POWERPLAY);
+            BallOdds.Wicket wicket = odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL,
+                    BallOdds.inPhase(InningsPhase.POWERPLAY).wicketFactor());
             assertEquals(usual, wicket == BallOdds.Wicket.OUT);
-            if (wicket == BallOdds.Wicket.CAUGHT_IN_THE_RING) {
+            if (wicket == BallOdds.Wicket.CAUGHT_BY_THE_FIELD) {
                 caught++;
             } else if (wicket == BallOdds.Wicket.OUT) {
                 out++;
@@ -148,6 +142,25 @@ class BallOddsTest {
         }
         double extra = BallOdds.inPhase(InningsPhase.POWERPLAY).wicketFactor() - 1;
         assertEquals(extra, (double) caught / out, 0.03);
+    }
+
+    /** A defensive field only takes wickets away, from the same one draw a ball */
+    @Test
+    void aFieldCanTakeWicketsAway() {
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        RandomGenerator before = RandomGeneratorFactory.getDefault().create(29);
+        RandomGenerator withField = RandomGeneratorFactory.getDefault().create(29);
+        int usual = 0;
+        int out = 0;
+        for (int i = 0; i < 100_000; i++) {
+            boolean would = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
+            BallOdds.Wicket wicket = odds.wicket(withField, 0, BallOdds.Approach.NEUTRAL, 0.8);
+            assertTrue(wicket == BallOdds.Wicket.NOT_OUT || would && wicket == BallOdds.Wicket.OUT);
+            usual += would ? 1 : 0;
+            out += wicket == BallOdds.Wicket.OUT ? 1 : 0;
+        }
+        assertEquals(0.8, (double) out / usual, 0.02);
+        assertEquals(before.nextLong(), withField.nextLong());
     }
 
     @Test

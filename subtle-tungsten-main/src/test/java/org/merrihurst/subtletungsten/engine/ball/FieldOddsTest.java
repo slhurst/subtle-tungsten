@@ -1,0 +1,122 @@
+package org.merrihurst.subtletungsten.engine.ball;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class FieldOddsTest {
+
+    /** How the preset's odds compare with the standard field's, wherever it's on offer in one of these phases. */
+    private static void compare(FieldPreset preset, Consumer<BallOdds.Approach> check, InningsPhase... phases) {
+        int compared = 0;
+        for (MatchType type : MatchType.values()) {
+            for (InningsPhase phase : phases) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    if ((phase == InningsPhase.NONE) != type.isMultiDay() || !preset.suits(type, phase, style)) {
+                        continue;
+                    }
+                    BallOdds.Approach set = FieldOdds.of(FieldEffect.of(preset.field(phase, style)), phase, style);
+                    BallOdds.Approach standard = FieldOdds.of(FieldEffect.STANDARD, phase, style);
+                    check.accept(new BallOdds.Approach(set.wicketFactor() / standard.wicketFactor(),
+                            set.scoringFactor() / standard.scoringFactor(),
+                            set.boundaryFactor() / standard.boundaryFactor()));
+                    compared++;
+                }
+            }
+        }
+        assertTrue(compared > 0, preset.name());
+    }
+
+    @Test
+    void theStandardFieldGivesExactlyThePhasesOdds() {
+        for (InningsPhase phase : InningsPhase.values()) {
+            for (BowlingStyle style : BowlingStyle.values()) {
+                assertEquals(BallOdds.inPhase(phase), FieldOdds.of(FieldEffect.STANDARD, phase, style));
+                assertEquals(BallOdds.inPhase(phase), FieldOdds.of(
+                        FieldEffect.of(FieldPreset.STANDARD.field(phase, style)), phase, style));
+            }
+        }
+    }
+
+    @Test
+    void catchersTakeWicketsButLeaveGaps() {
+        for (FieldPreset preset : new FieldPreset[]{FieldPreset.ATTACKING, FieldPreset.SPIN_ATTACKING}) {
+            compare(preset, odds -> {
+                assertTrue(odds.wicketFactor() > 1, preset + " " + odds);
+                assertTrue(odds.boundaryFactor() > 1, preset + " " + odds);
+            }, InningsPhase.NONE, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS);
+        }
+        compare(FieldPreset.SHORT_BALL_TRAP, odds -> assertTrue(odds.wicketFactor() > 1, odds.toString()),
+                InningsPhase.NONE, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS);
+    }
+
+    @Test
+    void sweepersSaveBoundariesButTakeFewerWickets() {
+        Consumer<BallOdds.Approach> defends = odds -> {
+            assertTrue(odds.wicketFactor() < 1, odds.toString());
+            assertTrue(odds.boundaryFactor() < 1, odds.toString());
+            assertTrue(odds.scoringFactor() > 1, odds.toString());
+        };
+        compare(FieldPreset.DEFENSIVE, defends, InningsPhase.NONE, InningsPhase.MIDDLE_OVERS);
+        compare(FieldPreset.SPIN_DEFENSIVE, defends, InningsPhase.NONE, InningsPhase.MIDDLE_OVERS);
+    }
+
+    @Test
+    void theDeathPresetSavesMoreBoundariesThanThePaceStandard() {
+        // A spinner's standard field at the death already has four out, about as well placed as the preset's five
+        BallOdds.Approach set = FieldOdds.of(FieldEffect.of(FieldPreset.DEATH.field(InningsPhase.DEATH_OVERS,
+                BowlingStyle.FAST)), InningsPhase.DEATH_OVERS, BowlingStyle.FAST);
+        assertTrue(set.boundaryFactor() < 1, set.toString());
+    }
+
+    @Test
+    void thePowerplayPresetPutsAsManyOutAsItMayToSaveBoundaries() {
+        compare(FieldPreset.POWERPLAY, odds -> assertTrue(odds.boundaryFactor() < 1, odds.toString()),
+                InningsPhase.POWERPLAY);
+    }
+
+    @Test
+    void aRingSavesSinglesButNotBoundaries() {
+        compare(FieldPreset.SAVE_THE_SINGLE, odds -> {
+            assertTrue(odds.scoringFactor() < 1, odds.toString());
+            assertTrue(odds.boundaryFactor() > 1, odds.toString());
+        // A Test's standard field has hardly anyone back to begin with
+        }, InningsPhase.POWERPLAY, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS);
+    }
+
+    @Test
+    void theCalculatorBowlsToTheField() {
+        Player bowler = new Player("Bowler", new BattingAttributes(10),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST));
+        Delivery standard = Delivery.of(bowler,
+                new Player("Batter", new BattingAttributes(50), new BowlingAttributes(5)), MatchType.TEST);
+        Delivery defensive = standard.withField(
+                FieldEffect.of(FieldPreset.DEFENSIVE.field(InningsPhase.NONE, BowlingStyle.FAST)));
+        Delivery attacking = standard.withField(
+                FieldEffect.of(FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST)));
+        assertTrue(wickets(defensive) < wickets(standard));
+        assertTrue(wickets(attacking) > wickets(standard));
+    }
+
+    private static long wickets(Delivery delivery) {
+        BallCalculator calculator = new AttributeBasedBallCalculator(31);
+        long wickets = 0;
+        for (int i = 0; i < 200_000; i++) {
+            BallResult ball = calculator.calculateBall(delivery);
+            wickets += ball.wicket() ? 1 : 0;
+        }
+        return wickets;
+    }
+}

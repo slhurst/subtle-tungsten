@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
@@ -292,7 +293,9 @@ public class InningsCalculator {
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
                             innings.reviewsLeft(Appeal.Side.BOWLING, current)),
                     // Overs alternate ends, and balls land at the end they're bowled towards
-                    landingOn, End.of(innings.getOvers().size()).opposite()));
+                    landingOn, End.of(innings.getOvers().size()).opposite(),
+                    // Nobody sets fields yet, so every over is bowled to the standard one
+                    FieldEffect.STANDARD));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

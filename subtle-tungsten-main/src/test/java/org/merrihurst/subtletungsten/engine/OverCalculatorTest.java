@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import com.google.common.collect.ImmutableList;
 import org.easymock.EasyMock;
 import org.easymock.IArgumentMatcher;
@@ -682,6 +685,20 @@ class OverCalculatorTest {
         objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null, OptionalInt.empty(),
                 OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds(null))
                 .withPhase(InningsPhase.POWERPLAY));
+        mocksControl.verify();
+    }
+
+    @Test
+    void everyBallOfTheOverIsBowledToTheConditionsField() {
+        PartOver start = PartOver.start(new Player("Bowler 1", battingAttributes, bowlingAttributes), player1, player2);
+        FieldEffect field = FieldEffect.of(FieldPreset.SAVE_THE_SINGLE.field(InningsPhase.NONE, BowlingStyle.MEDIUM));
+        expect(ballCalculator.calculateBall(ball(d -> d.field().equals(field))))
+                .andReturn(new BallResult(0, false, player1, null)).times(6);
+
+        mocksControl.replay();
+        objUnderTest.bowl(start, OverCalculator.Conditions.of(MATCH_TYPE, List.of(), null, OptionalInt.empty(),
+                OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds(null))
+                .withField(field));
         mocksControl.verify();
     }
 

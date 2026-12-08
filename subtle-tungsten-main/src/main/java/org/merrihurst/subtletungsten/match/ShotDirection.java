@@ -1,19 +1,17 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.ball.ShotZones;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Zone;
-import org.merrihurst.subtletungsten.model.pitch.Length;
-import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Arrays;
 import java.util.SplittableRandom;
-import java.util.stream.IntStream;
 
 /**
  * Makes up where each delivery went, for the page to draw. The engine doesn't model it, so it's worked out afterwards
@@ -25,31 +23,6 @@ import java.util.stream.IntStream;
  * side, so they mean the same for either hand until they're turned into a bearing on the ground.
  */
 final class ShotDirection {
-
-    /*
-     * How often a shot goes to each zone, relative to the others, in the order of Zone's constants. Sixes mostly go in
-     * front of the wicket, so they have their own.
-     */
-    private static final int[] SHOTS = {12, 12, 18, 10, 6, 8, 12, 18, 12, 10};
-    private static final int[] SIXES = {18, 12, 8, 3, 1, 3, 14, 25, 12, 4};
-
-    /*
-     * How much more or less often a shot goes to each zone, in the order of SHOTS, for the line and length of the ball.
-     * They're in tenths, so 10 leaves a zone as it was. Straight balls are played straight, wide ones are hit to the
-     * side they're on, full ones are driven and short ones cut and pulled.
-     */
-    private static final int[] DOWN_LEG = {3, 2, 1, 1, 1, 1, 8, 15, 25, 30};
-    private static final int[] ON_THE_PADS = {8, 6, 3, 2, 2, 3, 15, 18, 18, 20};
-    private static final int[] AT_THE_STUMPS = {14, 12, 8, 6, 6, 8, 13, 13, 10, 10};
-    private static final int[] IN_THE_CHANNEL = {10, 13, 15, 13, 13, 15, 7, 6, 4, 3};
-    private static final int[] WIDE_OF_OFF = {4, 8, 20, 25, 22, 18, 2, 2, 1, 1};
-
-    private static final int[] FULL_TOSS = {12, 12, 12, 5, 4, 4, 12, 18, 12, 6};
-    private static final int[] YORKER = {15, 12, 6, 4, 6, 12, 12, 8, 8, 15};
-    private static final int[] FULL = {16, 16, 15, 7, 6, 8, 14, 11, 7, 7};
-    private static final int[] GOOD = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10};
-    private static final int[] BACK_OF_LENGTH = {7, 8, 10, 15, 14, 12, 8, 11, 14, 12};
-    private static final int[] SHORT = {3, 3, 5, 18, 15, 15, 4, 18, 22, 18};
 
     /** The reach of a ball that gets to the rope. */
     private static final int BOUNDARY = 100;
@@ -74,8 +47,8 @@ final class ShotDirection {
                               Player keeper, Trajectory trajectory) {
         SplittableRandom random = new SplittableRandom(((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery);
         BattingHand hand = ball.batter().battingAttributes().hand();
-        int[] multipliers = trajectory == null ? null : weights(trajectory, hand, bowler);
-        int[] shots = weighted(SHOTS, multipliers);
+        int speed = bowler.bowlingAttributes().speedInMph();
+        int[] shots = ShotZones.shots(trajectory, hand, speed);
         if (ball.wicket()) {
             return wicket(random, hand, ball, bowler, keeper, shots);
         }
@@ -96,40 +69,7 @@ final class ShotDirection {
             return shot(hand, between(random, -160, -95), reach, false);
         }
         return offTheBat(random, hand, ball.batterRuns(), ball.extra() == Extra.NO_BALL, shots,
-                weighted(SIXES, multipliers));
-    }
-
-    /**
-     * @return what to multiply each zone's weight by for a ball that landed where this one did
-     */
-    private static int[] weights(Trajectory trajectory, BattingHand hand, Player bowler) {
-        int[] line = switch (Line.of(trajectory.landed(), hand)) {
-            case WIDE_DOWN_LEG -> DOWN_LEG;
-            case LEG -> ON_THE_PADS;
-            case STUMPS -> AT_THE_STUMPS;
-            case OFF_CHANNEL -> IN_THE_CHANNEL;
-            case WIDE_OUTSIDE_OFF -> WIDE_OF_OFF;
-        };
-        int[] length = switch (Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())) {
-            case FULL_TOSS -> FULL_TOSS;
-            case YORKER -> YORKER;
-            case FULL -> FULL;
-            case GOOD -> GOOD;
-            case BACK_OF_LENGTH -> BACK_OF_LENGTH;
-            case SHORT -> SHORT;
-        };
-        return IntStream.range(0, SHOTS.length).map(i -> line[i] * length[i]).toArray();
-    }
-
-    /**
-     * @param multipliers what to multiply each zone's weight by, in the order of {@code Zone}, or {@code null} to leave
-     *                    them as they are
-     * @return the weight of each zone, in the same order
-     */
-    private static int[] weighted(int[] base, int[] multipliers) {
-        return IntStream.range(0, SHOTS.length)
-                .map(i -> base[i] * (multipliers == null ? 1 : multipliers[i]))
-                .toArray();
+                ShotZones.sixes(trajectory, hand, speed));
     }
 
     private static MatchState.Shot offTheBat(SplittableRandom random, BattingHand hand, int runs, boolean noBall,

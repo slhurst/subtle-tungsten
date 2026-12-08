@@ -471,32 +471,32 @@ final class BallOdds {
     }
 
     /**
-     * Whether a ball takes a wicket, and if so whether it's one the field set for the phase added.
+     * Whether a ball takes a wicket, and if so whether it's one the field added.
      */
     enum Wicket {
         NOT_OUT,
         /** Out in any of the usual ways, which the dismissal mix then picks */
         OUT,
-        /** Caught by one of the fielders a powerplay brings up into the ring, off a shot that would otherwise be safe */
-        CAUGHT_IN_THE_RING
+        /** Caught by a fielder who's only there because of the field, off a shot that would otherwise be safe */
+        CAUGHT_BY_THE_FIELD
     }
 
     /**
-     * Like {@link #wicket(RandomGenerator, double, Approach)}, with the phase's field on top. It draws once, as that
-     * does: a draw that would have been a wicket anyway still is, in any of the usual ways, and one in the extra
-     * chance a powerplay's field adds is a catch.
+     * Like {@link #wicket(RandomGenerator, double, Approach)}, with the field's effect on top. It draws once, as that
+     * does. A field that adds wickets leaves every usual one standing and adds catches. One that takes them away
+     * lowers the chance, and what's lost are catches, so the mix for an {@link Wicket#OUT} must then be one
+     * {@link DismissalMix#withFewerCatches with fewer of them}.
      *
      * @param approach how the batter is playing, already adjusted for how set they are
+     * @param field    multiplies the chance of a wicket (see {@link FieldOdds})
      */
-    Wicket wicket(RandomGenerator random, double edge, Approach approach, InningsPhase phase) {
+    Wicket wicket(RandomGenerator random, double edge, Approach approach, double field) {
         double usual = wicketChance(edge, approach);
         double draw = random.nextDouble();
-        if (draw < usual) {
+        if (draw < usual * Math.min(field, 1)) {
             return Wicket.OUT;
         }
-        // Only a phase that adds wickets has an effect here: a factor below 1 would leave every usual wicket standing,
-        // so it would need taking off the usual chance instead
-        return draw < usual * inPhase(phase).wicketFactor() ? Wicket.CAUGHT_IN_THE_RING : Wicket.NOT_OUT;
+        return draw < usual * field ? Wicket.CAUGHT_BY_THE_FIELD : Wicket.NOT_OUT;
     }
 
     /**
@@ -624,7 +624,7 @@ final class BallOdds {
         /**
          * @return the scoring and boundary odds of this approach scaled by {@code field}'s, for the runs off a ball
          * bowled with that field, or by a batter with that {@link BallOdds#power power}. The wicket factor stays this
-         * one's, as {@link #wicket(RandomGenerator, double, Approach, InningsPhase)} applies the field's itself.
+         * one's, as {@link #wicket(RandomGenerator, double, Approach, double)} applies the field's itself.
          */
         Approach withField(Approach field) {
             return new Approach(wicketFactor, scoringFactor * field.scoringFactor(),
