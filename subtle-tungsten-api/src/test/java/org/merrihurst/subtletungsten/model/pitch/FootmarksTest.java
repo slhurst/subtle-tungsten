@@ -84,6 +84,18 @@ class FootmarksTest {
     }
 
     @Test
+    void eachEndAndSideWearsOnItsOwn() {
+        Footmarks footmarks = Footmarks.of(List.of(
+                new Footmarks.FollowThrough(End.A, BowlingArm.RIGHT, Angle.OVER_THE_WICKET, 85),
+                new Footmarks.FollowThrough(End.A, BowlingArm.LEFT, Angle.OVER_THE_WICKET, 85),
+                new Footmarks.FollowThrough(End.B, BowlingArm.RIGHT, Angle.OVER_THE_WICKET, 85),
+                new Footmarks.FollowThrough(End.B, BowlingArm.LEFT, Angle.OVER_THE_WICKET, 85)));
+        assertEquals(4, footmarks.patches().size());
+        assertEquals(1, footmarks.patches().stream().map(Footmarks.Rough::depth).distinct().count());
+        assertTrue(footmarks.patches().stream().anyMatch(rough -> rough.covers(End.B, new PitchSpot(3.5, -40))));
+    }
+
+    @Test
     void depthMustBeAFraction() {
         PitchSpot spot = new PitchSpot(3.5, 40);
         for (double depth : new double[]{-0.1, 1.1, Double.NaN}) {

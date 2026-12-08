@@ -129,6 +129,7 @@ public record Footmarks(List<Rough> patches) {
      */
     public PitchAttributes apply(PitchAttributes surface, End end, PitchSpot spot, double progress) {
         double dryness = FRESH_PITCH_SHARE + (1 - FRESH_PITCH_SHARE) * Math.clamp(progress, 0, 1);
+        // The first patch is the only one: the two sides of an end are further apart than a patch is wide.
         for (Rough rough : patches) {
             if (rough.covers(end, spot)) {
                 double effect = rough.depth() * dryness;
