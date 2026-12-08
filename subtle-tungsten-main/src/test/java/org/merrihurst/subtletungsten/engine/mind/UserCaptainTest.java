@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -22,7 +21,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.merrihurst.subtletungsten.model.players.BattingAggression.ATTACK;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.DEFEND;
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures.innings;
 
@@ -84,7 +82,8 @@ class UserCaptainTest {
     void leavesTheUsersInstructionsToTheirBatters() {
         Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).overs(45).inProgress().build();
         batting.players().forEach(batter -> innings.setAggression(batter, DEFEND));
-        UserCaptain captain = new UserCaptain(new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(), _ -> ATTACK));
+        // The death overs, when its adviser would have them attack
+        UserCaptain captain = new UserCaptain();
 
         captain.instructBatters(innings);
 

@@ -22,12 +22,13 @@ feature PRs.
   captain. `MatchMapper` still restores a saved innings' declaration rule from `DeclarationRule` directly, since it's
   static and has no captain; `BowlerStrengths` still reads `NewBallRule` inside the bowler chooser.
 - **Step 4 (captain decides batters and reviews) is done**, in two PRs. See the steps below for what it did.
-- **Next: step 6 (tidy up).** Start a branch from `master`. Each step is one PR, squash-merged.
+- **Step 6 (tidy up) is done, and with it the plan.** See the steps below for what it did. What comes next is in
+  "Later features", each its own PR.
 - **Open questions**, listed at the end, have been answered there.
 
-## Where decisions are made today
+## Where decisions were made before the plan
 
-| Decision                         | Today                                                     | Mind that will own it         |
+| Decision                         | Before                                                    | Mind that owns it now         |
 |----------------------------------|-----------------------------------------------------------|-------------------------------|
 | How to bat this over             | `SituationalBattingApproachChooser.applyTo` (whole side)  | Captain instructs, batter acts |
 | Who bowls                        | `BasedOnPreviousSpellBowlerChooser` (+ `BowlerStrengths`) | Bowling captain               |
@@ -112,8 +113,11 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
    on, so the user is asked for the next as before.
 5. **Captain decides declarations, the toss and the new ball.** `DeclarationRule.forCaptainOf`, `TossChooser` and
    `NewBallRule` go through the captain.
-6. **Tidy up.** Remove the now-unused chooser interfaces from Spring wiring, update `CLAUDE.md` (where decisions live,
-   the rule that minds never draw from the ball stream), and update the root `pom.xml` coverage exclusions if needed.
+6. **Tidy up (done).** The `BowlerChooser` and `BattingApproachChooser` interfaces are gone, and their
+   implementations are no longer Spring beans: `RulebookCaptain`, their only user, makes its own, and tests that
+   stood a chooser in now override the captain's method. `MatchMinds.captainOf(Appeal.Side)` finds the captain who
+   can review. `CLAUDE.md` says where decisions live and that minds never draw from the ball stream. The root
+   `pom.xml` coverage exclusions needed no change.
 
 Steps 2–5 can each be reviewed by checking that the determinism test and `MatchFlowIntegrationTest` didn't change.
 
@@ -123,7 +127,7 @@ PR #117 (auto-mode server) adds `captainDecides` to `MatchService` and `InningsC
 choosers that step 1 replaced, so at most a textual conflict is expected. Step 4 overlaps more, so merge #117/#118
 before it.
 
-## Later features this enables (not in this plan)
+## Later features this enables (the roadmap, not in this plan)
 
 - Temperament per player: a batter who ignores "defend", a nervous starter, a bowler who loses control as they tire.
 - Batter and bowler intentions resolved together: the bowler chooses a plan (short ball, line, field), the batter reads

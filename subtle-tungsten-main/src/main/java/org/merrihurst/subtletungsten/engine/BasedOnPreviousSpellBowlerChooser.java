@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
 import java.util.List;
@@ -37,9 +36,12 @@ import java.util.stream.Collectors;
  * <p>
  * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
  * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
+ * <p>
+ * It's told the {@link MatchStage}, which any captain can see, but never how the pitch is actually playing:
+ * like a real captain, it has to judge the conditions from what's commonly known about how pitches wear. An innings
+ * outside a match passes {@link MatchStage#NO_MATCH}, explicitly, so a caller can't forget the stage by accident.
  */
-@Component
-public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
+public final class BasedOnPreviousSpellBowlerChooser {
 
     /**
      * How far the chooser's preference swings between seam and spin over the match, in rating points. It scales with
@@ -90,7 +92,17 @@ public class BasedOnPreviousSpellBowlerChooser implements BowlerChooser {
      */
     private static final double SHARE_OF_THE_OVER = 0.5;
 
-    @Override
+    /**
+     * Chooses the computer's bowler for the next over, from its team and the overs bowled so far in the innings.
+     *
+     * @param maxOversPerBowler the most overs one bowler may bowl in the innings, as
+     *                          {@code Innings.getMaxOversPerBowler()} gives it; the chooser never picks a bowler who
+     *                          has bowled them all
+     * @param batters           the batters at the crease for the start of the over, as
+     *                          {@code Innings.battersAtTheCrease()} gives them, so the chooser can pick a bowler who
+     *                          suits them. It may be empty (once the side is all out, say), and then no matchup counts
+     * @return the bowler for the next over
+     */
     public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
                          List<Player> batters) {
         int size = previousOvers.size();

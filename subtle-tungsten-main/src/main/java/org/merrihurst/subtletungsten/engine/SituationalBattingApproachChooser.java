@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
-import org.springframework.stereotype.Component;
 
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
 
@@ -23,10 +22,10 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
  *     costs more than the powerplay gives, so it plays normally.</li>
  * </ul>
  * Otherwise it plays normally. The rates are judged from the overs left in the innings, which in the last innings of a
- * Test is the time left in the match.
+ * Test is the time left in the match. Like {@link BasedOnPreviousSpellBowlerChooser}, it only sees what both captains
+ * can see.
  */
-@Component
-public class SituationalBattingApproachChooser implements BattingApproachChooser {
+public final class SituationalBattingApproachChooser {
 
     /**
      * A chase needing more than this many times the format's normal rate is falling behind, so the side attacks, or
@@ -54,7 +53,10 @@ public class SituationalBattingApproachChooser implements BattingApproachChooser
      */
     static final int TAIL = 3;
 
-    @Override
+    /**
+     * @param innings the innings the computer's side is batting in, which the chooser only reads
+     * @return how every batter on the side should play the next over
+     */
     public BattingAggression choose(Innings innings) {
         MatchType type = innings.getMatchType();
         int wicketsInHand = innings.getBattingTeam().players().size() - 1 - innings.getWickets();
@@ -92,6 +94,15 @@ public class SituationalBattingApproachChooser implements BattingApproachChooser
             return ATTACK;
         }
         return wicketsInHand <= TAIL ? DEFEND : NEUTRAL;
+    }
+
+    /**
+     * Tells every batter on the side, not just the two at the crease, so that a batter who comes in part way through
+     * the over plays the same way.
+     */
+    public void applyTo(Innings innings) {
+        BattingAggression approach = choose(innings);
+        innings.getBattingTeam().players().forEach(batter -> innings.setAggression(batter, approach));
     }
 
     /**

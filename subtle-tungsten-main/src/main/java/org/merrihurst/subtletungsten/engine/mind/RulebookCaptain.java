@@ -2,9 +2,7 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.engine.BattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
-import org.merrihurst.subtletungsten.engine.BowlerChooser;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
@@ -20,10 +18,8 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -32,21 +28,8 @@ import java.util.function.Function;
 @Component
 public class RulebookCaptain implements Captain {
 
-    private final BowlerChooser bowlerChooser;
-    private final BattingApproachChooser battingApproachChooser;
-
-    /**
-     * Goes by the rules the app uses.
-     */
-    public RulebookCaptain() {
-        this(new BasedOnPreviousSpellBowlerChooser(), new SituationalBattingApproachChooser());
-    }
-
-    @Autowired
-    public RulebookCaptain(BowlerChooser bowlerChooser, BattingApproachChooser battingApproachChooser) {
-        this.bowlerChooser = Objects.requireNonNull(bowlerChooser, "bowlerChooser");
-        this.battingApproachChooser = Objects.requireNonNull(battingApproachChooser, "battingApproachChooser");
-    }
+    private final BasedOnPreviousSpellBowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+    private final SituationalBattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
 
     @Override
     public Player chooseBowler(Innings innings, MatchStage stage) {

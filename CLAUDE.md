@@ -13,8 +13,13 @@ ball calculator profiles.
   `BallCalculator.calculateBall`: a new influence on the ball is a new component there (and, if it's the same for a
   whole over, on `OverCalculator.Conditions`), not a new overload. Tests start from `Delivery.of` and
   `Conditions.of` and change what they need with the `with` methods.
-- `engine.mind` holds the computer's `Captain` (`RulebookCaptain` wraps the bowler and batting-approach choosers). It
-  is the start of modelling each player as a mind: `docs/player-minds.md` has the plan, its status and the next step.
+- `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
+  reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
+  (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
+  `DeclarationRule`, `TossChooser`, `NewBallRule`). `UserCaptain` answers `Decision.AskUser` for what the user
+  decides, and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
+  (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
+  `docs/player-minds.md` has the plan and the features it enables.
 
 ## Building and testing
 
@@ -38,6 +43,8 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
+    generator, split from the form's like `Fielding`'s.
 - **Equality.** `Player` equality is by name only; `Team` by id only.
 - **Concurrency.** `Innings` is mutable, and `MatchService` is the only place that locks one. The lock order is the
   match's (via `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then
@@ -46,6 +53,8 @@ ball calculator profiles.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
   `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
   for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.
+  Minds aren't saved either: `MatchMinds.of` rebuilds them from the scorecard on each request, so don't keep them
+  beyond one.
 - **Tests.** Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
   setters for runs, wickets or status.
 - **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains
