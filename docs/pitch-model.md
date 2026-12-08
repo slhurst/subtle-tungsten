@@ -1,0 +1,151 @@
+# Plan: a granular pitch, where the ball lands, and what it does
+
+## Goal
+
+Today the pitch is one `PitchAttributes(seamMovement, unevenBounce, spin)` for the whole surface, moving from `FRESH`
+to `WORN` as the match goes on (`PitchAttributes.at`). Every ball is the same ball: `AttributeBasedBallCalculator`
+turns ratings into a survival edge and a scoring edge, and a bowler's accuracy only shifts the scoring edge. There's no
+line, length, end, footmark or bounce.
+
+The pitch becomes a surface with places that play differently: footmarks that grow and turn more as the match goes on,
+cracks that send the ball sideways, patches that keep low or kick. Each bowler's mind chooses where to land the ball,
+their accuracy decides how often they manage it, and where it actually lands, and what the surface there does to it,
+shapes what happens. Alongside: pitch types (a green seamer, a dustbowl, a road), bowling over or round the wicket, a
+pitch map on the match page, and shot directions that follow the line and length.
+
+Bowlers choose their own targets; the user sees where the balls land. A user's bowling plan can come later through
+`UserCaptain`.
+
+## Status
+
+- **Step 1 (types) is done.** The `model.pitch` types and `Delivery.landing` exist; nothing uses them yet.
+
+## Principles
+
+- **Neutral changes nothing.** `Delivery.landing` is `Landing.NEUTRAL` unless a landing is modelled: a good length in
+  line with the stumps, on a pitch that's the same everywhere. It must give exactly the odds there were before, so
+  `InningsSimulatorDeterminismTest` stays as it is. The batch simulator plays neutral until step 7 gives it a detailed
+  mode, which gets a determinism test of its own.
+- **Own random streams.** Where the ball lands, its swing, deviation and bounce are drawn by a new `Delivering`, built
+  like `Fielding`: `ThreadLocalRandom` in the app, a generator split from the form's in the simulator (after fielding's
+  and umpiring's, so theirs don't move). A pitch's features are drawn with the form, like the weather. A bowler's mind
+  that wants variety gets a generator of its own.
+- **Effects that balance out.** Each effect is tuned so that an average bowler's spread of landings around their stock
+  ball comes out at about today's odds, as the seam, spin and bounce constants are, then checked with
+  `CalibrationReport`.
+- **Rebuilt, not remembered.** Footmarks are rebuilt from the scorecard on each request, as minds are. What can't be
+  rebuilt (the features drawn for the pitch, and each ball's trajectory) is saved.
+- **Physical units.** Spots are in metres and centimetres and features have a place and a size, so a physical model of
+  the ball's flight can use them as they are (see below).
+
+## Design
+
+### Model (`model.pitch`, in the api module)
+
+- `PitchSpot(fromStumpsM, lineCm)`: where a ball lands. The line is measured as a bowler sees it when bowling towards
+  the end the spot is at, positive to their right, so a spot stays put whoever is batting. `offsideCm(hand)` and
+  `forBatter` convert to and from a batter's off side.
+- `Length` (`FULL_TOSS` to `SHORT`) and `Line` (`WIDE_DOWN_LEG` to `WIDE_OUTSIDE_OFF`), relative to the batter. Lengths
+  depend on pace: a spinner's good length is fuller, and they move evenly between 50 and 85 mph.
+- `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved. Every innings is
+  taken to start from `A`, so in a multi-day match the wear on each end carries across innings by that rule. If a
+  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt.
+- `Angle`: over or round the wicket.
+- `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.
+- `Trajectory(angle, target, landed, swingCm, deviationCm, bounce)`: one ball's path. Saved on `BallResult` from step 3.
+- To come in step 2: `PitchFeature` (sealed: `Crack`, `LowPatch`, `HighSpot`, each with an end, an area and an effect
+  that can grow with the match), `PitchType` (where the pitch's attributes start and end, and how many features of each
+  kind it gets; `BALANCED` is today's curve) and `PitchSurface(type, features)` on `Match`, beside the weather. There's
+  no ground or venue yet, so the type is drawn for each match.
+
+### Engine
+
+- `Landing` (`engine.ball`): `NEUTRAL`, or `Pitched(trajectory, surface)`, where the surface is how the pitch plays
+  where the ball landed. Later it may carry the local bounce bias and how much the spot spreads the deviation.
+- `Footmarks.of(...)`: rebuilt from the saved trajectories. A bowler from end E scuffs end E on their follow-through
+  side, decided by arm and angle: a right-armer over the wicket roughs up outside a left-hander's off stump. The rough
+  deepens with balls bowled, more for quicker bowlers, and plays more as the pitch dries.
+- `PitchSurface.at(end, spot, progress, footmarks)`: the pitch as a whole, plus every feature and patch of rough at that
+  spot.
+- **Choosing the target** is the bowler's decision: `PlayerMind.plan(BowlingSituation)` returns a
+  `BowlingPlan(angle, target)` by asking a new rulebook class, `TargetChooser`. The stock ball depends on style (a
+  seamer on a good length in the off channel, a spinner fuller), and changes for rough outside the batter's off stump at
+  this end (spinners aim at it, changing angle if they must), a visible crack, a batter weak against the short ball,
+  yorkers at the death, a swinging new ball, and the batter's hand. `BowlingSituation` holds only what the bowler can
+  see.
+- **Bowling it**: `Delivering`, the first `TrajectoryModel`, lands the ball at the target plus a spread in length and
+  line. The spread is such that the chance of landing in the target's length and line is `P_HIT` of the bowler's
+  accuracy that day (accuracy plus form, less fatigue), for example 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80%
+  for 90. Swing moves the line before it lands (movement, ball age, sky); deviation off the pitch is drawn from the
+  surface where it lands (seam or spin, scaled by the bowler's movement; a crack spreads it widely); bounce comes from
+  the spot's bounce bias and unevenness.
+- **Turning a landing into odds** (`LandingEffect`, used by `AttributeBasedBallCalculator`): the surface where it
+  landed replaces the pitch as a whole in the bowler's rating; length and line add to the edges (full and straight
+  threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
+  deviation and bounce shift the dismissal mix (kept low: bowled and LBW; steep or big deviation: edges and gloves;
+  turn from the rough: bat-pad catches and stumpings). How likely a wide is follows the line, without changing how many
+  numbers are drawn. The other calculators ignore the landing.
+
+### Perception and captaincy
+
+`MatchStage`, what anyone can see, gains the pitch type, the visible features (cracks, rough) and the footmarks. Low and
+high patches stay hidden until balls landing there have kept low or kicked, which bowlers learn from the saved
+trajectories. The toss weighs the pitch type, and the bowler chooser favours a spinner at the end with rough outside the
+batters' off stumps.
+
+### Saving
+
+Format 8: the match row gains the pitch (type and features) and each saved ball an optional trajectory. Older saves
+load with a balanced pitch with no features, and their footmarks start from the next over.
+
+### The page
+
+The match state gains the pitch's visible features and each ball's landing. A pitch map beside the ground shows the 22
+yards, the features, and where the over's balls landed. The conditions panel describes the pitch type and features, the
+commentary uses the trajectory ("pitched short", "kept low", "spat out of the rough"), and `ShotDirection` weights its
+zones by line, length and hand when a ball has a trajectory.
+
+## Steps (one PR each, with the determinism test unchanged)
+
+1. **Types (done).** The `model.pitch` types, `Landing` and `Delivery.landing`. Nothing uses them.
+2. **Pitch types and surface.** `PitchType`, `PitchFeature`, `PitchSurface`, drawn when a match is made, saved (format
+   8), and described in the conditions panel. `Match.pitch()` follows the type's curve.
+3. **Plans and bowling them.** `TargetChooser`, `PlayerMind.plan`, `TrajectoryModel` with `Delivering`, and the
+   trajectory on each `BallResult`, saved. The calculator still ignores landings, so results don't change yet.
+4. **Landings change the ball.** `LandingEffect`, the dismissal mix and wides by line, calibrated with the simulator's
+   detailed mode (from step 7, which can land here first).
+5. **Footmarks.** Rough from follow-throughs, growing and drying, with spinners and angles aiming at it.
+6. **Perception and captaincy.** What `MatchStage` shows, hidden patches learnt from trajectories, and the toss and
+   bowler choice reading the pitch.
+7. **Simulator and calibration.** A detailed mode for `InningsSimulator`, `CalibrationReport` figures for landings on
+   target and dismissals by length and feature, and a determinism test for the detailed mode.
+8. **The page.** Pitch map, commentary and shot directions.
+
+## Towards a physical simulation
+
+The trajectory is qualitative for now: a landing spot drawn around the target, and swing, deviation and bounce drawn
+from the conditions, which `LandingEffect` turns into rating edges and a dismissal mix. A physical model would work the
+ball out instead, and the design keeps the way open to it:
+
+- **What it would model.** The release (height, the bowler's position on the crease from their angle, speed, seam
+  position or spin rate and axis), flight (drag, swing from the ball's condition and the air, drift and dip for
+  spinners), the bounce (each area of the pitch with its own restitution and friction, so a low patch is low
+  restitution, a crack an uneven surface that throws the seam, rough high friction), and the ball's path from the bounce
+  to the batter. Outcomes would come partly from geometry: whether it would hit the stumps, whether it passes the edge,
+  where it meets the bat.
+- **What's already in place.** `PitchSpot` and `Trajectory` are in physical units, and step 2's features have a place
+  and a size, so a physical model reads and fills in the same records. `TrajectoryModel` is the seam: `Delivering` is
+  the qualitative implementation, and a `PhysicalTrajectoryModel` could replace it, returning a `Trajectory` (or a
+  richer subtype with heights and speeds at the batter). `LandingEffect` is kept apart from the model that produces the
+  trajectory, so it can keep turning trajectories into odds while geometric outcomes are added one at a time.
+- **Where it would run.** The `simulate.des` experiment already splits a ball into events (`BowlerStartsRunUpEvent`,
+  `BallPitchesEvent`, `BatterMeetsBallEvent`), which is the natural place for a ball worked out step by step.
+- **What it must keep.** The same rules as now: its own random stream, a neutral setting that changes nothing, and
+  calibration against `CalibrationReport`'s targets.
+
+## Open questions
+
+1. Should the user be able to set a bowling plan, through `UserCaptain`? Not for now: bowlers decide, and the user sees
+   the result.
+2. Should pitch types belong to grounds? Yes once there are grounds (see `docs/ideas.md`); until then each match draws
+   one.

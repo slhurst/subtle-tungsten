@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
+import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
@@ -229,7 +230,8 @@ public class OverCalculator {
         Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping) {
             PlayerMind batter = minds.batting().mind(striker);
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
-                    minds.bowling().mind(bowler).fatigue(), keeping, batter.pressure(), weather, phase, nonStriker);
+                    minds.bowling().mind(bowler).fatigue(), keeping, batter.pressure(), weather, phase, nonStriker,
+                    Landing.NEUTRAL);
         }
 
         public Conditions {
