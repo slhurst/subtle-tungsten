@@ -530,9 +530,10 @@ public final class MatchMapper {
                 aggression.put(batter.name(), innings.getAggression(batter));
             }
         }
+        Map<Player, FieldSetting> allKept = innings.getKeptFields();
         Map<String, SavedField> keptFields = new LinkedHashMap<>();
         for (Player bowler : innings.getBowlingTeam().players()) {
-            FieldSetting kept = innings.getKeptFields().get(bowler);
+            FieldSetting kept = allKept.get(bowler);
             if (kept != null) {
                 keptFields.put(bowler.name(), saved(kept));
             }
