@@ -13,6 +13,10 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -139,6 +143,33 @@ class CommentatorTest {
         for (int i = 0; i < outcomes.size(); i++) {
             assertStarts("Anderson to Amla, " + outcomes.get(i), lines.get(i));
         }
+    }
+
+    /**
+     * @return what the commentary says of a dot ball from Anderson that took this path
+     */
+    private String dotOn(double fromStumpsM, Bounce bounce) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(runs(0)), amla, cook));
+        PitchSpot spot = new PitchSpot(fromStumpsM, 0);
+        Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce);
+        return Commentator.commentary(match(1, innings), _ -> trajectory).getFirst().text();
+    }
+
+    @Test
+    void theTrajectorySaysHowTheBallPitchedAndBounced() {
+        String plain = commentaryOn(runs(0)).getFirst().text();
+        String start = "Anderson to Amla, ";
+        String outcome = plain.substring(start.length());
+
+        assertEquals(plain, dotOn(7, Bounce.TRUE), "a good length that bounced true goes unremarked");
+        assertEquals(start + "a full toss, " + outcome, dotOn(-0.5, Bounce.KEPT_LOW));
+        assertEquals(start + "a yorker, " + outcome, dotOn(1, Bounce.TRUE));
+        assertEquals(start + "pitched up, " + outcome, dotOn(4, Bounce.TRUE));
+        assertEquals(start + "back of a length, " + outcome, dotOn(9, Bounce.TRUE));
+        assertEquals(start + "pitched short, " + outcome, dotOn(12, Bounce.TRUE));
+        assertEquals(start + "kept low, " + outcome, dotOn(7, Bounce.KEPT_LOW));
+        assertEquals(start + "pitched short and climbed steeply, " + outcome, dotOn(12, Bounce.STEEP));
     }
 
     @Test
