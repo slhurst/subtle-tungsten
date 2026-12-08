@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -9,7 +11,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -29,9 +33,6 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * Builds both sides' minds from the scorecard, as the players would perceive the innings before its next ball.
      * Minds aren't saved, so this is how they're brought back at the start of each request. They keep no hold on the
      * innings, so can be used once its lock is released.
-     * <p>
-     * Each mind starts fresh and is shown every ball and break of the innings so far, including any over in progress,
-     * so it reaches the same state that following the innings ball by ball would.
      *
      * @param stage          where the match has got to: its workload says how tired the bowlers are and when the
      *                       breaks fell
@@ -39,31 +40,55 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * @param bowlingCaptain the captain of the side bowling
      */
     public static MatchMinds of(Innings innings, MatchStage stage, Captain battingCaptain, Captain bowlingCaptain) {
-        Workload workload = stage.workload();
-        List<Over> overs = innings.getOvers();
-        // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
-        SideMinds batting = new SideMinds(innings.getBattingTeam(), battingCaptain,
-                p -> new PlayerMind(p, innings.getAggression(p), 0));
-        SideMinds bowling = new SideMinds(innings.getBowlingTeam(), bowlingCaptain,
-                p -> new PlayerMind(p, innings.getAggression(p), workload.ratingCost(p, overs)));
-        MatchMinds minds = new MatchMinds(batting, bowling);
+        return of(innings, innings.getPartOver(), stage.workload(), battingCaptain, bowlingCaptain);
+    }
 
+    /**
+     * As {@link #of(Innings, MatchStage, Captain, Captain)}, but with the over in progress given rather than taken
+     * from the innings. The innings only learns of an over once it has finished or stopped, so while one is being
+     * bowled it may have a new batter in, or a review decided, that the innings' part-over doesn't have yet.
+     * <p>
+     * Each mind reaches the state it would have from being shown every ball and break of the innings so far,
+     * including those of the over in progress, as when following the innings ball by ball. Rather than show every
+     * ball to all 22 minds, which costs a lot over a long innings rebuilt before every over, it works out each
+     * batter's innings and the pressure once, with the same {@link BatterState#after}, {@link BatterState#afterBreak}
+     * and {@link Pressure#after} that {@link PlayerMind#observe} and {@link PlayerMind#observeBreak} use.
+     *
+     * @param current  the over in progress, or {@code null} if the next one hasn't started. A break just before it
+     *                 still counts, as the batters walk out after it
+     * @param workload how tired the bowlers are, and when the breaks fell
+     */
+    public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
+                                Captain bowlingCaptain) {
+        List<Over> overs = innings.getOvers();
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
-        // The next over always has a slot, even before its first ball, so that a break straight after the latest
-        // finished over still falls before the ball to come
-        PartOver partOver = innings.getPartOver();
-        balls.add(partOver != null ? partOver.balls() : List.of());
+        balls.add(current == null ? List.of() : current.balls());
         int oversBeforeBreak = workload.oversBeforeLatestBreak(overs.size());
+        // Only the batters who have faced a ball are listed, as a break leaves one who hasn't as new as before
+        Map<Player, BatterState> batters = new HashMap<>();
+        Pressure pressure = Pressure.NONE;
         for (int i = 0; i < balls.size(); i++) {
             // Only the latest break matters, as each one starts the count again. One before the first over is no
             // break for the batters, who haven't faced a ball yet
             if (i == oversBeforeBreak && i > 0) {
-                minds.observeBreak();
+                batters.replaceAll((_, state) -> state.afterBreak());
             }
-            balls.get(i).forEach(minds::observe);
+            for (BallResult ball : balls.get(i)) {
+                batters.put(ball.batter(), batters.getOrDefault(ball.batter(), BatterState.NEW).after(ball));
+                pressure = pressure.after(ball);
+            }
         }
-        return minds;
+
+        Pressure sharedPressure = pressure;
+        // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
+        SideMinds batting = new SideMinds(innings.getBattingTeam(), battingCaptain,
+                p -> new PlayerMind(p, innings.getAggression(p), 0, batters.getOrDefault(p, BatterState.NEW),
+                        sharedPressure));
+        SideMinds bowling = new SideMinds(innings.getBowlingTeam(), bowlingCaptain,
+                p -> new PlayerMind(p, innings.getAggression(p), workload.ratingCost(p, overs),
+                        batters.getOrDefault(p, BatterState.NEW), sharedPressure));
+        return new MatchMinds(batting, bowling);
     }
 
     /**

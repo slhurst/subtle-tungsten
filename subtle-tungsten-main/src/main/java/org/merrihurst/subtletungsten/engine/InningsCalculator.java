@@ -1,11 +1,9 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Iterables;
-import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.InningsPhase;
-import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -21,10 +19,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 
 /**
@@ -48,7 +43,8 @@ public class InningsCalculator {
     }
 
     /**
-     * @param captain decides, for the side bowling, when to take a new ball
+     * @param captain decides, for the side bowling, when to take a new ball. It also captains both sides' minds:
+     *                nothing asks a captain to decide during an over yet, so for now the user's side has it too
      */
     @Autowired
     public InningsCalculator(OverCalculator overCalculator, Captain captain) {
@@ -305,26 +301,21 @@ public class InningsCalculator {
      */
     private OverOutcome bowl(Innings innings, PartOver start, boolean chooseBatters, PitchAttributes pitch,
                              Workload workload, Weather weather, Appeal.Side userSide) {
-        // The innings' overs don't include this one, so the bowler is as tired as when it started
-        double fatigue = workload.ratingCost(start.bowler(), innings.getOvers());
-        List<BallResult> ballsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).toList();
-        int runsInFinishedOvers = ballsInFinishedOvers.stream().mapToInt(BallResult::runs).sum();
-        int oversBeforeBreak = workload.oversBeforeLatestBreak(innings.getOvers().size());
+        // Built from the over being bowled rather than the innings' part-over, as it may have a new batter in or a
+        // review decided. The innings' overs don't include it, so the bowler is as tired as when it started. The
+        // minds follow the over from here, including after a wicket that stops it, so they're built only once
+        MatchMinds minds = MatchMinds.of(innings, start, workload, captain, captain);
+        int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream())
+                .mapToInt(BallResult::runs).sum();
         PartOver state = start;
         while (true) {
             PartOver current = state;
-            // Counting means going through the whole innings, so do it once per batter rather than once per ball
-            Map<Player, BatterState> batters = new HashMap<>();
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
-                    OverCalculator.OnWicket.STOP,
-                    innings::getAggression, pitch,
-                    batter -> batters.computeIfAbsent(batter, b -> batterState(innings, current, b, oversBeforeBreak)),
-                    captain.takeNewBall(innings).age(), fatigue,
-                    Pressure.of(Iterables.concat(ballsInFinishedOvers, current.balls())), weather,
+                    OverCalculator.OnWicket.STOP, pitch, minds, captain.takeNewBall(innings).age(), weather,
                     InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size()),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
                             innings.reviewsLeft(Appeal.Side.BOWLING, current), userSide)));
@@ -347,31 +338,6 @@ public class InningsCalculator {
                 }
             }
         }
-    }
-
-    /**
-     * @param oversBeforeBreak how many of the innings' overs had been bowled when the latest break fell, or 0 if none
-     *                         has
-     * @return where the batter's innings has got to, in the finished overs and {@code current}
-     */
-    static BatterState batterState(Innings innings, PartOver current, Player batter, int oversBeforeBreak) {
-        List<List<BallResult>> overs = new ArrayList<>();
-        innings.getOvers().forEach(o -> overs.add(o.ballResults()));
-        overs.add(current.balls());
-        BatterState state = BatterState.NEW;
-        for (int i = 0; i < overs.size(); i++) {
-            // Only the latest break matters, as each one starts the count again. One before the first over is no
-            // break for the batters, who haven't faced a ball yet
-            if (i == oversBeforeBreak && i > 0) {
-                state = state.afterBreak();
-            }
-            for (BallResult ball : overs.get(i)) {
-                if (batter.equals(ball.batter())) {
-                    state = state.after(ball);
-                }
-            }
-        }
-        return state;
     }
 
     private static OverOutcome rejected(String reason) {
