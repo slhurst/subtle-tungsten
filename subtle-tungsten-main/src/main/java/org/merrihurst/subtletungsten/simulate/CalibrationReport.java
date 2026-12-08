@@ -3,18 +3,30 @@ package org.merrihurst.subtletungsten.simulate;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.Length;
+import org.merrihurst.subtletungsten.model.pitch.Line;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Figures from many simulated innings, set against what real cricket looks like, so that tuning the odds can be measured
@@ -24,10 +36,49 @@ import java.util.Objects;
  * @param balls        legal balls, so not counting wides and no-balls
  * @param boundaryRuns runs off the bat in 4s and 6s
  * @param extras       runs that weren't off the bat
+ * @param landings     where the balls landed, which has no balls in it unless that was modelled
  */
 public record CalibrationReport(MatchType matchType, int innings, List<Batting> batting, List<Bowling> bowling,
                                 Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns,
-                                int extras) {
+                                int extras, Landings landings) {
+
+    /**
+     * Where balls landed, and who they got out. Only balls with a trajectory count, wides and no-balls among them.
+     *
+     * @param balls    how many there were
+     * @param onTarget how many pitched in both the length and the line they were aimed at
+     * @param byLength what came of each length
+     * @param byGround what came of balls that pitched on each kind of ground. One on two kinds counts for both
+     */
+    public record Landings(int balls, int onTarget, Map<Length, Outcomes> byLength, Map<Ground, Outcomes> byGround) {
+        public double onTargetShare() {
+            return ratio(100.0 * onTarget, balls);
+        }
+    }
+
+    /**
+     * What a ball pitched on: a feature of the pitch, the rough, or none of those.
+     */
+    public enum Ground {
+        CLEAR, CRACK, LOW_PATCH, HIGH_SPOT, ROUGH
+    }
+
+    /**
+     * What came of some balls.
+     */
+    public record Outcomes(int balls, Map<WicketType, Integer> dismissals) {
+        public int wickets() {
+            return dismissals.values().stream().mapToInt(Integer::intValue).sum();
+        }
+
+        public double ballsPerWicket() {
+            return ratio(balls, wickets());
+        }
+
+        public double dismissalShare(WicketType type) {
+            return ratio(100.0 * dismissals.getOrDefault(type, 0), wickets());
+        }
+    }
 
     public record Batting(String name, int innings, int runs, int balls, int outs) {
         /**
@@ -95,9 +146,17 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
     }
 
     /**
-     * @param completed finished innings, all of the same match type
+     * For innings on pitches without features.
      */
     public static CalibrationReport of(List<Innings> completed) {
+        return of(completed, Collections.nCopies(completed.size(), PitchSurface.NEUTRAL));
+    }
+
+    /**
+     * @param completed finished innings, all of the same match type
+     * @param surfaces  the pitch each was played on, in the same order
+     */
+    public static CalibrationReport of(List<Innings> completed, List<PitchSurface> surfaces) {
         if (completed.isEmpty()) {
             throw new IllegalArgumentException("There are no innings to report on");
         }
@@ -168,7 +227,77 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         List<Bowling> bowlers = new ArrayList<>();
         bowling.forEach((name, t) -> bowlers.add(new Bowling(name, t.balls, t.runs, t.wickets)));
         return new CalibrationReport(completed.getFirst().getMatchType(), completed.size(), List.copyOf(batters),
-                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras);
+                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, landings(completed, surfaces));
+    }
+
+    private static Landings landings(List<Innings> completed, List<PitchSurface> surfaces) {
+        int balls = 0;
+        int onTarget = 0;
+        Map<Length, Outcomes> byLength = new EnumMap<>(Length.class);
+        Map<Ground, Outcomes> byGround = new EnumMap<>(Ground.class);
+        for (int i = 0; i < completed.size(); i++) {
+            PitchSurface surface = surfaces.get(i);
+            List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
+            // Gathered an over at a time, so that each ball is judged against the rough there was when it was bowled
+            int overNumber = 0;
+            for (Over over : completed.get(i).getOvers()) {
+                // The rough there was when the over was bowled, and the end its balls were bowled towards
+                Footmarks footmarks = Footmarks.of(followThroughs);
+                End end = End.of(overNumber).opposite();
+                int speed = over.bowler().bowlingAttributes().speedInMph();
+                for (BallResult ball : over.ballResults()) {
+                    Trajectory trajectory = ball.trajectory();
+                    if (trajectory == null) {
+                        continue;
+                    }
+                    BattingHand hand = ball.batter().battingAttributes().hand();
+                    Length length = Length.of(trajectory.landed(), speed);
+                    balls++;
+                    if (length == Length.of(trajectory.target(), speed)
+                            && Line.of(trajectory.landed(), hand) == Line.of(trajectory.target(), hand)) {
+                        onTarget++;
+                    }
+                    add(byLength, length, ball);
+                    // A full toss doesn't pitch on anything
+                    if (length != Length.FULL_TOSS) {
+                        for (Ground ground : ground(surface, footmarks, end, trajectory.landed())) {
+                            add(byGround, ground, ball);
+                        }
+                    }
+                }
+                for (BallResult ball : over.ballResults()) {
+                    if (ball.trajectory() != null) {
+                        followThroughs.add(new Footmarks.FollowThrough(End.of(overNumber),
+                                over.bowler().bowlingAttributes().arm(), ball.trajectory().angle(), speed));
+                    }
+                }
+                overNumber++;
+            }
+        }
+        return new Landings(balls, onTarget, byLength, byGround);
+    }
+
+    private static Set<Ground> ground(PitchSurface surface, Footmarks footmarks, End end, PitchSpot spot) {
+        Set<Ground> ground = EnumSet.noneOf(Ground.class);
+        for (PitchFeature feature : surface.featuresAt(end, spot)) {
+            ground.add(switch (feature) {
+                case PitchFeature.Crack _ -> Ground.CRACK;
+                case PitchFeature.LowPatch _ -> Ground.LOW_PATCH;
+                case PitchFeature.HighSpot _ -> Ground.HIGH_SPOT;
+            });
+        }
+        if (footmarks.patches().stream().anyMatch(rough -> rough.covers(end, spot))) {
+            ground.add(Ground.ROUGH);
+        }
+        return ground.isEmpty() ? EnumSet.of(Ground.CLEAR) : ground;
+    }
+
+    private static <K> void add(Map<K, Outcomes> outcomes, K key, BallResult ball) {
+        Outcomes before = outcomes.getOrDefault(key, new Outcomes(0, new EnumMap<>(WicketType.class)));
+        if (ball.wicket()) {
+            before.dismissals().merge(ball.wicketType(), 1, Integer::sum);
+        }
+        outcomes.put(key, new Outcomes(before.balls() + 1, before.dismissals()));
     }
 
     public int wickets() {
@@ -213,7 +342,20 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         line(out, "%n%-20s%8s%8s%8s%8s", "Bowler", "Overs", "Wickets", "Average", "Econ");
         bowling.forEach(b -> line(out, "%-20s%8s%8d%8s%8s", b.name(), Scorecard.formatOvers(b.balls()), b.wickets(),
                 figure(b.average()), figure(b.economy())));
+        if (landings.balls() > 0) {
+            line(out, "%nLanded on target: %.1f%%", landings.onTargetShare());
+            outcomes(out, "Length", landings.byLength());
+            outcomes(out, "Pitched on", landings.byGround());
+        }
         return out.toString();
+    }
+
+    private static void outcomes(StringBuilder out, String heading, Map<?, Outcomes> outcomes) {
+        line(out, "%n%-16s%10s%8s%8s%8s%8s%8s", heading, "Balls", "B/W", "Caught%", "Bowled%", "LBW%", "St%");
+        outcomes.forEach((key, o) -> line(out, "%-16s%10d%8s%8s%8s%8s%8s", key, o.balls(),
+                figure(o.ballsPerWicket()), figure(o.dismissalShare(WicketType.CAUGHT)),
+                figure(o.dismissalShare(WicketType.BOWLED)), figure(o.dismissalShare(WicketType.LBW)),
+                figure(o.dismissalShare(WicketType.STUMPED))));
     }
 
     private static Measure measure(String name, double value, Range range) {

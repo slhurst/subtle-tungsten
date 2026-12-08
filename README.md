@@ -50,6 +50,10 @@ To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.s
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
 boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.
 
+Each format is then simulated again in detail, as the app plays: each innings draws a pitch, taken half way through a
+match, and every ball is aimed, landed and judged by where it landed. That report adds how often bowlers hit their
+target, and what came of each length and of balls on cracks, low patches, high spots and rough.
+
 ### Ball calculators
 
 The app decides each ball with `AttributeBasedBallCalculator` by default. It weighs the batter's seam, spin,

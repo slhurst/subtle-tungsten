@@ -2,11 +2,14 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
+import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.PitchInPlay;
+import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -15,7 +18,11 @@ import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -29,9 +36,18 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Function;
+import java.util.random.RandomGenerator;
 
 @Component
 public class InningsSimulator {
+    /**
+     * Each innings is played on the pitch as it is half way through a match, which on a balanced pitch is
+     * {@link PitchAttributes#MIDWAY}, so that detailed results can be set against neutral ones. Footmarks build up over
+     * the innings, and bowlers learn its patches, but there is nothing left by earlier innings.
+     */
+    static final double PROGRESS = 0.5;
+
     private final TeamRepository teamRepository;
 
     public InningsSimulator(TeamRepository teamRepository) {
@@ -47,11 +63,52 @@ public class InningsSimulator {
 
     public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam)
             throws ExecutionException, InterruptedException {
+        return analyse(bound, matchType, bowlingTeam, battingTeam, null);
+    }
+
+    /**
+     * Like {@link #massAnalysis(int, MatchType, Team, Team)}, but in detail: every ball is aimed, lands somewhere and is
+     * judged by where it did. Each innings has a pitch of its own, drawn as a match's is.
+     */
+    public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
+                                                          Team battingTeam)
+            throws ExecutionException, InterruptedException {
+        return analyse(bound, matchType, bowlingTeam, battingTeam, PitchPreparation::draw);
+    }
+
+    /**
+     * {@link #detailedAnalysis(int, MatchType, Team, Team)} with every innings on the same pitch, to see what that pitch
+     * does.
+     */
+    public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
+                                                          Team battingTeam, PitchSurface surface)
+            throws ExecutionException, InterruptedException {
+        Objects.requireNonNull(surface, "surface");
+        return analyse(bound, matchType, bowlingTeam, battingTeam, _ -> surface);
+    }
+
+    /**
+     * The default teams in detail, as {@link #massAnalysis(int, MatchType)} plays them.
+     */
+    public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType)
+            throws ExecutionException, InterruptedException {
+        return detailedAnalysis(bound, matchType, teamRepository.getTeamByName("sa2016"),
+                teamRepository.getTeamByName("eng2016"));
+    }
+
+    /**
+     * @param pitches draws each innings' pitch if it's to be played in detail, or {@code null} not to model where balls
+     *                land
+     */
+    private InningsSimulatorResultWrapper analyse(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam,
+                                                  Function<RandomGenerator, PitchSurface> pitches)
+            throws ExecutionException, InterruptedException {
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
         int[] overs = new int[bound];
 
         List<Innings> completed = new ArrayList<>(bound);
+        List<PitchSurface> surfaces = new ArrayList<>(bound);
 
         int seedForMax = 0;
         int maxRuns = 0;
@@ -61,7 +118,7 @@ public class InningsSimulator {
         List<Future<SimulationResult>> futures = new ArrayList<>(bound);
         try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
             for (int i = 0; i < bound; i++) {
-                futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType)));
+                futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType, pitches)));
             }
         }
         for (Future<SimulationResult> future : futures) {
@@ -70,6 +127,7 @@ public class InningsSimulator {
             int i = seed - 1;
             Innings innings = simulationResult.innings;
             completed.add(innings);
+            surfaces.add(simulationResult.surface);
             runs[i] = innings.getRuns();
             overs[i] = innings.getOvers().size();
 
@@ -87,11 +145,13 @@ public class InningsSimulator {
         System.out.printf("Took %dms to run %s innings%n", end - start, bound);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, getBallCalculator(seedForMax, matchType)), battingTeam);
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, pitches,
+                getBallCalculator(seedForMax, matchType)).innings, battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, getBallCalculator(seedForMin, matchType)), battingTeam);
-        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin, CalibrationReport.of(completed));
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, pitches,
+                getBallCalculator(seedForMin, matchType)).innings, battingTeam);
+        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin, CalibrationReport.of(completed, surfaces));
     }
 
     /**
@@ -100,15 +160,29 @@ public class InningsSimulator {
      * calculator's, so the innings is still the same every time for a seed and the balls draw the same numbers as
      * they would without form. Fielding and umpiring draw from generators split off the form's once the form is drawn,
      * for the same reason. The computer's captain asks for both sides' reviews.
+     * <p>
+     * In detail, the generator that lands the balls and the one that draws the pitch are split off after those, so
+     * they move nothing else.
      */
-    private static Innings calculateParticularSeed(Team bowlingXi, Team battingXi, int seed, MatchType matchType, BallCalculator ballCalculator) {
+    private static SimulationResult calculateParticularSeed(Team bowlingXi, Team battingXi, int seed,
+                                                            MatchType matchType,
+                                                            Function<RandomGenerator, PitchSurface> pitches,
+                                                            BallCalculator ballCalculator) {
         SplittableRandom formRandom = new SplittableRandom(seed);
         Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
         Team battingTeam = Form.drawFor(battingXi, formRandom);
         // Split in this order, so that fielding draws what it did before there were umpiring errors
         Fielding fielding = Fielding.seeded(formRandom.split());
-        OverCalculator overCalculator = new OverCalculator(ballCalculator, fielding,
-                Umpiring.seeded(formRandom.split()));
+        Umpiring umpiring = Umpiring.seeded(formRandom.split());
+        OverCalculator overCalculator;
+        PitchSurface surface = PitchSurface.NEUTRAL;
+        if (pitches == null) {
+            overCalculator = new OverCalculator(ballCalculator, fielding, umpiring);
+        } else {
+            overCalculator = new OverCalculator(ballCalculator, fielding, umpiring,
+                    Delivering.seeded(formRandom.split()));
+            surface = pitches.apply(formRandom.split());
+        }
         // Both sides are captained by the same rules
         Captain captain = new RulebookCaptain();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
@@ -117,14 +191,22 @@ public class InningsSimulator {
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
-                .withMatchType(matchType);
+                .withMatchType(matchType).withPitch(surface);
+        PitchAttributes whole = surface.type().at(PROGRESS, 1);
         do {
+            InningsCalculator calculator = inningsCalculator;
+            if (pitches != null) {
+                // As the app does, rebuild what the balls so far have done to the pitch and given away about it
+                Footmarks footmarks = Match.footmarksFrom(List.of(innings));
+                List<PitchFeature> learnt = Match.patchesLearntFrom(surface, List.of(innings));
+                stage = stage.withFootmarks(footmarks).withPatches(learnt);
+                calculator = inningsCalculator.on(new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt));
+            }
             Player bowler = captain.chooseBowler(innings, stage);
             captain.instructBatters(innings);
-            inningsCalculator.calculateNextOver(innings, bowler, captains, PitchAttributes.MIDWAY, stage.workload(),
-                    Weather.NEUTRAL);
+            calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
-        return innings;
+        return new SimulationResult(seed, innings, surface);
     }
 
     private void analyseInnings(Innings innings, Team battingTeam) {
@@ -170,11 +252,13 @@ public class InningsSimulator {
     }
 
     private record InningsCalculatorTask(int seed, Team bowlingTeam, Team battingTeam,
-                                         MatchType matchType) implements Callable<SimulationResult> {
+                                         MatchType matchType, Function<RandomGenerator, PitchSurface> pitches)
+            implements Callable<SimulationResult> {
 
         @Override
         public SimulationResult call() {
-            return new SimulationResult(seed, calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, getBallCalculator(seed, matchType)));
+            return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches,
+                    getBallCalculator(seed, matchType));
         }
     }
 
@@ -182,7 +266,7 @@ public class InningsSimulator {
         return new DesBallCalculator(seed);
     }
 
-    private record SimulationResult(int seed, Innings innings) {
+    private record SimulationResult(int seed, Innings innings, PitchSurface surface) {
     }
 
     public record InningsSimulatorResultWrapper(int[] overs, int[] runs, int seedForMax, int seedForMin,

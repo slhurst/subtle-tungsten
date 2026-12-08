@@ -417,7 +417,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * the latest innings, so call it while holding that innings' lock.
      */
     public Footmarks footmarks() {
-        return footmarksBefore(Integer.MAX_VALUE);
+        return footmarksFrom(inningses);
     }
 
     /**
@@ -427,6 +427,17 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @param over the over's place in the latest innings, counting from 0
      */
     public Footmarks footmarksBefore(int over) {
+        return footmarksFrom(inningses, over);
+    }
+
+    /**
+     * {@link #footmarks()} for innings that needn't be a match's, such as the batch simulator's.
+     */
+    public static Footmarks footmarksFrom(List<Innings> inningses) {
+        return footmarksFrom(inningses, Integer.MAX_VALUE);
+    }
+
+    private static Footmarks footmarksFrom(List<Innings> inningses, int over) {
         List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
         for (int n = 0; n < inningses.size(); n++) {
             Innings innings = inningses.get(n);
@@ -462,6 +473,13 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * holding that innings' lock.
      */
     public List<PitchFeature> learntPatches() {
+        return patchesLearntFrom(surface, inningses);
+    }
+
+    /**
+     * {@link #learntPatches()} for innings that needn't be a match's, played on this pitch.
+     */
+    public static List<PitchFeature> patchesLearntFrom(PitchSurface surface, List<Innings> inningses) {
         List<PitchFeature> hidden = surface.features().stream()
                 .filter(f -> !(f instanceof PitchFeature.Crack))
                 .toList();

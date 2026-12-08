@@ -46,9 +46,15 @@ class DeliveringTest {
     }
 
     private static double onTarget(BowlingSituation situation) {
+        return onTarget(situation, TargetChooser.choose(situation));
+    }
+
+    private static double onTarget(BowlingSituation situation, BowlingPlan plan) {
+        Delivering delivering = Delivering.seeded(new Random(1));
         int speed = situation.bowler().speedInMph();
         BattingHand hand = BattingHand.RIGHT;
-        return share(bowl(situation, PitchAttributes.MIDWAY),
+        return share(Stream.generate(() -> delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY))
+                        .limit(BALLS).toList(),
                 t -> Length.of(t.landed(), speed) == Length.of(t.target(), speed)
                         && Line.of(t.landed(), hand) == Line.of(t.target(), hand));
     }
@@ -65,8 +71,11 @@ class DeliveringTest {
     void swingDoesNotChangeHowOftenTheTargetIsHit() {
         BowlingSituation swinging = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 50), BATTER)
                 .withBallAge(0).withWeather(new Weather(Weather.Sky.OVERCAST, false));
-        // The new ball is pitched up, so this is a different target from the others
-        assertEquals(0.6, onTarget(swinging), 0.015);
+        // The new ball is pitched up, and a full length is twice as long as a good one, so it's hit more often than a
+        // good length
+        BowlingPlan full = TargetChooser.choose(swinging);
+        BowlingSituation still = BowlingSituation.of(swinging.bowler(), BATTER);
+        assertEquals(onTarget(still, full), onTarget(swinging, full), 0.015);
     }
 
     @Test
@@ -74,6 +83,19 @@ class DeliveringTest {
         Player bowler = bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 50);
         assertEquals(0.55, onTarget(BowlingSituation.of(bowler, BATTER).withFatigue(10)), 0.015);
         assertEquals(0.65, onTarget(BowlingSituation.of(bowler.withForm(10), BATTER)), 0.015);
+    }
+
+    @Test
+    void fullBallsScatterNoMoreInLengthThanGoodOnes() {
+        BowlingSituation good = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER);
+        BowlingSituation full = good.withBallAge(0).withWeather(new Weather(Weather.Sky.OVERCAST, false));
+        assertEquals(lengthSpread(good), lengthSpread(full), 0.02);
+    }
+
+    private static double lengthSpread(BowlingSituation situation) {
+        return Math.sqrt(bowl(situation, PitchAttributes.MIDWAY).stream()
+                .mapToDouble(t -> Math.pow(t.landed().fromStumpsM() - t.target().fromStumpsM(), 2))
+                .average().orElseThrow());
     }
 
     private static double meanSwing(BowlingArm arm, BowlingStyle style, int ballAge, Weather weather) {
