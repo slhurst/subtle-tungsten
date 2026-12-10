@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
@@ -21,6 +22,7 @@ import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -212,6 +214,85 @@ public class InningsSimulator {
             calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return new SimulationResult(seed, innings, surface);
+    }
+
+    /**
+     * Plays whole matches in detail, as the app does, so that each innings is played on the pitch as the earlier ones
+     * left it: worn by the time that has gone and scuffed by every follow-through so far. The innings are then compared
+     * by their place in the match, which is what calibrates late-match rough. Played this way, a match draws far more
+     * from its generators than one innings does, so it's no use for comparing with {@link #massAnalysis}.
+     *
+     * The sides take turns to bat first, so that each place in a match has as many innings by one side as the other,
+     * and a difference between places isn't just a difference between the sides' bowlers.
+     */
+    public MatchCalibration matchAnalysis(int bound, MatchType matchType, Team oneSide, Team otherSide)
+            throws ExecutionException, InterruptedException {
+        List<Future<List<Innings>>> futures = new ArrayList<>(bound);
+        try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
+            for (int i = 0; i < bound; i++) {
+                int seed = i + 1;
+                Team battingFirst = seed % 2 != 0 ? otherSide : oneSide;
+                Team bowlingFirst = seed % 2 != 0 ? oneSide : otherSide;
+                futures.add(executorService.submit(() -> playMatch(bowlingFirst, battingFirst, seed, matchType)));
+            }
+        }
+        List<List<Innings>> matches = new ArrayList<>(bound);
+        for (Future<List<Innings>> future : futures) {
+            matches.add(future.get());
+        }
+        return MatchCalibration.of(matchType, matches);
+    }
+
+    /**
+     * The default teams, as {@link #massAnalysis(int, MatchType)} plays them.
+     */
+    public MatchCalibration matchAnalysis(int bound, MatchType matchType)
+            throws ExecutionException, InterruptedException {
+        return matchAnalysis(bound, matchType, teamRepository.getTeamByName("sa2016"),
+                teamRepository.getTeamByName("eng2016"));
+    }
+
+    /**
+     * Plays one match, with the generators split as {@link #calculateParticularSeed} splits them in detail. The sides
+     * take turns to bat, as the follow-on is never enforced, and the computer's captain makes every decision for both.
+     *
+     * @return the match's innings, in the order they were played
+     */
+    static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType) {
+        SplittableRandom formRandom = new SplittableRandom(seed);
+        Team bowlingFirst = Form.drawFor(bowlingXi, formRandom);
+        Team battingFirst = Form.drawFor(battingXi, formRandom);
+        Fielding fielding = Fielding.seeded(formRandom.split());
+        Umpiring umpiring = Umpiring.seeded(formRandom.split());
+        OverCalculator overCalculator = new OverCalculator(getBallCalculator(seed, matchType), fielding, umpiring,
+                Delivering.seeded(formRandom.split()));
+        PitchSurface surface = PitchPreparation.draw(formRandom.split());
+        Captain captain = new RulebookCaptain();
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
+        InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
+        Match match = new Match(seed, ImmutableList.of(), battingFirst, bowlingFirst, matchType, null,
+                MatchWeather.NEUTRAL, surface);
+        while (!match.isComplete()) {
+            Innings latest = match.getLatestInnings();
+            Team batting = latest == null ? battingFirst : latest.getBowlingTeam();
+            Team bowling = batting.equals(battingFirst) ? bowlingFirst : battingFirst;
+            // The rule itself, not the captain's: a captain never declares for the match's player team, which is
+            // the user's in the app
+            Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), matchType);
+            if (match.isFinalInningsNext()) {
+                innings.setRunsToWin(match.runsFor(bowling) - match.runsFor(batting) + 1);
+            }
+            innings.setMaxOvers(match.maxOversForNextInnings());
+            match = match.withInnings(innings);
+            while (innings.getStatus() != InningsStatus.COMPLETE) {
+                MatchStage stage = MatchStage.of(match);
+                Player bowler = captain.chooseBowler(innings, stage);
+                captain.instructBatters(innings);
+                inningsCalculator.on(PitchInPlay.of(match)).settingFields(stage).calculateNextOver(innings, bowler,
+                        captains, match.pitch(), stage.workload(), match.weatherNow());
+            }
+        }
+        return match.inningses();
     }
 
     private void analyseInnings(Innings innings, Team battingTeam) {

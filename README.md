@@ -54,6 +54,10 @@ Each format is then simulated again in detail, as the app plays: each innings dr
 match, and every ball is aimed, landed and judged by where it landed. That report adds how often bowlers hit their
 target, and what came of each length and of balls on cracks, low patches, high spots and rough.
 
+Last, each format is played as whole matches, with each innings on the pitch the earlier ones left: worn by the time
+gone and scuffed by every follow-through. That report compares innings by their place in the match, with runs per
+wicket against the first innings' and the spinners' share of the wickets.
+
 ### Ball calculators
 
 The app decides each ball with `AttributeBasedBallCalculator` by default. It weighs the batter's seam, spin,

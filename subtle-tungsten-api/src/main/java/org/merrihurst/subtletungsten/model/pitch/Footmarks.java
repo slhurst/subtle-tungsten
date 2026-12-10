@@ -36,9 +36,13 @@ public record Footmarks(List<Rough> patches) {
      */
     private static final double HALF_DEPTH_WEAR = 900;
 
-    /** What the deepest rough adds on a pitch that has completely dried. */
-    private static final int MAX_EXTRA_SPIN = 40;
-    private static final int MAX_EXTRA_BOUNCE = 20;
+    /**
+     * What the deepest rough adds on a pitch that has completely dried. Tuned with {@code MatchCalibration}, whole
+     * Tests played as the app plays them: at half these, runs per wicket in the fourth innings were still 86% of the
+     * first innings', when real Tests' are about three quarters.
+     */
+    private static final int MAX_EXTRA_SPIN = 80;
+    private static final int MAX_EXTRA_BOUNCE = 40;
 
     /** How much of that it already does at the start of a match, while the soil around it still holds together. */
     private static final double FRESH_PITCH_SHARE = 0.4;
