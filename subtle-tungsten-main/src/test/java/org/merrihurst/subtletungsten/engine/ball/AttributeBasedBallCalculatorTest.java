@@ -2,12 +2,20 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.BowlingPlan;
+import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.Delivering;
+import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -18,6 +26,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -654,6 +663,49 @@ class AttributeBasedBallCalculatorTest {
         assertTrue(accurate.runs() < average.runs() && average.runs() < wayward.runs(),
                 "accurate " + accurate + ", average " + average + ", wayward " + wayward);
         assertTrue(accurate.boundaries() < wayward.boundaries(), "accurate " + accurate + ", wayward " + wayward);
+    }
+
+    @Test
+    void accuracyOnlyShiftsTheScoringEdgeWithANeutralLanding() {
+        PitchSpot spot = PitchSpot.forBatter(7, 25, BattingHand.RIGHT);
+        Landing pitched = new Landing.Pitched(
+                new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE), PitchAttributes.MIDWAY);
+        BowlingAttributes accurate = seamer(90, 70).bowlingAttributes();
+        assertEquals(10, AttributeBasedBallCalculator.accuracyEdge(accurate, Landing.NEUTRAL));
+        assertEquals(-10, AttributeBasedBallCalculator.accuracyEdge(seamer(50, 70).bowlingAttributes(),
+                Landing.NEUTRAL));
+        assertEquals(0, AttributeBasedBallCalculator.accuracyEdge(accurate, pitched));
+    }
+
+    /**
+     * With every ball landed, accuracy counts only through how close to the target the ball lands, which is still
+     * enough to make an accurate bowler harder to score off.
+     */
+    @Test
+    void accurateBowlersAreHarderToScoreOffWhenEveryBallIsLanded() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals accurate = bowlLanded(seamer(95, 70), batter);
+        Totals wayward = bowlLanded(seamer(30, 70), batter);
+        assertTrue(accurate.runs() < wayward.runs(), "accurate " + accurate + ", wayward " + wayward);
+    }
+
+    private static Totals bowlLanded(Player bowler, Player batter) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        Delivering delivering = Delivering.seeded(new Random(42));
+        BowlingSituation situation = BowlingSituation.of(bowler, batter);
+        BowlingPlan plan = TargetChooser.choose(situation);
+        int wickets = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            Trajectory trajectory = delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY);
+            BallResult ball = calculator.calculateBall(Delivery.of(bowler, batter, MatchType.FIFTY_OVER)
+                    .withLanding(new Landing.Pitched(trajectory, PitchAttributes.MIDWAY)));
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) wickets++;
+        }
+        return new Totals(wickets, runs, boundaries);
     }
 
     @Test

@@ -45,7 +45,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a seamer is harder to face under cloud cover, when the ball swings, and a little easier under clear skies,
  *     when it doesn't; and every bowler is easier to face with a ball wet from the dew, a spinner most (see
  *     {@link #weatherRating})</li>
- *     <li>a bowler more accurate than their overall rating is harder to score off and bowls fewer wides and
+ *     <li>a bowler more accurate than their overall rating is harder to score off (with a neutral landing; a
+ *     pitched one lands closer to the target instead, see {@link #accuracyEdge}) and bowls fewer wides and
  *     no-balls, and one who moves the ball more than it is harder to stay in against and makes more of the conditions
  *     that help their movement: the new ball, cloud cover, reverse swing and seam movement for a seamer, a turning
  *     pitch and turning it away from the bat for a spinner (see {@link #ACCURACY_WEIGHT} and
@@ -282,8 +283,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
                 + landing.survivalEdge();
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
-                - (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT - NEUTRAL_EDGE + shortBall
-                + landing.scoringEdge();
+                - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge();
 
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
@@ -307,6 +307,20 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                     mix.withRunOuts(runOutRisk).withFewerCatches(field.wicketFactor()));
             case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
             case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring, running), false, batter, null);
+        };
+    }
+
+    /**
+     * What a bowler's accuracy takes off the batter's scoring edge: {@link #ACCURACY_WEIGHT} of the gap between it and
+     * their overall rating with a {@link Landing#NEUTRAL neutral} landing, where nothing else stands for it, and nothing
+     * with a {@link Landing.Pitched pitched} one. There accuracy has already decided how close to the target the ball
+     * landed, and the line and length it landed on are worth what they are (see {@link LandingEffect}), so counting it
+     * again here would reward an accurate bowler twice.
+     */
+    static double accuracyEdge(BowlingAttributes bowling, Landing landing) {
+        return switch (landing) {
+            case Landing.Neutral _ -> (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT;
+            case Landing.Pitched _ -> 0;
         };
     }
 
