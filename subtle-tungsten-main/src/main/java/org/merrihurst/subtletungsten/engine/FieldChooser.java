@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -48,9 +49,14 @@ public final class FieldChooser {
     /**
      * In this order of preference: everyone saves the single when a few runs would settle a chase; a hopeless late
      * chase in a multi-day match is attacked, and a nearly finished one defended; the death and powerplay have their
-     * own fields; a batter weak to the short ball gets a trap from a quick bowler; a new batter is attacked, as is a
-     * batter facing a spinner into the rough or a seamer with a new ball in a multi-day match; a set batter is
-     * defended against. Failing all of those, or if the choice doesn't suit, the field is the standard one.
+     * own fields; a new batter is attacked, except in a T20; so is any batter facing a seamer with a new ball in a
+     * multi-day match; a batter weak to the short ball gets a trap from a quick bowler; a batter who isn't yet set is
+     * attacked by a spinner into the rough; a set batter is defended against. Failing all of those, or if the choice
+     * doesn't suit, the field is the standard one.
+     * <p>
+     * The traps and catchers come after the new batter and the new ball, and the rough is only attacked before the
+     * batter is set, so that the computer's fields take wickets about as fast as standard fields do: each catcher is
+     * worth a wicket now and then, and the batters a captain attacks are the likeliest to get out anyway.
      *
      * @param current the over about to be bowled or in progress, with the batter on strike
      * @param stage   what the captain can see of the match
@@ -102,22 +108,23 @@ public final class FieldChooser {
             // The standard field has the more catchers, so it stays until the batter looks like hurting
             return set || attacking ? FieldPreset.POWERPLAY : FieldPreset.STANDARD;
         }
-        if (!spin && bowling.speedInMph() >= TargetChooser.SHORT_BALL_MPH
-                && batting.overallRating() - batting.shortBallAbility() >= TargetChooser.SHORT_BALL_WEAKNESS) {
-            return FieldPreset.SHORT_BALL_TRAP;
-        }
         if (faced < NEW_BATTER_BALLS) {
-            return attack;
-        }
-        // Overs alternate ends, and balls land at the end they're bowled towards
-        End landing = End.of(innings.getOvers().size()).opposite();
-        if (spin && !(set && attacking) && stage.footmarks().patches().stream()
-                .anyMatch(rough -> rough.end() == landing && TargetChooser.worthAimingAt(rough, batting.hand()))) {
-            return FieldPreset.SPIN_ATTACKING;
+            // A T20 side can't afford the runs a ring of catchers gives away once the powerplay is over
+            return innings.getMatchType() == MatchType.TWENTY_OVER ? FieldPreset.STANDARD : attack;
         }
         if (multiDay && !spin && (ballAge < AttributeBasedBallCalculator.NEW_BALL_OVERS
                 || (stage.firstSession() && ballAge < MORNING_BALL_OVERS))) {
             return FieldPreset.ATTACKING;
+        }
+        if (!spin && bowling.speedInMph() >= TargetChooser.SHORT_BALL_MPH
+                && batting.overallRating() - batting.shortBallAbility() >= TargetChooser.SHORT_BALL_WEAKNESS) {
+            return FieldPreset.SHORT_BALL_TRAP;
+        }
+        // Overs alternate ends, and balls land at the end they're bowled towards
+        End landing = End.of(innings.getOvers().size()).opposite();
+        if (spin && !set && stage.footmarks().patches().stream()
+                .anyMatch(rough -> rough.end() == landing && TargetChooser.worthAimingAt(rough, batting.hand()))) {
+            return FieldPreset.SPIN_ATTACKING;
         }
         return set ? defend : FieldPreset.STANDARD;
     }

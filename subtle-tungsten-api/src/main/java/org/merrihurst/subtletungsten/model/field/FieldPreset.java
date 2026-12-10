@@ -11,8 +11,8 @@ import static org.merrihurst.subtletungsten.model.field.Position.*;
 
 /**
  * The fields captains commonly set, each with a name. {@link #STANDARD} differs by phase and between pace and spin, and
- * is what other fields are to be measured against. The rest are each one field, except {@link #POWERPLAY}, which differs
- * between pace and spin.
+ * is what other fields are to be measured against. The rest are each one field, except {@link #POWERPLAY} and
+ * {@link #DEATH}, which differ between pace and spin.
  * <p>
  * Whether a preset is on offer is for {@link #suits} to say: its field is only sure to be legal where it suits.
  */
@@ -126,8 +126,13 @@ public enum FieldPreset {
     DEATH("Death", "Five out and no slip, to keep the boundaries down.") {
         @Override
         public Field field(InningsPhase phase, BowlingStyle style) {
-            return Field.of(SHORT_THIRD_MAN, COVER, EXTRA_COVER, SQUARE_LEG, LONG_LEG, DEEP_POINT, LONG_OFF, LONG_ON,
-                    DEEP_MIDWICKET);
+            // A spinner's usual field at the death already has four out, mostly straight, where a spinner is hit, so the
+            // fifth goes to square leg for the slog-sweep rather than to the pace bowler's long leg and deep point
+            return style.isSpin()
+                    ? Field.of(POINT, COVER, MIDWICKET, SHORT_FINE_LEG, DEEP_COVER, LONG_OFF, LONG_ON, DEEP_MIDWICKET,
+                    DEEP_SQUARE_LEG)
+                    : Field.of(SHORT_THIRD_MAN, COVER, EXTRA_COVER, SQUARE_LEG, LONG_LEG, DEEP_POINT, LONG_OFF,
+                    LONG_ON, DEEP_MIDWICKET);
         }
 
         @Override

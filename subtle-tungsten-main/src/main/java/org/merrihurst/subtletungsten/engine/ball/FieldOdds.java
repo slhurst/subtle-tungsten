@@ -40,7 +40,7 @@ final class FieldOdds {
      * the computer's fields take wickets in the simulator's detailed mode about as fast as standard ones do, as its
      * captain attacks more often than it defends.
      */
-    private static final double CLOSE_CATCHES = 0.045;
+    private static final double CLOSE_CATCHES = 0.03;
 
     /** What each further close catcher in a zone is worth, as a share of the one before. */
     private static final double NEXT_CLOSE_CATCHER = 0.7;

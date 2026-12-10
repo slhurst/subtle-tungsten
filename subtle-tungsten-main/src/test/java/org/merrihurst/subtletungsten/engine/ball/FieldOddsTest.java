@@ -109,11 +109,10 @@ class FieldOddsTest {
     }
 
     @Test
-    void theDeathPresetSavesMoreBoundariesThanThePaceStandard() {
-        // A spinner's standard field at the death already has four out, about as well placed as the preset's five
-        BallOdds.Approach set = FieldOdds.of(FieldEffect.of(FieldPreset.DEATH.field(InningsPhase.DEATH_OVERS,
-                BowlingStyle.FAST)), InningsPhase.DEATH_OVERS, BowlingStyle.FAST);
-        assertTrue(set.boundaryFactor() < 1, set.toString());
+    void theDeathPresetSavesBoundariesForPaceAndSpin() {
+        // A spinner's standard field at the death already has four out, so their fifth has to be where it counts
+        compare(FieldPreset.DEATH, odds -> assertTrue(odds.boundaryFactor() < 0.97, odds.toString()),
+                InningsPhase.DEATH_OVERS);
     }
 
     @Test
