@@ -369,8 +369,9 @@ caught, bowled and LBW shares land in the calibration report's target ranges.
 ### Fielding
 
 Every player has a fielding rating out of 100, a speed in the field on the same scale, and wicketkeepers a keeping
-rating too; 70 is an average international fielder or keeper, and anyone the database doesn't rate is average. The ball calculator decides when a catch, stumping
-or run out comes; `Fielding` then decides who it goes to and whether they take it:
+rating too; 70 is an average international fielder or keeper, and anyone the database doesn't rate is average. The
+ball calculator decides when a catch, stumping or run out comes; `Fielding` then decides who it goes to and whether
+they take it:
 
 - The keeper takes a quarter of the catches and every stumping. With a field set, the other catches go to a position,
   mostly close in and where the shots go. The best catchers stand closest and the quickest of the rest in the deep.
