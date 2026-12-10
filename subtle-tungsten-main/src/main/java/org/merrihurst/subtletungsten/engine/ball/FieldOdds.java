@@ -82,17 +82,39 @@ final class FieldOdds {
         return of(effect, phase, style, USUAL);
     }
 
+    /**
+     * How the delivery's field scales the odds compared with the standard field for its phase and bowler, without the
+     * phase's own effect, for a calculator that ignores phases. Such a calculator ignores the landing too, so the field
+     * is judged against the usual spread of shots.
+     *
+     * @return {@link BallOdds.Approach#NEUTRAL} for the standard field
+     */
+    static BallOdds.Approach relative(Delivery delivery) {
+        return relative(delivery.field(), delivery.phase(), delivery.bowler().bowlingAttributes().style(), USUAL);
+    }
+
     private static BallOdds.Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style, int[] weights) {
         BallOdds.Approach inPhase = BallOdds.inPhase(phase);
+        if (effect instanceof FieldEffect.Standard) {
+            return inPhase;
+        }
+        BallOdds.Approach relative = relative(effect, phase, style, weights);
+        return new BallOdds.Approach(inPhase.wicketFactor() * relative.wicketFactor(),
+                inPhase.scoringFactor() * relative.scoringFactor(),
+                inPhase.boundaryFactor() * relative.boundaryFactor());
+    }
+
+    private static BallOdds.Approach relative(FieldEffect effect, InningsPhase phase, BowlingStyle style,
+                                              int[] weights) {
         return switch (effect) {
-            case FieldEffect.Standard _ -> inPhase;
+            case FieldEffect.Standard _ -> BallOdds.Approach.NEUTRAL;
             case FieldEffect.Placed(Field field) -> {
                 BallOdds.Approach set = raw(field, weights);
                 BallOdds.Approach standard = raw(FieldPreset.STANDARD.field(phase, style), weights);
-                // Each ratio is exactly 1 for the standard field, which leaves the phase's numbers untouched
-                yield new BallOdds.Approach(inPhase.wicketFactor() * (set.wicketFactor() / standard.wicketFactor()),
-                        inPhase.scoringFactor() * (set.scoringFactor() / standard.scoringFactor()),
-                        inPhase.boundaryFactor() * (set.boundaryFactor() / standard.boundaryFactor()));
+                // Each ratio is exactly 1 for the standard field, which leaves the odds it scales untouched
+                yield new BallOdds.Approach(set.wicketFactor() / standard.wicketFactor(),
+                        set.scoringFactor() / standard.scoringFactor(),
+                        set.boundaryFactor() / standard.boundaryFactor());
             }
         };
     }

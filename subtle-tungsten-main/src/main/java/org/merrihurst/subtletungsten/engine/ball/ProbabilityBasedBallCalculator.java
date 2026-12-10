@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.context.annotation.Profile;
@@ -28,10 +29,12 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
 
     /**
      * Only overall ratings count here, so the batter's overall rating decides how well they attack or defend. The
-     * ball's age, the bowler's tiredness, the weather, the phase and the field don't count either, but like the
+     * ball's age, the bowler's tiredness, the weather, the phase and the landing don't count either, but like the
      * attribute-based calculator it allows for how set, tired and nervous the batter is and for the pressure on the
      * batting side, the keeper still decides how many byes get through, and the format still shapes how wickets fall
-     * (see {@link DismissalMix}).
+     * (see {@link DismissalMix}). A field other than the standard one trades wickets, runs and boundaries against it
+     * as it does there, judged against the usual spread of shots since the landing doesn't count (see
+     * {@link FieldOdds#relative}); the standard field changes nothing.
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {
@@ -48,15 +51,20 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         BallOdds.Approach chosen = BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating());
         BallOdds.Approach approach = odds.underPressure(odds.whenFaced(chosen, delivery.batterState()),
                 delivery.pressure());
+        // Every factor is exactly 1 for the standard field, so its balls draw and score exactly as before fields counted
+        BallOdds.Approach field = FieldOdds.relative(delivery);
+        BallOdds.Approach scoring = approach.withField(field);
 
         Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), delivery.keeping());
         if (extra != null) {
-            return odds.extraBall(random, extra, batter, edge, approach);
+            return odds.extraBall(random, extra, batter, edge, scoring);
         }
-        if (odds.wicket(random, edge, approach)) {
-            return wicket(random, bowler, batter, aggression, delivery.pitch(), matchType,
-                    AttributeBasedBallCalculator.NEW_BALL_OVERS);
-        }
-        return new BallResult(odds.runs(random, edge, approach), false, batter, null);
+        return switch (odds.wicket(random, edge, approach, field.wicketFactor())) {
+            case OUT -> wicket(random, batter, DismissalMix.of(bowler.bowlingAttributes().style(), aggression,
+                    delivery.pitch(), matchType, AttributeBasedBallCalculator.NEW_BALL_OVERS)
+                    .withFewerCatches(field.wicketFactor()));
+            case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
+            case NOT_OUT -> new BallResult(odds.runs(random, edge, scoring), false, batter, null);
+        };
     }
 }
