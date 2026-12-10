@@ -156,6 +156,8 @@ class FieldChooserTest {
 
         assertEquals(FieldPreset.ATTACKING, choose(test, over(test, seamer, weakToTheShortBall(), 30),
                 MatchStage.NO_MATCH, 2));
+        assertEquals(FieldPreset.ATTACKING, choose(test, over(test, seamer, weakToTheShortBall(), 30),
+                new MatchStage(0, true), 20));
     }
 
     @Test
