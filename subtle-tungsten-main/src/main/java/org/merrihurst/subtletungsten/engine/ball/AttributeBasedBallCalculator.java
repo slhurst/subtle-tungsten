@@ -69,7 +69,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
  *     pitch (see {@link DismissalMix})</li>
  *     <li>a ball with a {@link Landing.Pitched pitched landing} is judged on the pitch where it landed, and its length,
- *     line, movement and bounce shift the edges, the wides and how a wicket falls (see {@link LandingEffect})</li>
+ *     line, movement and bounce shift the edges and how a wicket falls, and it's a wide only if it passed the batter
+ *     beyond the format's wide line (see {@link LandingEffect})</li>
  * </ul>
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
@@ -298,7 +299,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         BallOdds.Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
 
-        Extra extra = odds.extra(random, bowling, delivery.keeping(), landing.wideFactor());
+        Extra extra = odds.extra(random, bowling, delivery.keeping(), landing.wide());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }

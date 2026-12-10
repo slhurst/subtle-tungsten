@@ -55,6 +55,9 @@ class CalibrationReportTest {
         int faced = report.batting().stream().mapToInt(CalibrationReport.Batting::balls).sum();
         assertTrue(faced > report.balls() && faced < report.balls() * 1.02, faced + " balls faced");
         assertEquals(report.wickets(), report.batting().stream().mapToInt(CalibrationReport.Batting::outs).sum());
+        // Every wide is a delivery that isn't a legal ball, and T20 umpires call a few in every hundred
+        assertTrue(report.deliveries() >= report.balls() + report.wides(), report.deliveries() + " deliveries");
+        assertTrue(report.widesPerHundred() > 1 && report.widesPerHundred() < 8, report.widesPerHundred() + " wides");
         assertEquals("AN Cook", report.batting().getFirst().name());
         assertEquals(200, report.batting().getFirst().innings());
         assertEquals(100, List.of(WicketType.values()).stream().mapToDouble(report::dismissalShare).sum(), 0.001);

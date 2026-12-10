@@ -3,7 +3,9 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 
@@ -19,13 +21,13 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
  * @param survivalEdge   added to the batter's survival edge, in rating points
  * @param scoringEdge    added to the batter's scoring edge, in rating points
  * @param boundaryFactor multiplies the share of scoring shots that go for 4 or 6
- * @param wideFactor     multiplies the chance of a wide
+ * @param wide           whether it's a wide: drawn when nothing landed, otherwise called by where it passed the batter
  * @param bowledFactor   multiplies the bowled share of the dismissal mix
  * @param lbwFactor      multiplies the LBW share
  * @param stumpedFactor  multiplies the stumped share
  */
 record LandingEffect(PitchAttributes surface, double survivalEdge, double scoringEdge, double boundaryFactor,
-                     double wideFactor, double bowledFactor, double lbwFactor, double stumpedFactor) {
+                     BallOdds.Wide wide, double bowledFactor, double lbwFactor, double stumpedFactor) {
 
     /**
      * What one thing about a landing is worth.
@@ -75,14 +77,14 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
      */
     static LandingEffect of(Delivery delivery) {
         return switch (delivery.landing()) {
-            case Landing.Neutral _ -> new LandingEffect(delivery.pitch(), 0, 0, 1, 1, 1, 1, 1);
+            case Landing.Neutral _ -> new LandingEffect(delivery.pitch(), 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1);
             case Landing.Pitched pitched -> of(pitched, delivery.pitch(), delivery.bowler().bowlingAttributes(),
-                    delivery.batter().battingAttributes().hand());
+                    delivery.batter().battingAttributes().hand(), WideLines.of(delivery.matchType()));
         };
     }
 
     private static LandingEffect of(Landing.Pitched pitched, PitchAttributes whole, BowlingAttributes bowling,
-                                    BattingHand hand) {
+                                    BattingHand hand, WideLines wideLines) {
         Trajectory trajectory = pitched.trajectory();
         Length length = Length.of(trajectory.landed(), bowling.speedInMph());
         Line line = Line.of(trajectory.landed(), hand);
@@ -110,13 +112,10 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
             case TRUE -> Worth.NOTHING;
             case STEEP -> new Worth(-5, -5, 1, 0.3);
         };
-        double wides = switch (line) {
-            case WIDE_DOWN_LEG -> 10;
-            case LEG -> 2;
-            case STUMPS -> 0.35;
-            case OFF_CHANNEL -> 0.65;
-            case WIDE_OUTSIDE_OFF -> 5;
-        };
+        // Judged where the ball reaches the batter, so after it has moved off the pitch, if it bounced at all. Nothing
+        // more is drawn: the bowler's accuracy has already decided how far the line strays, so it counts only once
+        PitchSpot passing = bounced ? trajectory.landed().plus(0, trajectory.deviationCm()) : trajectory.landed();
+        BallOdds.Wide wide = wideLines.isWide(passing, hand) ? BallOdds.Wide.CALLED : BallOdds.Wide.NOT_CALLED;
 
         double typical = spin ? TYPICAL_SPIN_DEVIATION_CM : TYPICAL_SEAM_DEVIATION_CM;
         double deviation = bounced ? Math.clamp(Math.abs(trajectory.deviationCm()) / typical - 1, -1, 2) : 0;
@@ -133,7 +132,7 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
                 byLength.survival() + byLine.survival() + byBounce.survival() + SURVIVAL_PER_DEVIATION * deviation,
                 byLength.scoring() + byLine.scoring() + byBounce.scoring(),
                 byLength.boundaries() * byLine.boundaries() * byBounce.boundaries(),
-                wides, stumps, pitchedOutsideLeg ? 0 : stumps, stumped);
+                wide, stumps, pitchedOutsideLeg ? 0 : stumps, stumped);
     }
 
     /**

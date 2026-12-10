@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -38,13 +39,16 @@ import java.util.Set;
  * @param balls        legal balls, so not counting wides and no-balls
  * @param boundaryRuns runs off the bat in 4s and 6s
  * @param extras       runs that weren't off the bat
+ * @param wides        deliveries called wide
+ * @param deliveries   every ball bowled, wides and no-balls included
  * @param landings     where the balls landed, which has no balls in it unless that was modelled
  * @param fields       what came of the balls bowled to each preset, which is empty unless fields were set. Captains pick
  *                     presets to suit the situation, so these say as much about when a field is set as what it does
  */
 public record CalibrationReport(MatchType matchType, int innings, List<Batting> batting, List<Bowling> bowling,
                                 Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns,
-                                int extras, Landings landings, Map<FieldPreset, Bowled> fields) {
+                                int extras, int wides, int deliveries, Landings landings,
+                                Map<FieldPreset, Bowled> fields) {
 
     /**
      * What came of the balls bowled to a field.
@@ -199,6 +203,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         int balls = 0;
         int boundaryRuns = 0;
         int extras = 0;
+        int wides = 0;
+        int deliveries = 0;
         for (Innings innings : completed) {
             Map<String, Tally> thisInnings = new LinkedHashMap<>();
             // Listed in batting order, whoever happens to face the first ball
@@ -220,6 +226,10 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                     bowler.runs += ball.bowlerRuns();
                     runs += ball.runs();
                     extras += ball.extraRuns();
+                    deliveries++;
+                    if (ball.extra() == Extra.WIDE) {
+                        wides++;
+                    }
                     if (isBoundary(ball)) {
                         boundaryRuns += ball.batterRuns();
                     }
@@ -258,8 +268,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         List<Bowling> bowlers = new ArrayList<>();
         bowling.forEach((name, t) -> bowlers.add(new Bowling(name, t.balls, t.runs, t.wickets)));
         return new CalibrationReport(completed.getFirst().getMatchType(), completed.size(), List.copyOf(batters),
-                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, landings(completed, surfaces),
-                fields(completed));
+                List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, wides, deliveries,
+                landings(completed, surfaces), fields(completed));
     }
 
     /**
@@ -368,6 +378,13 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
     }
 
     /**
+     * @return how many of every hundred deliveries, legal or not, were wides
+     */
+    public double widesPerHundred() {
+        return ratio(100.0 * wides, deliveries);
+    }
+
+    /**
      * @return the figures that have a target range
      */
     public List<Measure> measures() {
@@ -390,6 +407,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
             line(out, "%-24s%9.1f  %-12s%s", m.name(), m.value(),
                     String.format(Locale.ROOT, "%.0f-%.0f", m.low(), m.high()), m.onTarget() ? "ok" : "OFF");
         }
+        // Not a measure with a target, but how a landed ball's wides compare with the format's drawn ones
+        line(out, "%-24s%9.1f  per 100 deliveries", "Wides", widesPerHundred());
         line(out, "%nDismissals");
         dismissals.keySet().forEach(type -> line(out, "%-24s%8.1f%%", type, dismissalShare(type)));
         line(out, "%n%-20s%8s%8s%8s", "Batter", "Innings", "Average", "SR");
