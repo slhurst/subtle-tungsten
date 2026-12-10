@@ -83,7 +83,11 @@ public final class Strokeplay {
      * @return one of the zones, picked by its weight
      */
     public static Zone aim(RandomGenerator random, int[] weights) {
-        int pick = random.nextInt(Arrays.stream(weights).sum());
+        int total = Arrays.stream(weights).sum();
+        if (total <= 0) {
+            throw new IllegalArgumentException("Shots must go somewhere: " + Arrays.toString(weights));
+        }
+        int pick = random.nextInt(total);
         int i = 0;
         while (pick >= weights[i]) {
             pick -= weights[i];

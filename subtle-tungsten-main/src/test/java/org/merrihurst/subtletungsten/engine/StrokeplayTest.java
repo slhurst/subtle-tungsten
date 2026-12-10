@@ -100,6 +100,19 @@ class StrokeplayTest {
     }
 
     @Test
+    void shotsWithNowhereToGoAreRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Strokeplay.aim(new SplittableRandom(1), new int[10]));
+    }
+
+    @Test
+    void aReviewLeavesAnAppealedBallGoingNowhere() {
+        BallResult appealed = new BallResult(0, false, BATTER, null)
+                .withAppeal(new Appeal(WicketType.CAUGHT, KEEPER, false, true, 10, Appeal.Status.PENDING));
+        Shot shot = Strokeplay.place(new SplittableRandom(1), appealed, Zone.COVER, PLACEMENT, BOWLER, KEEPER);
+        assertSame(Shot.NOWHERE, appealed.withShot(shot).decideReview(true).shot());
+    }
+
+    @Test
     void aSeededStrokeplayRepeatsItself() {
         Strokeplay first = Strokeplay.seeded(new SplittableRandom(9));
         Strokeplay second = Strokeplay.seeded(new SplittableRandom(9));
