@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.ball.ShotZones;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -21,6 +22,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +79,24 @@ class StrokeplayTest {
         int legSide = counts.getOrDefault(Zone.MIDWICKET, 0) + counts.getOrDefault(Zone.SQUARE_LEG, 0)
                 + counts.getOrDefault(Zone.MID_ON, 0);
         assertTrue(offSide > 5 * legSide, counts.toString());
+    }
+
+    @Test
+    void everyLandingSendsShotsSomewhere() {
+        SplittableRandom random = new SplittableRandom(1);
+        for (BattingHand hand : BattingHand.values()) {
+            for (double fromStumpsM = -1; fromStumpsM <= 16; fromStumpsM += 0.5) {
+                for (int offsideCm = -150; offsideCm <= 150; offsideCm += 10) {
+                    PitchSpot spot = PitchSpot.forBatter(fromStumpsM, offsideCm, hand);
+                    Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE);
+                    for (int speed : new int[]{50, 70, 95}) {
+                        int[] shots = ShotZones.shots(trajectory, hand, speed);
+                        assertTrue(Arrays.stream(shots).allMatch(w -> w > 0), Arrays.toString(shots));
+                        assertNotNull(Strokeplay.aim(random, shots));
+                    }
+                }
+            }
+        }
     }
 
     @Test

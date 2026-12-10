@@ -159,6 +159,7 @@ public final class Fielding {
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
                                      Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards) {
         if (ball.wicketType() != WicketType.CAUGHT) {
+            // Whoever stands in the ring or the deep where it was hit, as close catchers are left out either way
             List<Player> there = towards == null ? List.of() : Strokeplay.in(placement, towards).stream()
                     .filter(at -> at.depth() != Depth.CLOSE).map(placement.players()::get).toList();
             if (!there.isEmpty()) {
@@ -194,7 +195,9 @@ public final class Fielding {
     /**
      * The catching weights when the shot was aimed at a zone. The close catchers keep theirs, as edges go where they
      * go. The zone's other fielders are each weighted by every shot rather than by their zone's share, so that over
-     * the zones a shot is aimed at, each takes about the share of the catches they did without a direction.
+     * the zones a shot is aimed at, each takes about the share of the catches they did without a direction. That's
+     * per fielder, so a zone with two of them takes twice the catches from the close catchers that a zone with one
+     * does, as two fielders there would.
      */
     private static double[] aimed(List<Position> positions, int[] shots, Zone towards) {
         double total = Arrays.stream(shots).sum();
