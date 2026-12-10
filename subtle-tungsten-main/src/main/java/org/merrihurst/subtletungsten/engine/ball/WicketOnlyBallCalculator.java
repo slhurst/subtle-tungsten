@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class WicketOnlyBallCalculator implements BallCalculator {
     @Override
     public BallResult calculateBall(Delivery delivery) {
+        // A standard field's factor is exactly 1, even one placed by hand, as it's a number divided by itself
         WicketType type = FieldOdds.relative(delivery).wicketFactor() > 1 ? WicketType.CAUGHT : WicketType.BOWLED;
         return new BallResult(0, true, delivery.batter(), type);
     }

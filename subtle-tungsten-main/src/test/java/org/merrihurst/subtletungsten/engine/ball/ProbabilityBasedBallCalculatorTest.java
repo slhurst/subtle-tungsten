@@ -132,7 +132,7 @@ class ProbabilityBasedBallCalculatorTest {
         FieldTotals attacking = bowlTo(preset(FieldPreset.ATTACKING));
         assertTrue(attacking.wickets() > standard.wickets(), "attacking " + attacking + " vs " + standard);
         assertTrue(attacking.caught() > standard.caught(), "attacking " + attacking + " vs " + standard);
-        // The catchers leave gaps elsewhere
+        // The catchers leave gaps elsewhere. This rests on FieldOdds' tuning, so retuning it may need this revisited
         assertTrue(attacking.runs() > standard.runs(), "attacking " + attacking + " vs " + standard);
     }
 

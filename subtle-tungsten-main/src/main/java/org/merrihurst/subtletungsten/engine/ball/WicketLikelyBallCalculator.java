@@ -34,6 +34,8 @@ public class WicketLikelyBallCalculator implements BallCalculator {
         double field = FieldOdds.relative(delivery).wicketFactor();
         double draw = random.nextDouble();
         if (draw < WICKET_CHANCE * Math.min(field, 1)) {
+            // A Test's mix with a ball neither new nor old, as before the field counted: this calculator models
+            // neither the format nor the ball
             return wicket(random, delivery.batter(), DismissalMix.of(delivery.bowler().bowlingAttributes().style(),
                     delivery.aggression(), delivery.pitch(), MatchType.TEST,
                     AttributeBasedBallCalculator.NEW_BALL_OVERS).withFewerCatches(field));
