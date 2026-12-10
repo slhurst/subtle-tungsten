@@ -671,9 +671,10 @@ class AttributeBasedBallCalculatorTest {
         Landing pitched = new Landing.Pitched(
                 new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE), PitchAttributes.MIDWAY);
         BowlingAttributes accurate = seamer(90, 70).bowlingAttributes();
-        assertEquals(10, AttributeBasedBallCalculator.accuracyEdge(accurate, Landing.NEUTRAL));
-        assertEquals(-10, AttributeBasedBallCalculator.accuracyEdge(seamer(50, 70).bowlingAttributes(),
-                Landing.NEUTRAL));
+        assertEquals(20 * AttributeBasedBallCalculator.ACCURACY_WEIGHT,
+                AttributeBasedBallCalculator.accuracyEdge(accurate, Landing.NEUTRAL), 1e-9);
+        assertEquals(-20 * AttributeBasedBallCalculator.ACCURACY_WEIGHT,
+                AttributeBasedBallCalculator.accuracyEdge(seamer(50, 70).bowlingAttributes(), Landing.NEUTRAL), 1e-9);
         assertEquals(0, AttributeBasedBallCalculator.accuracyEdge(accurate, pitched));
     }
 
@@ -686,7 +687,7 @@ class AttributeBasedBallCalculatorTest {
         Player batter = batter(70, 70, 70, 70);
         Totals accurate = bowlLanded(seamer(95, 70), batter);
         Totals wayward = bowlLanded(seamer(30, 70), batter);
-        assertTrue(accurate.runs() < wayward.runs(), "accurate " + accurate + ", wayward " + wayward);
+        assertTrue(accurate.runs() < wayward.runs() * 0.97, "accurate " + accurate + ", wayward " + wayward);
     }
 
     private static Totals bowlLanded(Player bowler, Player batter) {

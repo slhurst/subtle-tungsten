@@ -312,7 +312,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     /**
      * What a bowler's accuracy takes off the batter's scoring edge: {@link #ACCURACY_WEIGHT} of the gap between it and
-     * their overall rating with a {@link Landing#NEUTRAL neutral} landing, where nothing else stands for it, and nothing
+     * their overall rating with a {@link Landing#NEUTRAL neutral} landing, which has no spread to carry it, and nothing
      * with a {@link Landing.Pitched pitched} one. There accuracy has already decided how close to the target the ball
      * landed, and the line and length it landed on are worth what they are (see {@link LandingEffect}), so counting it
      * again here would reward an accurate bowler twice.
