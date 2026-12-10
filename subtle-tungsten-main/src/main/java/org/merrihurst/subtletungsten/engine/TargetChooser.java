@@ -35,6 +35,9 @@ public final class TargetChooser {
      */
     static final int SHORT_BALL_WEAKNESS = 10;
 
+    /** Square leg's angle, from straight past the bowler: a fielder this far round or further is square or behind. */
+    private static final int SQUARE_LEG_ANGLE = -90;
+
     /** A field with at least this many of its nine on the leg side is set for a ball at the stumps or the pads. */
     static final int LEG_SIDE_FIELD = 6;
 
@@ -119,20 +122,22 @@ public final class TargetChooser {
      * side for the fend, and two out at square or behind it for the hook and pull
      */
     static boolean isSetForTheShortBall(Field field) {
+        // Angles are negative to the leg side, so square leg's -90 and anything finer is square or behind
         return field.count(p -> p.isLegSide() && p.depth() == Depth.CLOSE) >= 1
-                && field.count(p -> p.isLegSide() && p.depth() == Depth.DEEP && p.angle() <= -90) >= 2;
+                && field.count(p -> p.isLegSide() && p.depth() == Depth.DEEP && p.angle() <= SQUARE_LEG_ANGLE) >= 2;
     }
 
     /**
      * @return a stock line, on the stumps or in the off channel, a step towards the side the field is packed on, if
-     * it's packed on one, going no wider than the off channel or the pads, from which the batter can still be got out
+     * it's packed on one, going no wider than the off channel or the pads, from which the batter can still be got out.
+     * No position is dead straight, so every fielder not on the leg side is on the off side.
      */
     static Line towards(Field field, Line stock) {
         int legSide = field.count(Position::isLegSide);
         if (legSide >= LEG_SIDE_FIELD) {
             return stock == Line.OFF_CHANNEL ? Line.STUMPS : Line.LEG;
         }
-        return Field.SIZE - legSide >= OFF_SIDE_FIELD ? Line.OFF_CHANNEL : stock;
+        return Field.SIZE - legSide >= OFF_SIDE_FIELD && stock == Line.STUMPS ? Line.OFF_CHANNEL : stock;
     }
 
     /**

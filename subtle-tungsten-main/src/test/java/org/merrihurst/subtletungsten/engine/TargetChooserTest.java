@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
@@ -103,6 +104,14 @@ class TargetChooserTest {
                             TargetChooser.isSetForTheShortBall(preset.field(phase, style)), preset + " " + phase);
                 }
             }
+        }
+    }
+
+    @Test
+    void everyFielderIsOnOneSideOrTheOther() {
+        // So that a field's off side is everyone not on its leg side
+        for (Position position : Position.values()) {
+            assertTrue(position.angle() != 0, position.label());
         }
     }
 
