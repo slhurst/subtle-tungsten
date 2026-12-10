@@ -85,6 +85,18 @@ UPDATE player SET fielding_ability = 75 WHERE name IN ('SCJ Broad', 'JM Anderson
 UPDATE player SET fielding_ability = 65 WHERE name IN ('ST Finn', 'SR Harmer', 'VD Philander', 'GC Viljoen', 'AU Rashid');
 UPDATE player SET fielding_ability = 60 WHERE name IN ('DL Piedt', 'MHA Footitt');
 
+-- Speed in the field on the same scale, also a rough judgement of reputation, so captains put their quickest in the
+-- deep. It isn't the same as catching: Cook was a safe slip but slow, and the young quicks were fast but less sure.
+-- Anyone not listed is average.
+UPDATE player SET fielding_speed = 95 WHERE name IN ('AB de Villiers');
+UPDATE player SET fielding_speed = 90 WHERE name IN ('BA Stokes', 'F du Plessis', 'T Bavuma');
+UPDATE player SET fielding_speed = 85 WHERE name IN ('JC Buttler', 'JWA Taylor', 'Q de Kock', 'K Rabada', 'CH Morris');
+UPDATE player SET fielding_speed = 80 WHERE name IN ('JE Root', 'AD Hales', 'JP Duminy', 'JM Bairstow', 'CR Woakes');
+UPDATE player SET fielding_speed = 75 WHERE name IN ('DW Steyn', 'GC Viljoen', 'KJ Abbott');
+UPDATE player SET fielding_speed = 65 WHERE name IN ('D Elgar', 'HM Amla', 'M Morkel', 'JM Anderson', 'AU Rashid');
+UPDATE player SET fielding_speed = 60 WHERE name IN ('AN Cook', 'ST Finn', 'SR Harmer', 'DL Piedt', 'MHA Footitt');
+UPDATE player SET fielding_speed = 55 WHERE name IN ('VD Philander');
+
 -- Wicketkeeping on the same scale. Bairstow was still learning the job in 2016; de Villiers had largely given it up.
 UPDATE player SET keeping_ability = 85 WHERE name IN ('Q de Kock');
 UPDATE player SET keeping_ability = 80 WHERE name IN ('AB de Villiers', 'DJ Vilas', 'JC Buttler');

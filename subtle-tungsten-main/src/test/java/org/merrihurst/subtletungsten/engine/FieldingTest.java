@@ -225,4 +225,17 @@ class FieldingTest {
         toTheField(team, WicketType.RUN_OUT, 2_000).forEach(b -> assertNotEquals(Optional.of(Depth.CLOSE),
                 placement.positionOf(b.fielder()).map(Position::depth)));
     }
+
+    @Test
+    void theQuickestFieldersMakeMoreRunOuts() {
+        List<Player> players = new ArrayList<>(team(70, 70, 70).players());
+        // The last of the side, so not a close catcher
+        Player quick = players.getLast().withFielding(new FieldingAttributes(70, 0, 100));
+        players.set(players.size() - 1, quick);
+        Team team = new Team(players, "fielders", 1);
+        List<BallResult> runOuts = toTheField(team, WicketType.RUN_OUT, 2_000);
+        long byQuick = runOuts.stream().filter(b -> b.fielder().equals(quick)).count();
+        // Six aren't close catchers, so each would make about one in six; the quickest makes about twice as many
+        assertTrue(byQuick > runOuts.size() / 6, "by the quick fielder " + byQuick + " of " + runOuts.size());
+    }
 }

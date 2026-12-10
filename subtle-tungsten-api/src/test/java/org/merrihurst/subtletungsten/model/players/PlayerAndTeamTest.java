@@ -39,6 +39,7 @@ class PlayerAndTeamTest {
         assertEquals(FieldingAttributes.AVERAGE, player.fielding());
         Player rated = player.withFielding(new FieldingAttributes(85, 10)).withForm(5);
         assertEquals(new FieldingAttributes(85, 10), rated.fielding());
+        assertEquals(FieldingAttributes.AVERAGE_RATING, rated.fielding().speed(), "speed unrated is average");
         assertEquals(5, rated.form());
         assertEquals(player.battingAttributes(), rated.battingAttributes());
     }
@@ -49,6 +50,8 @@ class PlayerAndTeamTest {
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(-1, 50));
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(50, 101));
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(50, -1));
+        assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(50, 50, 101));
+        assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(50, 50, -1));
         assertThrows(NullPointerException.class, () -> player("JE Root", 95, false).withFielding(null));
     }
 

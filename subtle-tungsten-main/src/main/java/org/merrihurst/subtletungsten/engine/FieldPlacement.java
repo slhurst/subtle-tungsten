@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -12,11 +13,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
- * Who stands where in a field. The captain puts the best catchers close in, then in the ring, and the rest in the
- * deep. It's worked out from the field, side and bowler alone, so it needn't be saved: whoever asks about a ball later
- * finds the same players in the same places.
+ * Who stands where in a field. The captain puts the best catchers close in, the quickest of the rest in the deep,
+ * and the others in the ring. It's worked out from the field, side and bowler alone, so it needn't be saved: whoever
+ * asks about a ball later finds the same players in the same places.
  *
  * @param field   where the fielders stand
  * @param players who is at each position, which {@link #of} fills from the side
@@ -32,23 +34,41 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
 
     public static FieldPlacement of(Field field, Team bowlingTeam, Player bowler) {
         Player keeper = bowlingTeam.wicketkeeper();
-        // Both sorts are stable, so equals stay in the order of the XI and of the positions
-        List<Player> fielders = bowlingTeam.players().stream()
+        // The sort is stable, so equals stay in the order of the XI. A side without a keeper has one more fielder than
+        // there are places, and the weakest catcher is the one left out
+        List<Player> byCatching = bowlingTeam.players().stream()
                 .filter(p -> !p.equals(bowler) && !p.equals(keeper))
                 .sorted(Comparator.comparingInt((Player p) -> p.fielding().fielding()).reversed())
+                .limit(field.positions().size())
                 .toList();
-        List<Position> positions = field.positions().stream()
-                .sorted(Comparator.comparingInt((Position p) -> switch (p.depth()) {
-                    case CLOSE -> 0;
-                    case RING -> 1;
-                    case DEEP -> 2;
-                }))
+        // Within each depth, positions are filled in the field's order
+        Map<Depth, List<Position>> positions = new EnumMap<>(Depth.class);
+        for (Depth depth : Depth.values()) {
+            positions.put(depth, field.positions().stream().filter(p -> p.depth() == depth).toList());
+        }
+        int close = positions.get(Depth.CLOSE).size();
+        List<Player> rest = byCatching.subList(close, byCatching.size());
+        // The quickest of the rest go to the deep. Between equally quick fielders the weaker catcher goes, as more
+        // catches go to the ring, so a side whose speed is all the same is placed as it was before speed was rated
+        List<Player> deep = IntStream.range(0, rest.size()).boxed()
+                .sorted(Comparator.comparingInt((Integer i) -> rest.get(i).fielding().speed())
+                        .thenComparingInt(i -> i).reversed())
+                .limit(positions.get(Depth.DEEP).size())
+                .sorted()
+                .map(rest::get)
                 .toList();
+        List<Player> ring = rest.stream().filter(p -> !deep.contains(p)).toList();
         Map<Position, Player> players = new EnumMap<>(Position.class);
+        place(players, positions.get(Depth.CLOSE), byCatching);
+        place(players, positions.get(Depth.RING), ring);
+        place(players, positions.get(Depth.DEEP), deep);
+        return new FieldPlacement(field, players);
+    }
+
+    private static void place(Map<Position, Player> players, List<Position> positions, List<Player> fielders) {
         for (int i = 0; i < positions.size(); i++) {
             players.put(positions.get(i), fielders.get(i));
         }
-        return new FieldPlacement(field, players);
     }
 
     /**

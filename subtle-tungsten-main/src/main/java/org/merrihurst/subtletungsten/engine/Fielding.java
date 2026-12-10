@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 /**
@@ -133,7 +134,7 @@ public final class Fielding {
                     .filter(p -> type != WicketType.STUMPED || !p.equals(bowler))
                     .filter(p -> type != WicketType.CAUGHT || keeper == null || !p.equals(keeper))
                     .toList();
-            fielder = pick(random, candidates);
+            fielder = pick(random, candidates, p -> p.fielding().fielding());
             rating = fielder.fielding().fielding();
         }
         double averageMiss = switch (type) {
@@ -154,10 +155,10 @@ public final class Fielding {
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
                                      Team bowlingTeam, Player bowler, Trajectory trajectory) {
         if (ball.wicketType() != WicketType.CAUGHT) {
-            // A close catcher is rarely the one to run anybody out
+            // A close catcher is rarely the one to run anybody out, and the quickest get to the ball first
             return pick(random, bowlingTeam.players().stream()
                     .filter(p -> placement.positionOf(p).map(at -> at.depth() != Depth.CLOSE).orElse(true))
-                    .toList());
+                    .toList(), p -> p.fielding().speed());
         }
         if (random.nextInt(CAUGHT_AND_BOWLED_ONE_IN) == 0) {
             return bowler;
@@ -185,11 +186,15 @@ public final class Fielding {
         return depth == Depth.CLOSE ? 4 : 1;
     }
 
-    private static Player pick(RandomGenerator random, List<Player> candidates) {
-        double total = candidates.stream().mapToDouble(p -> weight(p.fielding().fielding())).sum();
+    /**
+     * @param rating what makes a fielder likelier to be picked: their catching, or with a field set, their speed for a
+     *               run out
+     */
+    private static Player pick(RandomGenerator random, List<Player> candidates, ToIntFunction<Player> rating) {
+        double total = candidates.stream().mapToDouble(p -> weight(rating.applyAsInt(p))).sum();
         double draw = random.nextDouble() * total;
         for (Player candidate : candidates) {
-            draw -= weight(candidate.fielding().fielding());
+            draw -= weight(rating.applyAsInt(candidate));
             if (draw < 0) {
                 return candidate;
             }

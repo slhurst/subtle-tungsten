@@ -21,8 +21,6 @@ All eight steps are done. Still open:
   the default teams (17.2) is only just above the target's floor of 17.
 - A spinner's Death preset barely differs from their standard field on boundaries, and nor does Save the single from
   a Test's standard field, which has hardly anyone back.
-- There's no speed rating, so the captain puts the weakest catchers in the deep rather than the quickest fielders
-  anywhere in particular.
 - Bowlers don't bowl to their field: `TargetChooser` ignores it, so line and field only match by chance.
 
 ## Principles
@@ -96,7 +94,9 @@ All eight steps are done. Still open:
   This is what makes moving single fielders mean something.
 - **Who catches it** (`Fielding`): when a field is set, a catch first picks a catching position, weighted by its zone's
   share and its depth, then the player standing there. Players are put on positions by the captain: best catchers in
-  the slips and close in, the quickest in the deep. The keeper and caught-and-bowled stay as now. With no field
+  the slips and close in, the quickest of the rest in the deep (by `FieldingAttributes.speed`; between equally quick
+  fielders the weaker catcher goes back). The quickest also make more of the run outs. The keeper and
+  caught-and-bowled stay as now. With no field
   (the simulator's neutral mode), it picks as it does today, so its stream doesn't move.
 - **Where it went** (`ShotDirection`): a catch or dropped catch goes to the fielder's position; a four goes through a
   zone with no deep fielder; a single goes to a ring or deep fielder; a dot ball, when hit, goes to a close or ring

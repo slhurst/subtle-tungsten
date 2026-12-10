@@ -53,7 +53,8 @@ public class TeamRepository {
                 battingAttributes(record),
                 bowlingAttributes(record),
                 record.getWicketkeeper() != 0,
-                new FieldingAttributes(record.getFieldingAbility(), record.getKeepingAbility())));
+                new FieldingAttributes(record.getFieldingAbility(), record.getKeepingAbility(),
+                        record.getFieldingSpeed())));
 
         Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).orderBy(TEAM_PLAYER.SQUAD_POSITION).fetch();
         Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
