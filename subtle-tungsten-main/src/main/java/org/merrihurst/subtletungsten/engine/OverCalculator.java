@@ -206,7 +206,8 @@ public class OverCalculator {
                 .withWeather(delivery.weather())
                 .withRough(pitch.roughAt(end))
                 .withCracks(pitch.cracksAt(end))
-                .withPatches(pitch.patchesAt(end));
+                .withPatches(pitch.patchesAt(end))
+                .withField(delivery.field());
         BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
         return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
             @Override

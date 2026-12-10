@@ -76,7 +76,7 @@ All eight steps are done. Still open:
 - **Choosing the target** is the bowler's decision: `PlayerMind.plan(BowlingSituation)` returns a
   `BowlingPlan(angle, target)` by asking a new rulebook class, `TargetChooser`. The stock ball depends on style (a
   seamer on a good length in the off channel, a spinner fuller), and changes for rough outside the batter's off stump at
-  this end (spinners aim at it, changing angle if they must), a visible crack, a batter weak against the short ball,
+  this end (spinners aim at it, changing angle if they must), a visible crack, a field set for the short ball,
   yorkers at the death, a swinging new ball, and the batter's hand. `BowlingSituation` holds only what the bowler can
   see.
 - **Bowling it**: `Delivering`, the first `TrajectoryModel`, lands the ball at the target plus a spread in length and

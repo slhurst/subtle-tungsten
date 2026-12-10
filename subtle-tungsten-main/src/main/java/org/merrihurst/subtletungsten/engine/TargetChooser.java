@@ -1,15 +1,19 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -22,13 +26,20 @@ import java.util.stream.Stream;
  */
 public final class TargetChooser {
 
-    /** A seamer slower than this can't trouble anyone by bowling short. */
+    /** A seamer slower than this can't trouble anyone by bowling short, so doesn't, whatever the field. */
     static final int SHORT_BALL_MPH = 80;
 
     /**
-     * How far a batter's short-ball ability must be below their overall rating before bowlers go after it.
+     * How far a batter's short-ball ability must be below their overall rating before a captain sets a field to go
+     * after it.
      */
     static final int SHORT_BALL_WEAKNESS = 10;
+
+    /** A field with at least this many of its nine on the leg side is set for a ball at the stumps or the pads. */
+    static final int LEG_SIDE_FIELD = 6;
+
+    /** A field with at least this many of its nine on the off side is set for a ball wider of the stumps. */
+    static final int OFF_SIDE_FIELD = 7;
 
     /** Rough shallower than this isn't worth changing the stock ball for. */
     static final double ROUGH_WORTH_AIMING_AT = 0.15;
@@ -41,13 +52,22 @@ public final class TargetChooser {
      * bowl from that side; otherwise at an open crack, or failing that a patch known to keep low or kick; otherwise
      * they bowl their stock ball: a good length, which at their speed is fuller than a seamer's, on the line that lets
      * it turn past the edge or back into the stumps. A seamer bowls a good length in the off channel unless, in this
-     * order of preference, it's the death (yorkers are hardest to hit), the batter is weak against the short ball,
-     * there's a crack or known patch to hit, or the new ball is swinging (so it's pitched up to give it time to).
+     * order of preference, the field is set for the short ball and they're quick enough to bowl it, it's the death
+     * (yorkers are hardest to hit), there's a crack or known patch to hit, or the new ball is swinging (so it's pitched
+     * up to give it time to).
+     * <p>
+     * Bowlers bowl to their field: it's how the captain tells them the plan. Besides the short ball, a field packed on
+     * one side moves the stock ball's line a step towards it, so that the shots it invites go where the fielders are.
+     * None of the presets is packed enough to. Whether a batter is worth bouncing is the captain's call, in setting the
+     * field, rather than the bowler's.
      */
     public static BowlingPlan choose(BowlingSituation situation) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
-        BattingAttributes batting = situation.batter().battingAttributes();
-        BattingHand hand = batting.hand();
+        Field field = switch (situation.field()) {
+            case FieldEffect.Standard() -> FieldPreset.STANDARD.field(situation.phase(), bowling.style());
+            case FieldEffect.Placed(Field placed) -> placed;
+        };
+        BattingHand hand = situation.batter().battingAttributes().hand();
         // A right-arm seamer goes round the wicket to a left-hander, to stop the ball angling harmlessly across them
         Angle angle = !bowling.style().isSpin() && bowling.arm() == BowlingArm.RIGHT && hand == BattingHand.LEFT
                 ? Angle.ROUND_THE_WICKET
@@ -69,12 +89,11 @@ public final class TargetChooser {
             if (bowling.turnsAwayFrom(hand)) {
                 line = Line.STUMPS;
             }
+        } else if (bowling.speedInMph() >= SHORT_BALL_MPH && isSetForTheShortBall(field)) {
+            length = Length.SHORT;
+            line = Line.STUMPS;
         } else if (situation.phase() == InningsPhase.DEATH_OVERS) {
             length = Length.YORKER;
-            line = Line.STUMPS;
-        } else if (bowling.speedInMph() >= SHORT_BALL_MPH
-                && batting.overallRating() - batting.shortBallAbility() >= SHORT_BALL_WEAKNESS) {
-            length = Length.SHORT;
             line = Line.STUMPS;
         } else if (situation.ballAge() < AttributeBasedBallCalculator.NEW_BALL_OVERS
                 && situation.weather().sky() == Weather.Sky.OVERCAST) {
@@ -89,9 +108,31 @@ public final class TargetChooser {
             if (blemish.isPresent()) {
                 return new BowlingPlan(angle, blemish.get());
             }
+            line = towards(field, line);
         }
         return new BowlingPlan(angle,
                 PitchSpot.forBatter(length.middleM(bowling.speedInMph()), line.middleOffsideCm(), hand));
+    }
+
+    /**
+     * @return whether a field has the catchers and boundary riders to make a short ball pay: someone close on the leg
+     * side for the fend, and two out at square or behind it for the hook and pull
+     */
+    static boolean isSetForTheShortBall(Field field) {
+        return field.count(p -> p.isLegSide() && p.depth() == Depth.CLOSE) >= 1
+                && field.count(p -> p.isLegSide() && p.depth() == Depth.DEEP && p.angle() <= -90) >= 2;
+    }
+
+    /**
+     * @return a stock line, on the stumps or in the off channel, a step towards the side the field is packed on, if
+     * it's packed on one, going no wider than the off channel or the pads, from which the batter can still be got out
+     */
+    static Line towards(Field field, Line stock) {
+        int legSide = field.count(Position::isLegSide);
+        if (legSide >= LEG_SIDE_FIELD) {
+            return stock == Line.OFF_CHANNEL ? Line.STUMPS : Line.LEG;
+        }
+        return Field.SIZE - legSide >= OFF_SIDE_FIELD ? Line.OFF_CHANNEL : stock;
     }
 
     /**

@@ -1,8 +1,11 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
@@ -21,6 +24,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.merrihurst.subtletungsten.model.field.Position.*;
 
 class TargetChooserTest {
 
@@ -75,11 +79,75 @@ class TargetChooserTest {
     }
 
     @Test
-    void quickBowlersGoShortAtABatterWhoStrugglesWithIt() {
-        Player weak = batter(BattingHand.RIGHT, 50);
-        assertAim(Length.SHORT, Line.STUMPS, BowlingSituation.of(SEAMER, weak));
+    void quickBowlersGoShortToAShortBallTrap() {
+        FieldEffect trap = FieldEffect.of(FieldPreset.SHORT_BALL_TRAP.field(InningsPhase.NONE, BowlingStyle.FAST));
+        assertAim(Length.SHORT, Line.STUMPS, BowlingSituation.of(SEAMER, BATTER).withField(trap));
+        // Ahead of the death's yorkers, as a captain who sets a trap then wants it bowled to
+        assertAim(Length.SHORT, Line.STUMPS,
+                BowlingSituation.of(SEAMER, BATTER).withPhase(InningsPhase.DEATH_OVERS).withField(trap));
         assertAim(Length.GOOD, Line.OFF_CHANNEL,
-                BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.MEDIUM), weak));
+                BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.MEDIUM), BATTER).withField(trap));
+    }
+
+    @Test
+    void aBatterWeakToTheShortBallIsNotBouncedWithoutTheFieldForIt() {
+        assertAim(Length.GOOD, Line.OFF_CHANNEL, BowlingSituation.of(SEAMER, batter(BattingHand.RIGHT, 30)));
+    }
+
+    @Test
+    void onlyTheShortBallTrapIsSetForTheShortBall() {
+        for (FieldPreset preset : FieldPreset.values()) {
+            for (InningsPhase phase : InningsPhase.values()) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    assertEquals(preset == FieldPreset.SHORT_BALL_TRAP,
+                            TargetChooser.isSetForTheShortBall(preset.field(phase, style)), preset + " " + phase);
+                }
+            }
+        }
+    }
+
+    @Test
+    void noPresetMovesTheStockLine() {
+        for (FieldPreset preset : FieldPreset.values()) {
+            for (InningsPhase phase : InningsPhase.values()) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    for (Line stock : List.of(Line.STUMPS, Line.OFF_CHANNEL)) {
+                        assertEquals(stock, TargetChooser.towards(preset.field(phase, style), stock),
+                                preset + " " + phase);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aLegSideFieldBringsTheLineTowardsThePads() {
+        FieldEffect legSide = FieldEffect.of(Field.of(FIRST_SLIP, MID_OFF, COVER, SHORT_LEG, LEG_SLIP, MID_ON,
+                MIDWICKET, SQUARE_LEG, SHORT_FINE_LEG));
+        assertAim(Length.GOOD, Line.STUMPS, BowlingSituation.of(SEAMER, BATTER).withField(legSide));
+        Player legSpinner = bowler(BowlingArm.RIGHT, BowlingStyle.WRIST_SPIN);
+        assertAim(Length.GOOD, Line.LEG, BowlingSituation.of(legSpinner, BATTER).withField(legSide));
+        // A field set relative to the batter mirrors itself for a left-hander
+        assertAim(Length.GOOD, Line.STUMPS,
+                BowlingSituation.of(SEAMER, batter(BattingHand.LEFT, 60)).withField(legSide));
+    }
+
+    @Test
+    void anOffSideFieldTakesTheLineWiderOfTheStumps() {
+        FieldEffect offSide = FieldEffect.of(Field.of(FIRST_SLIP, SECOND_SLIP, GULLY, POINT, COVER, EXTRA_COVER,
+                MID_OFF, MID_ON, LONG_LEG));
+        Player legSpinner = bowler(BowlingArm.RIGHT, BowlingStyle.WRIST_SPIN);
+        assertAim(Length.GOOD, Line.STUMPS, BowlingSituation.of(legSpinner, BATTER));
+        assertAim(Length.GOOD, Line.OFF_CHANNEL, BowlingSituation.of(legSpinner, BATTER).withField(offSide));
+        assertAim(Length.GOOD, Line.OFF_CHANNEL, BowlingSituation.of(SEAMER, BATTER).withField(offSide));
+    }
+
+    @Test
+    void yorkersAndShortBallsKeepTheirLineWhateverTheField() {
+        FieldEffect offSide = FieldEffect.of(Field.of(FIRST_SLIP, SECOND_SLIP, GULLY, POINT, COVER, EXTRA_COVER,
+                MID_OFF, MID_ON, LONG_LEG));
+        assertAim(Length.YORKER, Line.STUMPS,
+                BowlingSituation.of(SEAMER, BATTER).withPhase(InningsPhase.DEATH_OVERS).withField(offSide));
     }
 
     @Test
