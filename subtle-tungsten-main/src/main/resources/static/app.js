@@ -460,7 +460,7 @@ function renderScorecard(sc) {
     }));
     $("#extrasDetail").text(sc.extras.detail);
     $("#extrasTotal").text(sc.extras.total);
-    $("#didNotBat").text("Did not bat: " + sc.didNotBat.join(", ")).toggleClass("hidden", sc.didNotBat.length === 0);
+    $("#didNotBat").text("Still to bat: " + sc.didNotBat.join(", ")).toggleClass("hidden", sc.didNotBat.length === 0);
     $("#bowlingRows").empty().append(sc.bowlers.map(function (b) {
         return $("<tr>").append(
             cell(b.name), cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
