@@ -77,7 +77,7 @@ class MatchMapperTest {
                         new BattingAttributes(40 + i, 41 + i, 42 + i, 43 + i, 44 + i,
                                 i % 2 == 0 ? BattingHand.LEFT : BattingHand.RIGHT),
                         new BowlingAttributes(20 + i, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN, 45 + i),
-                        i <= 2, i - 6, new FieldingAttributes(60 + i, 30 + i)))
+                        i <= 2, i - 6, new FieldingAttributes(60 + i, 30 + i, 50 + i)))
                 .toList();
         return new Team(players, name, id, players.get(1));
     }
@@ -361,9 +361,10 @@ class MatchMapperTest {
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
         // Nothing is dropped or renamed on the way back out, so the version 1 records have changed only by gaining the
         // bowlers' accuracy and movement and the batters' traits, which a version 1 match is given as their overall
-        // ratings, and appeals and fields, of which it had none
+        // ratings, appeals and fields, of which it had none, and fielders' speed, which it's given as average
         JsonMapper json = JsonMapper.builder().build();
-        JsonNode expected = MatchMapper.withMissingBallFields(MatchMapper.withMissingRatings(json.readTree(sample())));
+        JsonNode expected = MatchMapper.withFieldingSpeed(
+                MatchMapper.withMissingBallFields(MatchMapper.withMissingRatings(json.readTree(sample()))));
         expected.path("inningses").forEach(MatchMapper::withMissingFields);
         assertEquals(expected,
                 json.readTree(json.writeValueAsString(MatchMapper.toSaved(match))));
@@ -532,11 +533,23 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before fielders' speed was. Like that sample, don't edit
+     * it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion11LoadsWithFieldersOfAverageSpeed() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(11));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), match);
+        assertEquals(FieldingAttributes.AVERAGE_RATING, match.playerTeam().players().getFirst().fielding().speed());
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion11Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(11);
+    void sampleOfFormatVersion12Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(12);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
@@ -700,6 +713,14 @@ class MatchMapperTest {
         BowlingAttributes bowling = saved.playerTeam().players().get(10).bowlingAttributes();
         assertEquals(70, bowling.accuracy());
         assertEquals(95, bowling.movement());
+    }
+
+    @Test
+    void fieldersSpeedIsSaved() {
+        Match saved = roundTrip(new Match(9, ImmutableList.of(), you, them, MatchType.TEST, null,
+                MatchWeather.NEUTRAL));
+
+        assertEquals(new FieldingAttributes(63, 33, 53), saved.playerTeam().players().get(2).fielding());
     }
 
     @Test

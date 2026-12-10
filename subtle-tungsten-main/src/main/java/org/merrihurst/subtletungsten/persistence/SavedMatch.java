@@ -42,6 +42,7 @@ import java.util.Objects;
  * the one it was played on. Version 9 adds the trajectory a ball may have had. A ball saved before had none.
  * Version 10 adds each innings' field changes and the fields kept for bowlers. An innings saved before had none.
  * Version 11 adds whether a field was adjusted by moving fielders. None saved before had been.
+ * Version 12 adds fielders' speed. A player saved before is read as average, as nobody's speed was rated then.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -185,7 +186,7 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         }
     }
 
-    public record SavedFielding(int fielding, int keeping) {
+    public record SavedFielding(int fielding, int keeping, int speed) {
     }
 
     /**

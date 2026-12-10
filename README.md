@@ -368,12 +368,14 @@ caught, bowled and LBW shares land in the calibration report's target ranges.
 
 ### Fielding
 
-Every player has a fielding rating out of 100, and wicketkeepers a keeping rating too; 70 is an average international
-fielder or keeper, and anyone the database doesn't rate is average. The ball calculator decides when a catch, stumping
-or run out comes; `Fielding` then decides who it goes to and whether they take it:
+Every player has a fielding rating out of 100, a speed in the field on the same scale, and wicketkeepers a keeping
+rating too; 70 is an average international fielder or keeper, and anyone the database doesn't rate is average. The
+ball calculator decides when a catch, stumping or run out comes; `Fielding` then decides who it goes to and whether
+they take it:
 
 - The keeper takes a quarter of the catches and every stumping. With a field set, the other catches go to a position,
-  mostly close in and where the shots go, and the best catchers stand closest. Run outs go to better fielders more often.
+  mostly close in and where the shots go. The best catchers stand closest and the quickest of the rest in the deep.
+  Run outs go to better fielders more often, or with a field set, to quicker ones.
 - An average fielder drops about one catch in eight, and an average keeper misses about one stumping in seven. The
   chance falls evenly to none for a 100-rated fielder and rises at the same rate below 70. Run outs are never missed.
   A dropped catch or missed stumping is a dot ball.

@@ -144,8 +144,9 @@ class MatchFlowIntegrationTest {
 
     @Test
     void loadsFieldingAndKeepingFromTheDatabase() {
-        assertEquals(new FieldingAttributes(85, 85), playerRepository.getPlayerByName("Q de Kock").fielding());
-        assertEquals(new FieldingAttributes(60, 0), playerRepository.getPlayerByName("DL Piedt").fielding());
+        assertEquals(new FieldingAttributes(85, 85, 85), playerRepository.getPlayerByName("Q de Kock").fielding());
+        assertEquals(new FieldingAttributes(60, 0, 60), playerRepository.getPlayerByName("DL Piedt").fielding());
+        assertEquals(new FieldingAttributes(80, 0, 60), playerRepository.getPlayerByName("AN Cook").fielding());
         // Not rated, so average in the field
         assertEquals(new FieldingAttributes(FieldingAttributes.AVERAGE_RATING, 0),
                 playerRepository.getPlayerByName("MM Ali").fielding());

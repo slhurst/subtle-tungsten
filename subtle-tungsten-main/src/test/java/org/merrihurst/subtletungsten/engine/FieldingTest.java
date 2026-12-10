@@ -225,4 +225,30 @@ class FieldingTest {
         toTheField(team, WicketType.RUN_OUT, 2_000).forEach(b -> assertNotEquals(Optional.of(Depth.CLOSE),
                 placement.positionOf(b.fielder()).map(Position::depth)));
     }
+
+    @Test
+    void withAFieldSetTheQuickestFieldersMakeMoreRunOuts() {
+        List<Player> players = new ArrayList<>(team(70, 70, 70).players());
+        // The last two of the side, so neither is a close catcher, and both catch alike
+        Player quick = players.get(9).withFielding(new FieldingAttributes(70, 0, 100));
+        Player slow = players.get(10).withFielding(new FieldingAttributes(70, 0, 40));
+        players.set(9, quick);
+        players.set(10, slow);
+        Team team = new Team(players, "fielders", 1);
+
+        List<BallResult> placed = toTheField(team, WicketType.RUN_OUT, 5_000);
+        // Weighted by the square of the speed, the quick fielder makes about six times as many as the slow one
+        long byQuick = placed.stream().filter(b -> b.fielder().equals(quick)).count();
+        long bySlow = placed.stream().filter(b -> b.fielder().equals(slow)).count();
+        assertTrue(byQuick > 3 * bySlow, byQuick + " vs " + bySlow);
+
+        // Without a field it's catching that counts, as before speed was rated, so the two make about as many
+        Fielding unplaced = Fielding.seeded(new SplittableRandom(11));
+        List<Player> fielders = Stream.generate(() -> unplaced.field(chance(WicketType.RUN_OUT), team,
+                team.players().getFirst()).fielder()).limit(5_000).toList();
+        long unplacedQuick = fielders.stream().filter(quick::equals).count();
+        long unplacedSlow = fielders.stream().filter(slow::equals).count();
+        assertTrue(unplacedQuick < 1.3 * unplacedSlow && unplacedSlow < 1.3 * unplacedQuick,
+                unplacedQuick + " vs " + unplacedSlow);
+    }
 }

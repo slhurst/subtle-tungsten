@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS player (
 	wicketkeeper integer not null default 0,
 	-- out of 100, where 70 is an average international fielder and 100 never drops a catch
 	fielding_ability integer not null default 70 CHECK (fielding_ability BETWEEN 0 AND 100),
+	-- on the same scale: how quickly the player gets to the ball and returns it
+	fielding_speed integer not null default 70 CHECK (fielding_speed BETWEEN 0 AND 100),
 	-- on the same scale; only a wicketkeeper's counts, so anyone else's is left at 0
 	keeping_ability integer not null default 0 CHECK (keeping_ability BETWEEN 0 AND 100)
 );

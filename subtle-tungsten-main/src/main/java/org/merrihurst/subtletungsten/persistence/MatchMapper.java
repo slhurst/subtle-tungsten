@@ -84,9 +84,15 @@ public final class MatchMapper {
      * hold the pitch, as every match was played on the same one (see {@link #withNeutralPitch}), and versions 1 to 8
      * don't hold trajectories, as where balls landed wasn't modelled (see {@link #withMissingBallFields}).
      * Versions 1 to 9 don't hold fields, as none were set, and version 10 doesn't say whether a field was adjusted, as
-     * fielders couldn't be moved (see {@link #withMissingFields}).
+     * fielders couldn't be moved (see {@link #withMissingFields}). Versions 1 to 11 don't hold fielders' speed, which
+     * is read as average, as nobody's was rated then (see {@link #withFieldingSpeed}).
      */
-    public static final int FORMAT_VERSION = 11;
+    public static final int FORMAT_VERSION = 12;
+
+    /**
+     * The version before fielders' speed was saved. Its match rows are otherwise the same as the current ones.
+     */
+    static final int WITHOUT_FIELDING_SPEED = 11;
 
     /**
      * The version before adjusted fields were saved. Its match rows are the same as the current ones.
@@ -179,8 +185,9 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION, WITHOUT_ADJUSTED_FIELDS, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES ->
-                    JSON.readValue(stored.json(), MatchRow.class);
+            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_FIELDING_SPEED, WITHOUT_ADJUSTED_FIELDS, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES ->
+                    beforeFieldingSpeed(JSON.readTree(stored.json()));
             case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
             case WITHOUT_STOPPAGES -> beforePitch(withNoStoppages(JSON.readTree(stored.json())));
             case WITHOUT_BATTER_TRAITS -> beforePitch(withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))));
@@ -223,7 +230,30 @@ public final class MatchMapper {
     }
 
     private static MatchRow beforePitch(JsonNode row) {
-        return JSON.treeToValue(withNeutralPitch(row), MatchRow.class);
+        return beforeFieldingSpeed(withNeutralPitch(row));
+    }
+
+    private static MatchRow beforeFieldingSpeed(JsonNode row) {
+        return JSON.treeToValue(withFieldingSpeed(row), MatchRow.class);
+    }
+
+    /**
+     * Gives each player in a match saved before version {@link #FORMAT_VERSION} the average speed in the field, as
+     * nobody's speed was rated then and placing fielders by an average speed places them as they were. Like
+     * {@link #withBowlerRatings}, it only touches objects.
+     *
+     * @param match as for {@link #withBowlerRatings}
+     * @return the same tree, changed in place
+     */
+    static JsonNode withFieldingSpeed(JsonNode match) {
+        for (String side : List.of("playerTeam", "opposingTeam")) {
+            for (JsonNode player : match.path(side).path("players")) {
+                if (player.path("fielding") instanceof ObjectNode fielding && !fielding.has("speed")) {
+                    fielding.put("speed", FieldingAttributes.AVERAGE_RATING);
+                }
+            }
+        }
+        return match;
     }
 
     /**
@@ -406,7 +436,7 @@ public final class MatchMapper {
      * @return the match saved as JSON in version 1 of the format, with each innings ready to be played on
      */
     static Match decodeVersion1(String json) {
-        JsonNode match = withMissingBallFields(withMissingRatings(JSON.readTree(json)));
+        JsonNode match = withFieldingSpeed(withMissingBallFields(withMissingRatings(JSON.readTree(json))));
         match.path("inningses").forEach(MatchMapper::withMissingFields);
         return fromSaved(JSON.treeToValue(match, SavedMatch.class));
     }
@@ -533,7 +563,8 @@ public final class MatchMapper {
                 new SavedBowling(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
                         bowling.accuracy(), bowling.movement()),
                 player.wicketkeeper(), player.form(),
-                new SavedFielding(player.fielding().fielding(), player.fielding().keeping()));
+                new SavedFielding(player.fielding().fielding(), player.fielding().keeping(),
+                        player.fielding().speed()));
     }
 
     private static SavedInnings saved(Innings innings) {
@@ -667,7 +698,8 @@ public final class MatchMapper {
                 new BowlingAttributes(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
                         bowling.accuracy(), bowling.movement()),
                 saved.wicketkeeper(), saved.form(),
-                new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping()));
+                new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping(),
+                        saved.fielding().speed()));
     }
 
     private static Innings innings(Match before, SavedInnings saved, Side batting, Side bowling) {
