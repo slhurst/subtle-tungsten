@@ -15,11 +15,12 @@ jobs:
       - id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
-      # Major versions are left for a person to read about, and so are updates to the actions: GitHub doesn't let a
+      # Only a known minor or patch update is merged. Major versions are left for a person to read about, and so are updates to the actions: GitHub doesn't let a
       # workflow's token merge a change to a workflow file.
       - if: >-
           steps.metadata.outputs.package-ecosystem == 'maven' &&
-          steps.metadata.outputs.update-type != 'version-update:semver-major'
+          (steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch')
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
