@@ -299,7 +299,8 @@ attribute-based calculator:
 
 - An accurate bowler is harder to score off, so builds pressure (see [Pressure](#pressure)), and bowls fewer wides and
   no-balls: a fifth fewer for every 10 points of accuracy above their overall rating, and a fifth more for every 10
-  below, between a quarter and twice as many.
+  below, between a quarter and twice as many. When the ball is landed, as in the app, accuracy instead makes it harder
+  to score off by landing more balls on the target: the scoring edge's accuracy term is only for a neutral landing.
 - A bowler who moves the ball is harder to stay in against, and makes more of the conditions that help movement: the
   new ball, reverse swing, cloud cover and a seaming pitch for a seamer, a turning pitch and turning it away from the bat
   for a spinner. Each 10 points of movement above their overall rating adds a fifth to what those are worth to them,
