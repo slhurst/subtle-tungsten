@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.model;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -128,5 +130,13 @@ class BallResultTest {
         assertThrows(IllegalArgumentException.class, () -> new MissedChance(WicketType.RUN_OUT, fielder));
         assertThrows(IllegalArgumentException.class, () -> new BallResult(0, true, fielder, WicketType.BOWLED, null,
                 null, null, false, new MissedChance(WicketType.STUMPED, fielder)));
+    }
+
+    @Test
+    void whereTheBallWentIsKeptAsTheRestIsFilledIn() {
+        Shot shot = new Shot(60, 40, false, Position.COVER);
+        BallResult ball = new BallResult(1, false, BATTER, null).withShot(shot);
+        assertEquals(shot, ball.withNonStriker(BATTER).withFielder(null).withTrajectory(null).shot());
+        assertNull(new BallResult(1, false, BATTER, null).shot(), "not modelled");
     }
 }

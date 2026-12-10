@@ -96,9 +96,10 @@ All nine steps are done. Still open:
   fielders the weaker catcher goes back). The quickest also make more of the run outs. The keeper and
   caught-and-bowled stay as now. With no field
   (the simulator's neutral mode), it picks as it does today, so its stream doesn't move.
-- **Where it went** (`ShotDirection`): a catch or dropped catch goes to the fielder's position; a four goes through a
-  zone with no deep fielder; a single goes to a ring or deep fielder; a dot ball, when hit, goes to a close or ring
-  fielder. It still draws from its own seeded generator, so a ball always shows the same way.
+- **Where it went**: the engine now aims each landed ball at a zone and places the shot itself (`Strokeplay`, see
+  `shot-direction.md`): a catch or dropped catch goes to the fielder's position; a four goes through the zone past
+  anyone on the rope; a single goes to the zone's ring or deep fielder; a dot ball, when hit, to its close or ring
+  fielder. `ShotDirection` only makes one up for a ball saved without one.
 
 ### Decisions (`engine.mind`)
 

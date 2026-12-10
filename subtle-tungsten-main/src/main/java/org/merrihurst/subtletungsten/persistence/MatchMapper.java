@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -51,6 +52,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedSpot;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedStoppage;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTeam;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedShot;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
@@ -86,8 +88,14 @@ public final class MatchMapper {
      * Versions 1 to 9 don't hold fields, as none were set, and version 10 doesn't say whether a field was adjusted, as
      * fielders couldn't be moved (see {@link #withMissingFields}). Versions 1 to 11 don't hold fielders' speed, which
      * is read as average, as nobody's was rated then (see {@link #withFieldingSpeed}).
+     * Versions 1 to 12 don't hold where balls went, as that wasn't modelled (see {@link #withMissingBallFields}).
      */
-    public static final int FORMAT_VERSION = 12;
+    public static final int FORMAT_VERSION = 13;
+
+    /**
+     * The version before where balls went was saved. Its match rows are the same as the current ones.
+     */
+    static final int WITHOUT_SHOTS = 12;
 
     /**
      * The version before fielders' speed was saved. Its match rows are otherwise the same as the current ones.
@@ -185,7 +193,7 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case FORMAT_VERSION, WITHOUT_SHOTS -> JSON.readValue(stored.json(), MatchRow.class);
             case WITHOUT_FIELDING_SPEED, WITHOUT_ADJUSTED_FIELDS, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES ->
                     beforeFieldingSpeed(JSON.readTree(stored.json()));
             case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
@@ -342,7 +350,8 @@ public final class MatchMapper {
 
     /**
      * Says of each ball saved before version {@link #WITHOUT_PITCH} that there was no appeal, and of each saved before
-     * version {@link #WITHOUT_FIELDS} that it had no trajectory. Unlike the ratings,
+     * version {@link #WITHOUT_FIELDS} that it had no trajectory, and of each saved before version
+     * {@link #FORMAT_VERSION} that it had no shot. Unlike the ratings,
      * whether it's needed can't be told from the match's version: a save only writes the rows that may have changed,
      * so an old match's overs stay as they were after its own row has moved on. So it's done to every row read. Like
      * {@link #withBowlerRatings}, it only touches objects.
@@ -365,7 +374,7 @@ public final class MatchMapper {
     private static void addMissingBallFields(JsonNode over) {
         for (JsonNode ball : over.path("balls")) {
             if (ball instanceof ObjectNode object) {
-                for (String field : List.of("appeal", "trajectory")) {
+                for (String field : List.of("appeal", "trajectory", "shot")) {
                     if (!object.has(field)) {
                         object.putNull(field);
                     }
@@ -376,9 +385,9 @@ public final class MatchMapper {
 
     /**
      * Says of an innings saved before version {@link #WITHOUT_ADJUSTED_FIELDS} that no field was set or kept in it,
-     * and of one saved before version {@link #FORMAT_VERSION} that no fielder had been moved in its fields. As with
-     * {@link #withMissingBallFields}, the match's version can't tell whether it's needed, as an old innings' row stays
-     * as it was after the match's row has moved on. Like {@link #withBowlerRatings}, it only touches objects.
+     * and of one saved before version {@link #WITHOUT_FIELDING_SPEED} that no fielder had been moved in its fields. As
+     * with {@link #withMissingBallFields}, the match's version can't tell whether it's needed, as an old innings' row
+     * stays as it was after the match's row has moved on. Like {@link #withBowlerRatings}, it only touches objects.
      *
      * @return the same tree, changed in place
      */
@@ -623,7 +632,15 @@ public final class MatchMapper {
         return new SavedBall(ball.runs(), ball.wicket(), name(ball.batter()), ball.wicketType(), name(ball.fielder()),
                 ball.extra(), name(ball.nonStriker()), ball.nonStrikerOut(),
                 missed == null ? null : new SavedMissedChance(missed.type(), name(missed.fielder())),
-                saved(ball.appeal()), saved(ball.trajectory()));
+                saved(ball.appeal()), saved(ball.trajectory()), saved(ball.shot()));
+    }
+
+    private static SavedShot saved(Shot shot) {
+        return shot == null ? null : new SavedShot(shot.angle(), shot.reach(), shot.aerial(), shot.fielder());
+    }
+
+    private static Shot shot(SavedShot saved) {
+        return saved == null ? null : new Shot(saved.angle(), saved.reach(), saved.aerial(), saved.fielder());
     }
 
     private static SavedTrajectory saved(Trajectory trajectory) {
@@ -736,7 +753,7 @@ public final class MatchMapper {
                     bowling.player(ball.fielder()), ball.extra(), batting.player(ball.nonStriker()),
                     ball.nonStrikerOut(),
                     missed == null ? null : new MissedChance(missed.type(), bowling.player(missed.fielder())),
-                    appeal(ball.appeal(), bowling), trajectory(ball.trajectory()));
+                    appeal(ball.appeal(), bowling), trajectory(ball.trajectory()), shot(ball.shot()));
         }).collect(ImmutableList.toImmutableList());
     }
 

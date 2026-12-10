@@ -14,6 +14,9 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
@@ -41,6 +44,7 @@ public class OverCalculator {
     private final Fielding fielding;
     private final Umpiring umpiring;
     private final TrajectoryModel trajectoryModel;
+    private final Strokeplay strokeplay;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -64,9 +68,18 @@ public class OverCalculator {
         this(ballCalculator, fielding, umpiring, Delivering.unseeded());
     }
 
+    /**
+     * Places shots with {@link Strokeplay#unseeded()}, which is only drawn from when balls are landed.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, Strokeplay.unseeded());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay) {
         this.trajectoryModel = trajectoryModel;
+        this.strokeplay = strokeplay;
         this.ballCalculator = ballCalculator;
         this.fielding = fielding;
         this.umpiring = umpiring;
@@ -111,17 +124,26 @@ public class OverCalculator {
         while (legalBalls < 6) {
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping);
             Trajectory trajectory = null;
+            Zone towards = null;
             if (conditions.landingOn() != null) {
                 trajectory = trajectory(delivery, conditions);
+                // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
+                towards = strokeplay.aim(trajectory, striker, bowler);
                 delivery = delivery.withLanding(new Landing.Pitched(trajectory,
-                        conditions.landingOn().at(conditions.end(), trajectory.landed())));
+                        conditions.landingOn().at(conditions.end(), trajectory.landed()))).withTowards(towards);
             }
             BallResult ballResult = ballCalculator.calculateBall(delivery);
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler, conditions.field(),
-                    trajectory);
+                    trajectory, towards);
             ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
                     .withNonStriker(nonStriker)
                     .withTrajectory(trajectory);
+            if (towards != null && conditions.bowlingTeam() != null) {
+                Team side = conditions.bowlingTeam();
+                ballResult = ballResult.withShot(strokeplay.place(ballResult, towards,
+                        FieldPlacement.of(conditions.fieldFor(bowler), side, bowler), bowler,
+                        side.wicketkeeper()));
+            }
             if (ballResult.awaitingReview()) {
                 ballResult = review(ballResult, conditions, balls.subList(start.balls().size(), balls.size()),
                         waiting.isEmpty());
@@ -296,6 +318,16 @@ public class OverCalculator {
         }
 
         /**
+         * @return the field the bowler bowls to: the one set, or the standard one for the phase and their style
+         */
+        Field fieldFor(Player bowler) {
+            return switch (field) {
+                case FieldEffect.Placed(Field placed) -> placed;
+                case FieldEffect.Standard _ -> FieldPreset.STANDARD.field(phase, bowler.bowlingAttributes().style());
+            };
+        }
+
+        /**
          * The ball the {@code striker} faces next, which differs from the others of the over only in who is at which
          * end and in what the striker's mind makes of the innings so far.
          */
@@ -303,7 +335,7 @@ public class OverCalculator {
             PlayerMind batter = minds.batting().mind(striker);
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     minds.bowling().mind(bowler).fatigue(), keeping, batter.pressure(), weather, phase, nonStriker,
-                    Landing.NEUTRAL, field);
+                    Landing.NEUTRAL, field, null);
         }
 
         public Conditions {

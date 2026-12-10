@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
@@ -275,21 +276,35 @@ class ShotDirectionTest {
         }
     }
 
-    @Test
-    void dotBallsAndSinglesGoToFielders() {
-        allGo(manyTo(scoring(0, RIGHT), NOBODY),
-                s -> Position.valueOf(s.position()).depth() != Depth.DEEP && STANDARD.has(Position.valueOf(s.position())));
-        allGo(manyTo(scoring(1, RIGHT), NOBODY), s -> Position.valueOf(s.position()).depth() != Depth.CLOSE);
+    private static int angle(MatchState.Shot shot) {
+        return shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
     }
 
     @Test
-    void foursGoWhereNobodyIsOnTheRope() {
+    void dotBallsAndSinglesGoToAFielderInTheZoneIfThereIsOne() {
+        allGo(manyTo(scoring(0, RIGHT), NOBODY), s -> s.position() != null
+                ? Position.valueOf(s.position()).depth() != Depth.DEEP && STANDARD.has(Position.valueOf(s.position()))
+                : STANDARD.positions().stream().noneMatch(p -> p.zone() == Zone.at(angle(s)) && p.depth() != Depth.DEEP));
+        allGo(manyTo(scoring(1, RIGHT), NOBODY), s -> s.position() != null
+                ? Position.valueOf(s.position()).depth() != Depth.CLOSE
+                : STANDARD.positions().stream().noneMatch(p -> p.zone() == Zone.at(angle(s)) && p.depth() != Depth.CLOSE));
+    }
+
+    @Test
+    void foursGetPastTheFieldersOnTheRope() {
         Field field = FieldPreset.DEATH.field(InningsPhase.DEATH_OVERS, BowlingStyle.FAST);
-        List<Zone> guarded = field.positions().stream().filter(Position::isOutsideCircle).map(Position::zone).toList();
-        allGo(manyTo(scoring(4, RIGHT), new FieldPlacement(field, Map.of())), s -> {
-            int angle = s.bearing() > 180 ? s.bearing() - 360 : s.bearing();
-            return s.position() == null && !guarded.contains(Zone.at(angle));
-        });
+        List<Position> deep = field.positions().stream().filter(p -> p.depth() == Depth.DEEP).toList();
+        allGo(manyTo(scoring(4, RIGHT), new FieldPlacement(field, Map.of())), s -> s.position() == null
+                && deep.stream().allMatch(p -> Math.abs(p.angle() - angle(s)) > 2));
+    }
+
+    @Test
+    void aShotTheEngineDecidedIsShownAsItWas() {
+        BallResult ball = scoring(1, LEFT).withShot(new Shot(60, 38, false, Position.COVER));
+        assertEquals(new MatchState.Shot(300, 38, false, "cover", "COVER"), shot(1, 1, 1, ball));
+        BallResult unfielded = scoring(2, RIGHT).withShot(new Shot(-90, 70, false, null));
+        assertEquals(new MatchState.Shot(270, 70, false, "square leg"), shot(1, 1, 1, unfielded));
+        assertNull(shot(1, 1, 1, scoring(0, RIGHT).withShot(Shot.NOWHERE)));
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -27,8 +28,9 @@ import java.util.random.RandomGenerator;
  * missed, worse fielders more often.
  * <p>
  * When a field has been set, a catch goes to a position first, by how often shots go there and how close it is, and
- * then to whoever the captain has there. Without one, the fielder is picked by rating alone, drawing the same numbers
- * as before fields existed.
+ * then to whoever the captain has there. When the shot was aimed at a zone (see {@link Strokeplay}), the catches and
+ * run outs that aren't the close catchers' go to the fielders in that zone, if there are any. Without a field, the
+ * fielder is picked by rating alone, drawing the same numbers as before fields existed.
  * <p>
  * It draws from a generator of its own rather than the ball calculator's, so whether a chance is taken doesn't change
  * which numbers decide the balls. A seeded simulation gives it its own seeded generator, so it stays reproducible.
@@ -101,15 +103,17 @@ public final class Fielding {
      * the {@linkplain BallResult#missed() chance missed}
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler) {
-        return field(ball, bowlingTeam, bowler, FieldEffect.STANDARD, null);
+        return field(ball, bowlingTeam, bowler, FieldEffect.STANDARD, null, null);
     }
 
     /**
      * As {@link #field(BallResult, Team, Player)}, to the field the ball was bowled to.
      *
      * @param trajectory the ball's path, or {@code null} if it wasn't modelled
+     * @param towards    the zone the shot was aimed at, or {@code null} if it wasn't modelled
      */
-    BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory) {
+    BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
+                     Zone towards) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -126,7 +130,7 @@ public final class Fielding {
             rating = keeper.fielding().keeping();
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
             fielder = inTheField(random, ball, FieldPlacement.of(field, bowlingTeam, bowler), bowlingTeam, bowler,
-                    trajectory);
+                    trajectory, towards);
             rating = fielder.fielding().fielding();
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
@@ -153,8 +157,13 @@ public final class Fielding {
      * @return who takes the catch or makes the run out, with a field set. The keeper's catches are decided already
      */
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
-                                     Team bowlingTeam, Player bowler, Trajectory trajectory) {
+                                     Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards) {
         if (ball.wicketType() != WicketType.CAUGHT) {
+            List<Player> there = towards == null ? List.of() : Strokeplay.in(placement, towards).stream()
+                    .filter(at -> at.depth() != Depth.CLOSE).map(placement.players()::get).toList();
+            if (!there.isEmpty()) {
+                return pick(random, there, p -> p.fielding().speed());
+            }
             // A close catcher is rarely the one to run anybody out, and the quickest get to the ball first
             return pick(random, bowlingTeam.players().stream()
                     .filter(p -> placement.positionOf(p).map(at -> at.depth() != Depth.CLOSE).orElse(true))
@@ -169,6 +178,10 @@ public final class Fielding {
         double[] weights = positions.stream()
                 .mapToDouble(at -> shots[at.zone().ordinal()] * catchingWeight(at.depth()))
                 .toArray();
+        // With nobody but close catchers where it was aimed, it's caught as if it hadn't been aimed
+        if (towards != null && positions.stream().anyMatch(at -> at.depth() != Depth.CLOSE && at.zone() == towards)) {
+            weights = aimed(positions, shots, towards);
+        }
         double draw = random.nextDouble() * Arrays.stream(weights).sum();
         int i = 0;
         while (i < weights.length - 1 && draw >= weights[i]) {
@@ -176,6 +189,19 @@ public final class Fielding {
             i++;
         }
         return placement.players().get(positions.get(i));
+    }
+
+    /**
+     * The catching weights when the shot was aimed at a zone. The close catchers keep theirs, as edges go where they
+     * go. The zone's other fielders are each weighted by every shot rather than by their zone's share, so that over
+     * the zones a shot is aimed at, each takes about the share of the catches they did without a direction.
+     */
+    private static double[] aimed(List<Position> positions, int[] shots, Zone towards) {
+        double total = Arrays.stream(shots).sum();
+        return positions.stream()
+                .mapToDouble(at -> at.depth() == Depth.CLOSE ? shots[at.zone().ordinal()] * catchingWeight(at.depth())
+                        : at.zone() == towards ? total : 0)
+                .toArray();
     }
 
     /**

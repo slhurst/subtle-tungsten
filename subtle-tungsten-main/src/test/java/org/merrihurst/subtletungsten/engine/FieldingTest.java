@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.stream.Stream;
@@ -193,7 +195,7 @@ class FieldingTest {
     private static List<BallResult> toTheField(Team team, WicketType type, int chances) {
         Fielding fielding = Fielding.seeded(new SplittableRandom(11));
         return Stream.generate(() -> fielding.field(chance(type), team, team.players().getFirst(),
-                FieldEffect.of(SLIPS), null)).limit(chances).filter(BallResult::wicket).toList();
+                FieldEffect.of(SLIPS), null, null)).limit(chances).filter(BallResult::wicket).toList();
     }
 
     @Test
@@ -250,5 +252,43 @@ class FieldingTest {
         long unplacedSlow = fielders.stream().filter(slow::equals).count();
         assertTrue(unplacedQuick < 1.3 * unplacedSlow && unplacedSlow < 1.3 * unplacedQuick,
                 unplacedQuick + " vs " + unplacedSlow);
+    }
+
+    private static List<BallResult> aimedAt(Team team, WicketType type, Zone towards, int chances) {
+        Fielding fielding = Fielding.seeded(new SplittableRandom(11));
+        return Stream.generate(() -> fielding.field(chance(type), team, team.players().getFirst(),
+                FieldEffect.of(SLIPS), null, towards)).limit(chances).filter(BallResult::wicket).toList();
+    }
+
+    @Test
+    void aShotAimedAtAZoneIsCaughtCloseInOrByTheFieldersThere() {
+        Team team = team(70, 70, 70);
+        Player bowler = team.players().getFirst();
+        FieldPlacement placement = FieldPlacement.of(SLIPS, team, bowler);
+        Position there = SLIPS.positions().stream().filter(p -> p.depth() != Depth.CLOSE).findFirst().orElseThrow();
+        List<BallResult> catches = aimedAt(team, WicketType.CAUGHT, there.zone(), 5_000);
+        assertTrue(catches.stream().anyMatch(b -> b.fielder().equals(placement.players().get(there))));
+        catches.stream().map(BallResult::fielder)
+                .filter(f -> !f.equals(bowler) && !f.equals(team.wicketkeeper()))
+                .map(f -> placement.positionOf(f).orElseThrow())
+                .forEach(p -> assertTrue(p.depth() == Depth.CLOSE || p.zone() == there.zone(), p.name()));
+    }
+
+    @Test
+    void aRunOutIsMadeByAFielderWhereTheShotWasAimed() {
+        Team team = team(70, 99, 70);
+        FieldPlacement placement = FieldPlacement.of(SLIPS, team, team.players().getFirst());
+        Position there = SLIPS.positions().stream().filter(p -> p.depth() != Depth.CLOSE).findFirst().orElseThrow();
+        aimedAt(team, WicketType.RUN_OUT, there.zone(), 500).forEach(b -> assertEquals(there.zone(),
+                placement.positionOf(b.fielder()).orElseThrow().zone()));
+    }
+
+    @Test
+    void aShotAimedWhereNobodyStandsIsCaughtAsIfItWerentAimed() {
+        Team team = team(70, 70, 70);
+        Zone empty = Arrays.stream(Zone.values())
+                .filter(z -> SLIPS.positions().stream().noneMatch(p -> p.zone() == z)).findFirst().orElseThrow();
+        assertFalse(aimedAt(team, WicketType.RUN_OUT, empty, 500).isEmpty());
+        assertFalse(aimedAt(team, WicketType.CAUGHT, empty, 500).isEmpty());
     }
 }

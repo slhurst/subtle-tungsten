@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -30,7 +31,7 @@ class DeliveryTest {
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
                         BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
                         FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null,
-                        Landing.NEUTRAL, FieldEffect.STANDARD),
+                        Landing.NEUTRAL, FieldEffect.STANDARD, null),
                 Delivery.of(BOWLER, BATTER, MatchType.TEST));
     }
 
@@ -48,10 +49,10 @@ class DeliveryTest {
                 .withAggression(BattingAggression.ATTACK).withPitch(PitchAttributes.WORN).withBatterState(state)
                 .withBallAge(63).withFatigue(2.5).withKeeping(85).withPressure(pressure).withWeather(weather)
                 .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER).withLanding(landing)
-                .withField(field);
+                .withField(field).withTowards(Zone.COVER);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing,
-                field),
+                field, Zone.COVER),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }
