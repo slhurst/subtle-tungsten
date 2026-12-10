@@ -11,6 +11,8 @@ concurrency:
 
 jobs:
   claude-review:
+    # The action rejects runs started by bots, so skip Dependabot rather than fail its PRs
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
