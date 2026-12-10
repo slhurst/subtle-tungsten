@@ -227,15 +227,28 @@ class FieldingTest {
     }
 
     @Test
-    void theQuickestFieldersMakeMoreRunOuts() {
+    void withAFieldSetTheQuickestFieldersMakeMoreRunOuts() {
         List<Player> players = new ArrayList<>(team(70, 70, 70).players());
-        // The last of the side, so not a close catcher
-        Player quick = players.getLast().withFielding(new FieldingAttributes(70, 0, 100));
-        players.set(players.size() - 1, quick);
+        // The last two of the side, so neither is a close catcher, and both catch alike
+        Player quick = players.get(9).withFielding(new FieldingAttributes(70, 0, 100));
+        Player slow = players.get(10).withFielding(new FieldingAttributes(70, 0, 40));
+        players.set(9, quick);
+        players.set(10, slow);
         Team team = new Team(players, "fielders", 1);
-        List<BallResult> runOuts = toTheField(team, WicketType.RUN_OUT, 2_000);
-        long byQuick = runOuts.stream().filter(b -> b.fielder().equals(quick)).count();
-        // Six aren't close catchers, so each would make about one in six; the quickest makes about twice as many
-        assertTrue(byQuick > runOuts.size() / 6, "by the quick fielder " + byQuick + " of " + runOuts.size());
+
+        List<BallResult> placed = toTheField(team, WicketType.RUN_OUT, 5_000);
+        // Weighted by the square of the speed, the quick fielder makes about six times as many as the slow one
+        long byQuick = placed.stream().filter(b -> b.fielder().equals(quick)).count();
+        long bySlow = placed.stream().filter(b -> b.fielder().equals(slow)).count();
+        assertTrue(byQuick > 3 * bySlow, byQuick + " vs " + bySlow);
+
+        // Without a field it's catching that counts, as before speed was rated, so the two make about as many
+        Fielding unplaced = Fielding.seeded(new SplittableRandom(11));
+        List<Player> fielders = Stream.generate(() -> unplaced.field(chance(WicketType.RUN_OUT), team,
+                team.players().getFirst()).fielder()).limit(5_000).toList();
+        long unplacedQuick = fielders.stream().filter(quick::equals).count();
+        long unplacedSlow = fielders.stream().filter(slow::equals).count();
+        assertTrue(unplacedQuick < 1.3 * unplacedSlow && unplacedSlow < 1.3 * unplacedQuick,
+                unplacedQuick + " vs " + unplacedSlow);
     }
 }

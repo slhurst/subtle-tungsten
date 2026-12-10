@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -13,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -48,16 +51,21 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
         }
         int close = positions.get(Depth.CLOSE).size();
         List<Player> rest = byCatching.subList(close, byCatching.size());
-        // The quickest of the rest go to the deep. Between equally quick fielders the weaker catcher goes, as more
-        // catches go to the ring, so a side whose speed is all the same is placed as it was before speed was rated
-        List<Player> deep = IntStream.range(0, rest.size()).boxed()
-                .sorted(Comparator.comparingInt((Integer i) -> rest.get(i).fielding().speed())
-                        .thenComparingInt(i -> i).reversed())
+        // The quickest of the rest go to the deep. Between equally quick fielders the one later in the catching order,
+        // the weaker catcher, goes, as more catches go to the ring, so a side whose speed is all the same is placed as
+        // it was before speed was rated. The chosen keep their catching order, as they did then
+        Comparator<Integer> quickestFirst = Comparator.comparingInt((Integer i) -> rest.get(i).fielding().speed())
+                .reversed();
+        Comparator<Integer> laterFirst = Comparator.reverseOrder();
+        Set<Integer> deepIndexes = IntStream.range(0, rest.size()).boxed()
+                .sorted(quickestFirst.thenComparing(laterFirst))
                 .limit(positions.get(Depth.DEEP).size())
-                .sorted()
-                .map(rest::get)
-                .toList();
-        List<Player> ring = rest.stream().filter(p -> !deep.contains(p)).toList();
+                .collect(Collectors.toSet());
+        List<Player> deep = new ArrayList<>();
+        List<Player> ring = new ArrayList<>();
+        for (int i = 0; i < rest.size(); i++) {
+            (deepIndexes.contains(i) ? deep : ring).add(rest.get(i));
+        }
         Map<Position, Player> players = new EnumMap<>(Position.class);
         place(players, positions.get(Depth.CLOSE), byCatching);
         place(players, positions.get(Depth.RING), ring);
