@@ -57,6 +57,35 @@ class FieldOddsTest {
     }
 
     @Test
+    void theFieldOnItsOwnIsNeutralForTheStandardField() {
+        for (InningsPhase phase : InningsPhase.values()) {
+            for (BowlingStyle style : BowlingStyle.values()) {
+                Player bowler = new Player("Bowler", new BattingAttributes(10),
+                        new BowlingAttributes(70, BowlingArm.RIGHT, style));
+                Delivery delivery = Delivery.of(bowler, new Player("Batter", new BattingAttributes(50),
+                        new BowlingAttributes(5)), MatchType.TEST).withPhase(phase);
+                assertEquals(BallOdds.Approach.NEUTRAL, FieldOdds.relative(delivery));
+                assertEquals(BallOdds.Approach.NEUTRAL, FieldOdds.relative(
+                        delivery.withField(FieldEffect.of(FieldPreset.STANDARD.field(phase, style)))));
+            }
+        }
+    }
+
+    @Test
+    void theFieldOnItsOwnLeavesOutThePhaseAndTheLanding() {
+        InningsPhase phase = InningsPhase.POWERPLAY;
+        FieldEffect attacking = FieldEffect.of(FieldPreset.ATTACKING.field(phase, BowlingStyle.FAST));
+        BallOdds.Approach relative = FieldOdds.relative(
+                landed(FieldPreset.SHORT_BALL_TRAP, 11, -20).withPhase(phase).withField(attacking));
+        BallOdds.Approach inPhase = BallOdds.inPhase(phase);
+        BallOdds.Approach unlanded = FieldOdds.of(attacking, phase, BowlingStyle.FAST);
+        assertEquals(unlanded.wicketFactor(), inPhase.wicketFactor() * relative.wicketFactor());
+        assertEquals(unlanded.scoringFactor(), inPhase.scoringFactor() * relative.scoringFactor());
+        assertEquals(unlanded.boundaryFactor(), inPhase.boundaryFactor() * relative.boundaryFactor());
+        assertTrue(relative.wicketFactor() > 1, relative.toString());
+    }
+
+    @Test
     void catchersTakeWicketsButLeaveGaps() {
         for (FieldPreset preset : new FieldPreset[]{FieldPreset.ATTACKING, FieldPreset.SPIN_ATTACKING}) {
             compare(preset, odds -> {

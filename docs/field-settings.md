@@ -24,7 +24,6 @@ All eight steps are done. Still open:
 - There's no speed rating, so the captain puts the weakest catchers in the deep rather than the quickest fielders
   anywhere in particular.
 - Bowlers don't bowl to their field: `TargetChooser` ignores it, so line and field only match by chance.
-- Only the attribute-based ball calculator uses the field.
 
 ## Principles
 
@@ -167,6 +166,12 @@ changes ("Defensive field: sweepers out for the set batter").
 8. **Direction-aware odds.** The field's effect per ball from the landing's zones, so line and field have to match,
    recalibrated. Done: averaged over an innings this moves little, so close catchers are only slightly cheaper than
    before, and every measure is still in range in the detailed mode.
+
+Since then every ball calculator uses the field, not only the attribute-based one. The probability-based calculator
+ignores phases and landings, so it takes only the field's effect relative to the phase's standard field
+(`FieldOdds.relative`), judged against the usual spread of shots. The wicket-likely calculator scales its chance of a
+wicket by that effect, and the wicket-only one has the batter caught rather than bowled when the field adds wickets.
+The standard field still changes nothing in any of them.
 
 ## Decisions
 

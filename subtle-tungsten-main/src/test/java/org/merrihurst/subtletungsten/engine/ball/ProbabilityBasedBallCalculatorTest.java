@@ -2,7 +2,10 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -88,5 +91,55 @@ class ProbabilityBasedBallCalculatorTest {
             if (pressedCalculator.calculateBall(set.withPressure(new Pressure(10, 0))).wicket()) pressed++;
         }
         assertTrue(pressed > calm, "pressed " + pressed + " vs calm " + calm);
+    }
+
+    private record FieldTotals(int wickets, int caught, int runs, int boundaries) {
+    }
+
+    /** Balls in a Test to the field, from the same seed, so two fields that change nothing draw alike. */
+    private static FieldTotals bowlTo(FieldEffect field) {
+        Player bowler = player("Bowler", 10, 60);
+        ProbabilityBasedBallCalculator calculator = new ProbabilityBasedBallCalculator(42);
+        Delivery delivery = Delivery.of(bowler, player("Batter", 70, 5), MatchType.TEST)
+                .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withField(field);
+        int wickets = 0;
+        int caught = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(delivery);
+            runs += ball.runs();
+            if (ball.wicket()) wickets++;
+            if (ball.wicketType() == WicketType.CAUGHT) caught++;
+            if (ball.extra() == null && ball.runs() >= 4) boundaries++;
+        }
+        return new FieldTotals(wickets, caught, runs, boundaries);
+    }
+
+    private static FieldEffect preset(FieldPreset preset) {
+        return FieldEffect.of(preset.field(InningsPhase.NONE,
+                player("Bowler", 10, 60).bowlingAttributes().style()));
+    }
+
+    @Test
+    void theStandardFieldChangesNothing() {
+        assertEquals(bowlTo(FieldEffect.STANDARD), bowlTo(preset(FieldPreset.STANDARD)));
+    }
+
+    @Test
+    void anAttackingFieldTakesMoreWicketsWithItsCatchers() {
+        FieldTotals standard = bowlTo(FieldEffect.STANDARD);
+        FieldTotals attacking = bowlTo(preset(FieldPreset.ATTACKING));
+        assertTrue(attacking.wickets() > standard.wickets(), "attacking " + attacking + " vs " + standard);
+        assertTrue(attacking.caught() > standard.caught(), "attacking " + attacking + " vs " + standard);
+        // The catchers leave gaps elsewhere. This rests on FieldOdds' tuning, so retuning it may need this revisited
+        assertTrue(attacking.runs() > standard.runs(), "attacking " + attacking + " vs " + standard);
+    }
+
+    @Test
+    void aDefensiveFieldSavesBoundaries() {
+        FieldTotals standard = bowlTo(FieldEffect.STANDARD);
+        FieldTotals defensive = bowlTo(preset(FieldPreset.DEFENSIVE));
+        assertTrue(defensive.boundaries() < standard.boundaries(), "defensive " + defensive + " vs " + standard);
     }
 }
