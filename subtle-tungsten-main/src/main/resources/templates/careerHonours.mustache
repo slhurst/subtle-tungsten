@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Honours · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3">Honours</h1>
+                {{^any}}<p class="mb-0">No seasons have been played.</p>{{/any}}
+                {{#any}}
+                <div class="row mb-3">
+                    <div class="col-md-6"><h2 class="h6">Most championships</h2><ol class="mb-0">{{#mostTitles}}<li>{{text}}</li>{{/mostTitles}}</ol></div>
+                    <div class="col-md-6"><h2 class="h6">Most Challenge Cups</h2><ol class="mb-0">{{#mostCups}}<li>{{text}}</li>{{/mostCups}}</ol></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-top" id="honours">
+                        <thead><tr><th>Season</th><th>Champions</th><th>Challenge Cup</th></tr></thead>
+                        <tbody>
+                        {{#seasons}}
+                        <tr>
+                            <td><a href="/career/review?season={{season}}">{{season}}</a></td>
+                            <td>{{#champions}}<div>{{.}}</div>{{/champions}}</td>
+                            <td>{{cup}}</td>
+                        </tr>
+                        {{/seasons}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/any}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

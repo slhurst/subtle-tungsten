@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Club · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3" id="clubName">{{name}}</h1>
+                <dl class="row mb-0">
+                    <dt class="col-6 col-sm-3">Division</dt><dd class="col-6 col-sm-9">{{division}}</dd>
+                    <dt class="col-6 col-sm-3">Manager</dt><dd class="col-6 col-sm-9">{{manager}}{{#yours}} (you){{/yours}}</dd>
+                    <dt class="col-6 col-sm-3">Reputation</dt><dd class="col-6 col-sm-9">{{reputation}}</dd>
+                    <dt class="col-6 col-sm-3">Following</dt><dd class="col-6 col-sm-9">{{following}} out of 100</dd>
+                    <dt class="col-6 col-sm-3">Championships</dt><dd class="col-6 col-sm-9">{{titles}}</dd>
+                    <dt class="col-6 col-sm-3">Challenge Cups</dt><dd class="col-6 col-sm-9">{{cups}}</dd>
+                </dl>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">Ground</h2>
+                <p class="mb-0" id="ground">{{ground}}: room for {{capacity}}, a boundary of {{boundary}} metres, a {{pitch}} pitch, a pavilion of standard {{pavilion}} out of 5{{#floodlights}}, floodlit{{/floodlights}}.</p>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">Honours</h2>
+                <div class="row">
+                    <div class="col-md-6"><h3 class="h6">Since the career began</h3>
+                        <ul class="mb-0">{{#won}}<li>Champions {{text}}</li>{{/won}}{{#cupYears}}<li>Challenge Cup {{text}}</li>{{/cupYears}}</ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">Records</h2>
+                <ul class="mb-0">{{#records}}<li>{{name}}: {{value}} ({{season}})</li>{{/records}}{{^records}}<li>None kept.</li>{{/records}}</ul>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">Past greats</h2>
+                <ul class="mb-0">{{#greats}}<li>{{name}}, born {{born}}, played {{years}}</li>{{/greats}}{{^greats}}<li>None remembered.</li>{{/greats}}</ul>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

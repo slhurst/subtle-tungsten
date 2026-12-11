@@ -123,6 +123,26 @@ class JobMarketTest {
     }
 
     @Test
+    void theUsersJobsAreKeptForTheirCv() {
+        ManagementState state = careerAt(1);
+        assertEquals(1, state.jobs().size());
+        assertTrue(state.jobs().getFirst().open());
+        state = JobMarket.resign(state, 4).state();
+        UserJob ended = state.jobs().getFirst();
+        assertEquals(JobEvent.Type.RESIGNED, ended.ending());
+        assertEquals(4, ended.toWeek());
+        ManagementState offered = new ManagementState(state.season(), state.userManagerId(), state.managers(),
+                state.appointments(), state.targets(), state.vacancies(), List.of(new JobOffer(5, 2000, 4)),
+                state.jobs(), state.seasons());
+        ManagementState hired = JobMarket.accept(offered, 5, 5).state();
+        assertEquals(2, hired.jobs().size());
+        assertTrue(hired.jobs().getLast().open());
+        assertEquals(5, hired.jobs().getLast().clubId());
+        assertEquals(1, hired.withSeason(new UserSeason(2000, 5, Division.ONE, 3, 12, 4, false, false, false, false))
+                .seasons().size());
+    }
+
+    @Test
     void aReputedManagerIsApproached() {
         List<JobEvent> events = new ArrayList<>();
         for (int seed = 0; seed < 30; seed++) {

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Season review · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        {{#none}}<section class="card"><div class="card-body p-4"><h1 class="h3">Season review</h1><p class="mb-0">No seasons have been played.</p></div></section>{{/none}}
+        {{^none}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1" id="reviewTitle">The {{year}} season</h1>
+                <p class="mb-3">
+                    {{#previous}}<a href="/career/review?season={{previous}}">&laquo; {{previous}}</a>{{/previous}}
+                    {{#next}} <a href="/career/review?season={{next}}">{{next}} &raquo;</a>{{/next}}
+                    {{#latest}} <a class="btn btn-primary btn-sm ms-2" href="/career">On to the next season</a>{{/latest}}
+                </p>
+                {{#yours}}<p class="lead" id="yourSeason">{{yours}}</p>{{/yours}}
+                {{#cupWinner}}<p>The Challenge Cup was won by <strong>{{cupWinner}}</strong>.</p>{{/cupWinner}}
+                {{#awards}}{{#-first}}<h2 class="h5">Awards</h2><ul>{{/-first}}<li><strong>{{title}}:</strong> {{player}}{{#club}} ({{club}}){{/club}}, {{figure}}</li>{{#-last}}</ul>{{/-last}}{{/awards}}
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">Movement</h2>
+                <ul class="mb-0" id="moves">
+                    {{#moves}}<li><a href="/career/clubs/{{clubId}}">{{club}}</a> {{reason}}: {{from}} to {{to}}</li>{{/moves}}
+                    {{^moves}}<li>Nobody moved.</li>{{/moves}}
+                </ul>
+            </div>
+        </section>
+        {{#tables}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">{{division}}</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead><tr><th>#</th><th>Club</th>{{#detailed}}<th class="text-end">P</th><th class="text-end">W-L-D</th><th class="text-end">Pts</th>{{/detailed}}</tr></thead>
+                        <tbody>
+                        {{#rows}}<tr{{#mine}} class="table-active fw-semibold"{{/mine}}><td>{{position}}</td><td><a href="/career/clubs/{{clubId}}">{{club}}</a></td>{{#detailed}}<td class="text-end">{{played}}</td><td class="text-end">{{record}}</td><td class="text-end">{{points}}</td>{{/detailed}}</tr>{{/rows}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        {{/tables}}
+        {{/none}}
+    </div>
+</main>
+</body>
+</html>

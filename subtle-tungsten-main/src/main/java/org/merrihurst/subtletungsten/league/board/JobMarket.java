@@ -67,7 +67,7 @@ public final class JobMarket {
 
     public static ManagementState withTargets(ManagementState state, List<SeasonTargets> targets) {
         return new ManagementState(state.season(), state.userManagerId(), state.managers(), state.appointments(),
-                targets, state.vacancies(), state.offers());
+                targets, state.vacancies(), state.offers(), state.jobs(), state.seasons());
     }
 
     /**
@@ -175,6 +175,7 @@ public final class JobMarket {
             throw new IllegalStateException("There's no offer from that club");
         }
         Draft draft = new Draft(state);
+        draft.week = week;
         draft.leave(week);
         draft.offers.removeIf(o -> o.clubId() == clubId);
         draft.vacancies.remove(clubId);
@@ -206,6 +207,9 @@ public final class JobMarket {
         private final List<JobOffer> offers = new ArrayList<>();
         private final List<JobEvent> events = new ArrayList<>();
         private List<SeasonTargets> targets = List.of();
+        private final List<UserJob> jobs = new ArrayList<>();
+        private final List<UserSeason> seasons = new ArrayList<>();
+        private int week;
 
         private Draft(int season) {
             this.season = season;
@@ -219,11 +223,13 @@ public final class JobMarket {
             state.vacancies().forEach(v -> vacancies.put(v.clubId(), v));
             offers.addAll(state.offers());
             targets = state.targets();
+            jobs.addAll(state.jobs());
+            seasons.addAll(state.seasons());
         }
 
         private ManagementState state() {
             return new ManagementState(season, userId, List.copyOf(managers.values()),
-                    List.copyOf(appointments.values()), targets, List.copyOf(vacancies.values()), offers);
+                    List.copyOf(appointments.values()), targets, List.copyOf(vacancies.values()), offers, jobs, seasons);
         }
 
         private JobUpdate update() {
@@ -249,6 +255,19 @@ public final class JobMarket {
 
         private void appoint(int clubId, int managerId) {
             appointments.put(clubId, new Appointment(clubId, managerId, Board.START_CONFIDENCE));
+            if (managerId == userId) {
+                jobs.add(new UserJob(clubId, season, week, 0, 0, null));
+            }
+        }
+
+        private void endJob(int clubId, int endWeek, JobEvent.Type how) {
+            for (int i = jobs.size() - 1; i >= 0; i--) {
+                UserJob job = jobs.get(i);
+                if (job.open() && job.clubId() == clubId) {
+                    jobs.set(i, job.endedBy(season, endWeek, how));
+                    return;
+                }
+            }
         }
 
         private void sack(int clubId, int week, Map<Integer, Division> divisions, RandomGenerator random) {
@@ -265,6 +284,7 @@ public final class JobMarket {
             vacancies.put(clubId, new Vacancy(clubId, season, week, false));
             events.add(new JobEvent(why, clubId, managerId));
             if (managerId == userId) {
+                endJob(clubId, week, why);
                 return;
             }
             Division division = Objects.requireNonNull(divisions.get(clubId), "No such club");
@@ -289,6 +309,7 @@ public final class JobMarket {
                 managers.put(userId, new Manager(userId, user.name(), Reputation.afterResigning(user.reputation())));
                 appointments.remove(held.clubId());
                 vacancies.put(held.clubId(), new Vacancy(held.clubId(), season, week, true));
+                endJob(held.clubId(), week, JobEvent.Type.RESIGNED);
                 events.add(new JobEvent(JobEvent.Type.RESIGNED, held.clubId(), userId));
             });
         }

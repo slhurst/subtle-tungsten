@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Sacked · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <section class="card">
+        <div class="card-body p-4">
+            <h1 class="h3 mb-3" id="sackedTitle">You have been sacked by {{club}}</h1>
+            <p>The board lost confidence in you in {{when}}, having taken you on in {{held}}.{{#targetFinish}} They had wanted a finish of {{targetFinish}} or better.{{/targetFinish}}</p>
+            <p>A sacking costs you reputation. You are now {{reputationName}} ({{reputation}} out of 100), which decides who will give you a job. Other clubs' boards are as impatient as yours was, so look for a club that will give you time.</p>
+            <a class="btn btn-primary" id="toJobs" href="/career/jobs">Look for a job</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>

@@ -66,7 +66,7 @@
         {{^employed}}
         <section class="card" aria-labelledby="jobsTitle">
             <div class="card-body p-4">
-                <h2 id="jobsTitle" class="h5">Jobs</h2>
+                <h2 id="jobsTitle" class="h5">Jobs <a class="small" href="/career/jobs">(all jobs and your career)</a></h2>
                 {{#anyOffers}}
                 <h3 class="h6">Offers</h3>
                 <ul class="list-unstyled">
@@ -107,7 +107,7 @@
         {{#employed}}
         <section class="card">
             <div class="card-body p-4">
-                <h2 class="h5">Resign</h2>
+                <h2 class="h5">Your job <a class="small" href="/career/board">(the board)</a> <a class="small" href="/career/jobs">(jobs)</a></h2>
                 <form action="/career/job" method="post">
                     <input type="hidden" name="action" value="resign">
                     <button type="submit" class="btn btn-sm btn-outline-danger">Resign from {{club}}</button>
