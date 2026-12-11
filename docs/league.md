@@ -447,8 +447,8 @@ Computer clubs decide by rule:
 ## Pre-history
 
 When a career starts (each career gets its own history), a fast model plays out the League's history from 1890 to
-the present, about 135 seasons. It doesn't play ball by ball. It draws each result from the two sides' strengths and the format, with odds of a win, a draw
-and a tie calibrated against `FixtureSimulator`'s results.
+the present, about 135 seasons. It doesn't play ball by ball. It draws each result from the two sides' strengths and
+the format, with odds of a win, a draw and a tie calibrated against `FixtureSimulator`'s results.
 
 The pre-history follows the alternate history's own timeline:
 
