@@ -49,6 +49,33 @@ class MarketAccountsTest {
     }
 
     @Test
+    void aYearOfWeeksAddsUpToTheWageBill() {
+        MarketWorld world = world();
+        world.loans.set(0, new PlayerLoan(LENT, 1, 2, 0, MarketRules.SEASON_WEEKS, 33, 0, true));
+        // An odd wage, so that a third of it doesn't divide evenly
+        world.contracts.replaceAll(c -> c.playerId() == LENT
+                ? new org.merrihurst.subtletungsten.model.league.Contract(LENT, 1, 100_001, c.expirySeason(), true)
+                : c);
+        MarketBook book = world.open(1);
+        for (int club : List.of(1, 2)) {
+            long contracts = book.state().contracts().stream().filter(c -> c.clubId() == club)
+                    .mapToLong(c -> c.annualWage()).sum();
+            long loanWages = 0;
+            for (int week = 1; week <= MarketRules.SEASON_WEEKS; week++) {
+                WeekAccounts accounts = MarketAccounts.apply(accounts(club, week), book, club, List.of());
+                loanWages += total(accounts, LedgerCategory.LOAN_WAGE_OUT) - total(accounts, LedgerCategory.LOAN_WAGE_IN);
+            }
+            // The weeks a loan covers are 24 of a year's 52, so the share paid is those weeks' part of the annual one
+            long share = 100_001 * 33 / 100;
+            long expected = club == 1 ? -(share * MarketRules.SEASON_WEEKS / 52) : share * MarketRules.SEASON_WEEKS / 52;
+            assertEquals(expected, loanWages, 1);
+            assertTrue(contracts > 0);
+        }
+        assertEquals(book.wageBill(1) + book.wageBill(2),
+                book.state().contracts().stream().mapToLong(c -> c.annualWage()).sum());
+    }
+
+    @Test
     void wagesAreOfTheContractsAClubHoldsIncludingThoseLentOut() {
         MarketBook book = world().open(3);
         WeekAccounts parent = MarketAccounts.apply(accounts(1, 3), book, 1, List.of());

@@ -23,6 +23,7 @@ public final class MarketAccounts {
     /**
      * @param accounts the club's week so far; its contracts, assets and other cash are added to
      * @param book     the market, opened for the week
+     * @param clubId   the club whose books these are
      * @param deals    the business done that week, which fees are posted for. Forced sales are among them, and what
      *                 they raise is posted as a transfer fee in like any other sale.
      * @return the week with the club's contracts, what it could be made to sell, and the week's fees and loan wages
@@ -42,10 +43,13 @@ public final class MarketAccounts {
     private static List<Cash> fees(int clubId, List<Deal> deals, MarketBook book) {
         List<Cash> cash = new ArrayList<>();
         for (Deal deal : deals) {
-            if (deal.fee() == 0 || deal.fromClubId() != clubId && deal.toClubId() != clubId) {
+            if (deal.fee() == 0 || (deal.fromClubId() != clubId && deal.toClubId() != clubId)) {
                 continue;
             }
             boolean buying = deal.toClubId() == clubId;
+            if (deal.type() != DealType.TRANSFER && deal.type() != DealType.LOAN) {
+                continue;
+            }
             String name = book.player(deal.playerId()).player().name();
             switch (deal.type()) {
                 case TRANSFER -> cash.add(new Cash(
@@ -59,7 +63,10 @@ public final class MarketAccounts {
         return cash;
     }
 
-    /** Loans only run in the season's weeks; the off-season's, and the weeks after a loan ends, have none. */
+    /**
+     * Loans only run in the season's weeks; the off-season's, and the weeks after a loan ends, have none. A lent player's contract
+     * can't end while the loan runs, as every loan ends with its season and contracts only expire after it.
+     */
     private static List<Cash> loanWages(int clubId, MarketBook book, int week) {
         List<Cash> cash = new ArrayList<>();
         if (week > MarketRules.SEASON_WEEKS) {
