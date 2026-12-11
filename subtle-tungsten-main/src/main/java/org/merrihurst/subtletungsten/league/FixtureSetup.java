@@ -20,6 +20,7 @@ import java.util.stream.Stream;
  * @param seed         seeds the match; see {@link FixtureSimulator#seedFor}
  * @param tiredness    by player id, the overs of effort each bowler still feels from earlier matches (see
  *                     {@code Workload.Tiredness}). Anyone not listed starts fresh
+ * @param tiredness and injuryChance may not hold nulls
  * @param injuryChance by player id, the chance that each over a player bowls injures them, so that they bowl no more
  *                     in the match. Nothing is drawn for anyone not listed, or listed at zero
  */
@@ -33,6 +34,9 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         Objects.requireNonNull(influences, "influences");
         tiredness = Map.copyOf(tiredness);
         injuryChance = Map.copyOf(injuryChance);
+        if (injuryChance.values().stream().anyMatch(chance -> chance < 0 || chance > 1)) {
+            throw new IllegalArgumentException("An injury chance is between 0 and 1");
+        }
         if (home.clubId() != fixture.homeClubId() || away.clubId() != fixture.awayClubId()) {
             throw new IllegalArgumentException("The sides aren't the fixture's clubs");
         }

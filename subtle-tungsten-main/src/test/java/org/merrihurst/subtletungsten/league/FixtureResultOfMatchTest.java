@@ -167,6 +167,7 @@ class FixtureResultOfMatchTest {
     void aSetupMustMatchItsFixture() {
         assertThrows(IllegalArgumentException.class, () -> FixtureSetup.of(oneDay.fixture(), oneDay.away(),
                 oneDay.home(), PitchType.BALANCED, 1));
+        assertThrows(IllegalArgumentException.class, () -> oneDay.withInjuryChance(java.util.Map.of(100, 1.5)));
         FixtureSide namesakes = new FixtureSide(LeagueFixtures.ESSEX, "Essex", oneDay.home().xi(), null);
         assertThrows(IllegalArgumentException.class, () -> FixtureSetup.of(oneDay.fixture(), oneDay.home(),
                 namesakes, PitchType.BALANCED, 1));

@@ -121,7 +121,7 @@ public class FixtureSimulator {
         }
         if (setup.fixture().isCup()) {
             boolean playable = !isWashedOut(verdict.outcome())
-                    || game.weatherRandom.nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
+                    || game.tieRandom.nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
             verdict = settleCupTie(setup, match, game.home, game.away, verdict, playable,
                     new TieBreaker(game.tieRandom, game.unfit));
         }
@@ -160,7 +160,8 @@ public class FixtureSimulator {
     private static Team teamOf(Match match, FixtureSide side) {
         Set<String> names = side.xi().stream().map(p -> p.player().name()).collect(Collectors.toSet());
         return Stream.of(match.playerTeam(), match.opposingTeam())
-                .filter(team -> team.players().stream().allMatch(p -> names.contains(p.name())))
+                .filter(team -> team.players().size() == names.size()
+                        && team.players().stream().allMatch(p -> names.contains(p.name())))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(side.name() + "'s XI didn't play in this match"));
     }
