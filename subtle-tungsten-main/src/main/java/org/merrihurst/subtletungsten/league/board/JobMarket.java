@@ -1,0 +1,310 @@
+package org.merrihurst.subtletungsten.league.board;
+
+import org.merrihurst.subtletungsten.league.market.MarketRules;
+import org.merrihurst.subtletungsten.model.league.Division;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
+
+/**
+ * Managers' careers: starting one, boards sacking, jobs falling vacant and being filled, and the user applying,
+ * being approached, taking and leaving them. Each operation takes a {@link ManagementState} and gives a new one.
+ *
+ * <p>Every call is told which division each club is in, since that's what makes a job worth having.
+ */
+public final class JobMarket {
+    /** How long a job stays open before the club appoints, which gives the user time to apply. */
+    static final int VACANCY_WEEKS = 3;
+    /** How long an offer to the user stands. */
+    static final int OFFER_WEEKS = 2;
+
+    private JobMarket() {
+    }
+
+    /**
+     * Starts a career at any club, with the reputation of someone who has managed at that level.
+     */
+    public static ManagementState startAt(int season, String userName, int clubId, Map<Integer, Division> divisions,
+                                          RandomGenerator random) {
+        Division division = Objects.requireNonNull(divisions.get(clubId), "No such club");
+        return start(season, userName, clubId, Reputation.of(division), divisions, random);
+    }
+
+    /**
+     * Starts a career as an unknown at a National League club.
+     */
+    public static ManagementState startUnknown(int season, String userName, Map<Integer, Division> divisions,
+                                               RandomGenerator random) {
+        List<Integer> national = new TreeMap<>(divisions).entrySet().stream()
+                .filter(e -> !e.getValue().professional()).map(Map.Entry::getKey).toList();
+        return start(season, userName, national.get(random.nextInt(national.size())), Reputation.UNKNOWN, divisions,
+                random);
+    }
+
+    private static ManagementState start(int season, String userName, int userClub, int reputation,
+                                         Map<Integer, Division> divisions, RandomGenerator random) {
+        Draft draft = new Draft(season);
+        draft.userId = 1;
+        draft.managers.put(1, new Manager(1, userName, reputation));
+        for (var club : new TreeMap<>(divisions).entrySet()) {
+            Manager manager = club.getKey() == userClub ? draft.user()
+                    : draft.hire(Reputation.of(club.getValue()) + random.nextInt(11) - 5, random);
+            draft.appoint(club.getKey(), manager.id());
+        }
+        return draft.state();
+    }
+
+    public static ManagementState withTargets(ManagementState state, List<SeasonTargets> targets) {
+        return new ManagementState(state.season(), state.userManagerId(), state.managers(), state.appointments(),
+                targets, state.vacancies(), state.offers());
+    }
+
+    /**
+     * The boards' weekly reviews, then the week's business: sackings, appointments and offers to the user.
+     */
+    public static JobUpdate week(ManagementState state, int week, Map<Integer, Division> divisions,
+                                 List<ClubProgress> progress, RandomGenerator random) {
+        Draft draft = new Draft(state);
+        draft.offers.removeIf(o -> weeksSince(state.season(), week, o.season(), o.week()) >= OFFER_WEEKS);
+        for (ClubProgress club : progress) {
+            Appointment held = draft.appointments.get(club.clubId());
+            Optional<SeasonTargets> targets = state.targetsFor(club.clubId());
+            if (held == null || targets.isEmpty()) {
+                continue;
+            }
+            int confidence = Board.review(held.confidence(), targets.get(), club);
+            draft.appointments.put(club.clubId(), new Appointment(held.clubId(), held.managerId(), confidence));
+            if (confidence < Board.SACKING_CONFIDENCE && club.played() >= Board.GRACE_MATCHES) {
+                draft.sack(club.clubId(), week, divisions, random);
+            }
+        }
+        draft.fill(week, divisions, random);
+        return draft.update();
+    }
+
+    /**
+     * A board's view of a cup run, once its club is out or has won it.
+     *
+     * @param round the furthest round the club played in
+     */
+    public static ManagementState cupRun(ManagementState state, int clubId, int round, boolean won) {
+        Draft draft = new Draft(state);
+        Appointment held = draft.appointments.get(clubId);
+        state.targetsFor(clubId).filter(_ -> held != null).ifPresent(targets -> draft.appointments.put(clubId,
+                new Appointment(clubId, held.managerId(),
+                        Board.cupReview(held.confidence(), targets, round, won))));
+        return draft.state();
+    }
+
+    /**
+     * Settles a season: reputations, the boards' verdicts, and a few managers retiring. The state moves on to the next
+     * season, whose targets the caller then sets.
+     *
+     * @param divisions the divisions the clubs will play in next season
+     */
+    public static JobUpdate endSeason(ManagementState state, List<SeasonOutcome> outcomes,
+                                      Map<Integer, Division> divisions, RandomGenerator random) {
+        Draft draft = new Draft(state);
+        int offSeason = 0;
+        draft.season++;
+        draft.offers.clear();
+        for (SeasonOutcome outcome : outcomes) {
+            Appointment held = draft.appointments.get(outcome.clubId());
+            Optional<SeasonTargets> targets = state.targetsFor(outcome.clubId());
+            if (held == null || targets.isEmpty()) {
+                continue;
+            }
+            Manager manager = draft.managers.get(held.managerId());
+            draft.managers.put(manager.id(), new Manager(manager.id(), manager.name(),
+                    Reputation.afterSeason(manager.reputation(), targets.get(), outcome)));
+            int confidence = Board.seasonReview(held.confidence(), targets.get(), outcome);
+            draft.appointments.put(outcome.clubId(), new Appointment(held.clubId(), held.managerId(), confidence));
+            if (confidence < Board.SACKING_CONFIDENCE) {
+                draft.sack(outcome.clubId(), offSeason, divisions, random);
+            } else if (manager.id() != draft.userId && random.nextInt(25) == 0) {
+                draft.vacate(outcome.clubId(), offSeason, JobEvent.Type.RETIRED, divisions, random);
+                draft.managers.remove(manager.id());
+            }
+        }
+        // Those long out of work drift away, so the list doesn't grow for ever
+        draft.managers.values().removeIf(m -> m.id() != draft.userId && !draft.employed(m.id())
+                && random.nextInt(3) == 0);
+        return draft.update();
+    }
+
+    /**
+     * The user applies for a vacant job, once, and hears at once: an offer or a rejection.
+     *
+     * @throws IllegalStateException if there's no such vacancy or they've already applied
+     */
+    public static JobUpdate apply(ManagementState state, int clubId, int week, Map<Integer, Division> divisions,
+                                  RandomGenerator random) {
+        Draft draft = new Draft(state);
+        Vacancy vacancy = draft.vacancies.get(clubId);
+        if (vacancy == null || vacancy.userApplied()) {
+            throw new IllegalStateException("There's no job there to apply for");
+        }
+        draft.vacancies.put(clubId, new Vacancy(clubId, vacancy.season(), vacancy.week(), true));
+        // Certain with ten points to spare, hopeless with ten too few
+        int margin = draft.user().reputation() - Reputation.wantedBy(divisions.get(clubId));
+        if (random.nextInt(20) < margin + 10) {
+            draft.offer(clubId, week);
+        } else {
+            draft.events.add(new JobEvent(JobEvent.Type.REJECTED, clubId, draft.userId));
+        }
+        return draft.update();
+    }
+
+    /**
+     * The user takes a job they've been offered, resigning any they hold.
+     */
+    public static JobUpdate accept(ManagementState state, int clubId, int week) {
+        if (state.offers().stream().noneMatch(o -> o.clubId() == clubId)) {
+            throw new IllegalStateException("There's no offer from that club");
+        }
+        Draft draft = new Draft(state);
+        draft.leave(week);
+        draft.offers.removeIf(o -> o.clubId() == clubId);
+        draft.vacancies.remove(clubId);
+        draft.appoint(clubId, draft.userId);
+        draft.events.add(new JobEvent(JobEvent.Type.APPOINTED, clubId, draft.userId));
+        return draft.update();
+    }
+
+    public static JobUpdate resign(ManagementState state, int week) {
+        if (state.userAppointment().isEmpty()) {
+            throw new IllegalStateException("You have no job to resign");
+        }
+        Draft draft = new Draft(state);
+        draft.leave(week);
+        return draft.update();
+    }
+
+    private static int weeksSince(int season, int week, int thenSeason, int thenWeek) {
+        return (season - thenSeason) * MarketRules.SEASON_WEEKS + week - thenWeek;
+    }
+
+    /** The state while it's being changed. */
+    private static final class Draft {
+        private int season;
+        private int userId;
+        private final Map<Integer, Manager> managers = new LinkedHashMap<>();
+        private final Map<Integer, Appointment> appointments = new LinkedHashMap<>();
+        private final Map<Integer, Vacancy> vacancies = new LinkedHashMap<>();
+        private final List<JobOffer> offers = new ArrayList<>();
+        private final List<JobEvent> events = new ArrayList<>();
+        private List<SeasonTargets> targets = List.of();
+
+        private Draft(int season) {
+            this.season = season;
+        }
+
+        private Draft(ManagementState state) {
+            season = state.season();
+            userId = state.userManagerId();
+            state.managers().forEach(m -> managers.put(m.id(), m));
+            state.appointments().forEach(a -> appointments.put(a.clubId(), a));
+            state.vacancies().forEach(v -> vacancies.put(v.clubId(), v));
+            offers.addAll(state.offers());
+            targets = state.targets();
+        }
+
+        private ManagementState state() {
+            return new ManagementState(season, userId, List.copyOf(managers.values()),
+                    List.copyOf(appointments.values()), targets, List.copyOf(vacancies.values()), offers);
+        }
+
+        private JobUpdate update() {
+            return new JobUpdate(state(), events);
+        }
+
+        private Manager user() {
+            return managers.get(userId);
+        }
+
+        private boolean employed(int managerId) {
+            return appointments.values().stream().anyMatch(a -> a.managerId() == managerId);
+        }
+
+        private Manager hire(int reputation, RandomGenerator random) {
+            int id = managers.keySet().stream().mapToInt(Integer::intValue).max().orElse(0) + 1;
+            Manager manager = new Manager(id, ManagerNames.next(
+                    managers.values().stream().map(Manager::name).collect(Collectors.toSet()), random),
+                    Math.clamp(reputation, 0, 100));
+            managers.put(id, manager);
+            return manager;
+        }
+
+        private void appoint(int clubId, int managerId) {
+            appointments.put(clubId, new Appointment(clubId, managerId, Board.START_CONFIDENCE));
+        }
+
+        private void sack(int clubId, int week, Map<Integer, Division> divisions, RandomGenerator random) {
+            Manager manager = managers.get(appointments.get(clubId).managerId());
+            managers.put(manager.id(), new Manager(manager.id(), manager.name(),
+                    Reputation.afterSacking(manager.reputation())));
+            vacate(clubId, week, JobEvent.Type.SACKED, divisions, random);
+        }
+
+        /** Empties a job, and sees whether the club wants to approach the user about it. */
+        private void vacate(int clubId, int week, JobEvent.Type why, Map<Integer, Division> divisions,
+                            RandomGenerator random) {
+            int managerId = appointments.remove(clubId).managerId();
+            vacancies.put(clubId, new Vacancy(clubId, season, week, false));
+            events.add(new JobEvent(why, clubId, managerId));
+            if (managerId == userId) {
+                return;
+            }
+            Division division = divisions.get(clubId);
+            Optional<Appointment> current = appointments.values().stream().filter(a -> a.managerId() == userId)
+                    .findFirst();
+            // A club only tempts someone away from a job below it
+            boolean step = current.map(a -> divisions.get(a.clubId()).tier() > division.tier()).orElse(true);
+            if (step && user().reputation() >= Reputation.wantedBy(division) + 5
+                    && random.nextInt(current.isPresent() ? 3 : 2) == 0) {
+                offer(clubId, week);
+            }
+        }
+
+        private void offer(int clubId, int week) {
+            offers.add(new JobOffer(clubId, season, week));
+            events.add(new JobEvent(JobEvent.Type.OFFERED, clubId, userId));
+        }
+
+        private void leave(int week) {
+            appointments.values().stream().filter(a -> a.managerId() == userId).findFirst().ifPresent(held -> {
+                Manager user = user();
+                managers.put(userId, new Manager(userId, user.name(), Reputation.afterResigning(user.reputation())));
+                appointments.remove(held.clubId());
+                vacancies.put(held.clubId(), new Vacancy(held.clubId(), season, week, true));
+                events.add(new JobEvent(JobEvent.Type.RESIGNED, held.clubId(), userId));
+            });
+        }
+
+        /** Fills jobs that have been open long enough, unless the user is still considering them. */
+        private void fill(int week, Map<Integer, Division> divisions, RandomGenerator random) {
+            List<Vacancy> due = vacancies.values().stream()
+                    .filter(v -> weeksSince(season, week, v.season(), v.week()) >= VACANCY_WEEKS)
+                    .filter(v -> offers.stream().noneMatch(o -> o.clubId() == v.clubId()))
+                    .toList();
+            for (Vacancy vacancy : due) {
+                int wanted = Reputation.wantedBy(divisions.get(vacancy.clubId()));
+                Manager manager = managers.values().stream()
+                        .filter(m -> m.id() != userId && !employed(m.id()) && m.reputation() >= wanted - 5)
+                        .max(Comparator.comparingInt(Manager::reputation))
+                        .orElseGet(() -> hire(Math.max(wanted, 15) + random.nextInt(8), random));
+                vacancies.remove(vacancy.clubId());
+                appoint(vacancy.clubId(), manager.id());
+                events.add(new JobEvent(JobEvent.Type.APPOINTED, vacancy.clubId(), manager.id()));
+            }
+        }
+    }
+}

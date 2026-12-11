@@ -368,7 +368,8 @@ builds too soon can't pay for it.
 
 ## Transfers, contracts and loans
 
-**Windows.** There's a long pre-season window and a short one mid-season.
+**Windows.** There's a long pre-season window (the off-season, week 0) and a short one mid-season (weeks 12 and
+13).
 
 **Valuation.** A player's value comes from:
 
@@ -382,9 +383,14 @@ builds too soon can't pay for it.
 1. The clubs agree a fee: a bid, which the seller accepts, counters or rejects.
 2. The player agrees personal terms: wage and length.
 
-A player may refuse to drop a division or to go part-time.
+A player may refuse to drop a division or to go part-time. They refuse if they're well above the typical ability of the
+division they'd join, by less of a margin the younger they are. The answer depends only on the facts, so asking again
+doesn't change it.
 
-**Free agents.** A player whose contract runs out is free to sign anywhere, with no fee.
+**Typical ability** is measured from the contracted players in each tier, and wages and values are set against it, so
+they stay level however strong the generated players are.
+
+**Free agents.** A player whose contract runs out is free to sign anywhere, with no fee, in any week.
 
 **Loans** happen in the windows.
 
@@ -392,8 +398,14 @@ A player may refuse to drop a division or to go part-time.
   clause.
 - A loaned player is registered with the borrowing club, counts in its roster and towards its overseas limit, and
   can be picked for its squad, except against their parent club.
-- A club has a cap on the loans it takes in.
+- A club has a cap of four on the loans it takes in. A recall can be made from the week after the loan.
 - The usual loan sends a young player down to a semi-professional club, where match time speeds their development.
+
+**Roster limits.** A club's own players, less those lent out, never fall below 18 through business, and its own plus
+those borrowed never exceed 28. So no loan ending or recall can break a roster. A club must also keep a wicketkeeper
+and nine home players. A computer club left short when contracts run out signs free agents whatever its budget.
+
+A promoted club needs 15 full-time contracts.
 
 **Computer clubs:**
 
@@ -413,8 +425,10 @@ Each pre-season the board sets:
 - a cup target;
 - a wage budget.
 
-Board confidence moves through the season with results against the target, the balance sheet and the crowds. Below a
-threshold the manager is sacked.
+The wage budget comes from the club's expected income and bank balance, with a floor.
+
+Board confidence moves through the season with results against the target, the balance sheet and the crowds. It runs from
+0 to 100, starts at 60, and below 20 the manager is sacked, though not on results before eight league matches.
 
 ### Moving between clubs
 
@@ -422,7 +436,7 @@ Computer clubs have named managers, who are sacked too, so there are vacancies t
 restless manager:
 
 - sees the vacancies;
-- applies, or is approached;
+- applies, once for each vacancy, or is approached;
 - gets offers that depend on their reputation, which grows with promotions, trophies and over-achievement.
 
 The user may resign and take another job. A career continues through any number of clubs.
