@@ -135,9 +135,9 @@ public class CareerRepository {
                 start(clientId, career);
                 return;
             }
+            store.delete(clientId.toString());
             entry.loaded = true;
             entry.unsavedResults.clear();
-            store.delete(clientId.toString());
             entry.career = career;
             entry.unsaved = true;
             retry(clientId, entry);
@@ -217,22 +217,16 @@ public class CareerRepository {
      */
     public boolean evictIfIdle(UUID clientId, Duration idle) {
         Instant cutoff = clock.instant().minus(idle);
-        boolean[] evicted = {false};
-        careers.computeIfPresent(clientId, (_, entry) -> {
-            if (entry.lastUsed.isAfter(cutoff) || !entry.lock.tryLock()) {
-                return entry;
-            }
-            try {
-                retry(clientId, entry);
-                if (entry.unsaved) {
-                    return entry;
-                }
-                evicted[0] = true;
-                return null;
-            } finally {
-                entry.lock.unlock();
-            }
-        });
-        return evicted[0];
+        Entry entry = careers.get(clientId);
+        if (entry == null || entry.lastUsed.isAfter(cutoff) || !entry.lock.tryLock()) {
+            return false;
+        }
+        // The entry's lock is taken outside the map's own, so that saving doesn't hold up other clients
+        try {
+            retry(clientId, entry);
+            return !entry.unsaved && careers.remove(clientId, entry);
+        } finally {
+            entry.lock.unlock();
+        }
     }
 }

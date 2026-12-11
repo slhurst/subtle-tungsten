@@ -63,6 +63,6 @@ final class CareerPages {
     }
 
     static String pounds(long amount) {
-        return (amount < 0 ? "-" : "") + "£" + String.format("%,d", Math.abs(amount));
+        return (amount < 0 ? "-" : "") + "£" + String.format(java.util.Locale.UK, "%,d", Math.abs(amount));
     }
 }

@@ -117,12 +117,21 @@ public class SqliteCareerStore implements CareerStore {
     @Override
     public void save(String clientId, StoredSnapshot snapshot, List<StoredResult> results) {
         try (Connection connection = open()) {
-            connection.setAutoCommit(false);
+            // The write lock is taken up front: a transaction that reads first and writes later fails at once, without
+            // waiting for the busy timeout, if another client's save got in between
+            connection.setAutoCommit(true);
+            try (Statement begin = connection.createStatement()) {
+                begin.execute("BEGIN IMMEDIATE");
+            }
             try {
                 insert(connection, clientId, snapshot, results);
-                connection.commit();
+                try (Statement commit = connection.createStatement()) {
+                    commit.execute("COMMIT");
+                }
             } catch (SQLException | RuntimeException e) {
-                connection.rollback();
+                try (Statement rollback = connection.createStatement()) {
+                    rollback.execute("ROLLBACK");
+                }
                 throw e;
             }
         } catch (SQLException e) {

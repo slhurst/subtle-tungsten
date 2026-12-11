@@ -72,7 +72,7 @@ public class CareerStartController {
         String manager = name.strip();
         if (manager.isEmpty() || manager.length() > LONGEST_NAME) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Give a name of 1 to " + LONGEST_NAME + " letters");
+                    "Give a name of 1 to " + LONGEST_NAME + " characters");
         }
         careers.start(clientId, manager, chosen(club), seed);
         return new ModelAndView("redirect:/career");

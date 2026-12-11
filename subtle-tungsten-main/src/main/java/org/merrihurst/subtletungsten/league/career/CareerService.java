@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * What a client does with their career: start one, continue it, and play or simulate their own fixtures. Each call is
@@ -114,7 +115,7 @@ public class CareerService {
         change(clientId, engine::resign);
     }
 
-    private void change(UUID clientId, java.util.function.UnaryOperator<Career> change) {
+    private void change(UUID clientId, UnaryOperator<Career> change) {
         careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             return Change.of(change.apply(career), null);

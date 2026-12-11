@@ -95,6 +95,31 @@ class SqliteCareerStoreTest {
     }
 
     @Test
+    void clientsSavingAtOnceAllSucceed() throws Exception {
+        SqliteCareerStore store = store();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            List<java.util.concurrent.Future<?>> saves = new java.util.ArrayList<>();
+            for (int client = 0; client < 8; client++) {
+                String id = "client" + client;
+                saves.add(pool.submit(() -> {
+                    for (int week = 1; week <= 10; week++) {
+                        store.save(id, snapshot(2027, week), List.of(result(week, 2027)));
+                    }
+                }));
+            }
+            for (java.util.concurrent.Future<?> save : saves) {
+                save.get();
+            }
+        } finally {
+            pool.shutdown();
+        }
+        for (int client = 0; client < 8; client++) {
+            assertEquals(snapshot(2027, 10), store.latest("client" + client).orElseThrow());
+        }
+    }
+
+    @Test
     void deletingForgetsTheCareer() throws Exception {
         SqliteCareerStore store = store();
         store.save("a", snapshot(2027, 1), List.of(result(1, 2027)));
