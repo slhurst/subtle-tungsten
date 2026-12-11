@@ -103,12 +103,16 @@ Promotion and relegation work like this:
   whichever region they belong to.
 - If that leaves the regions uneven, the club in the bigger region nearest the border moves across. That is how the
   football leagues settle it too.
+- Only as many clubs go down as come up, so a division's size never changes.
 
-**Ground grading.** Each tier sets a minimum ground:
+**Ground grading.** Each tier sets a minimum ground, as a starting point to be tuned (`GroundGrading`):
 
-- a capacity;
-- floodlights, from Division Two up;
-- a pavilion of a certain standard.
+| Division | Capacity | Floodlights | Pavilion |
+|----------|----------|-------------|----------|
+| One | 12,000 | Yes | 4 |
+| Two | 8,000 | Yes | 3 |
+| Three | 5,000 | No | 3 |
+| Four | 2,500 | No | 2 |
 
 A club that wins promotion without the ground for the tier above stays down, and the next club up takes its place. This
 gives the stadium a purpose beyond the gate.
@@ -123,7 +127,9 @@ Each division plays one table. Every pair of clubs meets three times a season, o
 - a 50-over match;
 - a T20.
 
-The home side alternates between formats, and from one season to the next. A twelve-club division plays 33 fixtures, 11
+The home side alternates between formats, and from one season to the next: a pair's four-day and T20 matches are at one
+ground and their 50-over match at the other, and they swap the next season. Each club's home matches are balanced too,
+which comes first when promotion and relegation make the two clash. A twelve-club division plays 33 fixtures a club, 11
 of each format.
 
 ### Points
@@ -142,8 +148,8 @@ Ties in the table are broken by:
 
 1. wins in all formats;
 2. if those are level, four-day wins, so the four-day game decides first;
-3. head to head;
-4. net run rate across the limited-overs matches, if both sides have one;
+3. head to head: the points the level clubs took off each other;
+4. net run rate across the limited-overs matches with a result, if all the clubs still level have one;
 5. drawing lots.
 
 The weighting favours the four-day game but has to keep the short formats from being irrelevant. "Points balance"
@@ -162,17 +168,29 @@ The season has room. It needs 11 four-day weeks and 9 cup weeks: two qualifying 
 quarter-finals, the semi-finals and the final. That's 20 of the 24 weeks. The other four are for reserve days and
 rearranged washouts.
 
-A template fixes which weeks carry which formats:
+A template (`SeasonCalendar`), the same every year, fixes which weeks carry which formats:
 
-- the four-day game in spring and autumn;
-- a block of T20s in high summer, when the evenings are long and the crowds biggest;
-- the 50-over matches spread through the season.
+| What | Weeks |
+|------|-------|
+| Four-day | 1, 2, 4, 6, 8, 9, 17, 20–23 |
+| T20 | 8–18 |
+| 50 overs | 1, 3, 5, 8, 10, 13, 15, 18, 21, 22, 24 |
+| Cup, first qualifying round to final | 3, 5, 7, 10, 12, 14, 16, 19, 24 |
+| Reserve | 11, 13, 15, 18 |
+
+Weeks 1, 5, 8 and 21 end in holiday weekends (Easter, May Day, Whitsun and August).
 
 The round-robin for each format comes from the circle method. The rounds are shuffled with the schedule's generator,
-and home and away are balanced. Derbies are placed on holiday weekends where the template allows.
+and home and away are balanced. The rounds with the most derbies are placed in holiday weeks where the format has one.
 
 Non-league clubs' players have day jobs, so their four-day matches straddle the weekend (Friday to Monday), and
-their T20s are on Saturday evenings.
+their T20s are on Saturday evenings. A four-day match fills the weekend, so the National League has its own weeks:
+
+| What | Weeks |
+|------|-------|
+| Four-day | 2, 3, 4, 6, 7, 12, 13, 19, 20, 22, 23 |
+| T20 | 5, 8–11, 14–18, 21 |
+| 50 overs | 1, 5, 8–11, 14, 16, 18, 21, 24 |
 
 ### A four-day format
 
@@ -195,6 +213,22 @@ The Challenge Cup is a knockout of 50-over matches, open to every club.
   impossible, a bowl-out.
 - The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
   headquarters ground.
+
+With 60 amateur clubs the bracket needs byes in the first round only:
+
+| Round | Joining | Clubs | Ties | Byes | Winner's prize |
+|-------|---------|-------|------|------|----------------|
+| First qualifying | 60 amateurs | 60 | 18 | 24 | £1,000 |
+| Second qualifying | 22 National League | 64 | 32 | | £2,000 |
+| First | 24 from Divisions Three and Four | 56 | 28 | | £5,000 |
+| Second | 12 from Division Two | 40 | 20 | | £10,000 |
+| Third | 12 from Division One | 32 | 16 | | £20,000 |
+| Fourth | | 16 | 8 | | £40,000 |
+| Quarter-finals | | 8 | 4 | | £80,000 |
+| Semi-finals | | 4 | 2 | | £150,000 |
+| Final | | 2 | 1 | | £400,000 (£200,000 to the losers) |
+
+The byes are drawn by lot. The gate of the neutral final is split like any other.
 
 The cup is how a small club makes money and a name. A Division One club drawn away at a village green plays in front of
 the biggest crowd the village has seen, and half the gate goes home with the village.
@@ -614,6 +648,3 @@ Each step is a PR.
 ## Open questions
 
 - The exact club list, and where the line between North and South falls.
-- The cup's bracket. Its 130 entrants (60 amateur clubs, 22 National League clubs and 48 League clubs, joining in
-  different rounds) need set numbers of qualifying ties and byes. The target is 32 clubs in round 3: Division One's
-  12 and 20 survivors.
