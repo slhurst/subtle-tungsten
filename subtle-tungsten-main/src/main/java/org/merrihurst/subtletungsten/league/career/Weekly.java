@@ -31,6 +31,7 @@ import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
+import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
@@ -121,6 +122,8 @@ final class Weekly {
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
         Career career = business(start, week, news);
+        career.squads().desk().approaches().stream().findFirst().ifPresent(bid -> arrivals.add(
+                new Decision.BidReceived(bid.playerId(), bid.buyerClubId(), bid.fee())));
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), week);
 
@@ -168,7 +171,9 @@ final class Weekly {
         full.values().forEach(r -> slim.add(new FixtureResult(r.fixtureId(), r.outcome(), r.home(), r.away(), List.of(),
                 r.summary(), r.daysPlayed())));
         Competition competition = career.competition().withResults(slim);
-        career = career.withSquads(new Squads(conditions, records)).withCompetition(competition)
+        career = career.withSquads(career.squads().withConditions(conditions).withRecords(records)
+                        .withDesk(career.squads().desk().afterPlaying(fixtures)))
+                .withCompetition(competition)
                 .withOwn(career.own().stream().filter(o -> fixtures.stream().noneMatch(f -> f.id() == o.fixtureId()))
                         .toList());
 
@@ -188,13 +193,16 @@ final class Weekly {
     private Career business(Career career, int week, List<NewsItem> news) {
         MarketState state = Treasury.sync(career);
         List<Deal> deals = new ArrayList<>();
-        // The user's club is run by the computer here until there are pages for them to do their own business
-        Set<Integer> userClubs = Set.of();
+        // The user does their own club's business; the computer only bids for their players
+        Set<Integer> userClubs = career.userClubs();
+        List<Bid> approaches = List.of();
         if (week == 12 || week == 13) {
             MarketRound round = ComputerMarket.trade(state, week, userClubs,
                     Streams.of(career.seed(), Purpose.MARKET, career.season(), week));
             state = round.state();
             deals.addAll(round.deals());
+            // Bids made in the window's last week would come too late to answer
+            approaches = week == 12 ? round.approaches() : List.of();
         }
         MarketBook book = MarketBook.open(state, week);
         for (var club : state.clubs()) {
@@ -204,7 +212,8 @@ final class Weekly {
         Career moved = career.withMarket(book.state()).withMoney(Treasury.postDeals(career.money(), deals,
                 career.season(), week));
         news.addAll(Transfers.news(moved, deals, week));
-        return moved;
+        news.addAll(Transfers.approachNews(moved, approaches, week));
+        return moved.withSquads(moved.squads().withDesk(moved.squads().desk().withApproaches(Desk.best(approaches))));
     }
 
     // Injuries

@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -53,6 +54,11 @@ public final class CareerEngine {
      * nothing to ask of the user ever reaches it.
      */
     static final int MOST_TICKS = 30;
+
+    /**
+     * The week the user is told that contracts are about to run out, with two weeks left to renew them.
+     */
+    static final int RENEWALS_FROM = 22;
 
     private final ClubRepository repository;
     private final YoungPlayers players;
@@ -127,7 +133,7 @@ public final class CareerEngine {
         Career career = new Career(seed, season, 0, userName,
                 new World(generated.amateurClubs(), generated.amateurGrounds(), amateur, beginning.history()),
                 new MarketState(season, everyone, List.of(), contracts, List.of()),
-                new Squads(conditions, Map.of()),
+                new Squads(conditions, Map.of(), Desk.EMPTY),
                 new Competition(beginning.divisions(), List.of(), List.of(), List.of(), CupState.start(), List.of(), 1,
                         beginning.honours()),
                 money, management, List.of(), List.of());
@@ -177,9 +183,28 @@ public final class CareerEngine {
             case Decision.Sacked _ -> 0;
             case Decision.JobOffered _ -> 1;
             case Decision.NewSeason _ -> 2;
-            case Decision.WindowClosing _ -> 3;
+            case Decision.WindowClosing _, Decision.BidReceived _, Decision.ContractsExpiring _ -> 3;
             default -> 4;
         };
+    }
+
+    /**
+     * The League makes a club that has just come up give enough of its players full-time contracts, which the user would
+     * otherwise have done themselves in the pre-season window.
+     */
+    private Career professionalised(Career career) {
+        OptionalInt club = career.userClub();
+        if (club.isEmpty()) {
+            return career;
+        }
+        MarketBook book = MarketBook.open(Treasury.sync(career), 0);
+        ComputerMarket.professionalise(book, club.getAsInt());
+        if (book.deals().isEmpty()) {
+            return career;
+        }
+        return career.withMarket(book.state()).withNews(List.of(new NewsItem(career.season(), 0,
+                "The League's rules obliged you to put " + book.deals().size()
+                        + " players on full-time contracts")));
     }
 
     private record Ticked(Career career, List<Advance.Result> played, List<Decision> arrivals) {
@@ -189,7 +214,7 @@ public final class CareerEngine {
         Matchmaking.ClubChoicesFor choices = choicesFor(career);
         Weekly weekly = new Weekly(repository, simulator, choices);
         if (career.week() == 0) {
-            return new Ticked(weekly.drawCup(career.at(career.season(), 1)), List.of(), List.of());
+            return new Ticked(weekly.drawCup(professionalised(career).at(career.season(), 1)), List.of(), List.of());
         }
         Weekly.Played week = weekly.play(career);
         List<Decision> arrivals = new ArrayList<>(week.arrivals());
@@ -202,6 +227,12 @@ public final class CareerEngine {
             next = weekly.drawCup(next);
             if (next.week() == 13) {
                 arrivals.add(new Decision.WindowClosing(13));
+            }
+            if (next.week() == RENEWALS_FROM) {
+                int expiring = UserMarket.expiring(next);
+                if (expiring > 0) {
+                    arrivals.add(new Decision.ContractsExpiring(expiring));
+                }
             }
         }
         return new Ticked(next, week.played().stream()

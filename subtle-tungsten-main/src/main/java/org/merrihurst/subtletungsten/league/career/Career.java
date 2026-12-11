@@ -41,6 +41,13 @@ public record Career(long seed, int season, int week, String userName, World wor
                 .orElseGet(OptionalInt::empty);
     }
 
+    /**
+     * @return the clubs a person runs, which the computer's market leaves alone
+     */
+    public java.util.Set<Integer> userClubs() {
+        return userClub().isPresent() ? java.util.Set.of(userClub().getAsInt()) : java.util.Set.of();
+    }
+
     public Career at(int newSeason, int newWeek) {
         return new Career(seed, newSeason, newWeek, userName, world, market, squads, competition, money, management,
                 news, own);

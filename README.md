@@ -105,9 +105,20 @@ stops Continue on a page that explains it and leads to the jobs. History pages: 
 the cup and the top run-scorer and wicket-taker, shown when a season ends), Honours (champions and cup winners by
 season, back through the pre-history), and Clubs (each club's honours, records, past greats and ground).
 
+The Squad page lists your players with their contracts, form, tiredness, injury-risk rating and whether a part-timer
+can get the day off, with each player's career figures and the means to renew, release, lend and recall. Before a
+fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
+free (at most two overseas players), starting from the selectors' choice; the side you pick is the one your match is
+played with, or simulated with. The Market page searches the players of the League and the free agents, takes your
+offers (a fee to their club, then terms to the player, each of which can be countered), arranges loans, and shows the
+transfer window, which is open in the pre-season and in weeks 12 and 13; free agents can be signed at any time. Clubs bid
+for your players in those windows, and you accept, refuse or ask for more. Continue stops when a bid arrives, when the
+window's last week comes, and two weeks before the season's end if contracts are running out, since players you haven't
+renewed leave. A computer club never trades for you.
+
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
-of each season, so a restart picks up where you were. Your club's sponsors, stadium building, market business and
-renewals are run by the computer for now.
+of each season, so a restart picks up where you were. Your club's sponsors and stadium building are run by the
+computer for now.
 
 ### Ball-by-ball replay
 

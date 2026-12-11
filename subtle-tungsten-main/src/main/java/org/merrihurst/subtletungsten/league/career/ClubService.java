@@ -1,0 +1,101 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.market.PersonalTerms;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
+import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+
+/**
+ * What a client does with their club: picking its sides and doing its business in the transfer market. Each call is one
+ * change to the client's career under its lock, saved before it returns. A change that wasn't made, because the other
+ * side wouldn't agree, saves nothing.
+ */
+@Component
+public class ClubService {
+
+    private final CareerRepository careers;
+    private final SquadDesk squad;
+    private final UserMarket market;
+
+    public ClubService(CareerRepository careers, SquadDesk squad, UserMarket market) {
+        this.careers = careers;
+        this.squad = squad;
+        this.market = market;
+    }
+
+    // The side
+
+    public void pick(UUID clientId, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper) {
+        change(clientId, career -> squad.pick(career, fixtureId, batting, reserves, keeper));
+    }
+
+    public void useSuggestion(UUID clientId, long fixtureId) {
+        change(clientId, career -> squad.useSuggestion(career, fixtureId));
+    }
+
+    public void clearPick(UUID clientId, long fixtureId) {
+        change(clientId, career -> squad.clearPick(career, fixtureId));
+    }
+
+    // The market
+
+    public UserMarket.Outcome offer(UUID clientId, int playerId, long fee, PersonalTerms terms) {
+        return act(clientId, career -> market.offer(career, playerId, fee, terms));
+    }
+
+    public UserMarket.Outcome renew(UUID clientId, int playerId, PersonalTerms terms) {
+        return act(clientId, career -> market.renew(career, playerId, terms));
+    }
+
+    public UserMarket.Outcome release(UUID clientId, int playerId) {
+        return act(clientId, career -> market.release(career, playerId));
+    }
+
+    public UserMarket.Outcome borrow(UUID clientId, int playerId, int wageShare, long fee, int untilWeek,
+                                     boolean recallable) {
+        return act(clientId, career -> market.borrow(career, playerId, wageShare, fee, untilWeek, recallable));
+    }
+
+    public UserMarket.Outcome lendOut(UUID clientId, int playerId, int borrower, int wageShare, long fee,
+                                      int untilWeek, boolean recallable) {
+        return act(clientId, career -> market.lendOut(career, playerId, borrower, wageShare, fee, untilWeek,
+                recallable));
+    }
+
+    public UserMarket.Outcome recall(UUID clientId, int playerId) {
+        return act(clientId, career -> market.recall(career, playerId));
+    }
+
+    public UserMarket.Outcome accept(UUID clientId, int playerId) {
+        return act(clientId, career -> market.accept(career, playerId));
+    }
+
+    public UserMarket.Outcome counter(UUID clientId, int playerId, long fee) {
+        return act(clientId, career -> market.counter(career, playerId, fee));
+    }
+
+    public UserMarket.Outcome decline(UUID clientId, int playerId) {
+        return act(clientId, career -> market.decline(career, playerId));
+    }
+
+    private UserMarket.Outcome act(UUID clientId, Function<Career, UserMarket.Outcome> action) {
+        return careers.update(clientId, current -> {
+            Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
+            UserMarket.Outcome outcome = action.apply(career);
+            return outcome.done() ? Change.of(outcome.career(), outcome) : Change.unchanged(outcome);
+        });
+    }
+
+    private void change(UUID clientId, UnaryOperator<Career> change) {
+        careers.update(clientId, current -> {
+            Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
+            return Change.of(change.apply(career), null);
+        });
+    }
+}

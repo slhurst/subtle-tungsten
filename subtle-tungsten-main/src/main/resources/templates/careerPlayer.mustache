@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{name}} · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        {{#message}}<div class="alert alert-warning" role="alert" id="message">{{message}}</div>{{/message}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-1">{{name}}</h1>
+                <p class="text-body-secondary">{{age}}, {{nationality}}{{#overseas}} (overseas){{/overseas}}{{#keeper}}, wicketkeeper{{/keeper}}</p>
+                <dl class="row mb-0">
+                    <dt class="col-6 col-sm-3">Ability</dt><dd class="col-6 col-sm-9">{{ability}} (batting {{batting}}, bowling {{bowling}}, {{bowlingType}})</dd>
+                    <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}}</dd>
+                    {{#player}}
+                    <dt class="col-6 col-sm-3">Contract</dt><dd class="col-6 col-sm-9">{{contract}}</dd>
+                    <dt class="col-6 col-sm-3">Form</dt><dd class="col-6 col-sm-9">{{form}}</dd>
+                    <dt class="col-6 col-sm-3">Tiredness</dt><dd class="col-6 col-sm-9">{{tiredness}}</dd>
+                    <dt class="col-6 col-sm-3">Injury risk</dt><dd class="col-6 col-sm-9">{{risk}}</dd>
+                    <dt class="col-6 col-sm-3">Status</dt><dd class="col-6 col-sm-9">{{status}}</dd>
+                    {{/player}}
+                </dl>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="figuresTitle">
+            <div class="card-body p-4">
+                <h2 id="figuresTitle" class="h5">Career figures</h2>
+                {{#figures}}
+                {{#-first}}<div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Competition</th><th class="text-end">M</th><th class="text-end">Inns</th><th class="text-end">Runs</th><th class="text-end">HS</th><th class="text-end">Avg</th><th class="text-end">SR</th><th class="text-end">Wkts</th><th class="text-end">Avg</th><th class="text-end">Best</th><th class="text-end">Econ</th><th class="text-end">Ct</th><th class="text-end">St</th></tr></thead><tbody>{{/-first}}
+                <tr><td>{{label}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{innings}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{highScore}}</td><td class="text-end">{{average}}</td><td class="text-end">{{strikeRate}}</td><td class="text-end">{{wickets}}</td><td class="text-end">{{bowlingAverage}}</td><td class="text-end">{{bestWickets}}</td><td class="text-end">{{economy}}</td><td class="text-end">{{catches}}</td><td class="text-end">{{stumpings}}</td></tr>
+                {{#-last}}</tbody></table></div>{{/-last}}
+                {{/figures}}
+                {{^figures}}<p class="text-body-secondary mb-0">Hasn't played for the club yet.</p>{{/figures}}
+            </div>
+        </section>
+
+        {{#mine}}
+        <section class="card" aria-labelledby="contractTitle">
+            <div class="card-body p-4">
+                <h2 id="contractTitle" class="h5">Contract</h2>
+                <form action="/career/squad/renew" method="post" class="row g-2 align-items-end mb-3" id="renewForm">
+                    <input type="hidden" name="id" value="{{player.id}}">
+                    <div class="col-auto"><label class="form-label" for="wage">Wage a year</label><input class="form-control" type="number" min="0" step="100" id="wage" name="wage" value="{{askedWage}}"></div>
+                    <div class="col-auto"><label class="form-label" for="seasons">Seasons</label><input class="form-control" type="number" min="1" max="5" id="seasons" name="seasons" value="{{askedSeasons}}"></div>
+                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="fullTime" name="fullTime" value="true"{{#askedFullTime}} checked{{/askedFullTime}}><label class="form-check-label" for="fullTime">Full-time</label></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-primary" id="renew">Offer a new contract</button></div>
+                </form>
+                <form action="/career/squad/release" method="post" class="mb-3">
+                    <input type="hidden" name="id" value="{{player.id}}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" id="release">Release {{name}}</button>
+                </form>
+                {{#onLoan}}
+                <p>On loan at {{loanClub}} until week {{loanUntil}}.</p>
+                {{#recallable}}
+                <form action="/career/squad/recall" method="post">
+                    <input type="hidden" name="id" value="{{player.id}}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" id="recall">Recall</button>
+                </form>
+                {{/recallable}}
+                {{/onLoan}}
+                {{#lendable}}
+                <h3 class="h6">Lend him out</h3>
+                <form action="/career/squad/lend" method="post" class="row g-2 align-items-end" id="lendForm">
+                    <input type="hidden" name="id" value="{{player.id}}">
+                    <div class="col-auto"><label class="form-label" for="club">To</label><select class="form-select" id="club" name="club">{{#lendTo}}<option value="{{id}}">{{label}}</option>{{/lendTo}}</select></div>
+                    <div class="col-auto"><label class="form-label" for="wageShare">Their share of his wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
+                    <div class="col-auto"><label class="form-label" for="until">Until</label><select class="form-select" id="until" name="until">{{#untilWeeks}}<option value="{{week}}"{{#last}} selected{{/last}}>{{label}}</option>{{/untilWeeks}}</select></div>
+                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">You can recall him</label></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-outline-primary" id="lend">Lend</button></div>
+                </form>
+                {{/lendable}}
+            </div>
+        </section>
+        {{/mine}}
+        <p><a href="/career/squad">Back to the squad</a></p>
+    </div>
+</main>
+</body>
+</html>

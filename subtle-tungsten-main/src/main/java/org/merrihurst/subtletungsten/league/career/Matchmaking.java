@@ -57,6 +57,16 @@ final class Matchmaking {
      * @param conditions the players' conditions, which the caller moves on after each day's play
      */
     Picked pick(int clubId, int opponentId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+        List<Candidate> roster = candidates(clubId, opponentId, fixture, conditions);
+        ClubChoices club = choices.of(clubId);
+        return new Picked(club.selection(career, clubId, fixture, roster), roster);
+    }
+
+    /**
+     * Everyone a club can pick from for a fixture, as the match will find them: the draw of who is free is the
+     * fixture's, so asking before the match gives the same answer, as long as the roster hasn't changed.
+     */
+    List<Candidate> candidates(int clubId, int opponentId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
         RandomGenerator availability = Streams.of(career.seed(), Purpose.AVAILABILITY, career.season(),
                 fixture.week(), Math.toIntExact(fixture.id() * 2 + (clubId == fixture.homeClubId() ? 0 : 1)));
         PlayerCondition start = new PlayerCondition(0, 0, 0, 0, 0);
@@ -66,8 +76,7 @@ final class Matchmaking {
             roster.add(new Candidate(player, conditions.getOrDefault(player.id(), start),
                     Availability.free(fullTime, fixture, availability)));
         }
-        ClubChoices club = choices.of(clubId);
-        return new Picked(club.selection(career, clubId, fixture, roster), roster);
+        return roster;
     }
 
     private List<LeaguePlayer> players(int clubId, int opponentId) {

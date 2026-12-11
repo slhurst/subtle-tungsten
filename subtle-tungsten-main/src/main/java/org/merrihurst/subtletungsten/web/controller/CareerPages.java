@@ -27,7 +27,8 @@ final class CareerPages {
      */
     enum Page {
         HUB("navHub"), TABLES("navTables"), FIXTURES("navFixtures"), CUP("navCup"),
-        BOARD("navBoard"), JOBS("navJobs"), HONOURS("navHonours"), CLUBS("navClubs"), REVIEW("navReview");
+        BOARD("navBoard"), JOBS("navJobs"), HONOURS("navHonours"), CLUBS("navClubs"), REVIEW("navReview"),
+        SQUAD("navSquad"), MARKET("navMarket");
 
         private final String flag;
 
@@ -57,6 +58,17 @@ final class CareerPages {
         model.put(page.flag, true);
         model.put("season", career.season());
         model.put("week", career.week());
+    }
+
+    /**
+     * @return where to send the browser if the page needs a career and a club that the client doesn't have
+     */
+    static Optional<ModelAndView> withClub(Visit visit) {
+        if (visit.career().isEmpty()) {
+            return Optional.of(new ModelAndView(START));
+        }
+        return visit.career().get().userClub().isPresent() ? Optional.empty()
+                : Optional.of(new ModelAndView("redirect:/career"));
     }
 
     static ModelAndView page(String template, Map<String, Object> model) {

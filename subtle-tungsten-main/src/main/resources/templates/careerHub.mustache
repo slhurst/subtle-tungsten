@@ -34,6 +34,7 @@
                 {{#ownFixture}}
                 <p class="mb-3">Your fixture: <strong>{{description}}</strong> ({{format}}).</p>
                 <div class="d-flex gap-2 flex-wrap">
+                    <a class="btn btn-outline-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
                     <form action="/career/play" method="post">
                         <input type="hidden" name="fixtureId" value="{{id}}">
                         <button type="submit" id="playFixture" class="btn btn-primary">Play it</button>
@@ -62,6 +63,8 @@
                 {{/awaiting}}{{/ownFixture}}
             </div>
         </section>
+
+        {{> partials/careerBusiness}}
 
         {{^employed}}
         <section class="card" aria-labelledby="jobsTitle">

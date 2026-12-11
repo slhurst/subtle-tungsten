@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Market · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-2">Transfer market</h1>
+                <p class="mb-1" id="window">{{window}}.</p>
+                <p class="text-body-secondary mb-0">You can spend {{cash}} on fees and add {{wageRoom}} to your wage bill.</p>
+            </div>
+        </section>
+
+        {{#anyApproaches}}
+        <section class="card" aria-labelledby="approachesTitle">
+            <div class="card-body p-4">
+                <h2 id="approachesTitle" class="h5">Bids for your players</h2>
+                {{#approaches}}
+                <div class="border-bottom py-2 approach">
+                    <p class="mb-1"><strong>{{club}}</strong> bid <strong>{{fee}}</strong> for <a href="/career/squad/player?id={{playerId}}">{{player}}</a> (worth about {{value}}).</p>
+                    <div class="d-flex gap-2 flex-wrap align-items-center">
+                        <form action="/career/market/approach" method="post"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="accept"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
+                        <form action="/career/market/approach" method="post"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="decline"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn it down</button></form>
+                        <form action="/career/market/approach" method="post" class="d-flex gap-2"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="counter"><input class="form-control form-control-sm" type="number" min="0" step="100" name="fee" value="{{counterAmount}}" aria-label="Fee to ask for" style="width: 9rem"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>
+                    </div>
+                </div>
+                {{/approaches}}
+                <p class="text-body-secondary small mt-2 mb-0">Bids lapse when the window moves on.</p>
+            </div>
+        </section>
+        {{/anyApproaches}}
+
+        <section class="card" aria-labelledby="searchTitle">
+            <div class="card-body p-4">
+                <h2 id="searchTitle" class="h5">Find a player</h2>
+                <form action="/career/market" method="get" class="row g-2 align-items-end mb-3" id="searchForm">
+                    <input type="hidden" name="search" value="1">
+                    <div class="col-auto"><label class="form-label" for="q">Name</label><input class="form-control" id="q" name="q" value="{{q}}"></div>
+                    <div class="col-auto"><label class="form-label" for="role">Role</label><select class="form-select" id="role" name="role"><option value="">Any</option>{{#roles}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/roles}}</select></div>
+                    <div class="col-auto"><label class="form-label" for="maxAge">Oldest</label><input class="form-control" type="number" min="0" max="45" id="maxAge" name="maxAge" value="{{maxAge}}" style="width: 6rem"></div>
+                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="free" name="free" value="true"{{#free}} checked{{/free}}><label class="form-check-label" for="free">Free agents only</label></div>
+                    <div class="col-auto"><button type="submit" class="btn btn-primary" id="search">Search</button></div>
+                </form>
+                <h3 class="h6">{{resultsTitle}}</h3>
+                {{#anyResults}}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="results">
+                        <thead><tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th>Club</th><th>Contract</th><th class="text-end">Asking</th><th class="text-end">His wage</th></tr></thead>
+                        <tbody>
+                        {{#results}}
+                        <tr><td><a href="/career/market/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}</td><td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td>{{club}}</td><td>{{contract}}</td><td class="text-end">{{asking}}</td><td class="text-end">{{wage}}</td></tr>
+                        {{/results}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/anyResults}}
+                {{^anyResults}}<p class="text-body-secondary mb-0">Nobody matches.</p>{{/anyResults}}
+            </div>
+        </section>
+
+        {{#anyLoans}}
+        <section class="card" aria-labelledby="loansTitle">
+            <div class="card-body p-4">
+                <h2 id="loansTitle" class="h5">Loans</h2>
+                <ul class="list-unstyled mb-0">
+                    {{#loans}}
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{player}}: {{direction}} {{club}} until week {{untilWeek}}, {{wageShare}}% of his wage paid by the borrower{{#recallable}}, recallable{{/recallable}}</span>
+                        {{#canRecall}}<form action="/career/squad/recall" method="post"><input type="hidden" name="id" value="{{playerId}}"><button type="submit" class="btn btn-sm btn-outline-primary">Recall</button></form>{{/canRecall}}
+                    </li>
+                    {{/loans}}
+                </ul>
+            </div>
+        </section>
+        {{/anyLoans}}
+    </div>
+</main>
+</body>
+</html>

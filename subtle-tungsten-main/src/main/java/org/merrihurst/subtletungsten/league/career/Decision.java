@@ -56,6 +56,26 @@ public sealed interface Decision {
     }
 
     /**
+     * A club has bid for one of the user's players, which they can accept, refuse or counter until the window shuts.
+     */
+    record BidReceived(int playerId, int buyerClubId, long fee) implements Decision {
+        @Override
+        public boolean blocking() {
+            return false;
+        }
+    }
+
+    /**
+     * Some of the user's players' contracts run out at the end of the season, which is the last chance to renew them.
+     */
+    record ContractsExpiring(int players) implements Decision {
+        @Override
+        public boolean blocking() {
+            return false;
+        }
+    }
+
+    /**
      * The board has sacked the user.
      */
     record Sacked(int clubId) implements Decision {
