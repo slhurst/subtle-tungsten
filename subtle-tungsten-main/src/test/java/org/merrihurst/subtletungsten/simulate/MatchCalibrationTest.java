@@ -51,8 +51,10 @@ class MatchCalibrationTest {
 
         assertEquals(2, match.size());
         Innings chase = match.getLast();
-        assertTrue(chase.getRuns() <= match.getFirst().getRuns() + 6
-                || chase.getWickets() == 10 || chase.getOvers().size() == 20, chase.getRuns() + " runs");
+        boolean bowledOut = chase.getWickets() == 10 || chase.getOvers().size() == 20;
+        // Either the chase ran out of wickets or overs, or it got past the target and stopped there, in the over it did
+        assertTrue(bowledOut || chase.getRuns() > match.getFirst().getRuns(), chase.getRuns() + " runs");
+        assertTrue(bowledOut || chase.getRuns() <= match.getFirst().getRuns() + 6, chase.getRuns() + " runs");
     }
 
     @Test
@@ -86,6 +88,19 @@ class MatchCalibrationTest {
             assertTrue(place.ballsPerWicket() > 0);
         }
         assertEquals(2, calibration.measures().size());
+    }
+
+    @Test
+    void aFigureWithoutWicketsIsOffTarget() {
+        MatchCalibration.Place first = new MatchCalibration.Place(1, 1, 30, 12, Map.of(), 0, 0);
+        MatchCalibration.Place second = new MatchCalibration.Place(2, 1, 20, 12,
+                Map.of(WicketType.BOWLED, 1), 1, 1);
+
+        List<CalibrationReport.Measure> measures = new MatchCalibration(MatchType.TWENTY_OVER, 1,
+                List.of(first, second)).measures();
+
+        assertEquals(2, measures.size());
+        assertFalse(measures.getFirst().onTarget());
     }
 
     @Test

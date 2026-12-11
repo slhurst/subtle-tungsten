@@ -27,7 +27,8 @@ import java.util.Map;
 public record MatchCalibration(MatchType matchType, int matches, List<Place> byPlace) {
 
     /**
-     * What came of the innings played at one place in their matches.
+     * What came of the innings played at one place in their matches. Runs per wicket count every wicket, run-outs
+     * included, as a batting average does, while the spinners' share is of the wickets the bowlers were credited with.
      *
      * @param number      the place, counting from 1
      * @param innings     how many there were
@@ -139,18 +140,17 @@ public record MatchCalibration(MatchType matchType, int matches, List<Place> byP
     }
 
     /**
-     * @return runs per wicket at each later place in a match that had innings played at it, against the first
-     * innings', then the spinners' share of the wickets over whole matches
+     * @return runs per wicket at each later place in a match, against the first innings', then the spinners' share of
+     * the wickets over whole matches. A figure that can't be worked out, for want of wickets, is off target
      */
     public List<CalibrationReport.Measure> measures() {
         List<Range> targets = runsPerWicketTargets(matchType);
         double firstRunsPerWicket = byPlace.getFirst().runsPerWicket();
         List<CalibrationReport.Measure> measures = new ArrayList<>();
+        // A place is only there if some match reached it, so each has innings to compare
         for (Place place : byPlace.subList(1, Math.min(byPlace.size(), targets.size() + 1))) {
-            if (place.innings() > 0) {
-                measures.add(measure("Innings " + place.number() + " runs/wkt vs 1st",
-                        place.runsPerWicket() / firstRunsPerWicket, targets.get(place.number() - 2)));
-            }
+            measures.add(measure("Innings " + place.number() + " runs/wkt vs 1st",
+                    place.runsPerWicket() / firstRunsPerWicket, targets.get(place.number() - 2)));
         }
         int spinWickets = byPlace.stream().mapToInt(Place::spinWickets).sum();
         int wickets = byPlace.stream().mapToInt(Place::wickets).sum();

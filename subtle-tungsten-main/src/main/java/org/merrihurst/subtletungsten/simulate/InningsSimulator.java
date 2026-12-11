@@ -172,23 +172,11 @@ public class InningsSimulator {
                                                             MatchType matchType,
                                                             Function<RandomGenerator, PitchSurface> pitches,
                                                             BallCalculator ballCalculator) {
-        SplittableRandom formRandom = new SplittableRandom(seed);
-        Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
-        Team battingTeam = Form.drawFor(battingXi, formRandom);
-        // Split in this order, so that fielding draws what it did before there were umpiring errors
-        Fielding fielding = Fielding.seeded(formRandom.split());
-        Umpiring umpiring = Umpiring.seeded(formRandom.split());
-        OverCalculator overCalculator;
-        PitchSurface surface = PitchSurface.NEUTRAL;
-        if (pitches == null) {
-            overCalculator = new OverCalculator(ballCalculator, fielding, umpiring);
-        } else {
-            Delivering delivering = Delivering.seeded(formRandom.split());
-            surface = pitches.apply(formRandom.split());
-            // Split last, so the others draw what they did before shots were placed
-            overCalculator = new OverCalculator(ballCalculator, fielding, umpiring, delivering,
-                    Strokeplay.seeded(formRandom.split()));
-        }
+        Play play = prepare(bowlingXi, battingXi, seed, ballCalculator, pitches);
+        Team bowlingTeam = play.bowlingTeam();
+        Team battingTeam = play.battingTeam();
+        OverCalculator overCalculator = play.overCalculator();
+        PitchSurface surface = play.surface();
         // Both sides are captained by the same rules
         Captain captain = new RulebookCaptain();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
@@ -259,15 +247,11 @@ public class InningsSimulator {
      * @return the match's innings, in the order they were played
      */
     static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType) {
-        SplittableRandom formRandom = new SplittableRandom(seed);
-        Team bowlingFirst = Form.drawFor(bowlingXi, formRandom);
-        Team battingFirst = Form.drawFor(battingXi, formRandom);
-        Fielding fielding = Fielding.seeded(formRandom.split());
-        Umpiring umpiring = Umpiring.seeded(formRandom.split());
-        Delivering delivering = Delivering.seeded(formRandom.split());
-        PitchSurface surface = PitchPreparation.draw(formRandom.split());
-        OverCalculator overCalculator = new OverCalculator(getBallCalculator(seed, matchType), fielding, umpiring,
-                delivering, Strokeplay.seeded(formRandom.split()));
+        Play play = prepare(bowlingXi, battingXi, seed, getBallCalculator(seed, matchType), PitchPreparation::draw);
+        Team bowlingFirst = play.bowlingTeam();
+        Team battingFirst = play.battingTeam();
+        OverCalculator overCalculator = play.overCalculator();
+        PitchSurface surface = play.surface();
         Captain captain = new RulebookCaptain();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
@@ -289,11 +273,51 @@ public class InningsSimulator {
                 MatchStage stage = MatchStage.of(match);
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
+                int before = ballsIn(innings);
                 inningsCalculator.on(PitchInPlay.of(match)).settingFields(stage).calculateNextOver(innings, bowler,
                         captains, match.pitch(), stage.workload(), match.weatherNow());
+                // Otherwise the match would never end, and the whole analysis would wait on it for ever
+                if (ballsIn(innings) == before && innings.getStatus() != InningsStatus.COMPLETE) {
+                    throw new IllegalStateException("Innings " + match.inningses().size() + " of match " + seed
+                            + " has stopped going on");
+                }
             }
         }
         return match.inningses();
+    }
+
+    private static int ballsIn(Innings innings) {
+        int balls = innings.getOvers().stream().mapToInt(over -> over.ballResults().size()).sum();
+        return innings.getPartOver() == null ? balls : balls + innings.getPartOver().balls().size();
+    }
+
+    /**
+     * The sides with their form, and an over calculator whose generators are split off the form's, as both
+     * {@link #calculateParticularSeed} and {@link #playMatch} need them. Fielding and umpiring are split first, in that
+     * order, so that fielding draws what it did before there were umpiring errors. In detail, the generator that lands
+     * the balls, the one that draws the pitch and the one that places the shots follow, in that order, so they move
+     * nothing else.
+     *
+     * @param pitches draws the pitch if it's to be played in detail, or {@code null} not to model where balls land
+     */
+    private static Play prepare(Team bowlingXi, Team battingXi, int seed, BallCalculator ballCalculator,
+                                Function<RandomGenerator, PitchSurface> pitches) {
+        SplittableRandom formRandom = new SplittableRandom(seed);
+        Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
+        Team battingTeam = Form.drawFor(battingXi, formRandom);
+        Fielding fielding = Fielding.seeded(formRandom.split());
+        Umpiring umpiring = Umpiring.seeded(formRandom.split());
+        if (pitches == null) {
+            return new Play(bowlingTeam, battingTeam, new OverCalculator(ballCalculator, fielding, umpiring),
+                    PitchSurface.NEUTRAL);
+        }
+        Delivering delivering = Delivering.seeded(formRandom.split());
+        PitchSurface surface = pitches.apply(formRandom.split());
+        return new Play(bowlingTeam, battingTeam, new OverCalculator(ballCalculator, fielding, umpiring, delivering,
+                Strokeplay.seeded(formRandom.split())), surface);
+    }
+
+    private record Play(Team bowlingTeam, Team battingTeam, OverCalculator overCalculator, PitchSurface surface) {
     }
 
     private void analyseInnings(Innings innings, Team battingTeam) {
