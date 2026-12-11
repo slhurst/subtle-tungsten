@@ -22,7 +22,7 @@ The engine decides where the batter hits each ball that lands, before the ball i
    position it went to) from the result, the zone and the field: a four goes through the zone clear of anyone on the
    rope, a single to the zone's ring or deep fielder, a dot to its close or ring fielder, a catch to the catcher, an
    edge behind. A ball that went nowhere (left, missed, bowled, an appeal) is `Shot.NOWHERE`, so it can be told from
-   one that wasn't modelled. It's saved with the ball (format 12).
+   one that wasn't modelled. It's saved with the ball (format 13).
 5. **The page.** `ShotDirection` shows the saved shot. A ball saved before (or not landed) has none, so it's still made
    up, by drawing a zone from the delivery's numbers and placing it with the same `Strokeplay.place`.
 
