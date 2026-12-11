@@ -48,6 +48,15 @@ class DeclarationRuleTest {
     }
 
     @Test
+    void aFourDaySideAsksMoreOfATargetThanATestSide() {
+        Situation situation = new Situation(3, 300, 400, 100, 0.75);
+
+        assertTrue(shouldDeclare(MatchType.TEST, situation));
+        assertFalse(shouldDeclare(MatchType.FOUR_DAY, situation));
+        assertTrue(shouldDeclare(MatchType.FOUR_DAY, new Situation(3, 300, 460, 100, 0.75)));
+    }
+
+    @Test
     void aSideBattingFirstBatsOnToABigTotal() {
         assertFalse(shouldDeclare(new Situation(1, 500, 500, 340, 0.25)));
         assertTrue(shouldDeclare(new Situation(1, 650, 650, 340, 0.25)));

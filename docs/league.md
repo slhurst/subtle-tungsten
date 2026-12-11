@@ -212,6 +212,20 @@ their T20s are on Saturday evenings. A four-day match fills the weekend, so the 
 The 96 overs a day are deliberate. They're the county game's daily minimum, where a Test's is 90, and four-day sides
 need the extra overs to force results. `oversPerDay` is already a parameter of `MatchType`, so it's no special case.
 
+**Declarations.** `DeclarationRule` has a set of thresholds for each length of match (`Thresholds.TEST` and
+`Thresholds.FOUR_DAY`). Generated sides score about 300 in a four-day innings, so the big-total thresholds never come
+into play, and what mattered was the third-innings chase rate: at the Test's, nine matches in ten had a result.
+`FourDayCalibrationTest` plays Division Two sides from a generated world and prints the mix (run it with
+`-DfourDayMatches=400` for the figures here). Over 400 matches:
+
+| Chase rate (fresh pitch, fall over the match) | Home wins | Away wins | Draws | Declared in innings 1, 2, 3 |
+|----|----|----|----|----|
+| 4.5, 1.0 (the Test's) | 171 | 165 | 64 (16%) | 32, 39, 114 |
+| 5.0, 0.5 (used) | 154 | 143 | 103 (26%) | 32, 39, 94 |
+
+The mean first innings is 300 and a match lasts 3.7 days of play. About a quarter drawn, and three in four decided, is
+what county cricket gives; the run isn't a guarantee, only a check that the thresholds are in range.
+
 ## The open cup
 
 The Challenge Cup is a knockout of 50-over matches, open to every club.
