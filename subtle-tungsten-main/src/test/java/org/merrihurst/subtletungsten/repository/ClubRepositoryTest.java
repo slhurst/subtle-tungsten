@@ -48,6 +48,19 @@ class ClubRepositoryTest {
     }
 
     @Test
+    void theClubIdRangesMatchTheData() {
+        for (Club club : clubs.clubs()) {
+            assertEquals(club.id() >= ClubIds.FIRST_COUNTY && club.id() <= ClubIds.LAST_COUNTY,
+                    club.kind() == ClubKind.COUNTY, club.name());
+            assertEquals(club.id() >= ClubIds.FIRST_WELSH_COUNTY && club.id() <= ClubIds.LAST_COUNTY
+                    || club.name().equals("Cardiff"), ClubIds.isWelsh(club.id()), club.name());
+        }
+        assertEquals("Cardiff", clubs.club(ClubIds.CARDIFF).name());
+        assertEquals("North London", clubs.club(ClubIds.FIRST_CITY).name());
+        assertEquals("Cardiff", clubs.club(ClubIds.LAST_CITY).name());
+    }
+
+    @Test
     void unknownClubsAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> clubs.club(0));
         assertThrows(IllegalArgumentException.class, () -> clubs.ground(71));

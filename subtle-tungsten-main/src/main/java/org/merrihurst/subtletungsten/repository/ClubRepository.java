@@ -54,6 +54,8 @@ public final class ClubRepository {
         var stands = create.selectFrom(STAND).orderBy(STAND.CLUB_ID, STAND.POSITION).fetch().stream()
                 .collect(Collectors.groupingBy(r -> Math.toIntExact(r.getClubId()),
                         Collectors.mapping(r -> new Stand(r.getName(), r.getCapacity()), Collectors.toList())));
+        Preconditions.checkState(stands.keySet().containsAll(startingDivisions.keySet()),
+                "Every club needs a ground with stands");
         grounds = create.selectFrom(GROUND).fetch().stream()
                 .map(r -> new Ground(Math.toIntExact(r.getClubId()), r.getName(),
                         stands.get(Math.toIntExact(r.getClubId())), r.getFloodlights() != 0, r.getPavilion(),

@@ -25,6 +25,8 @@ import java.util.random.RandomGenerator;
 public final class WorldGenerator {
     public static final int AMATEUR_CLUBS = 60;
     private static final int WELSH_AMATEUR_CLUBS = 10;
+    private static final int MAX_PLACE_ATTEMPTS = 200;
+    private static final List<PitchType> PITCHES = List.of(PitchType.values());
     private static final List<String> COLOURS = List.of("#7a0019", "#00563f", "#0b1f66", "#111111", "#c8102e",
             "#4b0082", "#005a8d", "#6e1e3a");
     private static final List<String> TRIMS = List.of("#ffffff", "#ffd100", "#9dc3e6", "#e0a526", "#d9d9d9");
@@ -84,9 +86,13 @@ public final class WorldGenerator {
      */
     private String place(boolean welsh, Set<String> taken, RandomGenerator random) {
         String pool = welsh ? "place.welsh" : "place";
-        while (true) {
+        for (int attempt = 0; ; attempt++) {
             String place = Draws.pick(places.get(pool + ".start"), random)
                     + Draws.pick(places.get(pool + ".end"), random);
+            // Past the pool's combinations, a number tells two places apart
+            if (attempt >= MAX_PLACE_ATTEMPTS) {
+                place += " " + attempt;
+            }
             if (taken.add(place)) {
                 return place;
             }
@@ -96,7 +102,7 @@ public final class WorldGenerator {
     private static Ground ground(int clubId, String place, boolean town, RandomGenerator random) {
         int capacity = town ? Draws.between(8, 20, random) * 50 : Draws.between(2, 8, random) * 50;
         return new Ground(clubId, place + (town ? " Recreation Ground" : " Green"),
-                List.of(new Stand("The Bank", capacity)), false, 1, 0, Draws.pick(List.of(PitchType.values()), random),
+                List.of(new Stand("The Bank", capacity)), false, 1, 0, Draws.pick(PITCHES, random),
                 Draws.between(55, 65, random));
     }
 }
