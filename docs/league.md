@@ -25,9 +25,11 @@ Only this design exists. No code has been written yet. The roadmap at the end sp
   how many, and for how much money.
 - **Everything draws from its own generator.** Each career has a seed. The schedule, the cup draws, crowds, the market,
   player development, injuries and the pre-history each get a generator split from it, in a fixed order. Each fixture's
-  match is seeded from the career seed and the fixture's id. Nothing draws from the ball calculator's stream, and with
-  injuries and carried form off, a simulated match draws exactly as `InningsSimulator` does today, so
-  `InningsSimulatorDeterminismTest` stays unchanged.
+  match is seeded from the career seed and the fixture's id. Nothing draws from the ball calculator's stream.
+  `InningsSimulator` itself is left alone, so `InningsSimulatorDeterminismTest` stays unchanged. Each influence
+  `FixtureSimulator` adds that the simulator lacks (the toss, real weather, the ground's pitch, injuries) gets its own
+  generator, split in a fixed order after the ones the simulator already splits. So a fixture with those influences
+  turned off draws exactly as the simulator does.
 - **The static database stays read-only.** Clubs and grounds are reference data and go there. Everything that changes
   (squads, money, tables) belongs to a career and is saved in the writable store.
 - **The computer plays by the user's rules.** Computer clubs face the same budgets, ground grading, windows and boards.
@@ -132,7 +134,13 @@ of each format.
 | 50 overs | 6 | 3 | — | 3 |
 | T20 | 4 | 2 | — | 2 |
 
-Ties in the table are broken by wins, then by net run rate across the limited-overs matches, then by head to head.
+Ties in the table are broken by:
+
+1. wins in all formats;
+2. four-day wins, so a tie between sides level on wins still favours the four-day game;
+3. head to head;
+4. net run rate across the limited-overs matches, if both sides have one;
+5. drawing lots.
 
 The weighting favours the four-day game but has to keep the short formats from being irrelevant. "Points balance"
 below explains how this is checked and tuned.
@@ -163,6 +171,9 @@ their T20s are on Saturday evenings.
 `MatchType` gets `FOUR_DAY`: two innings each, four days of 96 overs, and a follow-on at 150. The Javadoc of
 `MatchType` already says how the follow-on scales with the match's length.
 
+The 96 overs a day are deliberate. They're the county game's daily minimum, where a Test's is 90, and four-day sides
+need the extra overs to force results. `oversPerDay` is already a parameter of `MatchType`, so it's no special case.
+
 ## The open cup
 
 The Challenge Cup is a knockout of 50-over matches, open to every club.
@@ -170,7 +181,8 @@ The Challenge Cup is a knockout of 50-over matches, open to every club.
 - About 60 generated amateur town and village clubs enter in two qualifying rounds. The National League clubs join in
   the second.
 - Division Four and Three enter in round 1, Division Two in round 2 and Division One in round 3.
-- The draw is open with no seeding, and the first club drawn is at home.
+- The draw is open with no seeding, and the first club drawn is at home whatever its tier. So a village drawn first
+  hosts a Division One side.
 - A tie, or a match washed out on the day and the reserve day, is settled by a super over or, if even that's
   impossible, a bowl-out.
 - The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
@@ -287,7 +299,7 @@ Each club has a bank balance and a weekly ledger.
 
 **Debt has consequences.** A club that can't meet its wages goes into administration. It gets:
 
-- a points deduction;
+- a points deduction of 12, one four-day win, so that it hurts without settling the season alone;
 - a transfer embargo;
 - a forced sale of its most valuable players.
 
@@ -367,7 +379,8 @@ A player may refuse to drop a division or to go part-time.
 
 - A loan has a length (some weeks, or to the end of the season), a share of the wage, an optional fee and a recall
   clause.
-- A loaned player can't play against their parent club.
+- A loaned player is registered with the borrowing club, counts in its roster and towards its overseas limit, and
+  can be picked for its squad, except against their parent club.
 - A club has a cap on the loans it takes in.
 - The usual loan sends a young player down to a semi-professional club, where match time speeds their development.
 
@@ -443,7 +456,9 @@ It produces:
 - starting cash and debt;
 - records, and fictional great players of the past for them.
 
-It draws from its own generator, split from the career's.
+It draws from its own generator, split from the career's, so the same career seed always gives the same history.
+It's about 150,000 results, which the fast model draws in moments. It invents no clubs, so club ids stay stable. The
+past greats it invents are generated players, checked against the same list of names to avoid.
 
 ## Points balance
 
@@ -508,8 +523,11 @@ fixture order, so the outcome doesn't depend on which thread finished first.
 A `CareerStore` sits beside `MatchStore` in the writable database (or a sibling `career.db`), keyed by client id like
 matches. It holds:
 
-- one JSON snapshot of the world for each week;
-- the fixture summaries, which are only ever added to;
+- JSON snapshots of the world: the last four weeks', and one from the end of each season. The latest snapshot is
+  the source of truth. The older ones are for going back after a mistake, and they keep the save's size bounded over
+  a long career.
+- the fixture summaries, which are only ever added to. They're the history (results, statistics, records), and
+  they're never replayed to rebuild the world.
 - a format version, with test fixtures of old saves, as `MatchMapper` has.
 
 Careers are loaded and evicted as matches are, by `MatchRepository` and `IdleClientEvictor`, so the same rule applies:
@@ -537,7 +555,9 @@ closing, a sponsor's offer, the season's end, or a sacking.
 Each step is a PR.
 
 1. **Clubs and the generated world.** The static data, stable ids, the player generator and rosters.
-2. **Fixtures.** `MatchType.FOUR_DAY` and `FixtureSimulator`.
+2. **Fixtures.** `MatchType.FOUR_DAY` and `FixtureSimulator`. A test plays a seeded fixture with the new influences
+   off and checks it gives the same innings as `InningsSimulator`, and `InningsSimulatorDeterminismTest` stays as it
+   is.
 3. **A season.** The schedule, the table and "Continue".
 4. **Promotion, relegation and the cup.**
 5. **Carried form, workload and career statistics.**
@@ -552,4 +572,7 @@ Each step is a PR.
 ## Open questions
 
 - The exact club list, and where the line between North and South falls.
+- The cup's bracket. Its entrants (60 amateur clubs, 22 National League clubs and 48 League clubs, joining in
+  different rounds) need set numbers of qualifying rounds and byes, so that the main draw has a power of two by
+  round 3.
 - Whether the pre-history runs for each new career, or is generated once at build time and shared.
