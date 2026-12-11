@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -95,7 +96,7 @@ public class MarketController {
         model.put("q", name == null ? "" : name);
         model.put("maxAge", maxAge > 0 ? String.valueOf(maxAge) : "");
         model.put("free", free);
-        model.put("roles", java.util.Arrays.stream(Role.values())
+        model.put("roles", Arrays.stream(Role.values())
                 .map(r -> new RoleChoice(r.name(), roleLabel(r), r == wanted)).toList());
         UserMarket.Means means = market.means(career);
         model.put("cash", CareerPages.pounds(means.cash()));
@@ -156,7 +157,7 @@ public class MarketController {
     private List<Approach> approaches(Career career) {
         return market.bids(career).stream().map(b -> new Approach(b.bid().playerId(), b.player(),
                 clubs.club(b.bid().buyerClubId()).name(), CareerPages.pounds(b.bid().fee()),
-                CareerPages.pounds(b.value()), b.bid().fee(), Math.round(b.bid().fee() * 1.1 / 100) * 100)).toList();
+                CareerPages.pounds(b.value()), b.bid().fee(), Math.round(b.bid().fee() * UserMarket.SUGGESTED_COUNTER / 100) * 100)).toList();
     }
 
     private List<LoanLine> loans(Career career) {

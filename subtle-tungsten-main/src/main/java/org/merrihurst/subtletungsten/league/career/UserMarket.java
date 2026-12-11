@@ -39,6 +39,11 @@ public final class UserMarket {
     static final double MOST_COUNTERED = 1.25;
 
     /**
+     * How much more than their bid a page suggests asking a bidder for, which they'll pay.
+     */
+    public static final double SUGGESTED_COUNTER = 1.1;
+
+    /**
      * How many players a search shows.
      */
     public static final int MOST_LISTED = 40;
@@ -199,6 +204,9 @@ public final class UserMarket {
      * An offer for a player: a fee to the club that has him, if any, and the terms he'd sign.
      */
     public Outcome offer(Career career, int playerId, long fee, PersonalTerms terms) {
+        if (fee < 0 || terms.annualWage() < 0) {
+            return Outcome.refused(career, "A fee or a wage can't be negative");
+        }
         int me = club(career);
         MarketBook book = open(career);
         if (book.contract(playerId).isEmpty()) {
@@ -328,7 +336,11 @@ public final class UserMarket {
         if (block.isPresent()) {
             return Outcome.refused(career, block.get());
         }
-        return done(career, book, List.of(book.loan(loan)));
+        try {
+            return done(career, book, List.of(book.loan(loan)));
+        } catch (IllegalStateException e) {
+            return Outcome.refused(career, e.getMessage());
+        }
     }
 
     /**
