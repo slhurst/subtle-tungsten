@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /**
@@ -14,8 +15,8 @@ import java.util.random.RandomGenerator;
  * when they're {@link #OFF}.
  */
 public final class Injuries {
-    public static final Injuries ON = new Injuries(true);
-    public static final Injuries OFF = new Injuries(false);
+    public static final Injuries ON = new Injuries(true, 1);
+    public static final Injuries OFF = new Injuries(false, 1);
 
     /** The chance that a fresh young batter is hurt in or after a fixture. */
     static final double BASE_CHANCE = 0.008;
@@ -43,9 +44,19 @@ public final class Injuries {
     static final double MEDICAL_SAVING = 0.4;
 
     private final boolean enabled;
+    private final double overRiskScale;
 
-    private Injuries(boolean enabled) {
+    private Injuries(boolean enabled, double overRiskScale) {
         this.enabled = enabled;
+        this.overRiskScale = overRiskScale;
+    }
+
+    /**
+     * @param scale how many times likelier than usual bowling an over is to injure someone: more than 1 for a test of
+     *              what an injury does, or to make them common
+     */
+    public static Injuries withOverRiskTimes(double scale) {
+        return new Injuries(true, scale);
     }
 
     /**
@@ -74,7 +85,7 @@ public final class Injuries {
             return false;
         }
         double tired = 1 + Math.max(0, tiredness.total() - SAFE_TIREDNESS) * PER_TIREDNESS;
-        return random.nextDouble() < BASE_CHANCE_PER_OVER * frailty(bowler) * tired;
+        return random.nextDouble() < BASE_CHANCE_PER_OVER * overRiskScale * frailty(bowler) * tired;
     }
 
     private static double frailty(LeaguePlayer player) {
@@ -110,6 +121,20 @@ public final class Injuries {
     public Map<Integer, PlayerCondition> afterFixture(Map<Integer, PlayerCondition> conditions,
                                                       Map<Integer, LeaguePlayer> players, FixtureResult result,
                                                       Map<Integer, Long> medicalSpending, RandomGenerator random) {
+        return afterFixture(conditions, players, result, Set.of(), medicalSpending, random);
+    }
+
+    /**
+     * As {@link #afterFixture(Map, Map, FixtureResult, Map, RandomGenerator)}, for a fixture some of whose players were
+     * hurt in the match itself ({@code PlayedFixture.injured}). They're out for a spell like anyone else hurt, and
+     * aren't drawn for again.
+     *
+     * @param injuredInMatch the ids of those the match injured
+     */
+    public Map<Integer, PlayerCondition> afterFixture(Map<Integer, PlayerCondition> conditions,
+                                                      Map<Integer, LeaguePlayer> players, FixtureResult result,
+                                                      Set<Integer> injuredInMatch, Map<Integer, Long> medicalSpending,
+                                                      RandomGenerator random) {
         if (!enabled) {
             return conditions;
         }
@@ -120,7 +145,9 @@ public final class Injuries {
                 throw new IllegalArgumentException("No condition or player for " + performance.playerId()
                         + "; run AfterFixture.conditions first");
             }
-            if (random.nextDouble() < chance(players.get(performance.playerId()), condition.load())) {
+            boolean hurt = injuredInMatch.contains(performance.playerId())
+                    || random.nextDouble() < chance(players.get(performance.playerId()), condition.load());
+            if (hurt) {
                 int weeks = weeksOut(medicalSpending.getOrDefault(performance.clubId(), 0L), random);
                 updated.put(performance.playerId(), condition.injuredFor(weeks));
             }

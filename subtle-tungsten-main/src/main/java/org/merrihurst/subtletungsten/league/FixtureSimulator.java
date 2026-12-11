@@ -212,7 +212,7 @@ public class FixtureSimulator {
         private final Captain captain = new RulebookCaptain();
         private final BasedOnPreviousSpellBowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
         private final Map<Player, Workload.Tiredness> tiredness = new HashMap<>();
-        private final Map<Player, Double> injuryChance = new HashMap<>();
+        private final Map<Player, LeaguePlayer> leaguePlayers = new HashMap<>();
         private final Set<Player> unfit = new HashSet<>();
 
         private Game(FixtureSetup setup) {
@@ -241,10 +241,7 @@ public class FixtureSimulator {
                 if (carried != null && carried > 0) {
                     tiredness.put(player.player(), new Workload.Tiredness(0, carried));
                 }
-                Double chance = setup.injuryChance().get(player.id());
-                if (chance != null && chance > 0) {
-                    injuryChance.put(player.player(), chance);
-                }
+                leaguePlayers.put(player.player(), player);
             }
         }
 
@@ -324,12 +321,15 @@ public class FixtureSimulator {
                 // Takes away any time the weather has cost since the over, as the app does
                 innings.cutShort(match.oversAvailableToLatestInnings());
             }
-            injure(bowling, bowler);
+            injure(bowling, bowler, stage.workload().tiredness(bowler, innings.getOvers()));
         }
 
-        private void injure(Team bowling, Player bowler) {
-            Double chance = injuryChance.get(bowler);
-            if (chance == null || unfit.contains(bowler) || injuryRandom.nextDouble() >= chance) {
+        /**
+         * @param tiredness the bowler's, as it was just before the over
+         */
+        private void injure(Team bowling, Player bowler, Workload.Tiredness tiredness) {
+            if (unfit.contains(bowler)
+                    || !setup.injuries().injuredBowling(leaguePlayers.get(bowler), tiredness, injuryRandom)) {
                 return;
             }
             long fit = bowling.players().stream()

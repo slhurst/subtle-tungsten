@@ -92,6 +92,28 @@ class InjuriesTest {
     }
 
     @Test
+    void thoseInjuredInTheMatchAreOutForAWhileAndNotDrawnForAgain() {
+        Map<Integer, LeaguePlayer> players = Map.of(2, OLD_QUICK);
+        FixtureResult result = SquadFixtures.result(1, SquadFixtures.performance(2, 0, 0, 0, 6, 0, 0));
+        Map<Integer, PlayerCondition> conditions = AfterFixture.conditions(Map.of(), players,
+                SquadFixtures.fixture(CompetitionFormat.T20), result);
+        Random random = new Random(5);
+        for (int i = 0; i < 20; i++) {
+            PlayerCondition condition = Injuries.ON.afterFixture(conditions, players, result, java.util.Set.of(2),
+                    Map.of(), random).get(2);
+            assertTrue(condition.weeksOut(condition.asOfDay()) >= 1);
+        }
+        assertSame(conditions, Injuries.OFF.afterFixture(conditions, players, result, java.util.Set.of(2), Map.of(),
+                random));
+        // Nothing is drawn but the length of the lay-off
+        Random drawn = new Random(9);
+        Random counted = new Random(9);
+        Injuries.ON.afterFixture(conditions, players, result, java.util.Set.of(2), Map.of(), drawn);
+        Injuries.ON.weeksOut(0, counted);
+        assertEquals(counted.nextLong(), drawn.nextLong());
+    }
+
+    @Test
     void professionalsAreAlwaysFreeAndPartTimersMostly() {
         Random random = new Random(1);
         for (CompetitionFormat format : CompetitionFormat.values()) {

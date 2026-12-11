@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -20,12 +21,12 @@ import java.util.stream.Stream;
  * @param seed         seeds the match; see {@link FixtureSimulator#seedFor}
  * @param tiredness    by player id, the overs of effort each bowler still feels from earlier matches (see
  *                     {@code Workload.Tiredness}). Anyone not listed starts fresh
- * @param tiredness and injuryChance may not hold nulls
- * @param injuryChance by player id, the chance that each over a player bowls injures them, so that they bowl no more
- *                     in the match. Nothing is drawn for anyone not listed, or listed at zero
+ * @param injuries    whether bowling can injure a player, as {@link Injuries#injuredBowling} says: the more tired and
+ *                     the older, the likelier. An injured player bats on if they can but bowls no more in the match.
+ *                     {@link Injuries#OFF} draws nothing
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
-                           Influences influences, Map<Integer, Double> tiredness, Map<Integer, Double> injuryChance) {
+                           Influences influences, Map<Integer, Double> tiredness, Injuries injuries) {
     public FixtureSetup {
         Objects.requireNonNull(fixture, "fixture");
         Objects.requireNonNull(home, "home");
@@ -33,10 +34,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         Objects.requireNonNull(pitchLeaning, "pitchLeaning");
         Objects.requireNonNull(influences, "influences");
         tiredness = Map.copyOf(tiredness);
-        injuryChance = Map.copyOf(injuryChance);
-        if (injuryChance.values().stream().anyMatch(chance -> chance < 0 || chance > 1)) {
-            throw new IllegalArgumentException("An injury chance is between 0 and 1");
-        }
+        Objects.requireNonNull(injuries, "injuries");
         if (home.clubId() != fixture.homeClubId() || away.clubId() != fixture.awayClubId()) {
             throw new IllegalArgumentException("The sides aren't the fixture's clubs");
         }
@@ -51,23 +49,23 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
     }
 
     /**
-     * A fixture with every influence, everyone fresh and nobody at risk of injury.
+     * A fixture with every influence, everyone fresh and no injuries.
      */
     public static FixtureSetup of(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning,
                                   int seed) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Map.of());
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF);
     }
 
     public FixtureSetup withInfluences(Influences influences) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuryChance);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuryChance);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries);
     }
 
-    public FixtureSetup withInjuryChance(Map<Integer, Double> injuryChance) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuryChance);
+    public FixtureSetup withInjuries(Injuries injuries) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries);
     }
 
     /**
