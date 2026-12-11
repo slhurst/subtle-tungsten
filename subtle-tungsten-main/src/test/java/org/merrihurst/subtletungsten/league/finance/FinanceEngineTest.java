@@ -144,4 +144,34 @@ class FinanceEngineTest {
         assertThrows(IllegalArgumentException.class, () -> week(53));
         assertThrows(IllegalArgumentException.class, () -> new Cash(LedgerCategory.GATE, -1, ""));
     }
+
+    @Test
+    void aLongLoanIsRepaidToExactlyNothing() {
+        BankLoan loan = BankLoan.of(1_000_000, 10);
+        int weeks = 0;
+        long paid = 0;
+        while (!loan.repaid()) {
+            paid += loan.due();
+            loan = loan.paid();
+            weeks++;
+        }
+        assertEquals(520, weeks);
+        assertEquals(0, loan.outstanding());
+        assertTrue(paid > 1_000_000 && paid < 1_600_000);
+    }
+
+    @Test
+    void forcedSalesFallShortWhenThereIsLittleToSell() {
+        Settlement settled = FinanceEngine.settle(ClubFinances.opening(1, -200_000),
+                week(3).withAssets(List.of(new SquadAsset(7, 1_000))));
+        assertEquals(List.of(7), ((FinanceDecision.ForcedSale) settled.decisions().getLast()).playerIds());
+    }
+
+    @Test
+    void clubBetweenTheOverdraftAndZeroStaysInAdministration() {
+        ClubFinances inside = ClubFinances.opening(1, -1_000).withAdministration(new Administration(1900, 3));
+        Settlement settled = FinanceEngine.settle(inside, week(4));
+        assertTrue(settled.finances().embargoed());
+        assertTrue(settled.decisions().isEmpty());
+    }
 }

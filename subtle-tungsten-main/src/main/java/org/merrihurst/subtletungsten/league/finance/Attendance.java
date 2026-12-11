@@ -16,6 +16,6 @@ public record Attendance(int demand, int crowd, int capacity) {
     }
 
     public boolean soldOut() {
-        return demand >= capacity;
+        return capacity > 0 && demand >= capacity;
     }
 }

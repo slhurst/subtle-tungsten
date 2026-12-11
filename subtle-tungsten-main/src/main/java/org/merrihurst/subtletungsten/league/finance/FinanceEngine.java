@@ -109,6 +109,8 @@ public final class FinanceEngine {
     private static Settlement solvency(ClubFinances finances, WeekAccounts week, TierEconomics tier) {
         int clubId = finances.clubId();
         if (finances.administration() != null) {
+            // Leaving takes a balance back in the black, though entering took only a breach of the overdraft, so a club
+            // can't be docked again until it has fallen the whole way back through its allowance
             if (finances.balance() < 0) {
                 return new Settlement(finances, List.of());
             }
@@ -122,6 +124,7 @@ public final class FinanceEngine {
         int season = week.week() > SEASON_WEEKS ? week.season() + 1 : week.season();
         decisions.add(new FinanceDecision.PointsDeduction(clubId, season, ADMINISTRATION_POINTS));
         decisions.add(new FinanceDecision.TransferEmbargo(clubId));
+        // The sale aims to clear the whole deficit, not just the overdraft's breach, so the club comes out of it solvent
         List<Integer> sold = forcedSales(week.assets(), -finances.balance());
         if (!sold.isEmpty()) {
             decisions.add(new FinanceDecision.ForcedSale(clubId, sold));
