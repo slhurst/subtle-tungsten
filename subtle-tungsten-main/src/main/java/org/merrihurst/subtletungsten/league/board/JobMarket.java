@@ -62,6 +62,10 @@ public final class JobMarket {
         return draft.state();
     }
 
+    /**
+     * Offers stand until the next {@link #week}, which drops those that have run their {@link #OFFER_WEEKS}, so one
+     * can still be accepted in the week it lapses.
+     */
     public static ManagementState withTargets(ManagementState state, List<SeasonTargets> targets) {
         return new ManagementState(state.season(), state.userManagerId(), state.managers(), state.appointments(),
                 targets, state.vacancies(), state.offers());
@@ -154,7 +158,8 @@ public final class JobMarket {
         }
         draft.vacancies.put(clubId, new Vacancy(clubId, vacancy.season(), vacancy.week(), true));
         // Certain with ten points to spare, hopeless with ten too few
-        int margin = draft.user().reputation() - Reputation.wantedBy(divisions.get(clubId));
+        int margin = draft.user().reputation()
+                - Reputation.wantedBy(Objects.requireNonNull(divisions.get(clubId), "No such club"));
         if (random.nextInt(20) < margin + 10) {
             draft.offer(clubId, week);
         } else {
@@ -263,7 +268,7 @@ public final class JobMarket {
             if (managerId == userId) {
                 return;
             }
-            Division division = divisions.get(clubId);
+            Division division = Objects.requireNonNull(divisions.get(clubId), "No such club");
             Optional<Appointment> current = appointments.values().stream().filter(a -> a.managerId() == userId)
                     .findFirst();
             // A club only tempts someone away from a job below it
