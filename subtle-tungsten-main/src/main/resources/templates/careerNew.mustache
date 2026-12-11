@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Start a career · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="h3 mb-3">Start a career</h1>
+            <p class="text-body-secondary">Manage a club through the League's divisions, season after season.</p>
+            {{#hasCareer}}
+            <div class="alert alert-warning" role="alert">
+                You already have a career. Starting another replaces it for good.
+                <a class="alert-link" href="/career">Back to it instead</a>
+            </div>
+            {{/hasCareer}}
+            <form action="/career/new" method="post">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Your name</label>
+                    <input type="text" id="name" name="name" class="form-control" maxlength="40" required value="Manager">
+                </div>
+                <div class="mb-3">
+                    <label for="club" class="form-label">Your club</label>
+                    <select id="club" name="club" class="form-select">
+                        <option value="unknown" selected>An unknown manager, with a National League club</option>
+                        {{#clubs}}
+                        <option value="{{id}}">{{name}} ({{division}})</option>
+                        {{/clubs}}
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label for="seed" class="form-label">Seed</label>
+                    <input type="number" id="seed" name="seed" class="form-control" value="{{seed}}" required>
+                    <div class="form-text">The same seed makes the same world and the same fixtures.</div>
+                </div>
+                <button type="submit" id="startCareer" class="btn btn-primary btn-lg w-100">Start</button>
+                <p class="text-body-secondary small mt-2 mb-0">Making the world takes a few seconds.</p>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

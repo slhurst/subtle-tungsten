@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{#club}}{{club}}{{/club}}{{^club}}Career{{/club}} · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    {{#unsaved}}
+    <div class="alert alert-warning" role="alert">The career isn't being saved, so recent play will be lost if the app restarts.</div>
+    {{/unsaved}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">{{#employed}}{{club}}{{/employed}}{{^employed}}{{manager}}, without a club{{/employed}}</h1>
+                <p class="text-body-secondary mb-3">{{when}}</p>
+                {{#employed}}
+                <dl class="row mb-0">
+                    <dt class="col-6 col-sm-3">Division</dt><dd class="col-6 col-sm-9">{{division}}</dd>
+                    <dt class="col-6 col-sm-3">Position</dt><dd class="col-6 col-sm-9">{{position}} ({{points}} points from {{played}})</dd>
+                    <dt class="col-6 col-sm-3">Bank</dt><dd class="col-6 col-sm-9">{{balance}}{{#embargoed}} (in administration){{/embargoed}}</dd>
+                    {{#confidence}}<dt class="col-6 col-sm-3">Board</dt><dd class="col-6 col-sm-9">{{confidence}} out of 100 confident{{#targetFinish}}; they expect a finish of {{targetFinish}}{{/targetFinish}}</dd>{{/confidence}}
+                    {{#wageBudget}}<dt class="col-6 col-sm-3">Wage budget</dt><dd class="col-6 col-sm-9">{{wageBudget}}</dd>{{/wageBudget}}
+                </dl>
+                {{/employed}}
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="nextTitle">
+            <div class="card-body p-4">
+                <h2 id="nextTitle" class="h5">Next</h2>
+                {{#ownFixture}}
+                <p class="mb-3">Your fixture: <strong>{{description}}</strong> ({{format}}).</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <form action="/career/play" method="post">
+                        <input type="hidden" name="fixtureId" value="{{id}}">
+                        <button type="submit" id="playFixture" class="btn btn-primary">Play it</button>
+                    </form>
+                    <form action="/career/simulate" method="post">
+                        <input type="hidden" name="fixtureId" value="{{id}}">
+                        <button type="submit" id="simulateFixture" class="btn btn-outline-primary">Have it simulated</button>
+                    </form>
+                </div>
+                {{/ownFixture}}
+                {{#awaiting}}
+                <p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a class="btn btn-primary" id="openFixtureMatch" href="/match?matchId={{awaitingMatchId}}">Back to the match</a>
+                    <form action="/career/simulate" method="post">
+                        <input type="hidden" name="fixtureId" value="{{awaitingFixtureId}}">
+                        <button type="submit" class="btn btn-outline-secondary">Give it up and simulate it</button>
+                    </form>
+                </div>
+                {{/awaiting}}
+                {{^ownFixture}}{{^awaiting}}
+                <form action="/career/continue" method="post">
+                    <button type="submit" id="continueCareer" class="btn btn-primary btn-lg">Continue</button>
+                </form>
+                <p class="text-body-secondary small mt-2 mb-0">Carries on to your next fixture, the end of a transfer window, or the end of the season.</p>
+                {{/awaiting}}{{/ownFixture}}
+            </div>
+        </section>
+
+        {{^employed}}
+        <section class="card" aria-labelledby="jobsTitle">
+            <div class="card-body p-4">
+                <h2 id="jobsTitle" class="h5">Jobs</h2>
+                {{#anyOffers}}
+                <h3 class="h6">Offers</h3>
+                <ul class="list-unstyled">
+                    {{#offers}}
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{club}} ({{division}})</span>
+                        <form action="/career/job" method="post">
+                            <input type="hidden" name="action" value="accept">
+                            <input type="hidden" name="clubId" value="{{clubId}}">
+                            <button type="submit" class="btn btn-sm btn-primary">Accept</button>
+                        </form>
+                    </li>
+                    {{/offers}}
+                </ul>
+                {{/anyOffers}}
+                {{#anyVacancies}}
+                <h3 class="h6">Vacancies</h3>
+                <ul class="list-unstyled mb-0">
+                    {{#vacancies}}
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{club}} ({{division}})</span>
+                        {{#applied}}<span class="text-body-secondary small">Applied</span>{{/applied}}
+                        {{^applied}}
+                        <form action="/career/job" method="post">
+                            <input type="hidden" name="action" value="apply">
+                            <input type="hidden" name="clubId" value="{{clubId}}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+                        </form>
+                        {{/applied}}
+                    </li>
+                    {{/vacancies}}
+                </ul>
+                {{/anyVacancies}}
+                {{^anyVacancies}}{{^anyOffers}}<p class="text-body-secondary mb-0">No jobs are open yet. Continue, and see what comes up.</p>{{/anyOffers}}{{/anyVacancies}}
+            </div>
+        </section>
+        {{/employed}}
+        {{#employed}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5">Resign</h2>
+                <form action="/career/job" method="post">
+                    <input type="hidden" name="action" value="resign">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Resign from {{club}}</button>
+                </form>
+            </div>
+        </section>
+        {{/employed}}
+
+        <section class="card" aria-labelledby="newsTitle">
+            <div class="card-body p-4">
+                <h2 id="newsTitle" class="h5">News</h2>
+                {{#news}}<p class="mb-1">{{.}}</p>{{/news}}
+                {{^news}}<p class="text-body-secondary mb-0">Nothing yet.</p>{{/news}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{title}} · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="card">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-3">{{title}}, {{season}}</h1>
+            <p class="d-flex flex-wrap gap-2">
+                {{#divisions}}<a class="btn btn-sm {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="/career/tables?division={{name}}">{{label}}</a>{{/divisions}}
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle" id="table">
+                    <thead>
+                    <tr><th>#</th><th>Club</th><th class="text-end">P</th><th class="text-end">W</th><th class="text-end">L</th><th class="text-end">T</th><th class="text-end">D</th><th class="text-end">NR</th><th class="text-end">4d W</th><th class="text-end">NRR</th><th class="text-end">Pts</th></tr>
+                    </thead>
+                    <tbody>
+                    {{#rows}}
+                    <tr{{#mine}} class="table-active fw-semibold"{{/mine}}><td>{{position}}</td><td>{{club}}</td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{drawn}}</td><td class="text-end">{{noResult}}</td><td class="text-end">{{fourDayWins}}</td><td class="text-end">{{netRunRate}}</td><td class="text-end">{{points}}{{#deducted}} <span class="text-danger" title="Points deducted">(-{{deducted}})</span>{{/deducted}}</td></tr>
+                    {{/rows}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

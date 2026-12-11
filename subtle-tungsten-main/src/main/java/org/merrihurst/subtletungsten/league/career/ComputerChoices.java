@@ -1,0 +1,73 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.competition.GroundGrading;
+import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
+import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
+import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
+import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * How a computer club decides, by rule: the best offer, building what ground grading asks and then more seats if its
+ * crowds keep filling the ground, ticket prices that follow its crowds, and the squad selector's side.
+ */
+@Component
+public final class ComputerChoices implements ClubChoices {
+
+    @Override
+    public Optional<SponsorOffer> sponsor(Career career, int clubId, SponsorSlot slot, List<SponsorOffer> offers) {
+        return ComputerClubPolicy.bestOffer(offers);
+    }
+
+    /**
+     * A computer club builds for the division above its own, so that a good season isn't wasted on a ground that
+     * doesn't meet its grading.
+     */
+    private static Division aimedAt(Division division) {
+        return switch (division) {
+            case ONE, TWO -> Division.ONE;
+            case THREE -> Division.TWO;
+            case FOUR -> Division.THREE;
+            case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
+        };
+    }
+
+    @Override
+    public Optional<BuildingPlan> building(Career career, int clubId) {
+        Division division = career.competition().divisions().get(clubId);
+        ClubFinances finances = career.money().finances().get(clubId);
+        if (division == null || finances == null) {
+            return Optional.empty();
+        }
+        long wages = career.market().contracts().stream().filter(c -> c.clubId() == clubId)
+                .mapToLong(Contract::annualWage).sum();
+        GroundRequirement requirement = GroundGrading.STANDARD.requirementOf(aimedAt(division));
+        return ComputerClubPolicy.building(career.money().stadiums().get(clubId), finances, division, wages,
+                career.money().fills().getOrDefault(clubId, List.of()), requirement);
+    }
+
+    @Override
+    public long ticketPrice(Career career, int clubId) {
+        Division division = career.competition().divisions().get(clubId);
+        long usual = TierEconomics.of(division).ticketPrice();
+        return ComputerClubPolicy.ticketPrice(division, career.money().ticketPrices().getOrDefault(clubId, usual),
+                career.money().fills().getOrDefault(clubId, List.of()));
+    }
+
+    @Override
+    public Selection selection(Career career, int clubId, Fixture fixture, List<Candidate> roster) {
+        return SquadSelector.select(roster, fixture);
+    }
+}

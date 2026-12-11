@@ -1,0 +1,238 @@
+package org.merrihurst.subtletungsten.repository;
+
+import org.merrihurst.subtletungsten.league.career.Advance;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.persistence.CareerMapper;
+import org.merrihurst.subtletungsten.persistence.CareerStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
+
+/**
+ * Each client's career, kept in memory while the client is using it, as {@link MatchRepository} keeps matches: loaded
+ * from the store the first time the client is seen and dropped once it has been idle for a while.
+ * <p>
+ * A career is immutable, so what a caller changes is the whole of it, and the change is made under the client's lock,
+ * which is held while the career is saved. It's the only lock here, and is taken before any match's (a caller reads its
+ * match while holding it) and never while holding one. A save that fails doesn't lose the change: the career stays in
+ * memory, marked unsaved, and the next call tries again, so an unsaved career is never dropped.
+ */
+@Component
+public class CareerRepository {
+
+    private static final Logger logger = LoggerFactory.getLogger(CareerRepository.class);
+
+    private final CareerStore store;
+    private final Clock clock;
+    private final Map<UUID, Entry> careers = new ConcurrentHashMap<>();
+
+    private static final class Entry {
+        private final ReentrantLock lock = new ReentrantLock();
+        // Guarded by the lock. Null if the client has no career
+        private Career career;
+        private boolean loaded;
+        // Guarded by the lock. What has been played but not yet stored, if a save failed
+        private final List<CareerStore.StoredResult> unsavedResults = new ArrayList<>();
+        private boolean unsaved;
+        private volatile Instant lastUsed;
+    }
+
+    /**
+     * What a change to a career comes to.
+     *
+     * @param career the career after the change, or {@code null} to leave it as it was
+     * @param played what was played, to add to the history
+     * @param value  what the caller wants back
+     */
+    public record Change<T>(Career career, List<Advance.Result> played, T value) {
+        public Change {
+            played = List.copyOf(played);
+        }
+
+        public static <T> Change<T> unchanged(T value) {
+            return new Change<>(null, List.of(), value);
+        }
+
+        public static <T> Change<T> of(Career career, T value) {
+            return new Change<>(career, List.of(), value);
+        }
+    }
+
+    @Autowired
+    public CareerRepository(CareerStore store) {
+        this(store, Clock.systemUTC());
+    }
+
+    public CareerRepository(CareerStore store, Clock clock) {
+        this.store = store;
+        this.clock = clock;
+    }
+
+    private Entry entry(UUID clientId) {
+        return careers.compute(clientId, (_, existing) -> {
+            Entry used = existing == null ? new Entry() : existing;
+            used.lastUsed = clock.instant();
+            return used;
+        });
+    }
+
+    /**
+     * Runs {@code change} on the client's career, if it has one, and keeps what it returns.
+     *
+     * @param change given the career, or empty if the client has none
+     * @throws CareerStore.CareerStoreException if the career has to be loaded and can't be. The client is forgotten, so
+     *                                          the next call tries again
+     */
+    public <T> T update(UUID clientId, Function<Optional<Career>, Change<T>> change) {
+        Entry entry = entry(clientId);
+        entry.lock.lock();
+        try {
+            if (careers.get(clientId) != entry) {
+                // Dropped while this waited for the lock, so what it changed would never be saved
+                return update(clientId, change);
+            }
+            load(clientId, entry);
+            retry(clientId, entry);
+            Change<T> made = change.apply(Optional.ofNullable(entry.career));
+            if (made.career() != null) {
+                entry.career = made.career();
+                save(clientId, entry, made);
+            }
+            return made.value();
+        } finally {
+            entry.lock.unlock();
+        }
+    }
+
+    /**
+     * @return the client's career, which is the client's to read, not to keep beyond a request
+     */
+    public Optional<Career> get(UUID clientId) {
+        return update(clientId, career -> Change.unchanged(career));
+    }
+
+    /**
+     * Gives the client a new career in place of any it has.
+     */
+    public void start(UUID clientId, Career career) {
+        Entry entry = entry(clientId);
+        entry.lock.lock();
+        try {
+            if (careers.get(clientId) != entry) {
+                start(clientId, career);
+                return;
+            }
+            entry.loaded = true;
+            entry.unsavedResults.clear();
+            store.delete(clientId.toString());
+            entry.career = career;
+            entry.unsaved = true;
+            retry(clientId, entry);
+        } finally {
+            entry.lock.unlock();
+        }
+    }
+
+    private void load(UUID clientId, Entry entry) {
+        if (entry.loaded) {
+            return;
+        }
+        try {
+            entry.career = store.latest(clientId.toString()).map(CareerMapper::decode).orElse(null);
+            entry.loaded = true;
+        } catch (RuntimeException e) {
+            careers.remove(clientId, entry);
+            throw e;
+        }
+    }
+
+    private void save(UUID clientId, Entry entry, Change<?> made) {
+        made.played().forEach(r -> entry.unsavedResults.add(CareerMapper.encode(r.season(), r.week(), r.result())));
+        entry.unsaved = true;
+        retry(clientId, entry);
+        if (entry.unsaved) {
+            logger.warn("Couldn't save the career of client {}, which is kept in memory until it can be", clientId);
+        }
+    }
+
+    /**
+     * Writes what isn't stored yet, if anything.
+     */
+    private void retry(UUID clientId, Entry entry) {
+        if (!entry.unsaved || entry.career == null) {
+            return;
+        }
+        try {
+            store.save(clientId.toString(), CareerMapper.encode(entry.career), List.copyOf(entry.unsavedResults));
+            entry.unsavedResults.clear();
+            entry.unsaved = false;
+        } catch (RuntimeException e) {
+            logger.warn("Couldn't save the career of client {}", clientId, e);
+        }
+    }
+
+    /**
+     * @return whether the career's latest change hasn't been stored
+     */
+    public boolean unsaved(UUID clientId) {
+        Entry entry = careers.get(clientId);
+        if (entry == null) {
+            return false;
+        }
+        entry.lock.lock();
+        try {
+            return entry.unsaved;
+        } finally {
+            entry.lock.unlock();
+        }
+    }
+
+    /**
+     * @return the clients whose careers haven't been used for at least {@code idle}, which {@link #evictIfIdle} may drop
+     */
+    public List<UUID> idleClients(Duration idle) {
+        Instant cutoff = clock.instant().minus(idle);
+        return careers.entrySet().stream().filter(e -> !e.getValue().lastUsed.isAfter(cutoff)).map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /**
+     * Drops the client's career from memory if it still hasn't been used for at least {@code idle}, and everything in it
+     * is stored, so it's loaded again when the client is next seen. A career in the middle of a call isn't dropped.
+     *
+     * @return whether it was dropped
+     */
+    public boolean evictIfIdle(UUID clientId, Duration idle) {
+        Instant cutoff = clock.instant().minus(idle);
+        boolean[] evicted = {false};
+        careers.computeIfPresent(clientId, (_, entry) -> {
+            if (entry.lastUsed.isAfter(cutoff) || !entry.lock.tryLock()) {
+                return entry;
+            }
+            try {
+                retry(clientId, entry);
+                if (entry.unsaved) {
+                    return entry;
+                }
+                evicted[0] = true;
+                return null;
+            } finally {
+                entry.lock.unlock();
+            }
+        });
+        return evicted[0];
+    }
+}

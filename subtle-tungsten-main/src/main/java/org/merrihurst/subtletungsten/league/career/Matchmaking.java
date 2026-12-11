@@ -1,0 +1,126 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.FixtureSide;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.squad.Availability;
+import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.random.RandomGenerator;
+
+/**
+ * Picks the sides for fixtures and sets them up to be played: who is available, who plays, how each is playing and how
+ * tired, and which ground the match is on. Everything it draws comes from generators of the fixture, so a fixture is
+ * set up the same wherever and whenever it is.
+ */
+final class Matchmaking {
+
+    /**
+     * What a side was picked from, which makes its team.
+     */
+    record Picked(Selection selection, List<Candidate> roster) {
+    }
+
+    private final Career career;
+    private final Clubs clubs;
+    private final MarketBook book;
+    private final ClubChoicesFor choices;
+
+    /**
+     * @param choices says whose decisions a club's are
+     */
+    interface ClubChoicesFor {
+        ClubChoices of(int clubId);
+    }
+
+    Matchmaking(Career career, Clubs clubs, MarketBook book, ClubChoicesFor choices) {
+        this.career = career;
+        this.clubs = clubs;
+        this.book = book;
+        this.choices = choices;
+    }
+
+    /**
+     * @param conditions the players' conditions, which the caller moves on after each day's play
+     */
+    Picked pick(int clubId, int opponentId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+        RandomGenerator availability = Streams.of(career.seed(), Purpose.AVAILABILITY, career.season(),
+                fixture.week(), Math.toIntExact(fixture.id() * 2 + (clubId == fixture.homeClubId() ? 0 : 1)));
+        PlayerCondition start = new PlayerCondition(0, 0, 0, 0, 0);
+        List<Candidate> roster = new ArrayList<>();
+        for (LeaguePlayer player : players(clubId, opponentId)) {
+            boolean fullTime = !clubs.amateur(clubId) && book.contract(player.id()).map(Contract::fullTime).orElse(false);
+            roster.add(new Candidate(player, conditions.getOrDefault(player.id(), start),
+                    Availability.free(fullTime, fixture, availability)));
+        }
+        ClubChoices club = choices.of(clubId);
+        return new Picked(club.selection(career, clubId, fixture, roster), roster);
+    }
+
+    private List<LeaguePlayer> players(int clubId, int opponentId) {
+        if (clubs.amateur(clubId)) {
+            return career.world().amateurRoster(clubId).orElseThrow().players();
+        }
+        return book.eligible(clubId, opponentId);
+    }
+
+    /**
+     * @return the fixture ready to play, from its clubs' sides and conditions
+     */
+    FixtureSetup setup(Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+        Picked home = pick(fixture.homeClubId(), fixture.awayClubId(), fixture, conditions);
+        Picked away = pick(fixture.awayClubId(), fixture.homeClubId(), fixture, conditions);
+        return setup(fixture, home, away, conditions);
+    }
+
+    FixtureSetup setup(Fixture fixture, Picked home, Picked away, Map<Integer, PlayerCondition> conditions) {
+        RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), fixture.week(),
+                Math.toIntExact(fixture.id()));
+        FixtureSide homeSide = side(fixture.homeClubId(), home, form);
+        FixtureSide awaySide = side(fixture.awayClubId(), away, form);
+        int day = SeasonDays.start(fixture);
+        Map<Integer, Double> tiredness = new HashMap<>();
+        for (LeaguePlayer player : java.util.stream.Stream.concat(homeSide.xi().stream(), awaySide.xi().stream())
+                .toList()) {
+            PlayerCondition condition = conditions.getOrDefault(player.id(), new PlayerCondition(0, 0, 0, 0, 0))
+                    .restedTo(day);
+            if (condition.load() > 0) {
+                tiredness.put(player.id(), condition.load());
+            }
+        }
+        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        PitchType leaning = clubs.ground(groundOwner).pitchLeaning();
+        return FixtureSetup.of(fixture, homeSide, awaySide, leaning, FixtureSimulator.seedFor(career.seed(), fixture.id()))
+                .withTiredness(tiredness).withInjuries(Injuries.ON);
+    }
+
+    /**
+     * The side's XI as a fixture's players, each carrying the form they have today.
+     */
+    private FixtureSide side(int clubId, Picked picked, RandomGenerator form) {
+        Map<Integer, Candidate> byId = new HashMap<>();
+        picked.roster().forEach(c -> byId.put(c.player().id(), c));
+        List<LeaguePlayer> xi = new ArrayList<>();
+        for (int id : picked.selection().xi()) {
+            Candidate candidate = byId.get(id);
+            LeaguePlayer player = candidate.player();
+            int today = candidate.condition().matchForm(form);
+            xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
+                    player.overseas(), player.potential()));
+        }
+        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId());
+    }
+}

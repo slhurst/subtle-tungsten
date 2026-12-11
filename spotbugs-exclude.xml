@@ -21,7 +21,7 @@
     </Match>
     <!-- these validate their arguments in the constructor; the classes aren't subclassed, so the finalizer attack CT guards against doesn't apply -->
     <Match>
-        <Class name="~org\.merrihurst\.subtletungsten\.(engine\.mind\.RulebookCaptain|match\.IdleClientEvictor|match\.MatchSaver|persistence\.SqliteMatchStore|repository\.TeamRepository)"/>
+        <Class name="~org\.merrihurst\.subtletungsten\.(engine\.mind\.RulebookCaptain|match\.IdleClientEvictor|match\.IdleCareerEvictor|persistence\.SqliteCareerStore|match\.MatchSaver|persistence\.SqliteMatchStore|repository\.TeamRepository)"/>
         <Bug pattern="CT_CONSTRUCTOR_THROW"/>
     </Match>
 </FindBugsFilter>

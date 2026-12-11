@@ -1,0 +1,143 @@
+package org.merrihurst.subtletungsten.persistence;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
+import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
+import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SqliteCareerStoreTest {
+
+    @TempDir
+    Path directory;
+
+    private SqliteCareerStore store() {
+        return new SqliteCareerStore(directory.resolve("nested").resolve("careers.db").toString());
+    }
+
+    private static StoredSnapshot snapshot(int season, int week) {
+        return new StoredSnapshot(season, week, week == 0, 1, "data " + season + "/" + week);
+    }
+
+    private static StoredResult result(long id, int season) {
+        return new StoredResult(id, season, 1, 1, "{\"fixtureId\":" + id + "}");
+    }
+
+    private int count(String table, String clientId) throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("nested")
+                .resolve("careers.db")); Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM " + table + " WHERE client_id = '"
+                     + clientId + "'")) {
+            rows.next();
+            return rows.getInt(1);
+        }
+    }
+
+    @Test
+    void aClientWithoutACareerHasNoSnapshot() {
+        assertTrue(store().latest("a").isEmpty());
+        assertEquals(List.of(), store().results("a", 2027));
+    }
+
+    @Test
+    void theLatestSnapshotIsTheOneSavedLast() {
+        SqliteCareerStore store = store();
+        store.save("a", snapshot(2027, 0), List.of());
+        store.save("a", snapshot(2027, 3), List.of());
+        assertEquals(snapshot(2027, 3), store.latest("a").orElseThrow());
+        assertTrue(store.latest("b").isEmpty());
+    }
+
+    @Test
+    void onlyTheLastFourWeeksAreKeptAndTheFirstOfEachSeason() throws Exception {
+        SqliteCareerStore store = store();
+        store.save("a", snapshot(2027, 0), List.of());
+        for (int week = 1; week <= 10; week++) {
+            store.save("a", snapshot(2027, week), List.of());
+        }
+        store.save("a", snapshot(2028, 0), List.of());
+        // The two seasons' first, and the four before and including the last that isn't one
+        assertEquals(2 + CareerStore.RECENT_SNAPSHOTS, count("career_snapshot", "a"));
+        assertEquals(snapshot(2028, 0), store.latest("a").orElseThrow());
+        store.save("b", snapshot(2027, 1), List.of());
+        assertEquals(1, count("career_snapshot", "b"), "another client's are its own");
+    }
+
+    @Test
+    void fixturesAreOnlyEverAddedTo() throws Exception {
+        SqliteCareerStore store = store();
+        store.save("a", snapshot(2027, 1), List.of(result(1, 2027), result(2, 2027)));
+        store.save("a", snapshot(2027, 2), List.of(new StoredResult(2, 2027, 2, 1, "changed"), result(3, 2028)));
+        assertEquals(List.of(result(1, 2027), result(2, 2027)), store.results("a", 2027));
+        assertEquals(List.of(result(3, 2028)), store.results("a", 2028));
+        assertEquals(3, count("career_result", "a"));
+    }
+
+    @Test
+    void aFailedSaveStoresNothing() throws Exception {
+        SqliteCareerStore store = store();
+        store.save("a", snapshot(2027, 1), List.of(result(1, 2027)));
+        StoredSnapshot bad = new StoredSnapshot(2027, 2, false, 1, null);
+        assertThrows(CareerStoreException.class, () -> store.save("a", bad, List.of(result(2, 2027))));
+        assertEquals(1, count("career_snapshot", "a"));
+        assertEquals(1, count("career_result", "a"));
+    }
+
+    @Test
+    void deletingForgetsTheCareer() throws Exception {
+        SqliteCareerStore store = store();
+        store.save("a", snapshot(2027, 1), List.of(result(1, 2027)));
+        store.save("b", snapshot(2027, 1), List.of(result(2, 2027)));
+        store.delete("a");
+        assertTrue(store.latest("a").isEmpty());
+        assertEquals(List.of(), store.results("a", 2027));
+        assertTrue(store.latest("b").isPresent());
+    }
+
+    @Test
+    void aFileThatIsntADatabaseStopsTheApp() throws IOException {
+        Path file = directory.resolve("not-a-database.db");
+        Files.writeString(file, "this is not a SQLite file, and is long enough to be read as a header of one");
+        assertThrows(CareerStoreException.class, () -> new SqliteCareerStore(file.toString()));
+    }
+
+    @Test
+    void aDirectoryThatCantBeMadeStopsTheApp() throws IOException {
+        Path file = directory.resolve("plain");
+        Files.writeString(file, "a file where a directory should go");
+        assertThrows(CareerStoreException.class, () -> new SqliteCareerStore(file.resolve("careers.db").toString()));
+    }
+
+    @Test
+    void aStoreThatLosesItsFileFailsCleanly() throws IOException {
+        SqliteCareerStore store = store();
+        Path file = directory.resolve("nested").resolve("careers.db");
+        for (Path path : List.of(file, Path.of(file + "-wal"), Path.of(file + "-shm"))) {
+            Files.deleteIfExists(path);
+        }
+        Files.createDirectory(file);
+        assertThrows(CareerStoreException.class, () -> store.latest("a"));
+        assertThrows(CareerStoreException.class, () -> store.results("a", 2027));
+        assertThrows(CareerStoreException.class, () -> store.save("a", snapshot(2027, 1), List.of()));
+        assertThrows(CareerStoreException.class, () -> store.delete("a"));
+    }
+
+    @Test
+    void theNoneStoreKeepsNothing() {
+        CareerStore.NONE.save("a", snapshot(2027, 1), List.of(result(1, 2027)));
+        assertTrue(CareerStore.NONE.latest("a").isEmpty());
+        assertEquals(List.of(), CareerStore.NONE.results("a", 2027));
+        CareerStore.NONE.delete("a");
+    }
+}

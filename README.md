@@ -90,6 +90,19 @@ XI, choose which of them keeps; the others can bowl. Confirming the XI takes you
 refresh or a second click doesn't start another match. Going back and changing the XI changes that match until the coin
 is tossed.
 
+### Careers
+
+The main menu's Career card starts a career in the League: choose a club, or start as an unknown manager with a
+National League club, and a seed (the same seed makes the same world). The hub shows where your club stands, the news
+and what the world is waiting for. Continue carries the world on to your next fixture, the end of the mid-season window
+or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated.
+There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
+for jobs and accept offers.
+
+Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
+of each season, so a restart picks up where you were. Your club's sponsors, stadium building, market business and
+renewals are run by the computer for now.
+
 ### Ball-by-ball replay
 
 The server bowls an over at once, and the innings page then plays it back a ball at a time. The score, the batters and

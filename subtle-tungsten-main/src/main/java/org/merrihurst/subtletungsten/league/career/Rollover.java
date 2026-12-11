@@ -1,0 +1,554 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.board.Board;
+import org.merrihurst.subtletungsten.league.board.ClubOutlook;
+import org.merrihurst.subtletungsten.league.board.JobMarket;
+import org.merrihurst.subtletungsten.league.board.JobUpdate;
+import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
+import org.merrihurst.subtletungsten.league.board.SeasonTargets;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.GroundGrading;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
+import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
+import org.merrihurst.subtletungsten.league.competition.SeasonScheduler;
+import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.finance.Cash;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
+import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
+import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.Settlement;
+import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
+import org.merrihurst.subtletungsten.league.finance.SponsorSeasonEnd;
+import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.Sponsorship;
+import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
+import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
+import org.merrihurst.subtletungsten.league.market.ComputerMarket;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.MarketRound;
+import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.market.SeasonEnd;
+import org.merrihurst.subtletungsten.league.squad.Development;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.YouthIntake;
+import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
+
+/**
+ * The turn of the year. {@link #roll} ends a season: the last of the money, promotion and relegation, the boards'
+ * verdicts, the winter's development and retirements, contracts running out and the youth intake. {@link #begin} starts
+ * one, and is what a new career starts with too: the fixture list, the boards' targets, sponsors and the pre-season
+ * transfer window.
+ */
+final class Rollover {
+
+    /**
+     * How many rounds of business the pre-season window has, before the season starts.
+     */
+    static final int PRE_SEASON_ROUNDS = 3;
+
+    /**
+     * A young player's first wage, as a share of the division's average.
+     */
+    private static final double YOUTH_WAGE = 0.3;
+
+    private static final int YOUTH_CONTRACT_SEASONS = 3;
+
+    /**
+     * Gates a season's worth for the board's idea of what a club will take in.
+     */
+    private static final int HOME_DAYS = 16;
+
+    private static final double USUAL_FILL = 0.55;
+
+    private final ClubRepository repository;
+    private final YoungPlayers players;
+    private final Weekly weekly;
+    private final Matchmaking.ClubChoicesFor choices;
+    private final SeasonScheduler scheduler = new SeasonScheduler();
+    private final PromotionRelegation promotion = new PromotionRelegation(GroundGrading.STANDARD);
+
+    Rollover(ClubRepository repository, YoungPlayers players, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
+        this.repository = repository;
+        this.players = players;
+        this.weekly = weekly;
+        this.choices = choices;
+    }
+
+    record Rolled(Career career, List<Decision> arrivals) {
+    }
+
+    // The end of a season
+
+    /**
+     * Ends the season of a career whose last week has been played, and starts the next.
+     */
+    Rolled roll(Career start) {
+        int season = start.season();
+        List<NewsItem> news = new ArrayList<>();
+        List<Decision> arrivals = new ArrayList<>();
+        Career career = offSeasonMoney(start, news);
+        Clubs clubs = new Clubs(repository, career);
+
+        Map<Division, LeagueTable> tables = Tables.all(career);
+        Map<Integer, Club> pyramid = repository.clubs().stream()
+                .collect(Collectors.toMap(Club::id, c -> c));
+        Map<Integer, Ground> grounds = new HashMap<>();
+        career.competition().divisions().keySet().forEach(id -> grounds.put(id, clubs.ground(id)));
+        SeasonMovement movement = promotion.settle(tables, pyramid, grounds, repository.northing());
+        Map<Integer, Division> divisions = new HashMap<>();
+        movement.divisions().forEach((division, members) -> members.forEach(id -> divisions.put(id, division)));
+        Set<Integer> promoted = moved(movement, ClubMove.Reason.PROMOTED);
+        Set<Integer> relegated = moved(movement, ClubMove.Reason.RELEGATED);
+        CupState cup = career.competition().cup();
+
+        career = seasonMoney(career, clubs, tables, promoted, relegated, cup.winner());
+        career = changeDivisions(career, clubs, movement, divisions, news);
+        Map<Division, Integer> champions = new EnumMap<>(Division.class);
+        tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
+        champions.forEach((division, club) -> news.add(new NewsItem(season, 24, clubs.club(club).name()
+                + " are " + division.label() + " champions")));
+        if (cup.winner() != 0) {
+            news.add(new NewsItem(season, 24, clubs.club(cup.winner()).name() + " won the Challenge Cup"));
+        }
+        refusals(movement, clubs, season, career.userClub(), news);
+
+        List<SeasonOutcome> outcomes = new ArrayList<>();
+        for (LeagueTable table : tables.values()) {
+            for (Standing standing : table.standings()) {
+                int club = standing.clubId();
+                outcomes.add(new SeasonOutcome(club, standing.position(), table.standings().size(),
+                        standing.position() == 1, promoted.contains(club), relegated.contains(club),
+                        club == cup.winner(), cup.reached().getOrDefault(club, 0)));
+            }
+        }
+        outcomes.sort(java.util.Comparator.comparingInt(SeasonOutcome::clubId));
+        JobUpdate update = JobMarket.endSeason(career.management(), outcomes, divisions,
+                Streams.of(career.seed(), Purpose.BOARD, season, 25));
+        career = career.withManagement(update.state());
+        Weekly.jobNews(career, clubs, update.events(), 24, news, arrivals);
+
+        Honour honour = new Honour(season, champions, cup.winner(), movement.moves());
+        // From here on the clubs are in the divisions they'll play in next season
+        career = career.withCompetition(career.competition().withDivisions(divisions));
+        career = develop(career, clubs, news);
+        career = contracts(career, news);
+        career = youth(career, divisions);
+
+        List<Fixture> fourDay = career.competition().fixtures().stream()
+                .filter(f -> !f.isCup() && f.format() == CompetitionFormat.FOUR_DAY).toList();
+        List<SeasonDeduction> carried = career.competition().deductions().stream()
+                .filter(d -> d.season() > season).toList();
+        List<Honour> honours = new ArrayList<>(career.competition().honours());
+        honours.add(honour);
+        Competition competition = new Competition(divisions, List.of(), List.of(), carried, CupState.start(),
+                fourDay, career.competition().nextFixtureId(), honours);
+        career = career.withCompetition(competition).withOwn(List.of()).at(season + 1, 0);
+        career = freshConditions(career);
+        career = career.withNews(news);
+        Rolled begun = begin(career);
+        arrivals.add(new Decision.NewSeason(season + 1));
+        return new Rolled(begun.career(), arrivals);
+    }
+
+    private static Set<Integer> moved(SeasonMovement movement, ClubMove.Reason reason) {
+        return movement.moves().stream().filter(m -> m.reason() == reason).map(ClubMove::clubId)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Only the user's own club's refusal is news: a dozen clubs a year stay down for their grounds, and the rest would
+     * crowd the page.
+     */
+    private static void refusals(SeasonMovement movement, Clubs clubs, int season, OptionalInt user,
+                                 List<NewsItem> news) {
+        for (int club : movement.refusedGrading()) {
+            if (user.isEmpty() || user.getAsInt() != club) {
+                continue;
+            }
+            news.add(new NewsItem(season, 24, clubs.club(club).name()
+                    + " stay down: their ground isn't up to the division above"));
+        }
+    }
+
+    /**
+     * The rest of the money year, from the end of the season: wages and the like still go out, and the weeks' income is
+     * the club's central money and its sponsors', so a club's cash goes on moving through the winter.
+     */
+    private Career offSeasonMoney(Career start, List<NewsItem> news) {
+        Career career = start;
+        Clubs clubs = new Clubs(repository, career);
+        Map<Integer, List<Contract>> contracts = career.market().contracts().stream()
+                .collect(Collectors.groupingBy(Contract::clubId));
+        Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
+        List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
+        List<FinanceDecision.ForcedSale> sales = new ArrayList<>();
+        for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
+            for (int week = Weekly.SEASON_WEEKS + 1; week <= 52; week++) {
+                WeekAccounts accounts = WeekAccounts.of(career.season(), week,
+                                career.competition().divisions().get(clubId), clubs.ground(clubId))
+                        .withContracts(contracts.getOrDefault(clubId, List.of()))
+                        .withStaff(career.money().staff().get(clubId))
+                        .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()));
+                Settlement settlement = FinanceEngine.settle(finances.get(clubId), accounts);
+                finances.put(clubId, settlement.finances());
+                for (FinanceDecision decision : settlement.decisions()) {
+                    switch (decision) {
+                        case FinanceDecision.PointsDeduction d -> {
+                            deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(clubId)));
+                            news.add(new NewsItem(career.season(), 24, clubs.club(clubId).name()
+                                    + " have gone into administration over the winter and start next season on "
+                                    + "minus " + d.points()));
+                        }
+                        case FinanceDecision.ForcedSale d -> sales.add(d);
+                        case FinanceDecision.EmbargoLifted _, FinanceDecision.TransferEmbargo _ -> {
+                        }
+                    }
+                }
+            }
+        }
+        career = career.withMoney(career.money().withFinances(finances))
+                .withCompetition(career.competition().withDeductions(deductions));
+        for (FinanceDecision.ForcedSale sale : sales) {
+            career = weekly.forcedSale(career, sale.clubId(), sale.playerIds().size(), news);
+        }
+        return career;
+    }
+
+    /**
+     * Merit payments, and sponsors' bonuses and walking away.
+     */
+    private Career seasonMoney(Career career, Clubs clubs, Map<Division, LeagueTable> tables, Set<Integer> promoted,
+                               Set<Integer> relegated, int cupWinner) {
+        int season = career.season();
+        Money money = career.money();
+        Map<Integer, List<Sponsorship>> sponsorships = new HashMap<>(money.sponsorships());
+        for (LeagueTable table : tables.values()) {
+            for (Standing standing : table.standings()) {
+                int club = standing.clubId();
+                money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, List.of(
+                        FinanceEngine.meritPayment(table.division(), standing.position(), table.standings().size())));
+                boolean trophy = standing.position() == 1 || club == cupWinner;
+                SponsorSeasonEnd end = SponsorshipMarket.seasonEnd(sponsorships.getOrDefault(club, List.of()), season,
+                        promoted.contains(club), relegated.contains(club), trophy);
+                sponsorships.put(club, end.deals());
+                money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, end.bonuses());
+            }
+        }
+        return career.withMoney(money.withSponsorships(sponsorships));
+    }
+
+    /**
+     * Applies promotion and relegation to everything that follows a club's division: its following, its staff and its
+     * parachute.
+     */
+    private Career changeDivisions(Career career, Clubs clubs, SeasonMovement movement,
+                                   Map<Integer, Division> divisions, List<NewsItem> news) {
+        int season = career.season();
+        Money money = career.money();
+        Map<Integer, Popularity> popularity = new HashMap<>(money.popularity());
+        Map<Integer, StaffBudget> staff = new HashMap<>(money.staff());
+        Map<Integer, ClubFinances> finances = new HashMap<>(money.finances());
+        for (ClubMove move : movement.moves()) {
+            int club = move.clubId();
+            Popularity liked = popularity.getOrDefault(club, Popularity.ORDINARY);
+            switch (move.reason()) {
+                case PROMOTED -> popularity.put(club, liked.promoted());
+                case RELEGATED -> {
+                    popularity.put(club, liked.relegated());
+                    if (move.from() == Division.ONE) {
+                        finances.put(club, FinanceEngine.relegatedFromTop(finances.get(club), season));
+                    }
+                }
+                case REGION_TRANSFER -> {
+                }
+            }
+            staff.put(club, StaffBudget.standard(move.to()));
+            if (move.reason() != ClubMove.Reason.REGION_TRANSFER) {
+                news.add(new NewsItem(season, 24, clubs.club(club).name()
+                        + (move.reason() == ClubMove.Reason.PROMOTED ? " are promoted to " : " are relegated to ")
+                        + move.to().label()));
+            }
+        }
+        return career.withMoney(money.withPopularity(popularity).withStaff(staff).withFinances(finances));
+    }
+
+    /**
+     * The winter: players a year older and moved towards their potential, and some retire.
+     */
+    private Career develop(Career career, Clubs clubs, List<NewsItem> news) {
+        RandomGenerator random = Streams.of(career.seed(), Purpose.DEVELOPMENT, career.season(), 0);
+        Map<Integer, Contract> contracts = career.market().contracts().stream()
+                .collect(Collectors.toMap(Contract::playerId, c -> c));
+        List<LeaguePlayer> kept = new ArrayList<>();
+        Set<Integer> retired = new HashSet<>();
+        OptionalInt user = career.userClub();
+        for (LeaguePlayer player : career.market().players().stream()
+                .sorted(java.util.Comparator.comparingInt(LeaguePlayer::id)).toList()) {
+            Contract contract = contracts.get(player.id());
+            PlayerCondition condition = career.squads().conditions().get(player.id());
+            int appearances = condition == null ? 0 : condition.appearances();
+            int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
+            boolean fullTime = contract != null && contract.fullTime();
+            LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, random);
+            if (Development.retires(older, random)) {
+                retired.add(player.id());
+                if (contract != null && user.isPresent() && contract.clubId() == user.getAsInt()) {
+                    news.add(new NewsItem(career.season(), 24, older.player().name() + " has retired"));
+                }
+            } else {
+                kept.add(older);
+            }
+        }
+        MarketState market = career.market();
+        MarketState moved = new MarketState(market.season(), kept, market.clubs(),
+                market.contracts().stream().filter(c -> !retired.contains(c.playerId())).toList(),
+                market.loans().stream().filter(l -> !retired.contains(l.playerId())).toList());
+        Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
+        retired.forEach(conditions::remove);
+        return career.withMarket(moved).withSquads(career.squads().withConditions(conditions));
+    }
+
+    /**
+     * Contracts that run out, and the renewals and free signings of the clubs that must have a roster.
+     */
+    private Career contracts(Career career, List<NewsItem> news) {
+        // The computer runs the user's club here too, until there are pages for them to renew their own players
+        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), Set.of());
+        for (int club : end.shortClubs()) {
+            news.add(new NewsItem(career.season(), 24, repository.club(club).name()
+                    + " can't find enough players to field a side"));
+        }
+        news.addAll(Transfers.news(career, end.deals(), 24));
+        return career.withMarket(end.state()).withMoney(Treasury.postDeals(career.money(), end.deals(),
+                career.season(), 24));
+    }
+
+    /**
+     * Each club's youth intake, on the contracts the youngsters sign.
+     */
+    private Career youth(Career career, Map<Integer, Division> divisions) {
+        Clubs clubs = new Clubs(repository, career);
+        Set<String> names = new HashSet<>();
+        career.market().players().forEach(p -> names.add(p.player().name()));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
+        int[] ids = {nextPlayerId(career)};
+        YoungPlayerGenerator generator = players.forCareer(id -> {
+            Club club = clubs.club(id);
+            return new YoungPlayers.Origin(club.region(), ClubIds.isWelsh(id));
+        }, names, () -> ids[0]++);
+        RandomGenerator random = Streams.of(career.seed(), Purpose.YOUTH, career.season(), 0);
+        List<LeaguePlayer> everyone = new ArrayList<>(career.market().players());
+        List<Contract> contracts = new ArrayList<>(career.market().contracts());
+        Map<Integer, Long> held = contracts.stream()
+                .collect(Collectors.groupingBy(Contract::clubId, Collectors.counting()));
+        int next = career.market().season();
+        for (int clubId : divisions.keySet().stream().sorted().toList()) {
+            Division division = divisions.get(clubId);
+            List<LeaguePlayer> intake = YouthIntake.intake(clubId, career.money().staff().get(clubId).youth(),
+                    clubs.support(clubId).people(), Math.toIntExact(held.getOrDefault(clubId, 0L)), generator, random);
+            long wage = Math.round(PlayerValuation.averageWage(division) * YOUTH_WAGE / 100) * 100;
+            for (LeaguePlayer player : intake) {
+                everyone.add(player);
+                contracts.add(new Contract(player.id(), clubId, wage, next + YOUTH_CONTRACT_SEASONS - 1,
+                        division.professional()));
+            }
+        }
+        MarketState market = career.market();
+        return career.withMarket(new MarketState(market.season(), everyone, market.clubs(), contracts,
+                market.loans()));
+    }
+
+    static int nextPlayerId(Career career) {
+        int max = 0;
+        for (LeaguePlayer player : career.market().players()) {
+            max = Math.max(max, player.id());
+        }
+        for (var roster : career.world().amateurRosters()) {
+            for (LeaguePlayer player : roster.players()) {
+                max = Math.max(max, player.id());
+            }
+        }
+        for (int id : career.squads().records().keySet()) {
+            max = Math.max(max, id);
+        }
+        return max + 1;
+    }
+
+    /**
+     * Everyone starts the season fit, with a little form, and nothing carried over from last season.
+     */
+    private Career freshConditions(Career career) {
+        RandomGenerator random = Streams.of(career.seed(), Purpose.FORM, career.season(), 0);
+        Map<Integer, PlayerCondition> conditions = new HashMap<>();
+        Set<Integer> ids = new java.util.TreeSet<>();
+        career.market().players().forEach(p -> ids.add(p.id()));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> ids.add(p.id())));
+        for (int id : ids) {
+            conditions.put(id, PlayerCondition.atStartOfSeason(random));
+        }
+        return career.withSquads(career.squads().withConditions(conditions));
+    }
+
+    // The start of a season
+
+    /**
+     * Starts the season the career is in the off-season of: makes the fixture list, sets the boards' targets, takes
+     * the clubs' memberships, sponsors and building decisions, and runs the pre-season transfer window.
+     */
+    Rolled begin(Career start) {
+        int season = start.season();
+        Career career = start;
+        List<NewsItem> news = new ArrayList<>();
+        Competition competition = career.competition();
+        List<Fixture> fixtures = scheduler.schedule(season, competition.members(), repository.rivalries(),
+                competition.lastFourDay(), competition.nextFixtureId(),
+                Streams.of(career.seed(), Purpose.SCHEDULE, season, 0));
+        career = career.withCompetition(competition.withFixtures(fixtures)
+                .withNextFixtureId(competition.nextFixtureId() + fixtures.size()));
+        career = targets(career);
+        career = shopWindow(career);
+        career = sponsors(career);
+        career = buildings(career);
+        career = preSeason(career, news);
+        career = career.withNews(List.of(new NewsItem(season, 0, "The " + season + " season is about to start")))
+                .withNews(news);
+        return new Rolled(career, List.of());
+    }
+
+    /**
+     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set.
+     */
+    private Career targets(Career career) {
+        Clubs clubs = new Clubs(repository, career);
+        MarketBook book = MarketBook.open(Treasury.sync(career), 0);
+        List<ClubOutlook> outlooks = new ArrayList<>();
+        for (var entry : career.competition().divisions().entrySet()) {
+            int clubId = entry.getKey();
+            Division division = entry.getValue();
+            TierEconomics tier = TierEconomics.of(division);
+            long price = career.money().ticketPrices().getOrDefault(clubId, tier.ticketPrice());
+            long sponsors = career.money().sponsorships().getOrDefault(clubId, List.of()).stream()
+                    .filter(s -> s.activeIn(career.season())).mapToLong(Sponsorship::annualFee).sum();
+            long gates = Math.round(clubs.capacity(clubId) * USUAL_FILL * price * HOME_DAYS);
+            outlooks.add(new ClubOutlook(clubId, division, book.wageBill(clubId),
+                    tier.centralMoney() + sponsors + gates, career.money().finances().get(clubId).balance()));
+        }
+        outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
+        List<SeasonTargets> targets = Board.setTargets(outlooks);
+        return career.withManagement(JobMarket.withTargets(career.management(), targets));
+    }
+
+    /**
+     * Ticket prices for the season, and members' money, which comes in before it starts.
+     */
+    private Career shopWindow(Career career) {
+        Clubs clubs = new Clubs(repository, career);
+        Map<Integer, Long> prices = new HashMap<>(career.money().ticketPrices());
+        Money money = career.money();
+        for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
+            prices.put(clubId, choices.of(clubId).ticketPrice(career, clubId));
+            money = Treasury.post(money, clubId, career.season(), 0,
+                    List.of(FinanceEngine.memberships(clubs.support(clubId))));
+        }
+        return career.withMoney(money.withTicketPrices(prices));
+    }
+
+    /**
+     * Fills each club's vacant sponsorship slots from the offers that come in.
+     */
+    private Career sponsors(Career career) {
+        int season = career.season();
+        RandomGenerator random = Streams.of(career.seed(), Purpose.SPONSORS, season, 0);
+        Map<Integer, List<Sponsorship>> all = new HashMap<>(career.money().sponsorships());
+        Set<String> taken = new HashSet<>();
+        all.values().forEach(deals -> deals.forEach(d -> taken.add(d.sponsor())));
+        Clubs clubs = new Clubs(repository, career);
+        for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
+            List<Sponsorship> deals = new ArrayList<>(all.getOrDefault(clubId, List.of()));
+            Division division = career.competition().divisions().get(clubId);
+            Popularity popularity = career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY);
+            for (SponsorSlot slot : SponsorshipMarket.vacant(clubs.ground(clubId), deals, season)) {
+                List<SponsorOffer> offers = SponsorshipMarket.offers(slot, division, popularity, 0, taken, random);
+                choices.of(clubId).sponsor(career, clubId, slot, offers).ifPresent(offer -> {
+                    deals.add(Sponsorship.of(offer, season));
+                    taken.add(offer.sponsor());
+                });
+            }
+            all.put(clubId, deals);
+        }
+        return career.withMoney(career.money().withSponsorships(all));
+    }
+
+    /**
+     * Starts the building each club decides on, if any, paying for it from cash or a bank loan.
+     */
+    private Career buildings(Career career) {
+        Career current = career;
+        for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
+            var plan = choices.of(clubId).building(current, clubId);
+            if (plan.isPresent()) {
+                Money money = current.money();
+                var built = ComputerClubPolicy.build(plan.get(), money.stadiums().get(clubId),
+                        money.finances().get(clubId), current.competition().divisions().get(clubId), current.season(),
+                        current.week());
+                Map<Integer, Stadium> stadiums = new HashMap<>(money.stadiums());
+                stadiums.put(clubId, built.stadium());
+                Map<Integer, ClubFinances> finances = new HashMap<>(money.finances());
+                finances.put(clubId, built.finances());
+                current = current.withMoney(money.withStadiums(stadiums).withFinances(finances));
+            }
+        }
+        return current;
+    }
+
+    /**
+     * The pre-season transfer window: a few rounds of the computer clubs' business, then signing for any club short of a
+     * side.
+     */
+    private Career preSeason(Career career, List<NewsItem> news) {
+        Career current = career;
+        for (int round = 0; round < PRE_SEASON_ROUNDS; round++) {
+            MarketState state = Treasury.sync(current);
+            MarketRound traded = ComputerMarket.trade(state, 0, Set.of(),
+                    Streams.of(current.seed(), Purpose.MARKET, current.season(), 0, round));
+            news.addAll(Transfers.news(current, traded.deals(), 0));
+            current = current.withMarket(traded.state())
+                    .withMoney(Treasury.postDeals(current.money(), traded.deals(), current.season(), 0));
+        }
+        MarketBook book = MarketBook.open(Treasury.sync(current), 0);
+        for (var club : book.clubs()) {
+            ComputerMarket.fillRoster(book, club.clubId());
+        }
+        return current.withMarket(book.state()).withMoney(Treasury.postDeals(current.money(), book.deals(),
+                current.season(), 0));
+    }
+}

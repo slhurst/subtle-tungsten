@@ -1,0 +1,91 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.board.Appointment;
+import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.market.MarketState;
+
+import java.util.List;
+import java.util.OptionalInt;
+
+/**
+ * A career at one moment, immutable like everything in it. Each slice belongs to a subsystem: the market's state,
+ * the board's, the competition's and so on, so a change to how one of them works changes its slice and not this.
+ * <p>
+ * Time is the season (the year it starts) and the week to be played next: week 0 is the off-season, before the first
+ * of the season's {@value org.merrihurst.subtletungsten.league.competition.SeasonCalendar#WEEKS} weeks.
+ *
+ * @param seed   every generator of the career comes from it (see {@link Streams})
+ * @param market the players, their contracts and loans, and the clubs' cash and wage budgets as the market last saw them
+ * @param own    the user's decisions about their fixtures this week
+ * @param news   the latest first
+ */
+public record Career(long seed, int season, int week, String userName, World world, MarketState market,
+                     Squads squads, Competition competition, Money money, ManagementState management,
+                     List<NewsItem> news, List<OwnFixture> own) {
+
+    /**
+     * How many items of news a career keeps.
+     */
+    public static final int NEWS_KEPT = 40;
+
+    public Career {
+        news = List.copyOf(news);
+        own = List.copyOf(own);
+    }
+
+    /**
+     * @return the club the user manages, or empty if they're out of work
+     */
+    public OptionalInt userClub() {
+        return management.userAppointment().map(Appointment::clubId).map(OptionalInt::of)
+                .orElseGet(OptionalInt::empty);
+    }
+
+    public Career at(int newSeason, int newWeek) {
+        return new Career(seed, newSeason, newWeek, userName, world, market, squads, competition, money, management,
+                news, own);
+    }
+
+    public Career withMarket(MarketState newMarket) {
+        return new Career(seed, season, week, userName, world, newMarket, squads, competition, money, management,
+                news, own);
+    }
+
+    public Career withSquads(Squads newSquads) {
+        return new Career(seed, season, week, userName, world, market, newSquads, competition, money, management,
+                news, own);
+    }
+
+    public Career withCompetition(Competition newCompetition) {
+        return new Career(seed, season, week, userName, world, market, squads, newCompetition, money, management,
+                news, own);
+    }
+
+    public Career withMoney(Money newMoney) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, newMoney, management,
+                news, own);
+    }
+
+    public Career withManagement(ManagementState newManagement) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, newManagement,
+                news, own);
+    }
+
+    public Career withOwn(List<OwnFixture> newOwn) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
+                news, newOwn);
+    }
+
+    /**
+     * Adds news, which comes first, dropping the oldest once there's more than {@value #NEWS_KEPT}.
+     */
+    public Career withNews(List<NewsItem> added) {
+        if (added.isEmpty()) {
+            return this;
+        }
+        List<NewsItem> all = new java.util.ArrayList<>(added.reversed());
+        all.addAll(news);
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
+                all.stream().limit(NEWS_KEPT).toList(), own);
+    }
+}

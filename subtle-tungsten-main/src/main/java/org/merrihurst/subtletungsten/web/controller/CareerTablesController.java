@@ -1,0 +1,92 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+
+/**
+ * The season's tables, a division at a time.
+ */
+@Controller
+public class CareerTablesController {
+
+    private final ClientSession clientSession;
+    private final CareerService careers;
+    private final ClubRepository clubs;
+
+    public CareerTablesController(ClientSession clientSession, CareerService careers, ClubRepository clubs) {
+        this.clientSession = clientSession;
+        this.careers = careers;
+        this.clubs = clubs;
+    }
+
+    /**
+     * A row of a table.
+     */
+    public record Row(int position, String club, boolean mine, int played, int won, int lost, int tied, int drawn,
+                      int noResult, int fourDayWins, int points, int deducted, String netRunRate) {
+    }
+
+    /**
+     * A division to choose.
+     */
+    public record Choice(String name, String label, boolean selected) {
+    }
+
+    @GetMapping("/career/tables")
+    public ModelAndView tables(@RequestParam(name = "division", required = false) String division,
+                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
+        if (visit.career().isEmpty()) {
+            return new ModelAndView(CareerPages.START);
+        }
+        Career career = visit.career().get();
+        OptionalInt mine = career.userClub();
+        Division shown = division(career, division);
+        Clubs names = new Clubs(clubs, career);
+        LeagueTable table = Tables.of(career, shown);
+        List<Row> rows = table.standings().stream().map(s -> row(s, names, mine)).toList();
+        CareerPages.menu(model, CareerPages.Page.TABLES, career);
+        model.put("title", shown.label());
+        model.put("rows", rows);
+        model.put("divisions", List.of(Division.values()).stream()
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList());
+        return CareerPages.page("careerTables", model);
+    }
+
+    private static Division division(Career career, String asked) {
+        if (asked == null) {
+            OptionalInt mine = career.userClub();
+            return mine.isPresent() ? career.competition().divisions().get(mine.getAsInt()) : Division.ONE;
+        }
+        try {
+            return Division.valueOf(asked);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No division " + asked);
+        }
+    }
+
+    private static Row row(Standing s, Clubs names, OptionalInt mine) {
+        return new Row(s.position(), names.club(s.clubId()).name(), mine.isPresent() && mine.getAsInt() == s.clubId(),
+                s.played(), s.won(), s.lost(), s.tied(), s.drawn(), s.noResult(), s.fourDayWins(), s.points(),
+                s.deducted(), s.netRunRate() == null ? "" : String.format("%+.2f", s.netRunRate()));
+    }
+}

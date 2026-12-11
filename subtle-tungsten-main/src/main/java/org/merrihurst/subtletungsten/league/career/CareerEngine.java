@@ -1,0 +1,375 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import com.google.common.base.Preconditions;
+import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.FixtureSide;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.board.JobMarket;
+import org.merrihurst.subtletungsten.league.board.JobUpdate;
+import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.league.world.ClubRoster;
+import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
+import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.subtletungsten.league.world.WorldGenerator;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.function.LongFunction;
+import java.util.random.RandomGenerator;
+
+/**
+ * Founds careers and moves them on. It holds no career: every call is given one and returns the next, so it can't be
+ * in the middle of anything, and never needs a lock.
+ */
+@Component
+public final class CareerEngine {
+
+    /**
+     * The most weeks one call plays before it stops to say so, which is more than a season, so only a career with
+     * nothing to ask of the user ever reaches it.
+     */
+    static final int MOST_TICKS = 30;
+
+    private final ClubRepository repository;
+    private final YoungPlayers players;
+    private final WorldGenerator worlds;
+    private final FixtureSimulator simulator;
+    private final Beginnings beginnings;
+    private final ComputerChoices computer;
+    private final UserClubChoices user;
+
+    public CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
+                        FixtureSimulator simulator, Beginnings beginnings, ComputerChoices computer,
+                        UserClubChoices user) {
+        this.repository = repository;
+        this.players = players;
+        this.worlds = worlds;
+        this.simulator = simulator;
+        this.beginnings = beginnings;
+        this.computer = computer;
+        this.user = user;
+    }
+
+    private Matchmaking.ClubChoicesFor choicesFor(Career career) {
+        OptionalInt club = career.userClub();
+        return id -> club.isPresent() && club.getAsInt() == id ? user : computer;
+    }
+
+    // Founding
+
+    /**
+     * Starts a career in its off-season, with the season's fixtures made and the pre-season window done.
+     *
+     * @param club the club the user takes over, or empty for an unknown manager given a National League club
+     */
+    public Career found(String userName, OptionalInt club, long seed) {
+        List<Club> pyramid = repository.clubs();
+        Beginning beginning = beginnings.begin(pyramid, seed);
+        int season = beginning.firstSeason();
+        GeneratedWorld generated = worlds.generate(pyramid, beginning.divisions(), season,
+                Streams.of(seed, Purpose.WORLD, season, 0));
+        List<ClubRoster> professional = generated.rosters().stream().filter(r -> r.clubId() < ClubIds.FIRST_AMATEUR)
+                .toList();
+        List<ClubRoster> amateur = generated.rosters().stream().filter(r -> r.clubId() >= ClubIds.FIRST_AMATEUR)
+                .toList();
+        List<LeaguePlayer> everyone = professional.stream().flatMap(r -> r.players().stream()).toList();
+        List<Contract> contracts = professional.stream().flatMap(r -> r.contracts().stream()).toList();
+
+        Map<Integer, ClubFinances> finances = new HashMap<>();
+        Map<Integer, Stadium> stadiums = new HashMap<>();
+        Map<Integer, StaffBudget> staff = new HashMap<>();
+        Map<Integer, Popularity> popularity = new HashMap<>();
+        for (Club c : pyramid) {
+            long wages = contracts.stream().filter(k -> k.clubId() == c.id()).mapToLong(Contract::annualWage).sum();
+            finances.put(c.id(), ClubFinances.opening(c.id(),
+                    beginning.openingBalances().getOrDefault(c.id(), wages / 4)));
+            stadiums.put(c.id(), Stadium.of(beginning.grounds().getOrDefault(c.id(), repository.ground(c.id()))));
+            staff.put(c.id(), StaffBudget.standard(beginning.divisions().get(c.id())));
+            popularity.put(c.id(), beginning.popularity().getOrDefault(c.id(), Popularity.ORDINARY));
+        }
+        Money money = new Money(finances, Map.of(), stadiums, popularity, Map.of(), staff, Map.of());
+
+        RandomGenerator form = Streams.of(seed, Purpose.FORM, season, 0);
+        Map<Integer, PlayerCondition> conditions = new HashMap<>();
+        java.util.stream.Stream.concat(everyone.stream(), amateur.stream().flatMap(r -> r.players().stream()))
+                .sorted(Comparator.comparingInt(LeaguePlayer::id))
+                .forEach(p -> conditions.put(p.id(), PlayerCondition.atStartOfSeason(form)));
+
+        RandomGenerator board = Streams.of(seed, Purpose.BOARD, season, 0);
+        ManagementState management = club.isPresent()
+                ? JobMarket.startAt(season, userName, club.getAsInt(), beginning.divisions(), board)
+                : JobMarket.startUnknown(season, userName, beginning.divisions(), board);
+
+        Career career = new Career(seed, season, 0, userName,
+                new World(generated.amateurClubs(), generated.amateurGrounds(), amateur, beginning.history()),
+                new MarketState(season, everyone, List.of(), contracts, List.of()),
+                new Squads(conditions, Map.of()),
+                new Competition(beginning.divisions(), List.of(), List.of(), List.of(), CupState.start(), List.of(), 1,
+                        beginning.honours()),
+                money, management, List.of(), List.of());
+        career = career.withMarket(Treasury.sync(career));
+        Rollover rollover = new Rollover(repository, players, new Weekly(repository, simulator, choicesFor(career)),
+                choicesFor(career));
+        Career begun = rollover.begin(career).career();
+        return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
+                + repository.club(begun.userClub().orElseThrow()).name())));
+    }
+
+    // Continue
+
+    /**
+     * Moves the world on until the next thing the user must decide, or has arrived at.
+     *
+     * @param matches finds a match the user is playing by its id
+     */
+    public Advance advance(Career start, LongFunction<Optional<Match>> matches) {
+        Career career = start;
+        List<Advance.Result> played = new ArrayList<>();
+        for (int tick = 0; tick < MOST_TICKS; tick++) {
+            Blocked blocked = blocked(career, matches);
+            career = blocked.career();
+            if (blocked.decision() != null) {
+                return new Advance(career, blocked.decision(), played);
+            }
+            Ticked ticked = tick(career);
+            career = ticked.career();
+            played.addAll(ticked.played());
+            if (!ticked.arrivals().isEmpty()) {
+                return new Advance(career, first(ticked.arrivals()), played);
+            }
+        }
+        return new Advance(career, new Decision.Paused(career.season(), career.week()), played);
+    }
+
+    /**
+     * @return the arrival that matters most: losing the job, then an offer of another, then the rest
+     */
+    private static Decision first(List<Decision> arrivals) {
+        return arrivals.stream().min(Comparator.comparingInt(CareerEngine::rank)).orElseThrow();
+    }
+
+    private static int rank(Decision decision) {
+        return switch (decision) {
+            case Decision.Sacked _ -> 0;
+            case Decision.JobOffered _ -> 1;
+            case Decision.NewSeason _ -> 2;
+            case Decision.WindowClosing _ -> 3;
+            default -> 4;
+        };
+    }
+
+    private record Ticked(Career career, List<Advance.Result> played, List<Decision> arrivals) {
+    }
+
+    private Ticked tick(Career career) {
+        Matchmaking.ClubChoicesFor choices = choicesFor(career);
+        Weekly weekly = new Weekly(repository, simulator, choices);
+        if (career.week() == 0) {
+            return new Ticked(weekly.drawCup(career.at(career.season(), 1)), List.of(), List.of());
+        }
+        Weekly.Played week = weekly.play(career);
+        List<Decision> arrivals = new ArrayList<>(week.arrivals());
+        Career next = week.career();
+        if (next.week() > org.merrihurst.subtletungsten.league.competition.SeasonCalendar.WEEKS) {
+            Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(next);
+            arrivals.addAll(rolled.arrivals());
+            next = rolled.career();
+        } else {
+            next = weekly.drawCup(next);
+            if (next.week() == 13) {
+                arrivals.add(new Decision.WindowClosing(13));
+            }
+        }
+        return new Ticked(next, week.played().stream()
+                .map(r -> new Advance.Result(career.season(), career.week(), r)).toList(), arrivals);
+    }
+
+    // The user's own fixtures
+
+    /**
+     * @return what's holding Continue up, if anything, without changing the career
+     */
+    public Optional<Decision> pending(Career career, LongFunction<Optional<Match>> matches) {
+        return Optional.ofNullable(blocked(career, matches).decision());
+    }
+
+    private record Blocked(Career career, Decision decision) {
+    }
+
+    /**
+     * Whether the user's own fixtures this week hold things up, taking in the result of one whose match is over.
+     */
+    private Blocked blocked(Career start, LongFunction<Optional<Match>> matches) {
+        Career career = start;
+        OptionalInt club = career.userClub();
+        if (club.isEmpty() || career.week() < 1) {
+            return new Blocked(career, null);
+        }
+        for (Fixture fixture : own(career)) {
+            Optional<OwnFixture> chosen = career.own().stream().filter(o -> o.fixtureId() == fixture.id()).findFirst();
+            if (chosen.isEmpty()) {
+                return new Blocked(career, new Decision.OwnFixture(fixture));
+            }
+            OwnFixture own = chosen.get();
+            if (own.isSimulated() || own.result() != null) {
+                continue;
+            }
+            Optional<Match> match = matches.apply(own.matchId());
+            if (match.isEmpty() || !match.get().isComplete()) {
+                return new Blocked(career, new Decision.AwaitingMatch(fixture, own.matchId()));
+            }
+            FixtureResult result = simulator.resultOf(setup(career, fixture, own), match.get());
+            career = career.withOwn(career.own().stream()
+                    .map(o -> o.fixtureId() == fixture.id() ? o.withResult(result) : o).toList());
+        }
+        return new Blocked(career, null);
+    }
+
+    /**
+     * @return the fixtures this week involving the user's club, in the order they're played
+     */
+    List<Fixture> own(Career career) {
+        OptionalInt club = career.userClub();
+        if (club.isEmpty()) {
+            return List.of();
+        }
+        return career.competition().fixtures().stream()
+                .filter(f -> f.week() == career.week() && f.involves(club.getAsInt()))
+                .sorted(Comparator.comparingInt(SeasonDays::start).thenComparingLong(Fixture::id)).toList();
+    }
+
+    /**
+     * Has the user's fixture simulated like any other, for the week to play.
+     */
+    public Career simulateOwn(Career career, long fixtureId) {
+        requireOwn(career, fixtureId);
+        List<OwnFixture> own = new ArrayList<>(career.own().stream().filter(o -> o.fixtureId() != fixtureId).toList());
+        own.add(OwnFixture.simulated(fixtureId));
+        return career.withOwn(own);
+    }
+
+    /**
+     * The sides picked for the user's fixture, and what a match needs to be made of them.
+     *
+     * @param playerTeam the user's club's team
+     * @param opposition the other's
+     */
+    public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, OwnFixture link) {
+    }
+
+    /**
+     * Picks the sides for the user's fixture, so that it can be played as a {@link Match}. Nothing is changed until
+     * {@link #linked} says what match was made.
+     */
+    public OwnMatch prepareOwn(Career career, long fixtureId) {
+        Fixture fixture = requireOwn(career, fixtureId);
+        int mine = career.userClub().orElseThrow();
+        int other = fixture.homeClubId() == mine ? fixture.awayClubId() : fixture.homeClubId();
+        Clubs clubs = new Clubs(repository, career);
+        MarketBook book = MarketBook.open(career.market(), career.week());
+        Matchmaking matchmaking = new Matchmaking(career, clubs, book, choicesFor(career)::of);
+        Matchmaking.Picked home = matchmaking.pick(fixture.homeClubId(), fixture.awayClubId(), fixture,
+                career.squads().conditions());
+        Matchmaking.Picked away = matchmaking.pick(fixture.awayClubId(), fixture.homeClubId(), fixture,
+                career.squads().conditions());
+        RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
+                Math.toIntExact(fixture.id()));
+        Matchmaking.Picked picked = fixture.homeClubId() == mine ? home : away;
+        Matchmaking.Picked against = fixture.homeClubId() == mine ? away : home;
+        Team playerTeam = picked.selection().team(picked.roster(), clubs.club(mine).name(), mine, form);
+        Team opposition = against.selection().team(against.roster(), clubs.club(other).name(), other, form);
+        OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
+                away.selection().xi(), away.selection().keeperId(), null);
+        return new OwnMatch(fixture, playerTeam, opposition, FixtureSetup.matchType(fixture.format()), link);
+    }
+
+    /**
+     * Records that the user is playing their fixture in a match.
+     */
+    public Career linked(Career career, OwnMatch prepared, long matchId) {
+        OwnFixture link = prepared.link();
+        List<OwnFixture> own = new ArrayList<>(career.own().stream()
+                .filter(o -> o.fixtureId() != link.fixtureId()).toList());
+        own.add(new OwnFixture(link.fixtureId(), matchId, link.homeXi(), link.homeKeeper(), link.awayXi(),
+                link.awayKeeper(), null));
+        return career.withOwn(own);
+    }
+
+    private Fixture requireOwn(Career career, long fixtureId) {
+        return own(career).stream().filter(f -> f.id() == fixtureId).findFirst().orElseThrow(
+                () -> new IllegalArgumentException("Fixture " + fixtureId + " isn't one of your club's this week"));
+    }
+
+    /**
+     * The setup of a fixture the user played, from the XIs picked when its match was made.
+     */
+    FixtureSetup setup(Career career, Fixture fixture, OwnFixture own) {
+        Clubs clubs = new Clubs(repository, career);
+        Map<Integer, LeaguePlayer> everyone = new HashMap<>();
+        career.market().players().forEach(p -> everyone.put(p.id(), p));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
+        FixtureSide home = side(clubs, fixture.homeClubId(), own.homeXi(), own.homeKeeper(), everyone);
+        FixtureSide away = side(clubs, fixture.awayClubId(), own.awayXi(), own.awayKeeper(), everyone);
+        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        return FixtureSetup.of(fixture, home, away, clubs.ground(groundOwner).pitchLeaning(),
+                FixtureSimulator.seedFor(career.seed(), fixture.id()));
+    }
+
+    private static FixtureSide side(Clubs clubs, int clubId, List<Integer> xi, int keeper,
+                                    Map<Integer, LeaguePlayer> everyone) {
+        List<LeaguePlayer> picked = xi.stream().map(everyone::get).toList();
+        Preconditions.checkState(!picked.contains(null), "A player picked for club %s has gone", clubId);
+        return new FixtureSide(clubId, clubs.club(clubId).name(), picked, keeper);
+    }
+
+    // The user's job
+
+    public Career apply(Career career, int clubId) {
+        if (!career.competition().divisions().containsKey(clubId)) {
+            throw new IllegalArgumentException("No club " + clubId);
+        }
+        JobUpdate update = JobMarket.apply(career.management(), clubId, career.week(),
+                career.competition().divisions(), Streams.of(career.seed(), Purpose.BOARD, career.season(),
+                        career.week(), 1));
+        return jobs(career, update);
+    }
+
+    public Career accept(Career career, int clubId) {
+        return jobs(career, JobMarket.accept(career.management(), clubId, career.week()));
+    }
+
+    public Career resign(Career career) {
+        return jobs(career, JobMarket.resign(career.management(), career.week()));
+    }
+
+    private Career jobs(Career career, JobUpdate update) {
+        List<NewsItem> news = new ArrayList<>();
+        Weekly.jobNews(career, new Clubs(repository, career), update.events(), career.week(), news,
+                new ArrayList<>());
+        return career.withManagement(update.state()).withNews(news).withOwn(List.of());
+    }
+}
