@@ -1,0 +1,134 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.subtletungsten.league.commerce.SponsorService;
+import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
+import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The club's sponsors: the deals it has, and the offers that have come in for what it has left, which the user
+ * accepts, turns down or haggles over.
+ */
+@Controller
+public class CareerSponsorsController {
+
+    private final ClientSession clientSession;
+    private final CareerService careers;
+    private final SponsorService sponsors;
+
+    public CareerSponsorsController(ClientSession clientSession, CareerService careers, SponsorService sponsors) {
+        this.clientSession = clientSession;
+        this.careers = careers;
+        this.sponsors = sponsors;
+    }
+
+    /**
+     * A deal in force or to come.
+     */
+    public record DealView(String slot, String sponsor, String fee, String seasons, String bonuses, String clauses) {
+    }
+
+    /**
+     * An offer awaiting an answer.
+     */
+    public record OfferView(String key, String sponsor, String fee, int seasons, String bonuses, String clauses,
+                            boolean canNegotiate) {
+    }
+
+    /**
+     * The offers for one slot.
+     */
+    public record SlotView(String slot, List<OfferView> offers) {
+    }
+
+    @GetMapping("/career/sponsors")
+    public ModelAndView sponsors(HttpServletRequest request, HttpServletResponse response,
+                                 Map<String, Object> model) {
+        CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
+        if (visit.career().isEmpty()) {
+            return new ModelAndView(CareerPages.START);
+        }
+        Career career = visit.career().get();
+        if (career.userClub().isEmpty()) {
+            return new ModelAndView("redirect:/career");
+        }
+        SponsorService.Report report = SponsorService.report(career);
+        CareerMoney.menu(model, CareerMoney.Tab.SPONSORS, career);
+        List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), d.sponsor(),
+                CareerMoney.pounds(d.annualFee()),
+                d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
+                        : "Seasons " + d.firstSeason() + " to " + d.lastSeason(),
+                bonuses(d.terms()), clauses(d.terms()))).toList();
+        Map<String, SlotView> bySlot = new LinkedHashMap<>();
+        report.offers().forEach(open -> {
+            SponsorOffer offer = open.offer();
+            bySlot.computeIfAbsent(Labels.slot(offer.slot()), slot -> new SlotView(slot, new ArrayList<>()))
+                    .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()), offer.sponsor(),
+                            CareerMoney.pounds(offer.annualFee()), offer.seasons(), bonuses(offer), clauses(offer),
+                            !open.negotiated()));
+        });
+        model.put("deals", deals);
+        model.put("anyDeals", !deals.isEmpty());
+        model.put("slots", List.copyOf(bySlot.values()));
+        model.put("anyOffers", !bySlot.isEmpty());
+        List<String> vacant = report.vacant().stream().map(Labels::slot).toList();
+        model.put("vacant", vacant);
+        model.put("anyVacant", !vacant.isEmpty());
+        return CareerPages.page("careerSponsors", model);
+    }
+
+    private static String bonuses(SponsorOffer offer) {
+        List<String> parts = new ArrayList<>();
+        if (offer.promotionBonus() > 0) {
+            parts.add(CareerMoney.pounds(offer.promotionBonus()) + " for promotion");
+        }
+        if (offer.trophyBonus() > 0) {
+            parts.add(CareerMoney.pounds(offer.trophyBonus()) + " for a trophy");
+        }
+        return parts.isEmpty() ? "None" : String.join(", ", parts);
+    }
+
+    private static String clauses(SponsorOffer offer) {
+        return offer.relegationCut() + "% off if relegated"
+                + (offer.releaseClause() ? "; may walk away if relegated" : "");
+    }
+
+    @PostMapping("/career/sponsors/accept")
+    public ModelAndView accept(@RequestParam("offer") String offer, HttpServletRequest request,
+                               HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        CareerMoney.change(() -> sponsors.accept(clientId, offer));
+        return new ModelAndView("redirect:/career/sponsors");
+    }
+
+    @PostMapping("/career/sponsors/decline")
+    public ModelAndView decline(@RequestParam("offer") String offer, HttpServletRequest request,
+                                HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        CareerMoney.change(() -> sponsors.decline(clientId, offer));
+        return new ModelAndView("redirect:/career/sponsors");
+    }
+
+    @PostMapping("/career/sponsors/negotiate")
+    public ModelAndView negotiate(@RequestParam("offer") String offer, HttpServletRequest request,
+                                  HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        CareerMoney.change(() -> sponsors.negotiate(clientId, offer));
+        return new ModelAndView("redirect:/career/sponsors");
+    }
+}

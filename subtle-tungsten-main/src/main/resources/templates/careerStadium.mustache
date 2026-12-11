@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Stadium · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    {{> partials/moneyNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{{ground}}</h1>
+                <dl class="row mb-3">
+                    <dt class="col-6 col-sm-3">Capacity</dt><dd class="col-6 col-sm-9" id="capacity">{{capacity}}{{#someClosed}} ({{open}} open while work goes on){{/someClosed}}</dd>
+                    <dt class="col-6 col-sm-3">Floodlights</dt><dd class="col-6 col-sm-9">{{#floodlights}}Yes{{/floodlights}}{{^floodlights}}No{{/floodlights}}</dd>
+                    <dt class="col-6 col-sm-3">Pavilion</dt><dd class="col-6 col-sm-9">Standard {{pavilion}} of 5</dd>
+                    <dt class="col-6 col-sm-3">Hospitality boxes</dt><dd class="col-6 col-sm-9">{{boxes}}</dd>
+                </dl>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="stands">
+                        <thead><tr><th>Stand</th><th class="text-end">Seats</th></tr></thead>
+                        <tbody>{{#stands}}<tr><td>{{name}}{{#closed}} <span class="badge text-bg-warning">closed for building</span>{{/closed}}</td><td class="text-end">{{seats}}</td></tr>{{/stands}}</tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Ground grading</h2>
+                <p class="text-body-secondary small">What {{target}} asks of a club's ground.</p>
+                <table class="table table-sm align-middle" id="grading">
+                    <thead><tr><th>&nbsp;</th><th>Yours</th><th>Needed</th><th>&nbsp;</th></tr></thead>
+                    <tbody>{{#needs}}<tr><td>{{what}}</td><td>{{have}}</td><td>{{need}}</td><td>{{#met}}<span class="text-success">Met</span>{{/met}}{{^met}}<span class="text-danger">Short</span>{{/met}}</td></tr>{{/needs}}</tbody>
+                </table>
+            </div>
+        </section>
+
+        {{#anyWorks}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Under way</h2>
+                {{#works}}<p class="mb-1">{{what}}: {{weeksLeft}} weeks to go</p>{{/works}}
+            </div>
+        </section>
+        {{/anyWorks}}
+
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Build</h2>
+                {{#embargoed}}<p class="text-danger mb-0">A club in administration can't start building.</p>{{/embargoed}}
+                {{^embargoed}}
+                <p class="text-body-secondary small">You have {{balance}}, and the bank would lend {{borrowing}}. Work is paid for when it starts. A stand being extended is closed until it's done.</p>
+                <form action="/career/stadium/build" method="post" class="row g-2 align-items-end">
+                    <div class="col-12 col-md-6">
+                        <label for="project" class="form-label">What</label>
+                        <select class="form-select" id="project" name="project">
+                            {{#options}}<option value="{{key}}">{{label}}: {{cost}}, {{weeks}} weeks</option>{{/options}}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label for="funding" class="form-label">Pay</label>
+                        <select class="form-select" id="funding" name="funding">
+                            <option value="CASH">From the bank balance</option>
+                            <option value="SHORTFALL">From the balance, borrowing the rest</option>
+                            <option value="LOAN">By a ten-year bank loan</option>
+                        </select>
+                    </div>
+                    <div class="col-auto"><button type="submit" class="btn btn-primary" id="build">Start building</button></div>
+                </form>
+                {{/embargoed}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

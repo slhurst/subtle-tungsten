@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Sponsors · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    {{> partials/moneyNav}}
+    <div class="vstack gap-4">
+        {{#anyOffers}}
+        <section class="card border-primary" aria-labelledby="offersTitle">
+            <div class="card-body p-4">
+                <h1 id="offersTitle" class="h5 mb-1">Offers</h1>
+                <p class="text-body-secondary small">Offers you leave alone are settled when you carry on: the club's commercial staff take the best for each slot.</p>
+                {{#slots}}
+                <h2 class="h6 mt-3">{{slot}}</h2>
+                {{#offers}}
+                <div class="border rounded p-3 mb-2">
+                    <p class="mb-1"><strong>{{sponsor}}</strong>: {{fee}} a year, a {{seasons}}-season deal</p>
+                    <p class="small text-body-secondary mb-2">Bonuses: {{bonuses}}. Clauses: {{clauses}}.</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <form action="/career/sponsors/accept" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
+                        {{#canNegotiate}}<form action="/career/sponsors/negotiate" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>{{/canNegotiate}}
+                        <form action="/career/sponsors/decline" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn down every offer for this</button></form>
+                    </div>
+                </div>
+                {{/offers}}
+                {{/slots}}
+            </div>
+        </section>
+        {{/anyOffers}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Your sponsors</h2>
+                {{#anyDeals}}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="deals">
+                        <thead><tr><th>For</th><th>Sponsor</th><th class="text-end">A year</th><th>Runs</th><th>Bonuses</th><th>Clauses</th></tr></thead>
+                        <tbody>
+                        {{#deals}}<tr><td>{{slot}}</td><td>{{sponsor}}</td><td class="text-end">{{fee}}</td><td>{{seasons}}</td><td>{{bonuses}}</td><td>{{clauses}}</td></tr>{{/deals}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/anyDeals}}
+                {{^anyDeals}}<p class="text-body-secondary mb-0">The club has no sponsors.</p>{{/anyDeals}}
+                {{#anyVacant}}
+                <h3 class="h6 mt-3">Still for sale this season</h3>
+                <p class="mb-0">{{#vacant}}<span class="badge text-bg-light me-1">{{.}}</span>{{/vacant}}</p>
+                {{/anyVacant}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

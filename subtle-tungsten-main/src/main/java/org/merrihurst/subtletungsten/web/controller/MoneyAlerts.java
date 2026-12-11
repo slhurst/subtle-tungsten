@@ -1,0 +1,54 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.commerce.FinanceService;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What on the money pages the hub should point out: offers waiting and a club close to trouble.
+ */
+final class MoneyAlerts {
+
+    /**
+     * A line on the hub that links to a page.
+     */
+    record Alert(String text, String href, boolean serious) {
+    }
+
+    private MoneyAlerts() {
+    }
+
+    static void put(Map<String, Object> model, Career career) {
+        List<Alert> alerts = alerts(career);
+        model.put("moneyAlerts", alerts);
+        model.put("anyMoneyAlerts", !alerts.isEmpty());
+    }
+
+    static List<Alert> alerts(Career career) {
+        List<Alert> alerts = new ArrayList<>();
+        if (career.userClub().isEmpty()) {
+            return alerts;
+        }
+        int club = career.userClub().getAsInt();
+        long offers = career.money().commerce().offersFor(club).stream().map(o -> o.slot()).distinct().count();
+        if (offers > 0) {
+            alerts.add(new Alert(offers + (offers == 1 ? " sponsor slot has" : " sponsor slots have")
+                    + " offers waiting. Carrying on settles them as the club's commercial staff see fit.",
+                    "/career/sponsors", false));
+        }
+        ClubFinances finances = career.money().finances().get(club);
+        FinanceService.Standing standing = FinanceService.standing(finances,
+                TierEconomics.of(career.competition().divisions().get(club)));
+        if (standing == FinanceService.Standing.ADMINISTRATION) {
+            alerts.add(new Alert("The club is in administration.", "/career/finances", true));
+        } else if (standing == FinanceService.Standing.DANGER) {
+            alerts.add(new Alert("The club is close to its overdraft limit.", "/career/finances", true));
+        }
+        return alerts;
+    }
+}

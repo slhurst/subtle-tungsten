@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -66,10 +67,11 @@ public class CareerFixturesController {
         model.put("nextWeek", shown + 1);
         model.put("hasPrevious", shown > 1);
         model.put("hasNext", shown < SeasonCalendar.WEEKS);
+        Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
         model.put("weekLines", all.stream().filter(f -> f.week() == shown)
-                .map(f -> line(f, names, results, mine)).toList());
+                .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList());
         List<Line> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
-                .map(f -> line(f, names, results, mine)).toList();
+                .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
         model.put("ownLines", own);
         model.put("anyOwn", !own.isEmpty());
         return CareerPages.page("careerFixtures", model);
@@ -84,6 +86,18 @@ public class CareerFixturesController {
                 names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
                 mine.isPresent() && fixture.involves(mine.getAsInt()), result != null,
                 result == null ? "" : score(result));
+    }
+
+    /**
+     * The line with the crowd at the ground added to its result, if the fixture has one.
+     */
+    static Line crowded(Line line, Commerce.Crowd crowd) {
+        if (crowd == null || !line.played()) {
+            return line;
+        }
+        return new Line(line.week(), line.competition(), line.format(), line.home(), line.away(), line.mine(), true,
+                line.result() + " Crowd " + String.format(java.util.Locale.UK, "%,d", crowd.crowd()) + " ("
+                        + crowd.percentFull() + "% full).");
     }
 
     private static String score(FixtureResult result) {

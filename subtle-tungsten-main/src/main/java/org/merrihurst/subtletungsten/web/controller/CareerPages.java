@@ -28,7 +28,7 @@ final class CareerPages {
     enum Page {
         HUB("navHub"), TABLES("navTables"), FIXTURES("navFixtures"), CUP("navCup"),
         BOARD("navBoard"), JOBS("navJobs"), HONOURS("navHonours"), CLUBS("navClubs"), REVIEW("navReview"),
-        SQUAD("navSquad"), MARKET("navMarket");
+        SQUAD("navSquad"), MARKET("navMarket"), FINANCES("navFinances");
 
         private final String flag;
 

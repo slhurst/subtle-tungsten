@@ -27,17 +27,21 @@ public final class UserClubChoices implements ClubChoices {
 
     @Override
     public Optional<SponsorOffer> sponsor(Career career, int clubId, SponsorSlot slot, List<SponsorOffer> offers) {
-        return computer.sponsor(career, clubId, slot, offers);
+        // The offers wait on the sponsors page, and the commercial staff take the best at the week's end if the user
+        // leaves them (see UserFinance)
+        return Optional.empty();
     }
 
     @Override
     public Optional<BuildingPlan> building(Career career, int clubId) {
-        return computer.building(career, clubId);
+        // The user builds from the stadium page, which spends their money only when they say so
+        return Optional.empty();
     }
 
     @Override
     public long ticketPrice(Career career, int clubId) {
-        return computer.ticketPrice(career, clubId);
+        Long chosen = career.money().commerce().chosenPrices().get(clubId);
+        return chosen != null ? chosen : computer.ticketPrice(career, clubId);
     }
 
     @Override

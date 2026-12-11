@@ -118,8 +118,17 @@ window's last week comes, and two weeks before the season's end if contracts are
 renewed leave. A computer club never trades for you.
 
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
-of each of the last ten seasons, so a restart picks up where you were. Your club's sponsors and stadium building are run by the
-computer for now.
+of each of the last ten seasons, so a restart picks up where you were.
+
+The Money tab has four pages for your club's finances. Finances shows the balance, the ledger by category for this
+season and last, the wage bill against the board's budget, a forecast of the season's end, warnings when the club nears
+administration, and bank loans (which can be paid off early). Ticket prices lets you set the price, with an estimate of
+what each price would draw. Sponsors shows your deals and the offers for each vacant slot, which arrive in the
+off-season and whenever a slot falls vacant: accept one, ask for more (a sponsor may raise its fee, hold, or walk away),
+or turn down a slot's offers. Offers left alone are settled by the club's commercial staff when you carry on. Stadium
+lets you build or extend stands, floodlights, hospitality boxes and the pavilion, paid from cash or a bank loan, and
+shows what the next division up asks of a ground. Continue stops when offers come in, when building finishes and when
+a loan is nearly paid off, and the fixtures page shows the crowd at each home match.
 
 ### The League
 
