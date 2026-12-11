@@ -63,7 +63,7 @@ class DesBallCalculatorTest {
         Delivery delivery = new Delivery(BOWLER, BATTER, MatchType.TWENTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, new BatterState(30, 4, 25), 63, 2.5, 85, new Pressure(7, 12),
                 new Weather(Weather.Sky.OVERCAST, true), InningsPhase.POWERPLAY, BOWLER, Landing.NEUTRAL,
-                FieldEffect.STANDARD);
+                FieldEffect.STANDARD, null);
         des.calculateBall(delivery);
         assertSame(delivery, seen[0]);
         assertSame(delivery, des.getCurrentDelivery());

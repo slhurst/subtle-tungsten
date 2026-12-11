@@ -141,7 +141,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
     }
 
     /**
-     * Where the ball went on the ground. The match doesn't model this, so it's made up to suit what happened.
+     * Where the ball went on the ground: where the engine placed it, or for a ball saved before it did, one made up to
+     * suit what happened.
      *
      * @param bearing the direction it went from the striker, in degrees clockwise from straight past the bowler, as
      *                seen from behind the striker

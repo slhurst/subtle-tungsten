@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.*;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
+import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -161,8 +162,8 @@ public class InningsSimulator {
      * they would without form. Fielding and umpiring draw from generators split off the form's once the form is drawn,
      * for the same reason. The computer's captain asks for both sides' reviews.
      * <p>
-     * In detail, the generator that lands the balls and the one that draws the pitch are split off after those, so
-     * they move nothing else. The captain also sets fields in detail, which draws nothing; otherwise the sides have the
+     * In detail, the generator that lands the balls, the one that draws the pitch and the one that places the shots
+     * are split off after those, in that order, so they move nothing else. The captain also sets fields in detail, which draws nothing; otherwise the sides have the
      * standard field throughout.
      */
     private static SimulationResult calculateParticularSeed(Team bowlingXi, Team battingXi, int seed,
@@ -180,9 +181,11 @@ public class InningsSimulator {
         if (pitches == null) {
             overCalculator = new OverCalculator(ballCalculator, fielding, umpiring);
         } else {
-            overCalculator = new OverCalculator(ballCalculator, fielding, umpiring,
-                    Delivering.seeded(formRandom.split()));
+            Delivering delivering = Delivering.seeded(formRandom.split());
             surface = pitches.apply(formRandom.split());
+            // Split last, so the others draw what they did before shots were placed
+            overCalculator = new OverCalculator(ballCalculator, fielding, umpiring, delivering,
+                    Strokeplay.seeded(formRandom.split()));
         }
         // Both sides are captained by the same rules
         Captain captain = new RulebookCaptain();

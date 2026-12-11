@@ -116,8 +116,8 @@ Older saves load with a balanced pitch with no features, and their footmarks sta
 
 The match state gains the pitch's visible features and each ball's landing. A pitch map beside the ground shows the 22
 yards, the features, and where the over's balls landed. The conditions panel describes the pitch type and features, the
-commentary uses the trajectory ("pitched short", "kept low", "spat out of the rough"), and `ShotDirection` weights its
-zones by line, length and hand when a ball has a trajectory.
+commentary uses the trajectory ("pitched short", "kept low", "spat out of the rough"), and the zone a shot is aimed at
+is weighted by line, length and hand (see `shot-direction.md`).
 
 ## Steps (one PR each, with the determinism test unchanged)
 

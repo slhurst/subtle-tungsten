@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
@@ -17,6 +18,8 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -163,6 +166,46 @@ class FieldOddsTest {
     void aFieldMirrorsItselfForALeftHander() {
         assertEquals(FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 11, -20, BattingHand.RIGHT)),
                 FieldOdds.of(landed(FieldPreset.SHORT_BALL_TRAP, 11, -20, BattingHand.LEFT)));
+    }
+
+    @Test
+    void averagedOverWhereShotsAreAimedTheOddsAreAsWithoutAnAim() {
+        for (FieldPreset preset : List.of(FieldPreset.STANDARD, FieldPreset.ATTACKING, FieldPreset.SHORT_BALL_TRAP)) {
+            Delivery delivery = landed(preset, 7, 20);
+            Landing.Pitched pitched = (Landing.Pitched) delivery.landing();
+            int[] shots = ShotZones.shots(pitched.trajectory(), BattingHand.RIGHT,
+                    delivery.bowler().bowlingAttributes().speedInMph());
+            double total = Arrays.stream(shots).sum();
+            double wickets = 0;
+            double scoring = 0;
+            double boundaries = 0;
+            for (Zone zone : Zone.values()) {
+                BallOdds.Approach aimed = FieldOdds.of(delivery.withTowards(zone));
+                double share = shots[zone.ordinal()] / total;
+                wickets += share * aimed.wicketFactor();
+                scoring += share * aimed.scoringFactor();
+                boundaries += share * aimed.boundaryFactor();
+            }
+            BallOdds.Approach unaimed = FieldOdds.of(delivery);
+            assertEquals(unaimed.wicketFactor(), wickets, 1e-9, preset.name());
+            assertEquals(unaimed.scoringFactor(), scoring, 1e-9, preset.name());
+            assertEquals(unaimed.boundaryFactor(), boundaries, 1e-9, preset.name());
+        }
+    }
+
+    @Test
+    void aShotAimedAtAFielderOnTheRopeIsLessLikelyToGoForFour() {
+        // The defensive field has long on back, and nobody at backward point
+        Delivery delivery = landed(FieldPreset.DEFENSIVE, 7, 20);
+        assertTrue(FieldOdds.of(delivery.withTowards(Zone.MID_ON)).boundaryFactor()
+                < FieldOdds.of(delivery.withTowards(Zone.BACKWARD_POINT)).boundaryFactor());
+    }
+
+    @Test
+    void theStandardFieldWithoutAnAimIsStillNeutral() {
+        assertEquals(BallOdds.inPhase(InningsPhase.NONE),
+                FieldOdds.of(landed(FieldPreset.STANDARD, 7, 20).withField(FieldEffect.STANDARD)
+                        .withTowards(Zone.COVER)));
     }
 
     @Test

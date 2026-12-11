@@ -133,9 +133,10 @@ replay. Press ? to see them all, or to switch the single keys off.
 ### Atmosphere
 
 A picture of the ground shows the fielders and where each ball of the over went, with the latest picked out. The commentary
-names the same places, and says when the field changes. The match doesn't model shot
-direction: `ShotDirection` makes it up to suit the result, the field and the batter's hand, from the match, innings, over and
-delivery numbers, so it's the same after a refresh and leaves the engine's random numbers alone. Its title hides or
+names the same places, and says when the field changes. Where each ball went is the engine's: it aims the shot at a
+part of the ground by the ball's line and length, judges the field there, and places the shot by the result
+(`Strokeplay`, see `docs/shot-direction.md`). A ball saved before that has its direction made up by `ShotDirection`,
+from the match, innings, over and delivery numbers, so it's the same after a refresh. Its title hides or
 shows the picture, which starts hidden on a narrow screen. Wickets, fours and sixes light up the scoreboard, without
 movement if the system asks for reduced motion. The Sound switch by the picture, off until you turn it on, adds bat,
 crowd and stumps noises, synthesised in the browser. The browser remembers it.

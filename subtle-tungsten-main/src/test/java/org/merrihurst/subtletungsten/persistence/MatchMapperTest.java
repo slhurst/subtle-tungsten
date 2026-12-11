@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
+import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
@@ -545,11 +546,20 @@ class MatchMapperTest {
     }
 
     /**
-     * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
+     * The rows of the version 1 sample, as they were stored before shots were. Like that sample, don't edit it to make
+     * this pass.
      */
     @Test
     void sampleOfFormatVersion12Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(12);
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(sampleOfVersion(12)));
+    }
+
+    /**
+     * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion13Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(13);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
@@ -633,6 +643,24 @@ class MatchMapperTest {
         Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
 
         assertEquals(trajectory, loaded.getPartOver().balls().getFirst().trajectory());
+    }
+
+    @Test
+    void shotsAreSaved() {
+        Shot shot = new Shot(-55, 38, true, Position.MIDWICKET);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(1, false, striker, null).withNonStriker(nonStriker).withShot(shot),
+                new BallResult(4, false, striker, null).withNonStriker(nonStriker)
+                        .withShot(new Shot(30, 100, false, null))),
+                striker, nonStriker));
+
+        Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
+
+        assertEquals(shot, loaded.getPartOver().balls().getFirst().shot());
+        assertEquals(new Shot(30, 100, false, null), loaded.getPartOver().balls().getLast().shot());
     }
 
     @Test

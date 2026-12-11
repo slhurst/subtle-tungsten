@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import com.google.common.collect.ImmutableList;
@@ -64,6 +66,8 @@ class LandingPlayTest {
 
         assertTrue(bowled.stream().allMatch(d -> d.landing() == Landing.NEUTRAL));
         assertTrue(over.ballResults().stream().allMatch(b -> b.trajectory() == null));
+        assertTrue(bowled.stream().allMatch(d -> d.towards() == null), "no shot is aimed");
+        assertTrue(over.ballResults().stream().allMatch(b -> b.shot() == null), "nor placed");
     }
 
     @Test
@@ -81,6 +85,10 @@ class LandingPlayTest {
             assertEquals(over.ballResults().get(i).trajectory(), landing.trajectory());
             assertEquals(pitch.at(End.B, landing.trajectory().landed()), landing.surface());
             assertEquals(PitchAttributes.MIDWAY, bowled.get(i).pitch());
+            // Every ball here is a dot, so it's either left or stopped in the zone it was aimed at
+            Shot shot = over.ballResults().get(i).shot();
+            Zone towards = bowled.get(i).towards();
+            assertTrue(shot.nowhere() || Zone.at(shot.angle()) == towards, shot + " " + towards);
         }
     }
 

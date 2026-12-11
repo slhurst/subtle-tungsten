@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -73,14 +74,6 @@ final class FieldViews {
      * {@link MatchState.Shot}'s reach is. The slips and gully stand back, and the ring is inside the circle drawn
      */
     static int reach(Position position) {
-        return switch (position.depth()) {
-            case CLOSE -> switch (position) {
-                case FIRST_SLIP, SECOND_SLIP, THIRD_SLIP, FOURTH_SLIP, GULLY -> 28;
-                case LEG_SLIP, LEG_GULLY -> 23;
-                default -> 13;
-            };
-            case RING -> 40;
-            case DEEP -> 90;
-        };
+        return Strokeplay.reach(position);
     }
 }

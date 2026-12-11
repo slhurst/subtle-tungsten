@@ -43,6 +43,7 @@ import java.util.Objects;
  * Version 10 adds each innings' field changes and the fields kept for bowlers. An innings saved before had none.
  * Version 11 adds whether a field was adjusted by moving fielders. None saved before had been.
  * Version 12 adds fielders' speed. A player saved before is read as average, as nobody's speed was rated then.
+ * Version 13 adds where a ball went once played. A ball saved before has none, and the page makes one up for it.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -244,7 +245,13 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
                             String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
-                            SavedTrajectory trajectory) {
+                            SavedTrajectory trajectory, SavedShot shot) {
+    }
+
+    /**
+     * @param fielder the field position it went to, or {@code null} if none
+     */
+    public record SavedShot(int angle, int reach, boolean aerial, Position fielder) {
     }
 
     public record SavedTrajectory(Angle angle, SavedSpot target, SavedSpot landed, double swingCm, double deviationCm,

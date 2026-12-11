@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.model;
 
+import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -23,10 +24,12 @@ import org.merrihurst.subtletungsten.model.players.Player;
  *                       one. The rest of the ball is how things stand: as given, or as a review left them
  * @param trajectory     where the ball was aimed and what it did, or {@code null} if that wasn't modelled. The ball
  *                       calculators are told it rather than making it, so {@code OverCalculator} fills it in
+ * @param shot           where the ball went once played, which may be {@link Shot#NOWHERE}, or {@code null} if that
+ *                       wasn't modelled. {@code OverCalculator} fills it in, after the ball is fielded
  */
 public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
                          Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
-                         Trajectory trajectory) {
+                         Trajectory trajectory, Shot shot) {
 
     public BallResult {
         if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
@@ -39,6 +42,16 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
                 || wicket != appeal.standsAsOut())) {
             throw new IllegalArgumentException("An appeal is for a wicket or a dot ball, as it was decided");
         }
+    }
+
+    /**
+     * A ball whose path may be modelled, but not where it went once played.
+     */
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
+                      Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
+                      Trajectory trajectory) {
+        this(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed, appeal, trajectory,
+                null);
     }
 
     /**
@@ -96,12 +109,12 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     public BallResult withFielder(Player fielder) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory);
+                appeal, trajectory, shot);
     }
 
     public BallResult withNonStriker(Player nonStriker) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory);
+                appeal, trajectory, shot);
     }
 
     /**
@@ -110,12 +123,17 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     public BallResult withAppeal(Appeal appeal) {
         boolean out = appeal.standsAsOut();
         return new BallResult(0, out, batter, out ? appeal.type() : null, out ? appeal.fielder() : null, null,
-                nonStriker, false, null, appeal, trajectory);
+                nonStriker, false, null, appeal, trajectory, shot);
     }
 
     public BallResult withTrajectory(Trajectory trajectory) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory);
+                appeal, trajectory, shot);
+    }
+
+    public BallResult withShot(Shot shot) {
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
+                appeal, trajectory, shot);
     }
 
     /**

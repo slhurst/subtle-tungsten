@@ -23,9 +23,6 @@ each, as getting set and fielding did, so totals stay realistic.
   rotated), career statistics, and choosing the squad between matches.
 - **Injuries.** Rare, more likely for tired quick bowlers (`Workload` already measures it), and leaving the side a
   bowler short.
-- **Shot direction for real.** `ShotDirection` is made up to suit the result, though weighted by the line, length and
-  batter's hand when a ball has a trajectory. Modelling it in the engine, with the field, would make the picture of the
-  ground show what happened rather than something that fits. The `simulate.des` experiment is a natural home for it.
 - **Rain-revised targets.** Rain only delays the start of a limited-overs match, so both sides lose the same overs. With
   a revised target (DLS-style), it could also stop either innings part way through.
 - **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew
