@@ -1,0 +1,127 @@
+package org.merrihurst.subtletungsten.league.finance;
+
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Stand;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * How computer clubs run their business: by rule, and within the same limits as the user.
+ */
+public final class ComputerClubPolicy {
+    static final double FULL = 0.9;
+    static final double EMPTY = 0.4;
+    static final double DEAREST = 1.5;
+    static final double CHEAPEST = 0.7;
+
+    /**
+     * Crowds must have been full this often among a club's recent days before it builds for them.
+     */
+    static final double OFTEN_FULL = 0.5;
+
+    /**
+     * The share of the annual wage bill kept in the bank rather than spent on building.
+     */
+    static final double RESERVE = 0.25;
+
+    private ComputerClubPolicy() {
+    }
+
+    /**
+     * Moves the price of a limited-overs ticket a tenth up when crowds are full and down when seats are empty.
+     *
+     * @param price the price charged until now
+     * @param fills the share of seats filled on each recent home day
+     */
+    public static long ticketPrice(Division division, long price, List<Double> fills) {
+        long usual = TierEconomics.of(division).ticketPrice();
+        double fill = fills.stream().mapToDouble(Double::doubleValue).average().orElse((FULL + EMPTY) / 2);
+        double wanted = fill >= FULL ? price * 1.1 : fill <= EMPTY ? price * 0.9 : price;
+        return Math.round(Math.clamp(wanted, usual * CHEAPEST, usual * DEAREST));
+    }
+
+    /**
+     * @return the best offer: the highest fee, marked down a little if the sponsor can walk away, and the longer deal
+     * if two are level
+     */
+    public static Optional<SponsorOffer> bestOffer(List<SponsorOffer> offers) {
+        return offers.stream().max(Comparator
+                .<SponsorOffer>comparingDouble(o -> o.annualFee() * (o.releaseClause() ? 0.95 : 1))
+                .thenComparingInt(SponsorOffer::seasons));
+    }
+
+    /**
+     * Decides what to build, if anything: first whatever the ground lacks for grading, then more seats if crowds keep
+     * filling it. One thing at a time, and only what cash and credit cover.
+     *
+     * @param annualWages the club's wage bill
+     * @param fills       the share of seats filled on each recent home day
+     */
+    public static Optional<BuildingPlan> building(Stadium stadium, ClubFinances finances, Division division,
+                                                  long annualWages, List<Double> fills,
+                                                  GroundRequirement requirement) {
+        if (!stadium.works().isEmpty() || finances.embargoed()) {
+            return Optional.empty();
+        }
+        long cash = Math.max(0, finances.balance() - Math.round(annualWages * RESERVE));
+        long credit = FinanceEngine.borrowingLimit(finances, division);
+        for (BuildingProject project : wanted(stadium, fills, requirement)) {
+            long cost = project.cost(stadium.ground().pavilion());
+            if (stadium.canStart(project) && cost <= cash + credit) {
+                return Optional.of(new BuildingPlan(project, cost, Math.max(0, cost - cash)));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static List<BuildingProject> wanted(Stadium stadium, List<Double> fills, GroundRequirement requirement) {
+        List<BuildingProject> wanted = new ArrayList<>();
+        int capacity = stadium.ground().capacity();
+        if (capacity < requirement.capacity()) {
+            wanted.add(moreSeats(stadium, requirement.capacity() - capacity));
+        }
+        if (requirement.floodlights() && !stadium.ground().floodlights()) {
+            wanted.add(BuildingProject.floodlights());
+        }
+        if (stadium.ground().pavilion() < requirement.pavilion()) {
+            wanted.add(BuildingProject.pavilion());
+        }
+        long full = fills.stream().filter(f -> f >= FULL).count();
+        if (!fills.isEmpty() && full >= fills.size() * OFTEN_FULL) {
+            wanted.add(moreSeats(stadium, Math.max(500, capacity / 5)));
+        }
+        return wanted;
+    }
+
+    /**
+     * Extends the smallest stand, so the others stay open, or puts up the first one on a bare ground.
+     */
+    private static BuildingProject moreSeats(Stadium stadium, int seats) {
+        return stadium.ground().stands().stream()
+                .min(Comparator.comparingInt(Stand::capacity))
+                .map(s -> BuildingProject.extendStand(s.name(), seats))
+                .orElseGet(() -> BuildingProject.newStand("Main Stand", seats));
+    }
+
+    /**
+     * Carries out a plan: borrows what's needed, pays and starts the work.
+     */
+    public static Built build(BuildingPlan plan, Stadium stadium, ClubFinances finances, Division division,
+                              int season, int week) {
+        ClubFinances funded = plan.borrow() > 0
+                ? FinanceEngine.borrow(finances, division, plan.borrow(), BuildingPlan.LOAN_YEARS, season, week)
+                : finances;
+        Cash payment = new Cash(LedgerCategory.BUILDING, plan.cost(), plan.project().kind().name());
+        return new Built(stadium.start(plan.project()),
+                funded.withLedger(funded.ledger().post(season, week, List.of(payment))));
+    }
+
+    /**
+     * A stadium with work started, and the finances that paid for it.
+     */
+    public record Built(Stadium stadium, ClubFinances finances) {
+    }
+}

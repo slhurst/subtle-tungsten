@@ -1,0 +1,142 @@
+package org.merrihurst.subtletungsten.league.finance;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Stand;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class StadiumTest {
+
+    private static final Ground GROUND = new Ground(1, "Meadow", List.of(new Stand("North", 1_000),
+            new Stand("South", 2_000)), false, 1, 0, PitchType.BALANCED, 70);
+
+    private static Stadium finish(Stadium stadium) {
+        while (!stadium.works().isEmpty()) {
+            stadium = stadium.weekPasses();
+        }
+        return stadium;
+    }
+
+    @Test
+    void standBeingExtendedIsClosedUntilItIsDone() {
+        Stadium building = Stadium.of(GROUND).start(BuildingProject.extendStand("North", 500));
+        assertEquals(2_000, building.openCapacity());
+        for (int week = 1; week < 10; week++) {
+            building = building.weekPasses();
+        }
+        assertEquals(1, building.works().size());
+        Stadium built = building.weekPasses();
+        assertEquals(3_500, built.openCapacity());
+        assertEquals(3_500, built.ground().capacity());
+    }
+
+    @Test
+    void everythingCanBeBuilt() {
+        Stadium stadium = Stadium.of(GROUND)
+                .start(BuildingProject.newStand("East", 800))
+                .start(BuildingProject.floodlights())
+                .start(BuildingProject.hospitality(4))
+                .start(BuildingProject.pavilion());
+        assertEquals(3_000, stadium.openCapacity());
+        Ground built = finish(stadium).ground();
+        assertEquals(3_800, built.capacity());
+        assertTrue(built.floodlights());
+        assertEquals(4, built.hospitalityBoxes());
+        assertEquals(2, built.pavilion());
+    }
+
+    @Test
+    void nonsenseAndDoubleWorkAreRefused() {
+        Stadium stadium = Stadium.of(GROUND).start(BuildingProject.extendStand("North", 500))
+                .start(BuildingProject.floodlights());
+        assertFalse(stadium.canStart(BuildingProject.extendStand("North", 100)));
+        assertFalse(stadium.canStart(BuildingProject.floodlights()));
+        assertFalse(stadium.canStart(BuildingProject.extendStand("West", 100)));
+        assertFalse(stadium.canStart(BuildingProject.newStand("South", 100)));
+        assertThrows(IllegalArgumentException.class, () -> stadium.start(BuildingProject.floodlights()));
+        Ground best = new Ground(1, "Lights", List.of(), true, 5, 0, PitchType.BALANCED, 70);
+        assertFalse(Stadium.of(best).canStart(BuildingProject.floodlights()));
+        assertFalse(Stadium.of(best).canStart(BuildingProject.pavilion()));
+        assertThrows(IllegalArgumentException.class, () -> BuildingProject.newStand(null, 5));
+        assertThrows(IllegalArgumentException.class, () -> BuildingProject.hospitality(0));
+    }
+
+    @Test
+    void costsAndTimesGrowWithSize() {
+        assertTrue(BuildingProject.newStand("A", 2_000).cost(1) > BuildingProject.newStand("A", 1_000).cost(1));
+        assertTrue(BuildingProject.newStand("A", 2_000).weeks(1) > BuildingProject.newStand("A", 1_000).weeks(1));
+        assertTrue(BuildingProject.pavilion().cost(4) > BuildingProject.pavilion().cost(1));
+        assertTrue(BuildingProject.pavilion().weeks(4) > BuildingProject.pavilion().weeks(1));
+        assertTrue(BuildingProject.floodlights().cost(1) > BuildingProject.hospitality(1).cost(1));
+        assertTrue(BuildingProject.floodlights().weeks(1) > BuildingProject.hospitality(1).weeks(1));
+    }
+
+    @Test
+    void computerClubsPriceToTheirCrowds() {
+        assertEquals(22, ComputerClubPolicy.ticketPrice(Division.TWO, 20, List.of(1.0, 0.95)));
+        assertEquals(18, ComputerClubPolicy.ticketPrice(Division.TWO, 20, List.of(0.2)));
+        assertEquals(20, ComputerClubPolicy.ticketPrice(Division.TWO, 20, List.of()));
+        assertEquals(30, ComputerClubPolicy.ticketPrice(Division.TWO, 30, List.of(1.0)));
+        assertEquals(14, ComputerClubPolicy.ticketPrice(Division.TWO, 14, List.of(0.1)));
+    }
+
+    @Test
+    void computerClubsBuildForGradingThenForCrowds() {
+        ClubFinances rich = ClubFinances.opening(1, 10_000_000);
+        GroundRequirement grading = new GroundRequirement(4_000, true, 2);
+        assertEquals(BuildingProject.extendStand("North", 1_000), plan(Stadium.of(GROUND), rich, List.of(), grading));
+        assertEquals(BuildingProject.floodlights(),
+                plan(Stadium.of(GROUND), rich, List.of(), new GroundRequirement(0, true, 2)));
+        assertEquals(BuildingProject.pavilion(),
+                plan(Stadium.of(GROUND), rich, List.of(), new GroundRequirement(0, false, 2)));
+        assertEquals(BuildingProject.extendStand("North", 600),
+                plan(Stadium.of(GROUND), rich, List.of(1.0, 0.2), GroundRequirement.NONE));
+        Ground bare = new Ground(1, "Field", List.of(), false, 1, 0, PitchType.BALANCED, 70);
+        assertEquals(BuildingProject.newStand("Main Stand", 500),
+                plan(Stadium.of(bare), rich, List.of(1.0), GroundRequirement.NONE));
+    }
+
+    private static BuildingProject plan(Stadium stadium, ClubFinances finances, List<Double> fills,
+                                        GroundRequirement requirement) {
+        return ComputerClubPolicy.building(stadium, finances, Division.FOUR, 800_000, fills, requirement)
+                .orElseThrow().project();
+    }
+
+    @Test
+    void computerClubsBuildOnlyWhatTheyCanPayFor() {
+        List<Double> full = List.of(1.0);
+        Stadium stadium = Stadium.of(GROUND);
+        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 10_000_000), Division.FOUR, 0,
+                List.of(0.5), GroundRequirement.NONE).isEmpty());
+        assertTrue(ComputerClubPolicy.building(stadium.start(BuildingProject.floodlights()),
+                ClubFinances.opening(1, 10_000_000), Division.FOUR, 0, full, GroundRequirement.NONE).isEmpty());
+        assertTrue(ComputerClubPolicy.building(stadium,
+                ClubFinances.opening(1, 10_000_000).withAdministration(new Administration(1900, 1)), Division.FOUR,
+                0, full, GroundRequirement.NONE).isEmpty());
+        // Floodlights are beyond a National League club's cash and credit
+        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 0), Division.NATIONAL_NORTH, 0,
+                List.of(), new GroundRequirement(0, true, 0)).isEmpty());
+    }
+
+    @Test
+    void buildingBorrowsWhatCashDoesNotCover() {
+        Stadium stadium = Stadium.of(GROUND);
+        ClubFinances finances = ClubFinances.opening(1, 100_000);
+        BuildingPlan plan = ComputerClubPolicy.building(stadium, finances, Division.FOUR, 0, List.of(1.0),
+                GroundRequirement.NONE).orElseThrow();
+        assertEquals(360_000, plan.cost());
+        assertEquals(260_000, plan.borrow());
+        ComputerClubPolicy.Built built = ComputerClubPolicy.build(plan, stadium, finances, Division.FOUR, 1900, 30);
+        assertEquals(0, built.finances().balance());
+        assertEquals(260_000, built.finances().debt());
+        assertEquals(1, built.stadium().works().size());
+        ComputerClubPolicy.Built cash = ComputerClubPolicy.build(new BuildingPlan(plan.project(), 360_000, 0),
+                stadium, ClubFinances.opening(1, 400_000), Division.FOUR, 1900, 30);
+        assertEquals(40_000, cash.finances().balance());
+    }
+}
