@@ -130,14 +130,18 @@ of each format.
 
 | Format | Win | Tie | Draw | No result / abandoned |
 |--------|-----|-----|------|-----------------------|
-| Four-day | 12 | 6 | 4 | 4 |
+| Four-day | 12 | 6 | 4 | 2 |
 | 50 overs | 6 | 3 | — | 3 |
 | T20 | 4 | 2 | — | 2 |
+
+A four-day match washed out without a ball bowled pays 2, half a draw, since a played draw is earned. A match
+abandoned part-way, once play has started, counts as a draw. Limited-overs matches score as no result, unless the
+second innings has gone far enough for a result on run rate (20 overs in a 50-over match, 5 in a T20).
 
 Ties in the table are broken by:
 
 1. wins in all formats;
-2. four-day wins, so a tie between sides level on wins still favours the four-day game;
+2. if those are level, four-day wins, so the four-day game decides first;
 3. head to head;
 4. net run rate across the limited-overs matches, if both sides have one;
 5. drawing lots.
@@ -153,6 +157,10 @@ The season runs for 24 weeks from April to September, and the week is its unit. 
 - a T20 slot on Friday evening;
 - a 50-over slot on Sunday;
 - a midweek cup slot in cup weeks, which replaces the four-day match.
+
+The season has room. It needs 11 four-day weeks and 9 cup weeks: two qualifying rounds, four rounds proper, the
+quarter-finals, the semi-finals and the final. That's 20 of the 24 weeks. The other four are for reserve days and
+rearranged washouts.
 
 A template fixes which weeks carry which formats:
 
@@ -244,6 +252,9 @@ Injuries are rare. They are more likely for a tired quick bowler (the carried wo
 
 - **During a match.** An injured player bats if they can but doesn't bowl again, which leaves the side a bowler short.
 - **Between matches.** An injury lasts some weeks. A club's medical spending shortens it.
+
+The risk isn't hidden. The squad page shows each bowler's tiredness and an injury-risk rating from it, so resting a
+quick is a choice the user can see the price of.
 
 Injuries draw from their own generator. With injuries off (as the simulator's neutral mode has them), nothing is drawn.
 
@@ -435,8 +446,8 @@ Computer clubs decide by rule:
 
 ## Pre-history
 
-When a career starts (each career gets its own history), a fast model plays out the League's history from 1890 to the present, about 135 seasons. It
-doesn't play ball by ball. It draws each result from the two sides' strengths and the format, with odds of a win, a draw
+When a career starts (each career gets its own history), a fast model plays out the League's history from 1890 to
+the present, about 135 seasons. It doesn't play ball by ball. It draws each result from the two sides' strengths and the format, with odds of a win, a draw
 and a tie calibrated against `FixtureSimulator`'s results.
 
 The pre-history follows the alternate history's own timeline:
@@ -554,7 +565,9 @@ closing, a sponsor's offer, the season's end, or a sacking.
 
 Each step is a PR.
 
-1. **Clubs and the generated world.** The static data, stable ids, the player generator and rosters.
+1. **Clubs and the generated world.** The static data, stable ids, the player generator and rosters. Club ids are
+   fixed in the static data, not numbered at load. The existing national teams keep resolving as they do now, so
+   matches saved through `MatchMapper` (which embeds its teams) still load.
 2. **Fixtures.** `MatchType.FOUR_DAY` and `FixtureSimulator`. A test plays a seeded fixture with the new influences
    off and checks it gives the same innings as `InningsSimulator`, and `InningsSimulatorDeterminismTest` stays as it
    is.
@@ -572,6 +585,6 @@ Each step is a PR.
 ## Open questions
 
 - The exact club list, and where the line between North and South falls.
-- The cup's bracket. Its entrants (60 amateur clubs, 22 National League clubs and 48 League clubs, joining in
-  different rounds) need set numbers of qualifying rounds and byes, so that the main draw has a power of two by
-  round 3.
+- The cup's bracket. Its 130 entrants (60 amateur clubs, 22 National League clubs and 48 League clubs, joining in
+  different rounds) need set numbers of qualifying ties and byes. The target is 32 clubs in round 3: Division One's
+  12 and 20 survivors.
