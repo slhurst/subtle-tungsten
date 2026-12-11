@@ -20,7 +20,15 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 
 All eight steps are done. Still open:
 
-- The calibration plays every innings half way through a match, so late-match rough isn't calibrated.
+- Late-match batting is too easy. `MatchCalibration` plays whole matches (`InningsSimulator.matchAnalysis`), and the
+  rough's effect was doubled against it: runs per wicket in a Test's fourth innings fell from 90% of the first
+  innings' to 89%, against a target of 65-85% (real Tests are, roughly, nearer 75%), while the third innings' came
+  into range, from 94% to 92%. Rough three or four times as strong only reached 86-87% when tried, while stumpings in
+  the fourth innings passed 5%, so the rest belongs to the pitch's wear (`PitchType`) or to batting last under a
+  chase, not to the rough.
+- The spinners' share of the wickets climbs steeply over a Test: about 12% in the first innings and 39% in the
+  fourth, which is probably steeper than real Tests. Over whole matches it's 23%, which is in range. In T20 matches
+  it's 17%, just under the target.
 
 ## Principles
 

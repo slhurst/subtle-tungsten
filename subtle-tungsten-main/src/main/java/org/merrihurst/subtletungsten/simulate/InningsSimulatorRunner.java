@@ -29,6 +29,8 @@ public class InningsSimulatorRunner {
             output(bean.massAnalysis(1000, matchType));
             System.out.println("Now in detail, with every ball landed:");
             output(bean.detailedAnalysis(1000, matchType));
+            System.out.println("Now whole matches, by each innings' place in its match:");
+            System.out.println(bean.matchAnalysis(1000, matchType).format());
         }
         System.exit(0);
     }
