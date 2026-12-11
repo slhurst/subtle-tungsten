@@ -145,7 +145,7 @@ public final class EconomyRunner {
      * What was seen of a season before the next one's ledgers could finish it.
      */
     private record Seen(int season, double meanWage, Map<Integer, Division> divisions,
-                        EconomyReport.Shares shares, Honour honour) {
+                        EconomyReport.Shares shares, Honour honour, int loans, double headroom) {
     }
 
     /**
@@ -166,7 +166,8 @@ public final class EconomyRunner {
                 // The last week has been played and the season rolled over, which has its honours
                 List<FixtureResult> lastWeek = advance.played().stream().map(Advance.Result::result).toList();
                 seen.add(new Seen(before.season(), meanWage(before), before.competition().divisions(),
-                        shares(before, lastWeek), career.competition().honours().getLast()));
+                        shares(before, lastWeek), career.competition().honours().getLast(), before.market().loans().size(),
+                        headroom(before)));
             }
         }
         List<EconomyReport.Season> played = new ArrayList<>();
@@ -174,6 +175,17 @@ public final class EconomyRunner {
             played.add(season(seen.get(i), i + 1, ledgers));
         }
         return new EconomyReport.Career(seed, played);
+    }
+
+    /**
+     * @return the share of full-time clubs whose wage bill is within the budget the board gave the market
+     */
+    private static double headroom(org.merrihurst.subtletungsten.league.career.Career career) {
+        Map<Integer, Long> bills = new HashMap<>();
+        career.market().contracts().forEach(c -> bills.merge(c.clubId(), c.annualWage(), Long::sum));
+        var clubs = career.market().clubs().stream().filter(c -> c.division().professional()).toList();
+        return clubs.isEmpty() ? 0 : clubs.stream().filter(c -> bills.getOrDefault(c.clubId(), 0L) <= c.wageBudget())
+                .count() / (double) clubs.size();
     }
 
     private static double meanWage(org.merrihurst.subtletungsten.league.career.Career career) {
@@ -248,7 +260,8 @@ public final class EconomyRunner {
             }
         }
         return new EconomyReport.Season(number, seen.meanWage(),
-                fees == 0 ? 0 : (double) ledgers.total(seen.season(), LedgerCategory.TRANSFER_FEE_IN) / fees, income,
+                fees == 0 ? 0 : (double) ledgers.total(seen.season(), LedgerCategory.TRANSFER_FEE_IN) / fees, fees,
+                seen.loans(), seen.headroom(), income,
                 wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated);
     }
 }

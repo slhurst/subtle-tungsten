@@ -31,6 +31,10 @@ public record EconomyReport(List<Career> careers) {
      * settled.
      */
     static final int BURN_IN = 2;
+    /**
+     * The clubs of the four divisions, which are the ones with full-time players.
+     */
+    static final int PROFESSIONAL_CLUBS = 4 * 12;
     static final double MIN_MONEY_GAP = 5;
     static final double MAX_MONEY_GAP = 60;
     /**
@@ -38,6 +42,12 @@ public record EconomyReport(List<Career> careers) {
      */
     static final double MAX_ADMINISTRATION_RATE = 0.01;
     static final int MIN_BOUNCERS = 8;
+    /**
+     * Paid transfers in a season, and loans at its end, as a share of the professional clubs.
+     */
+    static final double MIN_TRANSFERS_PER_CLUB = 0.25;
+    static final double MIN_LOANS_PER_CLUB = 0.1;
+    static final double MIN_HEADROOM = 0.6;
     static final double MAX_TOP_TITLE_SHARE = 0.4;
     static final double FOUR_DAY_LOW = 0.50;
     static final double FOUR_DAY_HIGH = 0.60;
@@ -67,6 +77,10 @@ public record EconomyReport(List<Career> careers) {
      *
      * @param meanWage          the mean annual wage of a professional contract
      * @param meanFee           the mean transfer fee, or 0 if no club sold anyone
+     * @param transfers         transfers for a fee, in the season
+     * @param loans             players out on loan at the season's end
+     * @param headroom          the share of professional clubs paying wages within their board's budget, which is
+     *                          what lets them sign, borrow and bid
      * @param income            a club's mean operating income, by division
      * @param wages             a club's mean wage bill, by division
      * @param net               a club's mean income less everything it spent, by division
@@ -77,7 +91,8 @@ public record EconomyReport(List<Career> careers) {
      * @param promoted          the clubs that went up
      * @param relegated         the clubs that went down
      */
-    public record Season(int number, double meanWage, double meanFee, Map<Division, Double> income,
+    public record Season(int number, double meanWage, double meanFee, int transfers, int loans, double headroom,
+                         Map<Division, Double> income,
                          Map<Division, Double> wages, Map<Division, Double> net, Shares shares,
                          Map<Division, Integer> administrations, int clubSeasons,
                          Map<Division, Integer> champions, Set<Integer> promoted, Set<Integer> relegated) {
@@ -252,6 +267,7 @@ public record EconomyReport(List<Career> careers) {
         checks.add(new Check("Titles", String.format(Locale.ROOT,
                 "the most successful club won %.0f%% of Division One's", share * 100),
                 "at most " + (int) (MAX_TOP_TITLE_SHARE * 100) + "%", share <= MAX_TOP_TITLE_SHARE));
+        market(checks);
         Shares shares = shares();
         checks.add(new Check("Four-day points", percent(shares.fourDay()),
                 (int) (FOUR_DAY_LOW * 100) + " to " + (int) (FOUR_DAY_HIGH * 100) + "%",
@@ -261,6 +277,20 @@ public record EconomyReport(List<Career> careers) {
         checks.add(new Check("T20 points", percent(shares.t20()),
                 "at least " + (int) (SHORT_FORMAT_LEAST * 100) + "%", shares.t20() >= SHORT_FORMAT_LEAST));
         return checks;
+    }
+
+    private void market(List<Check> checks) {
+        List<Season> seasons = everySeason();
+        double clubs = seasons.stream().mapToDouble(s -> s.income().isEmpty() ? 0 : PROFESSIONAL_CLUBS).sum();
+        double transfers = clubs == 0 ? 0 : seasons.stream().mapToInt(Season::transfers).sum() / clubs;
+        double loans = clubs == 0 ? 0 : seasons.stream().mapToInt(Season::loans).sum() / clubs;
+        double headroom = seasons.stream().mapToDouble(Season::headroom).average().orElse(0);
+        checks.add(new Check("Transfers", String.format(Locale.ROOT, "%.2f paid transfers a club a season", transfers),
+                "at least " + MIN_TRANSFERS_PER_CLUB, transfers >= MIN_TRANSFERS_PER_CLUB));
+        checks.add(new Check("Loans", String.format(Locale.ROOT, "%.2f players on loan a club", loans),
+                "at least " + MIN_LOANS_PER_CLUB, loans >= MIN_LOANS_PER_CLUB));
+        checks.add(new Check("Wage headroom", percent(headroom) + " of clubs within their wage budget",
+                "at least " + (int) (MIN_HEADROOM * 100) + "%", headroom >= MIN_HEADROOM));
     }
 
     private void inflation(List<Check> checks, String name, java.util.function.ToDoubleFunction<Season> figure) {

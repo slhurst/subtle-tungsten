@@ -87,6 +87,7 @@
                         <!-- entry points, run by hand -->
                         <exclude>org/merrihurst/subtletungsten/Application*</exclude>
                         <exclude>org/merrihurst/subtletungsten/simulate/InningsSimulatorRunner*</exclude>
+                        <exclude>org/merrihurst/subtletungsten/simulate/EconomyRunner*</exclude>
                     </excludes>
                 </configuration>
                 <executions>

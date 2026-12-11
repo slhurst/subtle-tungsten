@@ -17,18 +17,23 @@ class EconomyReportTest {
     private static final EconomyReport.Shares GOOD = new EconomyReport.Shares(0.55, 0.2, 0.25);
 
     private static EconomyReport.Season season(int number, double wage, double topIncome, EconomyReport.Shares shares,
-                                                int administrations, int champion, Set<Integer> up, Set<Integer> down) {
-        return new EconomyReport.Season(number, wage, wage * 10, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
+                                                int administrations, double headroom, int champion, Set<Integer> up, Set<Integer> down) {
+        return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
                 Map.of(Division.ONE, 1.0), Map.of(Division.ONE, 0.1), shares,
                 administrations == 0 ? Map.of() : Map.of(Division.FOUR, administrations), 60, Map.of(Division.ONE, champion), up, down);
     }
 
     private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
                                         int administrations, boolean sameChampion) {
+        return report(wageGrowth, topIncome, shares, administrations, 0.8, sameChampion);
+    }
+
+    private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
+                                        int administrations, double headroom, boolean sameChampion) {
         List<EconomyReport.Season> seasons = new ArrayList<>();
         for (int i = 0; i < 14; i++) {
             double wage = 100 * (1 + wageGrowth * i / 13);
-            seasons.add(season(i + 1, wage, topIncome, shares, administrations, sameChampion ? 1 : i % 6,
+            seasons.add(season(i + 1, wage, topIncome, shares, administrations, headroom, sameChampion ? 1 : i % 6,
                     Set.of(i % 10), Set.of((i + 5) % 10)));
         }
         return new EconomyReport(List.of(new EconomyReport.Career(1, seasons)));
@@ -77,6 +82,13 @@ class EconomyReportTest {
     @Test
     void aMoneyGapThatIsTooSmallFails() {
         assertFalse(report(0, 2, GOOD, 0, false).passed());
+    }
+
+    @Test
+    void aMarketWithNoRoomToSignAnyoneFails() {
+        EconomyReport report = report(0, 20, GOOD, 0, 0.1, false);
+        assertFalse(report.passed());
+        assertTrue(report.render().contains("FAIL Wage headroom"));
     }
 
     @Test

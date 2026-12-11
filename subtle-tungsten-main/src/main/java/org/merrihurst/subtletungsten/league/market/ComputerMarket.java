@@ -258,6 +258,11 @@ public final class ComputerMarket {
         return !book.club(clubId).embargoed() && book.hasRoom(clubId) && affordsTerms(book, player.id(), clubId);
     }
 
+    /**
+     * A club pays at most this fraction of its wage bill, a year's, in one fee.
+     */
+    private static final long FEE_SHARE_OF_WAGES = 8;
+
     private static boolean acquire(MarketBook book, int playerId, int clubId) {
         // An earlier candidate's refusal changes nothing, but check again in case the budget has
         if (!affordsTerms(book, playerId, clubId)) {
@@ -274,7 +279,10 @@ public final class ComputerMarket {
         if (response.verdict() == Verdict.REJECT) {
             fee = book.askingPrice(playerId);
         }
-        if (fee > book.club(clubId).cash() * 3 / 4) {
+        // Rich clubs mustn't bid ever higher as their cash piles up, or fees would inflate: a fee is also held to a share
+        // of what the club pays its players in a year
+        long means = Math.min(book.club(clubId).cash() * 3 / 4, book.wageBill(clubId) / FEE_SHARE_OF_WAGES);
+        if (fee > means) {
             return false;
         }
         book.transfer(new Bid(clubId, playerId, fee), terms);
