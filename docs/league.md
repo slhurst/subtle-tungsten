@@ -435,7 +435,7 @@ Computer clubs decide by rule:
 
 ## Pre-history
 
-When a career starts, a fast model plays out the League's history from 1890 to the present, about 135 seasons. It
+When a career starts (each career gets its own history), a fast model plays out the League's history from 1890 to the present, about 135 seasons. It
 doesn't play ball by ball. It draws each result from the two sides' strengths and the format, with odds of a win, a draw
 and a tie calibrated against `FixtureSimulator`'s results.
 
@@ -575,4 +575,3 @@ Each step is a PR.
 - The cup's bracket. Its entrants (60 amateur clubs, 22 National League clubs and 48 League clubs, joining in
   different rounds) need set numbers of qualifying rounds and byes, so that the main draw has a power of two by
   round 3.
-- Whether the pre-history runs for each new career, or is generated once at build time and shared.
