@@ -473,6 +473,11 @@ they stay level however strong the generated players are.
   can be picked for its squad, except against their parent club.
 - A club has a cap of four on the loans it takes in. A recall can be made from the week after the loan.
 - The usual loan sends a young player down to a semi-professional club, where match time speeds their development.
+- **In the books.** `MarketAccounts.apply` fills a club's `WeekAccounts` from the market: the contracts it holds (a
+  lent-out player's at the full wage), what it could be made to sell, and as cash lines the week's transfer and loan
+  fees (forced sales are ordinary transfers, so the seller's proceeds are `TRANSFER_FEE_IN`) and the borrower's wage
+  share for each loan running that week: `LOAN_WAGE_OUT` for the borrower and `LOAN_WAGE_IN` for the parent, so the
+  two clubs' wages add up to `MarketBook.wageBill`. Loans don't run in the off-season weeks.
 
 **Roster limits.** A club's own players, less those lent out, never fall below 18 through business, and its own plus
 those borrowed never exceed 28. So no loan ending or recall can break a roster. A club must also keep a wicketkeeper

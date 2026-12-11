@@ -60,7 +60,7 @@ public record Ledger(long balance, List<LedgerEntry> entries) {
     /**
      * @return the part of an annual sum that falls due in a week, so that a year's weeks add up to exactly the sum
      */
-    static long weeklyShare(long annual, int week) {
+    public static long weeklyShare(long annual, int week) {
         return annual * week / WEEKS - annual * (week - 1) / WEEKS;
     }
 }
