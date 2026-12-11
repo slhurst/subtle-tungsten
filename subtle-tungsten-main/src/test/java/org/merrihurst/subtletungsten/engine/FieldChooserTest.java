@@ -100,15 +100,18 @@ class FieldChooserTest {
     @Test
     void setsATrapForABatterWeakToTheShortBall() {
         Innings test = after(MatchType.TEST, 40);
-        Player weak = new Player("Weak", new BattingAttributes(50, 50, 50, 50, 50, BattingHand.RIGHT, 50, 50, 30),
-                new BowlingAttributes(20), false);
 
         assertEquals(FieldPreset.SHORT_BALL_TRAP,
-                choose(test, over(test, seamer, weak, 30), MatchStage.NO_MATCH, OLD_BALL));
+                choose(test, over(test, seamer, weakToTheShortBall(), 30), MatchStage.NO_MATCH, OLD_BALL));
+    }
+
+    private static Player weakToTheShortBall() {
+        return new Player("Weak", new BattingAttributes(50, 50, 50, 50, 50, BattingHand.RIGHT, 50, 50, 30),
+                new BowlingAttributes(20), false);
     }
 
     @Test
-    void crowdsTheBatWhenASpinnerCanHitTheRough() {
+    void crowdsTheBatWhenASpinnerCanHitTheRoughUntilTheBatterIsSet() {
         Innings test = after(MatchType.TEST, 40);
         // A left-arm seamer over the wicket from the end opposite marks the rough outside a right-hander's off stump
         Footmarks rough = null;
@@ -122,6 +125,9 @@ class FieldChooserTest {
 
         assertEquals(FieldPreset.SPIN_ATTACKING, choose(test, over(test, spinner, newcomer(), 30),
                 MatchStage.NO_MATCH.withFootmarks(rough), OLD_BALL));
+        assertEquals(FieldPreset.SPIN_DEFENSIVE, choose(test,
+                over(test, spinner, newcomer(), FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH.withFootmarks(rough),
+                OLD_BALL));
     }
 
     @Test
@@ -132,9 +138,26 @@ class FieldChooserTest {
 
         assertEquals(FieldPreset.STANDARD, choose(powerplay, seamer, 0, 2));
         assertEquals(FieldPreset.POWERPLAY, choose(powerplay, seamer, FieldChooser.SET_IN_LIMITED_OVERS, 2));
-        assertEquals(FieldPreset.ATTACKING, choose(middle, seamer, 0, 10));
+        assertEquals(FieldPreset.STANDARD, choose(middle, seamer, 0, 10));
         assertEquals(FieldPreset.DEFENSIVE, choose(middle, seamer, FieldChooser.SET_IN_LIMITED_OVERS, 10));
         assertEquals(FieldPreset.DEATH, choose(death, spinner, 0, 18));
+    }
+
+    @Test
+    void attacksANewBatterInTheMiddleOfALongerLimitedOversInnings() {
+        Innings middle = after(MatchType.FIFTY_OVER, 20);
+
+        assertEquals(FieldPreset.ATTACKING, choose(middle, seamer, 0, 20));
+    }
+
+    @Test
+    void keepsTheNewBallsCatchersRatherThanSettingATrap() {
+        Innings test = after(MatchType.TEST, 20);
+
+        assertEquals(FieldPreset.ATTACKING, choose(test, over(test, seamer, weakToTheShortBall(), 30),
+                MatchStage.NO_MATCH, 2));
+        assertEquals(FieldPreset.ATTACKING, choose(test, over(test, seamer, weakToTheShortBall(), 30),
+                new MatchStage(0, true), 20));
     }
 
     @Test

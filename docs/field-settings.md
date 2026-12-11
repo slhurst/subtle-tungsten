@@ -14,13 +14,11 @@ where the ball goes on the page, and the commentary names the fielder's position
 
 ## Status
 
-All eight steps are done. Still open:
+All nine steps are done. Still open:
 
-- `FieldChooser`'s thresholds are untuned: for one, the short-ball trap gets about 17% of a Test's balls.
-- With the computer's fields, wickets still come 1-2% faster than to standard ones, and a T20's balls per wicket with
-  the default teams (17.2) is only just above the target's floor of 17.
-- A spinner's Death preset barely differs from their standard field on boundaries, and nor does Save the single from
-  a Test's standard field, which has hardly anyone back.
+- Save the single barely differs from a Test's standard field, which already has most of its fielders in the ring and
+  hardly anyone back: it saves a few percent of the scoring shots and gives away no more boundaries. That's how the
+  two fields are, not a fault in the odds.
 - Bowlers don't bowl to their field: `TargetChooser` ignores it, so line and field only match by chance.
 
 ## Principles
@@ -166,6 +164,12 @@ changes ("Defensive field: sweepers out for the set batter").
 8. **Direction-aware odds.** The field's effect per ball from the landing's zones, so line and field have to match,
    recalibrated. Done: averaged over an innings this moves little, so close catchers are only slightly cheaper than
    before, and every measure is still in range in the detailed mode.
+9. **Tuning the captain.** Done: `FieldChooser` puts a new batter and a Test's new ball ahead of the short-ball trap,
+   which now gets about a tenth of a Test's balls rather than a sixth; a spinner only attacks the rough until the
+   batter is set; and a T20 side keeps the standard field for a new batter once the powerplay is over. Close catchers
+   are worth a third less (`FieldOdds`), and a spinner's Death preset puts its fifth man at deep square leg, where it
+   saves boundaries (about 5%) that the standard four out don't. With the computer's fields, wickets now come about as
+   fast as to standard ones in each format (within about 1%).
 
 Since then every ball calculator uses the field, not only the attribute-based one. The probability-based calculator
 ignores phases and landings, so it takes only the field's effect relative to the phase's standard field
