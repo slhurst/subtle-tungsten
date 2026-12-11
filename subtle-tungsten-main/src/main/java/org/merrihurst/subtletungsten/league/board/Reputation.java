@@ -1,0 +1,70 @@
+package org.merrihurst.subtletungsten.league.board;
+
+import org.merrihurst.subtletungsten.model.league.Division;
+
+/**
+ * How well a manager is thought of, from 0 to 100: it grows with promotions, trophies and over-achievement, and decides
+ * who'll take them on.
+ */
+public final class Reputation {
+    /** Where a career starts for someone nobody has heard of. */
+    public static final int UNKNOWN = 10;
+
+    private Reputation() {
+    }
+
+    /**
+     * @return the reputation of someone already managing in the division
+     */
+    public static int of(Division division) {
+        return switch (division) {
+            case ONE -> 70;
+            case TWO -> 55;
+            case THREE -> 45;
+            case FOUR -> 35;
+            case NATIONAL_NORTH, NATIONAL_SOUTH -> 20;
+        };
+    }
+
+    /**
+     * @return the reputation a club in the division looks for; anyone may manage in the National League
+     */
+    public static int wantedBy(Division division) {
+        return switch (division) {
+            case ONE -> 60;
+            case TWO -> 48;
+            case THREE -> 38;
+            case FOUR -> 28;
+            case NATIONAL_NORTH, NATIONAL_SOUTH -> 0;
+        };
+    }
+
+    public static int afterSeason(int reputation, SeasonTargets targets, SeasonOutcome outcome) {
+        int change = Math.clamp(targets.targetFinish() - outcome.finalPosition(), -4, 4);
+        if (outcome.champions()) {
+            change += 12;
+        }
+        if (outcome.cupWinner()) {
+            change += 10;
+        }
+        if (outcome.promoted()) {
+            change += 8;
+        }
+        if (outcome.relegated()) {
+            change -= 10;
+        }
+        return clamp(reputation + change);
+    }
+
+    public static int afterSacking(int reputation) {
+        return clamp(reputation - 10);
+    }
+
+    public static int afterResigning(int reputation) {
+        return clamp(reputation - 3);
+    }
+
+    private static int clamp(int reputation) {
+        return Math.clamp(reputation, 0, 100);
+    }
+}
