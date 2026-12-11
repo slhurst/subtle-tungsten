@@ -308,6 +308,13 @@ jumps. A good non-league side has to plan for promotion before it wins it.
 
 A club relegated from Division One gets parachute payments for two seasons.
 
+The money model is in `league.finance`. `FinanceEngine` settles a week at a time. A year is 52 weeks, the season's 24
+first, and every annual sum (wages, staff, central money, sponsorship, upkeep) is paid in weekly parts, so a club has
+money coming in through the off-season. `TierEconomics` holds the figures that depend on the division, tuned so that
+an ordinary club at each level roughly breaks even. A club can't pay its wages once it's further overdrawn than its
+level allows. It's then in administration until it's back in the black, and loses the points again only if it later
+falls back in. Going under in the off-season costs the next season's points.
+
 ## Finances
 
 Each club has a bank balance and a weekly ledger.
@@ -366,6 +373,10 @@ The weather comes from the existing `WeatherForecast` and `RainForecast`. A wash
 
 Popularity follows results with a lag. It rises with promotion, cup runs and stars, and falls slowly with relegation.
 
+`AttendanceModel` is given each day's crowd as a `MatchDay`. A catchment counts less than in proportion to its size,
+so small counties still draw and the biggest can't fill several grounds. `Catchments` shares a county with its city
+clubs by their relative popularity, and the county always keeps a quarter of its people.
+
 ## Sponsorship
 
 A club sells sponsorship in slots:
@@ -387,6 +398,9 @@ Offers arrive in the off-season and whenever a slot falls vacant. Each offer has
 A slot's value rises with the division, popularity, broadcast exposure and cup runs. Sponsor names are generated, never
 real brands.
 
+A release clause lets the sponsor walk away from a relegated club, and it always does. A deal without one carries on
+at a reduced fee.
+
 ## The stadium
 
 A ground is a set of parts:
@@ -399,6 +413,10 @@ A ground is a set of parts:
 Building happens in the off-season, or during the season with the stand closed. It's paid for from cash or with a loan
 whose repayments go on the ledger. A club whose crowds keep hitting capacity is losing money every week, and a club that
 builds too soon can't pay for it.
+
+Building is paid for when it starts. A stand being extended is closed until the work is done, and a new stand closes
+nothing. A computer club builds one thing at a time: first what ground grading asks, then more seats if its crowds
+keep filling the ground.
 
 ## Transfers, contracts and loans
 

@@ -1,0 +1,45 @@
+package org.merrihurst.subtletungsten.league.finance;
+
+/**
+ * What an entry in a club's ledger is for.
+ */
+public enum LedgerCategory {
+    GATE(true),
+    MEMBERSHIP(true),
+    CENTRAL(true),
+    MERIT(true),
+    PARACHUTE(true),
+    SPONSORSHIP(true),
+    SPONSOR_BONUS(true),
+    HOSPITALITY(true),
+    CATERING(true),
+    CUP_PRIZE(true),
+    CUP_GATE(true),
+    TRANSFER_FEE_IN(true),
+    LOAN_FEE_IN(true),
+    /** A borrowing club's share of a loaned player's wage. */
+    LOAN_WAGE_IN(true),
+    /** Money borrowed from a bank, which is cash in but no earnings. */
+    BORROWING(true),
+    WAGES(false),
+    LOAN_WAGE_OUT(false),
+    COACHING(false),
+    MEDICAL(false),
+    YOUTH(false),
+    UPKEEP(false),
+    TRAVEL(false),
+    LOAN_REPAYMENT(false),
+    TRANSFER_FEE_OUT(false),
+    LOAN_FEE_OUT(false),
+    BUILDING(false);
+
+    private final boolean income;
+
+    LedgerCategory(boolean income) {
+        this.income = income;
+    }
+
+    public boolean income() {
+        return income;
+    }
+}
