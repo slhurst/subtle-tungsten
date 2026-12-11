@@ -45,6 +45,7 @@ calculator without a second path. `BatterMeetsBallEvent` could later ask `Stroke
   shot there. `ShotZones.sixes` only weights the made-up shots of old saves. Making the share of sixes depend on the
   zone would need the calculator's six-or-four split to take a factor.
 - A shot aimed at an empty zone that is caught goes to whichever fielder would have caught it without an aim, who may
-  stand elsewhere.
+  stand elsewhere. A run out by somebody not in the field (as when none was set) is placed in the zone, with no
+  position.
 - Only the attribute-based calculator uses the aim in its odds; the others ignore it, but their balls are still aimed,
   fielded and placed.

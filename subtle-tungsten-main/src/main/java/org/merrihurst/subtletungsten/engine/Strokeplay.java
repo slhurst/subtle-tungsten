@@ -120,6 +120,7 @@ public final class Strokeplay {
                     yield new Shot(angleIn(random, towards), ball.runs() == 0 ? between(random, 15, 42)
                             : between(random, 45, 80), false, null);
                 }
+                // Bowled, LBW, stumped, hit wicket and the rest are out at the stumps, so the ball went nowhere
                 case null, default -> Shot.NOWHERE;
             };
         }
