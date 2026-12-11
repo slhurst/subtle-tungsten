@@ -55,8 +55,22 @@ class LandingEffectTest {
 
     private static LandingEffect effect(Player bowler, double fromStumps, double offside, double deviation,
                                         Bounce bounce, PitchAttributes surface) {
-        return LandingEffect.of(Delivery.of(bowler, BATTER, MatchType.TEST)
+        return effect(MatchType.TEST, fromStumps, offside, deviation, bowler, bounce, surface);
+    }
+
+    private static LandingEffect effect(MatchType matchType, double fromStumps, double offside, double deviation,
+                                        Player bowler, Bounce bounce, PitchAttributes surface) {
+        return LandingEffect.of(Delivery.of(bowler, BATTER, matchType)
                 .withLanding(landing(fromStumps, offside, deviation, bounce, surface)));
+    }
+
+    /**
+     * @param offsideMovement how far the ball moves off the pitch towards the right-handed batter's off side
+     */
+    private static BallOdds.Wide wide(MatchType matchType, double fromStumps, double offside, double offsideMovement) {
+        // Lines are measured towards the bowler's right, which is a right-hander's leg side
+        return effect(matchType, fromStumps, offside, -offsideMovement, SEAMER, Bounce.TRUE, PitchAttributes.MIDWAY)
+                .wide();
     }
 
     private static LandingEffect seam(double fromStumps, double offside) {
@@ -68,7 +82,7 @@ class LandingEffectTest {
     void aNeutralLandingChangesNothing() {
         LandingEffect neutral = LandingEffect.of(Delivery.of(SEAMER, BATTER, MatchType.TEST)
                 .withPitch(PitchAttributes.WORN));
-        assertEquals(new LandingEffect(PitchAttributes.WORN, 0, 0, 1, 1, 1, 1, 1), neutral);
+        assertEquals(new LandingEffect(PitchAttributes.WORN, 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1), neutral);
     }
 
     /**
@@ -86,7 +100,6 @@ class LandingEffectTest {
         double survival = 0;
         double scoring = 0;
         double boundaries = 0;
-        double wides = 0;
         double bowled = 0;
         for (int i = 0; i < balls; i++) {
             Trajectory trajectory = delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY);
@@ -95,13 +108,11 @@ class LandingEffectTest {
             survival += effect.survivalEdge() / balls;
             scoring += effect.scoringEdge() / balls;
             boundaries += effect.boundaryFactor() / balls;
-            wides += effect.wideFactor() / balls;
             bowled += effect.bowledFactor() / balls;
         }
         assertEquals(0, survival, 1.5);
         assertEquals(0, scoring, 2);
         assertEquals(1, boundaries, 0.05);
-        assertEquals(1, wides, 0.1);
         assertEquals(1, bowled, 0.05);
     }
 
@@ -112,7 +123,51 @@ class LandingEffectTest {
         assertTrue(seam(SHORT, WIDE).scoringEdge() > seam(GOOD, CHANNEL).scoringEdge());
         assertTrue(seam(YORKER, STUMPS).bowledFactor() > seam(SHORT, STUMPS).bowledFactor());
         assertTrue(seam(FULL_TOSS, STUMPS).boundaryFactor() > 1);
-        assertTrue(seam(GOOD, WIDE).wideFactor() > seam(GOOD, STUMPS).wideFactor());
+    }
+
+    @Test
+    void aBallIsWideOnlyWhenItPassesTheBatterBeyondTheFormatsLine() {
+        assertEquals(BallOdds.Wide.NOT_CALLED, wide(MatchType.TWENTY_OVER, GOOD, CHANNEL, 0));
+        assertEquals(BallOdds.Wide.CALLED, wide(MatchType.TWENTY_OVER, GOOD, WIDE, 0));
+        assertEquals(BallOdds.Wide.CALLED, wide(MatchType.FIFTY_OVER, GOOD, DOWN_LEG, 0));
+        // Test umpires want a ball out of the batter's reach
+        assertEquals(BallOdds.Wide.NOT_CALLED, wide(MatchType.TEST, GOOD, WIDE, 0));
+        assertEquals(BallOdds.Wide.CALLED, wide(MatchType.TEST, GOOD, WIDE + 20, 0));
+        assertEquals(BallOdds.Wide.NOT_CALLED, wide(MatchType.TEST, GOOD, -40, 0));
+    }
+
+    /** With nothing drawn for wides, accuracy has only how far a bowler's line strays to make a difference through. */
+    @Test
+    void anInaccurateBowlerBowlsMoreWides() {
+        int wayward = wides(30);
+        int accurate = wides(95);
+        assertTrue(wayward > 2 * accurate, wayward + " wides against " + accurate);
+    }
+
+    private static int wides(int accuracy) {
+        Player bowler = new Player("Bowler", new BattingAttributes(20),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 85, accuracy, 70), false);
+        BowlingSituation situation = BowlingSituation.of(bowler, BATTER);
+        BowlingPlan plan = TargetChooser.choose(situation);
+        Delivering delivering = Delivering.seeded(new Random(3));
+        int wides = 0;
+        for (int i = 0; i < 20_000; i++) {
+            Trajectory trajectory = delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY);
+            LandingEffect effect = LandingEffect.of(Delivery.of(bowler, BATTER, MatchType.TWENTY_OVER)
+                    .withLanding(new Landing.Pitched(trajectory, PitchAttributes.MIDWAY)));
+            if (effect.wide() == BallOdds.Wide.CALLED) {
+                wides++;
+            }
+        }
+        return wides;
+    }
+
+    @Test
+    void aWideIsJudgedAfterTheBallHasMovedOffThePitch() {
+        assertEquals(BallOdds.Wide.CALLED, wide(MatchType.TWENTY_OVER, GOOD, 40, 10));
+        assertEquals(BallOdds.Wide.NOT_CALLED, wide(MatchType.TWENTY_OVER, GOOD, 50, -10));
+        // A full toss never touches the pitch, so only where it was bowled counts
+        assertEquals(BallOdds.Wide.NOT_CALLED, wide(MatchType.TWENTY_OVER, FULL_TOSS, 40, 10));
     }
 
     @Test

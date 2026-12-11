@@ -55,6 +55,9 @@ class CalibrationReportTest {
         int faced = report.batting().stream().mapToInt(CalibrationReport.Batting::balls).sum();
         assertTrue(faced > report.balls() && faced < report.balls() * 1.02, faced + " balls faced");
         assertEquals(report.wickets(), report.batting().stream().mapToInt(CalibrationReport.Batting::outs).sum());
+        // Every wide is a delivery that isn't a legal ball, and T20 umpires call a few in every hundred
+        assertTrue(report.deliveries() >= report.balls() + report.wides(), report.deliveries() + " deliveries");
+        assertTrue(report.widesPerHundred() > 1 && report.widesPerHundred() < 8, report.widesPerHundred() + " wides");
         assertEquals("AN Cook", report.batting().getFirst().name());
         assertEquals(200, report.batting().getFirst().innings());
         assertEquals(100, List.of(WicketType.values()).stream().mapToDouble(report::dismissalShare).sum(), 0.001);
@@ -197,6 +200,9 @@ class CalibrationReportTest {
             assertEquals(1, (double) detailed.runs() / neutral.runs(), 0.05, matchType + " runs");
             assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.1, matchType + " wickets");
             assertEquals(1, (double) detailed.extras() / neutral.extras(), 0.15, matchType + " extras");
+            // Wides called from the landing are tuned to come about as often as drawn ones, so a change to how balls
+            // land that moves them far shows here before the extras do
+            assertEquals(1, detailed.widesPerHundred() / neutral.widesPerHundred(), 0.3, matchType + " wides");
         }
     }
 

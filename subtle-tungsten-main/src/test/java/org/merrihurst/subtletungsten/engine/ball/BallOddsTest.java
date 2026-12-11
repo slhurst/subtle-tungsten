@@ -499,6 +499,36 @@ class BallOddsTest {
     }
 
     @Test
+    void aWideAlreadyDecidedStillDrawsOnce() {
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(31);
+        RandomGenerator copy = RandomGeneratorFactory.getDefault().create(31);
+        Map<Extra, Integer> notCalled = new EnumMap<>(Extra.class);
+        for (int i = 0; i < 20_000; i++) {
+            assertEquals(Extra.WIDE, odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    BallOdds.Wide.CALLED));
+            Extra extra = odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    BallOdds.Wide.NOT_CALLED);
+            if (extra != null) notCalled.merge(extra, 1, Integer::sum);
+            copy.nextDouble();
+            copy.nextDouble();
+            assertEquals(copy.nextLong(), random.nextLong());
+        }
+        // A ball that isn't wide can still be any other extra
+        assertEquals(Set.of(Extra.NO_BALL, Extra.BYE, Extra.LEG_BYE), notCalled.keySet());
+    }
+
+    @Test
+    void aDrawnWideIsTheUsualOne() {
+        RandomGenerator usual = RandomGeneratorFactory.getDefault().create(37);
+        RandomGenerator drawn = RandomGeneratorFactory.getDefault().create(37);
+        for (int i = 0; i < 10_000; i++) {
+            assertEquals(BallOdds.of(MatchType.TWENTY_OVER).extra(usual, accuracy(60), i % 101),
+                    BallOdds.of(MatchType.TWENTY_OVER).extra(drawn, accuracy(60), i % 101, BallOdds.Wide.DRAWN));
+        }
+    }
+
+    @Test
     void betterKeepersLetThroughFewerByes() {
         int poor = extras(MatchType.TEST, BowlingStyle.MEDIUM, 40, 200_000).get(Extra.BYE);
         int average = extras(MatchType.TEST, BowlingStyle.MEDIUM, 200_000).get(Extra.BYE);

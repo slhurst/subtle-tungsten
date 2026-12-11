@@ -21,9 +21,6 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 All eight steps are done. Still open:
 
 - The calibration plays every innings half way through a match, so late-match rough isn't calibrated.
-- Accuracy counts twice for wides: in how widely a bowler's landings spread, and in the older wide and no-ball rate
-  (`BallOdds.inaccuracy`). Its old scoring edge now counts only with a neutral landing.
-- A wide is drawn separately from where the ball landed, so the pitch map can show one pitching near the stumps.
 
 ## Principles
 
@@ -95,9 +92,13 @@ All eight steps are done. Still open:
   threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
   deviation and bounce shift the dismissal mix (kept low: bowled and LBW; steep or big deviation: edges and gloves;
   turn from the rough, meaning more spin where it landed than on the pitch as a whole: bat-pad catches
-  and stumpings; pitched outside leg: no LBW). How likely a wide is follows the line, without changing how many
-  numbers are drawn. A pitched landing takes the place of the accuracy term in the scoring edge, which is kept only
-  for a neutral one, as accuracy has already decided where the ball landed. The other calculators ignore the landing.
+  and stumpings; pitched outside leg: no LBW). A pitched landing takes the place of the accuracy term in the scoring
+  edge, which is kept only for a neutral one, as accuracy has already decided where the ball landed. A landed ball is
+  a wide only if it passes the batter, after moving off the pitch, beyond the format's `WideLines` (stricter in
+  limited-overs cricket, and on the leg side there), so wides come from how far a bowler's line strays rather than
+  from the format's rate scaled by `BallOdds`' accuracy and style terms, and no ball the pitch map shows near the stumps
+  is a wide. The extras draw is still made, so as many numbers are drawn; it only decides the other extras. The other
+  calculators ignore the landing.
 
 ### Perception and captaincy
 

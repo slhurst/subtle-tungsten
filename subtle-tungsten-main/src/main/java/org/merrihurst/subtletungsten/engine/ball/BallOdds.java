@@ -369,7 +369,7 @@ final class BallOdds {
      * @return the kind of extra, or {@code null} if the ball is bowled to the batter as usual
      */
     Extra extra(RandomGenerator random, BowlingStyle style, int keeping) {
-        return extra(random, wayward(style), keeping, 1);
+        return extra(random, wayward(style), keeping, Wide.DRAWN);
     }
 
     /**
@@ -377,17 +377,25 @@ final class BallOdds {
      * bowls fewer wides and no-balls, and a less accurate one more (see {@link #inaccuracy}).
      */
     Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping) {
-        return extra(random, bowling, keeping, 1);
+        return extra(random, bowling, keeping, Wide.DRAWN);
     }
 
     /**
-     * Like {@link #extra(RandomGenerator, BowlingAttributes, int)}, for a ball whose line makes it more or less likely
-     * than usual to be a wide. It draws once, as that does.
-     *
-     * @param wideFactor multiplies the chance of a wide
+     * Whether a ball is a wide: drawn at the format's rate when nothing says where it went, or already decided by where
+     * it passed the batter (see {@code LandingEffect}).
      */
-    Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping, double wideFactor) {
-        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping, wideFactor);
+    enum Wide {
+        DRAWN, CALLED, NOT_CALLED
+    }
+
+    /**
+     * Like {@link #extra(RandomGenerator, BowlingAttributes, int)}, for a ball whose wide may already have been
+     * decided. It draws once, as that does, so the draws that follow line up whichever way the wide went. A ball
+     * already called wide is one whatever the draw; one that isn't can still be a no-ball or give byes or leg-byes,
+     * at the usual rates.
+     */
+    Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping, Wide wide) {
+        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping, wide);
     }
 
     /**
@@ -400,9 +408,14 @@ final class BallOdds {
                 0.25, 2);
     }
 
-    private Extra extra(RandomGenerator random, double wayward, int keeping, double wideFactor) {
+    private Extra extra(RandomGenerator random, double wayward, int keeping, Wide called) {
         double draw = random.nextDouble();
-        double wide = extraOdds.wide() * wayward * wideFactor;
+        if (called == Wide.CALLED) {
+            return Extra.WIDE;
+        }
+        // A ball already found not to be wide has no share of the draw for one. The other extras keep shares of the
+        // same size, so a ball that isn't wide is as likely as ever to be each of them
+        double wide = called == Wide.DRAWN ? extraOdds.wide() * wayward : 0;
         double noBall = wide + extraOdds.noBall() * wayward;
         double bye = noBall + extraOdds.bye() * byeFactor(keeping);
         double legBye = bye + extraOdds.legBye();
