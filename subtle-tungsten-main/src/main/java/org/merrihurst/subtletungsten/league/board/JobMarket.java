@@ -23,7 +23,10 @@ import java.util.stream.Collectors;
 public final class JobMarket {
     /** How long a job stays open before the club appoints, which gives the user time to apply. */
     static final int VACANCY_WEEKS = 3;
-    /** How long an offer to the user stands. */
+    /**
+     * How long an offer to the user stands. {@link #week} drops the lapsed ones, so one can still be accepted until the
+     * week is next played.
+     */
     static final int OFFER_WEEKS = 2;
 
     private JobMarket() {
@@ -62,10 +65,6 @@ public final class JobMarket {
         return draft.state();
     }
 
-    /**
-     * Offers stand until the next {@link #week}, which drops those that have run their {@link #OFFER_WEEKS}, so one
-     * can still be accepted in the week it lapses.
-     */
     public static ManagementState withTargets(ManagementState state, List<SeasonTargets> targets) {
         return new ManagementState(state.season(), state.userManagerId(), state.managers(), state.appointments(),
                 targets, state.vacancies(), state.offers());
