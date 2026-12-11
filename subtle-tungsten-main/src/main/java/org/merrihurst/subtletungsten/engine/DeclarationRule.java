@@ -24,46 +24,43 @@ import java.util.function.Function;
 public final class DeclarationRule {
 
     /**
-     * A big first-innings total on a fresh pitch: a side that has scored this many has enough, whatever the time.
+     * What counts as a big total, a competitive one and a target worth setting in a match of a given length. A Test's
+     * and a four-day match's differ, because a four-day match has fewer overs, so sides settle for less.
+     *
+     * @param freshPitchTotal       a big first-innings total on a fresh pitch: a side that has scored this many has enough,
+     *                              whatever the time
+     * @param totalFall             how much the big total falls over the whole match, so a side batting on into the third
+     *                              day settles for less
+     * @param lowestTotal           the least a side declares on in its first innings, so it still has a total worth
+     *                              bowling at
+     * @param leadToDeclareSecond   a side batting second only declares this far ahead, so it can't end up batting last
+     *                              with a chase it might lose
+     * @param oversToForceAResult   with no more than this many overs left a side batting first or second has to leave
+     *                              itself time to force a result
+     * @param competitiveTotal      the first-innings total that's worth declaring on when time is short
+     * @param safeTarget            a target that's always enough to set: no side chases that many
+     * @param unchaseableRate       the scoring rate the side batting last can't expect to keep up on a fresh pitch, in
+     *                              runs per over
+     * @param rateFall              how much that rate falls over the whole match, as the pitch wears
+     * @param oversToBowlASideOut   with fewer overs than this left, there's no time to bowl the other side out, so
+     *                              declaring gains nothing
      */
-    static final int FRESH_PITCH_TOTAL = 650;
-    /**
-     * How much the big total falls over the whole match, so a side batting on into the third day settles for less.
-     */
-    static final int TOTAL_FALL_OVER_MATCH = 400;
-    /**
-     * The least a side declares on in its first innings, so it still has a total worth bowling at.
-     */
-    static final int LOWEST_TOTAL = 400;
-    /**
-     * A side batting second only declares this far ahead, so it can't end up batting last with a chase it might lose.
-     */
-    static final int LEAD_TO_DECLARE_SECOND = 150;
-    /**
-     * With no more than this many overs left, two days' play, a side batting first or second has to leave itself time
-     * to force a result.
-     */
-    static final int OVERS_TO_FORCE_A_RESULT = 180;
-    /**
-     * The first-innings total that's worth declaring on when time is short.
-     */
-    static final int COMPETITIVE_TOTAL = 300;
-    /**
-     * No side has ever chased this many in the last innings of a Test, so it's always enough to set.
-     */
-    static final int SAFE_TARGET = 450;
-    /**
-     * The scoring rate the side batting last can't expect to keep up on a fresh pitch, in runs per over.
-     */
-    static final double FRESH_PITCH_UNCHASEABLE_RATE = 4.5;
-    /**
-     * How much that rate falls over the whole match, as the pitch wears.
-     */
-    static final double RATE_FALL_OVER_MATCH = 1.0;
-    /**
-     * With fewer overs than this left, there's no time to bowl the other side out, so declaring gains nothing.
-     */
-    static final int OVERS_TO_BOWL_A_SIDE_OUT = 20;
+    record Thresholds(int freshPitchTotal, int totalFall, int lowestTotal, int leadToDeclareSecond,
+                      int oversToForceAResult, int competitiveTotal, int safeTarget, double unchaseableRate,
+                      double rateFall, int oversToBowlASideOut) {
+        /** No Test side has ever chased 450 in the last innings. */
+        static final Thresholds TEST = new Thresholds(650, 400, 400, 150, 180, 300, 450, 4.5, 1.0, 20);
+        /**
+         * Only the chase has been tuned (see {@code FourDayCalibrationTest}). Four-day sides score about 300 in an
+         * innings, so the totals never come into it, but declaring at the Test's chase rate gave a result in nine
+         * matches in ten. Asking more of a target before setting it leaves about one in four drawn.
+         */
+        static final Thresholds FOUR_DAY = new Thresholds(650, 400, 400, 150, 180, 300, 450, 5.0, 0.5, 20);
+
+        static Thresholds of(MatchType type) {
+            return type == MatchType.FOUR_DAY ? FOUR_DAY : TEST;
+        }
+    }
 
     private DeclarationRule() {
     }
@@ -81,16 +78,25 @@ public final class DeclarationRule {
     }
 
     /**
-     * @return whether the batting side should declare now
+     * @return whether the batting side should declare now, in a Test
      */
     public static boolean shouldDeclare(Situation situation) {
+        return shouldDeclare(MatchType.TEST, situation);
+    }
+
+    /**
+     * @return whether the batting side should declare now, in a match of the given type
+     */
+    public static boolean shouldDeclare(MatchType type, Situation situation) {
+        Thresholds t = Thresholds.of(type);
         return switch (situation.inningsOfMatch()) {
-            case 1 -> situation.inningsRuns() >= bigTotal(situation.progress())
-                    || (isShortOfTime(situation) && situation.inningsRuns() >= COMPETITIVE_TOTAL);
-            case 2 -> situation.lead() >= LEAD_TO_DECLARE_SECOND
-                    && (situation.inningsRuns() >= bigTotal(situation.progress()) || isShortOfTime(situation));
-            case 3 -> situation.oversLeft() >= OVERS_TO_BOWL_A_SIDE_OUT
-                    && situation.lead() >= Math.min(SAFE_TARGET, situation.oversLeft() * unchaseableRate(situation.progress()));
+            case 1 -> situation.inningsRuns() >= bigTotal(t, situation.progress())
+                    || (isShortOfTime(t, situation) && situation.inningsRuns() >= t.competitiveTotal());
+            case 2 -> situation.lead() >= t.leadToDeclareSecond()
+                    && (situation.inningsRuns() >= bigTotal(t, situation.progress()) || isShortOfTime(t, situation));
+            case 3 -> situation.oversLeft() >= t.oversToBowlASideOut()
+                    && situation.lead() >= Math.min(t.safeTarget(),
+                    situation.oversLeft() * unchaseableRate(t, situation.progress()));
             // The side batting last is chasing a target, so it can't declare
             default -> false;
         };
@@ -99,16 +105,16 @@ public final class DeclarationRule {
     /**
      * Whether time is short for forcing a result, but not so short that there's no longer any point in trying.
      */
-    private static boolean isShortOfTime(Situation situation) {
-        return situation.oversLeft() <= OVERS_TO_FORCE_A_RESULT && situation.oversLeft() >= OVERS_TO_BOWL_A_SIDE_OUT;
+    private static boolean isShortOfTime(Thresholds t, Situation situation) {
+        return situation.oversLeft() <= t.oversToForceAResult() && situation.oversLeft() >= t.oversToBowlASideOut();
     }
 
-    private static double bigTotal(double progress) {
-        return Math.max(LOWEST_TOTAL, FRESH_PITCH_TOTAL - TOTAL_FALL_OVER_MATCH * progress);
+    private static double bigTotal(Thresholds t, double progress) {
+        return Math.max(t.lowestTotal(), t.freshPitchTotal() - t.totalFall() * progress);
     }
 
-    private static double unchaseableRate(double progress) {
-        return FRESH_PITCH_UNCHASEABLE_RATE - RATE_FALL_OVER_MATCH * progress;
+    private static double unchaseableRate(Thresholds t, double progress) {
+        return t.unchaseableRate() - t.rateFall() * progress;
     }
 
     /**
@@ -147,7 +153,7 @@ public final class DeclarationRule {
             for (int over = 0; over < overs.size(); over++) {
                 elapsed = Stoppage.playResumes(match.weather().stoppages(), elapsed + 1);
             }
-            return shouldDeclare(new Situation(inningsOfMatch, runs, leadBefore + runs,
+            return shouldDeclare(match.type(), new Situation(inningsOfMatch, runs, leadBefore + runs,
                     oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled));
         };
     }
@@ -163,7 +169,7 @@ public final class DeclarationRule {
         int scheduled = type.getDays() * type.getOversPerDay();
         return overs -> {
             int runs = runs(overs);
-            return shouldDeclare(new Situation(1, runs, runs, scheduled - overs.size(),
+            return shouldDeclare(type, new Situation(1, runs, runs, scheduled - overs.size(),
                     (double) overs.size() / scheduled));
         };
     }

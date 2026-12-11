@@ -1,0 +1,103 @@
+package org.merrihurst.subtletungsten.league;
+
+import org.jooq.CloseableDSLContext;
+import org.jooq.impl.DSL;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.league.world.ClubRoster;
+import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
+import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
+import org.merrihurst.subtletungsten.league.world.WorldGenerator;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Plays four-day fixtures between generated sides of the same division and checks that the mix of results and scores
+ * is plausible for county cricket, which is how {@code DeclarationRule}'s four-day thresholds were calibrated. It
+ * prints what it saw, so that they can be tuned by running it. The real county game ends in a result about two times in
+ * three.
+ */
+class FourDayCalibrationTest {
+
+    private static final int MATCHES = Integer.getInteger("fourDayMatches", 60);
+
+    private static ClubRepository clubs;
+    private static GeneratedWorld world;
+
+    @BeforeAll
+    static void generate() {
+        try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
+            clubs = new ClubRepository(create);
+        }
+        world = new WorldGenerator(new PlayerGenerator()).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
+                new Random(11));
+    }
+
+    private static FixtureSide side(int clubId, String name, Fixture fixture, Random random) {
+        ClubRoster roster = world.roster(clubId);
+        List<Candidate> candidates = roster.players().stream()
+                .map(p -> new Candidate(p, PlayerCondition.atStartOfSeason(random), true)).toList();
+        Selection selection = SquadSelector.select(candidates, fixture);
+        List<LeaguePlayer> xi = selection.xi().stream()
+                .map(id -> roster.players().stream().filter(p -> p.id() == id).findFirst().orElseThrow()).toList();
+        return new FixtureSide(clubId, name, xi, selection.keeperId());
+    }
+
+    @Test
+    void fourDayMatchesBetweenGeneratedSidesEndInAResultAboutTwiceInThree() {
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+        List<Integer> division = clubs.startingDivisions().entrySet().stream()
+                .filter(e -> e.getValue() == Division.TWO).map(Map.Entry::getKey).sorted().toList();
+        Map<Outcome, Integer> outcomes = new EnumMap<>(Outcome.class);
+        List<Integer> firstInningsRuns = new ArrayList<>();
+        int[] declared = new int[4];
+        long[] daysPlayed = new long[1];
+        Random random = new Random(5);
+        IntStream.range(0, MATCHES).forEach(i -> {
+            int home = division.get(i % division.size());
+            int away = division.get((i + 1 + i / division.size() % (division.size() - 1)) % division.size());
+            Fixture fixture = new Fixture(i, 2027, 1, CompetitionFormat.FOUR_DAY, Division.TWO, 0, home, away, false);
+            FixtureSetup setup = FixtureSetup.of(fixture, side(home, "Home " + home, fixture, random),
+                    side(away, "Away " + away, fixture, random), PitchType.BALANCED, FixtureSimulator.seedFor(7, i));
+            FixtureSimulator.Simulation simulation = simulator.simulate(setup);
+            outcomes.merge(simulation.played().result().outcome(), 1, Integer::sum);
+            daysPlayed[0] += simulation.played().result().daysPlayed();
+            List<Innings> inningses = simulation.match().inningses();
+            if (!inningses.isEmpty()) {
+                firstInningsRuns.add(inningses.getFirst().getRuns());
+            }
+            for (int n = 0; n < inningses.size(); n++) {
+                declared[n] += inningses.get(n).isDeclared() ? 1 : 0;
+            }
+        });
+        int draws = outcomes.getOrDefault(Outcome.DRAW, 0);
+        double meanFirst = firstInningsRuns.stream().mapToInt(Integer::intValue).average().orElse(0);
+        System.out.printf("Four-day calibration, %d matches: %s; mean first innings %.0f; declarations by innings %s;"
+                        + " mean days played %.2f%n", MATCHES, outcomes, meanFirst, java.util.Arrays.toString(declared),
+                (double) daysPlayed[0] / MATCHES);
+
+        double drawShare = (double) draws / MATCHES;
+        assertTrue(drawShare > 0.1 && drawShare < 0.6, "draws " + drawShare);
+        assertTrue(meanFirst > 200 && meanFirst < 450, "mean first innings " + meanFirst);
+    }
+}
