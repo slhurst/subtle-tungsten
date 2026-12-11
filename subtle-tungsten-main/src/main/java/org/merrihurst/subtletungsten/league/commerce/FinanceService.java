@@ -171,20 +171,24 @@ public class FinanceService {
     /**
      * Pays off a bank loan now from the club's cash.
      *
-     * @param index which of {@link Report#loans()}
+     * @param index       which of {@link Report#loans()}
+     * @param outstanding what the page showed as owing, so that a stale page can't pay off a different loan
      * @throws IllegalArgumentException if there's no such loan or the club hasn't the cash
      */
-    public void repay(UUID clientId, int index) {
-        Edits.edit(careers, clientId, career -> repay(career, index));
+    public void repay(UUID clientId, int index, long outstanding) {
+        Edits.edit(careers, clientId, career -> repay(career, index, outstanding));
     }
 
-    static Career repay(Career career, int index) {
+    static Career repay(Career career, int index, long outstanding) {
         int club = Edits.club(career);
         ClubFinances finances = career.money().finances().get(club);
         if (index < 0 || index >= finances.loans().size()) {
             throw new IllegalArgumentException("There's no such loan");
         }
         BankLoan loan = finances.loans().get(index);
+        if (loan.outstanding() != outstanding) {
+            throw new IllegalArgumentException("That loan has changed since you looked: look again");
+        }
         if (finances.balance() < loan.outstanding()) {
             throw new IllegalArgumentException("The club hasn't the cash to pay off "
                     + UserFinance.pounds(loan.outstanding()));

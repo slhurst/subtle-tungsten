@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.DayOfWeek;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -107,7 +108,7 @@ public class TicketService {
             throw new IllegalArgumentException("Tickets must cost between £" + cheapest(usual) + " and £"
                     + dearest(usual) + " here");
         }
-        var prices = new java.util.HashMap<>(career.money().ticketPrices());
+        var prices = new HashMap<>(career.money().ticketPrices());
         prices.put(club, price);
         return career.withMoney(career.money().withTicketPrices(prices)
                 .withCommerce(career.money().commerce().withPrice(club, price)));

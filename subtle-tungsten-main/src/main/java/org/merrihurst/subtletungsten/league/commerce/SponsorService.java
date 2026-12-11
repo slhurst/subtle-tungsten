@@ -25,12 +25,12 @@ import java.util.UUID;
 public class SponsorService {
 
     /**
-     * How much more a sponsor pays when the user's haggling works.
-     */
-    /**
      * Where the generators for haggling start, well clear of the slots' (see {@link UserFinance#slotKey}).
      */
     static final int NEGOTIATION_STREAMS = 500_000;
+    /**
+     * How much more a sponsor pays when the user's haggling works.
+     */
     static final double RAISE = 1.08;
     static final double WILL_RAISE = 0.55;
     static final double WILL_HOLD = 0.85;

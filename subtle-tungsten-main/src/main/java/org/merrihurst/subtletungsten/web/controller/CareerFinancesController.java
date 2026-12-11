@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,7 +44,7 @@ public class CareerFinancesController {
     /**
      * A bank loan.
      */
-    public record LoanView(int index, String principal, String repayment, int weeksLeft, String outstanding) {
+    public record LoanView(int index, String principal, String repayment, int weeksLeft, String outstanding, long owing) {
     }
 
     @GetMapping("/career/finances")
@@ -81,11 +82,11 @@ public class CareerFinancesController {
         model.put("costs", costs);
         model.put("anyIncome", !income.isEmpty());
         model.put("anyCosts", !costs.isEmpty());
-        List<LoanView> loans = new java.util.ArrayList<>();
+        List<LoanView> loans = new ArrayList<>();
         for (int i = 0; i < report.loans().size(); i++) {
             var loan = report.loans().get(i);
             loans.add(new LoanView(i, CareerMoney.pounds(loan.principal()), CareerMoney.pounds(loan.repayment()),
-                    loan.weeksLeft(), CareerMoney.pounds(loan.outstanding())));
+                    loan.weeksLeft(), CareerMoney.pounds(loan.outstanding()), loan.outstanding()));
         }
         model.put("loans", loans);
         model.put("anyLoans", !loans.isEmpty());
@@ -98,10 +99,11 @@ public class CareerFinancesController {
     }
 
     @PostMapping("/career/finances/repay")
-    public ModelAndView repay(@RequestParam("loan") int loan, HttpServletRequest request,
+    public ModelAndView repay(@RequestParam("loan") int loan, @RequestParam("owing") long owing,
+                              HttpServletRequest request,
                               HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        CareerMoney.change(() -> finances.repay(clientId, loan));
+        CareerMoney.change(() -> finances.repay(clientId, loan, owing));
         return new ModelAndView("redirect:/career/finances");
     }
 }

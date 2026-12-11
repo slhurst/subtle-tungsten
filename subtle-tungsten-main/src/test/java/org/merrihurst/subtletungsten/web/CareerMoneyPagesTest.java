@@ -70,7 +70,7 @@ class CareerMoneyPagesTest {
         String finances = get("/career/finances");
         assertTrue(finances.contains("Bank balance") && finances.contains("Forecast"), finances);
         
-        assertEquals(409, post("/career/finances/repay", "loan=5").statusCode());
+        assertEquals(409, post("/career/finances/repay", "loan=5&owing=1").statusCode());
 
         // Sponsors: offers wait at the start, and the hub points to them
         assertTrue(get("/career").contains("/career/sponsors"));

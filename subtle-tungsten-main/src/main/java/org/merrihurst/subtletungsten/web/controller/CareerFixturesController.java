@@ -19,6 +19,7 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 
@@ -96,7 +97,7 @@ public class CareerFixturesController {
             return line;
         }
         return new Line(line.week(), line.competition(), line.format(), line.home(), line.away(), line.mine(), true,
-                line.result() + " Crowd " + String.format(java.util.Locale.UK, "%,d", crowd.crowd()) + " ("
+                line.result() + " Crowd " + String.format(Locale.UK, "%,d", crowd.crowd()) + " ("
                         + crowd.percentFull() + "% full).");
     }
 

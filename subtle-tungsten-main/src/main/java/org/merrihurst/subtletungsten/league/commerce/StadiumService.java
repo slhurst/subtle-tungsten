@@ -83,8 +83,7 @@ public class StadiumService {
      */
     static Division target(Division division) {
         return switch (division) {
-            case ONE -> Division.ONE;
-            case TWO -> Division.ONE;
+            case ONE, TWO -> Division.ONE;
             case THREE -> Division.TWO;
             case FOUR -> Division.THREE;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;

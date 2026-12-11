@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -44,7 +45,7 @@ final class CareerMoney {
 
     static void menu(Map<String, Object> model, Tab shown, Career career) {
         CareerPages.menu(model, CareerPages.Page.FINANCES, career);
-        List<TabView> tabs = java.util.Arrays.stream(Tab.values())
+        List<TabView> tabs = Arrays.stream(Tab.values())
                 .map(t -> new TabView(t.path, t.label, t == shown)).toList();
         model.put("tabs", tabs);
         model.put(shown.flag, true);

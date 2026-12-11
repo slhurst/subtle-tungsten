@@ -125,7 +125,7 @@ public final class UserFinance {
     }
 
     /**
-     * Brings in offers for the vacant slots of a new career or one loaded from a save, with nothing to announce.
+     * Brings in offers for the vacant slots of a new career, with nothing to announce.
      */
     public static Career withOffers(Career career) {
         OptionalInt user = career.userClub();

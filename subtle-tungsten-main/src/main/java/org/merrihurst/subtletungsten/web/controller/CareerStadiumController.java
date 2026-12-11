@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.StadiumService;
+import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -73,8 +74,7 @@ public class CareerStadiumController {
         model.put("stands", ground.stands().stream().map(s -> new StandView(s.name(),
                 String.format(Locale.UK, "%,d", s.capacity()), report.works().stream().anyMatch(w ->
                         s.name().equals(w.project().stand())
-                                && w.project().kind() == org.merrihurst.subtletungsten.league.finance.BuildingProject
-                                .Kind.EXTEND_STAND))).toList());
+                                && w.project().kind() == BuildingProject.Kind.EXTEND_STAND))).toList());
         List<WorkView> works = report.works().stream()
                 .map(w -> new WorkView(Labels.project(w.project()), w.weeksLeft())).toList();
         model.put("works", works);

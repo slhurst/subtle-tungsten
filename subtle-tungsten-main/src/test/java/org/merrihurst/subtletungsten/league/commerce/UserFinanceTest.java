@@ -203,12 +203,13 @@ class UserFinanceTest {
     void aLoanCanBePaidOffWhenTheClubHasTheCash() {
         ClubFinances finances = ClubFinances.opening(CLUB, 5_000_000).withLoans(List.of(BankLoan.of(1_000_000, 5)));
         Career owing = withFinances(START, finances);
-        Career paid = FinanceService.repay(owing, 0);
+        Career paid = FinanceService.repay(owing, 0, finances.loans().getFirst().outstanding());
         assertTrue(paid.money().finances().get(CLUB).loans().isEmpty());
         assertEquals(4_000_000, paid.money().finances().get(CLUB).balance());
-        assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(owing, 3));
+        assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(owing, 3, 1));
+        assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(owing, 0, 5), "a stale page");
         assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(
-                withFinances(START, ClubFinances.opening(CLUB, 10).withLoans(List.of(BankLoan.of(1_000_000, 5)))), 0));
+                withFinances(START, ClubFinances.opening(CLUB, 10).withLoans(List.of(BankLoan.of(1_000_000, 5)))), 0, 1_000_000));
     }
 
     @Test
