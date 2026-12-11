@@ -609,7 +609,8 @@ public final class PreHistory {
         /**
          * The clubs with the biggest grounds in each division, the top half of it, whose grounds already meet the
          * grading of the division above. Without them every ground would start exactly at its own division's standard
-         * and the first season's promotions would all be refused.
+         * and the first season's promotions would all be refused. Half is a judgement: enough that most of a table's
+         * top two have a ground that grades, few enough that grading still bites.
          */
         private Set<Integer> ambitious() {
             Map<Division, List<Side>> byDivision = new EnumMap<>(Division.class);
@@ -623,7 +624,7 @@ public final class PreHistory {
 
         private static Division above(Division division) {
             return switch (division) {
-                case ONE -> null;
+                case ONE -> Division.ONE;
                 case TWO -> Division.ONE;
                 case THREE -> Division.TWO;
                 case FOUR -> Division.THREE;
@@ -634,7 +635,7 @@ public final class PreHistory {
         private Ground startingGround(Side side, boolean ambitious) {
             Ground base = staticGrounds.get(side.club.id());
             Division aimed = ambitious ? above(side.division) : side.division;
-            GroundRequirement needed = GroundGrading.STANDARD.requirements().get(aimed == null ? side.division : aimed);
+            GroundRequirement needed = GroundGrading.STANDARD.requirements().get(aimed);
             int staticCapacity = Math.max(1, base.capacity());
             double wanted = Math.clamp(side.capacity, 0.6 * staticCapacity, 1.8 * staticCapacity);
             if (needed != null) {

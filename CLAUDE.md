@@ -84,8 +84,8 @@ ball calculator profiles.
   Minds aren't saved either: `MatchMinds.of` rebuilds them from the scorecard on each request, so don't keep them
   beyond one.
 - **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
-  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` stands in for the cricket; only tests of the
-  cricket itself play real fixtures, and few weeks of them. Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
+  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` stands in for the cricket. Only tests of
+  the cricket itself play real fixtures, and a few weeks of them. Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
   setters for runs, wickets or status.
 - **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains
   why and what to change before ever writing to it.
