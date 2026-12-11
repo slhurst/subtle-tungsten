@@ -22,6 +22,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
  */
 public final class FieldChooser {
 
+    /** How far a batter's short-ball ability must be below their overall rating before they get a short-ball trap. */
+    static final int SHORT_BALL_WEAKNESS = 10;
+
     /** A batter who has faced fewer balls than this is new, and worth attacking. */
     static final int NEW_BATTER_BALLS = 12;
 
@@ -117,7 +120,7 @@ public final class FieldChooser {
             return FieldPreset.ATTACKING;
         }
         if (!spin && bowling.speedInMph() >= TargetChooser.SHORT_BALL_MPH
-                && batting.overallRating() - batting.shortBallAbility() >= TargetChooser.SHORT_BALL_WEAKNESS) {
+                && batting.overallRating() - batting.shortBallAbility() >= SHORT_BALL_WEAKNESS) {
             return FieldPreset.SHORT_BALL_TRAP;
         }
         // Overs alternate ends, and balls land at the end they're bowled towards

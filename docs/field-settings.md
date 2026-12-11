@@ -19,7 +19,6 @@ All nine steps are done. Still open:
 - Save the single barely differs from a Test's standard field, which already has most of its fielders in the ring and
   hardly anyone back: it saves a few percent of the scoring shots and gives away no more boundaries. That's how the
   two fields are, not a fault in the odds.
-- Bowlers don't bowl to their field: `TargetChooser` ignores it, so line and field only match by chance.
 
 ## Principles
 
@@ -111,7 +110,11 @@ All nine steps are done. Still open:
 - `UserCaptain` leaves the user's field as it is, unless auto-play hands the decision to the adviser. A field the user
   set for a bowler is kept for that bowler (see below), so the user isn't asked every over.
 - `MatchStage` shows the field to both sides. Batters reading it is in `docs/ideas.md`.
-- `TargetChooser` can later bowl to the field (short with a leg trap, wide of off with a packed off side).
+- Bowlers bowl to the field (`BowlingSituation.field`). A quick seamer bowls short to a field set for it (a close
+  catcher on the leg side and two out at square or behind), and only then, so whether to bounce a batter is the
+  captain's call through the field. A field with six or more on the leg side brings the stock ball's line a step
+  towards the pads, and one with seven or more on the off side takes it to the off channel. No preset is packed that
+  much, so the line only moves for a field the user has adjusted.
 
 ### The user's control
 
