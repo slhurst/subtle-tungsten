@@ -96,6 +96,39 @@ public sealed interface Decision {
     }
 
     /**
+     * Sponsors have made offers for slots the club has vacant. They wait for the user until the week is played, when the
+     * club's commercial staff take the best of each.
+     */
+    record SponsorOffers(int clubId, int slots) implements Decision {
+        @Override
+        public boolean blocking() {
+            return false;
+        }
+    }
+
+    /**
+     * Work on the ground has finished.
+     */
+    record BuildingFinished(int clubId, String what) implements Decision {
+        @Override
+        public boolean blocking() {
+            return false;
+        }
+    }
+
+    /**
+     * A bank loan is in its last weeks, or has just been paid off.
+     *
+     * @param weeksLeft the instalments to go, 0 if it's repaid
+     */
+    record LoanDue(int clubId, long outstanding, int weeksLeft) implements Decision {
+        @Override
+        public boolean blocking() {
+            return false;
+        }
+    }
+
+    /**
      * Nothing needs the user: the world has played as far as one call goes without something to say. Another call
      * carries on.
      */

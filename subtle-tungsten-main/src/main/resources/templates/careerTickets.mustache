@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Ticket prices · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    {{> partials/moneyNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Ticket prices</h1>
+                <p>Tickets cost <strong id="ticketPrice">{{priceText}}</strong>, against {{usual}} at a club of your level.
+                    {{#chosen}}You set this price, and it stays until you change it.{{/chosen}}
+                    {{^chosen}}The club moves it with the crowds until you set it yourself.{{/chosen}}
+                    {{#recentFill}}Your latest crowds filled {{recentFill}}% of the ground.{{/recentFill}}</p>
+                <form action="/career/tickets" method="post" class="row g-2 align-items-end mb-2">
+                    <div class="col-auto">
+                        <label for="price" class="form-label">New price (£)</label>
+                        <input type="number" class="form-control" id="price" name="price" min="{{cheapest}}" max="{{dearest}}" value="{{price}}" required>
+                    </div>
+                    <div class="col-auto"><button type="submit" class="btn btn-primary" id="setPrice">Set the price</button></div>
+                </form>
+                {{#chosen}}
+                <form action="/career/tickets/reset" method="post"><button type="submit" class="btn btn-sm btn-outline-secondary">Let the club set it</button></form>
+                {{/chosen}}
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">What a price would draw</h2>
+                <p class="text-body-secondary small">An estimate for a Saturday T20 against a club like yours; weather, the opposition and the day change it. Dearer tickets earn more only while the crowd holds up.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="projections">
+                        <thead><tr><th>Price</th><th class="text-end">Crowd</th><th class="text-end">Full</th><th class="text-end">Gate</th></tr></thead>
+                        <tbody>
+                        {{#projections}}<tr{{#current}} class="table-active fw-semibold"{{/current}}><td>{{price}}</td><td class="text-end">{{crowd}}</td><td class="text-end">{{fill}}%</td><td class="text-end">{{gate}}</td></tr>{{/projections}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

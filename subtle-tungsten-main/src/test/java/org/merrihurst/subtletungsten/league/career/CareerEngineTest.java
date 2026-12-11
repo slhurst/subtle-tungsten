@@ -95,7 +95,9 @@ class CareerEngineTest {
         for (int club : career.competition().divisions().keySet()) {
             long players = career.market().contracts().stream().filter(c -> c.clubId() == club).count();
             assertTrue(players >= 18 && players <= 28, club + " has " + players);
-            assertFalse(career.money().sponsorships().get(club).isEmpty(), club + " has a sponsor");
+            // The user's club has offers waiting for them instead (see UserFinance)
+            assertTrue(club == KENT ? !career.money().commerce().offersFor(club).isEmpty()
+                    : !career.money().sponsorships().get(club).isEmpty(), club + " has a sponsor");
             assertTrue(career.money().ticketPrices().get(club) > 0);
             assertTrue(career.management().targetsFor(club).isPresent());
         }

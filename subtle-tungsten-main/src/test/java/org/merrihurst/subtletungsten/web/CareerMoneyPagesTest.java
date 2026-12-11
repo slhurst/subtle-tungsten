@@ -1,0 +1,114 @@
+package org.merrihurst.subtletungsten.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import java.io.IOException;
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The money pages of a career: finances, ticket prices, sponsors and the stadium.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class CareerMoneyPagesTest {
+
+    @LocalServerPort
+    int port;
+
+    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private String get(String path) throws IOException, InterruptedException {
+        HttpResponse<String> response = send(request(path));
+        assertEquals(200, response.statusCode(), response::body);
+        return response.body();
+    }
+
+    private HttpResponse<String> post(String path, String form) throws IOException, InterruptedException {
+        return send(request(path).header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)));
+    }
+
+    private static String first(String html, String regex) {
+        Matcher m = Pattern.compile(regex, Pattern.DOTALL).matcher(html);
+        assertTrue(m.find(), regex + " in " + html);
+        return m.group(1);
+    }
+
+    private static String enc(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void theMoneyPagesAreReadAndTheUsersChoicesMade() throws Exception {
+        get("/");
+        for (String page : new String[]{"/career/finances", "/career/tickets", "/career/sponsors",
+                "/career/stadium"}) {
+            assertTrue(get(page).contains("Start a career"), page);
+        }
+        post("/career/new", "name=Sam&club=18&seed=42");
+
+        String finances = get("/career/finances");
+        assertTrue(finances.contains("Bank balance") && finances.contains("Forecast"), finances);
+        
+        assertEquals(409, post("/career/finances/repay", "loan=5&owing=1").statusCode());
+
+        // Sponsors: offers wait at the start, and the hub points to them
+        assertTrue(get("/career").contains("/career/sponsors"));
+        String sponsors = get("/career/sponsors");
+        String offer = first(sponsors, "name=\"offer\" value=\"([^\"]+)\"").replace("&#39;", "'");
+        assertEquals(409, post("/career/sponsors/accept", "offer=nonsense").statusCode());
+        assertEquals(200, post("/career/sponsors/negotiate", "offer=" + enc(offer)).statusCode());
+        assertEquals(409, post("/career/sponsors/negotiate", "offer=" + enc(offer)).statusCode());
+        String after = get("/career/sponsors");
+        if (after.contains("name=\"offer\" value=\"" + offer + "\"")) {
+            assertEquals(200, post("/career/sponsors/accept", "offer=" + enc(offer)).statusCode());
+            assertTrue(get("/career/sponsors").contains("id=\"deals\""));
+        }
+        String again = get("/career/sponsors");
+        if (again.contains("name=\"offer\"")) {
+            String next = first(again, "name=\"offer\" value=\"([^\"]+)\"").replace("&#39;", "'");
+            assertEquals(200, post("/career/sponsors/decline", "offer=" + enc(next)).statusCode());
+        }
+
+        // Ticket prices
+        String tickets = get("/career/tickets");
+        assertTrue(tickets.contains("What a price would draw"), tickets);
+        assertEquals(409, post("/career/tickets", "price=100000").statusCode());
+        assertTrue(post("/career/tickets", "price=31").body().contains("£31"));
+        assertEquals(200, post("/career/tickets/reset", "").statusCode());
+
+        // The stadium
+        String stadium = get("/career/stadium");
+        assertTrue(stadium.contains("Ground grading"), stadium);
+        String project = first(stadium, "<option value=\"([^\"]+)\">").replace("&#39;", "'");
+        assertEquals(400, post("/career/stadium/build", "project=" + enc(project) + "&funding=NOPE").statusCode());
+        assertEquals(409, post("/career/stadium/build", "project=nothing&funding=CASH").statusCode());
+        assertEquals(200, post("/career/stadium/build", "project=" + enc(project) + "&funding=LOAN").statusCode());
+        assertTrue(get("/career/stadium").contains("Under way"));
+        assertTrue(get("/career/finances").contains("Bank loans"));
+
+        // Carrying on settles offers left alone, and results show crowds once a home fixture is played
+        String hub = post("/career/continue", "").body();
+        assertTrue(hub.contains("Your fixture"), hub);
+    }
+}

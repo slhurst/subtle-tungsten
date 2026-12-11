@@ -12,6 +12,7 @@
     <div class="alert alert-warning" role="alert">The career isn't being saved, so recent play will be lost if the app restarts.</div>
     {{/unsaved}}
     <div class="vstack gap-4">
+        {{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-info{{/serious}} mb-0" role="alert"><a href="{{href}}" class="alert-link">{{text}}</a></div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
         <section class="card">
             <div class="card-body p-4">
                 <h1 class="h3 mb-1">{{#employed}}{{club}}{{/employed}}{{^employed}}{{manager}}, without a club{{/employed}}</h1>

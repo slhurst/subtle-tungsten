@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
@@ -140,7 +141,7 @@ public final class CareerEngine {
         career = career.withMarket(Treasury.sync(career));
         Rollover rollover = new Rollover(repository, players, new Weekly(repository, simulator, choicesFor(career)),
                 choicesFor(career));
-        Career begun = rollover.begin(career).career();
+        Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
                 + repository.club(begun.userClub().orElseThrow()).name())));
     }
@@ -210,7 +211,20 @@ public final class CareerEngine {
     private record Ticked(Career career, List<Advance.Result> played, List<Decision> arrivals) {
     }
 
-    private Ticked tick(Career career) {
+    /**
+     * One week, with the user's own money business around it: offers they left alone lapse before it, and what it
+     * brought in or finished is told after.
+     */
+    private Ticked tick(Career start) {
+        Career career = UserFinance.lapse(start);
+        Ticked ticked = week(career);
+        UserFinance.Result finance = UserFinance.afterTick(career, ticked.career());
+        List<Decision> arrivals = new ArrayList<>(ticked.arrivals());
+        arrivals.addAll(finance.arrivals());
+        return new Ticked(finance.career(), ticked.played(), arrivals);
+    }
+
+    private Ticked week(Career career) {
         Matchmaking.ClubChoicesFor choices = choicesFor(career);
         Weekly weekly = new Weekly(repository, simulator, choices);
         if (career.week() == 0) {

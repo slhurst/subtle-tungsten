@@ -83,6 +83,7 @@ public class CareerHubController {
         }
         Optional<Decision> pending = careers.pending(visit.clientId());
         pending.ifPresent(decision -> putDecision(model, decision, names));
+        MoneyAlerts.put(model, career);
         return CareerPages.page("careerHub", model);
     }
 

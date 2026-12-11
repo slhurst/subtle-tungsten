@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Attendance;
 import org.merrihurst.subtletungsten.league.finance.Cash;
@@ -250,6 +251,7 @@ final class Weekly {
         private final List<HomeDay> homeDays = new ArrayList<>();
         private final List<Cash> other = new ArrayList<>();
         private int travelDays;
+        private final Map<Long, Commerce.Crowd> crowds = new HashMap<>();
     }
 
     private Career money(Career career, Clubs clubs, MarketBook book, List<Fixture> fixtures,
@@ -297,7 +299,10 @@ final class Weekly {
                 }
             }
         }
-        Career updated = career.withMoney(career.money().withFinances(finances).withFills(fills))
+        Map<Long, Commerce.Crowd> crowdsHeld = new HashMap<>();
+        takings.values().forEach(t -> crowdsHeld.putAll(t.crowds));
+        Career updated = career.withMoney(career.money().withFinances(finances).withFills(fills)
+                        .withCommerce(career.money().commerce().withCrowdsAdded(crowdsHeld)))
                 .withCompetition(career.competition().withDeductions(deductions));
         for (int i = 0; i < forcedSales.size(); i++) {
             updated = forcedSale(updated, forcedSales.get(i), forcedCounts.get(i), news);
@@ -338,6 +343,7 @@ final class Weekly {
         boolean lit = clubs.ground(owner).floodlights();
         long gate = 0;
         double fillTotal = 0;
+        long crowdTotal = 0;
         for (int d = 0; d < daysHeld; d++) {
             DayOfWeek day = matchDays.first().plus(d);
             boolean holiday = SeasonCalendar.holidayWeeks().contains(fixture.week())
@@ -356,11 +362,17 @@ final class Weekly {
             }
             Attendance attendance = AttendanceModel.attendance(matchDay, random);
             fillTotal += attendance.fill();
+            crowdTotal += attendance.crowd();
             gate += attendance.crowd() * price;
             if (!neutral) {
                 takings.computeIfAbsent(home, _ -> new Takings()).homeDays
                         .add(new HomeDay(attendance.crowd(), price, fixture.isCup()));
             }
+        }
+        // Only the user's own crowds are read, so only they are kept
+        if (!washedOut && career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())) {
+            takings.computeIfAbsent(home, _ -> new Takings()).crowds.put(fixture.id(), new Commerce.Crowd(
+                    (int) Math.round((double) crowdTotal / daysHeld), capacity));
         }
         int travel = fourDay ? daysHeld : 1;
         takings.computeIfAbsent(away, _ -> new Takings()).travelDays += travel;

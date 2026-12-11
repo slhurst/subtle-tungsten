@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Finances · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    {{> partials/moneyNav}}
+    <div class="vstack gap-4">
+        {{#administration}}<div class="alert alert-danger" role="alert" id="administrationWarning">The club is in administration: it can't buy players or borrow until it's back in the black.</div>{{/administration}}
+        {{#danger}}<div class="alert alert-danger" role="alert" id="dangerWarning">The club is {{balance}} overdrawn, near its limit of {{overdraft}}. Past it, the club goes into administration, loses points and has to sell players.</div>{{/danger}}
+        {{#overdrawn}}<div class="alert alert-warning" role="alert" id="overdrawnWarning">The club is overdrawn ({{balance}}). Its limit is {{overdraft}}.</div>{{/overdrawn}}
+        {{#forecastNegative}}<div class="alert alert-warning" role="alert" id="forecastWarning">At this rate the club ends the season at {{forecast}}.</div>{{/forecastNegative}}
+
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Finances</h1>
+                <dl class="row mb-0">
+                    <dt class="col-6 col-sm-4">Bank balance</dt><dd class="col-6 col-sm-8" id="balance">{{balance}}</dd>
+                    <dt class="col-6 col-sm-4">Overdraft limit</dt><dd class="col-6 col-sm-8">{{overdraft}}</dd>
+                    <dt class="col-6 col-sm-4">Wage bill</dt><dd class="col-6 col-sm-8" id="wageBill">{{wageBill}} a year{{#wageBudget}}, against the board's budget of {{wageBudget}}{{#overBudget}} <span class="text-danger">(over budget)</span>{{/overBudget}}{{/wageBudget}}</dd>
+                    <dt class="col-6 col-sm-4">Forecast</dt><dd class="col-6 col-sm-8" id="forecast">{{forecast}} at the end of the season <span class="text-body-secondary small">(an estimate: cup ties and signings will change it)</span></dd>
+                    <dt class="col-6 col-sm-4">Bank loans</dt><dd class="col-6 col-sm-8">{{debt}} owed; the bank would lend {{borrowing}} more</dd>
+                </dl>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Ledger</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="ledger">
+                        <thead><tr><th>&nbsp;</th><th class="text-end">{{seasonNow}}</th><th class="text-end">{{seasonBefore}}</th></tr></thead>
+                        <tbody>
+                        {{#anyIncome}}<tr class="table-light"><th colspan="3">Income</th></tr>{{/anyIncome}}
+                        {{#income}}<tr><td>{{category}}</td><td class="text-end">{{thisSeason}}</td><td class="text-end">{{lastSeason}}</td></tr>{{/income}}
+                        {{#anyCosts}}<tr class="table-light"><th colspan="3">Costs</th></tr>{{/anyCosts}}
+                        {{#costs}}<tr><td>{{category}}</td><td class="text-end">{{thisSeason}}</td><td class="text-end">{{lastSeason}}</td></tr>{{/costs}}
+                        </tbody>
+                    </table>
+                </div>
+                {{^anyIncome}}{{^anyCosts}}<p class="text-body-secondary mb-0">Nothing has been posted yet.</p>{{/anyCosts}}{{/anyIncome}}
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Bank loans</h2>
+                {{#loans}}
+                <p class="d-flex justify-content-between align-items-center mb-2">
+                    <span>{{principal}} borrowed; {{repayment}} a week for {{weeksLeft}} more weeks; {{outstanding}} still owed</span>
+                    <form action="/career/finances/repay" method="post">
+                        <input type="hidden" name="loan" value="{{index}}"><input type="hidden" name="owing" value="{{owing}}"><input type="hidden" name="owing" value="{{owing}}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Pay off now</button>
+                    </form>
+                </p>
+                {{/loans}}
+                {{^anyLoans}}<p class="text-body-secondary mb-0">The club owes the bank nothing.</p>{{/anyLoans}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
