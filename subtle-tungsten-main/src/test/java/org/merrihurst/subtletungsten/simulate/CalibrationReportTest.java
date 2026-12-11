@@ -187,13 +187,15 @@ class CalibrationReportTest {
 
     /**
      * Landings are tuned to balance out, so on a balanced pitch with no features the detailed mode should score and
-     * take wickets about as the neutral one does.
+     * take wickets about as the neutral one does. It takes a thousand innings of each, as wides are rare enough in a
+     * Test that two hundred leave their ratio a long way from its true value either way.
      */
     @Test
     void landingsAboutBalanceOutOnABalancedPitch() throws ExecutionException, InterruptedException {
         for (MatchType matchType : MatchType.values()) {
-            CalibrationReport neutral = simulate(matchType).report();
-            CalibrationReport detailed = inningsSimulator.detailedAnalysis(200, matchType,
+            CalibrationReport neutral = inningsSimulator.massAnalysis(1000, matchType,
+                    InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND).report();
+            CalibrationReport detailed = inningsSimulator.detailedAnalysis(1000, matchType,
                     InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND,
                     PitchSurface.NEUTRAL).report();
 
