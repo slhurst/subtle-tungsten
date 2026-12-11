@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS club (
 	county_id integer, -- the county club a city club shares its catchment with; null for a county
 	-- where the club plays in a career with no pre-history
 	starting_division varchar(20) not null CHECK (starting_division IN ('ONE', 'TWO', 'THREE', 'FOUR', 'NATIONAL_NORTH', 'NATIONAL_SOUTH')),
+	latitude real not null, -- degrees north, for telling which club is nearest the border between the regions
 	FOREIGN KEY(county_id) REFERENCES club(id)
 );
 
