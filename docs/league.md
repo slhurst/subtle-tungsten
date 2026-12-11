@@ -215,7 +215,8 @@ need the extra overs to force results. `oversPerDay` is already a parameter of `
 **Declarations.** `DeclarationRule` has a set of thresholds for each length of match (`Thresholds.TEST` and
 `Thresholds.FOUR_DAY`). Generated sides score about 300 in a four-day innings, so the big-total thresholds never come
 into play, and what mattered was the third-innings chase rate: at the Test's, nine matches in ten had a result.
-`FourDayCalibrationTest` plays Division Two sides from a generated world and prints the mix. Over 400 matches:
+`FourDayCalibrationTest` plays Division Two sides from a generated world and prints the mix (run it with
+`-DfourDayMatches=400` for the figures here). Over 400 matches:
 
 | Chase rate (fresh pitch, fall over the match) | Home wins | Away wins | Draws | Declared in innings 1, 2, 3 |
 |----|----|----|----|----|

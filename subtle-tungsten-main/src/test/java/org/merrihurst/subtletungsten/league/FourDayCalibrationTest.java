@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -34,8 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Plays four-day fixtures between generated sides of the same division and checks that the mix of results and scores
  * is plausible for county cricket, which is how {@code DeclarationRule}'s four-day thresholds were calibrated. It
- * prints what it saw, so that they can be tuned by running it. The real county game ends in a result about two times in
- * three.
+ * prints what it saw, so that they can be tuned by running it with {@code -DfourDayMatches=400}. The band it asserts
+ * on a short run is deliberately loose; the tuning is in the numbers printed, which {@code docs/league.md} records. The
+ * real county game ends in a result about two times in three.
  */
 class FourDayCalibrationTest {
 
@@ -64,7 +66,7 @@ class FourDayCalibrationTest {
     }
 
     @Test
-    void fourDayMatchesBetweenGeneratedSidesEndInAResultAboutTwiceInThree() {
+    void fourDayMatchesBetweenGeneratedSidesHaveAPlausibleMixOfResults() {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         List<Integer> division = clubs.startingDivisions().entrySet().stream()
                 .filter(e -> e.getValue() == Division.TWO).map(Map.Entry::getKey).sorted().toList();
@@ -93,7 +95,7 @@ class FourDayCalibrationTest {
         int draws = outcomes.getOrDefault(Outcome.DRAW, 0);
         double meanFirst = firstInningsRuns.stream().mapToInt(Integer::intValue).average().orElse(0);
         System.out.printf("Four-day calibration, %d matches: %s; mean first innings %.0f; declarations by innings %s;"
-                        + " mean days played %.2f%n", MATCHES, outcomes, meanFirst, java.util.Arrays.toString(declared),
+                        + " mean days played %.2f%n", MATCHES, outcomes, meanFirst, Arrays.toString(declared),
                 (double) daysPlayed[0] / MATCHES);
 
         double drawShare = (double) draws / MATCHES;
