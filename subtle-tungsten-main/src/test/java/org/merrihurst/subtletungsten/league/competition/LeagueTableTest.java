@@ -137,6 +137,21 @@ class LeagueTableTest {
     }
 
     @Test
+    void noResultAndAbandonedMatchesLeaveNetRunRateAlone() {
+        play(T20, 1, 2, NO_RESULT, new SideScore(150, 3, 100), new SideScore(20, 1, 20));
+        play(ONE_DAY, 1, 2, ABANDONED, new SideScore(50, 0, 60), new SideScore(0, 0, 0));
+        LeagueTable table = table(List.of(1, 2));
+        assertNull(table.standingOf(1).netRunRate());
+        assertNull(table.standingOf(2).netRunRate());
+        play(ONE_DAY, 1, 2, HOME_WIN, new SideScore(240, 6, 300), new SideScore(120, 10, 300));
+        assertEquals(2.4, table().standingOf(1).netRunRate(), 1e-9);
+    }
+
+    private LeagueTable table() {
+        return table(List.of(1, 2));
+    }
+
+    @Test
     void lotsDecideWhatNothingElseCanAndStayPut() {
         Set<List<Integer>> orders = new HashSet<>();
         for (int seed = 0; seed < 20; seed++) {
