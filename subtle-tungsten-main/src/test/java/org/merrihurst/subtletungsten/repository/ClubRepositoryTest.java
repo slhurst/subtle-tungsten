@@ -75,6 +75,7 @@ class ClubRepositoryTest {
         double south = clubs.clubs().stream().filter(c -> c.region() == Region.SOUTH)
                 .mapToDouble(northing).average().orElseThrow();
         assertTrue(north > south + 1);
+        clubs.clubs().forEach(c -> assertTrue(northing.applyAsDouble(c) > 49 && northing.applyAsDouble(c) < 56, c.name()));
         Club amateurSouth = new Club(1001, "A", "A", ClubKind.COUNTY, Region.SOUTH, 1, 1900, "#000000", "#ffffff");
         Club amateurNorth = new Club(1002, "B", "B", ClubKind.COUNTY, Region.NORTH, 1, 1900, "#000000", "#ffffff");
         assertTrue(northing.applyAsDouble(amateurNorth) > northing.applyAsDouble(amateurSouth));

@@ -107,7 +107,8 @@ public final class ClubRepository {
     /**
      * @return how far north a club is, in degrees of latitude, for {@code PromotionRelegation}. A club that isn't a
      * county or city one (an amateur club, which a career generates) has no place, so it's given a typical latitude
-     * for its region
+     * for its region, which is well clear of the border, so that such a club is the last to be moved across it.
+     * Latitude only approximates distance from the border, which slopes: some northern clubs lie south of southern ones
      */
     public ToDoubleFunction<Club> northing() {
         return club -> {
