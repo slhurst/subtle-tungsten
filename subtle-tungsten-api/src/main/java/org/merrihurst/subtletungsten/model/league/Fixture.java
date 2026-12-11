@@ -15,7 +15,7 @@ public record Fixture(long id, int season, int week, CompetitionFormat format, D
                       int homeClubId, int awayClubId, boolean neutralVenue) {
     public Fixture {
         Objects.requireNonNull(format, "format");
-        if ((division == null) == (cupRound == 0)) {
+        if (cupRound < 0 || (division == null) == (cupRound == 0)) {
             throw new IllegalArgumentException("A fixture is either in a division or in a cup round");
         }
         if (homeClubId == awayClubId) {

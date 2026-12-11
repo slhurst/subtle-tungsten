@@ -33,6 +33,8 @@ class LeagueTypesTest {
                 () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, Division.ONE, 1, 1, 2, false));
         assertThrows(IllegalArgumentException.class,
                 () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, Division.ONE, 0, 1, 1, false));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, null, -1, 1, 2, false));
     }
 
     @Test
