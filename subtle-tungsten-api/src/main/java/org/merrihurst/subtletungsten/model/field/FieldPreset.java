@@ -127,7 +127,7 @@ public enum FieldPreset {
         @Override
         public Field field(InningsPhase phase, BowlingStyle style) {
             // A spinner's usual field at the death already has four out, mostly straight, where a spinner is hit, so the
-            // fifth goes to square leg for the slog-sweep rather than to the pace bowler's long leg and deep point
+            // fifth goes to square leg for the slog-sweep rather than to the pace bowler's long leg and deep point.
             return style.isSpin()
                     ? Field.of(POINT, COVER, MIDWICKET, SHORT_FINE_LEG, DEEP_COVER, LONG_OFF, LONG_ON, DEEP_MIDWICKET,
                     DEEP_SQUARE_LEG)
