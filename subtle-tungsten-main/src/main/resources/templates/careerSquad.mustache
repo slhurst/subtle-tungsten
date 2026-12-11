@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Squad · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{{club}}'s squad</h1>
+                <dl class="row mb-3">
+                    <dt class="col-6 col-sm-3">Players</dt><dd class="col-6 col-sm-9">{{size}}</dd>
+                    <dt class="col-6 col-sm-3">Full-time</dt><dd class="col-6 col-sm-9">{{fullTime}}</dd>
+                    <dt class="col-6 col-sm-3">Wage bill</dt><dd class="col-6 col-sm-9">{{wageBill}} a year, against a budget of {{wageBudget}}{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</dd>
+                    {{#nextFixture}}<dt class="col-6 col-sm-3">Next</dt><dd class="col-6 col-sm-9">Week {{nextWeek}}: {{nextFixture}}. <a href="/career/squad/pick?fixtureId={{nextFixtureId}}" id="pickSide">Pick your side</a></dd>{{/nextFixture}}
+                </dl>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="squad">
+                        <thead>
+                        <tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end">Form</th><th>Tiredness</th><th>Injury risk</th><th>Status</th><th>Contract</th><th class="text-end">M</th><th class="text-end">Runs</th><th class="text-end">Wkts</th></tr>
+                        </thead>
+                        <tbody>
+                        {{#players}}
+                        <tr{{#unavailable}} class="text-body-secondary"{{/unavailable}}>
+                            <td><a href="/career/squad/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}{{#borrowed}} <span class="badge text-bg-info">Loan</span>{{/borrowed}}</td>
+                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{form}}</td><td>{{tiredness}}</td><td>{{risk}}</td><td>{{status}}</td>
+                            <td>{{contract}}{{#expiring}} <span class="badge text-bg-warning">Expires</span>{{/expiring}}</td>
+                            <td class="text-end">{{matches}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{wickets}}</td>
+                        </tr>
+                        {{/players}}
+                        </tbody>
+                    </table>
+                </div>
+                {{#anyLentOut}}
+                <h2 class="h6 mt-3">Out on loan</h2>
+                <ul class="list-unstyled mb-0">
+                    {{#lentOut}}<li><a href="/career/squad/player?id={{id}}">{{name}}</a> ({{role}}, {{age}})</li>{{/lentOut}}
+                </ul>
+                {{/anyLentOut}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

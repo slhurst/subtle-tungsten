@@ -1,0 +1,186 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.career.ClubService;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.SquadDesk;
+import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.market.Role;
+import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * Picking the side for one of the user's fixtures: the XI in batting order, the wicketkeeper and the reserves, from
+ * those who are fit and free to play. The computer's choice is there to start from. What the user picks is the side
+ * their match is played with, or simulated with.
+ */
+@Controller
+public class SquadPickController {
+
+    private static final int XI = 11;
+    private static final String SLOT = "slot_";
+    private static final String RESERVE = "R";
+
+    private final ClientSession clientSession;
+    private final CareerService careers;
+    private final ClubService club;
+    private final SquadDesk squad;
+    private final ClubRepository clubs;
+
+    public SquadPickController(ClientSession clientSession, CareerService careers, ClubService club, SquadDesk squad,
+                               ClubRepository clubs) {
+        this.clientSession = clientSession;
+        this.careers = careers;
+        this.club = club;
+        this.squad = squad;
+        this.clubs = clubs;
+    }
+
+    /**
+     * A place in the batting order to choose.
+     */
+    public record Slot(String value, String label, boolean selected) {
+    }
+
+    /**
+     * A player who might be picked.
+     */
+    public record Candidacy(int id, String name, String role, int age, boolean overseas, int ability, String form,
+                            String risk, String tiredness, boolean pickable, String why, boolean canKeep,
+                            boolean keeper, List<Slot> slots) {
+    }
+
+    @GetMapping("/career/squad/pick")
+    public ModelAndView pick(@RequestParam(name = "fixtureId", required = false) Long fixtureId,
+                             HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        return page(fixtureId, null, request, response, model);
+    }
+
+    private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
+                              HttpServletResponse response, Map<String, Object> model) {
+        CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
+        Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
+        if (elsewhere.isPresent()) {
+            return elsewhere.get();
+        }
+        Career career = visit.career().orElseThrow();
+        Fixture fixture = SquadController.upcoming(squad, career, fixtureId);
+        List<Candidate> roster = squad.candidates(career, fixture);
+        Optional<Selection> picked = squad.picked(career, fixture);
+        Selection shown = picked.orElseGet(() -> squad.suggest(career, fixture));
+        int day = SeasonDays.start(fixture);
+        List<Candidacy> candidates = roster.stream().map(c -> candidacy(c, shown, day))
+                .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
+                        .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
+        CareerPages.menu(model, CareerPages.Page.SQUAD, career);
+        model.put("fixtureId", fixture.id());
+        model.put("fixture", new Clubs(clubs, career).describe(fixture));
+        model.put("week", fixture.week());
+        model.put("candidates", candidates);
+        model.put("picked", picked.isPresent());
+        model.put("maxOverseas", SquadSelector.MAX_OVERSEAS);
+        if (message != null) {
+            model.put("message", message);
+        }
+        return CareerPages.page("careerPick", model);
+    }
+
+    private static int position(Selection selection, int id) {
+        int xi = selection.xi().indexOf(id);
+        return xi >= 0 ? xi : selection.squad().contains(id) ? XI : XI + 1;
+    }
+
+    private static Candidacy candidacy(Candidate c, Selection shown, int day) {
+        PlayerCondition condition = c.condition().restedTo(day);
+        boolean fit = condition.fitOn(day);
+        boolean pickable = fit && c.available();
+        String why = !fit ? "Injured, out " + condition.weeksOut(day) + " more weeks" : !c.available() ? "At work" : "";
+        int id = c.player().id();
+        int at = shown.xi().indexOf(id);
+        String chosen = at >= 0 ? String.valueOf(at + 1) : shown.squad().contains(id) ? RESERVE : "";
+        List<Slot> slots = new ArrayList<>();
+        slots.add(new Slot("", "-", chosen.isEmpty()));
+        slots.add(new Slot(RESERVE, "Reserve", chosen.equals(RESERVE)));
+        for (int i = 1; i <= XI; i++) {
+            slots.add(new Slot(String.valueOf(i), "Bats " + i, chosen.equals(String.valueOf(i))));
+        }
+        boolean canKeep = c.player().player().wicketkeeper();
+        return new Candidacy(id, c.player().player().name(), roleLabel(Role.of(c.player().player())),
+                c.player().age(), c.player().overseas(), PlayerValuation.ability(c.player().player()),
+                String.format("%+d", Math.round(condition.form())), Injuries.ON.risk(c.player(), condition.load()).label(),
+                SquadDesk.tiredness(condition.load()), pickable, why, canKeep, canKeep && shown.keeperId() == id,
+                slots);
+    }
+
+    private static String roleLabel(Role role) {
+        return switch (role) {
+            case KEEPER -> "Keeper";
+            case BATTER -> "Batter";
+            case PACE -> "Pace bowler";
+            case SPIN -> "Spin bowler";
+        };
+    }
+
+    @PostMapping("/career/squad/pick")
+    public ModelAndView save(@RequestParam("fixtureId") long fixtureId,
+                             @RequestParam(name = "action", defaultValue = "save") String action,
+                             @RequestParam(name = "keeper", defaultValue = "0") int keeper,
+                             @RequestParam Map<String, String> form, HttpServletRequest request,
+                             HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
+        try {
+            switch (action) {
+                case "suggest" -> club.useSuggestion(clientId, fixtureId);
+                case "clear" -> club.clearPick(clientId, fixtureId);
+                case "save" -> {
+                    Map<Integer, Integer> batting = new TreeMap<>();
+                    Set<Integer> reserves = new HashSet<>();
+                    for (Map.Entry<String, String> entry : form.entrySet()) {
+                        if (entry.getKey().startsWith(SLOT) && !entry.getValue().isBlank()) {
+                            int id = Integer.parseInt(entry.getKey().substring(SLOT.length()));
+                            if (entry.getValue().equals(RESERVE)) {
+                                reserves.add(id);
+                            } else if (batting.put(Integer.parseInt(entry.getValue()), id) != null) {
+                                throw new IllegalArgumentException("Two players are set to bat in the same place");
+                            }
+                        }
+                    }
+                    club.pick(clientId, fixtureId, new ArrayList<>(batting.values()), reserves, keeper);
+                }
+                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
+            }
+        } catch (NumberFormatException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A batting place isn't a number");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return page(fixtureId, e.getMessage(), request, response, model);
+        }
+        return new ModelAndView("redirect:/career/squad/pick?fixtureId=" + fixtureId);
+    }
+}

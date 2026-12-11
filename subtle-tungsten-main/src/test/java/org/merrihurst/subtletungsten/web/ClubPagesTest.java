@@ -1,0 +1,130 @@
+package org.merrihurst.subtletungsten.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import java.io.IOException;
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The squad and market pages of a career, used as the user would.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class ClubPagesTest {
+
+    @LocalServerPort
+    int port;
+
+    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private String get(String path) throws IOException, InterruptedException {
+        HttpResponse<String> response = send(request(path));
+        assertEquals(200, response.statusCode(), response::body);
+        return response.body();
+    }
+
+    private HttpResponse<String> post(String path, String form) throws IOException, InterruptedException {
+        return send(request(path).header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)));
+    }
+
+    private static String first(String page, String pattern) {
+        Matcher matcher = Pattern.compile(pattern).matcher(page);
+        assertTrue(matcher.find(), pattern + " in " + page);
+        return matcher.group(1);
+    }
+
+    @Test
+    void theSquadAndTheMarketAreUsedThroughTheirPages() throws Exception {
+        get("/");
+        // Without a career the pages send the browser to start one
+        for (String page : new String[]{"/career/squad", "/career/market", "/career/squad/pick"}) {
+            assertTrue(get(page).contains("Start a career"), page);
+        }
+        post("/career/new", "name=Sam&club=18&seed=42");
+
+        String hub = get("/career");
+        assertTrue(hub.contains("Your club's business"), "the window is open in the pre-season");
+
+        String squad = get("/career/squad");
+        assertTrue(squad.contains("Injury risk") && squad.contains("Wage bill"), squad);
+        String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
+        String page = get(player);
+        assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
+        assertEquals(404, send(request("/career/squad/player?id=999999")).statusCode());
+        String id = first(player, "id=(\\d+)");
+        assertTrue(post("/career/squad/lend", "id=" + id + "&club=18&wageShare=100&until=24").body()
+                .contains("no such club"), "not to yourself");
+        assertEquals(409, post("/career/squad/lend", "id=" + id + "&club=1&wageShare=100&until=99").statusCode());
+        assertTrue(post("/career/squad/renew", "id=" + id + "&wage=1&seasons=1&fullTime=true").body()
+                .contains("id=\"message\""), "a refused renewal says why");
+
+        // The first fixture: pick the side
+        String next = post("/career/continue", "").body();
+        assertTrue(next.contains("Pick your side"), next);
+        String fixture = first(next, "pick\\?fixtureId=(\\d+)");
+        String pick = get("/career/squad/pick?fixtureId=" + fixture);
+        assertTrue(pick.contains("selectors would pick"), pick);
+        assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body()
+                .contains("This is your pick"));
+        String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();
+        assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
+        assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());
+        assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&slot_1=x").statusCode());
+        assertEquals(404, send(request("/career/squad/pick?fixtureId=1")).statusCode());
+        assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=clear").body()
+                .contains("selectors would pick"));
+        assertTrue(post("/career/play", "fixtureId=" + fixture).statusCode() == 200);
+
+        // The market
+        String market = get("/career/market");
+        assertTrue(market.contains("Transfer market") && market.contains("Free agents"), market);
+        assertTrue(get("/career/market?q=a&role=PACE&maxAge=30&search=1").contains("Players found"));
+        assertEquals(400, send(request("/career/market?role=NOPE")).statusCode());
+        String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");
+        String offer = get(agent);
+        assertTrue(offer.contains("Sign him"), offer);
+        String agentId = first(agent, "id=(\\d+)");
+        assertEquals(200, post("/career/market/offer", "id=" + agentId + "&wage=1&seasons=1&fullTime=true")
+                .statusCode());
+        assertEquals(404, send(request("/career/market/player?id=999999")).statusCode());
+        assertEquals(409, post("/career/market/approach", "id=" + agentId + "&action=accept").statusCode());
+        assertEquals(400, post("/career/market/approach", "id=" + agentId + "&action=dance").statusCode());
+        assertTrue(post("/career/market/borrow", "id=" + agentId + "&wageShare=100&until=24").body()
+                .contains("another club"));
+
+        // A player of another club can be bid for, or borrowed
+        String club = get("/career/market?q=&search=1");
+        String other = first(club, "href=\"(/career/market/player\\?id=\\d+)\"");
+        String otherPage = get(other);
+        assertTrue(otherPage.contains("Make an offer") && otherPage.contains("Borrow him"), otherPage);
+    }
+
+    @Test
+    void aManagerWithoutAClubHasNoSquadOrMarket() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=42");
+        post("/career/job", "action=resign");
+        for (String page : new String[]{"/career/squad", "/career/market", "/career/squad/pick"}) {
+            assertTrue(get(page).contains("without a club"), page);
+        }
+    }
+}

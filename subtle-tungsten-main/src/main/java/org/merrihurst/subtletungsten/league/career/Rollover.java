@@ -30,6 +30,7 @@ import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
+import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketRound;
@@ -343,8 +344,8 @@ final class Rollover {
      * Contracts that run out, and the renewals and free signings of the clubs that must have a roster.
      */
     private Career contracts(Career career, List<NewsItem> news) {
-        // The computer runs the user's club here too, until there are pages for them to renew their own players
-        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), Set.of());
+        // The user renews their own players, who go if they haven't
+        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), career.userClubs());
         for (int club : end.shortClubs()) {
             news.add(new NewsItem(career.season(), 24, repository.club(club).name()
                     + " can't find enough players to field a side"));
@@ -538,11 +539,13 @@ final class Rollover {
      */
     private Career preSeason(Career career, List<NewsItem> news) {
         Career current = career;
+        List<Bid> approaches = new ArrayList<>();
         for (int round = 0; round < PRE_SEASON_ROUNDS; round++) {
             MarketState state = Treasury.sync(current);
-            MarketRound traded = ComputerMarket.trade(state, 0, Set.of(),
+            MarketRound traded = ComputerMarket.trade(state, 0, current.userClubs(),
                     Streams.of(current.seed(), Purpose.MARKET, current.season(), 0, round));
             news.addAll(Transfers.news(current, traded.deals(), 0));
+            approaches.addAll(traded.approaches());
             current = current.withMarket(traded.state())
                     .withMoney(Treasury.postDeals(current.money(), traded.deals(), current.season(), 0));
         }
@@ -550,7 +553,9 @@ final class Rollover {
         for (var club : book.clubs()) {
             ComputerMarket.fillRoster(book, club.clubId());
         }
+        news.addAll(Transfers.approachNews(current, Desk.best(approaches), 0));
         return current.withMarket(book.state()).withMoney(Treasury.postDeals(current.money(), book.deals(),
-                current.season(), 0));
+                current.season(), 0)).withSquads(current.squads().withDesk(
+                        current.squads().desk().withApproaches(Desk.best(approaches))));
     }
 }

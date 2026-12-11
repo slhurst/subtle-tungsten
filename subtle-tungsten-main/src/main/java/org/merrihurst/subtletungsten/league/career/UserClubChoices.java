@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The user's club's decisions. For now the computer's rules make them, so that the world moves without anyone asking.
- * This is the place for the pages that let the user choose (sponsors, the stadium, ticket prices, picking the side) to
- * take over: each reads what the user chose, and falls back to {@link ComputerChoices} when they haven't.
+ * The user's club's decisions. Where the user has chosen, as with the side for a fixture, theirs stands; otherwise the
+ * computer's rules make them, so that the world moves without anyone asking. The pages that let the user choose
+ * sponsors, the stadium or ticket prices take over here too, each falling back to {@link ComputerChoices}.
  */
 @Component
 public final class UserClubChoices implements ClubChoices {
@@ -42,6 +42,7 @@ public final class UserClubChoices implements ClubChoices {
 
     @Override
     public Selection selection(Career career, int clubId, Fixture fixture, List<Candidate> roster) {
-        return computer.selection(career, clubId, fixture, roster);
+        return SquadDesk.chosen(career, fixture, roster)
+                .orElseGet(() -> computer.selection(career, clubId, fixture, roster));
     }
 }

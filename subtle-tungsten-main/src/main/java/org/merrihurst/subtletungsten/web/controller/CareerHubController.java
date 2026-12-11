@@ -77,6 +77,7 @@ public class CareerHubController {
         OptionalInt club = career.userClub();
         model.put("employed", club.isPresent());
         club.ifPresent(id -> putClub(model, career, names, id));
+        club.ifPresent(_ -> ClubPages.putBusiness(model, career, names));
         if (club.isEmpty()) {
             putJobs(model, career, names);
         }

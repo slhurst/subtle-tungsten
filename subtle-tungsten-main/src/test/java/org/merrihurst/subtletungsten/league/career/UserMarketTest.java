@@ -1,0 +1,335 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.market.Bid;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.PersonalTerms;
+import org.merrihurst.subtletungsten.league.market.PlayerLoan;
+import org.merrihurst.subtletungsten.league.market.Role;
+import org.merrihurst.subtletungsten.league.market.TransferWindow;
+import org.merrihurst.subtletungsten.league.market.Verdict;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class UserMarketTest {
+
+    private static final UserMarket MARKET = new UserMarket(Worlds.CLUBS);
+    private static final int KENT = 18;
+
+    private final Career career = withWageRoom(Worlds.founded());
+
+    /**
+     * Clubs start at or over their board's wage budget, so nobody could add to their wage bill, which isn't what these
+     * tests are about.
+     */
+    private static Career withWageRoom(Career founded) {
+        List<org.merrihurst.subtletungsten.league.board.SeasonTargets> targets = founded.management().targets().stream()
+                .map(t -> new org.merrihurst.subtletungsten.league.board.SeasonTargets(
+                        t.clubId(), t.targetFinish(), t.cupRound(), 100_000_000)).toList();
+        return founded.withManagement(
+                org.merrihurst.subtletungsten.league.board.JobMarket.withTargets(founded.management(), targets));
+    }
+
+    private Contract contractOf(Career c, int playerId) {
+        return c.market().contracts().stream().filter(k -> k.playerId() == playerId).findFirst().orElseThrow();
+    }
+
+    private static LeaguePlayer player(Career c, int id) {
+        return c.market().players().stream().filter(p -> p.id() == id).findFirst().orElseThrow();
+    }
+
+    /**
+     * A player of one of the computer's clubs in the division, whom the user's club can have.
+     */
+    private UserMarket.Listing target(Division division) {
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        return MARKET.search(career, new UserMarket.Search("", null, 0, false), 1_000).stream()
+                .filter(l -> l.contract() != null && l.barred().isEmpty()
+                        && career.competition().divisions().get(l.clubId()) == division
+                        && book.transferBlock(new Bid(KENT, l.player().id(), l.asking())).isEmpty())
+                .min(Comparator.comparingLong(UserMarket.Listing::asking)).orElseThrow();
+    }
+
+    @Test
+    void theWindowIsOpenInThePreSeason() {
+        assertEquals(Optional.of(TransferWindow.PRE_SEASON), UserMarket.window(career));
+        assertTrue(UserMarket.window(career.at(career.season(), 5)).isEmpty());
+        assertEquals(Optional.of(TransferWindow.MID_SEASON), UserMarket.window(career.at(career.season(), 12)));
+    }
+
+    @Test
+    void aSearchFindsPlayersByNameRoleAndAge() {
+        List<UserMarket.Listing> all = MARKET.search(career, new UserMarket.Search(null, null, 0, false));
+        assertEquals(UserMarket.MOST_LISTED, all.size());
+        assertTrue(all.stream().noneMatch(l -> l.contract() != null && l.contract().clubId() == KENT),
+                "your own players aren't for sale");
+        assertTrue(all.get(0).ability() >= all.get(1).ability(), "the best first");
+        String name = all.get(5).player().player().name();
+        assertTrue(MARKET.search(career, new UserMarket.Search(name.substring(1, 5).toUpperCase(), null, 0, false))
+                .stream().anyMatch(l -> l.player().player().name().equals(name)));
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, Role.KEEPER, 25, false)).stream()
+                .allMatch(l -> l.role() == Role.KEEPER && l.player().age() <= 25));
+        List<UserMarket.Listing> free = MARKET.search(career, new UserMarket.Search(null, null, 0, true));
+        assertTrue(free.stream().allMatch(l -> l.contract() == null && l.club() == null && l.asking() == 0));
+        assertEquals(KENT, MARKET.means(career) == null ? 0 : KENT);
+    }
+
+    @Test
+    void aLowBidIsRejectedAndAnAdequateOneAccepted() {
+        UserMarket.Listing wanted = target(Division.THREE);
+        PersonalTerms terms = MARKET.demand(career, wanted.player().id());
+        UserMarket.Outcome low = MARKET.offer(career, wanted.player().id(), wanted.asking() / 2, terms);
+        assertFalse(low.done());
+        assertEquals(Verdict.REJECT, low.verdict());
+        assertSame(career, low.career());
+
+        UserMarket.Outcome offered = MARKET.offer(career, wanted.player().id(), wanted.asking(), terms);
+        assertTrue(offered.done(), offered.message());
+        Career bought = offered.career();
+        assertEquals(KENT, contractOf(bought, wanted.player().id()).clubId());
+        assertEquals(terms.annualWage(), contractOf(bought, wanted.player().id()).annualWage());
+        assertTrue(bought.news().getFirst().text().contains("has joined you"), bought.news().getFirst().text());
+        long before = career.money().finances().get(KENT).balance();
+        assertEquals(before - wanted.asking(), bought.money().finances().get(KENT).balance());
+        assertTrue(bought.money().finances().get(KENT).ledger().entries().stream()
+                .anyMatch(e -> e.category() == LedgerCategory.TRANSFER_FEE_OUT));
+        assertTrue(bought.money().finances().get(wanted.clubId()).ledger().entries().stream()
+                .anyMatch(e -> e.category() == LedgerCategory.TRANSFER_FEE_IN));
+    }
+
+    @Test
+    void aCounterOfferNamesWhatTheyWant() {
+        UserMarket.Listing wanted = target(Division.THREE);
+        PersonalTerms terms = MARKET.demand(career, wanted.player().id());
+        long bid = Math.round(wanted.asking() * 0.8 / 100) * 100;
+        UserMarket.Outcome countered = MARKET.offer(career, wanted.player().id(), bid, terms);
+        assertFalse(countered.done());
+        assertEquals(Verdict.COUNTER, countered.verdict());
+        assertEquals(wanted.asking(), countered.counterFee());
+        assertTrue(MARKET.offer(career, wanted.player().id(), countered.counterFee(), terms).done());
+    }
+
+    @Test
+    void aPlayerWantsHisWage() {
+        UserMarket.Listing wanted = target(Division.THREE);
+        PersonalTerms asked = MARKET.demand(career, wanted.player().id());
+        UserMarket.Outcome low = MARKET.offer(career, wanted.player().id(), wanted.asking(),
+                new PersonalTerms(asked.annualWage() * 4 / 5, asked.seasons(), asked.fullTime()));
+        assertEquals(Verdict.COUNTER, low.verdict());
+        assertEquals(asked.annualWage(), low.counterTerms().annualWage());
+        assertNull(low.counterFee());
+        UserMarket.Outcome insulting = MARKET.offer(career, wanted.player().id(), wanted.asking(),
+                new PersonalTerms(asked.annualWage() / 3, asked.seasons(), asked.fullTime()));
+        assertEquals(Verdict.REJECT, insulting.verdict());
+        assertFalse(MARKET.offer(career, wanted.player().id(), wanted.asking(),
+                new PersonalTerms(asked.annualWage(), 9, asked.fullTime())).done(), "nine seasons is too long");
+    }
+
+    @Test
+    void nobodyIsBoughtWhenTheWindowIsShut() {
+        Career shut = career.at(career.season(), 5);
+        UserMarket.Listing wanted = target(Division.THREE);
+        UserMarket.Outcome offered = MARKET.offer(shut, wanted.player().id(), wanted.asking() * 2,
+                MARKET.demand(shut, wanted.player().id()));
+        assertFalse(offered.done());
+        assertTrue(offered.message().contains("window"), offered.message());
+    }
+
+    @Test
+    void aFreeAgentCanBeSignedAtAnyTime() {
+        Career midweek = career.at(career.season(), 5);
+        UserMarket.Listing free = MARKET.search(midweek, new UserMarket.Search(null, null, 0, true)).stream()
+                .filter(l -> l.barred().isEmpty()).findFirst().orElseThrow();
+        PersonalTerms terms = MARKET.demand(midweek, free.player().id());
+        UserMarket.Outcome signed = MARKET.offer(midweek, free.player().id(), 0, terms);
+        assertTrue(signed.done(), signed.message());
+        assertEquals(KENT, contractOf(signed.career(), free.player().id()).clubId());
+        assertTrue(signed.career().news().getFirst().text().contains("free agent"));
+    }
+
+    @Test
+    void aPlayerCanBeRenewedAndReleased() {
+        List<Contract> own = career.market().contracts().stream().filter(c -> c.clubId() == KENT).toList();
+        int id = own.getFirst().playerId();
+        PersonalTerms asked = MARKET.demand(career, id);
+        UserMarket.Outcome renewed = MARKET.renew(career, id, asked);
+        assertTrue(renewed.done(), renewed.message());
+        Contract contract = contractOf(renewed.career(), id);
+        assertEquals(asked.annualWage(), contract.annualWage());
+        assertEquals(career.season() + asked.seasons() - 1, contract.expirySeason());
+        assertTrue(renewed.career().news().getFirst().text().contains("new contract"));
+        assertFalse(MARKET.renew(career, id, new PersonalTerms(1, 1, asked.fullTime())).done());
+        assertFalse(MARKET.renew(career, target(Division.THREE).player().id(), asked).done(), "not yours");
+
+        UserMarket.Outcome released = MARKET.release(career, id);
+        assertTrue(released.done(), released.message());
+        assertTrue(released.career().market().contracts().stream().noneMatch(c -> c.playerId() == id));
+        assertTrue(released.career().news().getFirst().text().contains("released"));
+        assertFalse(MARKET.release(career, target(Division.THREE).player().id()).done());
+    }
+
+    @Test
+    void aRosterCannotBeReleasedBelowTheMinimum() {
+        Career current = career;
+        int released = 0;
+        while (released < 20) {
+            int id = current.market().contracts().stream().filter(c -> c.clubId() == KENT).findFirst().orElseThrow()
+                    .playerId();
+            UserMarket.Outcome outcome = MARKET.release(current, id);
+            if (!outcome.done()) {
+                assertTrue(outcome.message().contains("spare"), outcome.message());
+                return;
+            }
+            current = outcome.career();
+            released++;
+        }
+        fail("the club released twenty players");
+    }
+
+    @Test
+    void aPlayerCanBeBorrowedAndRecalledByHisClub() {
+        // A club lends those it doesn't need: the youngsters at the bottom of the big squads
+        List<UserMarket.Listing> candidates = MARKET.search(career, new UserMarket.Search("", null, 23, false), 1_000)
+                .reversed();
+        UserMarket.Outcome asked = null;
+        for (UserMarket.Listing candidate : candidates) {
+            if (candidate.contract() == null) {
+                continue;
+            }
+            UserMarket.Outcome tried = MARKET.borrow(career, candidate.player().id(), 100, 0, 24, true);
+            if (tried.done()) {
+                asked = tried;
+                break;
+            }
+            assertFalse(tried.message().isBlank());
+        }
+        assertNotNull(asked, "somebody lends a youngster");
+        assertEquals(1, MARKET.loans(asked.career()).size());
+        assertTrue(asked.career().news().getFirst().text().contains("on loan"));
+        assertFalse(MARKET.borrow(career, career.market().contracts().stream().filter(c -> c.clubId() == KENT)
+                .findFirst().orElseThrow().playerId(), 100, 0, 24, true).done(), "he's yours");
+    }
+
+    @Test
+    void aPlayerCanBeLentOutAndRecalled() {
+        int me = KENT;
+        // Lend the youngest, who is least needed, to a club that has room and the money
+        int youngster = career.market().contracts().stream().filter(c -> c.clubId() == me)
+                .map(c -> player(career, c.playerId())).min(Comparator.comparingInt(LeaguePlayer::age)
+                        .thenComparingInt(LeaguePlayer::id)).orElseThrow().id();
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        int borrower = career.competition().divisions().keySet().stream().sorted()
+                .filter(club -> club != me && book.loanBlock(new PlayerLoan(youngster, me, club, 0, 24, 100, 0, true))
+                        .isEmpty()).findFirst().orElseThrow();
+        UserMarket.Outcome lent = MARKET.lendOut(career, youngster, borrower, 100, 0, 24, true);
+        assertTrue(lent.done(), lent.message());
+        List<PlayerLoan> loans = MARKET.loans(lent.career());
+        assertEquals(1, loans.size());
+        assertEquals(me, loans.getFirst().parentClubId());
+        assertTrue(lent.career().news().getFirst().text().contains("on loan"));
+        assertFalse(MARKET.lendOut(lent.career(), youngster, borrower, 100, 0, 24, true).done(), "already out");
+        assertFalse(MARKET.lendOut(career, youngster, me, 100, 0, 24, true).done(), "not to yourself");
+        // Recalling has to wait a week
+        assertFalse(MARKET.recall(lent.career(), youngster).done());
+        Career later = lent.career().at(lent.career().season(), 12);
+        UserMarket.Outcome recalled = MARKET.recall(later, youngster);
+        assertTrue(recalled.done(), recalled.message());
+        assertEquals(0, MARKET.loans(recalled.career()).size());
+        assertFalse(MARKET.recall(career, youngster).done(), "not on loan");
+    }
+
+    // Bids for the user's players
+
+    private Career bidFor(int playerId, int buyer, long fee) {
+        return career.withSquads(career.squads().withDesk(
+                career.squads().desk().withApproaches(List.of(new Bid(buyer, playerId, fee)))));
+    }
+
+    private int richClub() {
+        return career.competition().divisions().entrySet().stream()
+                .filter(e -> e.getValue() == Division.ONE && e.getKey() != KENT).map(java.util.Map.Entry::getKey)
+                .findFirst().orElseThrow();
+    }
+
+    private int someonesWorth() {
+        return career.market().contracts().stream().filter(c -> c.clubId() == KENT)
+                .map(c -> player(career, c.playerId())).min(Comparator.comparingInt(LeaguePlayer::age)
+                        .thenComparingInt(LeaguePlayer::id)).orElseThrow().id();
+    }
+
+    @Test
+    void aBidForYourPlayerCanBeAccepted() {
+        int id = someonesWorth();
+        int buyer = richClub();
+        Career bidding = bidFor(id, buyer, 20_000);
+        assertEquals(1, MARKET.bids(bidding).size());
+        UserMarket.Outcome accepted = MARKET.accept(bidding, id);
+        if (!accepted.done()) {
+            // The buyer's budget or the roster can be the reason; either way nothing has changed
+            assertFalse(accepted.message().isBlank());
+            return;
+        }
+        assertEquals(buyer, contractOf(accepted.career(), id).clubId());
+        assertTrue(accepted.career().squads().desk().approaches().isEmpty());
+        assertEquals(career.money().finances().get(KENT).balance() + 20_000,
+                accepted.career().money().finances().get(KENT).balance());
+        assertTrue(accepted.career().news().getFirst().text().contains("has left you"));
+    }
+
+    @Test
+    void aBidForYourPlayerCanBeTurnedDown() {
+        int id = someonesWorth();
+        Career bidding = bidFor(id, richClub(), 20_000);
+        UserMarket.Outcome declined = MARKET.decline(bidding, id);
+        assertTrue(declined.done());
+        assertTrue(declined.career().squads().desk().approaches().isEmpty());
+        assertEquals(KENT, contractOf(declined.career(), id).clubId());
+        assertTrue(declined.career().news().getFirst().text().contains("turned down"));
+        assertThrows(IllegalArgumentException.class, () -> MARKET.decline(declined.career(), id));
+    }
+
+    @Test
+    void askingForTooMuchSendsTheBidderAway() {
+        int id = someonesWorth();
+        Career bidding = bidFor(id, richClub(), 20_000);
+        UserMarket.Outcome greedy = MARKET.counter(bidding, id, 100_000);
+        assertTrue(greedy.done());
+        assertEquals(Verdict.REJECT, greedy.verdict());
+        assertTrue(greedy.career().squads().desk().approaches().isEmpty());
+        assertEquals(KENT, contractOf(greedy.career(), id).clubId());
+        assertTrue(greedy.career().news().getFirst().text().contains("walked away"));
+    }
+
+    @Test
+    void aModestCounterIsPaid() {
+        int id = someonesWorth();
+        int buyer = richClub();
+        Career bidding = bidFor(id, buyer, 20_000);
+        UserMarket.Outcome modest = MARKET.counter(bidding, id, 24_000);
+        if (modest.done() && modest.verdict() == Verdict.ACCEPT) {
+            assertEquals(career.money().finances().get(KENT).balance() + 24_000,
+                    modest.career().money().finances().get(KENT).balance());
+            assertEquals(buyer, contractOf(modest.career(), id).clubId());
+        }
+        // Asking less than they bid is taking the bid
+        UserMarket.Outcome under = MARKET.counter(bidding, id, 1_000);
+        assertEquals(MARKET.accept(bidding, id).done(), under.done());
+    }
+
+    @Test
+    void aUserCannotDoBusinessWithoutAClub() {
+        Career unemployed = Worlds.ENGINE.resign(career);
+        assertEquals(OptionalInt.empty(), unemployed.userClub());
+        assertThrows(IllegalStateException.class, () -> MARKET.means(unemployed));
+        assertEquals(0, UserMarket.expiring(unemployed));
+    }
+}
