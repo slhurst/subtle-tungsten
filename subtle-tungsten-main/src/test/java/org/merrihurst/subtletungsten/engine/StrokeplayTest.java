@@ -176,6 +176,13 @@ class StrokeplayTest {
     }
 
     @Test
+    void aBallToAFielderStaysInTheirZone() {
+        Player slip = PLACEMENT.players().get(Position.FIRST_SLIP);
+        BallResult caught = new BallResult(0, true, BATTER, WicketType.CAUGHT).withFielder(slip);
+        placed(caught, Zone.COVER).forEach(shot -> assertEquals(Position.FIRST_SLIP.zone(), Zone.at(shot.angle())));
+    }
+
+    @Test
     void theKeeperAndBowlerCatchBehindAndStraight() {
         BallResult behind = new BallResult(0, true, BATTER, WicketType.CAUGHT).withFielder(KEEPER);
         placed(behind, Zone.COVER).forEach(shot -> assertTrue(Math.abs(shot.angle()) > 164, shot.toString()));

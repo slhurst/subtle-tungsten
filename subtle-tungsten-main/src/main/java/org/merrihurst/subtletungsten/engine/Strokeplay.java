@@ -201,10 +201,12 @@ public final class Strokeplay {
     }
 
     /**
-     * @return a ball that went to the fielder there, give or take a step or two
+     * @return a ball that went to the fielder there, give or take a step or two, but never out of their zone, so that
+     * a ball to first slip isn't taken for one past the keeper
      */
     private static Shot toFielder(RandomGenerator random, Position position, boolean aerial) {
-        int angle = position.angle() + between(random, -2, 2);
+        Zone zone = position.zone();
+        int angle = Math.clamp(position.angle() + between(random, -2, 2), zone.from(), zone.to());
         return new Shot(angle, reach(position) - between(random, 0, 3), aerial, position);
     }
 
