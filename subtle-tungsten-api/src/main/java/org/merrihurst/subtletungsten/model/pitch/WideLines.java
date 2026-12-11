@@ -22,7 +22,8 @@ public record WideLines(double offsideCm, double legsideCm) {
 
     /**
      * A Test's lines: a ball must be well out of the batter's reach. The rough turns the ball further late in an
-     * innings, so these move with it: a centimetre either way is about a sixth of a Test's wides.
+     * innings, so these move with it: a centimetre either way is about a sixth of a Test's wides. They're set for
+     * the doubled rough, so that a balanced pitch's wides come at about 1.1 times the rate drawn without landings.
      */
     public static final WideLines TEST = new WideLines(78, 49);
 

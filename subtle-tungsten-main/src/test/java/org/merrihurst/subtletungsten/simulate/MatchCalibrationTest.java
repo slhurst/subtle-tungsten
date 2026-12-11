@@ -114,6 +114,12 @@ class MatchCalibrationTest {
     }
 
     @Test
+    void aSideCantPlayItself() {
+        assertThrows(IllegalArgumentException.class,
+                () -> InningsSimulator.playMatch(ENGLAND, ENGLAND, 1, MatchType.TWENTY_OVER));
+    }
+
+    @Test
     void thereMustBeMatchesToReportOn() {
         assertThrows(IllegalArgumentException.class, () -> MatchCalibration.of(MatchType.TEST, List.of()));
     }

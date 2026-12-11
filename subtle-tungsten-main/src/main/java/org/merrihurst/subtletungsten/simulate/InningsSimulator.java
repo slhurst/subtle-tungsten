@@ -247,6 +247,10 @@ public class InningsSimulator {
      * @return the match's innings, in the order they were played
      */
     static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType) {
+        // Each innings' bowling side is whichever side isn't batting, so the two must be told apart
+        if (bowlingXi.equals(battingXi)) {
+            throw new IllegalArgumentException("A side can't play itself: " + battingXi.name());
+        }
         Play play = prepare(bowlingXi, battingXi, seed, getBallCalculator(seed, matchType), PitchPreparation::draw);
         Team bowlingFirst = play.bowlingTeam();
         Team battingFirst = play.battingTeam();
