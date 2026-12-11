@@ -291,7 +291,8 @@ Every winter each player's abilities move towards their potential, or away from 
   and grow more slowly.
 
 Older players retire, and each club gets a youth intake whose size and quality depend on its youth spending and its
-catchment.
+catchment. `YoungPlayers.forCareer` gives `YouthIntake` its `YoungPlayerGenerator`: it draws the role, nationality
+and name as for any generated player, aims the ability at the prospect's, and sets the potential to the prospect's.
 
 ### Injuries
 

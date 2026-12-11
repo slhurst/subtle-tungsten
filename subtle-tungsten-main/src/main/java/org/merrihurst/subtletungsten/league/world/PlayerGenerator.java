@@ -33,8 +33,7 @@ public final class PlayerGenerator {
     public LeaguePlayer generate(int id, PlayerBrief brief, Set<String> taken, RandomGenerator random) {
         String name = names.next(brief.nationality(), brief.region(), taken, random);
         int age = brief.age();
-        int decline = 2 * (Math.max(0, PRIME_FROM - age) + Math.max(0, age - PRIME_TO));
-        int level = rating(brief.strength() - decline, 4, random);
+        int level = rating(brief.strength() - decline(age), 4, random);
         PlayerRole role = brief.role();
 
         boolean bats = role == PlayerRole.BATTER || role == PlayerRole.WICKETKEEPER || role == PlayerRole.ALL_ROUNDER;
@@ -69,16 +68,35 @@ public final class PlayerGenerator {
      */
     public LeaguePlayer youth(int id, Region region, boolean welsh, int strength, Set<String> taken,
                               RandomGenerator random) {
+        PlayerRole role = randomRole(random);
+        Nationality nationality = Nationality.home(welsh);
+        int age = Draws.between(YOUNGEST, OLDEST_YOUTH, random);
+        return generate(id, new PlayerBrief(role, nationality, region, age,
+                Draws.around(strength, 8, random)), taken, random);
+    }
+
+    /**
+     * @return the sort of player a club's youth system turns out, in the proportions of a squad
+     */
+    static PlayerRole randomRole(RandomGenerator random) {
         int draw = random.nextInt(20);
-        PlayerRole role = draw < 7 ? PlayerRole.BATTER
+        return draw < 7 ? PlayerRole.BATTER
                 : draw < 9 ? PlayerRole.WICKETKEEPER
                 : draw < 12 ? PlayerRole.ALL_ROUNDER
                 : draw < 17 ? PlayerRole.PACE_BOWLER
                 : PlayerRole.SPINNER;
-        Nationality nationality = welsh ? Nationality.WELSH : Nationality.ENGLISH;
-        int age = Draws.between(YOUNGEST, OLDEST_YOUTH, random);
-        return generate(id, new PlayerBrief(role, nationality, region, age,
-                Draws.around(strength, 8, random)), taken, random);
+    }
+
+    /**
+     * @return the strength to ask for in a {@link PlayerBrief} so that a player of the age comes out at about the
+     * ability, which takes back what {@code generate} takes off for being short of their prime or past it
+     */
+    static int strengthFor(int ability, int age) {
+        return ability + decline(age);
+    }
+
+    private static int decline(int age) {
+        return 2 * (Math.max(0, PRIME_FROM - age) + Math.max(0, age - PRIME_TO));
     }
 
     /**
