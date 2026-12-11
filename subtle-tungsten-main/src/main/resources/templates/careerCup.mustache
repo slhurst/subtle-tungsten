@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>The Cup · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        {{#rounds}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">{{name}} <span class="text-body-secondary fs-6">week {{week}}</span></h2>
+                {{#ties}}
+                <p class="mb-2{{#mine}} fw-semibold{{/mine}}">{{home}} v {{away}}{{#played}}<br><span class="small">{{result}}</span>{{/played}}</p>
+                {{/ties}}
+            </div>
+        </section>
+        {{/rounds}}
+        {{^anyRounds}}
+        <section class="card"><div class="card-body p-4"><p class="mb-0 text-body-secondary">The cup hasn't been drawn yet. The first round is in week 3.</p></div></section>
+        {{/anyRounds}}
+        {{#anyWinners}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Past winners</h2>
+                {{#winners}}<p class="mb-1">{{season}}: {{club}}</p>{{/winners}}
+            </div>
+        </section>
+        {{/anyWinners}}
+    </div>
+</main>
+</body>
+</html>

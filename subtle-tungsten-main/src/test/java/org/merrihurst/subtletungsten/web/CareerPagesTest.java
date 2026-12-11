@@ -1,0 +1,109 @@
+package org.merrihurst.subtletungsten.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import java.io.IOException;
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A career played through its pages: started, looked at, and carried on.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class CareerPagesTest {
+
+    @LocalServerPort
+    int port;
+
+    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+    }
+
+    private String get(String path) throws IOException, InterruptedException {
+        HttpResponse<String> response = send(request(path));
+        assertEquals(200, response.statusCode(), response::body);
+        return response.body();
+    }
+
+    private HttpResponse<String> post(String path, String form) throws IOException, InterruptedException {
+        return send(request(path).header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)));
+    }
+
+    @Test
+    void aCareerIsStartedLookedAtAndCarriedOn() throws Exception {
+        String menu = get("/");
+        assertTrue(menu.contains("href=\"/career\""), "the menu links to careers");
+
+        // Without a career, every page sends the browser to start one
+        for (String page : new String[]{"/career", "/career/tables", "/career/fixtures", "/career/cup"}) {
+            assertTrue(get(page).contains("Start a career"), page);
+        }
+        assertTrue(get("/career/new").contains("An unknown manager"));
+        assertEquals(400, post("/career/new", "name=&club=unknown&seed=1").statusCode());
+        assertEquals(400, post("/career/new", "name=Sam&club=999&seed=1").statusCode());
+        assertEquals(400, post("/career/new", "name=Sam&club=abc&seed=1").statusCode());
+
+        HttpResponse<String> started = post("/career/new", "name=Sam&club=18&seed=42");
+        assertEquals(200, started.statusCode(), started.body());
+        assertTrue(started.body().contains("Continue"), started.body());
+        assertTrue(started.body().contains("You are the new manager of"));
+
+        String tables = get("/career/tables");
+        assertTrue(tables.contains("Division One"), tables);
+        assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
+        assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
+        assertTrue(get("/career/fixtures").contains("Week 1"));
+        assertTrue(get("/career/fixtures?week=24").contains("Week 24"));
+        assertTrue(get("/career/cup").contains("hasn't been drawn"));
+
+        String next = post("/career/continue", "").body();
+        assertTrue(next.contains("Your fixture"), next);
+        assertEquals(409, post("/career/play", "fixtureId=1").statusCode());
+        assertEquals(409, post("/career/simulate", "fixtureId=1").statusCode());
+        assertEquals(400, post("/career/job", "action=dance").statusCode());
+        assertEquals(409, post("/career/job", "action=accept&clubId=1").statusCode());
+        assertEquals(409, post("/career/job", "action=apply&clubId=999").statusCode());
+
+        String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+        String simulated = post("/career/simulate", "fixtureId=" + id).body();
+        assertTrue(simulated.contains("Continue") || simulated.contains("Your fixture"), simulated);
+        assertTrue(get("/career/fixtures").contains("Your season"));
+        assertTrue(get("/career/cup").contains("Round") || get("/career/cup").contains("hasn't"));
+    }
+
+    @Test
+    void anUnknownManagerStartsWithoutAChosenClub() throws Exception {
+        get("/");
+        HttpResponse<String> started = post("/career/new", "name=Nobody&club=unknown&seed=3");
+        assertEquals(200, started.statusCode(), started.body());
+        assertTrue(started.body().contains("National"), started.body());
+    }
+
+    @Test
+    void aCareerCanBePlayedAsARealMatch() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=7");
+        String next = post("/career/continue", "").body();
+        String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+        HttpResponse<String> played = post("/career/play", "fixtureId=" + id);
+        assertEquals(200, played.statusCode(), played.body());
+        String hub = get("/career");
+        assertTrue(hub.contains("Back to the match"), hub);
+        assertTrue(post("/career/continue", "").body().contains("Back to the match"));
+    }
+}

@@ -1,0 +1,304 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.persistence.CareerMapper;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CareerEngineTest {
+
+    private static final CareerEngine ENGINE = Worlds.ENGINE;
+    private static final int KENT = 18;
+    private static final int FIRST_SEASON = Worlds.founded().season();
+
+    private static Advance carryOn(Career career) {
+        return ENGINE.advance(career, _ -> Optional.empty());
+    }
+
+    /**
+     * Moves on, simulating the user's fixtures, until something other than one of them stops it.
+     */
+    private static Advance carryOnSimulating(Career start) {
+        Career career = start;
+        while (true) {
+            Advance advance = carryOn(career);
+            if (advance.decision() instanceof Decision.OwnFixture own) {
+                career = ENGINE.simulateOwn(advance.career(), own.fixture().id());
+            } else {
+                return advance;
+            }
+        }
+    }
+
+    /**
+     * Has all of the user's fixtures this week simulated.
+     */
+    private static Career simulateWeek(Career career) {
+        Career chosen = career;
+        for (Fixture fixture : ENGINE.own(career)) {
+            chosen = ENGINE.simulateOwn(chosen, fixture.id());
+        }
+        return chosen;
+    }
+
+    private static Career simulateRest(Career career, long except) {
+        Career chosen = career;
+        for (Fixture fixture : ENGINE.own(career)) {
+            if (fixture.id() != except) {
+                chosen = ENGINE.simulateOwn(chosen, fixture.id());
+            }
+        }
+        return chosen;
+    }
+
+    private static String json(Career career) {
+        return CareerMapper.encode(career).data();
+    }
+
+    @Test
+    void aCareerStartsInItsOffSeasonWithAWorldReadyToPlay() {
+        Career career = Worlds.founded();
+        assertEquals(FIRST_SEASON, career.season());
+        assertEquals(0, career.week());
+        assertEquals(OptionalInt.of(KENT), career.userClub());
+        assertEquals(70, career.competition().divisions().size());
+        assertTrue(career.competition().fixtures().size() > 1_000, "the whole season is scheduled");
+        assertEquals(List.of(), career.competition().results());
+        assertEquals(Division.ONE, career.competition().divisions().get(KENT));
+        assertFalse(career.world().amateurClubs().isEmpty());
+        assertFalse(career.news().isEmpty());
+        for (int club : career.competition().divisions().keySet()) {
+            long players = career.market().contracts().stream().filter(c -> c.clubId() == club).count();
+            assertTrue(players >= 18 && players <= 28, club + " has " + players);
+            assertFalse(career.money().sponsorships().get(club).isEmpty(), club + " has a sponsor");
+            assertTrue(career.money().ticketPrices().get(club) > 0);
+            assertTrue(career.management().targetsFor(club).isPresent());
+        }
+        Set<Integer> ids = new HashSet<>();
+        career.market().players().forEach(p -> assertTrue(ids.add(p.id())));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> assertTrue(ids.add(p.id()))));
+        assertEquals(ids.size(), career.squads().conditions().size(), "everyone has a condition");
+    }
+
+    @Test
+    void anUnknownManagerStartsInTheNationalLeague() {
+        Career career = ENGINE.found("Nobody", OptionalInt.empty(), 5);
+        Division division = career.competition().divisions().get(career.userClub().orElseThrow());
+        assertFalse(division.professional(), division.label());
+        assertEquals("Nobody", career.userName());
+        assertEquals(org.merrihurst.subtletungsten.league.board.Reputation.UNKNOWN,
+                career.management().user().reputation());
+    }
+
+    @Test
+    void theSameSeedFoundsTheSameCareer() {
+        assertEquals(json(Worlds.founded()), json(ENGINE.found("Sam", OptionalInt.of(KENT), 42)));
+        assertNotEquals(json(Worlds.founded()), json(ENGINE.found("Sam", OptionalInt.of(KENT), 43)));
+    }
+
+    @Test
+    void continueStopsAtTheFirstOwnFixtureAndWaitsForAChoice() {
+        Advance first = carryOn(Worlds.founded());
+        Decision.OwnFixture own = assertInstanceOf(Decision.OwnFixture.class, first.decision());
+        assertTrue(own.blocking());
+        assertEquals(1, first.career().week());
+        assertTrue(own.fixture().involves(KENT));
+        // Nothing moves until the user chooses
+        Advance again = carryOn(first.career());
+        assertEquals(first.decision(), again.decision());
+        assertEquals(first.career(), again.career());
+        assertEquals(Optional.of(first.decision()), ENGINE.pending(first.career(), _ -> Optional.empty()));
+    }
+
+    @Test
+    void simulatingAFixtureLetsTheWorldMoveOn() {
+        Advance first = carryOn(Worlds.founded());
+        long id = ((Decision.OwnFixture) first.decision()).fixture().id();
+        Career chosen = simulateWeek(first.career());
+        Advance next = carryOn(chosen);
+        assertFalse(next.played().isEmpty());
+        assertTrue(next.career().week() > 1);
+        assertTrue(next.career().competition().results().stream().anyMatch(r -> r.fixtureId() == id));
+        // The figures go to the store's history, not into the career
+        assertTrue(next.played().stream().allMatch(p -> !p.result().performances().isEmpty()));
+        assertTrue(next.career().competition().results().stream().allMatch(r -> r.performances().isEmpty()));
+        assertTrue(next.career().own().stream().noneMatch(o -> o.fixtureId() == id));
+        assertTrue(next.career().squads().records().size() > 100, "careers' statistics are kept");
+        assertTrue(next.career().squads().conditions().values().stream().anyMatch(c -> c.appearances() > 0));
+        Career afterPlay = next.career();
+        ClubFinances kent = afterPlay.money().finances().get(KENT);
+        assertNotEquals(Worlds.founded().money().finances().get(KENT).balance(), kent.balance(), "money moved");
+    }
+
+    @Test
+    void aFixtureOfAnotherWeekCantBeChosen() {
+        Career career = Worlds.founded();
+        assertThrows(IllegalArgumentException.class, () -> ENGINE.simulateOwn(career, 1));
+        Career week1 = carryOn(career).career();
+        long other = week1.competition().fixtures().stream().filter(f -> f.week() == 1 && !f.involves(KENT))
+                .findFirst().orElseThrow().id();
+        assertThrows(IllegalArgumentException.class, () -> ENGINE.simulateOwn(week1, other));
+        assertThrows(IllegalArgumentException.class, () -> ENGINE.prepareOwn(week1, other));
+    }
+
+    @Test
+    void theWorldIsTheSameWhetherOrNotItWasSavedBetweenWeeks() {
+        Career straight = Worlds.founded();
+        Career saved = Worlds.founded();
+        for (int i = 0; i < 4; i++) {
+            straight = carryOnSimulating(straight).career();
+            saved = CareerMapper.decode(CareerMapper.encode(saved));
+            saved = carryOnSimulating(saved).career();
+            String when = "after " + (i + 1) + " stops";
+            assertEquals(straight.world(), saved.world(), when);
+            assertEquals(straight.market(), saved.market(), when);
+            assertEquals(straight.squads(), saved.squads(), when);
+            assertEquals(straight.competition(), saved.competition(), when);
+            assertEquals(straight.money(), saved.money(), when);
+            assertEquals(straight.management(), saved.management(), when);
+            assertEquals(straight.news(), saved.news(), when);
+            assertEquals(straight.own(), saved.own(), when);
+        }
+        assertEquals(straight, saved);
+    }
+
+    @Test
+    void aMatchTheUserPlaysFeedsItsResultBack() {
+        Career career = carryOn(Worlds.founded()).career();
+        Fixture fixture = ENGINE.own(career).getFirst();
+        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+        assertEquals(KENT, prepared.playerTeam().id());
+        assertEquals(11, prepared.playerTeam().players().size());
+        Career linked = ENGINE.linked(career, prepared, 7);
+        Decision waiting = carryOn(linked).decision();
+        assertEquals(new Decision.AwaitingMatch(fixture, 7), waiting);
+        assertEquals(linked, carryOn(linked).career());
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+        Match match = simulator.simulate(ENGINE.setup(linked, fixture, linked.own().getFirst())).match();
+        Career rest = simulateRest(linked, fixture.id());
+        Advance advance = ENGINE.advance(rest, id -> id == 7 ? Optional.of(match) : Optional.empty());
+        assertTrue(advance.career().week() > 1);
+        FixtureResult result = advance.career().competition().results().stream()
+                .filter(r -> r.fixtureId() == fixture.id()).findFirst().orElseThrow();
+        assertNotNull(result.outcome());
+        assertEquals(simulator.resultOf(ENGINE.setup(rest, fixture, rest.own().stream()
+                .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow()), match).outcome(), result.outcome());
+    }
+
+    @Test
+    void aMatchThatIsntOverKeepsTheWorldWaiting() {
+        Career career = carryOn(Worlds.founded()).career();
+        Fixture fixture = ENGINE.own(career).getFirst();
+        Career linked = ENGINE.linked(career, ENGINE.prepareOwn(career, fixture.id()), 7);
+        Match unfinished = new Match(7, com.google.common.collect.ImmutableList.of(),
+                ENGINE.prepareOwn(career, fixture.id()).playerTeam(), ENGINE.prepareOwn(career, fixture.id()).opposition(),
+                org.merrihurst.subtletungsten.model.MatchType.TWENTY_OVER);
+        Advance advance = ENGINE.advance(linked, _ -> Optional.of(unfinished));
+        assertInstanceOf(Decision.AwaitingMatch.class, advance.decision());
+        // The user can give it up
+        Career simulated = ENGINE.simulateOwn(linked, fixture.id());
+        assertTrue(simulated.own().getFirst().isSimulated());
+        assertEquals(1, simulated.own().size());
+    }
+
+    @Test
+    void aSeasonEndsWithTheMovementOfClubsAndAFreshSeason() {
+        Career career = Worlds.founded();
+        Career season1 = null;
+        int windows = 0;
+        int guard = 0;
+        while (season1 == null && guard++ < 200) {
+            Advance advance = carryOnSimulating(career);
+            career = advance.career();
+            if (advance.decision() instanceof Decision.WindowClosing) {
+                windows++;
+            }
+            if (career.season() > FIRST_SEASON) {
+                season1 = career;
+            }
+        }
+        assertNotNull(season1, "the season ended");
+        // Grounds start at their division's standard, so clubs have to build before any can go up: the first season's table
+        // moves nobody, which the second's does
+        assertEquals(1, windows, "the mid-season window's last week is stopped at");
+        Career next = season1;
+        assertEquals(FIRST_SEASON + 1, next.season());
+        assertEquals(0, next.week());
+        Honour honour = next.competition().honours().getLast();
+        assertEquals(FIRST_SEASON, honour.season());
+        assertEquals(6, honour.champions().size());
+        assertTrue(honour.cupWinner() > 0);
+        assertEquals(List.of(), next.competition().results());
+        assertTrue(next.competition().fixtures().size() > 1_000);
+        assertTrue(next.competition().fixtures().stream().allMatch(f -> f.season() == next.season()));
+        Map<Division, Long> sizes = next.competition().divisions().values().stream()
+                .collect(Collectors.groupingBy(d -> d, Collectors.counting()));
+        assertEquals(12, sizes.get(Division.ONE));
+        assertEquals(12, sizes.get(Division.FOUR));
+        assertEquals(22, sizes.get(Division.NATIONAL_NORTH) + sizes.get(Division.NATIONAL_SOUTH));
+        for (int club : next.competition().divisions().keySet()) {
+            long players = next.market().contracts().stream().filter(c -> c.clubId() == club).count();
+            assertTrue(players >= 18 && players <= 28, club + " has " + players);
+        }
+        Set<Integer> contracted = next.market().contracts().stream().map(Contract::playerId)
+                .collect(Collectors.toSet());
+        assertTrue(contracted.stream().allMatch(id -> next.market().players().stream().anyMatch(p -> p.id() == id)));
+        Set<Integer> ids = new HashSet<>();
+        next.market().players().forEach(p -> assertTrue(ids.add(p.id()), "player ids stay unique"));
+        assertTrue(next.market().players().stream().mapToInt(LeaguePlayer::age).max().orElse(0) <= 42);
+        assertEquals(next.season(), next.market().season());
+        assertTrue(next.news().stream().anyMatch(n -> n.text().contains("champions")));
+        // Each club's money moved over the year without its ledger swelling the save
+        assertTrue(next.money().finances().values().stream().allMatch(f -> f.ledger().entries().size() < 2_000));
+        // And it carries on into the next season
+        Advance on = carryOn(next);
+        assertInstanceOf(Decision.OwnFixture.class, on.decision());
+        assertEquals(1, on.career().week());
+    }
+
+    @Test
+    void aManagerOutOfWorkCanFindAnotherJob() {
+        Career career = ENGINE.resign(Worlds.founded());
+        assertTrue(career.userClub().isEmpty());
+        Advance advance = carryOn(career);
+        assertFalse(advance.decision().blocking());
+        career = advance.career();
+        assertTrue(career.week() > 1, "nothing of the user's holds the world up");
+        for (int calls = 0; calls < 30 && career.management().vacancies().isEmpty(); calls++) {
+            career = carryOn(career).career();
+        }
+        assertFalse(career.management().vacancies().isEmpty(), "a job came up");
+        int vacancy = career.management().vacancies().getFirst().clubId();
+        career = ENGINE.apply(career, vacancy);
+        int offered = career.management().offers().getFirst().clubId();
+        career = ENGINE.accept(career, offered);
+        assertEquals(OptionalInt.of(offered), career.userClub());
+        assertTrue(career.news().stream().anyMatch(n -> n.text().contains("appointed")));
+    }
+
+    @Test
+    void anUnemployedUsersWorldRunsOnWithoutThem() {
+        Career career = ENGINE.resign(Worlds.founded());
+        Advance advance = carryOn(career);
+        assertTrue(advance.career().week() > 1);
+        assertTrue(advance.career().userClub().isEmpty());
+        assertFalse(advance.played().isEmpty());
+    }
+}

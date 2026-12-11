@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Fixtures · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Week {{shownWeek}}</h1>
+                <p class="d-flex gap-2">
+                    {{#hasPrevious}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{previousWeek}}">Previous week</a>{{/hasPrevious}}
+                    {{#hasNext}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{nextWeek}}">Next week</a>{{/hasNext}}
+                </p>
+                {{> partials/careerLines}}
+            </div>
+        </section>
+        {{#anyOwn}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Your season</h2>
+                {{#ownLines}}
+                <p class="mb-2"><span class="text-body-secondary">Week {{week}}.</span> {{home}} v {{away}} ({{competition}}, {{format}}){{#played}}<br><span class="small">{{result}}</span>{{/played}}</p>
+                {{/ownLines}}
+            </div>
+        </section>
+        {{/anyOwn}}
+    </div>
+</main>
+</body>
+</html>

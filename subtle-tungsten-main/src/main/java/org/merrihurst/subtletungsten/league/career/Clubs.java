@@ -1,0 +1,94 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.finance.Catchments;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.Support;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+
+/**
+ * The clubs of a career as they stand in one week: the pyramid's from the static data and the cup's amateurs from the
+ * career, with each ground as the club's stadium has it now and each club's catchment as popularity shares it. Don't
+ * keep one beyond the week it was made for.
+ */
+public final class Clubs {
+
+    private final ClubRepository repository;
+    private final Career career;
+    private final Map<Integer, Integer> people = new HashMap<>();
+
+    public Clubs(ClubRepository repository, Career career) {
+        this.repository = repository;
+        this.career = career;
+        Map<Integer, List<Club>> cities = new HashMap<>();
+        for (Club club : repository.clubs()) {
+            OptionalInt county = repository.countyOf(club.id());
+            if (county.isPresent()) {
+                cities.computeIfAbsent(county.getAsInt(), _ -> new ArrayList<>()).add(club);
+            }
+        }
+        cities.forEach((county, shared) -> people.putAll(
+                Catchments.split(repository.club(county), shared, career.money().popularity())));
+    }
+
+    public boolean amateur(int clubId) {
+        return clubId >= org.merrihurst.subtletungsten.league.world.ClubIds.FIRST_AMATEUR;
+    }
+
+    public Club club(int clubId) {
+        return amateur(clubId)
+                ? career.world().amateur(clubId).orElseThrow(() -> new IllegalArgumentException("No club " + clubId))
+                : repository.club(clubId);
+    }
+
+    /**
+     * @return the club's ground now, which building changes, or the cup's headquarters for club 0
+     */
+    public Ground ground(int clubId) {
+        if (clubId == 0) {
+            return repository.headquarters();
+        }
+        if (amateur(clubId)) {
+            return career.world().amateurGround(clubId).orElseThrow();
+        }
+        Stadium stadium = career.money().stadiums().get(clubId);
+        return stadium == null ? repository.ground(clubId) : stadium.ground();
+    }
+
+    /**
+     * @return how many can get in: a stand being built closes
+     */
+    public int capacity(int clubId) {
+        Stadium stadium = career.money().stadiums().get(clubId);
+        return stadium == null ? ground(clubId).capacity() : stadium.openCapacity();
+    }
+
+    public Support support(int clubId) {
+        Popularity popularity = career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY);
+        Division division = career.competition().divisions().get(clubId);
+        return new Support(people.getOrDefault(clubId, club(clubId).population()), popularity, division);
+    }
+
+    /**
+     * @return the fixture as the pages name it: its competition and its clubs
+     */
+    public String describe(org.merrihurst.subtletungsten.model.league.Fixture fixture) {
+        String competition = fixture.isCup()
+                ? org.merrihurst.subtletungsten.league.competition.CupRound.of(fixture.cupRound()).label()
+                : fixture.division().label();
+        return competition + ", " + club(fixture.homeClubId()).name() + " v " + club(fixture.awayClubId()).name();
+    }
+
+    public ClubRepository repository() {
+        return repository;
+    }
+}

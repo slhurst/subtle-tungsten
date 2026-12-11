@@ -1,0 +1,213 @@
+package org.merrihurst.subtletungsten.repository;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.career.Advance;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.persistence.CareerMapper;
+import org.merrihurst.subtletungsten.persistence.CareerStore;
+import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CareerRepositoryTest {
+
+    private static final Duration IDLE = Duration.ofMinutes(30);
+
+    /**
+     * A store in memory that can be made to fail.
+     */
+    private static final class Memory implements CareerStore {
+        final List<StoredSnapshot> snapshots = new ArrayList<>();
+        final List<StoredResult> results = new ArrayList<>();
+        final AtomicBoolean failing = new AtomicBoolean();
+        final AtomicBoolean unreadable = new AtomicBoolean();
+        int deleted;
+
+        @Override
+        public Optional<StoredSnapshot> latest(String clientId) {
+            if (unreadable.get()) {
+                throw new CareerStoreException("can't read");
+            }
+            return snapshots.isEmpty() ? Optional.empty() : Optional.of(snapshots.getLast());
+        }
+
+        @Override
+        public void save(String clientId, StoredSnapshot snapshot, List<StoredResult> toAdd) {
+            if (failing.get()) {
+                throw new CareerStoreException("can't write");
+            }
+            snapshots.add(snapshot);
+            results.addAll(toAdd);
+        }
+
+        @Override
+        public List<StoredResult> results(String clientId, int season) {
+            return results;
+        }
+
+        @Override
+        public void delete(String clientId) {
+            deleted++;
+            snapshots.clear();
+            results.clear();
+        }
+    }
+
+    private static final class Ticking extends Clock {
+        Instant now = Instant.parse("2027-04-01T10:00:00Z");
+
+        @Override
+        public ZoneOffset getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(java.time.ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    private final Memory store = new Memory();
+    private final Ticking clock = new Ticking();
+    private final CareerRepository repository = new CareerRepository(store, clock);
+    private final UUID client = UUID.randomUUID();
+    private final Career career = Worlds.founded();
+
+    @Test
+    void aClientWithoutACareerHasNone() {
+        assertTrue(repository.get(client).isEmpty());
+        assertFalse(repository.unsaved(UUID.randomUUID()));
+    }
+
+    @Test
+    void aCareerStartedIsKeptAndSaved() {
+        repository.start(client, career);
+        assertEquals(career, repository.get(client).orElseThrow());
+        assertEquals(1, store.snapshots.size());
+        assertEquals(1, store.deleted, "any career it replaces is forgotten");
+        assertFalse(repository.unsaved(client));
+    }
+
+    @Test
+    void aChangeIsSavedWithTheFixturesPlayed() {
+        repository.start(client, career);
+        FixtureResult played = new FixtureResult(5, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);
+        Career later = career.at(2027, 1);
+        String answer = repository.update(client, current -> new Change<>(later,
+                List.of(new Advance.Result(2027, 1, played)), "changed " + current.isPresent()));
+        assertEquals("changed true", answer);
+        assertEquals(later, repository.get(client).orElseThrow());
+        assertEquals(2, store.snapshots.size());
+        assertEquals(1, store.results.size());
+    }
+
+    @Test
+    void aChangeThatKeepsTheCareerSavesNothing() {
+        repository.start(client, career);
+        assertEquals("same", repository.update(client, _ -> Change.unchanged("same")));
+        assertEquals(1, store.snapshots.size());
+    }
+
+    @Test
+    void aCareerIsLoadedFromTheStoreTheFirstTimeItsClientIsSeen() {
+        store.snapshots.add(CareerMapper.encode(career));
+        assertEquals(career, repository.get(client).orElseThrow());
+        assertEquals(career, new CareerRepository(store, clock).get(UUID.randomUUID()).orElseThrow(),
+                "a store holds one career for the test, whoever asks");
+    }
+
+    @Test
+    void aCareerThatCantBeLoadedIsTriedAgain() {
+        store.snapshots.add(CareerMapper.encode(career));
+        store.unreadable.set(true);
+        assertThrows(CareerStore.CareerStoreException.class, () -> repository.get(client));
+        store.unreadable.set(false);
+        assertTrue(repository.get(client).isPresent());
+    }
+
+    @Test
+    void aFailedSaveIsRetriedAndTheCareerIsKeptUntilItWorks() {
+        repository.start(client, career);
+        store.failing.set(true);
+        Career later = career.at(2027, 1);
+        repository.update(client, _ -> Change.of(later, "x"));
+        assertTrue(repository.unsaved(client));
+        assertEquals(later, repository.get(client).orElseThrow());
+        clock.now = clock.now.plus(IDLE.multipliedBy(2));
+        assertFalse(repository.evictIfIdle(client, IDLE), "unsaved play isn't dropped");
+        store.failing.set(false);
+        assertEquals(later, repository.get(client).orElseThrow(), "asking again saves it");
+        assertFalse(repository.unsaved(client));
+        assertEquals(later, CareerMapper.decode(store.snapshots.getLast()));
+    }
+
+    @Test
+    void aFixtureLostToAFailedSaveIsStoredWithTheNextOne() {
+        repository.start(client, career);
+        store.failing.set(true);
+        FixtureResult played = new FixtureResult(5, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);
+        repository.update(client, _ -> new Change<>(career.at(2027, 1),
+                List.of(new Advance.Result(2027, 1, played)), "x"));
+        store.failing.set(false);
+        repository.get(client);
+        assertEquals(1, store.results.size());
+    }
+
+    @Test
+    void anIdleClientsCareerIsDroppedAndLoadedAgain() {
+        repository.start(client, career);
+        assertEquals(List.of(), repository.idleClients(IDLE));
+        clock.now = clock.now.plus(IDLE.plusMinutes(1));
+        assertEquals(List.of(client), repository.idleClients(IDLE));
+        assertTrue(repository.evictIfIdle(client, IDLE));
+        assertEquals(List.of(), repository.idleClients(IDLE));
+        assertEquals(career, repository.get(client).orElseThrow(), "it's in the store");
+    }
+
+    @Test
+    void aClientUsedAgainIsntDropped() {
+        repository.start(client, career);
+        clock.now = clock.now.plus(IDLE.plusMinutes(1));
+        repository.get(client);
+        assertFalse(repository.evictIfIdle(client, IDLE));
+        assertFalse(repository.evictIfIdle(UUID.randomUUID(), IDLE));
+    }
+
+    @Test
+    void aCareerInTheMiddleOfACallIsntDropped() throws Exception {
+        repository.start(client, career);
+        clock.now = clock.now.plus(IDLE.plusMinutes(1));
+        AtomicReference<Boolean> evicted = new AtomicReference<>();
+        repository.update(client, _ -> {
+            Thread other = new Thread(() -> evicted.set(repository.evictIfIdle(client, IDLE)));
+            other.start();
+            try {
+                other.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return Change.unchanged("x");
+        });
+        assertFalse(evicted.get());
+    }
+}

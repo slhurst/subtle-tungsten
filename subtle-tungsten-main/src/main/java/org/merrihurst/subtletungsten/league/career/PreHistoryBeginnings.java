@@ -1,0 +1,54 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.history.History;
+import org.merrihurst.subtletungsten.league.history.PreHistory;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Where a new career's world begins: the League as its history left it, in the season after the last one played, with
+ * each club's ground, following and bank balance as that history gave them.
+ */
+@Component
+public final class PreHistoryBeginnings implements Beginnings {
+
+    private final PreHistory history;
+    private final ClubRepository clubs;
+
+    public PreHistoryBeginnings(PreHistory history, ClubRepository clubs) {
+        this.history = history;
+        this.clubs = clubs;
+    }
+
+    @Override
+    public Beginning begin(List<Club> pyramid, long seed) {
+        Map<Integer, Ground> grounds = new HashMap<>();
+        pyramid.forEach(club -> grounds.put(club.id(), clubs.ground(club.id())));
+        History played = history.play(pyramid, clubs.rivalries(), grounds, seed, Set.of(), clubs.northing());
+        Map<Integer, Long> balances = new HashMap<>();
+        Map<Integer, Popularity> popularity = new HashMap<>();
+        played.clubs().forEach((id, legacy) -> {
+            balances.put(id, legacy.cash());
+            popularity.put(id, new Popularity(legacy.popularity()));
+        });
+        List<Honour> honours = played.seasons().stream().map(PreHistoryBeginnings::honour).toList();
+        return new Beginning(played.lastSeason() + 1, played.startingDivisions(), balances, popularity,
+                played.grounds(), honours, Optional.of(played));
+    }
+
+    private static Honour honour(History.Season season) {
+        Map<Division, Integer> champions = new HashMap<>();
+        season.tables().forEach((division, order) -> champions.put(division, order.getFirst()));
+        return new Honour(season.year(), champions, season.cupWinner(), season.moves());
+    }
+}
