@@ -1,0 +1,132 @@
+package org.merrihurst.subtletungsten.league.squad;
+
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Squad;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.Stream;
+
+/**
+ * How the computer picks: a keeper, a bowling attack with a spinner in it, then the best of the rest, resting tired
+ * bowlers and keeping within the limit of overseas players. Selection draws nothing.
+ */
+public final class SquadSelector {
+    public static final int MAX_OVERSEAS = 2;
+
+    private static final int XI = 11;
+    private static final int BOWLERS = 5;
+
+    /** Carried load a bowler is picked through without a thought; beyond it they're marked down, so get rested. */
+    static final double REST_FROM = 20;
+    static final double RATING_PER_LOAD = 0.6;
+
+    private SquadSelector() {
+    }
+
+    /**
+     * Only fit, available players are picked for the XI. If there aren't enough of those to make an XI with a keeper,
+     * the club has to ask part-timers to take the day off, and in the last resort play someone hurt.
+     *
+     * @param roster the club's players
+     * @throws IllegalStateException if the whole roster can't make a legal XI with a wicketkeeper
+     */
+    public static Selection select(List<Candidate> roster, Fixture fixture) {
+        int day = SeasonDays.start(fixture);
+        CompetitionFormat format = fixture.format();
+        List<Candidate> rested = roster.stream()
+                .map(c -> new Candidate(c.player(), c.condition().restedTo(day), c.available()))
+                .toList();
+        // Everyone else is a last resort: first those who can't make it, then the injured, nearest to fit first
+        Comparator<Candidate> readiness = Comparator.comparingInt((Candidate c) -> tier(c, day))
+                .thenComparingInt(c -> c.condition().weeksOut(day));
+
+        List<Candidate> xi = new ArrayList<>(XI);
+        ToDoubleFunction<Candidate> keeping = c -> batting(c, format)
+                + c.player().player().fielding().keeping();
+        pick(xi, rested, c -> c.player().player().wicketkeeper(), readiness, keeping, 1);
+        if (xi.isEmpty()) {
+            throw new IllegalStateException("Nobody on the roster can keep wicket");
+        }
+        int keeperId = xi.getFirst().player().id();
+
+        ToDoubleFunction<Candidate> bowling = c -> bowling(c, format);
+        Predicate<Candidate> bowler = c -> PlayerType.of(c.player().player()).bowls();
+        Predicate<Candidate> spinner = c -> PlayerType.of(c.player().player()) == PlayerType.SPINNER;
+        // The spinner goes in first, if there's one ready to play
+        pick(xi, rested, spinner.and(c -> tier(c, day) == 0), readiness, bowling, 1);
+        pick(xi, rested, bowler.and(c -> tier(c, day) == 0), readiness, bowling, 1 + BOWLERS - xi.size());
+        pick(xi, rested, c -> tier(c, day) == 0, readiness, c -> batting(c, format), XI - xi.size());
+        pick(xi, rested, _ -> true, readiness, c -> batting(c, format), XI - xi.size());
+        if (xi.size() < XI) {
+            throw new IllegalStateException("The roster can't make a legal XI");
+        }
+
+        List<Candidate> order = xi.stream()
+                .sorted(Comparator.comparingDouble((Candidate c) -> batting(c, format)).reversed()
+                        .thenComparingInt(c -> c.player().id()))
+                .toList();
+        Stream<Candidate> reserves = rested.stream()
+                .filter(c -> !xi.contains(c))
+                .sorted(readiness.thenComparing(Comparator.comparingDouble(
+                        (Candidate c) -> Math.max(batting(c, format), bowling(c, format))).reversed()));
+        // The squad is as big as it can be from those ready to play, and no smaller than it must be
+        int ready = (int) rested.stream().filter(c -> !xi.contains(c) && tier(c, day) == 0).count();
+        int size = Math.clamp(XI + ready, Squad.MIN_PLAYERS, Squad.MAX_PLAYERS);
+        List<Integer> squad = Stream.concat(order.stream(), reserves)
+                .limit(size)
+                .map(c -> c.player().id())
+                .toList();
+        return new Selection(squad, order.stream().map(c -> c.player().id()).toList(), keeperId);
+    }
+
+    /**
+     * @return 0 for a player ready to play, 1 for one who'd have to take time off, 2 for one injured
+     */
+    private static int tier(Candidate candidate, int day) {
+        if (!candidate.condition().fitOn(day)) {
+            return 2;
+        }
+        return candidate.available() ? 0 : 1;
+    }
+
+    private static void pick(List<Candidate> xi, List<Candidate> roster, Predicate<Candidate> wanted,
+                             Comparator<Candidate> readiness, ToDoubleFunction<Candidate> score, int count) {
+        Comparator<Candidate> best = readiness
+                .thenComparing(Comparator.comparingDouble(score).reversed())
+                .thenComparingInt(c -> c.player().id());
+        int target = Math.min(XI, xi.size() + Math.max(0, count));
+        for (Candidate candidate : roster.stream().filter(wanted).sorted(best).toList()) {
+            if (xi.size() >= target) {
+                return;
+            }
+            boolean overseasFull = candidate.player().overseas()
+                    && xi.stream().filter(c -> c.player().overseas()).count() >= MAX_OVERSEAS;
+            if (!xi.contains(candidate) && !overseasFull) {
+                xi.add(candidate);
+            }
+        }
+    }
+
+    private static double batting(Candidate candidate, CompetitionFormat format) {
+        Player player = candidate.player().player();
+        int style = switch (format) {
+            case FOUR_DAY -> player.battingAttributes().defensiveAbility();
+            case ONE_DAY -> player.battingAttributes().overallRating();
+            case T20 -> player.battingAttributes().aggressiveAbility();
+        };
+        return (player.battingAttributes().overallRating() + style) / 2.0 + candidate.condition().form();
+    }
+
+    private static double bowling(Candidate candidate, CompetitionFormat format) {
+        // A T20 spell is too short to wear anyone out much, so tiredness counts for less there
+        double weight = format == CompetitionFormat.T20 ? 0.5 : 1;
+        return candidate.player().player().bowlingAttributes().overallRating() + candidate.condition().form()
+                - weight * Math.max(0, candidate.condition().load() - REST_FROM) * RATING_PER_LOAD;
+    }
+}

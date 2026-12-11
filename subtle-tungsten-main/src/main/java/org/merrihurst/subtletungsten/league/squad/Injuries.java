@@ -1,0 +1,126 @@
+package org.merrihurst.subtletungsten.league.squad;
+
+import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.random.RandomGenerator;
+
+/**
+ * Who gets hurt. Injuries draw from the generator they're given, which should be theirs alone, and draw nothing from it
+ * when they're {@link #OFF}.
+ */
+public final class Injuries {
+    public static final Injuries ON = new Injuries(true);
+    public static final Injuries OFF = new Injuries(false);
+
+    /** The chance that a fresh young batter is hurt in or after a fixture. */
+    static final double BASE_CHANCE = 0.008;
+
+    /** The chance that an over injures a fresh young batter bowling it. */
+    static final double BASE_CHANCE_PER_OVER = 0.0002;
+
+    /** Carried load that costs nothing; each further {@link #LOAD_DOUBLING} adds the base chance again. */
+    static final double SAFE_LOAD = 20;
+    static final double LOAD_DOUBLING = 20;
+
+    /** Tiredness in a match that costs nothing, as it costs no skill (see {@code Workload}). */
+    static final double SAFE_TIREDNESS = 1.5;
+    static final double PER_TIREDNESS = 0.5;
+
+    static final int AGEING_FROM = 30;
+    static final double PER_YEAR = 0.08;
+
+    /** The mean weeks out beyond the first, and the longest lay-off. */
+    static final double MEAN_EXTRA_WEEKS = 2.5;
+    static final int MAX_WEEKS = 16;
+
+    /** Medical spending a season that does all it can, and the share of a lay-off it saves. */
+    static final long FULL_MEDICAL_SPENDING = 200_000;
+    static final double MEDICAL_SAVING = 0.4;
+
+    private final boolean enabled;
+
+    private Injuries(boolean enabled) {
+        this.enabled = enabled;
+    }
+
+    /**
+     * @param load the player's carried tiredness
+     * @return the chance that playing a fixture in this state injures them
+     */
+    public double chance(LeaguePlayer player, double load) {
+        if (!enabled) {
+            return 0;
+        }
+        double tiredness = 1 + Math.max(0, load - SAFE_LOAD) / LOAD_DOUBLING;
+        return Math.min(1, BASE_CHANCE * frailty(player) * tiredness);
+    }
+
+    public InjuryRisk risk(LeaguePlayer player, double load) {
+        return InjuryRisk.of(chance(player, load));
+    }
+
+    /**
+     * @param tiredness how tired the bowler is in the match, as {@code Workload.Tiredness.total}
+     * @return whether bowling this over injures them. They may bat, but mustn't bowl again in the match; how long
+     * they're then out is {@link #weeksOut}
+     */
+    public boolean injuredBowling(LeaguePlayer bowler, Workload.Tiredness tiredness, RandomGenerator random) {
+        if (!enabled) {
+            return false;
+        }
+        double tired = 1 + Math.max(0, tiredness.total() - SAFE_TIREDNESS) * PER_TIREDNESS;
+        return random.nextDouble() < BASE_CHANCE_PER_OVER * frailty(bowler) * tired;
+    }
+
+    private static double frailty(LeaguePlayer player) {
+        double type = switch (PlayerType.of(player.player())) {
+            case QUICK -> 1.6;
+            case MEDIUM_PACER -> 1.25;
+            case SPINNER, BATTER -> 1;
+        };
+        return type * (1 + Math.max(0, player.age() - AGEING_FROM) * PER_YEAR);
+    }
+
+    /**
+     * @param medicalSpending the club's spending on its medical staff this season, in pounds
+     * @return how many weeks a new injury lasts, at least 1
+     */
+    public int weeksOut(long medicalSpending, RandomGenerator random) {
+        if (!enabled) {
+            return 0;
+        }
+        double weeks = 1 - Math.log(1 - random.nextDouble()) * MEAN_EXTRA_WEEKS;
+        double spent = Math.clamp((double) medicalSpending / FULL_MEDICAL_SPENDING, 0, 1);
+        return Math.clamp(Math.round(Math.min(weeks, MAX_WEEKS) * (1 - MEDICAL_SAVING * spent)), 1, MAX_WEEKS);
+    }
+
+    /**
+     * Draws the injuries picked up in a fixture, once {@link AfterFixture#conditions} has added what it took out of
+     * everyone. Players are drawn for in the result's order.
+     *
+     * @param players         the players who took part, by id, and any others
+     * @param medicalSpending each club's, by club id; a club not listed spends nothing
+     * @return the conditions, with anyone hurt out of action
+     */
+    public Map<Integer, PlayerCondition> afterFixture(Map<Integer, PlayerCondition> conditions,
+                                                      Map<Integer, LeaguePlayer> players, FixtureResult result,
+                                                      Map<Integer, Long> medicalSpending, RandomGenerator random) {
+        if (!enabled) {
+            return conditions;
+        }
+        Map<Integer, PlayerCondition> updated = new HashMap<>(conditions);
+        for (PlayerPerformance performance : result.performances()) {
+            PlayerCondition condition = updated.get(performance.playerId());
+            if (random.nextDouble() < chance(players.get(performance.playerId()), condition.load())) {
+                int weeks = weeksOut(medicalSpending.getOrDefault(performance.clubId(), 0L), random);
+                updated.put(performance.playerId(), condition.injuredFor(weeks));
+            }
+        }
+        return Map.copyOf(updated);
+    }
+}

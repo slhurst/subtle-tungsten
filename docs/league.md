@@ -234,6 +234,10 @@ At most two overseas players play in an XI.
   match to the next and lets it recover over rest days. This makes quick bowlers worth resting and rotating.
 - **Career statistics** are kept per player, per competition and per format.
 
+`league.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in four days. It is
+handed to a match as each player's starting tiredness (`Workload.of(match, atStart)`). A fixture's day of the week
+follows from the calendar's slots (`SeasonDays`).
+
 ### Development
 
 Every winter each player's abilities move towards their potential, or away from it with age:
@@ -255,6 +259,10 @@ Injuries are rare. They are more likely for a tired quick bowler (the carried wo
 
 The risk isn't hidden. The squad page shows each bowler's tiredness and an injury-risk rating from it, so resting a
 quick is a choice the user can see the price of.
+
+The computer picks a keeper, five bowlers with a spinner among them, then the best batters, marking down tired
+bowlers. Only if it can't otherwise field an XI does it call on part-timers who couldn't make it and then, in the last
+resort, injured players.
 
 Injuries draw from their own generator. With injuries off (as the simulator's neutral mode has them), nothing is drawn.
 
