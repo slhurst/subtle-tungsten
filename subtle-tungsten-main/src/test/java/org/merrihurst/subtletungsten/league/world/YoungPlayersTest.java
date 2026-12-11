@@ -36,6 +36,19 @@ class YoungPlayersTest {
     }
 
     @Test
+    void aProspectPastTheirPrimeIsNotMadeStronger() {
+        YoungPlayerGenerator generator = young.forCareer(_ -> new YoungPlayers.Origin(Region.NORTH, false),
+                new HashSet<>(), new AtomicInteger()::getAndIncrement);
+        Random random = new Random(4);
+        double total = 0;
+        for (int i = 0; i < 100; i++) {
+            total += PlayerGenerator.ability(
+                    generator.youngPlayer(new YoungPlayerGenerator.Prospect(7, 28, 55, 55), random).player());
+        }
+        assertEquals(55, total / 100, 5);
+    }
+
+    @Test
     void welshClubsBringThroughWelshPlayers() {
         YoungPlayerGenerator generator = young.forCareer(_ -> new YoungPlayers.Origin(Region.SOUTH, true),
                 new HashSet<>(), new AtomicInteger()::getAndIncrement);

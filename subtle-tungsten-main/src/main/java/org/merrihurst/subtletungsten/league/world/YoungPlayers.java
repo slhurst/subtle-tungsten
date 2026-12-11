@@ -42,15 +42,9 @@ public final class YoungPlayers {
 
     private LeaguePlayer youngPlayer(Origin origin, YoungPlayerGenerator.Prospect prospect, Set<String> taken,
                                      int id, RandomGenerator random) {
-        int draw = random.nextInt(20);
-        PlayerRole role = draw < 7 ? PlayerRole.BATTER
-                : draw < 9 ? PlayerRole.WICKETKEEPER
-                : draw < 12 ? PlayerRole.ALL_ROUNDER
-                : draw < 17 ? PlayerRole.PACE_BOWLER
-                : PlayerRole.SPINNER;
-        Nationality nationality = origin.welsh() ? Nationality.WELSH : Nationality.ENGLISH;
-        // The generator takes off two points for each year short of a prime age, so put them back
-        int strength = prospect.ability() + 2 * Math.max(0, 25 - prospect.age());
+        PlayerRole role = PlayerGenerator.randomRole(random);
+        Nationality nationality = Nationality.home(origin.welsh());
+        int strength = PlayerGenerator.strengthFor(prospect.ability(), prospect.age());
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, nationality, origin.region(), prospect.age(),
                 strength), taken, random);
         int ability = PlayerGenerator.ability(made.player());

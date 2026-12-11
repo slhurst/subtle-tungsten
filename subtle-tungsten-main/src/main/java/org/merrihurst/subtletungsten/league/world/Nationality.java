@@ -31,6 +31,13 @@ public enum Nationality {
     }
 
     /**
+     * @return the nationality of a home-grown player
+     */
+    static Nationality home(boolean welsh) {
+        return welsh ? WELSH : ENGLISH;
+    }
+
+    /**
      * @return the name used in {@code LeaguePlayer.nationality}
      */
     public String label() {
