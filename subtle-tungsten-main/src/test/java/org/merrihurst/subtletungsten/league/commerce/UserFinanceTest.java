@@ -235,6 +235,11 @@ class UserFinanceTest {
         assertTrue(UserFinance.afterTick(closer, gone).arrivals().stream()
                 .anyMatch(d -> d instanceof Decision.LoanDue due && due.weeksLeft() == 0));
         assertTrue(UserFinance.afterTick(closer, closer).arrivals().isEmpty(), "told once");
+        // Two loans on the same terms are told apart: only the one that's paid off is reported
+        Career twins = withFinances(START, ClubFinances.opening(CLUB, 1).withLoans(List.of(near, near)));
+        Career oneLeft = withFinances(START, ClubFinances.opening(CLUB, 1).withLoans(List.of(near)));
+        assertEquals(1, UserFinance.afterTick(twins, oneLeft).arrivals().stream()
+                .filter(d -> d instanceof Decision.LoanDue due && due.weeksLeft() == 0).count());
     }
 
     @Test

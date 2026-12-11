@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -26,6 +27,10 @@ public class SponsorService {
     /**
      * How much more a sponsor pays when the user's haggling works.
      */
+    /**
+     * Where the generators for haggling start, well clear of the slots' (see {@link UserFinance#slotKey}).
+     */
+    static final int NEGOTIATION_STREAMS = 500_000;
     static final double RAISE = 1.08;
     static final double WILL_RAISE = 0.55;
     static final double WILL_HOLD = 0.85;
@@ -108,7 +113,7 @@ public class SponsorService {
             throw new IllegalArgumentException("You've already tried to negotiate with " + open.offer().sponsor());
         }
         double roll = Streams.of(career.seed(), Purpose.SPONSORS, career.season(), career.week(),
-                500_000 + Math.floorMod(key.hashCode(), 400_000)).nextDouble();
+                NEGOTIATION_STREAMS + Math.floorMod(key.hashCode(), NEGOTIATION_STREAMS)).nextDouble();
         Commerce commerce = career.money().commerce();
         List<OpenOffer> offers = new ArrayList<>();
         Outcome outcome = roll < WILL_RAISE ? Outcome.RAISED : roll < WILL_HOLD ? Outcome.HELD : Outcome.WALKED;
@@ -121,6 +126,7 @@ public class SponsorService {
                         Math.round(terms.annualFee() * RAISE), terms.promotionBonus(), terms.trophyBonus(),
                         terms.relegationCut(), terms.releaseClause())));
             } else if (outcome == Outcome.HELD) {
+                // Holding firm still counts as the one try
                 offers.add(existing.withOffer(existing.offer()));
             }
         }
@@ -128,7 +134,7 @@ public class SponsorService {
         if (outcome == Outcome.WALKED) {
             changed = changed.withNews(List.of(new NewsItem(career.season(), career.week(),
                     open.offer().sponsor() + " withdrew their offer for the "
-                            + Labels.slot(open.slot()).toLowerCase(java.util.Locale.ROOT)
+                            + Labels.slot(open.slot()).toLowerCase(Locale.ROOT)
                             + " when you pushed for more")));
         }
         return new Edits.Result<>(changed, outcome);

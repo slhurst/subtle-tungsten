@@ -371,7 +371,7 @@ final class Weekly {
         }
         if (!washedOut) {
             takings.computeIfAbsent(home, _ -> new Takings()).crowds.put(fixture.id(), new Commerce.Crowd(
-                    (int) Math.round(crowdTotal / daysHeld), capacity));
+                    (int) Math.round((double) crowdTotal / daysHeld), capacity));
         }
         int travel = fourDay ? daysHeld : 1;
         takings.computeIfAbsent(away, _ -> new Takings()).travelDays += travel;

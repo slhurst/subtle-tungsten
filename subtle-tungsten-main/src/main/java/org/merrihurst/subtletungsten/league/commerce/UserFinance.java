@@ -23,7 +23,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -67,7 +69,7 @@ public final class UserFinance {
         if (user.isEmpty()) {
             return current;
         }
-        Map<SponsorSlot, List<SponsorOffer>> bySlot = new java.util.LinkedHashMap<>();
+        Map<SponsorSlot, List<SponsorOffer>> bySlot = new LinkedHashMap<>();
         commerce.offersFor(user.getAsInt()).forEach(o ->
                 bySlot.computeIfAbsent(o.slot(), _ -> new ArrayList<>()).add(o.offer()));
         for (List<SponsorOffer> offers : bySlot.values()) {
@@ -91,12 +93,12 @@ public final class UserFinance {
         return career.withMoney(career.money().withSponsorships(all).withCommerce(commerce.withOffers(rest)))
                 .withNews(List.of(new NewsItem(career.season(), career.week(), lead + " a "
                         + offer.seasons() + "-season deal with " + offer.sponsor() + " for the "
-                        + Labels.slot(offer.slot()).toLowerCase(java.util.Locale.ROOT) + ", worth "
+                        + Labels.slot(offer.slot()).toLowerCase(Locale.ROOT) + ", worth "
                         + pounds(offer.annualFee()) + " a year")));
     }
 
     static String pounds(long amount) {
-        return "£" + String.format(java.util.Locale.UK, "%,d", amount);
+        return "£" + String.format(Locale.UK, "%,d", amount);
     }
 
     /**
@@ -174,10 +176,13 @@ public final class UserFinance {
             return after;
         }
         Career career = after;
+        List<BankLoan> unmatched = new ArrayList<>(now.loans());
         for (BankLoan loan : then.loans()) {
-            BankLoan next = now.loans().stream()
+            // Loans on the same terms are told apart by taking each match once
+            BankLoan next = unmatched.stream()
                     .filter(l -> l.principal() == loan.principal() && l.repayment() == loan.repayment())
-                    .findFirst().orElse(null);
+                    .min(Comparator.comparingInt(l -> Math.abs(l.weeksLeft() - loan.weeksLeft() + 1))).orElse(null);
+            unmatched.remove(next);
             boolean paid = next == null;
             boolean noticed = loan.weeksLeft() <= LOAN_NOTICE_WEEKS;
             if (paid || !noticed && next.weeksLeft() <= LOAN_NOTICE_WEEKS) {

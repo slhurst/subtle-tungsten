@@ -20,6 +20,7 @@ import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,7 +89,7 @@ public class FinanceService {
                 lines.add(new Line(category, now, before));
             }
         }
-        lines.sort(java.util.Comparator.comparing((Line l) -> !l.category().income())
+        lines.sort(Comparator.comparing((Line l) -> !l.category().income())
                 .thenComparing(l -> l.category().ordinal()));
         return new Report(finances.balance(), standing(finances, tier), tier.overdraft(), wages,
                 career.management().targetsFor(club).map(t -> t.wageBudget()), forecast(career, club),
@@ -144,7 +145,7 @@ public class FinanceService {
         int homeDays = 0;
         int awayDays = 0;
         for (Fixture fixture : career.competition().fixtures()) {
-            if (fixture.isCup() || !fixture.involves(club)) {
+            if (fixture.isCup() || fixture.neutralVenue() || !fixture.involves(club)) {
                 continue;
             }
             int days = fixture.format() == CompetitionFormat.FOUR_DAY ? 3 : 1;
