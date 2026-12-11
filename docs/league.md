@@ -124,7 +124,10 @@ Promotion and relegation work like this:
 | Four | 2,500 | No | 2 |
 
 A club that wins promotion without the ground for the tier above stays down, and the next club up takes its place. This
-gives the stadium a purpose beyond the gate.
+gives the stadium a purpose beyond the gate. A grading is a `finance.GroundRequirement`, the same type a computer club
+builds towards (`GroundGrading.requirementOf`). Which club moves region is the one nearest the border by latitude:
+`ClubRepository.northing()` reads the `latitude` column of `clubs.sql`, and gives a generated amateur club a typical
+latitude for its region.
 
 Who starts where in the first season comes from the pre-history (see below).
 

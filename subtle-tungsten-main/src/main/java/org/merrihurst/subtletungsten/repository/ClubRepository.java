@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
 import static org.merrihurst.subtletungsten.jooq.Tables.CLUB;
@@ -32,11 +33,14 @@ import static org.merrihurst.subtletungsten.jooq.Tables.STAND;
 public final class ClubRepository {
 
     private static final int HEADQUARTERS = 0;
+    private static final double NORTHERN = 53.5;
+    private static final double SOUTHERN = 51.3;
 
     private final List<Club> clubs;
     private final Map<Integer, Club> clubsById;
     private final Map<Integer, Integer> counties;
     private final Map<Integer, Division> startingDivisions;
+    private final Map<Integer, Double> latitudes;
     private final Map<Integer, Ground> grounds;
     private final List<Rivalry> rivalries;
 
@@ -50,6 +54,8 @@ public final class ClubRepository {
                 r -> Math.toIntExact(r.getId()), r -> Math.toIntExact(r.getCountyId())));
         startingDivisions = records.stream().collect(Collectors.toUnmodifiableMap(
                 r -> Math.toIntExact(r.getId()), r -> Division.valueOf(r.getStartingDivision())));
+        latitudes = records.stream().collect(Collectors.toUnmodifiableMap(
+                r -> Math.toIntExact(r.getId()), r -> r.getLatitude().doubleValue()));
 
         var stands = create.selectFrom(STAND).orderBy(STAND.CLUB_ID, STAND.POSITION).fetch().stream()
                 .collect(Collectors.groupingBy(r -> Math.toIntExact(r.getClubId()),
@@ -96,6 +102,18 @@ public final class ClubRepository {
      */
     public Map<Integer, Division> startingDivisions() {
         return startingDivisions;
+    }
+
+    /**
+     * @return how far north a club is, in degrees of latitude, for {@code PromotionRelegation}. A club that isn't a
+     * county or city one (an amateur club, which a career generates) has no place, so it's given a typical latitude
+     * for its region
+     */
+    public ToDoubleFunction<Club> northing() {
+        return club -> {
+            Double latitude = latitudes.get(club.id());
+            return latitude != null ? latitude : club.region() == Region.NORTH ? NORTHERN : SOUTHERN;
+        };
     }
 
     /**

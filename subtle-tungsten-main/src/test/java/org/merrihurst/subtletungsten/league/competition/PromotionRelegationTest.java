@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.league.*;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import tools.jackson.databind.json.JsonMapper;
@@ -160,5 +161,11 @@ class PromotionRelegationTest {
                 json.readValue(json.writeValueAsString(GroundGrading.STANDARD), GroundGrading.class));
         assertEquals(PointsSystem.STANDARD,
                 json.readValue(json.writeValueAsString(PointsSystem.STANDARD), PointsSystem.class));
+    }
+
+    @Test
+    void groundGradingSaysWhatEachDivisionNeeds() {
+        assertEquals(new GroundRequirement(12_000, true, 4), GroundGrading.STANDARD.requirementOf(Division.ONE));
+        assertEquals(GroundRequirement.NONE, GroundGrading.STANDARD.requirementOf(Division.NATIONAL_NORTH));
     }
 }

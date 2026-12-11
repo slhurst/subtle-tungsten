@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 
@@ -11,28 +12,28 @@ import java.util.Objects;
  *
  * @param requirements by division; a division with none accepts any ground
  */
-public record GroundGrading(Map<Division, Requirement> requirements) {
-
-    /**
-     * @param capacity   the fewest the ground must hold
-     * @param pavilion   the lowest pavilion standard, from 1 to 5
-     */
-    public record Requirement(int capacity, boolean floodlights, int pavilion) {
-    }
+public record GroundGrading(Map<Division, GroundRequirement> requirements) {
 
     public static final GroundGrading STANDARD = new GroundGrading(Map.of(
-            Division.ONE, new Requirement(12_000, true, 4),
-            Division.TWO, new Requirement(8_000, true, 3),
-            Division.THREE, new Requirement(5_000, false, 3),
-            Division.FOUR, new Requirement(2_500, false, 2)));
+            Division.ONE, new GroundRequirement(12_000, true, 4),
+            Division.TWO, new GroundRequirement(8_000, true, 3),
+            Division.THREE, new GroundRequirement(5_000, false, 3),
+            Division.FOUR, new GroundRequirement(2_500, false, 2)));
 
     public GroundGrading {
         requirements = Map.copyOf(requirements);
     }
 
+    /**
+     * @return what the division asks of a ground, which a computer club builds towards before it's promoted
+     */
+    public GroundRequirement requirementOf(Division division) {
+        return requirements.getOrDefault(division, GroundRequirement.NONE);
+    }
+
     public boolean meets(Ground ground, Division division) {
         Objects.requireNonNull(ground, "ground");
-        Requirement needed = requirements.get(division);
+        GroundRequirement needed = requirements.get(division);
         return needed == null
                 || ground.capacity() >= needed.capacity()
                 && (ground.floodlights() || !needed.floodlights())
