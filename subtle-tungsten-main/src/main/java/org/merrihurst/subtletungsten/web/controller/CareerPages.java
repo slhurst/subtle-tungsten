@@ -26,7 +26,8 @@ final class CareerPages {
      * The page the menu marks as the one being shown.
      */
     enum Page {
-        HUB("navHub"), TABLES("navTables"), FIXTURES("navFixtures"), CUP("navCup");
+        HUB("navHub"), TABLES("navTables"), FIXTURES("navFixtures"), CUP("navCup"),
+        BOARD("navBoard"), JOBS("navJobs"), HONOURS("navHonours"), CLUBS("navClubs"), REVIEW("navReview");
 
         private final String flag;
 

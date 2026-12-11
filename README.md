@@ -99,6 +99,12 @@ or the end of the season. Your own fixture can be played as a real match, which 
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
 for jobs and accept offers.
 
+The manager's pages: Board (targets, wage budget, the board's confidence and what is moving it, your reputation), Jobs
+(offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
+stops Continue on a page that explains it and leads to the jobs. History pages: Season review (final tables, movement,
+the cup and the top run-scorer and wicket-taker, shown when a season ends), Honours (champions and cup winners by
+season, back through the pre-history), and Clubs (each club's honours, records, past greats and ground).
+
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
 of each season, so a restart picks up where you were. Your club's sponsors, stadium building, market business and
 renewals are run by the computer for now.

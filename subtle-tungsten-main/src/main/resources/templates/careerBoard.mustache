@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>The board · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card" aria-labelledby="boardTitle">
+            <div class="card-body p-4">
+                <h1 id="boardTitle" class="h3 mb-3">The board</h1>
+                {{^employed}}<p class="mb-0">You have no club, so no board. See the <a href="/career/jobs">jobs</a> on offer.</p>{{/employed}}
+                {{#employed}}
+                {{^hasReport}}<p class="mb-0">{{club}}'s board hasn't set targets yet.</p>{{/hasReport}}
+                {{#hasReport}}
+                <p class="lead mb-3" id="boardMood">{{mood}} They are {{confidence}} out of 100 confident in you.</p>
+                <div class="progress mb-4" role="progressbar" aria-label="Board confidence" aria-valuenow="{{confidence}}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: {{confidence}}%"></div>
+                </div>
+                <h2 class="h5">Targets at {{club}} ({{division}})</h2>
+                <dl class="row">
+                    <dt class="col-6 col-sm-3">League finish</dt><dd class="col-6 col-sm-9">{{targetFinish}} or better</dd>
+                    <dt class="col-6 col-sm-3">Cup</dt><dd class="col-6 col-sm-9">Reach the {{cupTarget}}</dd>
+                    <dt class="col-6 col-sm-3">Wage budget</dt><dd class="col-6 col-sm-9">{{wageBudget}} a year (the wage bill is {{wageBill}})</dd>
+                </dl>
+                <h2 class="h5">What moves their confidence</h2>
+                <ul class="list-group mb-3" id="boardFactors">
+                    {{#factors}}
+                    <li class="list-group-item d-flex justify-content-between align-items-start">
+                        <span><strong>{{name}}</strong><br><span class="text-body-secondary">{{detail}}</span></span>
+                        {{#good}}<span class="badge text-bg-success">Helping</span>{{/good}}
+                        {{#bad}}<span class="badge text-bg-danger">Hurting</span>{{/bad}}
+                    </li>
+                    {{/factors}}
+                </ul>
+                <p class="text-body-secondary small mb-0">Results count for more as the season goes on, and nobody is sacked before eight league matches. Below 20 confidence, you go. The season's end, promotion and winning the cup move it a lot.</p>
+                {{/hasReport}}
+                {{/employed}}
+            </div>
+        </section>
+        <section class="card" aria-labelledby="repTitle">
+            <div class="card-body p-4">
+                <h2 id="repTitle" class="h5">Reputation</h2>
+                <p class="mb-1" id="reputation"><strong>{{manager}}</strong> is {{reputationName}}: {{reputation}} out of 100.</p>
+                <p class="text-body-secondary mb-0">Clubs will take you on at: {{jobsOpenTo}}. It grows with promotions, trophies and beating the board's targets, and shrinks with sackings and relegations.</p>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

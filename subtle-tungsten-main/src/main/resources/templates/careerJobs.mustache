@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Jobs · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card" aria-labelledby="jobsTitle">
+            <div class="card-body p-4">
+                <h1 id="jobsTitle" class="h3 mb-3">Jobs</h1>
+                <p class="mb-1">You are {{manager}}, {{reputationName}} ({{reputation}} out of 100). Clubs will have you at: {{jobsOpenTo}}.</p>
+                {{#employed}}
+                <p>You manage <strong>{{club}}</strong> ({{division}}).</p>
+                <form action="/career/jobs" method="post" onsubmit="return confirm('Resign from {{club}}?')">
+                    <input type="hidden" name="action" value="resign">
+                    <button type="submit" id="resign" class="btn btn-sm btn-outline-danger">Resign</button>
+                </form>
+                {{/employed}}
+                {{^employed}}<p class="mb-0">You are out of work.</p>{{/employed}}
+            </div>
+        </section>
+        {{#anyOffers}}
+        <section class="card" aria-labelledby="offersTitle">
+            <div class="card-body p-4">
+                <h2 id="offersTitle" class="h5">Offers</h2>
+                <p class="text-body-secondary small">An offer stands for a couple of weeks. Taking one leaves your current job.</p>
+                <ul class="list-unstyled mb-0">
+                    {{#offers}}
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{club}} ({{division}})</span>
+                        <form action="/career/jobs" method="post">
+                            <input type="hidden" name="action" value="accept">
+                            <input type="hidden" name="clubId" value="{{clubId}}">
+                            <button type="submit" class="btn btn-sm btn-primary">Accept</button>
+                        </form>
+                    </li>
+                    {{/offers}}
+                </ul>
+            </div>
+        </section>
+        {{/anyOffers}}
+        <section class="card" aria-labelledby="vacTitle">
+            <div class="card-body p-4">
+                <h2 id="vacTitle" class="h5">Vacancies</h2>
+                {{#anyVacancies}}
+                <p class="text-body-secondary small">A club fills its vacancy within three weeks. You may apply once, and hear at once.</p>
+                <ul class="list-unstyled mb-0">
+                    {{#vacancies}}
+                    <li class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{club}} ({{division}}) <span class="text-body-secondary small">chance: {{chance}}</span></span>
+                        {{#applied}}<span class="text-body-secondary small">Applied</span>{{/applied}}
+                        {{^applied}}
+                        <form action="/career/jobs" method="post">
+                            <input type="hidden" name="action" value="apply">
+                            <input type="hidden" name="clubId" value="{{clubId}}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+                        </form>
+                        {{/applied}}
+                    </li>
+                    {{/vacancies}}
+                </ul>
+                {{/anyVacancies}}
+                {{^anyVacancies}}<p class="text-body-secondary mb-0">No jobs are open. {{^employed}}Continue, and see what comes up.{{/employed}}</p>{{/anyVacancies}}
+            </div>
+        </section>
+        <section class="card" aria-labelledby="cvTitle">
+            <div class="card-body p-4">
+                <h2 id="cvTitle" class="h5">Your career</h2>
+                {{#stints}}
+                <div class="mb-3">
+                    <strong>{{club}}</strong> <span class="text-body-secondary">from {{from}} to {{to}}: {{ending}}</span>
+                    <ul class="mb-0">
+                        {{#seasons}}<li>{{season}}: {{result}}{{#target}} <span class="text-body-secondary">({{target}})</span>{{/target}}</li>{{/seasons}}
+                    </ul>
+                </div>
+                {{/stints}}
+            </div>
+        </section>
+        <section class="card" aria-labelledby="newsTitle">
+            <div class="card-body p-4">
+                <h2 id="newsTitle" class="h5">Latest news</h2>
+                {{#news}}<p class="mb-1">{{.}}</p>{{/news}}
+            </div>
+        </section>
+        <section class="card" aria-labelledby="mgrTitle">
+            <div class="card-body p-4">
+                <h2 id="mgrTitle" class="h5">Who manages whom</h2>
+                {{#divisions}}
+                <details class="mb-2">
+                    <summary>{{division}}</summary>
+                    <table class="table table-sm mb-0"><tbody>
+                        {{#managers}}<tr><td>{{club}}</td><td>{{name}}</td><td class="text-end text-body-secondary">{{reputation}}</td></tr>{{/managers}}
+                    </tbody></table>
+                </details>
+                {{/divisions}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -149,11 +149,10 @@ public class CareerHubController {
     public ModelAndView carryOn(HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         try {
-            careers.continueCareer(clientId);
+            return new ModelAndView(CareerArrivals.destination(careers.continueCareer(clientId)));
         } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
-        return new ModelAndView("redirect:/career");
     }
 
     /**

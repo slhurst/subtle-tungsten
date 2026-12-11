@@ -7,13 +7,31 @@ import java.util.Optional;
  * Who manages whom, and the jobs going: all a career keeps of its managers and boards.
  */
 public record ManagementState(int season, int userManagerId, List<Manager> managers, List<Appointment> appointments,
-                              List<SeasonTargets> targets, List<Vacancy> vacancies, List<JobOffer> offers) {
+                              List<SeasonTargets> targets, List<Vacancy> vacancies, List<JobOffer> offers,
+                              List<UserJob> jobs, List<UserSeason> seasons) {
     public ManagementState {
+        jobs = jobs == null ? List.of() : List.copyOf(jobs);
+        seasons = seasons == null ? List.of() : List.copyOf(seasons);
         managers = List.copyOf(managers);
         appointments = List.copyOf(appointments);
         targets = List.copyOf(targets);
         vacancies = List.copyOf(vacancies);
         offers = List.copyOf(offers);
+    }
+
+    public ManagementState(int season, int userManagerId, List<Manager> managers, List<Appointment> appointments,
+                           List<SeasonTargets> targets, List<Vacancy> vacancies, List<JobOffer> offers) {
+        this(season, userManagerId, managers, appointments, targets, vacancies, offers, List.of(), List.of());
+    }
+
+    /**
+     * @return this, with the season added to the user's CV
+     */
+    public ManagementState withSeason(UserSeason added) {
+        List<UserSeason> all = new java.util.ArrayList<>(seasons);
+        all.add(added);
+        return new ManagementState(season, userManagerId, managers, appointments, targets, vacancies, offers, jobs,
+                all);
     }
 
     public Manager user() {

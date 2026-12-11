@@ -155,8 +155,10 @@ final class Rollover {
                 Streams.of(career.seed(), Purpose.BOARD, season, 25));
         career = career.withManagement(update.state());
         Weekly.jobNews(career, clubs, update.events(), 24, news, arrivals);
+        career = career.withManagement(CareerCv.afterSeason(start, career.management(), outcomes));
 
-        Honour honour = new Honour(season, champions, cup.winner(), movement.moves());
+        Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
+                SeasonReview.of(start, tables));
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = develop(career, clubs, news);
