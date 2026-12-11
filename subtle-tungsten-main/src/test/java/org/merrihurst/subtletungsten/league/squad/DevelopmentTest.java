@@ -1,0 +1,102 @@
+package org.merrihurst.subtletungsten.league.squad;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DevelopmentTest {
+    private static LeaguePlayer after(LeaguePlayer player, int winters, int appearances, int facilities,
+                                      boolean fullTime, Random random) {
+        for (int i = 0; i < winters; i++) {
+            player = Development.winter(player, appearances, facilities, fullTime, random);
+        }
+        return player;
+    }
+
+    /** The average main rating over many careers, so luck evens out. */
+    private static double average(LeaguePlayer player, int winters, int appearances, int facilities,
+                                  boolean fullTime) {
+        Random random = new Random(1);
+        double total = 0;
+        for (int i = 0; i < 300; i++) {
+            LeaguePlayer grown = after(player, winters, appearances, facilities, fullTime, random);
+            total += Math.max(grown.player().battingAttributes().overallRating(),
+                    grown.player().bowlingAttributes().overallRating());
+        }
+        return total / 300;
+    }
+
+    @Test
+    void youngPlayersGrowTowardsTheirPotentialAndNotPastIt() {
+        LeaguePlayer youngster = SquadFixtures.player(1, 40, 10, BowlingStyle.MEDIUM, false, 18, false);
+        Random random = new Random(1);
+        LeaguePlayer grown = after(youngster, 8, 30, 5, true, random);
+        assertEquals(26, grown.age());
+        assertTrue(grown.player().battingAttributes().overallRating() > 60);
+        assertTrue(grown.player().battingAttributes().overallRating() <= 80);
+        assertTrue(grown.player().bowlingAttributes().overallRating() < 45);
+        assertEquals(youngster.id(), grown.id());
+    }
+
+    @Test
+    void cricketFacilitiesAndProfessionalismSpeedGrowth() {
+        LeaguePlayer youngster = SquadFixtures.player(1, 20, 40, BowlingStyle.FINGER_SPIN, false, 18, false);
+        double best = average(youngster, 3, 24, 5, true);
+        assertTrue(best > average(youngster, 3, 0, 5, true) + 2);
+        assertTrue(best > average(youngster, 3, 24, 1, true) + 2);
+        assertTrue(best > average(youngster, 3, 24, 5, false) + 2);
+    }
+
+    @Test
+    void quickBowlersFadeFirst() {
+        LeaguePlayer quick = SquadFixtures.player(1, 20, 70, BowlingStyle.FAST, false, 30, false);
+        LeaguePlayer spinner = SquadFixtures.player(2, 20, 70, BowlingStyle.FINGER_SPIN, false, 30, false);
+        assertTrue(average(quick, 4, 20, 3, true) + 3 < average(spinner, 4, 20, 3, true));
+        LeaguePlayer old = after(quick, 5, 20, 3, true, new Random(1));
+        assertTrue(old.player().speedInMph() < quick.player().speedInMph());
+    }
+
+    @Test
+    void keepersAndMediumPacersDevelopToo() {
+        Random random = new Random(1);
+        for (LeaguePlayer player : List.of(SquadFixtures.keeper(1, 50), SquadFixtures.player(2, 20, 50,
+                BowlingStyle.MEDIUM, false, 33, false))) {
+            assertEquals(player.age() + 1, Development.winter(player, 10, 3, true, random).age());
+        }
+    }
+
+    @Test
+    void onlyTheOldRetireAndEveryoneDoesEventually() {
+        Random random = new Random(1);
+        LeaguePlayer young = SquadFixtures.batter(1, 40);
+        LeaguePlayer veteran = SquadFixtures.player(2, 60, 10, BowlingStyle.MEDIUM, false, 35, false);
+        LeaguePlayer ancient = SquadFixtures.player(3, 90, 10, BowlingStyle.MEDIUM, false, 43, false);
+        LeaguePlayer quick = SquadFixtures.player(4, 20, 60, BowlingStyle.FAST, false, 35, false);
+        assertFalse(Development.retires(young, random));
+        assertTrue(Development.retires(ancient, random));
+        assertTrue(Development.retirementChance(veteran) > 0);
+        assertTrue(Development.retirementChance(quick) > Development.retirementChance(veteran));
+    }
+
+    @Test
+    void richClubsWithBigCatchmentsBringThroughMoreAndBetter() {
+        YoungPlayerGenerator generator = (prospect, _) -> {
+            assertTrue(prospect.ability() <= prospect.potential());
+            assertTrue(prospect.age() >= 17 && prospect.age() <= 19);
+            return SquadFixtures.batter(100, prospect.ability());
+        };
+        Random random = new Random(1);
+        assertEquals(1, YouthIntake.intake(1, 0, 200_000, 22, generator, random).size());
+        assertEquals(4, YouthIntake.intake(1, 200_000, 2_000_000, 22, generator, random).size());
+        assertEquals(6, YouthIntake.intake(1, 0, 200_000, 12, generator, random).size());
+        assertEquals(0, YouthIntake.intake(1, 200_000, 2_000_000, 28, generator, random).size());
+        assertTrue(YouthIntake.potential(200_000, 2_000_000) > YouthIntake.potential(0, 200_000) + 10);
+    }
+}

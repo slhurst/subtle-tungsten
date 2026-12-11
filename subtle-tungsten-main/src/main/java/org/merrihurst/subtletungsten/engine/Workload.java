@@ -193,9 +193,10 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
-     * How much an over takes out of a bowler of this style, relative to a fast bowler's.
+     * How much an over takes out of a bowler of this style, relative to a fast bowler's. The league's carried
+     * tiredness (in {@code league.squad}) counts overs by it too.
      */
-    static double effort(BowlingStyle style) {
+    public static double effort(BowlingStyle style) {
         return switch (style) {
             case FAST -> 1;
             case FAST_MEDIUM -> 0.95;
