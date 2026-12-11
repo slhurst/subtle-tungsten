@@ -36,6 +36,9 @@ public enum CupRound {
      * @param number as {@code Fixture.cupRound} has it, from 1
      */
     public static CupRound of(int number) {
+        if (number < 1 || number > values().length) {
+            throw new IllegalArgumentException("There is no cup round " + number);
+        }
         return values()[number - 1];
     }
 

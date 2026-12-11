@@ -14,6 +14,9 @@ import java.util.List;
  * Sundays, with the cup midweek in place of the four-day match. The National League's players have day jobs, so its
  * four-day matches run from Friday to Monday. Those fill the weekend, so it has its own set of weeks: its T20s (on
  * Saturday evenings) and 50-over matches share the thirteen weekends with no four-day match.
+ * <p>
+ * A club can play in more than one format in a week, as in week 8 of the professional template. That's deliberate: the
+ * formats fall on different days, and a club plays at most one match a day.
  */
 public final class SeasonCalendar {
     public static final int WEEKS = 24;

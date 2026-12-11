@@ -76,6 +76,13 @@ class CupDrawTest {
     }
 
     @Test
+    void thereAreNineRounds() {
+        assertThrows(IllegalArgumentException.class, () -> CupRound.of(0));
+        assertThrows(IllegalArgumentException.class, () -> CupRound.of(10));
+        assertEquals(CupRound.FINAL, CupRound.of(9));
+    }
+
+    @Test
     void aCupTieNeedsAWinner() {
         CupRoundDraw draw = cup.draw(CupRound.FINAL, 2027, List.of(1, 2), 7, new Random(1));
         assertThrows(NullPointerException.class, () -> draw.winners(List.of()));

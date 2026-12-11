@@ -186,7 +186,7 @@ public class SeasonScheduler {
         Map<Integer, Integer> previous = new HashMap<>();
         Deque<Integer> queue = new ArrayDeque<>(List.of(from));
         Set<Integer> done = new HashSet<>();
-        while (true) {
+        while (!queue.isEmpty()) {
             int club = queue.removeFirst();
             if (!done.add(club)) {
                 continue;
@@ -220,5 +220,6 @@ public class SeasonScheduler {
                 }
             }
         }
+        throw new IllegalStateException("No club to turn " + from + "'s home matches towards");
     }
 }

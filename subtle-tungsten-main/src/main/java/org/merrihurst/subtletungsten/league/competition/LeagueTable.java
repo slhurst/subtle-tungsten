@@ -32,6 +32,8 @@ public record LeagueTable(Division division, List<Standing> standings) {
         clubIds.forEach(club -> tallies.put(club, new Tally(club)));
         List<Integer> drawn = new ArrayList<>(clubIds.stream().sorted().toList());
         Collections.shuffle(drawn, lots);
+        Map<Integer, Integer> lotOf = new HashMap<>();
+        drawn.forEach(club -> lotOf.put(club, lotOf.size()));
 
         Map<Long, FixtureResult> played = new HashMap<>();
         results.forEach(result -> played.put(result.fixtureId(), result));
@@ -62,7 +64,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
             Map<Integer, Integer> headToHead = headToHead(level, counted, played, system);
             Comparator<Tally> between = Comparator.comparing((Tally tally) -> headToHead.get(tally.clubId)).reversed();
             for (List<Tally> stillLevel : grouped(level, between)) {
-                Comparator<Tally> byLot = Comparator.comparingInt(tally -> drawn.indexOf(tally.clubId));
+                Comparator<Tally> byLot = Comparator.comparingInt(tally -> lotOf.get(tally.clubId));
                 if (stillLevel.stream().allMatch(tally -> tally.netRunRate() != null)) {
                     byLot = Comparator.comparing(Tally::netRunRate, Comparator.reverseOrder()).thenComparing(byLot);
                 }
