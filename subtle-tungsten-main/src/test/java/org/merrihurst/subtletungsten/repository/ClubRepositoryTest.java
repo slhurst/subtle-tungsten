@@ -1,0 +1,121 @@
+package org.merrihurst.subtletungsten.repository;
+
+import org.jooq.CloseableDSLContext;
+import org.jooq.impl.DSL;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.ClubKind;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Region;
+
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ClubRepositoryTest {
+
+    private static ClubRepository clubs;
+
+    @BeforeAll
+    static void load() {
+        try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
+            clubs = new ClubRepository(create);
+        }
+    }
+
+    @Test
+    void thereAreFiftyTwoCountiesAndEighteenCitiesWithFixedIds() {
+        assertEquals(IntStream.rangeClosed(1, 70).boxed().toList(), clubs.clubs().stream().map(Club::id).toList());
+        for (Club club : clubs.clubs()) {
+            assertEquals(club.id() <= ClubIds.LAST_COUNTY ? ClubKind.COUNTY : ClubKind.CITY, club.kind(), club.name());
+        }
+        assertEquals(70, clubs.clubs().stream().map(Club::name).distinct().count());
+        // A career refers to clubs by id, so these must never change
+        assertEquals("Bedfordshire", clubs.club(1).name());
+        assertEquals("Middlesex", clubs.club(22).name());
+        assertEquals("Yorkshire", clubs.club(39).name());
+        assertEquals("Anglesey", clubs.club(ClubIds.FIRST_WELSH_COUNTY).name());
+        assertEquals("Radnorshire", clubs.club(52).name());
+        assertEquals("North London", clubs.club(ClubIds.FIRST_CITY).name());
+        assertEquals("Cardiff", clubs.club(ClubIds.CARDIFF).name());
+    }
+
+    @Test
+    void theClubIdRangesMatchTheData() {
+        for (Club club : clubs.clubs()) {
+            assertEquals(club.id() >= ClubIds.FIRST_COUNTY && club.id() <= ClubIds.LAST_COUNTY,
+                    club.kind() == ClubKind.COUNTY, club.name());
+            assertEquals(club.id() >= ClubIds.FIRST_WELSH_COUNTY && club.id() <= ClubIds.LAST_COUNTY
+                    || club.name().equals("Cardiff"), ClubIds.isWelsh(club.id()), club.name());
+        }
+        assertEquals("Cardiff", clubs.club(ClubIds.CARDIFF).name());
+        assertEquals("North London", clubs.club(ClubIds.FIRST_CITY).name());
+        assertEquals("Cardiff", clubs.club(ClubIds.LAST_CITY).name());
+    }
+
+    @Test
+    void unknownClubsAreRefused() {
+        assertThrows(IllegalArgumentException.class, () -> clubs.club(0));
+        assertThrows(IllegalArgumentException.class, () -> clubs.ground(71));
+    }
+
+    @Test
+    void theLineBetweenNorthAndSouthSplitsTheClubsAboutEvenly() {
+        assertEquals(34, clubs.clubs().stream().filter(c -> c.region() == Region.NORTH).count());
+        assertEquals(Region.NORTH, clubs.club(39).region());
+        assertEquals(Region.SOUTH, clubs.club(22).region());
+    }
+
+    @Test
+    void everyClubStartsInADivisionOfTheRightSize() {
+        Map<Division, Long> sizes = clubs.startingDivisions().values().stream()
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+        assertEquals(Map.of(Division.ONE, 12L, Division.TWO, 12L, Division.THREE, 12L, Division.FOUR, 12L,
+                Division.NATIONAL_NORTH, 11L, Division.NATIONAL_SOUTH, 11L), sizes);
+        clubs.startingDivisions().forEach((id, division) -> {
+            if (division == Division.NATIONAL_NORTH) {
+                assertEquals(Region.NORTH, clubs.club(id).region(), clubs.club(id).name());
+            } else if (division == Division.NATIONAL_SOUTH) {
+                assertEquals(Region.SOUTH, clubs.club(id).region(), clubs.club(id).name());
+            }
+        });
+    }
+
+    @Test
+    void everyClubHasAGroundAndTheTopTwoDivisionsHaveFloodlights() {
+        for (Club club : clubs.clubs()) {
+            Ground ground = clubs.ground(club.id());
+            assertEquals(club.id(), ground.clubId());
+            assertTrue(ground.capacity() >= 1000, club.name());
+            assertEquals(clubs.startingDivisions().get(club.id()).tier() <= 2, ground.floodlights(), club.name());
+        }
+        assertEquals(0, clubs.headquarters().clubId());
+        assertTrue(clubs.headquarters().capacity() > clubs.ground(39).capacity());
+    }
+
+    @Test
+    void aCitySharesItsCatchmentWithItsCounty() {
+        for (Club club : clubs.clubs()) {
+            assertEquals(club.kind() == ClubKind.CITY, clubs.countyOf(club.id()).isPresent(), club.name());
+        }
+        assertEquals(OptionalInt.of(39), clubs.countyOf(59));
+    }
+
+    @Test
+    void rivalriesAreBetweenRealClubsAndFoundInEitherOrder() {
+        clubs.rivalries().forEach(rivalry -> {
+            clubs.club(rivalry.clubId());
+            clubs.club(rivalry.otherClubId());
+        });
+        assertEquals(10, clubs.rivalry(39, 19).orElseThrow().strength());
+        assertEquals(10, clubs.rivalry(19, 39).orElseThrow().strength());
+        assertTrue(clubs.rivalry(1, 70).isEmpty());
+    }
+}

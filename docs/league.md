@@ -75,13 +75,22 @@ A city club shares its catchment with the county around it. That gives the game 
 Lancashire, Leeds against Yorkshire, the London clubs against Middlesex and Surrey. The catchment is split between the
 two, so a city club takes some of its county's support, and the split moves with success.
 
-The static database gets new tables:
+North and South are divided by a line from the Wash to Cardigan Bay, along the southern borders of Lincolnshire,
+Rutland, Leicestershire, Warwickshire, Worcestershire, Shropshire and Montgomeryshire. That puts 34 clubs in the North
+and 36 in the South.
+
+The static database (`clubs.sql`) holds them, and `ClubRepository` loads them:
 
 - `club`: a stable id, name, short name, kind (`COUNTY` or `CITY`), region (`NORTH` or `SOUTH`), catchment population,
-  founding year, colours, and home ground.
-- `ground`: a name, its starting stands, its pitch leaning (a `PitchType` it tends to) and its boundary size. This
-  takes on the "Grounds" idea in `ideas.md`.
+  founding year, colours, the county a city club shares its catchment with, and the division it starts in until there's
+  a pre-history to say.
+- `ground` and `stand`: a name, its starting stands, its pitch leaning (a `PitchType` it tends to) and its boundary
+  size. This takes on the "Grounds" idea in `ideas.md`. The ground with club id 0 is the headquarters, for the cup
+  final.
 - `rivalry`: pairs of clubs and how strong the rivalry is.
+
+Counties have ids 1 to 52 (England 1 to 39, then Wales 40 to 52), cities 53 to 70, and a career's amateur clubs 1001
+upwards.
 
 Stable ids matter. Today `TeamRepository` numbers squads as it loads them, so an id can change between restarts. A
 league fixture refers to clubs by id for years, so a club's id must never change.
@@ -240,8 +249,8 @@ the cup.
 
 ### Generating them
 
-There are no real players. A seeded generator makes about 1,700 professional and semi-professional players and the
-amateur clubs' squads. Each player has:
+There are no real players. A seeded generator (`league.world`) makes about 1,600 professional and semi-professional
+players and the amateur clubs' squads. Each player has:
 
 - a name, an age and a nationality;
 - every attribute the `player` table has now (batting, bowling, fielding and keeping);
@@ -673,4 +682,4 @@ Each step is a PR.
 
 ## Open questions
 
-- The exact club list, and where the line between North and South falls.
+None at present.

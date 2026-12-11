@@ -1,0 +1,126 @@
+package org.merrihurst.subtletungsten.repository;
+
+import com.google.common.base.Preconditions;
+import org.jooq.DSLContext;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.ClubKind;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Region;
+import org.merrihurst.subtletungsten.model.league.Rivalry;
+import org.merrihurst.subtletungsten.model.league.Stand;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static org.merrihurst.subtletungsten.jooq.Tables.CLUB;
+import static org.merrihurst.subtletungsten.jooq.Tables.GROUND;
+import static org.merrihurst.subtletungsten.jooq.Tables.RIVALRY;
+import static org.merrihurst.subtletungsten.jooq.Tables.STAND;
+
+/**
+ * The county and city clubs, their grounds as a career starts with them, and their rivalries, from the static data.
+ * Amateur clubs aren't here: each career generates its own.
+ */
+@Component
+public final class ClubRepository {
+
+    private static final int HEADQUARTERS = 0;
+
+    private final List<Club> clubs;
+    private final Map<Integer, Club> clubsById;
+    private final Map<Integer, Integer> counties;
+    private final Map<Integer, Division> startingDivisions;
+    private final Map<Integer, Ground> grounds;
+    private final List<Rivalry> rivalries;
+
+    public ClubRepository(DSLContext create) {
+        var records = create.selectFrom(CLUB).orderBy(CLUB.ID).fetch();
+        clubs = records.map(r -> new Club(Math.toIntExact(r.getId()), r.getName(), r.getShortName(),
+                ClubKind.valueOf(r.getKind()), Region.valueOf(r.getRegion()), r.getPopulation(), r.getFounded(),
+                r.getColour(), r.getTrimColour()));
+        clubsById = clubs.stream().collect(Collectors.toUnmodifiableMap(Club::id, Function.identity()));
+        counties = records.stream().filter(r -> r.getCountyId() != null).collect(Collectors.toUnmodifiableMap(
+                r -> Math.toIntExact(r.getId()), r -> Math.toIntExact(r.getCountyId())));
+        startingDivisions = records.stream().collect(Collectors.toUnmodifiableMap(
+                r -> Math.toIntExact(r.getId()), r -> Division.valueOf(r.getStartingDivision())));
+
+        var stands = create.selectFrom(STAND).orderBy(STAND.CLUB_ID, STAND.POSITION).fetch().stream()
+                .collect(Collectors.groupingBy(r -> Math.toIntExact(r.getClubId()),
+                        Collectors.mapping(r -> new Stand(r.getName(), r.getCapacity()), Collectors.toList())));
+        Preconditions.checkState(stands.keySet().containsAll(startingDivisions.keySet()),
+                "Every club needs a ground with stands");
+        grounds = create.selectFrom(GROUND).fetch().stream()
+                .map(r -> new Ground(Math.toIntExact(r.getClubId()), r.getName(),
+                        stands.get(Math.toIntExact(r.getClubId())), r.getFloodlights() != 0, r.getPavilion(),
+                        r.getHospitalityBoxes(), PitchType.valueOf(r.getPitchType()), r.getBoundaryMetres()))
+                .collect(Collectors.toUnmodifiableMap(Ground::clubId, Function.identity()));
+
+        rivalries = create.selectFrom(RIVALRY).orderBy(RIVALRY.CLUB_ID, RIVALRY.OTHER_CLUB_ID).fetch()
+                .map(r -> new Rivalry(Math.toIntExact(r.getClubId()), Math.toIntExact(r.getOtherClubId()),
+                        r.getStrength()));
+    }
+
+    /**
+     * @return the county and city clubs, in id order
+     */
+    public List<Club> clubs() {
+        return clubs;
+    }
+
+    /**
+     * @throws IllegalArgumentException if there's no county or city club with the id
+     */
+    public Club club(int id) {
+        Club club = clubsById.get(id);
+        Preconditions.checkArgument(club != null, "There's no club %s", id);
+        return club;
+    }
+
+    /**
+     * @return the county club that a city club shares its catchment with, or empty for any other club
+     */
+    public OptionalInt countyOf(int clubId) {
+        Integer county = counties.get(clubId);
+        return county == null ? OptionalInt.empty() : OptionalInt.of(county);
+    }
+
+    /**
+     * @return where each county and city club plays in a career that has no history to say otherwise
+     */
+    public Map<Integer, Division> startingDivisions() {
+        return startingDivisions;
+    }
+
+    /**
+     * @return the club's ground as a career starts with it
+     * @throws IllegalArgumentException if there's no county or city club with the id
+     */
+    public Ground ground(int clubId) {
+        return grounds.get(club(clubId).id());
+    }
+
+    /**
+     * @return the neutral ground that no club owns, where the cup final is played; its club id is 0
+     */
+    public Ground headquarters() {
+        return grounds.get(HEADQUARTERS);
+    }
+
+    public List<Rivalry> rivalries() {
+        return rivalries;
+    }
+
+    /**
+     * @return the rivalry between the two clubs, in either order, if they have one
+     */
+    public Optional<Rivalry> rivalry(int clubId, int otherClubId) {
+        return rivalries.stream().filter(r -> r.between(clubId, otherClubId)).findFirst();
+    }
+}

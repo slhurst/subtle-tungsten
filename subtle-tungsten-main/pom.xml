@@ -37,6 +37,7 @@
                             <srcFiles>
                                 <srcFile>src/main/resources/db/schema.sql</srcFile>
                                 <srcFile>src/main/resources/db/teams.sql</srcFile>
+                                <srcFile>src/main/resources/db/clubs.sql</srcFile>
                             </srcFiles>
                         </configuration>
                     </execution>

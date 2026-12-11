@@ -48,3 +48,54 @@ CREATE TABLE IF NOT EXISTS team_player (
 	PRIMARY KEY (team_name, player_name)
 );
 	
+
+-- The League's clubs. Ids are fixed in clubs.sql: a career refers to a club by id for years.
+DROP TABLE IF EXISTS club;
+CREATE TABLE IF NOT EXISTS club (
+	id integer not null PRIMARY KEY,
+	name varchar(255) not null UNIQUE,
+	short_name varchar(20) not null,
+	kind varchar(10) not null CHECK (kind IN ('COUNTY', 'CITY')),
+	region varchar(5) not null CHECK (region IN ('NORTH', 'SOUTH')),
+	population integer not null,
+	founded integer not null,
+	colour varchar(7) not null,
+	trim_colour varchar(7) not null,
+	county_id integer, -- the county club a city club shares its catchment with; null for a county
+	-- where the club plays in a career with no pre-history
+	starting_division varchar(20) not null CHECK (starting_division IN ('ONE', 'TWO', 'THREE', 'FOUR', 'NATIONAL_NORTH', 'NATIONAL_SOUTH')),
+	FOREIGN KEY(county_id) REFERENCES club(id)
+);
+
+DROP TABLE IF EXISTS ground;
+CREATE TABLE IF NOT EXISTS ground (
+	-- the club that plays there, or 0 for the headquarters ground
+	club_id integer not null PRIMARY KEY,
+	name varchar(255) not null,
+	floodlights integer not null,
+	pavilion integer not null CHECK (pavilion BETWEEN 1 AND 5),
+	hospitality_boxes integer not null,
+	pitch_type varchar(20) not null CHECK (pitch_type IN ('BALANCED', 'GREEN_SEAMER', 'DUSTBOWL', 'ROAD')),
+	boundary_metres integer not null
+);
+
+DROP TABLE IF EXISTS stand;
+CREATE TABLE IF NOT EXISTS stand (
+	club_id integer not null,
+	position integer not null,
+	name varchar(255) not null,
+	capacity integer not null CHECK (capacity >= 0),
+	FOREIGN KEY(club_id) REFERENCES ground(club_id),
+	PRIMARY KEY (club_id, position)
+);
+
+DROP TABLE IF EXISTS rivalry;
+CREATE TABLE IF NOT EXISTS rivalry (
+	club_id integer not null,
+	other_club_id integer not null,
+	strength integer not null CHECK (strength BETWEEN 1 AND 10),
+	CHECK (club_id < other_club_id), -- so a pair is only listed once
+	FOREIGN KEY(club_id) REFERENCES club(id),
+	FOREIGN KEY(other_club_id) REFERENCES club(id),
+	PRIMARY KEY (club_id, other_club_id)
+);
