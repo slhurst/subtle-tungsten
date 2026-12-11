@@ -17,6 +17,10 @@ import java.util.Map;
  * go on. {@link CalibrationReport} plays every innings halfway through a match, so this is what checks the pitch's
  * wear and the rough late in one.
  * <p>
+ * Later places only have the matches that reached them, so they leave out innings wins and lean towards closer
+ * matches, and a fourth innings that wins stops at the target with wickets in hand, which lifts its runs per wicket.
+ * Real figures by innings are skewed in the same ways, so they're still fair to compare.
+ * <p>
  * Runs per wicket are compared with the first innings', not with fixed ranges, so that they check how a match changes
  * rather than the level it starts at, which {@link CalibrationReport} already checks.
  *
