@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * The page that starts a career: a name, a club (or none, to start as an unknown with a National League club) and a
- * seed. Starting one replaces any career the browser has.
+ * seed. Starting one replaces any career the browser has, but only once the user has confirmed that.
  */
 @Controller
 public class CareerStartController {
@@ -67,6 +67,7 @@ public class CareerStartController {
     public ModelAndView start(@RequestParam("name") String name,
                               @RequestParam(name = "club", defaultValue = "unknown") String club,
                               @RequestParam(name = "seed", defaultValue = "1") long seed,
+                              @RequestParam(name = "replace", defaultValue = "no") String replace,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         String manager = name.strip();
@@ -74,7 +75,16 @@ public class CareerStartController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Give a name of 1 to " + LONGEST_NAME + " characters");
         }
-        careers.start(clientId, manager, chosen(club), seed);
+        OptionalInt chosen = chosen(club);
+        if (careers.career(clientId).isPresent() && !"yes".equals(replace)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "You already have a career; confirm that starting another replaces it");
+        }
+        try {
+            careers.start(clientId, manager, chosen, seed);
+        } catch (CareerService.Busy e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), e);
+        }
         return new ModelAndView("redirect:/career");
     }
 

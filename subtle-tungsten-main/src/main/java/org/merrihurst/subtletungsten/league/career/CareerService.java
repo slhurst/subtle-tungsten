@@ -4,12 +4,14 @@ import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import java.util.function.UnaryOperator;
 
 /**
@@ -19,11 +21,33 @@ import java.util.function.UnaryOperator;
 @Component
 public class CareerService {
 
+    /**
+     * How many careers may be founded at once. Founding is a few seconds of CPU and a lot of memory, so a burst of
+     * clients starting careers shouldn't be able to take the server down.
+     */
+    static final int MAX_FOUNDING = 2;
+
+    /**
+     * Thrown when {@link #MAX_FOUNDING} careers are already being founded.
+     */
+    public static final class Busy extends RuntimeException {
+        Busy() {
+            super("Too many careers are being started at the moment; try again in a few seconds");
+        }
+    }
+
+    private final Semaphore founding;
     private final CareerRepository careers;
     private final CareerEngine engine;
     private final MatchService matches;
 
+    @Autowired
     public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches) {
+        this(careers, engine, matches, MAX_FOUNDING);
+    }
+
+    CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, int maxFounding) {
+        this.founding = new Semaphore(maxFounding);
         this.careers = careers;
         this.engine = engine;
         this.matches = matches;
@@ -31,11 +55,23 @@ public class CareerService {
 
     /**
      * Starts a career, which replaces any the client has. A few seconds' work, done before the client's lock is taken.
+     * Callers who haven't asked the user whether to replace one check {@link #career} first.
+     *
+     * @throws Busy if too many are being founded already
      *
      * @param club the club to manage, or empty to start as an unknown manager with a National League club
      */
     public void start(UUID clientId, String userName, OptionalInt club, long seed) {
-        careers.start(clientId, engine.found(userName, club, seed));
+        if (!founding.tryAcquire()) {
+            throw new Busy();
+        }
+        Career founded;
+        try {
+            founded = engine.found(userName, club, seed);
+        } finally {
+            founding.release();
+        }
+        careers.start(clientId, founded);
     }
 
     public Optional<Career> career(UUID clientId) {

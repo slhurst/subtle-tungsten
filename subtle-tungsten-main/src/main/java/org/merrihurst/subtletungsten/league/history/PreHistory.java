@@ -583,8 +583,9 @@ public final class PreHistory {
             checkShape(start);
             Map<Integer, Ground> grounds = new TreeMap<>();
             Map<Integer, History.Legacy> legacies = new TreeMap<>();
+            Set<Integer> ambitious = ambitious();
             for (Side side : sides.values()) {
-                grounds.put(side.club.id(), startingGround(side));
+                grounds.put(side.club.id(), startingGround(side, ambitious.contains(side.club.id())));
                 legacies.put(side.club.id(), legacy(side));
             }
             List<History.PastGreat> greats = greats();
@@ -605,9 +606,36 @@ public final class PreHistory {
             }
         }
 
-        private Ground startingGround(Side side) {
+        /**
+         * The clubs with the biggest grounds in each division, the top half of it, whose grounds already meet the
+         * grading of the division above. Without them every ground would start exactly at its own division's standard
+         * and the first season's promotions would all be refused. Half is a judgement: enough that most of a table's
+         * top two have a ground that grades, few enough that grading still bites.
+         */
+        private Set<Integer> ambitious() {
+            Map<Division, List<Side>> byDivision = new EnumMap<>(Division.class);
+            sides.values().forEach(side -> byDivision.computeIfAbsent(side.division, _ -> new ArrayList<>()).add(side));
+            Set<Integer> chosen = new HashSet<>();
+            byDivision.values().forEach(list -> list.stream()
+                    .sorted(Comparator.comparingDouble((Side side) -> -side.capacity).thenComparingInt(s -> s.club.id()))
+                    .limit(list.size() / 2).forEach(side -> chosen.add(side.club.id())));
+            return chosen;
+        }
+
+        private static Division above(Division division) {
+            return switch (division) {
+                case ONE -> Division.ONE;
+                case TWO -> Division.ONE;
+                case THREE -> Division.TWO;
+                case FOUR -> Division.THREE;
+                case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
+            };
+        }
+
+        private Ground startingGround(Side side, boolean ambitious) {
             Ground base = staticGrounds.get(side.club.id());
-            GroundRequirement needed = GroundGrading.STANDARD.requirements().get(side.division);
+            Division aimed = ambitious ? above(side.division) : side.division;
+            GroundRequirement needed = GroundGrading.STANDARD.requirements().get(aimed);
             int staticCapacity = Math.max(1, base.capacity());
             double wanted = Math.clamp(side.capacity, 0.6 * staticCapacity, 1.8 * staticCapacity);
             if (needed != null) {

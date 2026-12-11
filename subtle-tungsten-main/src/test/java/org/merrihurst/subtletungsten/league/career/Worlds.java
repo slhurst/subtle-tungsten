@@ -15,6 +15,8 @@ public final class Worlds {
 
     public static final ClubRepository CLUBS;
     public static final CareerEngine ENGINE;
+    /** The same engine over {@link QuickFixtures}, for tests of what a season does that don't need real matches. */
+    public static final CareerEngine QUICK;
 
     static {
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
@@ -22,7 +24,12 @@ public final class Worlds {
         }
         PlayerGenerator players = new PlayerGenerator();
         ComputerChoices computer = new ComputerChoices();
-        ENGINE = new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), new WorldGenerator(players), new FixtureSimulator(new RainForecast()),
+        ENGINE = engine(players, computer, new FixtureSimulator(new RainForecast()));
+        QUICK = engine(players, computer, new QuickFixtures());
+    }
+
+    private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, FixtureSimulator simulator) {
+        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), new WorldGenerator(players), simulator,
                 new PreHistoryBeginnings(new org.merrihurst.subtletungsten.league.history.PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
     }
 
@@ -31,6 +38,41 @@ public final class Worlds {
      */
     public static Career founded() {
         return Founded.CAREER;
+    }
+
+    /**
+     * The founded career after its first season, played with {@link QuickFixtures} and done once.
+     */
+    public static Career afterFirstSeason() {
+        return FirstSeason.CAREER;
+    }
+
+    /**
+     * @return how many times the first season was stopped at for the mid-season window closing
+     */
+    public static int windowsInFirstSeason() {
+        return FirstSeason.WINDOWS;
+    }
+
+    private static final class FirstSeason {
+        static final Career CAREER;
+        static final int WINDOWS;
+
+        static {
+            Career career = founded();
+            int windows = 0;
+            while (career.season() == founded().season()) {
+                Advance advance = QUICK.advance(career, _ -> java.util.Optional.empty());
+                career = advance.career();
+                if (advance.decision() instanceof Decision.OwnFixture own) {
+                    career = QUICK.simulateOwn(career, own.fixture().id());
+                } else if (advance.decision() instanceof Decision.WindowClosing) {
+                    windows++;
+                }
+            }
+            CAREER = career;
+            WINDOWS = windows;
+        }
     }
 
     private static final class Founded {

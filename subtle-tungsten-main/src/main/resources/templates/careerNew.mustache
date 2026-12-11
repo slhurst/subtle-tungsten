@@ -36,6 +36,12 @@
                     <input type="number" id="seed" name="seed" class="form-control" value="{{seed}}" required>
                     <div class="form-text">The same seed makes the same world and the same fixtures.</div>
                 </div>
+                {{#hasCareer}}
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="replace" name="replace" value="yes" required>
+                    <label class="form-check-label" for="replace">Replace my current career</label>
+                </div>
+                {{/hasCareer}}
                 <button type="submit" id="startCareer" class="btn btn-primary btn-lg w-100">Start</button>
                 <p class="text-body-secondary small mt-2 mb-0">Making the world takes a few seconds.</p>
             </form>

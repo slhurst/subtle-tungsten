@@ -17,6 +17,12 @@ public interface CareerStore {
     int RECENT_SNAPSHOTS = 4;
 
     /**
+     * How many seasons' starting snapshots are kept, the latest ones. Each is the whole world, so a long career would
+     * otherwise grow the file for ever.
+     */
+    int SEASON_STARTS = 10;
+
+    /**
      * Keeps nothing, for when careers needn't outlast the process, e.g. in a test.
      */
     CareerStore NONE = new CareerStore() {

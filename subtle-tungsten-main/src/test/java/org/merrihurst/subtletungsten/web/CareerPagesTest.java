@@ -87,6 +87,16 @@ class CareerPagesTest {
     }
 
     @Test
+    void startingAnotherCareerNeedsConfirmingBecauseItReplacesTheFirst() throws Exception {
+        get("/");
+        assertFalse(get("/career/new").contains("name=\"replace\""));
+        assertEquals(200, post("/career/new", "name=Sam&club=18&seed=11").statusCode());
+        assertTrue(get("/career/new").contains("name=\"replace\""));
+        assertEquals(409, post("/career/new", "name=Sam&club=18&seed=12").statusCode());
+        assertEquals(200, post("/career/new", "name=Sam&club=18&seed=12&replace=yes").statusCode());
+    }
+
+    @Test
     void anUnknownManagerStartsWithoutAChosenClub() throws Exception {
         get("/");
         HttpResponse<String> started = post("/career/new", "name=Nobody&club=unknown&seed=3");

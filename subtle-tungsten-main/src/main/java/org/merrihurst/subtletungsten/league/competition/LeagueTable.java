@@ -169,7 +169,9 @@ public record LeagueTable(Division division, List<Standing> standings) {
                     drawn++;
                     points += worth.draw();
                 }
-                case NO_RESULT, ABANDONED -> {
+                // NO_RESULT and ABANDONED. This is the default for SpotBugs's sake, so an outcome added later counts as a washout
+                // here until it has a case of its own
+                default -> {
                     noResult++;
                     points += worth.washedOut();
                 }
