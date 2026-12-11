@@ -168,8 +168,8 @@ changes ("Defensive field: sweepers out for the set batter").
    which now gets about a tenth of a Test's balls rather than a sixth; a spinner only attacks the rough until the
    batter is set; and a T20 side keeps the standard field for a new batter once the powerplay is over. Close catchers
    are worth a third less (`FieldOdds`), and a spinner's Death preset puts its fifth man at deep square leg, where it
-   saves boundaries (about 5%) that the standard four out don't. With the computer's fields, wickets now come within
-   1% of as fast as to standard ones in each format.
+   saves boundaries (about 5%) that the standard four out don't. With the computer's fields, wickets now come about as
+   fast as to standard ones in each format (within about 1%).
 
 Since then every ball calculator uses the field, not only the attribute-based one. The probability-based calculator
 ignores phases and landings, so it takes only the field's effect relative to the phase's standard field
