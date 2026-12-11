@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.history;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem.FormatPoints;
+import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -60,10 +61,10 @@ record Era(boolean threeDay, List<CompetitionFormat> formats, int longLegs, Poin
     private static final GroundGrading NONE = new GroundGrading(Map.of());
 
     static {
-        Map<Division, GroundGrading.Requirement> sizes =
+        Map<Division, GroundRequirement> sizes =
                 new EnumMap<>(Division.class);
         GroundGrading.STANDARD.requirements().forEach((division, needed) ->
-                sizes.put(division, new GroundGrading.Requirement(needed.capacity() / 2, false, 1)));
+                sizes.put(division, new GroundRequirement(needed.capacity() / 2, false, 1)));
         SIZE_ONLY = new GroundGrading(sizes);
     }
 

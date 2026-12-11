@@ -6,10 +6,10 @@ import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Northing;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -43,6 +43,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Plays out the League's history from 1890 to the year before a career begins, without playing a ball. Each result is
@@ -66,6 +67,8 @@ public final class PreHistory {
     private static final int GREATS_PER_CLUB = 6;
     private static final int TOP_STRENGTH = 84;
 
+    private static final ToDoubleFunction<Club> REGIONAL_NORTHING = club -> club.region() == Region.NORTH ? 53.5 : 51.3;
+
     private final PlayerGenerator players;
 
     public PreHistory(PlayerGenerator players) {
@@ -88,6 +91,16 @@ public final class PreHistory {
      */
     public History play(List<Club> clubs, List<Rivalry> rivalries, Map<Integer, Ground> grounds, long careerSeed,
                         Set<String> avoidNames) {
+        return play(clubs, rivalries, grounds, careerSeed, avoidNames, REGIONAL_NORTHING);
+    }
+
+    /**
+     * @param northing how far north a club is, such as {@code ClubRepository.northing()}, which picks the club that
+     *                 crosses the border between the National League's regions when they're uneven. The other
+     *                 overloads place a club by its region only, so that the club that crosses is an arbitrary one
+     */
+    public History play(List<Club> clubs, List<Rivalry> rivalries, Map<Integer, Ground> grounds, long careerSeed,
+                        Set<String> avoidNames, ToDoubleFunction<Club> northing) {
         if (clubs.size() != 70) {
             throw new IllegalArgumentException("The history is of the 70 county and city clubs, not " + clubs.size());
         }
@@ -96,7 +109,7 @@ public final class PreHistory {
                 throw new IllegalArgumentException("There's no ground for " + club.name());
             }
         }
-        return new Run(clubs, rivalries, grounds, new SplittableRandom(careerSeed ^ SALT), avoidNames).play();
+        return new Run(clubs, rivalries, grounds, new SplittableRandom(careerSeed ^ SALT), avoidNames, northing).play();
     }
 
     /** How one club stands as the history goes on. */
@@ -144,13 +157,16 @@ public final class PreHistory {
         private final SplittableRandom greatsRandom;
         private final SplittableRandom moneyRandom;
         private final Set<String> avoid;
+        private final ToDoubleFunction<Club> northing;
+        private final long lotsSeed;
         private long nextFixture = 1;
         private final List<History.Season> seasons = new ArrayList<>();
         private final Map<String, History.ClubRecord> records = new TreeMap<>();
         private final double[] highestTotal = new double[3];
 
         private Run(List<Club> clubs, List<Rivalry> rivalries, Map<Integer, Ground> grounds, SplittableRandom root,
-                    Set<String> avoid) {
+                    Set<String> avoid, ToDoubleFunction<Club> northing) {
+            this.northing = northing;
             this.staticGrounds = grounds;
             this.avoid = new HashSet<>(avoid);
             results = root.split();
@@ -159,6 +175,7 @@ public final class PreHistory {
             elections = root.split();
             greatsRandom = root.split();
             moneyRandom = root.split();
+            lotsSeed = root.nextLong();
             for (Club club : clubs) {
                 clubsById.put(club.id(), club);
                 Side side = new Side(club);
@@ -207,7 +224,7 @@ public final class PreHistory {
             Map<Integer, Ground> current = new TreeMap<>();
             sides.forEach((id, side) -> current.put(id, groundOf(side)));
             SeasonMovement movement = new PromotionRelegation(era.grading()).settle(settling, clubsById, current,
-                    Northing::of);
+                    northing);
             movement.divisions().forEach((division, ids) -> ids.forEach(id -> sides.get(id).division = division));
             moves.addAll(movement.moves());
             if (season < 1946) {
@@ -324,7 +341,7 @@ public final class PreHistory {
                 }
             }
             return LeagueTable.of(division, ids, fixtures, played, List.of(), era.points(),
-                    new SplittableRandom(season * 10L + division.ordinal()));
+                    new SplittableRandom(lotsSeed + season * 10L + division.ordinal()));
         }
 
         private ResultOdds odds(CompetitionFormat format, Side home, Side away, boolean threeDay) {
@@ -590,7 +607,7 @@ public final class PreHistory {
 
         private Ground startingGround(Side side) {
             Ground base = staticGrounds.get(side.club.id());
-            GroundGrading.Requirement needed = GroundGrading.STANDARD.requirements().get(side.division);
+            GroundRequirement needed = GroundGrading.STANDARD.requirements().get(side.division);
             int staticCapacity = Math.max(1, base.capacity());
             double wanted = Math.clamp(side.capacity, 0.6 * staticCapacity, 1.8 * staticCapacity);
             if (needed != null) {
@@ -647,14 +664,15 @@ public final class PreHistory {
             List<History.PastGreat> greats = new ArrayList<>();
             int id = -1;
             for (Side side : sides.values()) {
-                double fame = 3 * side.topTitles + 1.5 * side.cups + 0.1 * side.topSeasons + 0.5 * (side.titles - side.topTitles);
+                double fame = 3 * side.topTitles + 1.5 * side.cups + 0.1 * side.topSeasons
+                        + 0.5 * (side.titles - side.topTitles);
                 int count = Math.min(GREATS_PER_CLUB, (int) Math.round(fame / 5));
                 if (count == 0 && fame > 0) {
                     count = 1;
                 }
                 for (int i = 0; i < count; i++) {
                     int peak = side.honours.isEmpty()
-                            ? side.club.founded() + 10 + greatsRandom.nextInt(Era.PRESENT - side.club.founded() - 10)
+                            ? side.club.founded() + 10 + greatsRandom.nextInt(Math.max(1, Era.PRESENT - side.club.founded() - 10))
                             : side.honours.get(greatsRandom.nextInt(side.honours.size()));
                     int born = peak - 26 - greatsRandom.nextInt(4);
                     int first = Math.max(Era.FIRST_SEASON, born + 18 + greatsRandom.nextInt(4));

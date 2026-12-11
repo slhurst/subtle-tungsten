@@ -74,6 +74,15 @@ class PreHistoryTest {
     }
 
     @Test
+    void theBorderClubCanBeChosenByLatitude() {
+        History byLatitude = PRE_HISTORY.play(repository.clubs(), repository.rivalries(), GROUNDS, 11, Set.of(),
+                repository.northing());
+        assertEquals(history.seasons().size(), byLatitude.seasons().size());
+        assertEquals(11, byLatitude.startingDivisions().values().stream()
+                .filter(division -> division == Division.NATIONAL_SOUTH).count());
+    }
+
+    @Test
     void isQuick() {
         System.out.println("PreHistory took " + elapsedMillis + " ms");
         assertTrue(elapsedMillis < 5_000, "Took " + elapsedMillis + " ms");
