@@ -19,10 +19,7 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Longer arcs
 
-- **Series and seasons.** Form carried from match to match, fast bowlers' workload carried too (so they're rested and
-  rotated), career statistics, and choosing the squad between matches.
-- **Injuries.** Rare, more likely for tired quick bowlers (`Workload` already measures it), and leaving the side a
-  bowler short.
+- **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.
 - **Rain-revised targets.** Rain only delays the start of a limited-overs match, so both sides lose the same overs. With
   a revised target (DLS-style), it could also stop either innings part way through.
 - **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew

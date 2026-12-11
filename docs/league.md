@@ -1,0 +1,590 @@
+# Plan: the League
+
+## Goal
+
+Today a match stands alone: two sides, one format, and nothing carried to the next. The user picks England or South
+Africa, plays, and starts again.
+
+This plan sets every match inside an alternate history in which county cricket went the way of English football. There's
+a pyramid of divisions with promotion and relegation every year, an open cup that any club can enter, big crowds and
+sponsors at the top, and wages that fall away as you go down the tiers until the clubs are semi-professional. Players
+move between clubs for fees. The user is a club's manager who runs both the cricket and the money, and can be sacked
+and hired elsewhere.
+
+It takes in the "Series and seasons" and "Injuries" ideas from `ideas.md`: form and workload carried from match to
+match, career statistics, choosing the squad between matches, and injuries.
+
+## Status
+
+Only this design exists. No code has been written yet. The roadmap at the end splits the work into PRs.
+
+## Principles
+
+- **The match engine doesn't change for the league.** A league fixture is an ordinary `Match` (or, between two
+  computer sides, the same play without a user). Everything new lives around the match: who plays, where, in front of
+  how many, and for how much money.
+- **Everything draws from its own generator.** Each career has a seed. The schedule, the cup draws, crowds, the market,
+  player development, injuries and the pre-history each get a generator split from it, in a fixed order. Each fixture's
+  match is seeded from the career seed and the fixture's id. Nothing draws from the ball calculator's stream.
+  `InningsSimulator` itself is left alone, so `InningsSimulatorDeterminismTest` stays unchanged. Each influence
+  `FixtureSimulator` adds that the simulator lacks (the toss, real weather, the ground's pitch, injuries) gets its own
+  generator, split in a fixed order after the ones the simulator already splits. So a fixture with those influences
+  turned off draws exactly as the simulator does.
+- **The static database stays read-only.** Clubs and grounds are reference data and go there. Everything that changes
+  (squads, money, tables) belongs to a career and is saved in the writable store.
+- **The computer plays by the user's rules.** Computer clubs face the same budgets, ground grading, windows and boards.
+  The one exception is that they decide by rule rather than by asking.
+- **Money drives the game.** The gap between the tiers has to be wide enough that promotion changes a club and
+  relegation hurts, but not so wide that the same clubs win forever. An economy report checks this, as
+  `CalibrationReport` checks runs.
+
+## The alternate history
+
+The first county matches were played much as they were in reality. The split comes in 1873, when an open challenge cup
+for any club in England and Wales starts. In 1890 the leading professional counties break away to form the Cricket
+League, as the Football League did in 1888. They play a fixed fixture list with points, not the loose arrangement of
+challenge matches.
+
+Limited-overs cricket is invented much earlier than in reality. A one-day, 50-over league match is played alongside the
+three-day game from about 1905. A 20-over evening game for the industrial towns follows in the 1930s, under the first
+floodlights. So the mixed-format table has a long history of its own.
+
+The League adds divisions as more counties and then the big cities join. The minor counties and the newer city clubs
+below it form a semi-professional non-league, as football's did. Three-day matches become four-day matches after the
+war.
+
+Every club, ground, player and sponsor name is either geographic or generated. None is a real club or a real brand.
+
+## Clubs
+
+There are 70 clubs:
+
+- **52 county clubs.** One for each historic county.
+  - The 39 historic counties of England: Bedfordshire, Berkshire, Buckinghamshire, Cambridgeshire, Cheshire,
+    Cornwall, Cumberland, Derbyshire, Devon, Dorset, Durham, Essex, Gloucestershire, Hampshire, Herefordshire,
+    Hertfordshire, Huntingdonshire, Kent, Lancashire, Leicestershire, Lincolnshire, Middlesex, Norfolk,
+    Northamptonshire, Northumberland, Nottinghamshire, Oxfordshire, Rutland, Shropshire, Somerset, Staffordshire,
+    Suffolk, Surrey, Sussex, Warwickshire, Westmorland, Wiltshire, Worcestershire and Yorkshire.
+  - The 13 of Wales: Anglesey, Brecknockshire, Caernarfonshire, Cardiganshire, Carmarthenshire, Denbighshire,
+    Flintshire, Glamorgan, Merionethshire, Monmouthshire, Montgomeryshire, Pembrokeshire and Radnorshire.
+- **18 city clubs**, one in each of the larger cities and three in London: North London, South London, East London,
+  Birmingham, Manchester, Liverpool, Leeds, Sheffield, Bristol, Newcastle, Bradford, Nottingham, Leicester, Coventry,
+  Hull, Stoke, Plymouth and Cardiff.
+
+A city club shares its catchment with the county around it. That gives the game its derbies: Manchester against
+Lancashire, Leeds against Yorkshire, the London clubs against Middlesex and Surrey. The catchment is split between the
+two, so a city club takes some of its county's support, and the split moves with success.
+
+The static database gets new tables:
+
+- `club`: a stable id, name, short name, kind (`COUNTY` or `CITY`), region (`NORTH` or `SOUTH`), catchment population,
+  founding year, colours, and home ground.
+- `ground`: a name, its starting stands, its pitch leaning (a `PitchType` it tends to) and its boundary size. This
+  takes on the "Grounds" idea in `ideas.md`.
+- `rivalry`: pairs of clubs and how strong the rivalry is.
+
+Stable ids matter. Today `TeamRepository` numbers squads as it loads them, so an id can change between restarts. A
+league fixture refers to clubs by id for years, so a club's id must never change.
+
+## The pyramid
+
+| Tier | Competition | Clubs | Status |
+|------|-------------|-------|--------|
+| 1 | League Division One | 12 | Professional |
+| 2 | League Division Two | 12 | Professional |
+| 3 | League Division Three | 12 | Professional |
+| 4 | League Division Four | 12 | Professional |
+| 5 | National League North / South | 11 + 11 | Semi-professional |
+
+Promotion and relegation work like this:
+
+- Between the League's divisions, two clubs go up and two go down.
+- The champions of each National League region go up to Division Four, and Division Four's bottom two drop into
+  whichever region they belong to.
+- If that leaves the regions uneven, the club in the bigger region nearest the border moves across. That is how the
+  football leagues settle it too.
+
+**Ground grading.** Each tier sets a minimum ground:
+
+- a capacity;
+- floodlights, from Division Two up;
+- a pavilion of a certain standard.
+
+A club that wins promotion without the ground for the tier above stays down, and the next club up takes its place. This
+gives the stadium a purpose beyond the gate.
+
+Who starts where in the first season comes from the pre-history (see below).
+
+## The multi-format season
+
+Each division plays one table. Every pair of clubs meets three times a season, once in each format:
+
+- a four-day match;
+- a 50-over match;
+- a T20.
+
+The home side alternates between formats, and from one season to the next. A twelve-club division plays 33 fixtures, 11
+of each format.
+
+### Points
+
+| Format | Win | Tie | Draw | No result / abandoned |
+|--------|-----|-----|------|-----------------------|
+| Four-day | 12 | 6 | 4 | 2 |
+| 50 overs | 6 | 3 | — | 3 |
+| T20 | 4 | 2 | — | 2 |
+
+A four-day match washed out without a ball bowled pays 2, half a draw, since a played draw is earned. A match
+abandoned part-way, once play has started, counts as a draw. Limited-overs matches score as no result, unless the
+second innings has gone far enough for a result on run rate (20 overs in a 50-over match, 5 in a T20).
+
+Ties in the table are broken by:
+
+1. wins in all formats;
+2. if those are level, four-day wins, so the four-day game decides first;
+3. head to head;
+4. net run rate across the limited-overs matches, if both sides have one;
+5. drawing lots.
+
+The weighting favours the four-day game but has to keep the short formats from being irrelevant. "Points balance"
+below explains how this is checked and tuned.
+
+### The calendar
+
+The season runs for 24 weeks from April to September, and the week is its unit. Each week has slots:
+
+- a four-day slot, Monday to Thursday;
+- a T20 slot on Friday evening;
+- a 50-over slot on Sunday;
+- a midweek cup slot in cup weeks, which replaces the four-day match.
+
+The season has room. It needs 11 four-day weeks and 9 cup weeks: two qualifying rounds, four rounds proper, the
+quarter-finals, the semi-finals and the final. That's 20 of the 24 weeks. The other four are for reserve days and
+rearranged washouts.
+
+A template fixes which weeks carry which formats:
+
+- the four-day game in spring and autumn;
+- a block of T20s in high summer, when the evenings are long and the crowds biggest;
+- the 50-over matches spread through the season.
+
+The round-robin for each format comes from the circle method. The rounds are shuffled with the schedule's generator,
+and home and away are balanced. Derbies are placed on holiday weekends where the template allows.
+
+Non-league clubs' players have day jobs, so their four-day matches straddle the weekend (Friday to Monday), and
+their T20s are on Saturday evenings.
+
+### A four-day format
+
+`MatchType` gets `FOUR_DAY`: two innings each, four days of 96 overs, and a follow-on at 150. The Javadoc of
+`MatchType` already says how the follow-on scales with the match's length.
+
+The 96 overs a day are deliberate. They're the county game's daily minimum, where a Test's is 90, and four-day sides
+need the extra overs to force results. `oversPerDay` is already a parameter of `MatchType`, so it's no special case.
+
+## The open cup
+
+The Challenge Cup is a knockout of 50-over matches, open to every club.
+
+- About 60 generated amateur town and village clubs enter in two qualifying rounds. The National League clubs join in
+  the second.
+- Division Four and Three enter in round 1, Division Two in round 2 and Division One in round 3.
+- The draw is open with no seeding, and the first club drawn is at home whatever its tier. So a village drawn first
+  hosts a Division One side.
+- A tie, or a match washed out on the day and the reserve day, is settled by a super over or, if even that's
+  impossible, a bowl-out.
+- The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
+  headquarters ground.
+
+The cup is how a small club makes money and a name. A Division One club drawn away at a village green plays in front of
+the biggest crowd the village has seen, and half the gate goes home with the village.
+
+The amateur clubs are generated for each career and given squads well below the National League's. They exist only for
+the cup.
+
+## Players
+
+### Generating them
+
+There are no real players. A seeded generator makes about 1,700 professional and semi-professional players and the
+amateur clubs' squads. Each player has:
+
+- a name, an age and a nationality;
+- every attribute the `player` table has now (batting, bowling, fielding and keeping);
+- a potential, the ceiling their abilities grow towards.
+
+Strength falls by tier on average, but the spread is wide. A Division Four side has a player or two who would walk into
+a Division One side, which is what the market feeds on.
+
+Names come from lists weighted by region and nationality. A generated name is checked against the generator's list of
+names to avoid, so it never matches a famous real player.
+
+### Rosters and squads
+
+A club's roster holds 18 to 28 players. For each match the manager picks a 15–18 player `Squad` from it (the existing
+limit stays), and the XI from that.
+
+At most two overseas players play in an XI.
+
+### Carried between matches
+
+- **Form** is no longer drawn fresh for each match. It's a rolling value that moves with each innings and spell, and
+  falls back towards zero. `Form.draw` still gives the starting value and the small random part each match.
+- **Workload** carries between matches. `Workload` already has a `carried` map. A league keeps its tiredness from one
+  match to the next and lets it recover over rest days. This makes quick bowlers worth resting and rotating.
+- **Career statistics** are kept per player, per competition and per format.
+
+### Development
+
+Every winter each player's abilities move towards their potential, or away from it with age:
+
+- Quick bowlers peak earliest and decline fastest.
+- Spinners and batters peak later.
+- Matches played, the club's facilities and professional status all speed up growth. Semi-professionals train less
+  and grow more slowly.
+
+Older players retire, and each club gets a youth intake whose size and quality depend on its youth spending and its
+catchment.
+
+### Injuries
+
+Injuries are rare. They are more likely for a tired quick bowler (the carried workload) and for an older player.
+
+- **During a match.** An injured player bats if they can but doesn't bowl again, which leaves the side a bowler short.
+- **Between matches.** An injury lasts some weeks. A club's medical spending shortens it.
+
+The risk isn't hidden. The squad page shows each bowler's tiredness and an injury-risk rating from it, so resting a
+quick is a choice the user can see the price of.
+
+Injuries draw from their own generator. With injuries off (as the simulator's neutral mode has them), nothing is drawn.
+
+## Professional and semi-professional
+
+League clubs give their players full-time contracts.
+
+National League players are part-time:
+
+- Their wages are far lower, but some aren't free for every fixture: a weekday of a four-day match, or a midweek cup
+  tie.
+- Each part-timer has an availability that the manager sees when picking the side.
+- They train less, so they develop more slowly.
+
+A club promoted into the League must put a minimum number of its players on full-time contracts, and its wage bill
+jumps. A good non-league side has to plan for promotion before it wins it.
+
+A club relegated from Division One gets parachute payments for two seasons.
+
+## Finances
+
+Each club has a bank balance and a weekly ledger.
+
+**Income:**
+
+- Gates: attendance × ticket price, for every day played.
+- Memberships, sold before the season.
+- Central money from the League's broadcasting deal. It is shared by division, steeply in Division One's favour, with
+  merit payments by finishing position.
+- Sponsorship (see below).
+- Hospitality and catering.
+- Cup prize money and the club's share of cup gates.
+- Transfer and loan fees received.
+
+**Costs:**
+
+- Player wages.
+- Staff: coaching, medical and youth.
+- Ground upkeep, which grows with capacity.
+- Travel.
+- Loan repayments.
+- Transfer and loan fees paid.
+
+**Wages fall steeply by tier.** As a starting point, to be tuned:
+
+| Tier | Average player wage a year |
+|------|---------------------------|
+| Division One | £400,000 |
+| Division Two | £150,000 |
+| Division Three | £70,000 |
+| Division Four | £40,000 |
+| National League | £8,000 (part-time) |
+
+**Debt has consequences.** A club that can't meet its wages goes into administration. It gets:
+
+- a points deduction of 12, one four-day win, so that it hurts without settling the season alone;
+- a transfer embargo;
+- a forced sale of its most valuable players.
+
+## Crowds
+
+A match's attendance is:
+
+- the club's share of its catchment;
+- times its popularity;
+- times a division multiplier;
+- times a format multiplier (a T20 draws the most, then a 50-over match, then a day of four-day cricket, and the last
+  day of a four-day match draws fewer unless there's a result to be had);
+- raised for a derby or a rival, and by the opponent's own pull;
+- adjusted for the day of the week and the weather forecast;
+- adjusted for the ticket price, with elasticity;
+- capped at the ground's capacity.
+
+The weather comes from the existing `WeatherForecast` and `RainForecast`. A washed-out day takes the gate with it.
+
+Popularity follows results with a lag. It rises with promotion, cup runs and stars, and falls slowly with relegation.
+
+## Sponsorship
+
+A club sells sponsorship in slots:
+
+- the main shirt sponsor;
+- the T20 shirt;
+- the kit supplier;
+- the ground's name;
+- each stand's name;
+- boundary boards.
+
+Offers arrive in the off-season and whenever a slot falls vacant. Each offer has:
+
+- a length and an annual fee;
+- a bonus for promotion or a trophy;
+- a cut for relegation;
+- sometimes a release clause.
+
+A slot's value rises with the division, popularity, broadcast exposure and cup runs. Sponsor names are generated, never
+real brands.
+
+## The stadium
+
+A ground is a set of parts:
+
+- Stands, each with a capacity, a cost per seat and weeks to build.
+- Floodlights, which allow day-night T20s and bigger crowds, and are needed for ground grading from Division Two up.
+- Hospitality boxes.
+- The pavilion, whose standard ground grading also checks.
+
+Building happens in the off-season, or during the season with the stand closed. It's paid for from cash or with a loan
+whose repayments go on the ledger. A club whose crowds keep hitting capacity is losing money every week, and a club that
+builds too soon can't pay for it.
+
+## Transfers, contracts and loans
+
+**Windows.** There's a long pre-season window and a short one mid-season.
+
+**Valuation.** A player's value comes from:
+
+- ability and potential;
+- age;
+- the time left on their contract;
+- the selling club's tier, since a Division One club sells dear.
+
+**A transfer has two stages:**
+
+1. The clubs agree a fee: a bid, which the seller accepts, counters or rejects.
+2. The player agrees personal terms: wage and length.
+
+A player may refuse to drop a division or to go part-time.
+
+**Free agents.** A player whose contract runs out is free to sign anywhere, with no fee.
+
+**Loans** happen in the windows.
+
+- A loan has a length (some weeks, or to the end of the season), a share of the wage, an optional fee and a recall
+  clause.
+- A loaned player is registered with the borrowing club, counts in its roster and towards its overseas limit, and
+  can be picked for its squad, except against their parent club.
+- A club has a cap on the loans it takes in.
+- The usual loan sends a young player down to a semi-professional club, where match time speeds their development.
+
+**Computer clubs:**
+
+- buy for need (a keeper, a spinner, a quick) within their budget;
+- sell when they're over budget or are offered well above value;
+- loan out their surplus young players.
+
+## The manager's career
+
+The user is a secretary-manager, in charge of both the cricket and the money.
+
+### The board
+
+Each pre-season the board sets:
+
+- a target finish, from where the club's wage bill ranks in its division;
+- a cup target;
+- a wage budget.
+
+Board confidence moves through the season with results against the target, the balance sheet and the crowds. Below a
+threshold the manager is sacked.
+
+### Moving between clubs
+
+Computer clubs have named managers, who are sacked too, so there are vacancies through the season. A sacked or
+restless manager:
+
+- sees the vacancies;
+- applies, or is approached;
+- gets offers that depend on their reputation, which grows with promotions, trophies and over-achievement.
+
+The user may resign and take another job. A career continues through any number of clubs.
+
+### Starting a career
+
+The user either:
+
+- picks any club; or
+- starts as an unknown manager with a National League club, and works up.
+
+## The computer clubs
+
+Computer clubs decide by rule:
+
+- **Team selection.** By `RulebookCaptain`, plus rotation of tired bowlers by workload.
+- **Ticket prices.** Set from the division's average and their own crowds.
+- **Sponsorship.** Take the best offer.
+- **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there.
+- **The market.** As above.
+
+## Pre-history
+
+When a career starts (each career gets its own history), a fast model plays out the League's history from 1890 to
+the present, about 135 seasons. It doesn't play ball by ball. It draws each result from the two sides' strengths and
+the format, with odds of a win, a draw and a tie calibrated against `FixtureSimulator`'s results.
+
+The pre-history follows the alternate history's own timeline:
+
+- the League starts with one division and adds divisions;
+- city clubs join in their founding years;
+- the non-league forms;
+- the 50-over game and then the T20 join the table, so the points have changed through time;
+- three-day matches become four-day matches.
+
+It produces:
+
+- the honours lists: League champions, cup winners, promotions and relegations;
+- each club's reputation and popularity;
+- where each club starts;
+- each ground's size;
+- starting cash and debt;
+- records, and fictional great players of the past for them.
+
+It draws from its own generator, split from the career's, so the same career seed always gives the same history.
+It's about 150,000 results, which the fast model draws in moments. It invents no clubs, so club ids stay stable. The
+past greats it invents are generated players, checked against the same list of names to avoid.
+
+## Points balance
+
+The four-day game should decide the most, but a side that ignores the short formats must lose ground.
+
+By the maximum points, a pair's four-day match is worth 12 and the two limited-overs matches 10, so the four-day game is
+about 55% of the table. Draws are common in four-day cricket, though, and a draw spreads the table less than a win. So
+the true weight is lower than 55%.
+
+The league report measures it. Over many simulated seasons it asks how much of the variation in final points each
+format explains. The targets are:
+
+- the four-day game about 50–60%;
+- each short format at least 15%.
+
+The levers are the four-day draw points, the limited-overs win points, and optional batting and bowling bonus points in
+four-day matches.
+
+## The economy report
+
+`EconomyReport`, like `CalibrationReport`, plays twenty or more seasons headless with computer managers everywhere. It
+checks:
+
+- **No inflation.** Wages and fees stay roughly level over the years.
+- **Movement.** Some clubs bounce between divisions, and not every title goes to the same few clubs.
+- **A realistic money gap.** Division One's income is many times Division Four's.
+- **Few administrations.** Only rarely does a club go under.
+- **The points balance above.**
+
+## Technical design
+
+### Where the code goes
+
+- **`model.league` (api).** `Club`, `Ground`, `Division`, `Fixture`, `LeagueTable`, `Ledger`, `Contract`, `Loan`,
+  `Sponsorship`, `Career` and similar.
+- **`league` (main).** The services: `SeasonScheduler`, `CupDraw`, `FixtureSimulator`, `AttendanceModel`,
+  `FinanceEngine`, `TransferMarket`, `PlayerDevelopment`, `Board` and `PreHistory`.
+
+### Playing fixtures
+
+`InningsSimulator.playMatch` already plays a whole match between two computer sides. It is lifted into a
+production `FixtureSimulator`, which adds the toss, real weather, the follow-on, the ground's pitch and injuries, and
+returns a full result. `InningsSimulator` keeps its own draw order, so its pinned results don't move.
+
+`Match` assumes one side is the user's, and a full match is large to save. So a fixture between two computer clubs keeps
+only a summary:
+
+- the result;
+- the scorecard summary;
+- each player's statistics.
+
+A fixture the user plays is a real `Match` in the existing UI, linked to the fixture by id. For each of their own
+fixtures the user chooses to play it or to have it simulated.
+
+### Speed
+
+A season has about 1,150 fixtures. The fixtures of a week are simulated in parallel, then their results are merged in
+fixture order, so the outcome doesn't depend on which thread finished first.
+
+### Saving
+
+A `CareerStore` sits beside `MatchStore` in the writable database (or a sibling `career.db`), keyed by client id like
+matches. It holds:
+
+- JSON snapshots of the world: the last four weeks', and one from the end of each season. The latest snapshot is
+  the source of truth. The older ones are for going back after a mistake, and they keep the save's size bounded over
+  a long career.
+- the fixture summaries, which are only ever added to. They're the history (results, statistics, records), and
+  they're never replayed to rebuild the world.
+- a format version, with test fixtures of old saves, as `MatchMapper` has.
+
+Careers are loaded and evicted as matches are, by `MatchRepository` and `IdleClientEvictor`, so the same rule applies:
+don't keep a career beyond a request.
+
+### The UI
+
+New Mustache pages:
+
+- start a career;
+- the club's hub, with news and the next decision;
+- tables, fixtures and results, and the cup draw;
+- the roster, contracts and loans;
+- the transfer market;
+- finances;
+- sponsorship;
+- the stadium;
+- jobs.
+
+"Continue" moves the world on to the next point the user has to decide something: their own fixture, a window
+closing, a sponsor's offer, the season's end, or a sacking.
+
+## Roadmap
+
+Each step is a PR.
+
+1. **Clubs and the generated world.** The static data, stable ids, the player generator and rosters. Club ids are
+   fixed in the static data, not numbered at load. The existing national teams keep resolving as they do now, so
+   matches saved through `MatchMapper` (which embeds its teams) still load.
+2. **Fixtures.** `MatchType.FOUR_DAY` and `FixtureSimulator`. A test plays a seeded fixture with the new influences
+   off and checks it gives the same innings as `InningsSimulator`, and `InningsSimulatorDeterminismTest` stays as it
+   is.
+3. **A season.** The schedule, the table and "Continue".
+4. **Promotion, relegation and the cup.**
+5. **Carried form, workload and career statistics.**
+6. **Finances and crowds.**
+7. **Sponsorship and the stadium.**
+8. **Transfers and contracts.**
+9. **The board and the manager's career.**
+10. **Injuries and loans.**
+11. **The pre-history.**
+12. **`EconomyReport`, and tuning the money and the points balance.**
+
+## Open questions
+
+- The exact club list, and where the line between North and South falls.
+- The cup's bracket. Its 130 entrants (60 amateur clubs, 22 National League clubs and 48 League clubs, joining in
+  different rounds) need set numbers of qualifying ties and byes. The target is 32 clubs in round 3: Division One's
+  12 and 20 survivors.
