@@ -178,7 +178,11 @@ public class FixtureSimulator {
         // The side that batted second in the match bats first in a super over
         Team first = match.inningses().size() > 1 ? match.inningses().get(1).getBattingTeam() : away;
         TieBreaker.Won won = tieBreaker.settle(first, first.equals(home) ? away : home, superOverPlayable);
-        String level = verdict.outcome() == Outcome.TIE ? "Match tied" : "Match washed out";
+        String level = switch (verdict.outcome()) {
+            case TIE -> "Match tied";
+            case DRAW -> "Match drawn";
+            default -> "Match washed out";
+        };
         return new Verdict(won.winner().equals(home) ? Outcome.HOME_WIN : Outcome.AWAY_WIN,
                 level + ": " + won.winner().name() + " " + won.how());
     }
