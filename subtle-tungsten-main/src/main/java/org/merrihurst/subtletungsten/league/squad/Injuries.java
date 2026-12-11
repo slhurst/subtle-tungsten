@@ -56,7 +56,14 @@ public final class Injuries {
      *              what an injury does, or to make them common
      */
     public static Injuries withOverRiskTimes(double scale) {
+        if (!(scale >= 0)) {
+            throw new IllegalArgumentException("The risk can't be scaled by " + scale);
+        }
         return new Injuries(true, scale);
+    }
+
+    public boolean enabled() {
+        return enabled;
     }
 
     /**

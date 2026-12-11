@@ -8,10 +8,12 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InjuriesTest {
@@ -99,18 +101,24 @@ class InjuriesTest {
                 SquadFixtures.fixture(CompetitionFormat.T20), result);
         Random random = new Random(5);
         for (int i = 0; i < 20; i++) {
-            PlayerCondition condition = Injuries.ON.afterFixture(conditions, players, result, java.util.Set.of(2),
+            PlayerCondition condition = Injuries.ON.afterFixture(conditions, players, result, Set.of(2),
                     Map.of(), random).get(2);
             assertTrue(condition.weeksOut(condition.asOfDay()) >= 1);
         }
-        assertSame(conditions, Injuries.OFF.afterFixture(conditions, players, result, java.util.Set.of(2), Map.of(),
+        assertSame(conditions, Injuries.OFF.afterFixture(conditions, players, result, Set.of(2), Map.of(),
                 random));
         // Nothing is drawn but the length of the lay-off
         Random drawn = new Random(9);
         Random counted = new Random(9);
-        Injuries.ON.afterFixture(conditions, players, result, java.util.Set.of(2), Map.of(), drawn);
+        Injuries.ON.afterFixture(conditions, players, result, Set.of(2), Map.of(), drawn);
         Injuries.ON.weeksOut(0, counted);
         assertEquals(counted.nextLong(), drawn.nextLong());
+    }
+
+    @Test
+    void theOverRiskCantBeScaledBelowZero() {
+        assertThrows(IllegalArgumentException.class, () -> Injuries.withOverRiskTimes(-1));
+        assertThrows(IllegalArgumentException.class, () -> Injuries.withOverRiskTimes(Double.NaN));
     }
 
     @Test

@@ -193,6 +193,7 @@ class FixtureSimulatorTest {
                         .withTiredness(tiredBowlers())).injured().isEmpty())
                 .count();
 
+        // Rare: the per-over chance is a fraction of a percent, so well under a half of matches see an injury
         assertTrue(usual > 0 && usual < 60, usual + " of 100 four-day matches with an injury");
         assertTrue(tired > usual, tired + " when tired, " + usual + " when fresh");
     }

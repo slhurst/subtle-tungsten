@@ -21,7 +21,7 @@ import java.util.stream.Stream;
  * @param seed         seeds the match; see {@link FixtureSimulator#seedFor}
  * @param tiredness    by player id, the overs of effort each bowler still feels from earlier matches (see
  *                     {@code Workload.Tiredness}). Anyone not listed starts fresh
- * @param injuries    whether bowling can injure a player, as {@link Injuries#injuredBowling} says: the more tired and
+ * @param injuries     whether bowling can injure a player, as {@link Injuries#injuredBowling} says: the more tired and
  *                     the older, the likelier. An injured player bats on if they can but bowls no more in the match.
  *                     {@link Injuries#OFF} draws nothing
  */

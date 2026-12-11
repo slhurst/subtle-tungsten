@@ -321,15 +321,19 @@ public class FixtureSimulator {
                 // Takes away any time the weather has cost since the over, as the app does
                 innings.cutShort(match.oversAvailableToLatestInnings());
             }
-            injure(bowling, bowler, stage.workload().tiredness(bowler, innings.getOvers()));
+            injure(bowling, bowler, stage, innings);
         }
 
         /**
-         * @param tiredness the bowler's, as it was just before the over
+         * @param stage the match as it stood before the over, whose workload says how tired the bowler was
          */
-        private void injure(Team bowling, Player bowler, Workload.Tiredness tiredness) {
-            if (unfit.contains(bowler)
-                    || !setup.injuries().injuredBowling(leaguePlayers.get(bowler), tiredness, injuryRandom)) {
+        private void injure(Team bowling, Player bowler, MatchStage stage, Innings innings) {
+            if (unfit.contains(bowler) || !setup.injuries().enabled()) {
+                return;
+            }
+            // Counting the over just bowled, which is the effort that may have hurt them
+            Workload.Tiredness tiredness = stage.workload().tiredness(bowler, innings.getOvers());
+            if (!setup.injuries().injuredBowling(leaguePlayers.get(bowler), tiredness, injuryRandom)) {
                 return;
             }
             long fit = bowling.players().stream()
