@@ -264,9 +264,10 @@ public class InningsSimulator {
         Team battingFirst = Form.drawFor(battingXi, formRandom);
         Fielding fielding = Fielding.seeded(formRandom.split());
         Umpiring umpiring = Umpiring.seeded(formRandom.split());
-        OverCalculator overCalculator = new OverCalculator(getBallCalculator(seed, matchType), fielding, umpiring,
-                Delivering.seeded(formRandom.split()));
+        Delivering delivering = Delivering.seeded(formRandom.split());
         PitchSurface surface = PitchPreparation.draw(formRandom.split());
+        OverCalculator overCalculator = new OverCalculator(getBallCalculator(seed, matchType), fielding, umpiring,
+                delivering, Strokeplay.seeded(formRandom.split()));
         Captain captain = new RulebookCaptain();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
