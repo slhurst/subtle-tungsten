@@ -26,6 +26,8 @@ ball calculator profiles.
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
+- `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
+  finances, transfers and a manager's career. Only the design exists so far.
 
 ## Building and testing
 
