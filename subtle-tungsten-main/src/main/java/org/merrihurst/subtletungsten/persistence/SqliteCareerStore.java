@@ -117,23 +117,7 @@ public class SqliteCareerStore implements CareerStore {
     @Override
     public void save(String clientId, StoredSnapshot snapshot, List<StoredResult> results) {
         try (Connection connection = open()) {
-            // The write lock is taken up front: a transaction that reads first and writes later fails at once, without
-            // waiting for the busy timeout, if another client's save got in between
-            connection.setAutoCommit(true);
-            try (Statement begin = connection.createStatement()) {
-                begin.execute("BEGIN IMMEDIATE");
-            }
-            try {
-                insert(connection, clientId, snapshot, results);
-                try (Statement commit = connection.createStatement()) {
-                    commit.execute("COMMIT");
-                }
-            } catch (SQLException | RuntimeException e) {
-                try (Statement rollback = connection.createStatement()) {
-                    rollback.execute("ROLLBACK");
-                }
-                throw e;
-            }
+            inTransaction(connection, () -> insert(connection, clientId, snapshot, results));
         } catch (SQLException e) {
             throw new CareerStoreException("Can't write to the careers database " + file, e);
         }
@@ -209,8 +193,7 @@ public class SqliteCareerStore implements CareerStore {
     @Override
     public void delete(String clientId) {
         try (Connection connection = open()) {
-            connection.setAutoCommit(false);
-            try {
+            inTransaction(connection, () -> {
                 for (String table : List.of("career_snapshot", "career_result")) {
                     try (PreparedStatement delete = connection.prepareStatement(
                             "DELETE FROM " + table + " WHERE client_id = ?")) {
@@ -218,13 +201,37 @@ public class SqliteCareerStore implements CareerStore {
                         delete.executeUpdate();
                     }
                 }
-                connection.commit();
-            } catch (SQLException e) {
-                connection.rollback();
-                throw e;
-            }
+            });
         } catch (SQLException e) {
             throw new CareerStoreException("Can't write to the careers database " + file, e);
+        }
+    }
+
+    private interface Work {
+        void run() throws SQLException;
+    }
+
+    /**
+     * Runs the work as one transaction. The write lock is taken up front: a transaction that reads first and writes
+     * later fails at once, without waiting for the busy timeout, if another client's save got in between.
+     */
+    private static void inTransaction(Connection connection, Work work) throws SQLException {
+        connection.setAutoCommit(true);
+        try (Statement begin = connection.createStatement()) {
+            begin.execute("BEGIN IMMEDIATE");
+        }
+        try {
+            work.run();
+            try (Statement commit = connection.createStatement()) {
+                commit.execute("COMMIT");
+            }
+        } catch (SQLException | RuntimeException e) {
+            try (Statement rollback = connection.createStatement()) {
+                rollback.execute("ROLLBACK");
+            } catch (SQLException failed) {
+                e.addSuppressed(failed);
+            }
+            throw e;
         }
     }
 }
