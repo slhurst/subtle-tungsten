@@ -87,12 +87,10 @@ public final class WorldGenerator {
     private String place(boolean welsh, Set<String> taken, RandomGenerator random) {
         String pool = welsh ? "place.welsh" : "place";
         for (int attempt = 0; ; attempt++) {
-            String place = Draws.pick(places.get(pool + ".start"), random)
-                    + Draws.pick(places.get(pool + ".end"), random);
+            String start = Draws.pick(places.get(pool + ".start"), random);
+            String end = Draws.pick(places.get(pool + ".end"), random);
             // Past the pool's combinations, a number tells two places apart
-            if (attempt >= MAX_PLACE_ATTEMPTS) {
-                place += " " + attempt;
-            }
+            String place = attempt >= MAX_PLACE_ATTEMPTS ? start + end + " " + attempt : start + end;
             if (taken.add(place)) {
                 return place;
             }
