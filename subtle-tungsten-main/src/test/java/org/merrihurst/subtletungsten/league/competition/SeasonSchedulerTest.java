@@ -1,0 +1,208 @@
+package org.merrihurst.subtletungsten.league.competition;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.*;
+
+import java.time.DayOfWeek;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.merrihurst.subtletungsten.league.competition.Leagues.ids;
+import static org.merrihurst.subtletungsten.league.competition.Leagues.pyramid;
+
+class SeasonSchedulerTest {
+
+    private final SeasonScheduler scheduler = new SeasonScheduler();
+    private final List<Rivalry> derbies = List.of(new Rivalry(1, 2, 10), new Rivalry(49, 50, 5));
+
+    private List<Fixture> season(long seed) {
+        return scheduler.schedule(2027, pyramid(), derbies, List.of(), 100, new Random(seed));
+    }
+
+    private static String pair(Fixture fixture) {
+        return Math.min(fixture.homeClubId(), fixture.awayClubId()) + "-"
+                + Math.max(fixture.homeClubId(), fixture.awayClubId());
+    }
+
+    private static long homeMatches(List<Fixture> fixtures, int club) {
+        return fixtures.stream().filter(fixture -> fixture.homeClubId() == club).count();
+    }
+
+    @Test
+    void everyPairMeetsOnceInEachFormat() {
+        List<Fixture> fixtures = season(1);
+        // Four divisions of 12 and two regions of 11.
+        assertEquals(4 * 66 * 3 + 2 * 55 * 3, fixtures.size());
+        Set<String> meetings = fixtures.stream()
+                .map(fixture -> pair(fixture) + fixture.format())
+                .collect(Collectors.toSet());
+        assertEquals(fixtures.size(), meetings.size());
+        for (Fixture fixture : fixtures) {
+            List<Integer> clubs = pyramid().get(fixture.division());
+            assertTrue(clubs.contains(fixture.homeClubId()) && clubs.contains(fixture.awayClubId()));
+        }
+    }
+
+    @Test
+    void idsCountUpInWeekOrder() {
+        List<Fixture> fixtures = season(2);
+        for (int i = 0; i < fixtures.size(); i++) {
+            assertEquals(100 + i, fixtures.get(i).id());
+            assertTrue(i == 0 || fixtures.get(i - 1).week() <= fixtures.get(i).week());
+        }
+    }
+
+    @Test
+    void nobodyPlaysTwiceInOneSlotAndEveryRoundIsInItsOwnWeeks() {
+        List<Fixture> fixtures = season(3);
+        Set<String> slots = new HashSet<>();
+        for (Fixture fixture : fixtures) {
+            assertTrue(SeasonCalendar.leagueWeeks(fixture.format(), fixture.division().professional())
+                    .contains(fixture.week()));
+            String slot = fixture.format() + " " + fixture.week() + " ";
+            assertTrue(slots.add(slot + fixture.homeClubId()));
+            assertTrue(slots.add(slot + fixture.awayClubId()));
+        }
+    }
+
+    @Test
+    void theCalendarHasNoClashes() {
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            assertEquals(11, SeasonCalendar.leagueWeeks(format, true).size());
+            assertEquals(11, SeasonCalendar.leagueWeeks(format, false).size());
+        }
+        Set<Integer> midweek = new HashSet<>(SeasonCalendar.leagueWeeks(CompetitionFormat.FOUR_DAY, true));
+        for (CupRound round : CupRound.values()) {
+            assertTrue(midweek.add(SeasonCalendar.cupWeek(round)));
+        }
+        SeasonCalendar.reserveWeeks().forEach(week -> assertTrue(midweek.add(week)));
+        assertEquals(SeasonCalendar.WEEKS, midweek.size());
+        List<Integer> semiProFourDay = SeasonCalendar.leagueWeeks(CompetitionFormat.FOUR_DAY, false);
+        for (CompetitionFormat format : List.of(CompetitionFormat.ONE_DAY, CompetitionFormat.T20)) {
+            assertTrue(Collections.disjoint(semiProFourDay, SeasonCalendar.leagueWeeks(format, false)));
+        }
+    }
+
+    @Test
+    void homeMatchesAreBalancedAndTheHomeSideAlternatesBetweenFormats() {
+        List<Fixture> fixtures = season(4);
+        for (int club : ids(1, 48)) {
+            long homes = homeMatches(fixtures, club);
+            assertTrue(homes == 16 || homes == 17, club + " has " + homes);
+        }
+        for (int club : ids(49, 70)) {
+            assertEquals(15, homeMatches(fixtures, club));
+        }
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            List<Fixture> one = fixtures.stream().filter(fixture -> fixture.format() == format).toList();
+            for (int club : ids(1, 48)) {
+                long homes = homeMatches(one, club);
+                assertTrue(homes == 5 || homes == 6, club + " has " + homes);
+            }
+        }
+        Map<String, Integer> fourDayHome = fixtures.stream()
+                .filter(fixture -> fixture.format() == CompetitionFormat.FOUR_DAY)
+                .collect(Collectors.toMap(SeasonSchedulerTest::pair, Fixture::homeClubId));
+        for (Fixture fixture : fixtures) {
+            boolean sameGround = fixture.homeClubId() == fourDayHome.get(pair(fixture));
+            assertEquals(fixture.format() != CompetitionFormat.ONE_DAY, sameGround);
+        }
+    }
+
+    @Test
+    void theHomeSideAlternatesFromOneSeasonToTheNext() {
+        List<Fixture> first = season(5);
+        List<Fixture> second = scheduler.schedule(2028, pyramid(), derbies, first, 5000, new Random(6));
+        Set<String> before = first.stream()
+                .map(fixture -> fixture.format() + " " + fixture.homeClubId() + " " + fixture.awayClubId())
+                .collect(Collectors.toSet());
+        for (Fixture fixture : second) {
+            assertTrue(before.contains(fixture.format() + " " + fixture.awayClubId() + " " + fixture.homeClubId()),
+                    fixture.toString());
+        }
+    }
+
+    @Test
+    void homeMatchesStayBalancedWhenADivisionChanges() {
+        List<Fixture> previous = season(7);
+        for (int year = 0; year < 20; year++) {
+            Random random = new Random(year);
+            List<Integer> clubs = new ArrayList<>(ids(1, 70));
+            Collections.shuffle(clubs, random);
+            // Eight stay and four arrive.
+            Map<Division, List<Integer>> divisions = pyramid();
+            List<Integer> changed = new ArrayList<>(ids(1, 8));
+            clubs.stream().filter(club -> club > 12).limit(4).forEach(changed::add);
+            divisions = Map.of(Division.ONE, changed);
+            List<Fixture> next = scheduler.schedule(2028, divisions, derbies, previous, 1, random);
+            for (int club : changed) {
+                long homes = homeMatches(next, club);
+                assertTrue(homes == 16 || homes == 17, club + " has " + homes);
+            }
+        }
+    }
+
+    @Test
+    void homeMatchesStayBalancedWhateverLastSeasonSaid() {
+        // Last season the lower id was always at home, so swapping would leave the highest id at home to everyone.
+        List<Fixture> lopsided = new ArrayList<>();
+        for (int i = 1; i <= 12; i++) {
+            for (int j = i + 1; j <= 12; j++) {
+                lopsided.add(new Fixture(lopsided.size(), 2026, 1, CompetitionFormat.FOUR_DAY, Division.ONE, 0, i, j,
+                        false));
+            }
+        }
+        lopsided.add(new Fixture(999, 2026, 3, CompetitionFormat.ONE_DAY, null, 1, 2, 1, false));
+        List<Fixture> next = scheduler.schedule(2027, Map.of(Division.ONE, ids(1, 12)), List.of(), lopsided, 1,
+                new Random(1));
+        for (int club : ids(1, 12)) {
+            long homes = homeMatches(next, club);
+            assertTrue(homes == 16 || homes == 17, club + " has " + homes);
+        }
+    }
+
+    @Test
+    void derbiesFallOnHolidayWeekends() {
+        for (int seed = 0; seed < 10; seed++) {
+            for (Fixture fixture : season(seed)) {
+                // The National League's four-day weeks have no holiday among them.
+                boolean semiProFourDay = !fixture.division().professional()
+                        && fixture.format() == CompetitionFormat.FOUR_DAY;
+                if (!semiProFourDay && derbies.stream()
+                        .anyMatch(rivalry -> rivalry.between(fixture.homeClubId(), fixture.awayClubId()))) {
+                    assertTrue(SeasonCalendar.holidayWeeks().contains(fixture.week()), fixture.toString());
+                }
+            }
+        }
+    }
+
+    @Test
+    void theSameSeedGivesTheSameSeason() {
+        assertEquals(season(8), season(8));
+        assertNotEquals(season(8), season(9));
+    }
+
+    @Test
+    void aDivisionHoldsNoMoreThanTwelve() {
+        Map<Division, List<Integer>> divisions = Map.of(Division.ONE, ids(1, 13));
+        assertThrows(IllegalArgumentException.class,
+                () -> scheduler.schedule(2027, divisions, List.of(), List.of(), 1, new Random(1)));
+    }
+
+    @Test
+    void theNationalLeaguePlaysAtWeekends() {
+        Fixture fourDay = new Fixture(1, 2027, 2, CompetitionFormat.FOUR_DAY, Division.ONE, 0, 1, 2, false);
+        Fixture t20 = new Fixture(2, 2027, 8, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
+        Fixture oneDay = new Fixture(3, 2027, 1, CompetitionFormat.ONE_DAY, Division.ONE, 0, 1, 2, false);
+        Fixture cup = new Fixture(4, 2027, 3, CompetitionFormat.ONE_DAY, null, 1, 1, 2, false);
+        assertEquals(DayOfWeek.MONDAY, SeasonCalendar.matchDays(fourDay, true).first());
+        assertEquals(DayOfWeek.FRIDAY, SeasonCalendar.matchDays(fourDay, false).first());
+        assertEquals(4, SeasonCalendar.matchDays(fourDay, false).days());
+        assertEquals(DayOfWeek.FRIDAY, SeasonCalendar.matchDays(t20, true).first());
+        assertEquals(DayOfWeek.SATURDAY, SeasonCalendar.matchDays(t20, false).first());
+        assertTrue(SeasonCalendar.matchDays(t20, false).evening());
+        assertEquals(DayOfWeek.SUNDAY, SeasonCalendar.matchDays(oneDay, true).first());
+        assertEquals(DayOfWeek.WEDNESDAY, SeasonCalendar.matchDays(cup, false).first());
+    }
+}

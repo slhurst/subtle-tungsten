@@ -1,0 +1,125 @@
+package org.merrihurst.subtletungsten.league.competition;
+
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Region;
+
+import java.util.*;
+import java.util.function.ToDoubleFunction;
+
+/**
+ * Promotion and relegation between the divisions: two up and two down within the League, and the champions of each
+ * National League region swapping with Division Four's bottom two. A club whose ground doesn't grade stays down and the
+ * next one up takes its place; if too few grade, as few come down as go up.
+ */
+public class PromotionRelegation {
+    private static final int PLACES = 2;
+
+    private final GroundGrading grading;
+
+    public PromotionRelegation(GroundGrading grading) {
+        this.grading = grading;
+    }
+
+    /**
+     * @param tables   every division's final table
+     * @param clubs    the clubs by id, for the region each relegated one drops into
+     * @param grounds  the grounds as they are now, by club id
+     * @param northing how far north a club is (its latitude will do), which picks the one that moves region when the
+     *                 National League's halves are uneven
+     */
+    public SeasonMovement settle(Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
+                                 Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
+        Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
+        for (Division division : Division.values()) {
+            LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.label());
+            divisions.put(division, new ArrayList<>(table.clubIds()));
+        }
+        List<ClubMove> moves = new ArrayList<>();
+        List<Integer> refused = new ArrayList<>();
+        Set<Integer> promoted = new HashSet<>();
+
+        Division[] league = {Division.ONE, Division.TWO, Division.THREE, Division.FOUR};
+        for (int i = 0; i + 1 < league.length; i++) {
+            Division upper = league[i];
+            Division lower = league[i + 1];
+            List<Integer> up = eligible(tables.get(lower), upper, grounds, PLACES, refused);
+            up.forEach(club -> moves.add(new ClubMove(club, lower, upper, ClubMove.Reason.PROMOTED)));
+            promoted.addAll(up);
+            for (int club : bottom(tables.get(upper), promoted, up.size())) {
+                moves.add(new ClubMove(club, upper, lower, ClubMove.Reason.RELEGATED));
+            }
+        }
+
+        List<Integer> champions = new ArrayList<>();
+        for (Division region : List.of(Division.NATIONAL_NORTH, Division.NATIONAL_SOUTH)) {
+            for (int club : eligible(tables.get(region), Division.FOUR, grounds, 1, refused)) {
+                champions.add(club);
+                moves.add(new ClubMove(club, region, Division.FOUR, ClubMove.Reason.PROMOTED));
+            }
+        }
+        for (int club : bottom(tables.get(Division.FOUR), promoted, champions.size())) {
+            Division region = club(clubs, club).region() == Region.NORTH
+                    ? Division.NATIONAL_NORTH
+                    : Division.NATIONAL_SOUTH;
+            moves.add(new ClubMove(club, Division.FOUR, region, ClubMove.Reason.RELEGATED));
+        }
+
+        for (ClubMove move : moves) {
+            divisions.get(move.from()).remove(Integer.valueOf(move.clubId()));
+            divisions.get(move.to()).add(move.clubId());
+        }
+        evenRegions(divisions, clubs, northing, moves);
+        divisions.replaceAll((_, ids) -> List.copyOf(ids));
+        return new SeasonMovement(divisions, moves, refused);
+    }
+
+    private List<Integer> eligible(LeagueTable table, Division target, Map<Integer, Ground> grounds, int places,
+                                   List<Integer> refused) {
+        List<Integer> up = new ArrayList<>();
+        for (int club : table.clubIds()) {
+            if (up.size() == places) {
+                break;
+            }
+            Ground ground = Objects.requireNonNull(grounds.get(club), () -> "No ground for club " + club);
+            if (grading.meets(ground, target)) {
+                up.add(club);
+            } else {
+                refused.add(club);
+            }
+        }
+        return up;
+    }
+
+    /** The lowest clubs that aren't going up, lowest first. */
+    private static List<Integer> bottom(LeagueTable table, Set<Integer> promoted, int places) {
+        return table.clubIds().reversed().stream().filter(club -> !promoted.contains(club)).limit(places).toList();
+    }
+
+    /** The club nearest the border, from the bigger region, moves until the two are within one of each other. */
+    private static void evenRegions(Map<Division, List<Integer>> divisions, Map<Integer, Club> clubs,
+                                    ToDoubleFunction<Club> northing, List<ClubMove> moves) {
+        List<Integer> north = divisions.get(Division.NATIONAL_NORTH);
+        List<Integer> south = divisions.get(Division.NATIONAL_SOUTH);
+        while (Math.abs(north.size() - south.size()) > 1) {
+            boolean southward = north.size() > south.size();
+            Comparator<Integer> byNorthing =
+                    Comparator.comparingDouble((Integer id) -> northing.applyAsDouble(club(clubs, id)))
+                            .thenComparing(Comparator.naturalOrder());
+            Integer moving = southward
+                    ? north.stream().min(byNorthing).orElseThrow()
+                    : south.stream().max(byNorthing).orElseThrow();
+            (southward ? north : south).remove(moving);
+            (southward ? south : north).add(moving);
+            moves.add(new ClubMove(moving,
+                    southward ? Division.NATIONAL_NORTH : Division.NATIONAL_SOUTH,
+                    southward ? Division.NATIONAL_SOUTH : Division.NATIONAL_NORTH,
+                    ClubMove.Reason.REGION_TRANSFER));
+        }
+    }
+
+    private static Club club(Map<Integer, Club> clubs, int id) {
+        return Objects.requireNonNull(clubs.get(id), () -> "No club " + id);
+    }
+}
