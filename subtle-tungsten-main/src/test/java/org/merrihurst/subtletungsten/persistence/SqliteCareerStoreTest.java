@@ -75,6 +75,29 @@ class SqliteCareerStoreTest {
     }
 
     @Test
+    void onlyTheLatestSeasonStartsAreKept() throws Exception {
+        SqliteCareerStore store = store();
+        int seasons = CareerStore.SEASON_STARTS + 3;
+        for (int season = 2027; season < 2027 + seasons; season++) {
+            store.save("a", snapshot(season, 0), List.of());
+        }
+        assertEquals(CareerStore.SEASON_STARTS, count("career_snapshot", "a"));
+        assertEquals(snapshot(2027 + seasons - 1, 0), store.latest("a").orElseThrow());
+    }
+
+    @Test
+    void snapshotsAndResultsAreIndexedByClientAndSeason() throws Exception {
+        store();
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("nested")
+                .resolve("careers.db")); Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' "
+                     + "AND name IN ('career_snapshot_season', 'career_result_season')")) {
+            rows.next();
+            assertEquals(2, rows.getInt(1));
+        }
+    }
+
+    @Test
     void fixturesAreOnlyEverAddedTo() throws Exception {
         SqliteCareerStore store = store();
         store.save("a", snapshot(2027, 1), List.of(result(1, 2027), result(2, 2027)));

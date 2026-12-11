@@ -29,7 +29,13 @@ ball calculator profiles.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and
-  amateur clubs.
+  amateur clubs. Under `org.merrihurst.subtletungsten.league`: `FixtureSimulator` plays a fixture; `competition`
+  (scheduler, calendar, tables, promotion and relegation, cup draw), `finance`, `squad`, `market` and `board` are pure
+  rules over the shared records; `history` is the pre-history a career starts from; and `career` joins them. A `Career`
+  is an immutable aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on
+  a week at a time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
+  call. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
+  leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
 
 ## Building and testing
 
@@ -65,12 +71,21 @@ ball calculator profiles.
   match's (via `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then
   the innings', so never save while holding the match's or an innings' lock. `InningsView` is a snapshot, safe to read
   after the lock is released.
+- **Careers.** `CareerRepository` is the only place that locks a career, one lock per client, and a `CareerService`
+  call reads the client's matches while holding it. So the lock order is the career's, then the match's (via
+  `MatchRepository.update`), and never take a career's lock while holding a match's. Saving happens under the career's
+  lock. Don't keep a `Career` beyond a request, as with matches below: after an eviction it's no longer the one being
+  saved. A `Career` is immutable, so a change returns a new one. Nothing derived from it (minds included) is saved:
+  rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once, and replacing one
+  needs the user's confirmation.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
   `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
   for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.
   Minds aren't saved either: `MatchMinds.of` rebuilds them from the scorecard on each request, so don't keep them
   beyond one.
-- **Tests.** Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
+- **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
+  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` stands in for the cricket; only tests of the
+  cricket itself play real fixtures, and few weeks of them. Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
   setters for runs, wickets or status.
 - **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains
   why and what to change before ever writing to it.

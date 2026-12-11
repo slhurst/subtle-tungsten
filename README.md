@@ -97,7 +97,8 @@ National League club, and a seed (the same seed makes the same world). The hub s
 and what the world is waiting for. Continue carries the world on to your next fixture, the end of the mid-season window
 or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
-for jobs and accept offers.
+for jobs and accept offers. Starting a career when you have one asks you to confirm that it replaces it, and the
+server founds only a couple at once.
 
 The manager's pages: Board (targets, wage budget, the board's confidence and what is moving it, your reputation), Jobs
 (offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
@@ -117,8 +118,19 @@ window's last week comes, and two weeks before the season's end if contracts are
 renewed leave. A computer club never trades for you.
 
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
-of each season, so a restart picks up where you were. Your club's sponsors and stadium building are run by the
+of each of the last ten seasons, so a restart picks up where you were. Your club's sponsors and stadium building are run by the
 computer for now.
+
+### The League
+
+A career plays in an alternate-history county pyramid of 70 clubs: four League divisions of twelve (Division One to
+Four, with four-day and limited-overs fixtures each week) under two National League regions. Each season the top two of
+a division go up and the bottom two come down, and the National League champions swap with Division Four's bottom two;
+a club whose ground doesn't meet the grading of the division above stays where it is. The world has a history before
+you arrive, so the clubs start with grounds, followings and bank balances that history gave them, and the biggest
+grounds already meet the grading of the division above. Everyone also plays the Challenge Cup. Clubs have finances (gate
+money, sponsors, wages, loans and building work), squads that tire, get injured, develop and retire, a transfer market
+with windows, and managers who are hired and sacked. Only Continue moves the world, a week at a time.
 
 ### Ball-by-ball replay
 

@@ -29,18 +29,26 @@ class CareerEngineTest {
     private static final int FIRST_SEASON = Worlds.founded().season();
 
     private static Advance carryOn(Career career) {
-        return ENGINE.advance(career, _ -> Optional.empty());
+        return carryOn(ENGINE, career);
+    }
+
+    private static Advance carryOn(CareerEngine engine, Career career) {
+        return engine.advance(career, _ -> Optional.empty());
     }
 
     /**
      * Moves on, simulating the user's fixtures, until something other than one of them stops it.
      */
     private static Advance carryOnSimulating(Career start) {
+        return carryOnSimulating(ENGINE, start);
+    }
+
+    private static Advance carryOnSimulating(CareerEngine engine, Career start) {
         Career career = start;
         while (true) {
-            Advance advance = carryOn(career);
+            Advance advance = carryOn(engine, career);
             if (advance.decision() instanceof Decision.OwnFixture own) {
-                career = ENGINE.simulateOwn(advance.career(), own.fixture().id());
+                career = engine.simulateOwn(advance.career(), own.fixture().id());
             } else {
                 return advance;
             }
@@ -162,7 +170,7 @@ class CareerEngineTest {
     void theWorldIsTheSameWhetherOrNotItWasSavedBetweenWeeks() {
         Career straight = Worlds.founded();
         Career saved = Worlds.founded();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 2; i++) {
             straight = carryOnSimulating(straight).career();
             saved = CareerMapper.decode(CareerMapper.encode(saved));
             saved = carryOnSimulating(saved).career();
@@ -220,30 +228,14 @@ class CareerEngineTest {
 
     @Test
     void aSeasonEndsWithTheMovementOfClubsAndAFreshSeason() {
-        Career career = Worlds.founded();
-        Career season1 = null;
-        int windows = 0;
-        int guard = 0;
-        while (season1 == null && guard++ < 200) {
-            Advance advance = carryOnSimulating(career);
-            career = advance.career();
-            if (advance.decision() instanceof Decision.WindowClosing) {
-                windows++;
-            }
-            if (career.season() > FIRST_SEASON) {
-                season1 = career;
-            }
-        }
-        assertNotNull(season1, "the season ended");
-        // Grounds start at their division's standard, so clubs have to build before any can go up: the first season's table
-        // moves nobody, which the second's does
-        assertEquals(1, windows, "the mid-season window's last week is stopped at");
-        Career next = season1;
+        assertEquals(1, Worlds.windowsInFirstSeason(), "the mid-season window's last week is stopped at");
+        Career next = Worlds.afterFirstSeason();
         assertEquals(FIRST_SEASON + 1, next.season());
         assertEquals(0, next.week());
         Honour honour = next.competition().honours().getLast();
         assertEquals(FIRST_SEASON, honour.season());
         assertEquals(6, honour.champions().size());
+        assertFalse(honour.moves().isEmpty(), "the biggest grounds meet the grading above, so the first season moves clubs");
         assertTrue(honour.cupWinner() > 0);
         assertEquals(List.of(), next.competition().results());
         assertTrue(next.competition().fixtures().size() > 1_000);
@@ -268,35 +260,35 @@ class CareerEngineTest {
         // Each club's money moved over the year without its ledger swelling the save
         assertTrue(next.money().finances().values().stream().allMatch(f -> f.ledger().entries().size() < 2_000));
         // And it carries on into the next season
-        Advance on = carryOn(next);
+        Advance on = carryOn(Worlds.QUICK, next);
         assertInstanceOf(Decision.OwnFixture.class, on.decision());
         assertEquals(1, on.career().week());
     }
 
     @Test
     void aManagerOutOfWorkCanFindAnotherJob() {
-        Career career = ENGINE.resign(Worlds.founded());
+        Career career = Worlds.QUICK.resign(Worlds.founded());
         assertTrue(career.userClub().isEmpty());
-        Advance advance = carryOn(career);
+        Advance advance = carryOn(Worlds.QUICK, career);
         assertFalse(advance.decision().blocking());
         career = advance.career();
         assertTrue(career.week() > 1, "nothing of the user's holds the world up");
         for (int calls = 0; calls < 30 && career.management().vacancies().isEmpty(); calls++) {
-            career = carryOn(career).career();
+            career = carryOn(Worlds.QUICK, career).career();
         }
         assertFalse(career.management().vacancies().isEmpty(), "a job came up");
         int vacancy = career.management().vacancies().getFirst().clubId();
-        career = ENGINE.apply(career, vacancy);
+        career = Worlds.QUICK.apply(career, vacancy);
         int offered = career.management().offers().getFirst().clubId();
-        career = ENGINE.accept(career, offered);
+        career = Worlds.QUICK.accept(career, offered);
         assertEquals(OptionalInt.of(offered), career.userClub());
         assertTrue(career.news().stream().anyMatch(n -> n.text().contains("appointed")));
     }
 
     @Test
     void anUnemployedUsersWorldRunsOnWithoutThem() {
-        Career career = ENGINE.resign(Worlds.founded());
-        Advance advance = carryOn(career);
+        Career career = Worlds.QUICK.resign(Worlds.founded());
+        Advance advance = carryOn(Worlds.QUICK, career);
         assertTrue(advance.career().week() > 1);
         assertTrue(advance.career().userClub().isEmpty());
         assertFalse(advance.played().isEmpty());

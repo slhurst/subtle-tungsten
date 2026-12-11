@@ -73,6 +73,8 @@ public class SqliteCareerStore implements CareerStore {
                         json TEXT NOT NULL,
                         PRIMARY KEY (client_id, fixture_id)
                     )""");
+            statement.execute("CREATE INDEX IF NOT EXISTS career_snapshot_season ON career_snapshot (client_id, season)");
+            statement.execute("CREATE INDEX IF NOT EXISTS career_result_season ON career_result (client_id, season)");
         } catch (SQLException e) {
             throw new CareerStoreException("Can't open the careers database " + this.file, e);
         }
@@ -166,6 +168,15 @@ public class SqliteCareerStore implements CareerStore {
             prune.setString(1, clientId);
             prune.setString(2, clientId);
             prune.setInt(3, RECENT_SNAPSHOTS);
+            prune.executeUpdate();
+        }
+        try (PreparedStatement prune = connection.prepareStatement("""
+                DELETE FROM career_snapshot WHERE client_id = ? AND season_start = 1 AND seq NOT IN (
+                    SELECT seq FROM career_snapshot WHERE client_id = ? AND season_start = 1
+                    ORDER BY seq DESC LIMIT ?)""")) {
+            prune.setString(1, clientId);
+            prune.setString(2, clientId);
+            prune.setInt(3, SEASON_STARTS);
             prune.executeUpdate();
         }
     }

@@ -169,7 +169,8 @@ public record LeagueTable(Division division, List<Standing> standings) {
                     drawn++;
                     points += worth.draw();
                 }
-                case NO_RESULT, ABANDONED -> {
+                // NO_RESULT and ABANDONED: the default, so that the switch stays complete if an outcome is added
+                default -> {
                     noResult++;
                     points += worth.washedOut();
                 }
