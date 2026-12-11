@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -29,6 +30,9 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FixtureSimulatorTest {
+
+    /** Every over that anyone bowls injures them, until a side has the fewest bowlers it may be left with. */
+    private static final Injuries CERTAIN = Injuries.withOverRiskTimes(1e9);
 
     private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
 
@@ -131,7 +135,7 @@ class FixtureSimulatorTest {
         FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
         FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),
                 new FixtureSide(LeagueFixtures.ESSEX, "Essex", rabbits, null), PitchType.BALANCED, base.seed(),
-                new Influences(false, false, false, true), Map.of(), Map.of());
+                new Influences(false, false, false, true), Map.of(), Injuries.OFF);
 
         List<Innings> followedOn = simulator.simulate(setup).match().inningses();
         List<Innings> inTurn = simulator.simulate(setup.withInfluences(Influences.NONE)).match().inningses();
@@ -143,10 +147,7 @@ class FixtureSimulatorTest {
 
     @Test
     void anInjuredPlayerBowlsNoMore() {
-        Map<Integer, Double> certain = new HashMap<>();
-        t20(4).home().xi().forEach(p -> certain.put(p.id(), 1.0));
-        t20(4).away().xi().forEach(p -> certain.put(p.id(), 1.0));
-        FixtureSetup setup = t20(4).withInfluences(Influences.NONE).withInjuryChance(certain);
+        FixtureSetup setup = t20(4).withInfluences(Influences.NONE).withInjuries(CERTAIN);
 
         PlayedFixture played = simulator.play(setup);
 
@@ -163,9 +164,9 @@ class FixtureSimulatorTest {
         // Essex's strike bowler, who is sure to break down in his first over
         int id = LeagueFixtures.ESSEX * 100 + 9;
 
-        FixtureSimulator.Simulation simulation = simulator.simulate(setup.withInjuryChance(Map.of(id, 1.0)));
+        FixtureSimulator.Simulation simulation = simulator.simulate(setup.withInjuries(CERTAIN));
 
-        assertEquals(Set.of(id), simulation.played().injured());
+        assertTrue(simulation.played().injured().contains(id));
         assertEquals(1, simulation.match().inningses().stream()
                 .flatMap(i -> i.getOvers().stream())
                 .map(Over::bowler)
@@ -174,10 +175,42 @@ class FixtureSimulatorTest {
     }
 
     @Test
-    void nothingIsDrawnForAPlayerAtNoRisk() {
+    void injuriesThatDontHappenChangeNothing() {
         FixtureSetup setup = t20(5);
 
-        assertEquals(simulator.play(setup), simulator.play(setup.withInjuryChance(Map.of(200, 0.0))));
+        assertEquals(simulator.play(setup), simulator.play(setup.withInjuries(Injuries.withOverRiskTimes(0))));
+        assertEquals(simulator.play(setup), simulator.play(setup.withInjuries(Injuries.OFF)));
+    }
+
+    @Test
+    void injuriesAreRareButHappenAndTheOlderAndTiredAreHurtMore() {
+        FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        long usual = LongStream.range(0, 100)
+                .filter(i -> !simulator.play(withSeed(setup, (int) i).withInjuries(Injuries.ON)).injured().isEmpty())
+                .count();
+        long tired = LongStream.range(0, 100)
+                .filter(i -> !simulator.play(withSeed(setup, (int) i).withInjuries(Injuries.ON)
+                        .withTiredness(tiredBowlers())).injured().isEmpty())
+                .count();
+
+        // Rare: the per-over chance is a fraction of a percent, so well under a half of matches see an injury
+        assertTrue(usual > 0 && usual < 60, usual + " of 100 four-day matches with an injury");
+        assertTrue(tired > usual, tired + " when tired, " + usual + " when fresh");
+    }
+
+    private static FixtureSetup withSeed(FixtureSetup setup, int seed) {
+        return new FixtureSetup(setup.fixture(), setup.home(), setup.away(), setup.pitchLeaning(), seed,
+                setup.influences(), setup.tiredness(), setup.injuries());
+    }
+
+    private static Map<Integer, Double> tiredBowlers() {
+        Map<Integer, Double> tired = new HashMap<>();
+        for (int club : List.of(LeagueFixtures.KENT, LeagueFixtures.ESSEX)) {
+            for (int i = 0; i < 11; i++) {
+                tired.put(club * 100 + i, 120.0);
+            }
+        }
+        return tired;
     }
 
     @Test

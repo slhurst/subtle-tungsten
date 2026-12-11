@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -113,7 +114,7 @@ class FixtureResultOfMatchTest {
     void theMatchMustBeBetweenTheFixturesSides() {
         FixtureSide surrey = LeagueFixtures.side(LeagueFixtures.ESSEX, "Surrey");
         FixtureSetup other = new FixtureSetup(oneDay.fixture(), oneDay.home(), surrey, PitchType.BALANCED, 1,
-                Influences.ALL, java.util.Map.of(), java.util.Map.of());
+                Influences.ALL, java.util.Map.of(), Injuries.OFF);
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
                 innings(essex, MatchType.FIFTY_OVER, 150, 10, 50));
 
@@ -167,7 +168,6 @@ class FixtureResultOfMatchTest {
     void aSetupMustMatchItsFixture() {
         assertThrows(IllegalArgumentException.class, () -> FixtureSetup.of(oneDay.fixture(), oneDay.away(),
                 oneDay.home(), PitchType.BALANCED, 1));
-        assertThrows(IllegalArgumentException.class, () -> oneDay.withInjuryChance(java.util.Map.of(100, 1.5)));
         FixtureSide namesakes = new FixtureSide(LeagueFixtures.ESSEX, "Essex", oneDay.home().xi(), null);
         assertThrows(IllegalArgumentException.class, () -> FixtureSetup.of(oneDay.fixture(), oneDay.home(),
                 namesakes, PitchType.BALANCED, 1));

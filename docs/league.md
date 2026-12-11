@@ -302,6 +302,11 @@ and name as for any generated player, aims the ability at the prospect's, and se
 Injuries are rare. They are more likely for a tired quick bowler (the carried workload) and for an older player.
 
 - **During a match.** An injured player bats if they can but doesn't bowl again, which leaves the side a bowler short.
+  `FixtureSetup.injuries` (`Injuries.ON` or `OFF`) switches it on: after each over the bowler may be hurt, by
+  `Injuries.injuredBowling` with how tired they are at that point of the match, drawing from the fixture's own injury
+  generator only. A side is never left with fewer than six fit bowlers, so that it can finish an innings.
+  `PlayedFixture.injured` holds their ids, and `Injuries.afterFixture` takes that set so that they're out for a spell
+  like anyone hurt after the match, without being drawn for again.
 - **Between matches.** An injury lasts some weeks. A club's medical spending shortens it.
 
 The risk isn't hidden. The squad page shows each bowler's tiredness and an injury-risk rating from it, so resting a
@@ -607,7 +612,7 @@ production `FixtureSimulator`, which adds the toss, real weather, the follow-on,
 returns a full result. `InningsSimulator` keeps its own draw order, so its pinned results don't move.
 
 `FixtureSimulator.play` takes a `FixtureSetup` (the fixture, both XIs, the ground's pitch, a seed, and optionally
-carried tiredness and injury chances) and gives a `PlayedFixture` (the `FixtureResult` and who was injured). The
+carried tiredness and whether injuries are on) and gives a `PlayedFixture` (the `FixtureResult` and who was injured). The
 generators for the toss, the weather, the ground's pitch, injuries and the cup's tie-break are split in that order,
 after the simulator's. `playAll` plays many at once.
 
