@@ -27,14 +27,16 @@ ball calculator profiles.
   (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
-  finances, transfers and a manager's career. Only the design exists so far.
+  finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
+  (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and
+  amateur clubs.
 
 ## Building and testing
 
 - **Static analysis.** SpotBugs runs in `verify` on every module and fails the build on Medium-or-higher bugs. Its
   exclusions, each with a reason, are in `spotbugs-exclude.xml`. Run `./mvnw spotbugs:check` after a compile.
 - **Build first.** `./mvnw verify` generates the SQLite database
-  (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql` and `teams.sql`) and the jOOQ
+  (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql`, `teams.sql` and `clubs.sql`) and the jOOQ
   classes. Neither is checked in, so nothing compiles in an IDE before a build.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. Use `clean verify` for accurate
