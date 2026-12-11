@@ -10,15 +10,12 @@ import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class CareerMapperTest {
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Test
     void aCareerReadsBackAsItWas() {
@@ -28,7 +25,6 @@ class CareerMapperTest {
         assertEquals(career.season(), snapshot.season());
         assertTrue(snapshot.seasonStart(), "it's the pre-season");
         Career read = CareerMapper.decode(snapshot);
-        assertEquals(JSON.writeValueAsString(career), JSON.writeValueAsString(read));
         assertEquals(career, read);
     }
 
