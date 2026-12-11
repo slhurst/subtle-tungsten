@@ -105,6 +105,7 @@ class FinanceEngineTest {
         assertThrows(IllegalArgumentException.class,
                 () -> FinanceEngine.borrow(now, Division.FOUR, 1_000_000, 5, 1900, 1));
         assertThrows(IllegalArgumentException.class, () -> BankLoan.of(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new BankLoan(1, 1, -1, 1));
     }
 
     @Test

@@ -11,6 +11,13 @@ package org.merrihurst.subtletungsten.league.finance;
 public record BankLoan(long principal, long repayment, int weeksLeft, long outstanding) {
     public static final double ANNUAL_RATE = 0.07;
 
+    public BankLoan {
+        if (principal <= 0 || repayment <= 0 || weeksLeft < 0 || outstanding < 0) {
+            throw new IllegalArgumentException("Not a loan: " + principal + ", " + repayment + ", " + weeksLeft + ", "
+                    + outstanding);
+        }
+    }
+
     public static BankLoan of(long principal, int years) {
         if (principal <= 0 || years <= 0) {
             throw new IllegalArgumentException("Can't borrow " + principal + " over " + years + " years");
