@@ -1,0 +1,254 @@
+package org.merrihurst.subtletungsten.league;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FixtureSimulatorTest {
+
+    private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+
+    private static FixtureSetup t20(long id) {
+        return LeagueFixtures.setup(id, CompetitionFormat.T20, PitchType.BALANCED, 0);
+    }
+
+    /**
+     * @return the first fixture, by id, that plays out as wanted
+     */
+    private FixtureSimulator.Simulation first(CompetitionFormat format, int cupRound,
+                                              Predicate<FixtureSimulator.Simulation> wanted) {
+        return LongStream.range(0, 3000)
+                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, format, PitchType.BALANCED, cupRound)))
+                .filter(wanted)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void fixturesPlayedInParallelComeOutAsTheyDoOneByOne() {
+        List<FixtureSetup> setups = Stream.of(CompetitionFormat.values())
+                .flatMap(format -> LongStream.range(0, 4)
+                        .mapToObj(id -> LeagueFixtures.setup(id, format, PitchType.GREEN_SEAMER, 0)))
+                .toList();
+
+        List<PlayedFixture> together = simulator.playAll(setups);
+
+        assertEquals(setups.stream().map(simulator::play).toList(), together);
+    }
+
+    @Test
+    void eachFixtureOfACareerHasItsOwnSeed() {
+        assertEquals(1000, LongStream.range(0, 1000)
+                .mapToObj(id -> FixtureSimulator.seedFor(5, id)).distinct().count());
+        assertNotEquals(FixtureSimulator.seedFor(5, 1), FixtureSimulator.seedFor(6, 1));
+    }
+
+    @Test
+    void thePerformancesAddUpToTheScores() {
+        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
+
+        FixtureSimulator.Simulation simulation = simulator.simulate(setup);
+        FixtureResult result = simulation.played().result();
+
+        assertEquals(22, result.performances().size());
+        for (int clubId : new int[]{LeagueFixtures.KENT, LeagueFixtures.ESSEX}) {
+            List<PlayerPerformance> side = performances(result, p -> p.clubId() == clubId);
+            List<PlayerPerformance> others = performances(result, p -> p.clubId() != clubId);
+            var score = clubId == LeagueFixtures.KENT ? result.home() : result.away();
+            int extras = simulation.match().inningses().stream()
+                    .filter(i -> i.getBattingTeam().id() == clubId)
+                    .flatMap(i -> i.getOvers().stream())
+                    .flatMap(o -> o.ballResults().stream())
+                    .mapToInt(b -> b.extraRuns())
+                    .sum();
+            assertEquals(score.runs(), side.stream().mapToInt(PlayerPerformance::runs).sum() + extras);
+            assertEquals(score.wickets(), side.stream().mapToInt(PlayerPerformance::dismissals).sum());
+            assertTrue(others.stream().mapToInt(PlayerPerformance::wickets).sum() <= score.wickets());
+            assertTrue(side.stream().allMatch(p -> p.highScore() <= p.runs() && p.innings() <= 2
+                    && p.dismissals() <= p.innings() && p.bestWickets() <= p.wickets()));
+        }
+        assertTrue(result.daysPlayed() >= 1 && result.daysPlayed() <= 4);
+    }
+
+    private static List<PlayerPerformance> performances(FixtureResult result, Predicate<PlayerPerformance> wanted) {
+        return result.performances().stream().filter(wanted).toList();
+    }
+
+    @Test
+    void theHomeSideBatsFirstWithoutAToss() {
+        FixtureSimulator.Simulation simulation = simulator.simulate(t20(1).withInfluences(Influences.NONE));
+
+        assertNull(simulation.match().toss());
+        assertEquals(LeagueFixtures.KENT, simulation.match().inningses().getFirst().getBattingTeam().id());
+    }
+
+    @Test
+    void theTossDecidesWhoBatsFirst() {
+        Set<Long> battedFirst = LongStream.range(0, 20)
+                .mapToObj(id -> simulator.simulate(t20(id)).match())
+                .filter(match -> !match.inningses().isEmpty())
+                .map(match -> {
+                    assertEquals(match.toss().battingFirst(), match.inningses().getFirst().getBattingTeam());
+                    return match.toss().battingFirst().id();
+                })
+                .collect(Collectors.toSet());
+
+        assertEquals(2, battedFirst.size());
+    }
+
+    @Test
+    void aSideFarEnoughAheadMakesTheOtherFollowOn() {
+        FixtureSide essex = LeagueFixtures.side(LeagueFixtures.ESSEX, "Essex");
+        List<LeaguePlayer> rabbits = essex.xi().stream().map(p -> new LeaguePlayer(p.id(),
+                new Player(p.player().name(), new BattingAttributes(1, BattingHand.RIGHT),
+                        new BowlingAttributes(1, BowlingArm.RIGHT, p.player().bowlingAttributes().style()),
+                        p.player().wicketkeeper()),
+                p.age(), p.nationality(), p.overseas(), p.potential())).toList();
+        FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),
+                new FixtureSide(LeagueFixtures.ESSEX, "Essex", rabbits, null), PitchType.BALANCED, base.seed(),
+                new Influences(false, false, false, true), Map.of(), Map.of());
+
+        List<Innings> followedOn = simulator.simulate(setup).match().inningses();
+        List<Innings> inTurn = simulator.simulate(setup.withInfluences(Influences.NONE)).match().inningses();
+
+        assertEquals(followedOn.get(1).getBattingTeam(), followedOn.get(2).getBattingTeam());
+        assertNotEquals(inTurn.get(1).getBattingTeam(), inTurn.get(2).getBattingTeam());
+        assertTrue(simulator.play(setup).result().summary().startsWith("Kent won by"));
+    }
+
+    @Test
+    void anInjuredPlayerBowlsNoMore() {
+        Map<Integer, Double> certain = new HashMap<>();
+        t20(4).home().xi().forEach(p -> certain.put(p.id(), 1.0));
+        t20(4).away().xi().forEach(p -> certain.put(p.id(), 1.0));
+        FixtureSetup setup = t20(4).withInfluences(Influences.NONE).withInjuryChance(certain);
+
+        PlayedFixture played = simulator.play(setup);
+
+        // Four a side, which leaves each the fewest fit bowlers it can be left with
+        assertEquals(8, played.injured().size());
+        assertTrue(played.result().performances().stream()
+                .filter(p -> played.injured().contains(p.playerId()))
+                .allMatch(p -> p.ballsBowled() > 0 && p.ballsBowled() <= 6));
+    }
+
+    @Test
+    void anInjuryLastsThroughTheMatch() {
+        FixtureSetup setup = LeagueFixtures.setup(2, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        // Essex's strike bowler, who is sure to break down in his first over
+        int id = LeagueFixtures.ESSEX * 100 + 9;
+
+        FixtureSimulator.Simulation simulation = simulator.simulate(setup.withInjuryChance(Map.of(id, 1.0)));
+
+        assertEquals(Set.of(id), simulation.played().injured());
+        assertEquals(1, simulation.match().inningses().stream()
+                .flatMap(i -> i.getOvers().stream())
+                .map(Over::bowler)
+                .filter(bowler -> bowler.name().equals("Essex 10"))
+                .count());
+    }
+
+    @Test
+    void nothingIsDrawnForAPlayerAtNoRisk() {
+        FixtureSetup setup = t20(5);
+
+        assertEquals(simulator.play(setup), simulator.play(setup.withInjuryChance(Map.of(200, 0.0))));
+    }
+
+    @Test
+    void aTiredBowlerBowlsLess() {
+        int id = LeagueFixtures.ESSEX * 100 + 9;
+        FixtureSetup setup = LeagueFixtures.setup(6, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0)
+                .withInfluences(Influences.NONE);
+
+        long fresh = oversBy(simulator.simulate(setup), "Essex 10");
+        long tired = oversBy(simulator.simulate(setup.withTiredness(Map.of(id, 60.0))), "Essex 10");
+
+        assertTrue(tired < fresh, tired + " overs when tired, " + fresh + " when fresh");
+    }
+
+    private static long oversBy(FixtureSimulator.Simulation simulation, String name) {
+        // The first innings Essex field in, before any rest has taken the tiredness away
+        return simulation.match().inningses().stream()
+                .filter(i -> i.getBowlingTeam().id() == LeagueFixtures.ESSEX)
+                .findFirst().orElseThrow()
+                .getOvers().stream()
+                .filter(o -> o.bowler().name().equals(name))
+                .count();
+    }
+
+    @Test
+    void rainCanWashOutAMatch() {
+        PlayedFixture washedOut = first(CompetitionFormat.T20, 0,
+                s -> s.played().result().outcome() == Outcome.ABANDONED).played();
+
+        assertEquals(0, washedOut.result().daysPlayed());
+        assertEquals("Match abandoned without a ball bowled", washedOut.result().summary());
+    }
+
+    @Test
+    void rainCanLeaveAMatchWithoutAResult() {
+        PlayedFixture noResult = first(CompetitionFormat.ONE_DAY, 0,
+                s -> s.played().result().outcome() == Outcome.NO_RESULT).played();
+
+        assertEquals("No result", noResult.result().summary());
+        assertEquals(1, noResult.result().daysPlayed());
+    }
+
+    @Test
+    void rainCanLeaveAMatchToBeDecidedOnRunRate() {
+        Match match = first(CompetitionFormat.T20, 0,
+                s -> s.played().result().summary().contains("on run rate")).match();
+
+        assertFalse(match.isComplete());
+        assertTrue(match.getLatestInnings().getOvers().size() >= 5);
+    }
+
+    @Test
+    void aCupTieWashedOutIsPlayedAgain() {
+        FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
+                s -> s.played().result().outcome() == Outcome.NO_RESULT);
+
+        PlayedFixture cup = simulator.play(LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY,
+                PitchType.BALANCED, 1));
+
+        assertTrue(cup.result().outcome() == Outcome.HOME_WIN || cup.result().outcome() == Outcome.AWAY_WIN);
+        assertEquals(2, cup.result().daysPlayed());
+    }
+
+    @Test
+    void theGroundsPitchFollowsItsLeaning() {
+        long dustbowls = LongStream.range(0, 20)
+                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CompetitionFormat.T20,
+                        PitchType.DUSTBOWL, 0)).match().surface().type())
+                .filter(PitchType.DUSTBOWL::equals)
+                .count();
+
+        assertTrue(dustbowls >= 8, "only " + dustbowls);
+    }
+}

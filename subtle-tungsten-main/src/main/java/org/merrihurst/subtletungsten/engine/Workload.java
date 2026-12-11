@@ -126,13 +126,24 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
      * The workload of the side fielding in the match's latest innings, from every over of the match before it.
      */
     public static Workload of(Match match) {
+        return of(match, Map.of());
+    }
+
+    /**
+     * As {@link #of(Match)}, for a match whose bowlers didn't all start it fresh, as in a league, where tiredness
+     * carries from one match to the next.
+     *
+     * @param atStart the tiredness each bowler brought to the match; those not listed started fresh
+     */
+    public static Workload of(Match match, Map<Player, Tiredness> atStart) {
         Innings latest = match.getLatestInnings();
         if (latest == null) {
-            return freshAtStartOf(match.type());
+            Workload fresh = freshAtStartOf(match.type());
+            return new Workload(ImmutableMap.copyOf(atStart), 0, fresh.oversPerSession());
         }
         Team fielding = latest.getBowlingTeam();
         Map<Player, Tiredness> state = new HashMap<>();
-        fielding.players().forEach(p -> state.put(p, Tiredness.FRESH));
+        fielding.players().forEach(p -> state.put(p, atStart.getOrDefault(p, Tiredness.FRESH)));
         int oversPerSession = match.oversPerSession();
         // A limited-overs match's stoppage comes before it starts, so rests nobody
         List<Stoppage> stoppages = match.type().isMultiDay() ? match.weather().stoppages() : List.of();

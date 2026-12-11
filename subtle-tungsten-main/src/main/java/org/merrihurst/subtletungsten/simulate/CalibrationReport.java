@@ -163,7 +163,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                            Range caught, Range bowled, Range lbw) {
         static Targets of(MatchType matchType) {
             return switch (matchType) {
-                case TEST -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60), new Range(4, 7),
+                case TEST, FOUR_DAY -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60), new Range(4, 7),
                         new Range(55, 65), new Range(15, 22), new Range(12, 20));
                 case FIFTY_OVER -> new Targets(new Range(270, 300), new Range(33, 45), new Range(42, 55),
                         new Range(4, 7), new Range(55, 68), new Range(15, 22), new Range(7, 14));

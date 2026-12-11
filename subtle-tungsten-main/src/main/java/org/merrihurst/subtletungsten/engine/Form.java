@@ -37,6 +37,19 @@ public final class Form {
     }
 
     /**
+     * For players who carry form from match to match: each one's form is drawn as {@link #drawFor} draws it, and added
+     * to what they carry. A player carrying none gets exactly what {@link #drawFor} would give them, from the same
+     * draws.
+     *
+     * @return the same team, in the same order, with each player's form for a match
+     */
+    public static Team drawOnto(Team team, RandomGenerator random) {
+        return new Team(team.players().stream()
+                .map(player -> player.withForm(Math.clamp(player.form() + draw(random), -LIMIT, LIMIT))).toList(),
+                team.name(), team.id(), team.wicketkeeper());
+    }
+
+    /**
      * @return the same team, in the same order, with each player's form drawn for a match
      */
     public static Team drawFor(Team team, RandomGenerator random) {

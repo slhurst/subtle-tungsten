@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
@@ -116,6 +117,16 @@ public final class BasedOnPreviousSpellBowlerChooser {
      */
     public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
                          List<Player> batters) {
+        return choose(team, previousOvers, maxOversPerBowler, stage, batters, Set.of());
+    }
+
+    /**
+     * As {@link #choose(Team, ImmutableList, int, MatchStage, List)}, leaving out bowlers who can't bowl, such as one
+     * who has been injured. If that leaves nobody to bowl the over, they're considered after all, as the match can't
+     * go on otherwise.
+     */
+    public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
+                         List<Player> batters, Set<Player> unfit) {
         int size = previousOvers.size();
         Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
@@ -128,8 +139,12 @@ public final class BasedOnPreviousSpellBowlerChooser {
         List<Player> eligible = team.players().stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
+                        && !unfit.contains(player)
                         && oversBowled(player, previousOvers) < maxOversPerBowler)
                 .toList();
+        if (eligible.isEmpty() && !unfit.isEmpty()) {
+            return choose(team, previousOvers, maxOversPerBowler, stage, batters);
+        }
         if (lastBowlerThisEnd != null && eligible.contains(lastBowlerThisEnd)
                 && tiredness.get(lastBowlerThisEnd).total() < REST_AT + WICKET_LEEWAY * wicketsInSpell(previousOvers, lastBowlerThisEnd)) {
             return lastBowlerThisEnd;

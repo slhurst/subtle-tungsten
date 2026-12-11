@@ -110,7 +110,7 @@ public final class SituationalBattingApproachChooser {
      */
     static double parRate(MatchType type) {
         return switch (type) {
-            case TEST -> 3.0;
+            case TEST, FOUR_DAY -> 3.0;
             case FIFTY_OVER -> 5.5;
             case TWENTY_OVER -> 7.5;
         };
