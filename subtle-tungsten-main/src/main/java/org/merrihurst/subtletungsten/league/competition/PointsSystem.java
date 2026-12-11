@@ -17,7 +17,7 @@ public record PointsSystem(FormatPoints fourDay, FormatPoints oneDay, FormatPoin
     }
 
     public static final PointsSystem STANDARD = new PointsSystem(new FormatPoints(12, 6, 4, 2),
-            new FormatPoints(6, 3, 0, 3), new FormatPoints(4, 2, 0, 2));
+            new FormatPoints(6, 3, 0, 3), new FormatPoints(5, 3, 0, 2));
 
     public PointsSystem {
         Objects.requireNonNull(fourDay, "fourDay");

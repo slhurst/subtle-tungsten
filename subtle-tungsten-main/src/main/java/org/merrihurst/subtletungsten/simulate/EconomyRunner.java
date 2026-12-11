@@ -1,0 +1,254 @@
+package org.merrihurst.subtletungsten.simulate;
+
+import org.jooq.CloseableDSLContext;
+import org.jooq.impl.DSL;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.career.Advance;
+import org.merrihurst.subtletungsten.league.career.CareerEngine;
+import org.merrihurst.subtletungsten.league.career.ComputerChoices;
+import org.merrihurst.subtletungsten.league.career.Decision;
+import org.merrihurst.subtletungsten.league.career.Honour;
+import org.merrihurst.subtletungsten.league.career.MoneyObserver;
+import org.merrihurst.subtletungsten.league.career.PreHistoryBeginnings;
+import org.merrihurst.subtletungsten.league.career.UserClubChoices;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.finance.Administration;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
+import org.merrihurst.subtletungsten.league.history.PreHistory;
+import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
+import org.merrihurst.subtletungsten.league.world.WorldGenerator;
+import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.IntStream;
+
+/**
+ * Plays careers headless with computer managers everywhere, and prints the {@link EconomyReport}. Run it with
+ * {@code [seasons [careers]]}; it defaults to 20 seasons of 4 careers. Careers are independent, each from its own seed,
+ * so they play in parallel and the report is the same whatever order they finish in.
+ */
+public final class EconomyRunner {
+
+    private static final int DEFAULT_SEASONS = 20;
+    private static final int DEFAULT_CAREERS = 4;
+    private static final long FIRST_SEED = 1000;
+    private static final int KENT = 18;
+
+    /**
+     * What a club's ledger counts as earned, as opposed to borrowed or got by selling a player.
+     */
+    private static final Set<LedgerCategory> OPERATING_INCOME = EnumSet.of(LedgerCategory.GATE,
+            LedgerCategory.MEMBERSHIP, LedgerCategory.CENTRAL, LedgerCategory.MERIT, LedgerCategory.PARACHUTE,
+            LedgerCategory.SPONSORSHIP, LedgerCategory.SPONSOR_BONUS, LedgerCategory.HOSPITALITY,
+            LedgerCategory.CATERING, LedgerCategory.CUP_PRIZE, LedgerCategory.CUP_GATE);
+
+    /**
+     * Money that isn't earned or spent on running the club: what a club borrows, repays, or gets for selling a player.
+     */
+    private static final Set<LedgerCategory> EXCLUDED_FROM_NET = EnumSet.of(LedgerCategory.BORROWING,
+            LedgerCategory.LOAN_REPAYMENT, LedgerCategory.TRANSFER_FEE_IN, LedgerCategory.TRANSFER_FEE_OUT,
+            LedgerCategory.LOAN_FEE_IN, LedgerCategory.LOAN_FEE_OUT, LedgerCategory.BUILDING);
+
+    private EconomyRunner() {
+    }
+
+    public static void main(String[] args) {
+        int seasons = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_SEASONS;
+        int careers = args.length > 1 ? Integer.parseInt(args[1]) : DEFAULT_CAREERS;
+        CareerEngine engine = engine();
+        List<EconomyReport.Career> played = IntStream.range(0, careers).parallel()
+                .mapToObj(i -> play(engine, FIRST_SEED + i, seasons)).toList();
+        System.out.print(new EconomyReport(played).render());
+    }
+
+    private static CareerEngine engine() {
+        ClubRepository clubs;
+        try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
+            clubs = new ClubRepository(create);
+        }
+        PlayerGenerator players = new PlayerGenerator();
+        ComputerChoices computer = new ComputerChoices();
+        return new CareerEngine(clubs, new YoungPlayers(players), new WorldGenerator(players),
+                new FixtureSimulator(new RainForecast()), new PreHistoryBeginnings(new PreHistory(players), clubs),
+                computer, new UserClubChoices(computer));
+    }
+
+    /**
+     * What the weeks' ledgers showed, which a computer club's doesn't keep.
+     */
+    private static final class Ledgers implements MoneyObserver {
+        final Map<Integer, Map<Integer, Map<LedgerCategory, Long>>> bySeason = new HashMap<>();
+        final Map<Integer, Integer> feeCounts = new HashMap<>();
+        final Map<Integer, Integer> lastSeen = new HashMap<>();
+        final Set<String> administrations = new HashSet<>();
+
+        @Override
+        public void weekSettled(int season, int week, org.merrihurst.subtletungsten.league.career.Money money) {
+            money.finances().forEach((club, finances) -> {
+                int seen = lastSeen.getOrDefault(club, 0);
+                int newest = seen;
+                for (LedgerEntry entry : finances.ledger().entries()) {
+                    int when = entry.season() * 100 + entry.week();
+                    if (when <= seen) {
+                        continue;
+                    }
+                    newest = Math.max(newest, when);
+                    bySeason.computeIfAbsent(entry.season(), _ -> new HashMap<>())
+                            .computeIfAbsent(club, _ -> new EnumMap<>(LedgerCategory.class))
+                            .merge(entry.category(), entry.amount(), Long::sum);
+                    if (entry.category() == LedgerCategory.TRANSFER_FEE_IN) {
+                        feeCounts.merge(entry.season(), 1, Integer::sum);
+                    }
+                }
+                lastSeen.put(club, newest);
+                Administration administration = finances.administration();
+                if (administration != null) {
+                    if (administrations.add(club + "/" + administration.season()) && System.getProperty("econ.debug") != null) {
+                        System.err.println("ADMIN club " + club + " season " + administration.season() + " week "
+                                + administration.week() + " balance " + finances.balance() + " loans "
+                                + finances.debt() + " " + bySeason.getOrDefault(administration.season(), Map.of())
+                                .getOrDefault(club, Map.of()));
+                    }
+                }
+            });
+        }
+
+        long total(int season, LedgerCategory category) {
+            return bySeason.getOrDefault(season, Map.of()).values().stream()
+                    .mapToLong(m -> m.getOrDefault(category, 0L)).sum();
+        }
+    }
+
+    /**
+     * What was seen of a season before the next one's ledgers could finish it.
+     */
+    private record Seen(int season, double meanWage, Map<Integer, Division> divisions,
+                        EconomyReport.Shares shares, Honour honour) {
+    }
+
+    /**
+     * Plays one career for the seasons asked, and a season over so that the last one's off-season is in its ledgers.
+     */
+    public static EconomyReport.Career play(CareerEngine base, long seed, int seasons) {
+        Ledgers ledgers = new Ledgers();
+        CareerEngine engine = base.observing(ledgers);
+        org.merrihurst.subtletungsten.league.career.Career career = engine.found("Economy", OptionalInt.of(KENT), seed);
+        List<Seen> seen = new ArrayList<>();
+        while (seen.size() < seasons + 1) {
+            org.merrihurst.subtletungsten.league.career.Career before = career;
+            Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+            career = advance.career();
+            if (advance.decision() instanceof Decision.OwnFixture own) {
+                career = engine.simulateOwn(career, own.fixture().id());
+            } else if (before.week() == SeasonCalendar.WEEKS) {
+                // The last week has been played and the season rolled over, which has its honours
+                List<FixtureResult> lastWeek = advance.played().stream().map(Advance.Result::result).toList();
+                seen.add(new Seen(before.season(), meanWage(before), before.competition().divisions(),
+                        shares(before, lastWeek), career.competition().honours().getLast()));
+            }
+        }
+        List<EconomyReport.Season> played = new ArrayList<>();
+        for (int i = 0; i < seasons; i++) {
+            played.add(season(seen.get(i), i + 1, ledgers));
+        }
+        return new EconomyReport.Career(seed, played);
+    }
+
+    private static double meanWage(org.merrihurst.subtletungsten.league.career.Career career) {
+        return career.market().contracts().stream().filter(c -> c.fullTime()).mapToLong(Contract::annualWage)
+                .average().orElse(0);
+    }
+
+    /**
+     * Each division's table by format, at the end of a season whose last week's results aren't in the career yet.
+     */
+    private static EconomyReport.Shares shares(org.merrihurst.subtletungsten.league.career.Career career,
+                                               List<FixtureResult> lastWeek) {
+        List<FixtureResult> results = new ArrayList<>(career.competition().results());
+        results.addAll(lastWeek);
+        List<EconomyReport.Shares> shares = new ArrayList<>();
+        career.competition().members().forEach((division, members) -> {
+            if (members.size() < 2) {
+                return;
+            }
+            Map<Integer, double[]> points = new HashMap<>();
+            members.forEach(club -> points.put(club, new double[3]));
+            for (CompetitionFormat format : CompetitionFormat.values()) {
+                List<Fixture> fixtures = career.competition().fixtures().stream()
+                        .filter(f -> f.format() == format).toList();
+                LeagueTable table = LeagueTable.of(division, members, fixtures, results, List.of(),
+                        PointsSystem.STANDARD, new java.util.Random(0));
+                for (Standing standing : table.standings()) {
+                    points.get(standing.clubId())[format.ordinal()] = standing.points();
+                }
+            }
+            shares.add(EconomyReport.sharesOf(points.values().stream()
+                    .map(p -> new EconomyReport.FormatPoints(p[CompetitionFormat.FOUR_DAY.ordinal()],
+                            p[CompetitionFormat.ONE_DAY.ordinal()], p[CompetitionFormat.T20.ordinal()])).toList()));
+        });
+        return EconomyReport.average(shares);
+    }
+
+    private static EconomyReport.Season season(Seen seen, int number, Ledgers ledgers) {
+        Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
+        seen.divisions().forEach((club, division) ->
+                clubs.computeIfAbsent(division, _ -> new ArrayList<>()).add(club));
+        Map<Division, Double> income = new EnumMap<>(Division.class);
+        Map<Division, Double> wages = new EnumMap<>(Division.class);
+        Map<Division, Double> net = new EnumMap<>(Division.class);
+        Map<Integer, Map<LedgerCategory, Long>> ledger = ledgers.bySeason.getOrDefault(seen.season(), Map.of());
+        clubs.forEach((division, members) -> {
+            if (!division.professional()) {
+                return;
+            }
+            net.put(division, members.stream().mapToDouble(c -> ledger.getOrDefault(c, Map.of()).entrySet().stream()
+                    .filter(e -> !EXCLUDED_FROM_NET.contains(e.getKey())).mapToLong(Map.Entry::getValue).sum())
+                    .average().orElse(0));
+            income.put(division, members.stream().mapToDouble(c -> ledger.getOrDefault(c, Map.of()).entrySet().stream()
+                    .filter(e -> OPERATING_INCOME.contains(e.getKey())).mapToLong(Map.Entry::getValue).sum())
+                    .average().orElse(0));
+            wages.put(division, -members.stream().mapToDouble(c -> ledger.getOrDefault(c, Map.of())
+                    .getOrDefault(LedgerCategory.WAGES, 0L)).average().orElse(0));
+        });
+        int fees = ledgers.feeCounts.getOrDefault(seen.season(), 0);
+        Map<Division, Integer> under = new EnumMap<>(Division.class);
+        ledgers.administrations.stream().filter(a -> a.endsWith("/" + seen.season()))
+                .map(a -> seen.divisions().get(Integer.parseInt(a.substring(0, a.indexOf('/')))))
+                .filter(java.util.Objects::nonNull).forEach(d -> under.merge(d, 1, Integer::sum));
+        Set<Integer> promoted = new HashSet<>();
+        Set<Integer> relegated = new HashSet<>();
+        for (ClubMove move : seen.honour().moves()) {
+            switch (move.reason()) {
+                case PROMOTED -> promoted.add(move.clubId());
+                case RELEGATED -> relegated.add(move.clubId());
+                case REGION_TRANSFER -> {
+                }
+            }
+        }
+        return new EconomyReport.Season(number, seen.meanWage(),
+                fees == 0 ? 0 : (double) ledgers.total(seen.season(), LedgerCategory.TRANSFER_FEE_IN) / fees, income,
+                wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated);
+    }
+}

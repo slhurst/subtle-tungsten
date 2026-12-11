@@ -34,6 +34,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -72,10 +73,18 @@ public final class CareerEngine {
     private final Beginnings beginnings;
     private final ComputerChoices computer;
     private final UserClubChoices user;
+    private final MoneyObserver observer;
 
+    @Autowired
     public CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
                         FixtureSimulator simulator, Beginnings beginnings, ComputerChoices computer,
                         UserClubChoices user) {
+        this(repository, players, worlds, simulator, beginnings, computer, user, MoneyObserver.NONE);
+    }
+
+    private CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
+                         FixtureSimulator simulator, Beginnings beginnings, ComputerChoices computer,
+                         UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
         this.worlds = worlds;
@@ -83,6 +92,15 @@ public final class CareerEngine {
         this.beginnings = beginnings;
         this.computer = computer;
         this.user = user;
+        this.observer = observer;
+    }
+
+    /**
+     * @return an engine over the same things that tells the observer each week's money before the ledgers are trimmed,
+     * which is how the economy report sees what clubs earn and spend
+     */
+    public CareerEngine observing(MoneyObserver watcher) {
+        return new CareerEngine(repository, players, worlds, simulator, beginnings, computer, user, watcher);
     }
 
     private Matchmaking.ClubChoicesFor choicesFor(Career career) {
@@ -143,7 +161,7 @@ public final class CareerEngine {
                         beginning.honours()),
                 money, management, List.of(), List.of());
         career = career.withMarket(Treasury.sync(career));
-        Rollover rollover = new Rollover(repository, players, new Weekly(repository, simulator, choicesFor(career)),
+        Rollover rollover = new Rollover(repository, players, new Weekly(repository, simulator, choicesFor(career), observer),
                 choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
@@ -158,9 +176,17 @@ public final class CareerEngine {
      * @param matches finds a match the user is playing by its id
      */
     public Advance advance(Career start, LongFunction<Optional<Match>> matches) {
+        return advance(start, matches, MOST_TICKS);
+    }
+
+    /**
+     * Like {@link #advance(Career, LongFunction)}, but stops after at most so many weeks, which lets the economy report
+     * look at a career between them.
+     */
+    public Advance advance(Career start, LongFunction<Optional<Match>> matches, int mostTicks) {
         Career career = start;
         List<Advance.Result> played = new ArrayList<>();
-        for (int tick = 0; tick < MOST_TICKS; tick++) {
+        for (int tick = 0; tick < mostTicks; tick++) {
             Blocked blocked = blocked(career, matches);
             career = blocked.career();
             if (blocked.decision() != null) {
@@ -230,7 +256,7 @@ public final class CareerEngine {
 
     private Ticked week(Career career) {
         Matchmaking.ClubChoicesFor choices = choicesFor(career);
-        Weekly weekly = new Weekly(repository, simulator, choices);
+        Weekly weekly = new Weekly(repository, simulator, choices, observer);
         if (career.week() == 0) {
             return new Ticked(weekly.drawCup(professionalised(career).at(career.season(), 1)), List.of(), List.of());
         }

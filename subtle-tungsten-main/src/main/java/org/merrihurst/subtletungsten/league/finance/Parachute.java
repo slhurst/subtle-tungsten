@@ -8,8 +8,8 @@ import org.merrihurst.subtletungsten.model.league.Division;
  * @param relegatedAfter the season at the end of which it went down
  */
 public record Parachute(int relegatedAfter) {
-    static final long FIRST_SEASON = 2_000_000;
-    static final long SECOND_SEASON = 1_000_000;
+    static final long FIRST_SEASON = 3_000_000;
+    static final long SECOND_SEASON = 1_500_000;
 
     /**
      * @return the year's payment, or 0
