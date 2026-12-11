@@ -169,7 +169,7 @@ class FinanceEngineTest {
 
     @Test
     void clubBetweenTheOverdraftAndZeroStaysInAdministration() {
-        ClubFinances inside = ClubFinances.opening(1, -1_000).withAdministration(new Administration(1900, 3));
+        ClubFinances inside = ClubFinances.opening(1, -100_000).withAdministration(new Administration(1900, 3));
         Settlement settled = FinanceEngine.settle(inside, week(4));
         assertTrue(settled.finances().embargoed());
         assertTrue(settled.decisions().isEmpty());
