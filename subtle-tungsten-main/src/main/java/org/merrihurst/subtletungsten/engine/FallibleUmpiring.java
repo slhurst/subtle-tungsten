@@ -46,7 +46,7 @@ final class FallibleUmpiring implements Umpiring {
      */
     static double wrongOut(MatchType matchType) {
         return switch (matchType) {
-            case TEST -> 0.0007;
+            case TEST, FOUR_DAY -> 0.0007;
             case FIFTY_OVER -> 0.0015;
             case TWENTY_OVER -> 0.0035;
         };

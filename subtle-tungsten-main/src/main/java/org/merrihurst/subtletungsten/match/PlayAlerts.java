@@ -22,7 +22,7 @@ final class PlayAlerts {
      */
     static int expensiveOverRuns(MatchType type) {
         return switch (type) {
-            case TEST -> 10;
+            case TEST, FOUR_DAY -> 10;
             case FIFTY_OVER -> 12;
             case TWENTY_OVER -> 15;
         };

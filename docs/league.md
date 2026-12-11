@@ -514,6 +514,21 @@ checks:
 production `FixtureSimulator`, which adds the toss, real weather, the follow-on, the ground's pitch and injuries, and
 returns a full result. `InningsSimulator` keeps its own draw order, so its pinned results don't move.
 
+`FixtureSimulator.play` takes a `FixtureSetup` (the fixture, both XIs, the ground's pitch, a seed, and optionally
+carried tiredness and injury chances) and gives a `PlayedFixture` (the `FixtureResult` and who was injured). The
+generators for the toss, the weather, the ground's pitch, injuries and the cup's tie-break are split in that order,
+after the simulator's. `playAll` plays many at once.
+
+The engine only ever delays the start of a limited-overs match, so the washouts and unfinished matches are the
+fixture's own: rain may end one early, and it's then decided on run rate or has no result. A cup tie washed out is
+replayed on the reserve day. Run rate takes no account of wickets.
+
+A `FixtureResult` can also be had from a completed `Match`, which is how a fixture the user plays is recorded:
+`FixtureSimulator.resultOf(setup, match)`. The match must be complete and between the setup's two XIs, either of which
+may be the user's. The sides are told apart by their players' names, so they must be unique. Everything in the result
+is worked out from the scorecards, and the days played from the overs and the weather's stoppages. A cup tie the match
+left level is settled by a super over, seeded by the setup. A `Match` has no washouts or injuries.
+
 `Match` assumes one side is the user's, and a full match is large to save. So a fixture between two computer clubs keeps
 only a summary:
 

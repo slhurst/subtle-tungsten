@@ -2,11 +2,16 @@ package org.merrihurst.subtletungsten.model;
 
 public enum MatchType {
     TEST("Test", Integer.MAX_VALUE, 2, 5, 90, 200),
+    /**
+     * The county game's first-class match. It's played as a Test is, but over four days of 96 overs, the county game's
+     * daily minimum, as a four-day side needs the extra overs to force a result.
+     */
+    FOUR_DAY("Four-day", Integer.MAX_VALUE, 2, 4, 96, 150),
     FIFTY_OVER("50 overs", 50, 1),
     TWENTY_OVER("T20", 20, 1);
 
     /**
-     * How many overs a Test ball must bowl before the fielding side may take a new one.
+     * How many overs the ball of a multi-day match must bowl before the fielding side may take a new one.
      */
     public static final int OVERS_PER_TEST_BALL = 80;
 
@@ -53,7 +58,7 @@ public enum MatchType {
 
     /**
      * The laws of limited-overs cricket let each bowler bowl a fifth of the innings' overs, with one more when they
-     * don't divide by five, so a side can always get through the innings with five bowlers. A Test has no limit, even
+     * don't divide by five, so a side can always get through the innings with five bowlers. A multi-day match has no limit, even
      * when time running out has capped the innings' overs.
      *
      * @param inningsOvers the most overs the innings can last, which may be fewer than the format's when time is short
@@ -67,7 +72,7 @@ public enum MatchType {
      * How many overs old the ball is at the start of an over, if every new ball is taken as soon as it's due. Every
      * innings starts with a new ball, and:
      * <ul>
-     *     <li>in a Test the fielding side may take another once the old one has bowled {@link #OVERS_PER_TEST_BALL}
+     *     <li>in a multi-day match the fielding side may take another once the old one has bowled {@link #OVERS_PER_TEST_BALL}
      *     overs. The fielding captain may keep the old one a while longer, which the engine's {@code NewBallRule}
      *     decides;</li>
      *     <li>a 50-over innings uses a new ball from each end, so each has bowled half the innings' overs;</li>
@@ -78,7 +83,7 @@ public enum MatchType {
      */
     public int ballAge(int oversBowled) {
         return switch (this) {
-            case TEST -> oversBowled % OVERS_PER_TEST_BALL;
+            case TEST, FOUR_DAY -> oversBowled % OVERS_PER_TEST_BALL;
             case FIFTY_OVER -> oversBowled / 2;
             case TWENTY_OVER -> oversBowled;
         };

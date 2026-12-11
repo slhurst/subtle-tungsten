@@ -1,0 +1,174 @@
+package org.merrihurst.subtletungsten.league;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+
+import java.util.Set;
+import java.util.SplittableRandom;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FixtureResultOfMatchTest {
+
+    private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+
+    private final FixtureSetup oneDay = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+    private final Team kent = oneDay.home().team();
+    private final Team essex = oneDay.away().team();
+
+    /**
+     * A match in which the user plays Essex, the away side.
+     */
+    private Match match(MatchType type, Innings... inningses) {
+        Match match = new Match(9, ImmutableList.of(), essex, kent, type);
+        for (Innings innings : inningses) {
+            match = match.withInnings(innings);
+        }
+        return match;
+    }
+
+    private Innings innings(Team batting, MatchType type, int runs, int wickets, int overs) {
+        return InningsFixtures.innings(batting, batting.equals(kent) ? essex : kent, type)
+                .runs(runs).wickets(wickets).overs(overs).build();
+    }
+
+    @Test
+    void aMatchTheUserPlayedIsSummedUpFromItsScorecards() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        FixtureResult result = simulator.resultOf(oneDay, match);
+
+        assertEquals(Outcome.HOME_WIN, result.outcome());
+        assertEquals("Kent won by 50 runs", result.summary());
+        // Bowled out, so its runs count over all 50 overs
+        assertEquals(new SideScore(200, 10, 300), result.home());
+        assertEquals(new SideScore(150, 3, 300), result.away());
+        assertEquals(1, result.daysPlayed());
+        PlayerPerformance opener = result.performances().getFirst();
+        assertEquals(100, opener.playerId());
+        assertEquals(1, opener.innings());
+        assertEquals(200, result.performances().stream().limit(11).mapToInt(PlayerPerformance::runs).sum());
+        assertEquals(10, result.performances().stream().skip(11).mapToInt(PlayerPerformance::wickets).sum());
+        assertEquals(240, result.performances().stream().skip(11).mapToInt(PlayerPerformance::ballsBowled).sum());
+    }
+
+    @Test
+    void aDrawnFourDayMatchCountsTheDaysPlayed() {
+        FixtureSetup fourDay = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        MatchType type = MatchType.FOUR_DAY;
+        Match match = match(type, innings(essex, type, 400, 10, 150), innings(kent, type, 450, 10, 150),
+                innings(essex, type, 100, 2, 80));
+
+        FixtureResult result = simulator.resultOf(fourDay, match);
+
+        assertEquals(Outcome.DRAW, result.outcome());
+        assertEquals("Match drawn", result.summary());
+        assertEquals(4, result.daysPlayed());
+        assertEquals(500, result.away().runs());
+    }
+
+    @Test
+    void aTiedCupTieGoesToASuperOver() {
+        FixtureSetup cup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
+                innings(essex, MatchType.FIFTY_OVER, 180, 6, 50));
+
+        FixtureResult result = simulator.resultOf(cup, match);
+
+        assertTrue(result.outcome() == Outcome.HOME_WIN || result.outcome() == Outcome.AWAY_WIN);
+        assertTrue(result.summary().startsWith("Match tied: "), result.summary());
+        assertEquals(180, result.home().runs());
+        assertEquals(result, simulator.resultOf(cup, match));
+    }
+
+    @Test
+    void aTiedLeagueMatchStaysTied() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
+                innings(essex, MatchType.FIFTY_OVER, 180, 6, 50));
+
+        assertEquals(Outcome.TIE, simulator.resultOf(oneDay, match).outcome());
+    }
+
+    @Test
+    void anUnfinishedMatchHasNoResultYet() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50));
+
+        assertThrows(IllegalArgumentException.class, () -> simulator.resultOf(oneDay, match));
+    }
+
+    @Test
+    void theMatchMustBeBetweenTheFixturesSides() {
+        FixtureSide surrey = LeagueFixtures.side(LeagueFixtures.ESSEX, "Surrey");
+        FixtureSetup other = new FixtureSetup(oneDay.fixture(), oneDay.home(), surrey, PitchType.BALANCED, 1,
+                Influences.ALL, java.util.Map.of(), java.util.Map.of());
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 10, 50));
+
+        assertThrows(IllegalArgumentException.class, () -> simulator.resultOf(other, match));
+    }
+
+    @Test
+    void aRainedOffChaseIsJudgedOnRunRate() {
+        Innings first = innings(kent, MatchType.FIFTY_OVER, 200, 5, 50);
+        for (int[] chase : new int[][]{{99, 0}, {100, 1}, {101, 2}}) {
+            Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER)
+                    .runs(chase[0]).overs(25).inProgress().build();
+
+            Verdict verdict = Verdict.of(match(MatchType.FIFTY_OVER, first, second), kent);
+
+            assertEquals(new Outcome[]{Outcome.HOME_WIN, Outcome.TIE, Outcome.AWAY_WIN}[chase[1]], verdict.outcome());
+        }
+    }
+
+    @Test
+    void aChaseCutShortTooSoonHasNoResult() {
+        Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER).runs(150).overs(19)
+                .inProgress().build();
+
+        Verdict verdict = Verdict.of(match(MatchType.FIFTY_OVER,
+                innings(kent, MatchType.FIFTY_OVER, 200, 5, 50), second), kent);
+
+        assertEquals(Outcome.NO_RESULT, verdict.outcome());
+    }
+
+    @Test
+    void aTieWithNoPlayingASuperOverGoesToABowlOut() {
+        for (int seed = 0; seed < 20; seed++) {
+            TieBreaker.Won won = new TieBreaker(new SplittableRandom(seed), Set.of()).settle(kent, essex, false);
+
+            assertTrue(won.how().matches("won the bowl-out \\d+-\\d+"), won.how());
+        }
+    }
+
+    @Test
+    void aSideMayBeKeptForByAChosenPlayer() {
+        FixtureSide side = new FixtureSide(1, "Kent", oneDay.home().xi(), 106);
+
+        assertEquals("Kent 7", side.team().wicketkeeper().name());
+        assertThrows(IllegalArgumentException.class, () -> new FixtureSide(1, "Kent", side.xi(), 100));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FixtureSide(1, "Kent", side.xi().subList(0, 10), null));
+    }
+
+    @Test
+    void aSetupMustMatchItsFixture() {
+        assertThrows(IllegalArgumentException.class, () -> FixtureSetup.of(oneDay.fixture(), oneDay.away(),
+                oneDay.home(), PitchType.BALANCED, 1));
+        FixtureSide namesakes = new FixtureSide(LeagueFixtures.ESSEX, "Essex", oneDay.home().xi(), null);
+        assertThrows(IllegalArgumentException.class, () -> FixtureSetup.of(oneDay.fixture(), oneDay.home(),
+                namesakes, PitchType.BALANCED, 1));
+    }
+}

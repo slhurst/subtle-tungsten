@@ -240,7 +240,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      */
     static double aggression(MatchType matchType) {
         return switch (matchType) {
-            case TEST -> 0.2;
+            case TEST, FOUR_DAY -> 0.2;
             case FIFTY_OVER -> 0.5;
             case TWENTY_OVER -> 0.8;
         };

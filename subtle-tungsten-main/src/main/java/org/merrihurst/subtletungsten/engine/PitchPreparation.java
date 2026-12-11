@@ -23,11 +23,28 @@ public final class PitchPreparation {
      */
     static final double UNUSUAL = 0.15;
 
+    /**
+     * The chance that a ground produces the sort of pitch it leans towards. Otherwise its pitch is drawn like any
+     * other.
+     */
+    static final double TRUE_TO_LEANING = 0.6;
+
     private PitchPreparation() {
     }
 
     public static PitchSurface draw(RandomGenerator random) {
-        PitchType type = type(random.nextDouble());
+        return prepare(type(random.nextDouble()), random);
+    }
+
+    /**
+     * Draws the pitch for a match at a ground that tends to produce one sort.
+     */
+    public static PitchSurface draw(PitchType leaning, RandomGenerator random) {
+        PitchType type = random.nextDouble() < TRUE_TO_LEANING ? leaning : type(random.nextDouble());
+        return prepare(type, random);
+    }
+
+    private static PitchSurface prepare(PitchType type, RandomGenerator random) {
         List<PitchFeature> features = new ArrayList<>();
         // Cracks are long and narrow; patches are shorter and wider
         add(features, type.cracks(), PitchFeature.Crack::new, 0.5, 2, 3, 8, random);

@@ -43,7 +43,7 @@ public final class WeatherForecast {
         return switch (type) {
             case TWENTY_OVER -> 0.4;
             case FIFTY_OVER -> 0.3;
-            case TEST -> 0;
+            case TEST, FOUR_DAY -> 0;
         };
     }
 

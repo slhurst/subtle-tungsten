@@ -72,7 +72,7 @@ public enum InningsPhase {
      */
     static int powerplayOvers(MatchType type, int maxOvers) {
         int full = switch (type) {
-            case TEST -> 0;
+            case TEST, FOUR_DAY -> 0;
             case FIFTY_OVER -> 10;
             case TWENTY_OVER -> 6;
         };

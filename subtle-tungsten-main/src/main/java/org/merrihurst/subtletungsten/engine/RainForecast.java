@@ -48,7 +48,7 @@ public class RainForecast {
     /**
      * @return the fewest overs a delay leaves each side in a limited-overs match, as the laws need for a result
      */
-    static int fewestOvers(MatchType type) {
+    public static int fewestOvers(MatchType type) {
         return type == MatchType.TWENTY_OVER ? 5 : 20;
     }
 

@@ -30,7 +30,7 @@ public record BallCondition(String name, String detail) {
      */
     public static BallCondition of(MatchType type, int oversBowled) {
         return of(type, type.ballAge(oversBowled),
-                type == MatchType.TEST ? oversBowled / MatchType.OVERS_PER_TEST_BALL : 0);
+                type.isMultiDay() ? oversBowled / MatchType.OVERS_PER_TEST_BALL : 0);
     }
 
     /**
@@ -66,9 +66,9 @@ public record BallCondition(String name, String detail) {
         }
         detail.append(". ").append(effect);
         int untilNewBall = MatchType.OVERS_PER_TEST_BALL - age;
-        if (type == MatchType.TEST && untilNewBall <= 0) {
+        if (type.isMultiDay() && untilNewBall <= 0) {
             detail.append(" A new ball is due, but the captain is keeping this one while it takes wickets.");
-        } else if (type == MatchType.TEST && untilNewBall <= NEW_BALL_DUE_NOTICE) {
+        } else if (type.isMultiDay() && untilNewBall <= NEW_BALL_DUE_NOTICE) {
             detail.append(" New ball due in ").append(overs(untilNewBall)).append('.');
         }
         return new BallCondition(name, detail.toString());

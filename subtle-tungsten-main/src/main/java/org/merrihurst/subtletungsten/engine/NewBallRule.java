@@ -54,7 +54,7 @@ public final class NewBallRule {
      * @param overs the finished overs of the innings
      */
     static BallInUse ballFor(MatchType type, List<Over> overs) {
-        if (type != MatchType.TEST) {
+        if (!type.isMultiDay()) {
             return new BallInUse(type.ballAge(overs.size()), 0);
         }
         int takenAfter = 0;
