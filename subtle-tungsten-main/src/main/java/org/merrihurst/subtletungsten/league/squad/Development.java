@@ -109,6 +109,7 @@ public final class Development {
                 rating(bowling.movement(), bowlingChange));
         FieldingAttributes fieldingAfter = new FieldingAttributes(rating(fielding.fielding(), fieldingChange),
                 rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)));
+        // Form is carried in PlayerCondition, so a player comes out of the winter with none
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
                 fieldingAfter);
         return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential());

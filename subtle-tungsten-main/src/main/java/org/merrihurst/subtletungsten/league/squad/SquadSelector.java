@@ -33,7 +33,9 @@ public final class SquadSelector {
      * Only fit, available players are picked for the XI. If there aren't enough of those to make an XI with a keeper,
      * the club has to ask part-timers to take the day off, and in the last resort play someone hurt.
      *
-     * @param roster the club's players
+     * The keeper is chosen first, so a club with a single keeper plays him even when hurt rather than go without.
+     *
+     * @param roster the club's players, with unique names
      * @throws IllegalStateException if the whole roster can't make a legal XI with a wicketkeeper
      */
     public static Selection select(List<Candidate> roster, Fixture fixture) {

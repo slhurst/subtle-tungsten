@@ -22,6 +22,9 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId) {
     public Selection {
         squad = List.copyOf(squad);
         xi = List.copyOf(xi);
+        if (!xi.contains(keeperId)) {
+            throw new IllegalArgumentException("The keeper " + keeperId + " isn't in the XI");
+        }
     }
 
     /**

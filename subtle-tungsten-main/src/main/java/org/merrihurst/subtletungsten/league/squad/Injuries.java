@@ -116,6 +116,10 @@ public final class Injuries {
         Map<Integer, PlayerCondition> updated = new HashMap<>(conditions);
         for (PlayerPerformance performance : result.performances()) {
             PlayerCondition condition = updated.get(performance.playerId());
+            if (condition == null || !players.containsKey(performance.playerId())) {
+                throw new IllegalArgumentException("No condition or player for " + performance.playerId()
+                        + "; run AfterFixture.conditions first");
+            }
             if (random.nextDouble() < chance(players.get(performance.playerId()), condition.load())) {
                 int weeks = weeksOut(medicalSpending.getOrDefault(performance.clubId(), 0L), random);
                 updated.put(performance.playerId(), condition.injuredFor(weeks));
