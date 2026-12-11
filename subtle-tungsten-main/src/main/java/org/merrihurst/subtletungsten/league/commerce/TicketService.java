@@ -84,6 +84,14 @@ public class TicketService {
                 projections);
     }
 
+    /**
+     * @return the price kept within what the club's division allows
+     */
+    public static long clamped(Career career, int club, long price) {
+        long usual = TierEconomics.of(career.competition().divisions().get(club)).ticketPrice();
+        return Math.clamp(price, cheapest(usual), dearest(usual));
+    }
+
     static long cheapest(long usual) {
         return Math.max(1, Math.round(usual * CHEAPEST));
     }

@@ -101,7 +101,11 @@ class UserFinanceTest {
                             key(open)));
                 }
                 case HELD -> assertTrue(after.stream().anyMatch(o -> key(o).equals(key(open)) && o.negotiated()));
-                case WALKED -> assertTrue(after.stream().noneMatch(o -> key(o).equals(key(open))));
+                case WALKED -> {
+                    assertTrue(after.stream().noneMatch(o -> key(o).equals(key(open))));
+                    assertTrue(result.career().money().commerce().declined().stream()
+                            .anyMatch(d -> d.slot().equals(open.slot())), "and it can't come straight back");
+                }
             }
         }
         assertEquals(3, seen.size(), seen.toString());
@@ -120,6 +124,22 @@ class UserFinanceTest {
         assertTrue(report.projections().stream().anyMatch(TicketService.Projection::current));
         var crowds = report.projections().stream().map(TicketService.Projection::crowd).toList();
         assertTrue(crowds.getFirst() >= crowds.getLast(), "dearer tickets draw fewer: " + crowds);
+    }
+
+    @Test
+    void aChosenTicketPriceIsKeptWithinWhatTheDivisionAllows() {
+        long usual = new TicketService(null, Worlds.CLUBS).report(START).usual();
+        Career set = TicketService.set(START, usual * 3);
+        Map<Integer, org.merrihurst.subtletungsten.model.league.Division> divisions = new HashMap<>(
+                set.competition().divisions());
+        divisions.put(CLUB, org.merrihurst.subtletungsten.model.league.Division.NATIONAL_NORTH);
+        Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
+        assertTrue(TicketService.clamped(relegated, CLUB, usual * 3) < usual * 3);
+        assertEquals(usual * 3, new org.merrihurst.subtletungsten.league.career.UserClubChoices(
+                new org.merrihurst.subtletungsten.league.career.ComputerChoices()).ticketPrice(set, CLUB));
+        assertTrue(new org.merrihurst.subtletungsten.league.career.UserClubChoices(
+                new org.merrihurst.subtletungsten.league.career.ComputerChoices()).ticketPrice(relegated, CLUB)
+                < usual * 3);
     }
 
     @Test

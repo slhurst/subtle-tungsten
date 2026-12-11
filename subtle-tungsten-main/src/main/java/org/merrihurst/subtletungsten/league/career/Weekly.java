@@ -369,7 +369,8 @@ final class Weekly {
                         .add(new HomeDay(attendance.crowd(), price, fixture.isCup()));
             }
         }
-        if (!washedOut) {
+        // Only the user's own crowds are read, so only they are kept
+        if (!washedOut && career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())) {
             takings.computeIfAbsent(home, _ -> new Takings()).crowds.put(fixture.id(), new Commerce.Crowd(
                     (int) Math.round((double) crowdTotal / daysHeld), capacity));
         }

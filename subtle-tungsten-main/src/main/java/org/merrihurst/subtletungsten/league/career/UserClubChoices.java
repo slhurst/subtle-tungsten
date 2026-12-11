@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
@@ -41,7 +42,8 @@ public final class UserClubChoices implements ClubChoices {
     @Override
     public long ticketPrice(Career career, int clubId) {
         Long chosen = career.money().commerce().chosenPrices().get(clubId);
-        return chosen != null ? chosen : computer.ticketPrice(career, clubId);
+        // The division may have changed since they chose, and with it what a ticket usually costs
+        return chosen != null ? TicketService.clamped(career, clubId, chosen) : computer.ticketPrice(career, clubId);
     }
 
     @Override

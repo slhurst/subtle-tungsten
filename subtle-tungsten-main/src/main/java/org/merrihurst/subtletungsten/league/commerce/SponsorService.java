@@ -132,7 +132,11 @@ public class SponsorService {
         }
         Career changed = career.withMoney(career.money().withCommerce(commerce.withOffers(offers)));
         if (outcome == Outcome.WALKED) {
-            changed = changed.withNews(List.of(new NewsItem(career.season(), career.week(),
+            // The slot isn't offered again this season, or a sponsor could be pushed away and come straight back
+            List<Declined> declined = new ArrayList<>(commerce.declined());
+            declined.add(new Declined(open.clubId(), career.season(), open.slot()));
+            changed = changed.withMoney(changed.money().withCommerce(changed.money().commerce()
+                    .withDeclined(declined))).withNews(List.of(new NewsItem(career.season(), career.week(),
                     open.offer().sponsor() + " withdrew their offer for the "
                             + Labels.slot(open.slot()).toLowerCase(Locale.ROOT)
                             + " when you pushed for more")));
