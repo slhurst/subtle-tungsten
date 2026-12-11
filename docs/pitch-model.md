@@ -20,15 +20,14 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 
 All eight steps are done. Still open:
 
-- Late-match batting is still a little easy. `MatchCalibration` plays whole matches (`InningsSimulator.matchAnalysis`),
-  and the rough's effect was doubled against it. Runs per wicket in a Test's fourth innings fell from 86% of the
-  first innings' to 83%, just inside the target of 65-85%; real Tests are, roughly, nearer 75%. Stronger rough mostly
-  adds stumpings and spinners' wickets (40% of the fourth innings' already), so the rest probably belongs to the
-  pitch's wear (`PitchType`) and to batting last under a chase, not to the rough.
-- The spinners' share of the wickets climbs steeply over a Test: about 12% in the first innings and 40% in the
-  fourth, which is probably steeper than real Tests. Over whole matches it's 24%, which is in range.
-- Chasing sides in limited-overs matches score about 15% fewer runs per wicket than the side batting first (below the
-  target of 88-108%). The pitch hardly changes in a day, so it's the chase, not the rough.
+- Late-match batting is too easy. `MatchCalibration` plays whole matches (`InningsSimulator.matchAnalysis`), and the
+  rough's effect was doubled against it: runs per wicket in a Test's fourth innings fell from 92% of the first
+  innings' to 89%, against a target of 65-85% (real Tests are, roughly, nearer 75%). Rough three or four times as
+  strong only reaches 86-87%, while stumpings in the fourth innings pass 5%, so the rest belongs to the pitch's
+  wear (`PitchType`) or to batting last under a chase, not to the rough.
+- The spinners' share of the wickets climbs steeply over a Test: about 12% in the first innings and 39% in the
+  fourth, which is probably steeper than real Tests. Over whole matches it's 23%, which is in range. In T20 matches
+  it's 17%, just under the target.
 
 ## Principles
 

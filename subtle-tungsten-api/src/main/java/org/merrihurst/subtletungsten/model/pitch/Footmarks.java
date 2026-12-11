@@ -38,8 +38,9 @@ public record Footmarks(List<Rough> patches) {
 
     /**
      * What the deepest rough adds on a pitch that has completely dried. Tuned with {@code MatchCalibration}, whole
-     * Tests played as the app plays them: at half these, runs per wicket in the fourth innings were still 86% of the
-     * first innings', when real Tests' are about three quarters.
+     * Tests played as the app plays them: at half these, runs per wicket in the fourth innings were 92% of the first
+     * innings', and these bring it to 89%, when real Tests' are about three quarters. Stronger rough than this does
+     * little more than add stumpings, so the rest of the gap isn't the rough's to close.
      */
     private static final int MAX_EXTRA_SPIN = 80;
     private static final int MAX_EXTRA_BOUNCE = 40;
