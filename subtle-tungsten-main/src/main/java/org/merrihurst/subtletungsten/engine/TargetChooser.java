@@ -29,16 +29,14 @@ public final class TargetChooser {
     /** A seamer slower than this can't trouble anyone by bowling short, so doesn't, whatever the field. */
     static final int SHORT_BALL_MPH = 80;
 
-    /**
-     * How far a batter's short-ball ability must be below their overall rating before a captain sets a field to go
-     * after it.
-     */
-    static final int SHORT_BALL_WEAKNESS = 10;
-
     /** Square leg's angle, from straight past the bowler: a fielder this far round or further is square or behind. */
     private static final int SQUARE_LEG_ANGLE = -90;
 
-    /** A field with at least this many of its nine on the leg side is set for a ball at the stumps or the pads. */
+    /**
+     * A field with at least this many of its nine on the leg side is set for a ball at the stumps or the pads. It's
+     * fewer than {@link #OFF_SIDE_FIELD} because the usual field already leans to the off side, so it takes fewer on
+     * the leg side to say something.
+     */
     static final int LEG_SIDE_FIELD = 6;
 
     /** A field with at least this many of its nine on the off side is set for a ball wider of the stumps. */
@@ -66,10 +64,6 @@ public final class TargetChooser {
      */
     public static BowlingPlan choose(BowlingSituation situation) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
-        Field field = switch (situation.field()) {
-            case FieldEffect.Standard() -> FieldPreset.STANDARD.field(situation.phase(), bowling.style());
-            case FieldEffect.Placed(Field placed) -> placed;
-        };
         BattingHand hand = situation.batter().battingAttributes().hand();
         // A right-arm seamer goes round the wicket to a left-hander, to stop the ball angling harmlessly across them
         Angle angle = !bowling.style().isSpin() && bowling.arm() == BowlingArm.RIGHT && hand == BattingHand.LEFT
@@ -86,6 +80,11 @@ public final class TargetChooser {
             }
         }
 
+        // After the rough, as a spinner aims at deep enough rough whatever the field
+        Field field = switch (situation.field()) {
+            case FieldEffect.Standard() -> FieldPreset.STANDARD.field(situation.phase(), bowling.style());
+            case FieldEffect.Placed(Field placed) -> placed;
+        };
         Length length = Length.GOOD;
         Line line = Line.OFF_CHANNEL;
         if (bowling.style().isSpin()) {
@@ -129,8 +128,10 @@ public final class TargetChooser {
 
     /**
      * @return a stock line, on the stumps or in the off channel, a step towards the side the field is packed on, if
-     * it's packed on one, going no wider than the off channel or the pads, from which the batter can still be got out.
-     * No position is dead straight, so every fielder not on the leg side is on the off side.
+     * it's packed on one: from the off channel to the stumps, or the stumps to the pads, for a packed leg side, and
+     * from the stumps to the off channel for a packed off side. It goes no wider than the off channel or the pads,
+     * from which the batter can still be got out. No position is dead straight, so every fielder not on the leg side
+     * is on the off side.
      */
     static Line towards(Field field, Line stock) {
         int legSide = field.count(Position::isLegSide);

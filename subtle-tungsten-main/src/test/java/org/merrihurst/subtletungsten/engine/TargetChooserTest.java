@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.field.Position.*;
@@ -105,6 +106,19 @@ class TargetChooserTest {
                 }
             }
         }
+    }
+
+    @Test
+    void aShortBallFieldNeedsALegSideCatcherAndTwoOutSquareOrBehind() {
+        Field trap = FieldPreset.SHORT_BALL_TRAP.field(InningsPhase.NONE, BowlingStyle.FAST);
+        assertTrue(TargetChooser.isSetForTheShortBall(trap));
+        // Only one out square or behind
+        assertFalse(TargetChooser.isSetForTheShortBall(trap.move(DEEP_SQUARE_LEG, DEEP_MIDWICKET)));
+        // The close catchers on the off side instead
+        assertFalse(TargetChooser.isSetForTheShortBall(
+                trap.move(SHORT_LEG, SILLY_POINT).move(LEG_GULLY, SECOND_SLIP)));
+        // One close on the leg side is enough
+        assertTrue(TargetChooser.isSetForTheShortBall(trap.move(LEG_GULLY, SECOND_SLIP)));
     }
 
     @Test
