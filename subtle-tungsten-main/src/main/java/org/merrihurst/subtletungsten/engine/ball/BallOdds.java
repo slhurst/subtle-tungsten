@@ -413,6 +413,8 @@ final class BallOdds {
         if (called == Wide.CALLED) {
             return Extra.WIDE;
         }
+        // A ball already found not to be wide has no share of the draw for one. The other extras keep shares of the
+        // same size, so a ball that isn't wide is as likely as ever to be each of them
         double wide = called == Wide.DRAWN ? extraOdds.wide() * wayward : 0;
         double noBall = wide + extraOdds.noBall() * wayward;
         double bye = noBall + extraOdds.bye() * byeFactor(keeping);

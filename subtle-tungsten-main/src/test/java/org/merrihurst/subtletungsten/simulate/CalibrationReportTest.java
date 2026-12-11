@@ -200,6 +200,9 @@ class CalibrationReportTest {
             assertEquals(1, (double) detailed.runs() / neutral.runs(), 0.05, matchType + " runs");
             assertEquals(1, (double) detailed.wickets() / neutral.wickets(), 0.1, matchType + " wickets");
             assertEquals(1, (double) detailed.extras() / neutral.extras(), 0.15, matchType + " extras");
+            // Wides called from the landing are tuned to come about as often as drawn ones, so a change to how balls
+            // land that moves them far shows here before the extras do
+            assertEquals(1, detailed.widesPerHundred() / neutral.widesPerHundred(), 0.3, matchType + " wides");
         }
     }
 

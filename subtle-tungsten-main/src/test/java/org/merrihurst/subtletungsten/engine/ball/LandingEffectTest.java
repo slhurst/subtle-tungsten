@@ -136,6 +136,32 @@ class LandingEffectTest {
         assertEquals(BallOdds.Wide.NOT_CALLED, wide(MatchType.TEST, GOOD, -40, 0));
     }
 
+    /** With nothing drawn for wides, accuracy has only how far a bowler's line strays to make a difference through. */
+    @Test
+    void anInaccurateBowlerBowlsMoreWides() {
+        int wayward = wides(30);
+        int accurate = wides(95);
+        assertTrue(wayward > 2 * accurate, wayward + " wides against " + accurate);
+    }
+
+    private static int wides(int accuracy) {
+        Player bowler = new Player("Bowler", new BattingAttributes(20),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 85, accuracy, 70), false);
+        BowlingSituation situation = BowlingSituation.of(bowler, BATTER);
+        BowlingPlan plan = TargetChooser.choose(situation);
+        Delivering delivering = Delivering.seeded(new Random(3));
+        int wides = 0;
+        for (int i = 0; i < 20_000; i++) {
+            Trajectory trajectory = delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY);
+            LandingEffect effect = LandingEffect.of(Delivery.of(bowler, BATTER, MatchType.TWENTY_OVER)
+                    .withLanding(new Landing.Pitched(trajectory, PitchAttributes.MIDWAY)));
+            if (effect.wide() == BallOdds.Wide.CALLED) {
+                wides++;
+            }
+        }
+        return wides;
+    }
+
     @Test
     void aWideIsJudgedAfterTheBallHasMovedOffThePitch() {
         assertEquals(BallOdds.Wide.CALLED, wide(MatchType.TWENTY_OVER, GOOD, 40, 10));
