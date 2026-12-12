@@ -156,7 +156,9 @@ The step is done when tests show that:
   they want (`prod`, or a SHA) to a digest, pulling it with the VM's read-only token, set `IMAGE` to that digest
   (`...@sha256:...`), and write both the digest and the commit's SHA to `/data/running`. The SHA comes from the
   image's `org.opencontainers.image.revision` label, which the workflow sets. So what's running is always written
-  down, a pin and the running version can't disagree, and snapshots can be named by SHA.
+  down, a pin and the running version can't disagree, and snapshots can be named by SHA. They also write
+  `IMAGE=<digest>` to `/data/compose.env`, which every `docker compose` command is given (`--env-file`), so a reboot or
+  a hand-run `docker compose up` starts the same version rather than whatever `prod` is now.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
   `prod` image, and only if that changed stops the app, snapshots the databases and runs `docker compose up -d`. The
   snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other. A deploy can
