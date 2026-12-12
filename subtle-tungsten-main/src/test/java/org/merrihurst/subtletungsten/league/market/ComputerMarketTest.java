@@ -109,6 +109,23 @@ class ComputerMarketTest {
     }
 
     @Test
+    void aClubOverItsBudgetReleasesOnlyThoseWhoseSeveranceItCanAfford() {
+        MarketWorld poor = new MarketWorld().club(1, Division.ONE).squad(1, 76);
+        poor.clubs.set(0, new MarketClub(1, Division.ONE, 1, 0, false));
+        MarketRound kept = ComputerMarket.trade(poor.state(), 0, Set.of(), new Random(1));
+        assertTrue(kept.deals().stream().noneMatch(d -> d.type() == DealType.RELEASE));
+
+        MarketWorld rich = new MarketWorld().club(1, Division.ONE).squad(1, 76);
+        rich.clubs.set(0, new MarketClub(1, Division.ONE, 1, 100_000_000, false));
+        MarketRound released = ComputerMarket.trade(rich.state(), 0, Set.of(), new Random(1));
+        List<Deal> releases = released.deals().stream().filter(d -> d.type() == DealType.RELEASE).toList();
+        assertFalse(releases.isEmpty());
+        assertTrue(releases.stream().allMatch(d -> d.fee() > 0));
+        long paid = releases.stream().mapToLong(Deal::fee).sum();
+        assertEquals(100_000_000 - paid, released.state().clubs().getFirst().cash());
+    }
+
+    @Test
     void administrationForcesSalesEvenWithTheWindowShut() {
         MarketBook book = MarketWorld.pyramid(5).open(6);
         ComputerMarket.forcedSale(book, 1, 3, Set.of(2));
@@ -117,6 +134,8 @@ class ComputerMarketTest {
         assertTrue(book.deals().stream().noneMatch(d -> d.toClubId() == 2));
         ComputerMarket.forcedSale(book, 1, 30, Set.of());
         assertEquals(MarketRules.MIN_ROSTER, book.ownPlayers(1).size());
+        assertTrue(book.deals().stream().filter(d -> d.type() == DealType.RELEASE).allMatch(d -> d.fee() == 0),
+                "a club in administration pays no severance");
     }
 
     @Test

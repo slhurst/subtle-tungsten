@@ -30,5 +30,5 @@ class SeasonRolloverDeterminismTest {
                 + wages + " " + career.news().size();
     }
 
-    private static final String PINNED_DIGEST = "1666 1584 141951811 178454600 40 17 5 {ONE=34, TWO=30, THREE=20, FOUR=59, NATIONAL_NORTH=63, NATIONAL_SOUTH=69}";
+    private static final String PINNED_DIGEST = "1666 1586 138496841 178700500 40 17 5 {ONE=34, TWO=30, THREE=20, FOUR=59, NATIONAL_NORTH=63, NATIONAL_SOUTH=69}";
 }

@@ -158,6 +158,41 @@ class MarketBookTest {
     }
 
     @Test
+    void severanceIsHalfTheWagesStillToCome() {
+        long wage = PlayerValuation.averageWage(Division.ONE);
+        // In the off-season the whole of this year and next are still to come
+        assertEquals(wage, world().open(0).severance(3));
+        // By week 13 twelve weeks' wages have gone out
+        assertEquals((wage - wage * 12 / 52 + wage) / 2, world().open(13).severance(3));
+        // In a contract's last season only the rest of that year is owed
+        MarketWorld last = world();
+        last.season = 2001;
+        assertEquals((wage - wage * 23 / 52) / 2, MarketBook.open(last.state(), 24).severance(3));
+    }
+
+    @Test
+    void aReleasePaysTheSeverance() {
+        MarketBook book = world().open(0);
+        long cash = book.club(1).cash();
+        long severance = book.severance(3);
+        Deal deal = book.release(3);
+        assertEquals(new Deal(DealType.RELEASE, 3, 1, 0, severance, 0), deal);
+        assertEquals(cash - severance, book.club(1).cash());
+    }
+
+    @Test
+    void aClubThatCannotAffordTheSeveranceCannotRelease() {
+        MarketWorld world = world();
+        world.clubs.set(0, new MarketClub(1, Division.ONE, 100_000_000, 1, false));
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> world.open(0).release(3));
+        assertTrue(refused.getMessage().contains("severance"), refused.getMessage());
+        MarketBook book = world.open(0);
+        Deal unpaid = book.releaseUnpaid(3);
+        assertEquals(0, unpaid.fee());
+        assertEquals(1, book.club(1).cash());
+    }
+
+    @Test
     void aClubKeepsEnoughHomePlayers() {
         MarketWorld world = new MarketWorld().club(1, Division.ONE);
         for (int i = 1; i <= 20; i++) {

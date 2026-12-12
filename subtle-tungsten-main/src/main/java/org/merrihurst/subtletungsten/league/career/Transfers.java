@@ -34,7 +34,9 @@ final class Transfers {
                 case LOAN -> deal.toClubId() == club ? player + " has joined you on loan"
                         : deal.fromClubId() == club ? player + " has gone out on loan" : null;
                 case EXPIRY -> deal.fromClubId() == club ? player + "'s contract has run out" : null;
-                case RELEASE -> deal.fromClubId() == club ? player + " has been released" : null;
+                case RELEASE -> deal.fromClubId() != club ? null
+                        : deal.fee() > 0 ? player + " has been released, with " + pounds(deal.fee()) + " in severance"
+                        : player + " has been released";
                 case RENEWAL -> deal.fromClubId() == club ? player + " has signed a new contract" : null;
                 case RECALL -> deal.toClubId() == club ? player + " has been recalled from his loan"
                         : deal.fromClubId() == club ? player + " has been recalled by his club" : null;

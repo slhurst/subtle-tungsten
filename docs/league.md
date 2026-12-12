@@ -486,6 +486,16 @@ they stay level however strong the generated players are.
 
 **Free agents.** A player whose contract runs out is free to sign anywhere, with no fee, in any week.
 
+**Releases.** A club can release a player at any time, unless he's out on loan or the roster can't spare him, and pays
+him severance: half the wages still to come under his contract (`MarketRules.SEVERANCE_SHARE`). Those are the rest of
+the money year's weeks (a week's business comes before its wages, so releasing in week 13 owes weeks 13 to 52) and
+every later season's up to the one the contract runs to, so a release costs less as the contract runs down and is
+always cheaper than keeping him. It goes on the ledger as `SEVERANCE` in the week of the release, and the news says what
+it cost. A club that can't pay it from its cash can't release him. The squad's player page shows the cost by the
+button. A computer club trimming its wage bill only releases a player nobody will buy when the severance is at most
+half its cash, and a club in administration's forced sale releases with no severance, since it has nothing to pay it
+with.
+
 **Loans** happen in the windows.
 
 - A loan has a length (some weeks, or to the end of the season), a share of the wage, an optional fee and a recall
@@ -809,7 +819,7 @@ settled is in the next section.
 
 - **Computer clubs sign a lot of free agents.** A larger board wage budget lets computer clubs sign every free agent
   before the user sees them, which is why a board's budget is still 65% of its income estimate.
-- **Release severance isn't implemented**, and neither is headhunting of computer managers.
+- **Headhunting of computer managers isn't implemented.**
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
 ## Boards, grounds and Continue, as tuned

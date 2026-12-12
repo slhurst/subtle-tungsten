@@ -51,10 +51,13 @@
                     <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="fullTime" name="fullTime" value="true"{{#askedFullTime}} checked{{/askedFullTime}}><label class="form-check-label" for="fullTime">Full-time</label></div>
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="renew">Offer a new contract</button></div>
                 </form>
+                {{^onLoan}}
                 <form action="/career/squad/release" method="post" class="mb-3">
                     <input type="hidden" name="id" value="{{player.id}}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger" id="release">Release {{name}}</button>
+                    <p class="small text-body-secondary mb-2" id="severance">Releasing him now costs {{severance}} in severance{{#cannotAfford}}, more than the club has, so he can't be released{{/cannotAfford}}.</p>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" id="release"{{#cannotAfford}} disabled{{/cannotAfford}}>Release {{name}} for {{severance}}</button>
                 </form>
+                {{/onLoan}}
                 {{#onLoan}}
                 <p>On loan at {{loanClub}} until week {{loanUntil}}.</p>
                 {{#recallable}}

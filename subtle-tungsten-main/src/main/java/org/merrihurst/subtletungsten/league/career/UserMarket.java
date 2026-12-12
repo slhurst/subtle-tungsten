@@ -279,7 +279,21 @@ public final class UserMarket {
     }
 
     /**
-     * Lets one of the user's players go, with nothing paid on either side.
+     * What releasing one of the user's players would cost this week, to show before they do it.
+     *
+     * @throws IllegalArgumentException if he isn't one of theirs
+     */
+    public long severance(Career career, int playerId) {
+        int me = club(career);
+        MarketBook book = open(career);
+        if (book.contract(playerId).filter(c -> c.clubId() == me).isEmpty()) {
+            throw new IllegalArgumentException("They aren't your player");
+        }
+        return book.severance(playerId);
+    }
+
+    /**
+     * Lets one of the user's players go, paying him his {@linkplain MarketBook#severance severance}.
      */
     public Outcome release(Career career, int playerId) {
         int me = club(career);

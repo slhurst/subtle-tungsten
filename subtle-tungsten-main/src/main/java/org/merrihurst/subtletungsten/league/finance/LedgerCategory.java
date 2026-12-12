@@ -30,6 +30,8 @@ public enum LedgerCategory {
     TRAVEL(false),
     LOAN_REPAYMENT(false),
     TRANSFER_FEE_OUT(false),
+    /** What a club pays a player it releases before his contract ends. */
+    SEVERANCE(false),
     LOAN_FEE_OUT(false),
     BUILDING(false);
 
