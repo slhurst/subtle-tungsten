@@ -65,6 +65,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -584,7 +585,7 @@ final class Weekly {
                 case HEADHUNTED -> news.add(new NewsItem(career.season(), week, club + " have appointed "
                         + clubs.club(event.fromClubId()).name() + "'s manager, "
                         + career.management().manager(event.managerId()).name() + ", paying £"
-                        + String.format(java.util.Locale.UK, "%,d", event.compensation()) + " in compensation"));
+                        + String.format(Locale.UK, "%,d", event.compensation()) + " in compensation"));
             }
         }
     }

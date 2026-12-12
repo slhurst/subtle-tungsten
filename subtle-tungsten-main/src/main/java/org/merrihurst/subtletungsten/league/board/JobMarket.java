@@ -16,7 +16,8 @@ import java.util.stream.Collectors;
 
 /**
  * Managers' careers: starting one, boards sacking, jobs falling vacant and being filled (now and then by headhunting a
- * computer manager from a club below), and the user applying, being approached, taking and leaving them. Each operation takes a {@link ManagementState} and gives a new one.
+ * computer manager from a club below), and the user applying, being approached, taking and leaving them. Each
+ * operation takes a {@link ManagementState} and gives a new one.
  *
  * <p>Every call is told which division each club is in, since that's what makes a job worth having.
  */
@@ -398,10 +399,12 @@ public final class JobMarket {
 
         /**
          * A club approaches the best computer manager at a club in a lower division, if they've done well there, stand
-         * well above what the job wants and anyone out of work, and the club can pay their old club's compensation. Each
-         * vacancy makes one approach, which is taken half the time; the manager's old job then falls vacant.
+         * well above what the job wants and anyone out of work, and the club can pay their old club's compensation.
+         * Each vacancy makes one approach, which is taken half the time; the manager's old job then falls vacant.
          *
-         * @param balance the club's bank balance, which must cover the compensation
+         * @param balance the club's bank balance at the start of the week, which must cover the compensation. The
+         *                caller posts the compensation after the week, but a club fills at most one job a week, so
+         *                no balance is counted twice.
          * @return the manager, if they come
          */
         private Optional<Manager> headhunt(int clubId, Division division, Optional<Manager> free, int week,

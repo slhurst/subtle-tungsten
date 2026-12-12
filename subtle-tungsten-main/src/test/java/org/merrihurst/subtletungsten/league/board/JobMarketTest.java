@@ -329,6 +329,14 @@ class JobMarketTest {
     }
 
     @Test
+    void theJobAHeadhuntedManagerLeavesMayBeOfferedToTheUser() {
+        // Out of work and well enough thought of for Division Two
+        ManagementState state = JobMarket.resign(vacancyAndStar(1, 90, 80, Board.GRACE_MATCHES), 0).state();
+        assertTrue(fillings(state, 1_000_000).stream().filter(JobMarketTest::headhunted)
+                .anyMatch(u -> u.state().offers().stream().anyMatch(o -> o.clubId() == 6)));
+    }
+
+    @Test
     void onlyASettledAndSuccessfulComputerManagerWellAboveTheJobIsApproached() {
         int settled = Board.GRACE_MATCHES;
         // A club that can't pay the compensation, a manager just in post, an uneasy board, an ordinary reputation
