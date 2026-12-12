@@ -227,6 +227,13 @@ public class MatchRepository {
     }
 
     /**
+     * Forgets the decision, once the coin has been tossed.
+     */
+    public void clearCoin(UUID clientId, long matchId) {
+        forClient(clientId).coinsById.remove(matchId);
+    }
+
+    /**
      * @return which way the coin will land, if {@link #fixCoin} decided
      */
     public Optional<Toss.Coin> fixedCoin(UUID clientId, long matchId) {

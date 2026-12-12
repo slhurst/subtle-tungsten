@@ -2,7 +2,9 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -27,16 +29,14 @@ class OwnMatchFidelityTest {
         CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
         FixtureSetup setup = ENGINE.setup(career, fixture, prepared.link());
 
-        Match simulated = new FixtureSimulator(new org.merrihurst.subtletungsten.engine.RainForecast())
+        Match simulated = new FixtureSimulator(new RainForecast())
                 .simulate(setup).match();
 
         assertEquals(simulated.weather(), prepared.weather());
         assertEquals(simulated.surface(), prepared.surface());
         assertEquals(simulated.toss().landed(), prepared.coin());
         assertEquals(setup.matchType(), prepared.type());
-        // Whichever side the user is
-        assertEquals(simulated.playerTeam().id() == prepared.playerTeam().id(),
-                fixture.homeClubId() == prepared.playerTeam().id());
+        assertEquals(Worlds.founded().userClub().getAsInt(), prepared.playerTeam().id());
     }
 
     @Test
@@ -66,7 +66,7 @@ class OwnMatchFidelityTest {
     @Test
     void goodPlayersMakeStarsOfAWeakerDivisionsClubs() {
         Career career = Worlds.founded();
-        var book = org.merrihurst.subtletungsten.league.market.MarketBook.open(career.market(), 0);
+        var book = MarketBook.open(career.market(), 0);
         int club = book.clubs().getFirst().clubId();
 
         assertTrue(Weekly.stars(book, club, Division.NATIONAL_NORTH) >= Weekly.stars(book, club, Division.ONE));

@@ -314,6 +314,7 @@ public class MatchService {
             // Matches are never removed today, so this can't happen yet
             throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
+        matchRepository.clearCoin(clientId, matchId);
         save(clientId, matchId);
         return tossed;
     }

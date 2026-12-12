@@ -143,11 +143,13 @@ public class CareerService {
             if (existing.isPresent()) {
                 return Change.unchanged(existing.get().matchId());
             }
-            CareerEngine.OwnMatch prepared = engine.prepareOwn(career, fixtureId);
-            UUID token = tokenFor(career, fixtureId);
+            // A career saved before careers had ids gets one now
+            Career identified = career.id() == null ? career.withId(UUID.randomUUID()) : career;
+            CareerEngine.OwnMatch prepared = engine.prepareOwn(identified, fixtureId);
+            UUID token = tokenFor(identified, fixtureId);
             Match match = matches.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin());
-            return Change.of(engine.linked(career, prepared, match.id()), match.id());
+            return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
     }
 
