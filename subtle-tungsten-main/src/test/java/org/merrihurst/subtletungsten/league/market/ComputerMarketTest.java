@@ -276,6 +276,8 @@ class ComputerMarketTest {
         assertTrue(ComputerMarket.wantsFreeAgent(good, false, false, 70, 12));
         assertFalse(ComputerMarket.wantsFreeAgent(good, false, false, ability, 13));
         assertTrue(ComputerMarket.wantsFreeAgent(good, false, true, ability, 13), "to make up the numbers");
+        assertFalse(ComputerMarket.wantsFreeAgent(good, false, true, 70, 5), "with the window shut");
+        assertTrue(ComputerMarket.wantsFreeAgent(good, true, false, 90, 5));
     }
 
     @Test

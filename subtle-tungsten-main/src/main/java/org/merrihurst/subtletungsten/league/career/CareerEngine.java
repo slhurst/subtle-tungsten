@@ -49,6 +49,7 @@ import java.util.Set;
 import java.util.OptionalInt;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 /**
  * Founds careers and moves them on. It holds no career: every call is given one and returns the next, so it can't be
@@ -127,8 +128,8 @@ public final class CareerEngine {
                 .toList();
         List<ClubRoster> amateur = generated.rosters().stream().filter(r -> r.clubId() >= ClubIds.FIRST_AMATEUR)
                 .toList();
-        List<LeaguePlayer> everyone = new ArrayList<>(professional.stream().flatMap(r -> r.players().stream()).toList());
-        everyone.addAll(generated.freeAgents());
+        List<LeaguePlayer> everyone = Stream.concat(
+                professional.stream().flatMap(r -> r.players().stream()), generated.freeAgents().stream()).toList();
         List<Contract> contracts = professional.stream().flatMap(r -> r.contracts().stream()).toList();
 
         Map<Integer, ClubFinances> finances = new HashMap<>();

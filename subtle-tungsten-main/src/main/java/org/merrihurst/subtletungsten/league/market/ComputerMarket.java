@@ -221,27 +221,29 @@ public final class ComputerMarket {
         for (int signed = 0; signed < SIGNINGS_PER_ROUND; signed++) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
             Optional<Role> need = need(own);
-            double floor = need.isPresent() || own.size() < TARGET_ROSTER
-                    ? book.typicalAbility(book.club(clubId).division()) - 8
-                    : starterStandard(own) + 6;
-            boolean freeAgents = !freeAgentSigned;
+            boolean shortHanded = own.size() < TARGET_ROSTER;
             int regular = starterStandard(own);
+            double floor = need.isPresent() || shortHanded
+                    ? book.typicalAbility(book.club(clubId).division()) - 8
+                    : regular + 6;
+            boolean mayTakeFreeAgent = !freeAgentSigned;
             // Lazily, so that only the best candidates are looked into
-            Optional<LeaguePlayer> signing = book.players().stream()
+            Optional<DealType> signing = book.players().stream()
                     .filter(p -> PlayerValuation.ability(p.player()) >= floor)
+                    // Anyone under contract, or a free agent the club wants if it hasn't signed one this round
                     .filter(p -> book.contract(p.id()).isPresent()
-                            || freeAgents && wantsFreeAgent(p, need.isPresent(), own.size() < TARGET_ROSTER,
-                            regular, week))
+                            || (mayTakeFreeAgent && wantsFreeAgent(p, need.isPresent(), shortHanded, regular, week)))
                     .filter(p -> need.map(role -> Role.of(p.player()) == role).orElse(true))
                     .sorted(BEST_FIRST)
                     .filter(p -> available(book, p, clubId, userClubs))
                     .limit(CANDIDATES_TRIED)
-                    .filter(p -> acquire(book, p.id(), clubId))
+                    .map(p -> acquire(book, p.id(), clubId))
+                    .flatMap(Optional::stream)
                     .findFirst();
             if (signing.isEmpty()) {
                 return;
             }
-            freeAgentSigned |= book.deals().getLast().type() == DealType.FREE_SIGNING;
+            freeAgentSigned |= signing.get() == DealType.FREE_SIGNING;
         }
     }
 
@@ -258,8 +260,8 @@ public final class ComputerMarket {
      * @param regular     the ability of the club's weakest regular
      */
     static boolean wantsFreeAgent(LeaguePlayer player, boolean needed, boolean shortHanded, int regular, int week) {
-        return needed || TransferWindow.at(week).orElseThrow() == TransferWindow.MID_SEASON
-                && (shortHanded || PlayerValuation.ability(player.player()) > regular);
+        boolean midSeason = TransferWindow.at(week).filter(w -> w == TransferWindow.MID_SEASON).isPresent();
+        return needed || (midSeason && (shortHanded || PlayerValuation.ability(player.player()) > regular));
     }
 
     private static Optional<Role> need(List<LeaguePlayer> own) {
@@ -297,15 +299,17 @@ public final class ComputerMarket {
      */
     private static final long FEE_SHARE_OF_WAGES = 8;
 
-    private static boolean acquire(MarketBook book, int playerId, int clubId) {
+    /**
+     * @return the kind of deal that brought the player in, or empty if none could
+     */
+    private static Optional<DealType> acquire(MarketBook book, int playerId, int clubId) {
         // An earlier candidate's refusal changes nothing, but check again in case the budget has
         if (!affordsTerms(book, playerId, clubId)) {
-            return false;
+            return Optional.empty();
         }
         PersonalTerms terms = book.demand(playerId, clubId);
         if (book.contract(playerId).isEmpty()) {
-            book.signFreeAgent(playerId, clubId, terms);
-            return true;
+            return Optional.of(book.signFreeAgent(playerId, clubId, terms).type());
         }
         // Open at the player's value and meet the counter, leaving something in the bank
         BidResponse response = book.respondToBid(new Bid(clubId, playerId, book.value(playerId)));
@@ -317,10 +321,9 @@ public final class ComputerMarket {
         // of what the club pays its players in a year
         long means = Math.min(book.club(clubId).cash() * 3 / 4, book.wageBill(clubId) / FEE_SHARE_OF_WAGES);
         if (fee > means) {
-            return false;
+            return Optional.empty();
         }
-        book.transfer(new Bid(clubId, playerId, fee), terms);
-        return true;
+        return Optional.of(book.transfer(new Bid(clubId, playerId, fee), terms).type());
     }
 
     /**

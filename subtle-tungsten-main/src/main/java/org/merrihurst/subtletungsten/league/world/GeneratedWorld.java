@@ -5,11 +5,11 @@ import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Everything generated for a new career: its amateur clubs, their grounds, every club's roster and the free agents.
@@ -37,9 +37,7 @@ public record GeneratedWorld(List<Club> amateurClubs, List<Ground> amateurGround
      * @return the players of every roster, and then the free agents
      */
     public List<LeaguePlayer> players() {
-        List<LeaguePlayer> players = new ArrayList<>(rosters.stream().flatMap(r -> r.players().stream()).toList());
-        players.addAll(freeAgents);
-        return players;
+        return Stream.concat(rosters.stream().flatMap(r -> r.players().stream()), freeAgents.stream()).toList();
     }
 
     public List<Contract> contracts() {
