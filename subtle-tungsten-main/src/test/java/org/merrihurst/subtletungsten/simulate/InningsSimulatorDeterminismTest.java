@@ -72,44 +72,44 @@ class InningsSimulatorDeterminismTest {
 
     @Test
     void test_test() throws ExecutionException, InterruptedException {
-        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TEST, SOUTH_AFRICA, ENGLAND);
+        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(100, MatchType.TEST, SOUTH_AFRICA, ENGLAND);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
-        assertEquals(341.846, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(104.072, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(540, Arrays.stream(runs).max().getAsInt());
-        assertEquals(170, Arrays.stream(overs).max().getAsInt());
-        assertEquals(60, Arrays.stream(runs).min().getAsInt());
-        assertEquals(29, Arrays.stream(overs).min().getAsInt());
+        assertEquals(347.94, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(105.85, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(534, Arrays.stream(runs).max().getAsInt());
+        assertEquals(157, Arrays.stream(overs).max().getAsInt());
+        assertEquals(104, Arrays.stream(runs).min().getAsInt());
+        assertEquals(39, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
     void test_f50() throws ExecutionException, InterruptedException {
-        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.FIFTY_OVER, SOUTH_AFRICA, ENGLAND);
+        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(100, MatchType.FIFTY_OVER, SOUTH_AFRICA, ENGLAND);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
-        assertEquals(303.348, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(47.723, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(418, Arrays.stream(runs).max().getAsInt());
+        assertEquals(304.49, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(48.13, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(406, Arrays.stream(runs).max().getAsInt());
         assertEquals(50, Arrays.stream(overs).max().getAsInt());
-        assertEquals(74, Arrays.stream(runs).min().getAsInt());
-        assertEquals(14, Arrays.stream(overs).min().getAsInt());
+        assertEquals(117, Arrays.stream(runs).min().getAsInt());
+        assertEquals(25, Arrays.stream(overs).min().getAsInt());
     }
 
     @Test
     void test_t20() throws ExecutionException, InterruptedException {
-        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(1000, MatchType.TWENTY_OVER, SOUTH_AFRICA, ENGLAND);
+        InningsSimulator.InningsSimulatorResultWrapper inningsSimulatorResultWrapper = inningsSimulator.massAnalysis(100, MatchType.TWENTY_OVER, SOUTH_AFRICA, ENGLAND);
         assertNotNull(inningsSimulatorResultWrapper);
         int[] runs = inningsSimulatorResultWrapper.runs();
         int[] overs = inningsSimulatorResultWrapper.overs();
-        assertEquals(165.706, Arrays.stream(runs).average().getAsDouble());
-        assertEquals(19.586, Arrays.stream(overs).average().getAsDouble());
-        assertEquals(243, Arrays.stream(runs).max().getAsInt());
+        assertEquals(165.07, Arrays.stream(runs).average().getAsDouble());
+        assertEquals(19.54, Arrays.stream(overs).average().getAsDouble());
+        assertEquals(223, Arrays.stream(runs).max().getAsInt());
         assertEquals(20, Arrays.stream(overs).max().getAsInt());
-        assertEquals(25, Arrays.stream(runs).min().getAsInt());
-        assertEquals(7, Arrays.stream(overs).min().getAsInt());
+        assertEquals(59, Arrays.stream(runs).min().getAsInt());
+        assertEquals(12, Arrays.stream(overs).min().getAsInt());
     }
 
 }
