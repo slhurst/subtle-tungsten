@@ -27,8 +27,10 @@ jobs:
         java-version: '25'
         distribution: 'temurin'
         cache: maven
+    # Tests run serially here: the runner's four cores are already busy with the simulators, and four forks made the build
+    # slower (7m29s against about 6m10s), though they halve it on a developer's many-core machine.
     - name: Build with Maven
-      run: ./mvnw -B clean verify
+      run: ./mvnw -B clean verify -Dtest.forkCount=1
     # Uploaded even when the build fails, because a failed coverage gate or test is when the reports matter most.
     - name: Upload test and coverage reports
       if: always()
