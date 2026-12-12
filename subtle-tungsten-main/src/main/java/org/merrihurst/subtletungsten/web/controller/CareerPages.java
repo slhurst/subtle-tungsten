@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -23,18 +25,36 @@ final class CareerPages {
     static final String START = "redirect:/career/new";
 
     /**
-     * The page the menu marks as the one being shown.
+     * The pages in the menu across the top, in its order.
      */
     enum Page {
-        HUB("navHub"), TABLES("navTables"), FIXTURES("navFixtures"), CUP("navCup"),
-        BOARD("navBoard"), JOBS("navJobs"), HONOURS("navHonours"), CLUBS("navClubs"), REVIEW("navReview"),
-        SQUAD("navSquad"), MARKET("navMarket"), FINANCES("navFinances");
+        HUB("/career", "Hub"), TABLES("/career/tables", "Tables"), FIXTURES("/career/fixtures", "Fixtures"),
+        CUP("/career/cup", "Cup"), BOARD("/career/board", "Board"), JOBS("/career/jobs", "Jobs"),
+        REVIEW("/career/review", "Season review"), HONOURS("/career/honours", "Honours"),
+        CLUBS("/career/clubs", "Clubs"), SQUAD("/career/squad", "Squad"), MARKET("/career/market", "Market"),
+        FINANCES("/career/finances", "Money");
 
-        private final String flag;
+        private final String path;
+        private final String label;
 
-        Page(String flag) {
-            this.flag = flag;
+        Page(String path, String label) {
+            this.path = path;
+            this.label = label;
         }
+    }
+
+    /**
+     * An entry in the menu.
+     *
+     * @param active whether it's the page being shown
+     */
+    record Link(String path, String label, boolean active) {
+    }
+
+    /**
+     * What every career page has at its top: the menu, and the season and week the career has reached.
+     */
+    record Menu(List<Link> careerNav, int season, int week) implements PageModel.Part {
     }
 
     private CareerPages() {
@@ -54,10 +74,16 @@ final class CareerPages {
         return new Visit(clientId, careers.career(clientId));
     }
 
+    static Menu menu(Page shown, Career career) {
+        return new Menu(links(shown), career.season(), career.week());
+    }
+
+    static List<Link> links(Page shown) {
+        return Arrays.stream(Page.values()).map(p -> new Link(p.path, p.label, p == shown)).toList();
+    }
+
     static void menu(Map<String, Object> model, Page page, Career career) {
-        model.put(page.flag, true);
-        model.put("season", career.season());
-        model.put("week", career.week());
+        model.putAll(PageModel.of(menu(page, career)));
     }
 
     /**

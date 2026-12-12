@@ -52,9 +52,17 @@ public class CareerStartController {
     public record ClubOption(int id, String name, String division) {
     }
 
+    /**
+     * The form, for a seed whose history decides which division each club starts in.
+     *
+     * @param hasCareer whether starting one would replace a career the client already has
+     */
+    record Page(List<ClubOption> clubs, long seed, boolean hasCareer) {
+    }
+
     @GetMapping("/career/new")
     public ModelAndView form(@RequestParam(name = "seed", required = false) Long requested,
-                             HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                             HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         long seed = requested == null ? SEEDS.nextInt(1_000_000) : requested;
         // The division a club starts the career in is where the seed's history leaves it, not where the static data
@@ -64,10 +72,7 @@ public class CareerStartController {
                 .sorted(Comparator.comparing(Club::name))
                 .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label()))
                 .toList();
-        model.put("clubs", options);
-        model.put("seed", seed);
-        model.put("hasCareer", careers.career(clientId).isPresent());
-        return CareerPages.page("careerNew", model);
+        return PageModel.view("careerNew", new Page(options, seed, careers.career(clientId).isPresent()));
     }
 
     /**

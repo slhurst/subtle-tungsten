@@ -19,7 +19,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 
 /**
@@ -51,9 +50,15 @@ public class CareerTablesController {
     public record Choice(String name, String label, boolean selected) {
     }
 
+    /**
+     * A division's table.
+     */
+    record Page(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions) {
+    }
+
     @GetMapping("/career/tables")
     public ModelAndView tables(@RequestParam(name = "division", required = false) String division,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -64,12 +69,9 @@ public class CareerTablesController {
         Clubs names = new Clubs(clubs, career);
         LeagueTable table = Tables.of(career, shown);
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine)).toList();
-        CareerPages.menu(model, CareerPages.Page.TABLES, career);
-        model.put("title", shown.label());
-        model.put("rows", rows);
-        model.put("divisions", List.of(Division.values()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList());
-        return CareerPages.page("careerTables", model);
+        return PageModel.view("careerTables", new Page(CareerPages.menu(CareerPages.Page.TABLES, career),
+                shown.label(), rows, List.of(Division.values()).stream()
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList()));
     }
 
     private static Division division(Career career, String asked) {

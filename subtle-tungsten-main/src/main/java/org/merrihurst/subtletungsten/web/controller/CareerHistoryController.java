@@ -86,28 +86,30 @@ public class CareerHistoryController {
 
     // Honours
 
+    /**
+     * The honours, latest season first, and the clubs that have won most.
+     */
+    record HonoursPage(CareerPages.Menu menu, List<HonourRow> seasons, boolean any, List<NamedYear> mostTitles,
+                       List<NamedYear> mostCups) {
+    }
+
     @GetMapping("/career/honours")
-    public ModelAndView honours(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView honours(HttpServletRequest request, HttpServletResponse response) {
         Optional<Career> found = career(request, response);
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
         Career career = found.get();
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.HONOURS, career);
         int first = career.world().history().map(History::lastSeason).orElse(0);
         List<HonourRow> rows = career.competition().honours().reversed().stream().map(h -> new HonourRow(h.season(),
                 h.champions().entrySet().stream().sorted(Map.Entry.comparingByKey())
                         .map(e -> short_(e.getKey()) + ": " + names.club(e.getValue()).name()).toList(),
                 h.cupWinner() == 0 ? "" : names.club(h.cupWinner()).name(), h.season() > first)).toList();
-        model.put("seasons", rows);
-        model.put("any", !rows.isEmpty());
         // Who has won most, counting the pre-history as a club's page does
-        Map<Integer, Integer> titles = Titles.leagueTitles(career);
-        Map<Integer, Integer> cups = Titles.cups(career);
-        model.put("mostTitles", leaders(titles, names));
-        model.put("mostCups", leaders(cups, names));
-        return CareerPages.page("careerHonours", model);
+        return PageModel.view("careerHonours", new HonoursPage(CareerPages.menu(CareerPages.Page.HONOURS, career),
+                rows, !rows.isEmpty(), leaders(Titles.leagueTitles(career), names), leaders(Titles.cups(career),
+                names)));
     }
 
     private static List<NamedYear> leaders(Map<Integer, Integer> counts, Clubs names) {
@@ -129,39 +131,52 @@ public class CareerHistoryController {
 
     // The review of a season
 
+    /**
+     * The review page before any season has finished.
+     */
+    record NoReviewPage(CareerPages.Menu menu, boolean none) {
+    }
+
+    /**
+     * A season's review.
+     *
+     * @param previous the season before, or 0 if it's the first
+     * @param next     the season after, or 0 if it's the latest
+     * @param yours    how the user's club did, if the user had one that season
+     */
+    record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
+                      List<TableView> tables, List<MoveView> moves, List<AwardView> awards, String yours) {
+    }
+
     @GetMapping("/career/review")
     public ModelAndView review(@RequestParam(name = "season", required = false) Integer season,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         Optional<Career> found = career(request, response);
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
         Career career = found.get();
-        CareerPages.menu(model, CareerPages.Page.REVIEW, career);
+        CareerPages.Menu menu = CareerPages.menu(CareerPages.Page.REVIEW, career);
         List<Honour> honours = career.competition().honours();
         if (honours.isEmpty()) {
-            model.put("none", true);
-            return CareerPages.page("careerReview", model);
+            return PageModel.view("careerReview", new NoReviewPage(menu, true));
         }
         int year = season == null ? honours.getLast().season() : season;
         Honour honour = honours.stream().filter(h -> h.season() == year).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No season " + year));
         Clubs names = new Clubs(clubs, career);
         OptionalInt mine = honour.review() == null ? OptionalInt.empty() : userClub(career, year);
-        model.put("year", year);
-        model.put("latest", year == honours.getLast().season());
-        model.put("previous", honours.stream().map(Honour::season).filter(y -> y < year).max(Integer::compare).orElse(0));
-        model.put("next", honours.stream().map(Honour::season).filter(y -> y > year).min(Integer::compare).orElse(0));
-        model.put("cupWinner", honour.cupWinner() == 0 ? "" : names.club(honour.cupWinner()).name());
-        model.put("tables", tables(career, honour, year, names, mine));
-        model.put("moves", honour.moves().stream().map(m -> move(m, names)).toList());
-        model.put("awards", honour.review() == null ? List.of() : honour.review().awards().stream()
-                .map(a -> new AwardView(a.title(), a.player(), a.clubId() == 0 ? "" : names.club(a.clubId()).name(),
-                        a.figure())).toList());
-        career.management().seasons().stream().filter(s -> s.season() == year).findFirst().ifPresent(s -> {
-            model.put("yours", yours(s, names));
-        });
-        return CareerPages.page("careerReview", model);
+        return PageModel.view("careerReview", new ReviewPage(menu, year, year == honours.getLast().season(),
+                honours.stream().map(Honour::season).filter(y -> y < year).max(Integer::compare).orElse(0),
+                honours.stream().map(Honour::season).filter(y -> y > year).min(Integer::compare).orElse(0),
+                honour.cupWinner() == 0 ? "" : names.club(honour.cupWinner()).name(),
+                tables(career, honour, year, names, mine),
+                honour.moves().stream().map(m -> move(m, names)).toList(),
+                honour.review() == null ? List.of() : honour.review().awards().stream()
+                        .map(a -> new AwardView(a.title(), a.player(),
+                                a.clubId() == 0 ? "" : names.club(a.clubId()).name(), a.figure())).toList(),
+                career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
+                        .map(s -> yours(s, names)).orElse(null)));
     }
 
     private static OptionalInt userClub(Career career, int year) {
@@ -208,23 +223,28 @@ public class CareerHistoryController {
 
     // Clubs
 
+    /**
+     * Every club, by division.
+     */
+    record ClubsPage(CareerPages.Menu menu, List<ClubGroup> divisions) {
+    }
+
     @GetMapping("/career/clubs")
-    public ModelAndView clubList(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView clubList(HttpServletRequest request, HttpServletResponse response) {
         Optional<Career> found = career(request, response);
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
         Career career = found.get();
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.CLUBS, career);
         Map<Integer, Integer> titles = Titles.leagueTitles(career);
         Map<Integer, Integer> cups = Titles.cups(career);
         Map<Division, List<ClubRow>> by = new EnumMap<>(Division.class);
         career.competition().divisions().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .forEach(e -> by.computeIfAbsent(e.getValue(), _ -> new ArrayList<>()).add(row(career, names, e.getKey(), titles, cups)));
-        model.put("divisions", by.entrySet().stream().map(e -> new ClubGroup(e.getKey().label(),
-                e.getValue().stream().sorted(Comparator.comparing(ClubRow::name)).toList())).toList());
-        return CareerPages.page("careerClubs", model);
+        return PageModel.view("careerClubs", new ClubsPage(CareerPages.menu(CareerPages.Page.CLUBS, career),
+                by.entrySet().stream().map(e -> new ClubGroup(e.getKey().label(),
+                        e.getValue().stream().sorted(Comparator.comparing(ClubRow::name)).toList())).toList()));
     }
 
     private ClubRow row(Career career, Clubs names, int clubId, Map<Integer, Integer> titles,
@@ -246,9 +266,19 @@ public class CareerHistoryController {
                 .map(History.Legacy::reputation).orElse(0));
     }
 
+    /**
+     * A club's ground, record and history.
+     *
+     * @param yours whether it's the user's club
+     */
+    record ClubPage(CareerPages.Menu menu, String name, String division, String reputation, long following,
+                    int titles, int cups, String manager, boolean yours, List<NamedYear> won, List<NamedYear> cupYears,
+                    List<RecordView> records, List<GreatView> greats, String ground, String capacity, int pavilion,
+                    boolean floodlights, int boundary, String pitch) {
+    }
+
     @GetMapping("/career/clubs/{id}")
-    public ModelAndView club(@PathVariable("id") int id, HttpServletRequest request, HttpServletResponse response,
-                             Map<String, Object> model) {
+    public ModelAndView club(@PathVariable("id") int id, HttpServletRequest request, HttpServletResponse response) {
         Optional<Career> found = career(request, response);
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -258,16 +288,6 @@ public class CareerHistoryController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No club " + id);
         }
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.CLUBS, career);
-        model.put("name", names.club(id).name());
-        model.put("division", career.competition().divisions().get(id).label());
-        model.put("reputation", reputation(career, id));
-        model.put("following", Math.round(career.money().popularity().getOrDefault(id, Popularity.ORDINARY).score()));
-        model.put("titles", titles(career, id));
-        model.put("cups", cups(career, id));
-        model.put("manager", career.management().appointment(id)
-                .map(a -> career.management().manager(a.managerId()).name()).orElse("None"));
-        model.put("yours", career.userClub().isPresent() && career.userClub().getAsInt() == id);
         List<NamedYear> won = new ArrayList<>();
         List<NamedYear> cupYears = new ArrayList<>();
         for (Honour honour : career.competition().honours().reversed()) {
@@ -277,21 +297,22 @@ public class CareerHistoryController {
                 cupYears.add(new NamedYear(String.valueOf(honour.season())));
             }
         }
-        model.put("won", won);
-        model.put("cupYears", cupYears);
         Optional<History> history = career.world().history();
-        model.put("records", history.map(h -> h.records().stream().filter(r -> r.clubId() == id)
-                .map(r -> new RecordView(r.name(), r.value(), r.season())).toList()).orElse(List.of()));
-        model.put("greats", history.map(h -> h.greats().stream().filter(g -> g.clubId() == id)
-                .map(g -> new GreatView(g.player().player().name(), g.firstSeason() + " to " + g.lastSeason(), g.born()))
-                .toList()).orElse(List.of()));
         Ground ground = names.ground(id);
-        model.put("ground", ground.name());
-        model.put("capacity", String.format(java.util.Locale.UK, "%,d", names.capacity(id)));
-        model.put("pavilion", ground.pavilion());
-        model.put("floodlights", ground.floodlights());
-        model.put("boundary", ground.boundaryMetres());
-        model.put("pitch", ground.pitchLeaning().name().toLowerCase().replace('_', ' '));
-        return CareerPages.page("careerClub", model);
+        return PageModel.view("careerClub", new ClubPage(CareerPages.menu(CareerPages.Page.CLUBS, career),
+                names.club(id).name(), career.competition().divisions().get(id).label(), reputation(career, id),
+                Math.round(career.money().popularity().getOrDefault(id, Popularity.ORDINARY).score()),
+                titles(career, id), cups(career, id),
+                career.management().appointment(id).map(a -> career.management().manager(a.managerId()).name())
+                        .orElse("None"),
+                career.userClub().isPresent() && career.userClub().getAsInt() == id, won, cupYears,
+                history.map(h -> h.records().stream().filter(r -> r.clubId() == id)
+                        .map(r -> new RecordView(r.name(), r.value(), r.season())).toList()).orElse(List.of()),
+                history.map(h -> h.greats().stream().filter(g -> g.clubId() == id)
+                        .map(g -> new GreatView(g.player().player().name(), g.firstSeason() + " to " + g.lastSeason(),
+                                g.born())).toList()).orElse(List.of()),
+                ground.name(), String.format(java.util.Locale.UK, "%,d", names.capacity(id)), ground.pavilion(),
+                ground.floodlights(), ground.boundaryMetres(),
+                ground.pitchLeaning().name().toLowerCase().replace('_', ' ')));
     }
 }

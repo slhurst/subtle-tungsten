@@ -29,6 +29,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -67,56 +68,92 @@ public class CareerManagerController {
     public record StintView(String club, int clubId, String from, String to, String ending, List<SeasonView> seasons) {
     }
 
+    /**
+     * The user's reputation, and the jobs it opens to them.
+     */
+    record ManagerReputation(int reputation, String reputationName, String jobsOpenTo, String manager)
+            implements PageModel.Part {
+    }
+
+    /**
+     * The club the user manages, for a user with one.
+     */
+    record Club(String club, String division) implements PageModel.Part {
+    }
+
+    /**
+     * What the board makes of the user's work this season.
+     */
+    record Report(boolean hasReport, int confidence, String mood, String targetFinish, String wageBudget,
+                  String wageBill, String cupTarget, List<FactorView> factors) implements PageModel.Part {
+    }
+
+    /**
+     * The board page.
+     *
+     * @param club   the user's club, if they have one
+     * @param report the board's report, if the user has a club and the board has reported
+     */
+    record BoardPage(CareerPages.Menu menu, ManagerReputation reputation, boolean employed, Club club, Report report) {
+    }
+
     @GetMapping("/career/board")
-    public ModelAndView board(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView board(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.BOARD, career);
-        putReputation(model, career.management());
-        career.userClub().ifPresentOrElse(club -> {
-            model.put("employed", true);
-            model.put("club", names.club(club).name());
-            model.put("division", career.competition().divisions().get(club).label());
-            Optional<BoardReport> report = BoardReport.of(career, club);
-            report.ifPresent(r -> {
-                model.put("hasReport", true);
-                model.put("confidence", r.confidence());
-                model.put("mood", org.merrihurst.subtletungsten.league.board.Board.mood(r.confidence()));
-                model.put("targetFinish", BoardReport.ordinal(r.targets().targetFinish()));
-                model.put("wageBudget", CareerPages.pounds(r.targets().wageBudget()));
-                model.put("wageBill", CareerPages.pounds(r.wageBill()));
-                model.put("cupTarget", org.merrihurst.subtletungsten.league.competition.CupRound
-                        .of(Math.clamp(r.targets().cupRound(), 1,
-                                org.merrihurst.subtletungsten.league.competition.CupRound.values().length)).label());
-                model.put("factors", r.factors().stream()
-                        .map(f -> new FactorView(f.name(), f.detail(), f.mood() > 0, f.mood() < 0)).toList());
-            });
-        }, () -> model.put("employed", false));
-        return CareerPages.page("careerBoard", model);
+        OptionalInt club = career.userClub();
+        return PageModel.view("careerBoard", new BoardPage(CareerPages.menu(CareerPages.Page.BOARD, career),
+                reputation(career.management()), club.isPresent(), club(career, names),
+                club.isPresent() ? BoardReport.of(career, club.getAsInt()).map(CareerManagerController::report)
+                        .orElse(null) : null));
     }
 
-    private static void putReputation(Map<String, Object> model, ManagementState management) {
+    private static Club club(Career career, Clubs names) {
+        OptionalInt club = career.userClub();
+        return club.isPresent() ? new Club(names.club(club.getAsInt()).name(),
+                career.competition().divisions().get(club.getAsInt()).label()) : null;
+    }
+
+    private static Report report(BoardReport r) {
+        return new Report(true, r.confidence(),
+                org.merrihurst.subtletungsten.league.board.Board.mood(r.confidence()),
+                BoardReport.ordinal(r.targets().targetFinish()), CareerPages.pounds(r.targets().wageBudget()),
+                CareerPages.pounds(r.wageBill()), org.merrihurst.subtletungsten.league.competition.CupRound
+                .of(Math.clamp(r.targets().cupRound(), 1,
+                        org.merrihurst.subtletungsten.league.competition.CupRound.values().length)).label(),
+                r.factors().stream().map(f -> new FactorView(f.name(), f.detail(), f.mood() > 0, f.mood() < 0))
+                        .toList());
+    }
+
+    private static ManagerReputation reputation(ManagementState management) {
         int reputation = management.user().reputation();
-        model.put("reputation", reputation);
-        model.put("reputationName", Reputation.label(reputation));
         List<String> open = new ArrayList<>();
         for (Division division : List.of(Division.ONE, Division.TWO, Division.THREE, Division.FOUR)) {
             if (reputation >= Reputation.wantedBy(division)) {
                 open.add(division.label());
             }
         }
-        model.put("jobsOpenTo", open.isEmpty() ? "National League clubs only" : "National League and up to "
-                + open.getFirst());
-        model.put("manager", management.user().name());
+        return new ManagerReputation(reputation, Reputation.label(reputation),
+                open.isEmpty() ? "National League clubs only" : "National League and up to " + open.getFirst(),
+                management.user().name());
+    }
+
+    /**
+     * The page shown when the user has lost a job.
+     *
+     * @param targetFinish the board's target that season, if it had set one
+     */
+    record SackedPage(CareerPages.Menu menu, String club, String when, String held, String targetFinish,
+                      int reputation, String reputationName) {
     }
 
     @GetMapping("/career/sacked")
     public ModelAndView sacked(@RequestParam(name = "clubId", defaultValue = "0") int clubId,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -129,19 +166,27 @@ public class CareerManagerController {
             return new ModelAndView("redirect:/career/jobs");
         }
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.JOBS, career);
         UserJob job = lost.get();
-        model.put("club", names.club(clubId).name());
-        model.put("when", when(job.toSeason(), job.toWeek()));
-        model.put("held", when(job.fromSeason(), job.fromWeek()));
-        career.management().targetsFor(clubId).ifPresent(t -> model.put("targetFinish", BoardReport.ordinal(t.targetFinish())));
-        model.put("reputation", career.management().user().reputation());
-        model.put("reputationName", Reputation.label(career.management().user().reputation()));
-        return CareerPages.page("careerSacked", model);
+        int reputation = career.management().user().reputation();
+        return PageModel.view("careerSacked", new SackedPage(CareerPages.menu(CareerPages.Page.JOBS, career),
+                names.club(clubId).name(), when(job.toSeason(), job.toWeek()), when(job.fromSeason(), job.fromWeek()),
+                career.management().targetsFor(clubId).map(t -> BoardReport.ordinal(t.targetFinish())).orElse(null),
+                reputation, Reputation.label(reputation)));
+    }
+
+    /**
+     * The jobs page: the user's reputation and job, the jobs open to them, the news, every club's manager, and the
+     * user's CV.
+     *
+     * @param club the user's club, if they have one
+     */
+    record JobsPage(CareerPages.Menu menu, ManagerReputation reputation, boolean employed, Club club, List<JobView> offers,
+                    boolean anyOffers, List<JobView> vacancies, boolean anyVacancies, List<String> news,
+                    List<DivisionView> divisions, List<StintView> stints) {
     }
 
     @GetMapping("/career/jobs")
-    public ModelAndView jobs(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView jobs(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -149,13 +194,6 @@ public class CareerManagerController {
         Career career = visit.career().get();
         ManagementState management = career.management();
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.JOBS, career);
-        putReputation(model, management);
-        career.userClub().ifPresentOrElse(club -> {
-            model.put("employed", true);
-            model.put("club", names.club(club).name());
-            model.put("division", career.competition().divisions().get(club).label());
-        }, () -> model.put("employed", false));
         List<JobView> offers = management.offers().stream()
                 .map(o -> job(career, names, o.clubId(), false)).toList();
         List<JobView> vacancies = management.vacancies().stream()
@@ -163,14 +201,11 @@ public class CareerManagerController {
                 .sorted(Comparator.comparingInt((Vacancy v) -> career.competition().divisions().get(v.clubId()).tier())
                         .thenComparingInt(Vacancy::clubId))
                 .map(v -> job(career, names, v.clubId(), v.userApplied())).toList();
-        model.put("offers", offers);
-        model.put("anyOffers", !offers.isEmpty());
-        model.put("vacancies", vacancies);
-        model.put("anyVacancies", !vacancies.isEmpty());
-        model.put("news", career.news().stream().limit(NEWS_SHOWN).map(CareerManagerController::describe).toList());
-        model.put("divisions", managers(career, names));
-        model.put("stints", stints(career, names));
-        return CareerPages.page("careerJobs", model);
+        return PageModel.view("careerJobs", new JobsPage(CareerPages.menu(CareerPages.Page.JOBS, career),
+                reputation(management), career.userClub().isPresent(), club(career, names), offers,
+                !offers.isEmpty(), vacancies, !vacancies.isEmpty(),
+                career.news().stream().limit(NEWS_SHOWN).map(CareerManagerController::describe).toList(),
+                managers(career, names), stints(career, names)));
     }
 
     private static String describe(NewsItem item) {
