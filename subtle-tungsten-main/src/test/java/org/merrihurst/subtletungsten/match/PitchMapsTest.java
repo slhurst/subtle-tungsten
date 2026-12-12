@@ -89,7 +89,7 @@ class PitchMapsTest {
 
     @Test
     void eachBallSaysWhereItLandedAndAtWhichEnd() {
-        MatchState.Landing landing = InningsView.replayBalls(1, 1, bowled(2)).getFirst().landing();
+        MatchState.Landing landing = InningsView.replayBalls(match(bowled(2))).getFirst().landing();
 
         assertEquals(new MatchState.Landing(End.A, 6, -20, Bounce.TRUE), landing);
     }

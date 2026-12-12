@@ -26,6 +26,10 @@ ball calculator profiles.
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
+- `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
+  `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
+  weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
+  from it. `docs/3d-moments.md` plans showing them in 3D.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and

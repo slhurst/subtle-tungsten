@@ -1,0 +1,262 @@
+package org.merrihurst.subtletungsten.engine.moment;
+
+import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchResult;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Decides which balls of an innings are {@link Moment}s, and how much each matters. It reads the scorecard and
+ * nothing else, so it draws no random numbers, and a ball is the same moment every time it's asked about.
+ * <p>
+ * The weights are set against {@link MomentThreshold}: by default about one moment a session gets through in a
+ * four-day match and three or four in a T20 innings, which {@code MomentRateCalibrationTest} measures. A moment
+ * weighs more while the match is {@linkplain #ON_THE_LINE on the line}, and more again for the match's
+ * {@link Stakes}.
+ */
+public final class MomentRule {
+
+    static final int FOUR = 20;
+    static final int DROPPED = 45;
+    static final int SIX = 45;
+    static final int WICKET = 55;
+    static final int SET_BATTER_WICKET = 70;
+    static final int REVIEW = 75;
+    /** A fifty is an innings in a match of one innings a side, and a staging post in a longer one. */
+    static final int FIFTY = 75;
+    static final int MULTI_DAY_FIFTY = 60;
+    static final int FIVE_WICKETS = 85;
+    static final int HUNDRED = 90;
+    static final int HAT_TRICK = 95;
+    static final int RESULT = Moment.MAX_WEIGHT;
+
+    /**
+     * What a moment gains while the match could go either way: enough to take a four past
+     * {@link MomentThreshold#EVERY_WICKET_AND_SIX}, and a six or any wicket past {@link MomentThreshold#BIG_MOMENTS}.
+     */
+    static final int ON_THE_LINE = 25;
+
+    /** A chase is in its last overs once it has this many balls left, which is five overs. */
+    static final int LAST_BALLS = 30;
+    /** A chase is down to its last wickets with this many in hand. */
+    static final int LAST_WICKETS = 2;
+    /** With its last wickets in hand, a chase is close if it needs no more than this. */
+    static final int CLOSE_RUNS = 30;
+
+    private static final int BALLS_PER_OVER = 6;
+
+    private MomentRule() {
+    }
+
+    /**
+     * @return the runs that make a batter set, so that their wicket changes the innings: more in a longer match,
+     * where there's time to make them
+     */
+    static int setBatterRuns(MatchType type) {
+        return switch (type) {
+            case TEST, FOUR_DAY -> 50;
+            case FIFTY_OVER -> 30;
+            case TWENTY_OVER -> 20;
+        };
+    }
+
+    /**
+     * Call it while holding the innings' lock.
+     *
+     * @param match   the match the innings belongs to, which says whether the innings' last ball ended it
+     * @param innings any of the match's inningses
+     * @param over    which of its overs, counting from 0. The over in progress comes after the finished ones
+     * @param ball    which of the over's deliveries, counting from 0, wides and no-balls included
+     * @return the moment the ball is, if it's one
+     * @throws IndexOutOfBoundsException if the ball hasn't been bowled
+     */
+    public static Optional<Moment> of(Match match, Innings innings, int over, int ball, Stakes stakes) {
+        return of(match, innings, stakes).get(over).get(ball);
+    }
+
+    /**
+     * Call it while holding the innings' lock.
+     *
+     * @param match   the match the innings belongs to, which says whether the innings' last ball ended it
+     * @param innings any of the match's inningses
+     * @return for each over of the innings, and last of all the over in progress if there's one, the moment each of
+     * its deliveries is, if it's one
+     */
+    public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes) {
+        List<Over> overs = innings.getOvers();
+        PartOver partOver = innings.getPartOver();
+        boolean ended = partOver == null && endedWith(match, innings);
+        Tally tally = new Tally(innings, stakes);
+        List<List<Optional<Moment>>> moments = new ArrayList<>();
+        for (int o = 0; o < overs.size(); o++) {
+            Over over = overs.get(o);
+            List<BallResult> balls = over.ballResults();
+            List<Optional<Moment>> inOver = new ArrayList<>();
+            for (int b = 0; b < balls.size(); b++) {
+                boolean last = ended && o == overs.size() - 1 && b == balls.size() - 1;
+                inOver.add(tally.next(over.bowler(), balls.get(b), last));
+            }
+            moments.add(List.copyOf(inOver));
+        }
+        if (partOver != null) {
+            moments.add(partOver.balls().stream().map(b -> tally.next(partOver.bowler(), b, false)).toList());
+        }
+        return List.copyOf(moments);
+    }
+
+    /**
+     * @return whether the match was won, lost or tied by the last ball of this innings. A match that ran out of time
+     * wasn't, and nor was one that a declaration ended
+     */
+    private static boolean endedWith(Match match, Innings innings) {
+        if (match.inningses().isEmpty() || match.getLatestInnings() != innings || innings.isDeclared()) {
+            return false;
+        }
+        MatchResult result = match.result();
+        return result != null && !result.drawn();
+    }
+
+    /**
+     * The innings so far as its balls are gone through in order, which is what tells a fifty from the run after it.
+     */
+    private static final class Tally {
+        private final Innings innings;
+        private final Stakes stakes;
+        private int runs;
+        private int wickets;
+        private int legalBalls;
+        private final Map<Player, Integer> scores = new HashMap<>();
+        private final Map<Player, Integer> wicketsBy = new HashMap<>();
+        /** How many of each bowler's latest legal deliveries in a row have taken a wicket. */
+        private final Map<Player, Integer> streaks = new HashMap<>();
+
+        Tally(Innings innings, Stakes stakes) {
+            this.innings = innings;
+            this.stakes = stakes;
+        }
+
+        /**
+         * @param endedMatch whether this is the ball the match ended on
+         */
+        Optional<Moment> next(Player bowler, BallResult ball, boolean endedMatch) {
+            // How things stood as the ball was bowled is what made it matter
+            boolean onTheLine = onTheLine();
+            int scoreBefore = scores.getOrDefault(ball.batter(), 0);
+            int score = scoreBefore + ball.batterRuns();
+            Integer target = innings.getRunsToWin();
+            boolean winningRuns = target != null && runs < target && runs + ball.runs() >= target;
+            boolean credited = ball.wicket() && ball.wicketType().bowlerCredit;
+            int taken = wicketsBy.getOrDefault(bowler, 0) + (credited ? 1 : 0);
+            // A wide or no-ball is bowled again, so it doesn't come between two wickets
+            int streak = credited ? streaks.getOrDefault(bowler, 0) + 1
+                    : ball.isLegal() ? 0 : streaks.getOrDefault(bowler, 0);
+
+            runs += ball.runs();
+            wickets += ball.wicket() ? 1 : 0;
+            legalBalls += ball.isLegal() ? 1 : 0;
+            scores.put(ball.batter(), score);
+            wicketsBy.put(bowler, taken);
+            streaks.put(bowler, streak);
+
+            Pick pick = new Pick();
+            if (winningRuns || endedMatch) {
+                pick.offer(Moment.Kind.RESULT, RESULT);
+            }
+            if (score / 100 > scoreBefore / 100) {
+                pick.offer(Moment.Kind.MILESTONE, HUNDRED);
+            } else if (scoreBefore < 50 && score >= 50) {
+                pick.offer(Moment.Kind.MILESTONE, innings.getMatchType().isMultiDay() ? MULTI_DAY_FIFTY : FIFTY);
+            }
+            if (credited && taken == 5) {
+                pick.offer(Moment.Kind.MILESTONE, FIVE_WICKETS);
+            }
+            if (reviewed(ball)) {
+                pick.offer(Moment.Kind.REVIEW, REVIEW);
+            }
+            if (ball.wicket()) {
+                pick.offer(Moment.Kind.WICKET, credited && streak >= 3 ? HAT_TRICK
+                        : dismissedScore(ball, score) >= setBatterRuns(innings.getMatchType()) ? SET_BATTER_WICKET : WICKET);
+            }
+            // A no-ball can be hit, and what's hit off it is the batter's. A wide, bye or leg bye isn't off the bat
+            if (ball.extra() == null || ball.extra() == Extra.NO_BALL) {
+                if (ball.batterRuns() == 6) {
+                    pick.offer(Moment.Kind.SIX, SIX);
+                } else if (ball.batterRuns() == 4) {
+                    pick.offer(Moment.Kind.FOUR, FOUR);
+                }
+            }
+            if (ball.missed() != null) {
+                pick.offer(Moment.Kind.DROPPED, DROPPED);
+            }
+            return pick.moment((onTheLine ? ON_THE_LINE : 0) + stakes.lift());
+        }
+
+        /**
+         * @param strikerScore the striker's score after the ball
+         * @return the runs the batter out had made
+         */
+        private int dismissedScore(BallResult ball, int strikerScore) {
+            return ball.nonStrikerOut() ? scores.getOrDefault(ball.nonStriker(), 0) : strikerScore;
+        }
+
+        private static boolean reviewed(BallResult ball) {
+            Appeal appeal = ball.appeal();
+            return appeal != null
+                    && (appeal.status() == Appeal.Status.UPHELD || appeal.status() == Appeal.Status.OVERTURNED);
+        }
+
+        /**
+         * @return whether the innings is a chase that could still go either way and hasn't long to run: in its last
+         * overs with a rate to get that's neither a stroll nor out of reach, or down to its last wickets with few to
+         * get
+         */
+        private boolean onTheLine() {
+            Integer target = innings.getRunsToWin();
+            if (target == null) {
+                return false;
+            }
+            int needed = target - runs;
+            // A multi-day innings has no limit to speak of, which must not overflow
+            long ballsLeft = (long) innings.getMaxOvers() * BALLS_PER_OVER - legalBalls;
+            if (needed <= 0 || needed > 2 * ballsLeft) {
+                return false;
+            }
+            int inHand = innings.getBattingTeam().players().size() - 1 - wickets;
+            boolean lastOvers = ballsLeft <= LAST_BALLS && needed * 3L >= ballsLeft * 2;
+            boolean lastWickets = inHand <= LAST_WICKETS && needed <= CLOSE_RUNS;
+            return lastOvers || lastWickets;
+        }
+    }
+
+    /**
+     * What a ball is, of all the things it might be: the most telling kind, at the weight of the heaviest.
+     */
+    private static final class Pick {
+        private Moment.Kind kind;
+        private int weight;
+
+        void offer(Moment.Kind kind, int weight) {
+            if (this.kind == null || kind.compareTo(this.kind) < 0) {
+                this.kind = kind;
+            }
+            this.weight = Math.max(this.weight, weight);
+        }
+
+        Optional<Moment> moment(int lift) {
+            return kind == null ? Optional.empty()
+                    : Optional.of(new Moment(kind, Math.min(Moment.MAX_WEIGHT, weight + lift)));
+        }
+    }
+}

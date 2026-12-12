@@ -3,6 +3,9 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.moment.Moment;
+import org.merrihurst.subtletungsten.engine.moment.MomentRule;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.FieldControls;
@@ -32,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
@@ -160,7 +164,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver,
-                Commentator.annotate(replayBalls(match.id(), match.inningses().size(), innings), commentary),
+                Commentator.annotate(replayBalls(match), commentary),
                 batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
                 MatchInsights.of(match, captain),
@@ -220,11 +224,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * Describes each delivery of the over just bowled, or bowled so far, along with how things stood after it. Call it
      * while holding the innings' lock.
      *
-     * @param matchId       the match the innings belongs to, which helps decide where each ball goes
-     * @param inningsNumber which innings of the match it is, counting from 1, which does likewise
+     * @param match the match, whose latest innings it describes. The match's id and how many inningses it has had
+     *              help decide where each ball goes, and how the match stands says how much each ball matters
      * @return the over's balls from its first, or an empty list if nothing has been bowled
      */
-    static List<MatchState.Ball> replayBalls(long matchId, int inningsNumber, Innings innings) {
+    static List<MatchState.Ball> replayBalls(Match match) {
+        long matchId = match.id();
+        int inningsNumber = match.inningses().size();
+        Innings innings = match.getLatestInnings();
         List<Over> overs = innings.getOvers();
         PartOver partOver = innings.getPartOver();
         if (partOver == null && overs.isEmpty()) {
@@ -235,6 +242,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         List<BallResult> balls = partOver == null ? last.ballResults() : partOver.balls();
         Player bowler = partOver == null ? last.bowler() : partOver.bowler();
 
+        // Step 7 of docs/3d-moments.md brings the league's stakes; until then every match is played for itself
+        List<Optional<Moment>> moments = MomentRule.of(match, innings, Stakes.NONE).getLast();
         Tally tally = new Tally();
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
@@ -269,6 +278,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     ShotDirection.of(matchId, inningsNumber, earlier.size() + 1, i + 1, ball, bowler,
                             innings.getBowlingTeam().wicketkeeper(), ball.trajectory(), placement));
             replay.add(described.withLanding(landing(End.of(earlier.size()).opposite(), ball.trajectory()))
+                    .withMoment(moments.get(i).map(m -> new MatchState.Moment(m.kind().name(), m.weight()))
+                            .orElse(null))
                     .withField(FieldViews.view(setting, placement,
                             ball.batter().battingAttributes().hand())));
         }
