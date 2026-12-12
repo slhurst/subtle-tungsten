@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+
 /**
  * Plays one week of a season: the market's business, the week's fixtures and what they do to players' conditions and
  * careers' statistics, and then the {@link WeeklyStep}s, which work out everything else the cricket moves: crowds and
@@ -50,6 +51,7 @@ final class Weekly {
     private final ClubRepository repository;
     private final FixtureSimulator simulator;
     private final Matchmaking.ClubChoicesFor choices;
+    // The same money and cup steps that run each week also serve forcedSale and drawCup, so there's one of each.
     private final WeeklyMoney money;
     private final WeeklyCup cup = new WeeklyCup();
 
@@ -76,6 +78,7 @@ final class Weekly {
         int week = start.week();
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
+        // The market does its business before play, so it isn't one of the steps, which run after.
         Career career = WeeklyMarket.business(start, week, news, arrivals);
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), week);

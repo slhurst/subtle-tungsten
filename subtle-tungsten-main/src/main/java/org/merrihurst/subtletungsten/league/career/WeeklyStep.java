@@ -23,7 +23,8 @@ interface WeeklyStep {
     Career apply(Career career, Week week);
 
     /**
-     * What a step is told about the week being played.
+     * What a step is told about the week being played. The fixtures and results are shared by every step after it, so
+     * a step reads them and never changes them.
      *
      * @param clubs    the clubs as they were when play began
      * @param book     the market as it was when play began, which a step that changes the market doesn't write to but
