@@ -122,7 +122,8 @@ the cup and the top run-scorer and wicket-taker, shown when a season ends), Hono
 season, back through the pre-history), and Clubs (each club's honours, records, past greats and ground).
 
 The Squad page lists your players with their contracts, form, tiredness, injury-risk rating and whether a part-timer
-can get the day off, with each player's career figures and the means to renew, release, lend and recall. Before a
+can get the day off, with each player's career figures and the means to renew, release (paying half the wages left on
+the contract in severance, shown before you confirm), lend and recall. Before a
 fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
 free (at most two overseas players), starting from the selectors' choice; the side you pick is the one your match is
 played with, or simulated with. Either way it carries its tiredness from earlier matches into the match, and a

@@ -170,11 +170,20 @@ class UserMarketTest {
         assertFalse(MARKET.renew(career, id, new PersonalTerms(1, 1, asked.fullTime())).done());
         assertFalse(MARKET.renew(career, target(Division.THREE).player().id(), asked).done(), "not yours");
 
+        long severance = MARKET.severance(career, id);
+        assertTrue(severance > 0);
         UserMarket.Outcome released = MARKET.release(career, id);
         assertTrue(released.done(), released.message());
         assertTrue(released.career().market().contracts().stream().noneMatch(c -> c.playerId() == id));
-        assertTrue(released.career().news().getFirst().text().contains("released"));
+        assertTrue(released.career().news().getFirst().text().contains("released, with"),
+                released.career().news().getFirst().text());
+        long before = career.money().finances().get(KENT).balance();
+        assertEquals(before - severance, released.career().money().finances().get(KENT).balance());
+        assertTrue(released.career().money().finances().get(KENT).ledger().entries().stream()
+                .anyMatch(e -> e.category() == LedgerCategory.SEVERANCE && e.amount() == -severance));
         assertFalse(MARKET.release(career, target(Division.THREE).player().id()).done());
+        assertThrows(IllegalArgumentException.class,
+                () -> MARKET.severance(career, target(Division.THREE).player().id()));
     }
 
     @Test

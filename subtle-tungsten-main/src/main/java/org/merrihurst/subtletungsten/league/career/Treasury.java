@@ -42,12 +42,18 @@ final class Treasury {
 
     /**
      * Posts the fees of a market round's deals: a transfer's to the seller as income and the buyer as cost, and a loan's
-     * likewise. Free signings, renewals and the rest cost nothing at the time.
+     * likewise, and a release's severance as the releasing club's cost. Free signings, renewals and the rest cost
+     * nothing at the time.
      */
     static Money postDeals(Money money, List<Deal> deals, int season, int week) {
         Money posted = money;
         for (Deal deal : deals) {
             if (deal.fee() <= 0) {
+                continue;
+            }
+            if (deal.type() == DealType.RELEASE) {
+                posted = post(posted, deal.fromClubId(), season, week, List.of(new Cash(
+                        LedgerCategory.SEVERANCE, deal.fee(), "Severance")));
                 continue;
             }
             boolean loan = deal.type() == DealType.LOAN;

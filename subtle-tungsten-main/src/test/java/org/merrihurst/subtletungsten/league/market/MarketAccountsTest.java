@@ -102,7 +102,8 @@ class MarketAccountsTest {
                 new Deal(DealType.TRANSFER, 5, 1, 2, 90_000, 1),
                 new Deal(DealType.LOAN, 6, 1, 2, 4_000, 1),
                 new Deal(DealType.TRANSFER, 25, 2, 3, 7_000, 1),
-                new Deal(DealType.RENEWAL, 7, 1, 1, 0, 1));
+                new Deal(DealType.RENEWAL, 7, 1, 1, 0, 1),
+                new Deal(DealType.RELEASE, 8, 1, 0, 3_000, 0));
         WeekAccounts seller = MarketAccounts.apply(accounts(1, 1), book, 1, deals);
         WeekAccounts buyer = MarketAccounts.apply(accounts(2, 1), book, 2, deals);
         assertEquals(90_000, total(seller, LedgerCategory.TRANSFER_FEE_IN));
@@ -111,6 +112,8 @@ class MarketAccountsTest {
         assertEquals(90_000, total(buyer, LedgerCategory.TRANSFER_FEE_OUT));
         assertEquals(4_000, total(buyer, LedgerCategory.LOAN_FEE_OUT));
         assertEquals(7_000, total(buyer, LedgerCategory.TRANSFER_FEE_IN));
+        assertEquals(3_000, total(seller, LedgerCategory.SEVERANCE));
+        assertEquals(0, total(buyer, LedgerCategory.SEVERANCE));
     }
 
     @Test

@@ -13,6 +13,11 @@ public final class MarketRules {
     public static final int FULL_TIME_MINIMUM = 15;
     public static final int MAX_CONTRACT_SEASONS = 5;
     public static final int SEASON_WEEKS = 24;
+    /**
+     * The share, in percent, of the wages still to come under a contract that a club pays a player it releases. Half
+     * makes letting a player go cheaper than keeping him, but never free.
+     */
+    public static final int SEVERANCE_SHARE = 50;
 
     private MarketRules() {
     }

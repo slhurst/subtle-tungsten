@@ -69,6 +69,7 @@ class ClubPagesTest {
         String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
         String page = get(player);
         assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
+        assertTrue(page.contains("in severance"), "the cost of a release is shown before it's made");
         assertEquals(404, send(request("/career/squad/player?id=999999")).statusCode());
         String id = first(player, "id=(\\d+)");
         assertTrue(post("/career/squad/lend", "id=" + id + "&club=18&wageShare=100&until=24").body()

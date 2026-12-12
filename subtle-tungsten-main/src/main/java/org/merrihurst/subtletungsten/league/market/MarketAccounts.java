@@ -25,7 +25,8 @@ public final class MarketAccounts {
      * @param book     the market, opened for the week
      * @param clubId   the club whose books these are
      * @param deals    the business done that week, which fees are posted for. Forced sales are among them, and what
-     *                 they raise is posted as a transfer fee in like any other sale.
+     *                 they raise is posted as a transfer fee in like any other sale. A release's
+     *                 severance is posted as the releasing club's cost.
      * @return the week with the club's contracts, what it could be made to sell, and the week's fees and loan wages
      */
     public static WeekAccounts apply(WeekAccounts accounts, MarketBook book, int clubId, List<Deal> deals) {
@@ -47,7 +48,7 @@ public final class MarketAccounts {
                 continue;
             }
             boolean buying = deal.toClubId() == clubId;
-            if (deal.type() != DealType.TRANSFER && deal.type() != DealType.LOAN) {
+            if (deal.type() != DealType.TRANSFER && deal.type() != DealType.LOAN && deal.type() != DealType.RELEASE) {
                 continue;
             }
             String name = book.player(deal.playerId()).player().name();
@@ -56,6 +57,7 @@ public final class MarketAccounts {
                         buying ? LedgerCategory.TRANSFER_FEE_OUT : LedgerCategory.TRANSFER_FEE_IN, deal.fee(), name));
                 case LOAN -> cash.add(new Cash(
                         buying ? LedgerCategory.LOAN_FEE_OUT : LedgerCategory.LOAN_FEE_IN, deal.fee(), name));
+                case RELEASE -> cash.add(new Cash(LedgerCategory.SEVERANCE, deal.fee(), name));
                 default -> {
                 }
             }

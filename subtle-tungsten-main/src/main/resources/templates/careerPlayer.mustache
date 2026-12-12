@@ -53,7 +53,8 @@
                 </form>
                 <form action="/career/squad/release" method="post" class="mb-3">
                     <input type="hidden" name="id" value="{{player.id}}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger" id="release">Release {{name}}</button>
+                    <p class="small text-body-secondary mb-2" id="severance">Releasing him now costs {{severance}} in severance, half the wages left on his contract.</p>
+                    <button type="submit" class="btn btn-sm btn-outline-danger" id="release">Release {{name}} for {{severance}}</button>
                 </form>
                 {{#onLoan}}
                 <p>On loan at {{loanClub}} until week {{loanUntil}}.</p>

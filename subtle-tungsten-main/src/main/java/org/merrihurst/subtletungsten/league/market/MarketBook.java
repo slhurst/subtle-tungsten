@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -403,9 +404,40 @@ public final class MarketBook {
     }
 
     /**
-     * Ends a player's contract, leaving them a free agent.
+     * What a club would pay a player to release him this week: {@link MarketRules#SEVERANCE_SHARE} percent of the
+     * wages still to come under his contract. Those are the rest of this money year's (a week's business comes before
+     * its wages, and the off-season's week 0 before any of the year's) and every later season's up to the one it runs
+     * to, so it shrinks week by week as the contract runs down.
+     */
+    public long severance(int playerId) {
+        Contract contract = requireContract(playerId);
+        long annual = contract.annualWage();
+        long paid = annual * Math.max(0, week - 1) / Ledger.WEEKS;
+        long owed = annual - paid + annual * Math.max(0, contract.expirySeason() - season);
+        return owed * MarketRules.SEVERANCE_SHARE / 100;
+    }
+
+    /**
+     * Ends a player's contract, leaving them a free agent, and pays them their {@linkplain #severance severance}.
      */
     public Deal release(int playerId) {
+        Contract contract = requireReleasable(playerId);
+        long severance = severance(playerId);
+        if (severance > club(contract.clubId()).cash()) {
+            refuse("The club can't afford his severance of £" + String.format(java.util.Locale.UK, "%,d", severance));
+        }
+        return letGo(contract, severance);
+    }
+
+    /**
+     * Releases a player of a club in administration with no severance: the club has nothing to pay it with, and what
+     * he's owed joins its other debts, which aren't modelled.
+     */
+    Deal releaseUnpaid(int playerId) {
+        return letGo(requireReleasable(playerId), 0);
+    }
+
+    private Contract requireReleasable(int playerId) {
         Contract contract = requireContract(playerId);
         if (loans.containsKey(playerId)) {
             refuse("They're out on loan");
@@ -414,8 +446,13 @@ public final class MarketBook {
             refuse("The club can't spare them: it needs at least " + MarketRules.MIN_ROSTER
                     + " players, a wicketkeeper and " + MarketRules.MIN_HOME_PLAYERS + " home players");
         }
-        remove(playerId);
-        return record(new Deal(DealType.RELEASE, playerId, contract.clubId(), 0, 0, 0));
+        return contract;
+    }
+
+    private Deal letGo(Contract contract, long severance) {
+        remove(contract.playerId());
+        clubs.put(contract.clubId(), club(contract.clubId()).spend(severance));
+        return record(new Deal(DealType.RELEASE, contract.playerId(), contract.clubId(), 0, severance, 0));
     }
 
     /**

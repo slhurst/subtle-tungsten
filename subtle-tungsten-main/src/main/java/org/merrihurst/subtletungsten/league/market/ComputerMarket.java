@@ -83,7 +83,7 @@ public final class ComputerMarket {
 
     /**
      * Sells a club in administration's most valuable players, cheaply, to whoever can take them, releasing any nobody
-     * can. It doesn't wait for a window.
+     * can, with no severance. It doesn't wait for a window.
      *
      * @param count     how many must go, if the club can spare them
      * @param userClubs the clubs the computer doesn't run, which aren't made to buy anyone
@@ -107,7 +107,7 @@ public final class ComputerMarket {
                 continue;
             }
             if (!sell(book, player, buyers, book.value(player.id()) * 7 / 10)) {
-                book.release(player.id());
+                book.releaseUnpaid(player.id());
             }
             sold++;
         }
@@ -168,7 +168,14 @@ public final class ComputerMarket {
     }
 
     /**
-     * Gets a club back within its wage budget, selling or releasing those it uses least.
+     * A computer club spends at most this fraction of its cash on one player's severance, so that trimming its wage
+     * bill never leaves it unable to pay the wages that are left.
+     */
+    private static final long SEVERANCE_CASH_SHARE = 2;
+
+    /**
+     * Gets a club back within its wage budget, selling those it uses least, or releasing them if nobody will buy and it
+     * can afford their severance.
      */
     private static void trim(MarketBook book, int clubId, List<Integer> buyers) {
         // Only trade() calls this, so a window is open and selling like this is within the rules
@@ -181,7 +188,9 @@ public final class ComputerMarket {
             boolean needed = book.club(clubId).division().professional()
                     && book.contract(player.id()).orElseThrow().fullTime()
                     && book.fullTimers(clubId) <= MarketRules.FULL_TIME_MINIMUM;
-            if (!needed && book.canSpare(clubId, player.id()) && !sell(book, player, buyers, book.value(player.id()) * 9 / 10)) {
+            if (!needed && book.canSpare(clubId, player.id())
+                    && !sell(book, player, buyers, book.value(player.id()) * 9 / 10)
+                    && book.severance(player.id()) <= book.club(clubId).cash() / SEVERANCE_CASH_SHARE) {
                 book.release(player.id());
             }
         }
