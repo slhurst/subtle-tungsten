@@ -292,6 +292,16 @@ class CareerEngineTest {
     }
 
     @Test
+    void theWindowClosingIsntShadowedByABid() {
+        Decision closing = new Decision.WindowClosing(13);
+        Decision bid = new Decision.BidReceived(1, 2, 100_000);
+        Decision expiring = new Decision.ContractsExpiring(3);
+        assertEquals(closing, CareerEngine.first(List.of(bid, closing)));
+        assertEquals(expiring, CareerEngine.first(List.of(bid, expiring)));
+        assertEquals(closing, CareerEngine.first(List.of(bid, expiring, closing)));
+    }
+
+    @Test
     void anUnemployedUsersWorldRunsOnWithoutThem() {
         Career career = Worlds.QUICK.resign(Worlds.founded());
         Advance advance = carryOn(Worlds.QUICK, career);

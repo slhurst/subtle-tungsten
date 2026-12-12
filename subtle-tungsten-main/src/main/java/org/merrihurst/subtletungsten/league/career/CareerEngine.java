@@ -203,9 +203,14 @@ public final class CareerEngine {
     }
 
     /**
-     * @return the arrival that matters most: losing the job, then an offer of another, then the rest
+     * The market's notices come after the job and the season, and among them the one-off ones first: the window's last
+     * week and the contracts running out are each told only in the week they happen, whereas a bid is told again each
+     * week it stands, and the hub lists every bid beside whichever notice stopped Continue.
+     *
+     * @return the arrival that matters most: losing the job, then an offer of another, a new season, the window
+     *         closing, contracts expiring, a bid, then the rest
      */
-    private static Decision first(List<Decision> arrivals) {
+    static Decision first(List<Decision> arrivals) {
         return arrivals.stream().min(Comparator.comparingInt(CareerEngine::rank)).orElseThrow();
     }
 
@@ -214,8 +219,10 @@ public final class CareerEngine {
             case Decision.Sacked _ -> 0;
             case Decision.JobOffered _ -> 1;
             case Decision.NewSeason _ -> 2;
-            case Decision.WindowClosing _, Decision.BidReceived _, Decision.ContractsExpiring _ -> 3;
-            default -> 4;
+            case Decision.WindowClosing _ -> 3;
+            case Decision.ContractsExpiring _ -> 4;
+            case Decision.BidReceived _ -> 5;
+            default -> 6;
         };
     }
 
