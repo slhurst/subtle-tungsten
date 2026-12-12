@@ -16,9 +16,17 @@ class EconomyReportTest {
 
     private static final EconomyReport.Shares GOOD = new EconomyReport.Shares(0.55, 0.2, 0.25);
 
+    private static final EconomyReport.FreeAgency HEALTHY_POOL = new EconomyReport.FreeAgency(50, 40, 10, 30, 5, 20, 90);
+
     private static EconomyReport.Season season(int number, double wage, double topIncome, EconomyReport.Shares shares,
                                                 int administrations, double headroom, int champion, Set<Integer> up, Set<Integer> down) {
-        return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
+        return season(number, wage, topIncome, shares, administrations, headroom, HEALTHY_POOL, champion, up, down);
+    }
+
+    private static EconomyReport.Season season(int number, double wage, double topIncome, EconomyReport.Shares shares,
+                                                int administrations, double headroom, EconomyReport.FreeAgency pool,
+                                                int champion, Set<Integer> up, Set<Integer> down) {
+        return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, pool, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
                 Map.of(Division.ONE, 1.0), Map.of(Division.ONE, 0.1), shares,
                 administrations == 0 ? Map.of() : Map.of(Division.FOUR, administrations), 60, Map.of(Division.ONE, champion), up, down);
     }
@@ -89,6 +97,19 @@ class EconomyReportTest {
         EconomyReport report = report(0, 20, GOOD, 0, 0.1, false);
         assertFalse(report.passed());
         assertTrue(report.render().contains("FAIL Wage headroom"));
+    }
+
+    @Test
+    void aFreeAgentMarketEmptiedBeforeTheUserLooksFails() {
+        List<EconomyReport.Season> seasons = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            seasons.add(season(i + 1, 100, 20, GOOD, 0, 0.8, new EconomyReport.FreeAgency(4, 2, 0, 300, 250, 80, 90),
+                    i % 6, Set.of(i % 10), Set.of((i + 5) % 10)));
+        }
+        EconomyReport report = new EconomyReport(List.of(new EconomyReport.Career(1, seasons)));
+        assertFalse(report.passed());
+        assertTrue(report.render().contains("FAIL Free agents"), report.render());
+        assertTrue(report.render().contains("computer clubs signed 300.0 a season (250.0 before the user's pre-season look), 89% of them"), report.render());
     }
 
     @Test

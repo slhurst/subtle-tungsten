@@ -9,17 +9,21 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * Everything generated for a new career: its amateur clubs, their grounds, and every club's roster.
+ * Everything generated for a new career: its amateur clubs, their grounds, every club's roster and the free agents.
  *
- * @param rosters the county and city clubs' and then the amateurs'
+ * @param rosters    the county and city clubs' and then the amateurs'
+ * @param freeAgents the players without a club when the career starts
  */
-public record GeneratedWorld(List<Club> amateurClubs, List<Ground> amateurGrounds, List<ClubRoster> rosters) {
+public record GeneratedWorld(List<Club> amateurClubs, List<Ground> amateurGrounds, List<ClubRoster> rosters,
+                             List<LeaguePlayer> freeAgents) {
     public GeneratedWorld {
         amateurClubs = List.copyOf(amateurClubs);
         amateurGrounds = List.copyOf(amateurGrounds);
         rosters = List.copyOf(rosters);
+        freeAgents = List.copyOf(freeAgents);
     }
 
     /**
@@ -29,8 +33,11 @@ public record GeneratedWorld(List<Club> amateurClubs, List<Ground> amateurGround
         return rosters.stream().filter(r -> r.clubId() == clubId).findFirst().orElseThrow();
     }
 
+    /**
+     * @return the players of every roster, and then the free agents
+     */
     public List<LeaguePlayer> players() {
-        return rosters.stream().flatMap(r -> r.players().stream()).toList();
+        return Stream.concat(rosters.stream().flatMap(r -> r.players().stream()), freeAgents.stream()).toList();
     }
 
     public List<Contract> contracts() {

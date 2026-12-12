@@ -65,9 +65,17 @@ class WorldGeneratorTest {
             assertTrue(roster.contracts().stream().allMatch(c -> c.clubId() == roster.clubId()
                     && c.expirySeason() >= 2027 && c.expirySeason() <= 2030));
         }
-        assertEquals(world.players().size(), world.contracts().size());
+        assertEquals(world.players().size() - world.freeAgents().size(), world.contracts().size());
         assertEquals(world.players().size() + 1, world.nextPlayerId());
         assertEquals(world.players().size(), world.players().stream().map(LeaguePlayer::id).distinct().count());
+    }
+
+    @Test
+    void aCareerStartsWithSomeFreeAgentsToSign() {
+        assertTrue(world.freeAgents().size() >= 36, "two squads' worth: " + world.freeAgents().size());
+        Set<Integer> contracted = world.contracts().stream().map(Contract::playerId).collect(Collectors.toSet());
+        assertTrue(world.freeAgents().stream().noneMatch(p -> contracted.contains(p.id())));
+        assertTrue(world.freeAgents().stream().anyMatch(p -> p.player().wicketkeeper()));
     }
 
     @Test

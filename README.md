@@ -134,7 +134,8 @@ offers (a fee to their club, then terms to the player, each of which can be coun
 transfer window, which is open in the pre-season and in weeks 12 and 13; free agents can be signed at any time. Clubs bid
 for your players in those windows, and you accept, refuse or ask for more. Continue stops when a bid arrives, when the
 window's last week comes, and two weeks before the season's end if contracts are running out, since players you haven't
-renewed leave. A computer club never trades for you.
+renewed leave. A computer club never trades for you. Before the season the computer clubs sign free agents only for a
+role they're short of, so the players whose contracts have just run out are yours to look at first.
 
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
 of each of the last ten seasons, so a restart picks up where you were.

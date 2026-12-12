@@ -22,6 +22,8 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.history.PreHistory;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -158,13 +160,17 @@ public final class EconomyRunner {
         CareerEngine engine = base.observing(ledgers);
         org.merrihurst.subtletungsten.league.career.Career career = engine.found("Economy", OptionalInt.of(KENT), seed);
         List<Seen> seen = new ArrayList<>();
+        FreeAgents freeAgents = new FreeAgents();
         while (seen.size() < seasons + 1) {
             org.merrihurst.subtletungsten.league.career.Career before = career;
+            freeAgents.windowOpens(before);
             Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = engine.simulateOwn(career, own.fixture().id());
-            } else if (before.week() == SeasonCalendar.WEEKS) {
+            }
+            freeAgents.signed(before, career);
+            if (!(advance.decision() instanceof Decision.OwnFixture) && before.week() == SeasonCalendar.WEEKS) {
                 // The last week has been played and the season rolled over, which has its honours
                 List<FixtureResult> lastWeek = advance.played().stream().map(Advance.Result::result).toList();
                 seen.add(new Seen(before.season(), meanWage(before), before.competition().divisions(),
@@ -174,7 +180,7 @@ public final class EconomyRunner {
         }
         List<EconomyReport.Season> played = new ArrayList<>();
         for (int i = 0; i < seasons; i++) {
-            played.add(season(seen.get(i), i + 1, ledgers));
+            played.add(season(seen.get(i), i + 1, ledgers, freeAgents.of(seen.get(i).season())));
         }
         return new EconomyReport.Career(seed, played);
     }
@@ -225,7 +231,71 @@ public final class EconomyRunner {
         return EconomyReport.average(shares);
     }
 
-    private static EconomyReport.Season season(Seen seen, int number, Ledgers ledgers) {
+    /**
+     * What the free-agent market held when the user's windows opened, and who the computer clubs signed from it. A
+     * free signing is seen as a player who joins a computer club from no contract, or from one that has run out.
+     */
+    private static final class FreeAgents {
+        final Map<Integer, int[]> pools = new HashMap<>();
+        final Map<Integer, Integer> signings = new HashMap<>();
+        final Map<Integer, Integer> beforeLooking = new HashMap<>();
+        final Map<Integer, Set<Integer>> signingClubs = new HashMap<>();
+        final Map<Integer, Integer> computerClubs = new HashMap<>();
+
+        void windowOpens(org.merrihurst.subtletungsten.league.career.Career career) {
+            int slot = career.week() == 0 ? 0 : career.week() == 12 ? 1 : -1;
+            if (slot < 0) {
+                return;
+            }
+            MarketBook book = MarketBook.open(career.market(), career.week());
+            int[] pool = pools.computeIfAbsent(career.season(), _ -> new int[3]);
+            pool[slot] = atLeast(book, Division.FOUR);
+            if (slot == 0) {
+                pool[2] = atLeast(book, Division.TWO);
+            }
+            computerClubs.put(career.season(), (int) career.market().clubs().stream()
+                    .filter(c -> !career.userClubs().contains(c.clubId())).count());
+        }
+
+        /**
+         * @return the free agents at least as good as a typical player in the division
+         */
+        private static int atLeast(MarketBook book, Division division) {
+            double typical = book.typicalAbility(division);
+            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p.player()) >= typical).count();
+        }
+
+        void signed(org.merrihurst.subtletungsten.league.career.Career before,
+                    org.merrihurst.subtletungsten.league.career.Career after) {
+            Map<Integer, Contract> was = new HashMap<>();
+            before.market().contracts().forEach(c -> was.put(c.playerId(), c));
+            Set<Integer> known = new HashSet<>();
+            before.market().players().forEach(p -> known.add(p.id()));
+            int season = after.market().season();
+            for (Contract contract : after.market().contracts()) {
+                Contract old = was.get(contract.playerId());
+                boolean free = old == null || old.expirySeason() < season && old.clubId() != contract.clubId();
+                if (free && known.contains(contract.playerId()) && !after.userClubs().contains(contract.clubId())) {
+                    signings.merge(after.season(), 1, Integer::sum);
+                    if (before.week() == SeasonCalendar.WEEKS) {
+                        // The turn of the year, whose pre-season business is done before the user sees the market
+                        beforeLooking.merge(after.season(), 1, Integer::sum);
+                    }
+                    signingClubs.computeIfAbsent(after.season(), _ -> new HashSet<>()).add(contract.clubId());
+                }
+            }
+        }
+
+        EconomyReport.FreeAgency of(int season) {
+            int[] pool = pools.getOrDefault(season, new int[3]);
+            return new EconomyReport.FreeAgency(pool[0], pool[1], pool[2], signings.getOrDefault(season, 0),
+                    beforeLooking.getOrDefault(season, 0),
+                    signingClubs.getOrDefault(season, Set.of()).size(), computerClubs.getOrDefault(season, 0));
+        }
+    }
+
+    private static EconomyReport.Season season(Seen seen, int number, Ledgers ledgers,
+                                               EconomyReport.FreeAgency freeAgency) {
         Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
         seen.divisions().forEach((club, division) ->
                 clubs.computeIfAbsent(division, _ -> new ArrayList<>()).add(club));
@@ -263,7 +333,7 @@ public final class EconomyRunner {
         }
         return new EconomyReport.Season(number, seen.meanWage(),
                 fees == 0 ? 0 : (double) ledgers.total(seen.season(), LedgerCategory.TRANSFER_FEE_IN) / fees, fees,
-                seen.loans(), seen.headroom(), income,
+                seen.loans(), seen.headroom(), freeAgency, income,
                 wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated);
     }
 }

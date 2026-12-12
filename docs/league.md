@@ -484,7 +484,9 @@ doesn't change it.
 **Typical ability** is measured from the contracted players in each tier, and wages and values are set against it, so
 they stay level however strong the generated players are.
 
-**Free agents.** A player whose contract runs out is free to sign anywhere, with no fee, in any week.
+**Free agents.** A player whose contract runs out is free to sign anywhere, with no fee, in any week. A career starts with
+two squads' worth of them, one of about Division Two's standard and one of Division Four's, since every club's players
+are under contract.
 
 **Releases.** A club can release a player at any time, unless he's out on loan or the roster can't spare him, and pays
 him severance: half the wages still to come under his contract (`MarketRules.SEVERANCE_SHARE`). Those are the rest of
@@ -519,6 +521,10 @@ A promoted club needs 15 full-time contracts.
 **Computer clubs:**
 
 - buy for need (a keeper, a spinner, a quick) within their budget;
+- sign a free agent only to fill a role they're short of or, in the mid-season window, for someone better than their
+  weakest regular, and at most one a round. The pre-season window's business is done before the user sees the market,
+  so before the season a computer club signs free agents only for a gap, and the user has the first look at the
+  players whose contracts have just run out;
 - sell when they're over budget or are offered well above value;
 - loan out their surplus young players.
 
@@ -689,6 +695,9 @@ checks:
 - **Few administrations.** Only rarely does a club go under.
 - **The points balance above.**
 - **A live market.** Paid transfers and loans a club a season, and the share of clubs within their board's wage budget.
+- **Free agents for the user.** The free agents at least as good as a typical Division Four player when the user's
+  windows open (week 0, after the computer's pre-season business, and week 12). The report also prints how many as good
+  as Division Two's there were, and how many free agents the computer clubs signed a season and how many of them did.
 
 ### Running it and reading it
 
@@ -707,20 +716,35 @@ The last run (20 seasons, 4 careers) passes every check:
 
 | Check | Result | Target |
 |-------|--------|--------|
-| Wages | last third +7% on the first | within 25% |
-| Transfer fees | +11% | within 25% |
-| Money gap | Division One earns 8.0 times Division Four | 5 to 60 times |
-| Administrations | 0.30% of club-seasons | at most 1% |
-| Movement | 236 clubs went up and down; 18 different Division One winners in 80 seasons, the best club winning 36% of its career's | at least 8; at most 40% |
-| Transfers | 10.5 paid transfers a club a season | at least 0.25 |
-| Loans | 1.75 players on loan a club | at least 0.1 |
-| Wage headroom | 94% of clubs within their wage budget | at least 60% |
-| Points | four-day 56.6%, 50-over 24.9%, T20 18.5% | 50 to 60%; 15% each |
+| Wages | last third +3% on the first | within 25% |
+| Transfer fees | +16% | within 25% |
+| Money gap | Division One earns 8.1 times Division Four | 5 to 60 times |
+| Administrations | 0.25% of club-seasons | at most 1% |
+| Movement | 233 clubs went up and down; 19 different Division One winners in 80 seasons, the best club winning 30% of its career's | at least 8; at most 40% |
+| Transfers | 10.9 paid transfers a club a season | at least 0.25 |
+| Loans | 1.76 players on loan a club | at least 0.1 |
+| Wage headroom | 96% of clubs within their wage budget | at least 60% |
+| Free agents | 485 as good as a typical Division Four player when a window opens, 325 as good as Division Two's | at least 30 |
+| Points | four-day 53.4%, 50-over 26.9%, T20 19.7% | 50 to 60%; 15% each |
 
 What the tuning changed, without touching the match engine: central money (Division One 1.4m, Two 1.7m, Three 1.0m, Four
 0.85m, National 0.2m, so the lower divisions are viable), overdrafts and credit, a first-year parachute of 3m and a second
 of 1.5m, T20 win points 4 to 5 and the points for a tie or no result 2 to 3, and a cap on a transfer fee at an eighth of the buying club's wage bill,
-which stopped rich clubs bidding ever higher. The board's wage budget stays at 65% of income, and computer clubs shopping leave 30 free agents unsigned (`ComputerMarket.FREE_AGENT_RESERVE`), because the better-off clubs would otherwise have emptied the free-agent market.
+which stopped rich clubs bidding ever higher.
+
+**Free agents.** The board's wage budget was held at 65% of income, and computer clubs left a reserve of 30 free agents
+unsigned, for fear that bigger budgets would let them sign every free agent before the user saw the market. The runs
+never showed that: the reserve never came into play, with hundreds of free agents in the pool. What they did show is
+whose look came first. On the same engine, before this change, computer clubs signed 64 free agents a season and all but
+one of them at the turn of the year, in the pre-season business done before the user's window opens, taking the best of
+the players whose contracts had just run out for any club below its target roster of 22; and the most successful club
+won 43% of its career's Division One titles, failing that check. Now a computer club signs a free agent only for a role
+it's short of before the season, and in the mid-season window, once the user has had theirs, to make up its numbers or
+for someone better than its weakest regular; at most one a round. The reserve is gone and the board's budget is 75% of
+income. Computer clubs sign 62 free agents a season, 54 of them before the user looks (for a gap in a role, or to field
+a legal side), and about the same share of clubs (45%, against 42%) signs one. In earlier, shorter runs a budget of 80%
+passed less reliably: the richest clubs took more titles (44 to 50%) and fees rose faster (+41% in one).
+
 The unit tests that pinned the old figures (Division Four's central money, T20 points, fixtures' ids) were updated to match.
 
 ## Technical design
@@ -838,8 +862,9 @@ Found by playing careers end to end over HTTP (a county club and an unknown Nati
 with real matches in all three formats and four-day). Most were tuning; what remains is below, and how the rest was
 settled is in the next section.
 
-- **Computer clubs sign a lot of free agents.** A larger board wage budget lets computer clubs sign every free agent
-  before the user sees them, which is why a board's budget is still 65% of its income estimate.
+- **Free agents pile up.** The free agents as good as a typical Division Four player grow from about 190 in a career's
+  first six seasons to about 730 in its last eight (150 to 710 before the market's free-agent rules changed): nobody
+  wants the older and dearer ones, and they're slow to retire.
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
 ## Boards, grounds and Continue, as tuned
