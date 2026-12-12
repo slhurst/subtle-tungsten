@@ -200,6 +200,22 @@ public class MatchService {
         return updated;
     }
 
+    /**
+     * Creates the match for a league fixture, whose teams (form included), weather, pitch and coin have all been decided
+     * by the career, so nothing is drawn here. Asking again with the same token gives the same match.
+     *
+     * @param token identifies the fixture of the career, and must differ from one career's to another's
+     * @param coin  which way the coin lands when the user tosses it
+     */
+    public Match createLeagueMatch(UUID clientId, UUID token, Team playerTeam, Team oppositionTeam, MatchType type,
+                                   MatchWeather weather, PitchSurface surface, Toss.Coin coin) {
+        Match match = matchRepository.createMatchOnce(clientId, token, playerTeam, oppositionTeam, type, weather,
+                surface);
+        matchRepository.fixCoin(clientId, match.id(), coin);
+        save(clientId, match.id());
+        return match;
+    }
+
     private MatchWeather drawWeather(MatchType type, ThreadLocalRandom random) {
         return rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
     }
@@ -292,7 +308,8 @@ public class MatchService {
         Match tossed;
         try {
             tossed = matchRepository.update(clientId, matchId,
-                    match -> match.toss() != null ? match : match.withToss(toss(match, call, coinToss.flip())));
+                    match -> match.toss() != null ? match : match.withToss(toss(match, call,
+                            matchRepository.fixedCoin(clientId, matchId).orElseGet(coinToss::flip))));
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
             throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "No match " + matchId + " for this browser");

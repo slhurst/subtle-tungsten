@@ -95,7 +95,7 @@ is tossed.
 The main menu's Career card starts a career in the League: choose a club, or start as an unknown manager with a
 National League club, and a seed (the same seed makes the same world). The hub shows where your club stands, the news
 and what the world is waiting for. Continue carries the world on to your next fixture, the end of the mid-season window
-or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated.
+or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated. A fixture you play has the form your players carry, the home ground's pitch, and the weather and coin that its simulation would have had.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
 for jobs and accept offers. Starting a career when you have one asks you to confirm that it replaces it, and the
 server founds only a couple at once. Bids and picks belong to the club they were made at, so they go when you move on, and

@@ -1,0 +1,52 @@
+package org.merrihurst.subtletungsten.league;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * What a user's fixture shares with the same fixture simulated: its weather, pitch, coin and forms.
+ */
+class FixtureFidelityTest {
+
+    private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+
+    @Test
+    void theWeatherPitchAndCoinAreThoseTheSimulationWouldFind() {
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            for (int seed = 1; seed <= 4; seed++) {
+                FixtureSetup setup = LeagueFixtures.setup(seed, format, PitchType.DUSTBOWL, 0);
+                Match match = simulator.simulate(setup).match();
+                String what = format + " " + seed;
+                assertEquals(match.weather(), simulator.weatherOf(setup.matchType(), setup.seed()), what);
+                assertEquals(match.surface(), FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, setup.seed()), what);
+                assertEquals(match.toss().landed(), FixtureSimulator.coinOf(setup.seed()), what);
+            }
+        }
+    }
+
+    @Test
+    void theMatchsOwnFormIsDrawnOntoWhatTheSidesCarry() {
+        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.T20, PitchType.BALANCED, 0);
+        Match match = simulator.simulate(setup).match();
+
+        List<Team> formed = FixtureSimulator.formed(setup.home().team(), setup.away().team(), setup.seed());
+
+        assertEquals(forms(match.playerTeam()), forms(formed.get(0)));
+        assertEquals(forms(match.opposingTeam()), forms(formed.get(1)));
+        assertEquals(setup.matchType(), MatchType.TWENTY_OVER);
+    }
+
+    private static List<Integer> forms(Team team) {
+        return team.players().stream().map(Player::form).toList();
+    }
+}

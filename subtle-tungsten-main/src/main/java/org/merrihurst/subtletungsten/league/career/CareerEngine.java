@@ -24,6 +24,9 @@ import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -320,10 +323,14 @@ public final class CareerEngine {
     /**
      * The sides picked for the user's fixture, and what a match needs to be made of them.
      *
-     * @param playerTeam the user's club's team
+     * @param playerTeam the user's club's team, in the form it takes into the match
      * @param opposition the other's
+     * @param weather    the fixture's weather, which its simulation would draw
+     * @param surface    the pitch the ground prepares for it
+     * @param coin       which way the coin lands, if the user tosses it
      */
-    public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, OwnFixture link) {
+    public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
+                           PitchSurface surface, Toss.Coin coin, OwnFixture link) {
     }
 
     /**
@@ -333,7 +340,6 @@ public final class CareerEngine {
     public OwnMatch prepareOwn(Career career, long fixtureId) {
         Fixture fixture = requireOwn(career, fixtureId);
         int mine = career.userClub().orElseThrow();
-        int other = fixture.homeClubId() == mine ? fixture.awayClubId() : fixture.homeClubId();
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), career.week());
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, choicesFor(career)::of);
@@ -343,13 +349,23 @@ public final class CareerEngine {
                 career.squads().conditions());
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
                 Math.toIntExact(fixture.id()));
-        Matchmaking.Picked picked = fixture.homeClubId() == mine ? home : away;
-        Matchmaking.Picked against = fixture.homeClubId() == mine ? away : home;
-        Team playerTeam = picked.selection().team(picked.roster(), clubs.club(mine).name(), mine, form);
-        Team opposition = against.selection().team(against.roster(), clubs.club(other).name(), other, form);
+        // The carried form is drawn home side first, as in Matchmaking, then the match's own, away side first, as in a
+        // simulation: so the user plays the fixture a simulation would have
+        Team homeTeam = home.selection().team(home.roster(), clubs.club(fixture.homeClubId()).name(),
+                fixture.homeClubId(), form);
+        Team awayTeam = away.selection().team(away.roster(), clubs.club(fixture.awayClubId()).name(),
+                fixture.awayClubId(), form);
+        int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
+        List<Team> formed = FixtureSimulator.formed(homeTeam, awayTeam, seed);
+        boolean userHome = fixture.homeClubId() == mine;
+        MatchType type = FixtureSetup.matchType(fixture.format());
+        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
         OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
                 away.selection().xi(), away.selection().keeperId(), null);
-        return new OwnMatch(fixture, playerTeam, opposition, FixtureSetup.matchType(fixture.format()), link);
+        return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
+                simulator.weatherOf(type, seed),
+                FixtureSimulator.surfaceOf(clubs.ground(groundOwner).pitchLeaning(), seed),
+                FixtureSimulator.coinOf(seed), link);
     }
 
     /**
