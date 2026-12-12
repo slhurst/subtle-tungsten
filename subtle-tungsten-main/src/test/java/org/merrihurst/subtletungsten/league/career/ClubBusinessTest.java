@@ -5,8 +5,11 @@ import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -73,8 +76,11 @@ class ClubBusinessTest {
         assertEquals(running.size(), expiring.players());
         assertEquals(running.size(), UserMarket.expiring(stoppedAt));
 
-        int kept = running.getFirst().playerId();
-        int lost = running.getLast().playerId();
+        // The youngest is kept, so that the winter doesn't retire them
+        Map<Integer, Integer> ages = stoppedAt.market().players().stream()
+                .collect(Collectors.toMap(LeaguePlayer::id, LeaguePlayer::age));
+        int kept = running.stream().map(Contract::playerId).min(Comparator.comparingInt(ages::get)).orElseThrow();
+        int lost = running.stream().map(Contract::playerId).filter(id -> id != kept).findFirst().orElse(kept);
         assertNotEquals(kept, lost, "more than one player's contract is running out");
         UserMarket.Outcome renewed = MARKET.renew(stoppedAt, kept, MARKET.demand(stoppedAt, kept));
         // The budget may be what stops a renewal, which the user has to make room for

@@ -47,7 +47,7 @@ public final class ComputerMarket {
         for (int clubId : computers) {
             professionalise(book, clubId);
             trim(book, clubId, computers);
-            shop(book, clubId, userClubs);
+            shop(book, clubId, userClubs, week);
         }
         for (int clubId : computers) {
             lendYoungsters(book, clubId, computers, random);
@@ -214,28 +214,52 @@ public final class ComputerMarket {
 
     /**
      * Signs for need: the role the club is shortest of, or failing that someone clearly better than its weakest starter.
+     * Free agents are held to a stricter standard (see {@link #wantsFreeAgent}), and a club signs at most one a round.
      */
-    private static void shop(MarketBook book, int clubId, Set<Integer> userClubs) {
+    private static void shop(MarketBook book, int clubId, Set<Integer> userClubs, int week) {
+        boolean freeAgentSigned = false;
         for (int signed = 0; signed < SIGNINGS_PER_ROUND; signed++) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
             Optional<Role> need = need(own);
             double floor = need.isPresent() || own.size() < TARGET_ROSTER
                     ? book.typicalAbility(book.club(clubId).division()) - 8
                     : starterStandard(own) + 6;
-            boolean reserved = book.freeAgents().size() <= FREE_AGENT_RESERVE;
+            boolean freeAgents = !freeAgentSigned;
+            int regular = starterStandard(own);
             // Lazily, so that only the best candidates are looked into
-            boolean signedOne = book.players().stream()
+            Optional<LeaguePlayer> signing = book.players().stream()
                     .filter(p -> PlayerValuation.ability(p.player()) >= floor)
-                    .filter(p -> !reserved || book.contract(p.id()).isPresent())
+                    .filter(p -> book.contract(p.id()).isPresent()
+                            || freeAgents && wantsFreeAgent(p, need.isPresent(), own.size() < TARGET_ROSTER,
+                            regular, week))
                     .filter(p -> need.map(role -> Role.of(p.player()) == role).orElse(true))
                     .sorted(BEST_FIRST)
                     .filter(p -> available(book, p, clubId, userClubs))
                     .limit(CANDIDATES_TRIED)
-                    .anyMatch(p -> acquire(book, p.id(), clubId));
-            if (!signedOne) {
+                    .filter(p -> acquire(book, p.id(), clubId))
+                    .findFirst();
+            if (signing.isEmpty()) {
                 return;
             }
+            freeAgentSigned |= book.deals().getLast().type() == DealType.FREE_SIGNING;
         }
+    }
+
+    /**
+     * Whether a computer club goes for a free agent, which it does only to fill a gap in its roster or, once the user has
+     * had a window to look at them, to make up its numbers or take someone better than its weakest regular. The
+     * pre-season window opens with every player whose contract has just run out, and the computer's business is done
+     * before the user sees it, so there a club signs a free agent only for a role it's short of. Otherwise the clubs
+     * with room in their budgets would take the best of them before the user had a look, however much the boards let
+     * them spend.
+     *
+     * @param needed      whether the player is of a role the club is short of
+     * @param shortHanded whether the club has fewer players than it would like
+     * @param regular     the ability of the club's weakest regular
+     */
+    static boolean wantsFreeAgent(LeaguePlayer player, boolean needed, boolean shortHanded, int regular, int week) {
+        return needed || TransferWindow.at(week).orElseThrow() == TransferWindow.MID_SEASON
+                && (shortHanded || PlayerValuation.ability(player.player()) > regular);
     }
 
     private static Optional<Role> need(List<LeaguePlayer> own) {
@@ -272,12 +296,6 @@ public final class ComputerMarket {
      * A club pays at most this fraction of its wage bill, a year's, in one fee.
      */
     private static final long FEE_SHARE_OF_WAGES = 8;
-
-    /**
-     * Computer clubs leave this many free agents unsigned when they shop, so that the user's market never runs dry and
-     * a larger wage budget can't empty it. Shopping signs one player a pass and counts again each time. A club short of players still fills its squad from the pool in an emergency ({@link #fill}), which this doesn't limit.
-     */
-    private static final int FREE_AGENT_RESERVE = 30;
 
     private static boolean acquire(MarketBook book, int playerId, int clubId) {
         // An earlier candidate's refusal changes nothing, but check again in case the budget has

@@ -28,8 +28,8 @@ class BoardTest {
         assertEquals(3, poorest.targetFinish());
         assertEquals(7, richest.cupRound());
         assertEquals(5, poorest.cupRound());
-        assertEquals(5_500_000, richest.wageBudget());
-        assertEquals(7_500_000, poorest.wageBudget());
+        assertEquals(6_500_000, richest.wageBudget());
+        assertEquals(8_500_000, poorest.wageBudget());
         assertEquals(7_350_000, unknownIncome.wageBudget());
         assertTrue(targets.stream().allMatch(t -> t.wageBudget() > 0));
     }

@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -26,6 +27,11 @@ public final class WorldGenerator {
     public static final int AMATEUR_CLUBS = 60;
     private static final int WELSH_AMATEUR_CLUBS = 10;
     private static final int MAX_PLACE_ATTEMPTS = 200;
+    /**
+     * The standards of the squads' worth of players a career starts with out of contract. Every club's players are
+     * under contract, so without them the user's first pre-season would have no free agents to look at.
+     */
+    private static final List<Division> FREE_AGENT_STANDARDS = List.of(Division.TWO, Division.FOUR);
     private static final List<PitchType> PITCHES = List.of(PitchType.values());
     private static final List<String> COLOURS = List.of("#7a0019", "#00563f", "#0b1f66", "#111111", "#c8102e",
             "#4b0082", "#005a8d", "#6e1e3a");
@@ -78,7 +84,15 @@ public final class WorldGenerator {
             squads.add(roster);
             nextId += roster.players().size();
         }
-        return new GeneratedWorld(amateurs, grounds, squads);
+        // After everything else, so that the clubs and their players are drawn as they were before there were any
+        List<LeaguePlayer> freeAgents = new ArrayList<>();
+        for (Division standard : FREE_AGENT_STANDARDS) {
+            Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
+            ClubRoster unattached = rosters.generate(0, region, false, standard, season, nextId, taken, random);
+            freeAgents.addAll(unattached.players());
+            nextId += unattached.players().size();
+        }
+        return new GeneratedWorld(amateurs, grounds, squads, freeAgents);
     }
 
     /**

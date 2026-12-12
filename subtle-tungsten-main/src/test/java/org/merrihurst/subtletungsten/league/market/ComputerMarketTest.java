@@ -158,27 +158,16 @@ class ComputerMarketTest {
         assertLegal(book.state(), Set.of());
     }
 
-    /** A club one short of its target roster, with nobody under contract elsewhere to buy, and some free agents. */
-    private static MarketWorld shoppingWith(int freeAgents) {
+    /**
+     * A club with a role for everyone and nobody under contract elsewhere to buy, and some free agents better than all
+     * of its players.
+     */
+    private static MarketWorld fullSquadWithStarsFree(int stars) {
         MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
-        for (int i = 0; i < freeAgents; i++) {
-            world.freeAgent(Role.BATTER, 75, 26);
+        for (int i = 0; i < stars; i++) {
+            world.freeAgent(Role.BATTER, 90, 26);
         }
         return world;
-    }
-
-    private static long freeSignings(MarketRound round) {
-        return round.deals().stream().filter(d -> d.type() == DealType.FREE_SIGNING).count();
-    }
-
-    @Test
-    void shoppingLeavesTheFreeAgentReserveUnsigned() {
-        assertEquals(0, freeSignings(ComputerMarket.trade(shoppingWith(30).state(), 0, Set.of(), new Random(1))));
-        MarketRound round = ComputerMarket.trade(shoppingWith(31).state(), 0, Set.of(), new Random(1));
-        assertEquals(1, freeSignings(round), "one pass signs the one above the reserve, and the next is refused");
-        assertEquals(30, MarketBook.open(round.state(), 0).freeAgents().size());
-        assertEquals(2, freeSignings(ComputerMarket.trade(shoppingWith(40).state(), 0, Set.of(), new Random(1))),
-                "well above the reserve, a round's signings are the only limit");
     }
 
     /**
@@ -229,6 +218,64 @@ class ComputerMarketTest {
         assertTrue(asking <= book.wageBill(1) / 8, "the wage bill doesn't stand in the way");
         assertFalse(starBought(starForSale(wage, asking)), "it could pay, but it would empty the bank");
         assertTrue(starBought(starForSale(wage, asking * 4 / 3 + 100)));
+    }
+
+    private static List<Deal> freeSignings(MarketRound round) {
+        return round.deals().stream().filter(d -> d.type() == DealType.FREE_SIGNING).toList();
+    }
+
+    @Test
+    void freeAgentsTheClubDoesNotNeedAreLeftForTheUserBeforeTheSeason() {
+        MarketRound round = ComputerMarket.trade(fullSquadWithStarsFree(3).state(), 0, Set.of(), new Random(1));
+        assertEquals(List.of(), freeSignings(round));
+    }
+
+    @Test
+    void midSeasonAClubSignsOneFreeAgentBetterThanItsWeakestRegular() {
+        MarketRound round = ComputerMarket.trade(fullSquadWithStarsFree(3).state(), 12, Set.of(), new Random(1));
+        assertEquals(1, freeSignings(round).size(), "one a round, however many it could afford");
+        assertEquals(2, MarketBook.open(round.state(), 12).freeAgents().size());
+    }
+
+    @Test
+    void midSeasonAFreeAgentNoBetterThanTheRegularsIsLeftByAClubWithEnoughPlayers() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
+        world.signed(1, Role.BATTER, 75, 25);
+        world.signed(1, Role.PACE, 75, 25);
+        world.freeAgent(Role.BATTER, 72, 26);
+        assertEquals(List.of(), freeSignings(ComputerMarket.trade(world.state(), 12, Set.of(), new Random(1))));
+    }
+
+    @Test
+    void midSeasonAClubShortOfPlayersMakesUpItsNumbersFromTheFreeAgents() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
+        world.freeAgent(Role.BATTER, 72, 26);
+        assertEquals(1, freeSignings(ComputerMarket.trade(world.state(), 12, Set.of(), new Random(1))).size());
+        assertEquals(List.of(), freeSignings(ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1))),
+                "but not before the user has had a look");
+    }
+
+    @Test
+    void aClubShortOfARoleSignsAFreeAgentForItBeforeTheSeason() {
+        MarketWorld world = fullSquadWithStarsFree(3);
+        // Down to one keeper, which leaves a gap the board would want filled at once
+        int keeper = world.contracts.getFirst().playerId();
+        world.contracts.removeFirst();
+        world.players.removeIf(p -> p.id() == keeper);
+        LeaguePlayer gloves = world.freeAgent(Role.KEEPER, 74, 27);
+        List<Deal> signed = freeSignings(ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1)));
+        assertEquals(List.of(gloves.id()), signed.stream().map(Deal::playerId).toList());
+    }
+
+    @Test
+    void wantingAFreeAgentDependsOnNeedTheWindowAndQuality() {
+        LeaguePlayer good = MarketWorld.player(1, Role.BATTER, 80, 25, false);
+        int ability = PlayerValuation.ability(good.player());
+        assertTrue(ComputerMarket.wantsFreeAgent(good, true, false, 90, 0));
+        assertFalse(ComputerMarket.wantsFreeAgent(good, false, true, 70, 0), "before the user has looked");
+        assertTrue(ComputerMarket.wantsFreeAgent(good, false, false, 70, 12));
+        assertFalse(ComputerMarket.wantsFreeAgent(good, false, false, ability, 13));
+        assertTrue(ComputerMarket.wantsFreeAgent(good, false, true, ability, 13), "to make up the numbers");
     }
 
     @Test

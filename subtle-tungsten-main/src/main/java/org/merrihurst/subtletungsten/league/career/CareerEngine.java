@@ -127,7 +127,8 @@ public final class CareerEngine {
                 .toList();
         List<ClubRoster> amateur = generated.rosters().stream().filter(r -> r.clubId() >= ClubIds.FIRST_AMATEUR)
                 .toList();
-        List<LeaguePlayer> everyone = professional.stream().flatMap(r -> r.players().stream()).toList();
+        List<LeaguePlayer> everyone = new ArrayList<>(professional.stream().flatMap(r -> r.players().stream()).toList());
+        everyone.addAll(generated.freeAgents());
         List<Contract> contracts = professional.stream().flatMap(r -> r.contracts().stream()).toList();
 
         Map<Integer, ClubFinances> finances = new HashMap<>();

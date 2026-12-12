@@ -95,9 +95,11 @@ public final class Board {
         if (club.expectedIncome() <= 0) {
             return Math.max(floor, club.wageBill() * 21 / 20);
         }
+        // Three quarters of income: computer clubs no longer sign every free agent they can afford (ComputerMarket), so
+        // a bigger budget doesn't empty the market, and higher still lets the richest clubs take the titles and bid fees up.
         // Savings are spent slowly, but debts are paid off faster
         long fromBalance = club.balance() / (club.balance() < 0 ? 2 : 4);
-        return Math.max(floor, club.expectedIncome() * 13 / 20 + fromBalance);
+        return Math.max(floor, club.expectedIncome() * 3 / 4 + fromBalance);
     }
 
     /**

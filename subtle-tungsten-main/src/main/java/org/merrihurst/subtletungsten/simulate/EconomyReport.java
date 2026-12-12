@@ -48,6 +48,11 @@ public record EconomyReport(List<Career> careers) {
     static final double MIN_TRANSFERS_PER_CLUB = 0.25;
     static final double MIN_LOANS_PER_CLUB = 0.1;
     static final double MIN_HEADROOM = 0.6;
+    /**
+     * The fewest free agents as good as a typical Division Four player that a window should open with, on average, so
+     * that the user has someone to look at before the computer clubs have had their pick.
+     */
+    static final double MIN_FREE_AGENTS = 30;
     static final double MAX_TOP_TITLE_SHARE = 0.4;
     static final double FOUR_DAY_LOW = 0.50;
     static final double FOUR_DAY_HIGH = 0.60;
@@ -81,6 +86,7 @@ public record EconomyReport(List<Career> careers) {
      * @param loans             players out on loan at the season's end
      * @param headroom          the share of professional clubs paying wages within their board's budget, which is
      *                          what lets them sign, borrow and bid
+     * @param freeAgency        what the free-agent market held and who signed from it
      * @param income            a club's mean operating income, by division
      * @param wages             a club's mean wage bill, by division
      * @param net               a club's mean income less everything it spent, by division
@@ -92,7 +98,7 @@ public record EconomyReport(List<Career> careers) {
      * @param relegated         the clubs that went down
      */
     public record Season(int number, double meanWage, double meanFee, int transfers, int loans, double headroom,
-                         Map<Division, Double> income,
+                         FreeAgency freeAgency, Map<Division, Double> income,
                          Map<Division, Double> wages, Map<Division, Double> net, Shares shares,
                          Map<Division, Integer> administrations, int clubSeasons,
                          Map<Division, Integer> champions, Set<Integer> promoted, Set<Integer> relegated) {
@@ -105,6 +111,22 @@ public record EconomyReport(List<Career> careers) {
             promoted = Set.copyOf(promoted);
             relegated = Set.copyOf(relegated);
         }
+    }
+
+    /**
+     * The free-agent market in a season.
+     *
+     * @param preSeason      free agents as good as a typical Division Four player when the user's pre-season window
+     *                       opened
+     * @param midSeason      the same when the mid-season window opened
+     * @param divisionTwo    free agents as good as a typical Division Two player when the pre-season window opened
+     * @param signings       free agents the computer clubs signed, emergencies included
+     * @param beforeLooking  those of them signed at the turn of the year, before the user's pre-season window opened
+     * @param signingClubs   how many computer clubs signed one
+     * @param computerClubs  how many clubs the computer ran
+     */
+    public record FreeAgency(int preSeason, int midSeason, int divisionTwo, int signings, int beforeLooking,
+                             int signingClubs, int computerClubs) {
     }
 
     public record Career(long seed, List<Season> seasons) {
@@ -291,6 +313,11 @@ public record EconomyReport(List<Career> careers) {
                 "at least " + MIN_LOANS_PER_CLUB, loans >= MIN_LOANS_PER_CLUB));
         checks.add(new Check("Wage headroom", percent(headroom) + " of clubs within their wage budget",
                 "at least " + (int) (MIN_HEADROOM * 100) + "%", headroom >= MIN_HEADROOM));
+        double windowPool = (seasons.stream().mapToInt(s -> s.freeAgency().preSeason()).average().orElse(0)
+                + seasons.stream().mapToInt(s -> s.freeAgency().midSeason()).average().orElse(0)) / 2;
+        checks.add(new Check("Free agents", String.format(Locale.ROOT,
+                "%.0f as good as a typical Division Four player when a window opens", windowPool),
+                "at least " + (int) MIN_FREE_AGENTS, windowPool >= MIN_FREE_AGENTS));
     }
 
     private void inflation(List<Check> checks, String name, java.util.function.ToDoubleFunction<Season> figure) {
@@ -334,14 +361,29 @@ public record EconomyReport(List<Career> careers) {
                         everySeason().stream().mapToInt(x -> x.administrations().getOrDefault(division, 0)).sum()));
             }
         }
-        out.append("Mean wage and fee by third of the career:\n");
+        List<Season> seasons = everySeason();
+        out.append(String.format(Locale.ROOT, "Free agents as good as a typical Division Four player: %.0f at pre-season, %.0f at mid-season"
+                        + " (%.0f as good as Division Two's); "
+                        + "computer clubs signed %.1f a season (%.1f before the user's pre-season look), %.0f%% of them "
+                        + "signing at least one%n",
+                seasons.stream().mapToInt(s -> s.freeAgency().preSeason()).average().orElse(0),
+                seasons.stream().mapToInt(s -> s.freeAgency().midSeason()).average().orElse(0),
+                seasons.stream().mapToInt(s -> s.freeAgency().divisionTwo()).average().orElse(0),
+                seasons.stream().mapToInt(s -> s.freeAgency().signings()).average().orElse(0),
+                seasons.stream().mapToInt(s -> s.freeAgency().beforeLooking()).average().orElse(0),
+                100 * seasons.stream().filter(s -> s.freeAgency().computerClubs() > 0)
+                        .mapToDouble(s -> s.freeAgency().signingClubs() / (double) s.freeAgency().computerClubs())
+                        .average().orElse(0)));
+        out.append("Mean wage, fee and Division Four standard free agents at pre-season by third of the career:\n");
         int years = seasonsPlayed();
         int third = Math.max(1, years / 3);
         for (int part = 0; part < 3; part++) {
             int from = part * third;
             int to = part == 2 ? years : from + third;
-            out.append(String.format(Locale.ROOT, "  seasons %2d-%2d  wage %,10.0f  fee %,10.0f%n", from + 1, to,
-                    meanOver(Season::meanWage, from, to).orElse(0), meanOver(Season::meanFee, from, to).orElse(0)));
+            out.append(String.format(Locale.ROOT, "  seasons %2d-%2d  wage %,10.0f  fee %,10.0f  free agents %4.0f%n",
+                    from + 1, to, meanOver(Season::meanWage, from, to).orElse(0),
+                    meanOver(Season::meanFee, from, to).orElse(0),
+                    meanOver(s -> s.freeAgency().preSeason(), from, to).orElse(0)));
         }
         Map<Integer, Integer> titleCounts = new HashMap<>();
         everySeason().forEach(s -> {
