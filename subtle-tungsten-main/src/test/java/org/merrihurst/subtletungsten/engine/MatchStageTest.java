@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MatchStageTest {
 
@@ -38,7 +40,7 @@ class MatchStageTest {
     @Test
     void aTestStartsInTheMorningSession() {
         assertEquals(new MatchStage(0, true, Workload.freshAtStartOf(MatchType.TEST), MatchType.TEST, Weather.NEUTRAL,
-                        PitchSurface.NEUTRAL, Footmarks.NONE, List.of()),
+                        PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), true),
                 atStart(MatchType.TEST));
     }
 
@@ -66,5 +68,11 @@ class MatchStageTest {
     @Test
     void aOneDayMatchHasNoMorningSession() {
         assertEquals(new MatchStage(0, false).withMatchType(MatchType.FIFTY_OVER), atStart(MatchType.FIFTY_OVER));
+    }
+
+    @Test
+    void onlyAStageOfAMatchIsInOne() {
+        assertTrue(atStart(MatchType.TWENTY_OVER).inMatch());
+        assertFalse(MatchStage.NO_MATCH.withMatchType(MatchType.TWENTY_OVER).inMatch());
     }
 }

@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -118,7 +119,7 @@ class FieldChooserTest {
         for (BowlingArm arm : BowlingArm.values()) {
             Footmarks marks = Footmarks.of(Collections.nCopies(2000, new Footmarks.FollowThrough(
                     End.of(40).opposite(), arm, Angle.OVER_THE_WICKET, 90)));
-            if (TargetChooser.worthAimingAt(marks.patches().getFirst(), BattingHand.RIGHT)) {
+            if (TargetChooser.worthAimingAt(marks.patches().getFirst(), BattingHand.RIGHT, WideLines.TEST)) {
                 rough = marks;
             }
         }

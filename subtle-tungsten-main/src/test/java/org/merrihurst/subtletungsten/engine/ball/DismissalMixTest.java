@@ -277,9 +277,11 @@ class DismissalMixTest {
     @Test
     void aWornPitchHelpsSpinnersHitTheStumpsAndPadsMostOfAll() {
         DismissalMix spinMidway = DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.MIDWAY);
-        DismissalMix spinWorn = DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.WORN);
+        // Worn further than a balanced pitch gets, so that the turn tells
+        PitchAttributes worn = new PitchAttributes(20, 60, 70);
+        DismissalMix spinWorn = DismissalMix.of(FINGER_SPIN, NEUTRAL, worn);
         DismissalMix seamMidway = DismissalMix.of(FAST_MEDIUM, NEUTRAL, PitchAttributes.MIDWAY);
-        DismissalMix seamWorn = DismissalMix.of(FAST_MEDIUM, NEUTRAL, PitchAttributes.WORN);
+        DismissalMix seamWorn = DismissalMix.of(FAST_MEDIUM, NEUTRAL, worn);
         assertTrue(spinWorn.lbw() / spinMidway.lbw() > seamWorn.lbw() / seamMidway.lbw(),
                 spinWorn + " vs " + seamWorn);
         assertTrue(spinWorn.lbw() > spinMidway.lbw() * 1.2, spinWorn + " vs " + spinMidway);

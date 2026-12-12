@@ -71,8 +71,14 @@ class SituationalBattingApproachChooserTest {
     @Test
     void chasingSidesAttackWhenFallingBehindTheRate() {
         assertEquals(ATTACK, chooser.choose(chasing(FIFTY_OVER, 300, 50, 100, 2, 30)), "10 an over needed");
-        assertEquals(ATTACK, chooser.choose(chasing(TWENTY_OVER, 180, 20, 40, 1, 8)), "11.7 an over needed");
+        assertEquals(ATTACK, chooser.choose(chasing(TWENTY_OVER, 200, 20, 40, 1, 8)), "13.3 an over needed");
         assertEquals(NEUTRAL, chooser.choose(chasing(FIFTY_OVER, 250, 50, 100, 2, 25)), "6 an over needed");
+    }
+
+    @Test
+    void aLimitedOversChaseHasTimeToCatchUpBeforeItAttacks() {
+        assertEquals(NEUTRAL, chooser.choose(chasing(TWENTY_OVER, 180, 20, 40, 1, 8)), "11.7 an over needed");
+        assertEquals(ATTACK, chooser.choose(chasing(TEST, 250, 70, 100, 2, 30)), "3.75 an over needed in a Test");
     }
 
     @Test

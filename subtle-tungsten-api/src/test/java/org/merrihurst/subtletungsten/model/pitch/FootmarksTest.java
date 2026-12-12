@@ -61,8 +61,8 @@ class FootmarksTest {
         PitchSpot spot = footmarks.patches().getFirst().centre();
         PitchAttributes fresh = footmarks.apply(SURFACE, End.A, spot, 0);
         PitchAttributes dry = footmarks.apply(SURFACE, End.A, spot, 1);
-        assertEquals(new PitchAttributes(50, 41, 61), fresh);
-        assertEquals(new PitchAttributes(50, 57, 93), dry);
+        assertEquals(new PitchAttributes(50, 45, 51), fresh);
+        assertEquals(new PitchAttributes(50, 67, 67), dry);
         assertEquals(dry, footmarks.apply(SURFACE, End.A, spot, 2));
     }
 

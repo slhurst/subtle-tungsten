@@ -4,13 +4,14 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 
 /**
  * The sort of pitch a match is played on: where its attributes start and end, and how many features of each kind it
- * has. {@link #BALANCED} follows the curve every pitch did before there were types.
+ * has. {@link #BALANCED} follows the curve every pitch did before there were types. Each type's spin rises half as
+ * steeply over a match as it once did, about the same midpoint (see {@link PitchAttributes#FRESH}).
  */
 public enum PitchType {
     BALANCED("Balanced pitch", PitchAttributes.FRESH, PitchAttributes.WORN, 1, 1, 1),
-    GREEN_SEAMER("Green seamer", new PitchAttributes(90, 10, 5), new PitchAttributes(45, 50, 50), 0, 1, 1),
-    DUSTBOWL("Dustbowl", new PitchAttributes(50, 20, 40), new PitchAttributes(10, 70, 95), 3, 2, 1),
-    ROAD("Road", new PitchAttributes(45, 5, 10), new PitchAttributes(20, 35, 45), 1, 0, 0);
+    GREEN_SEAMER("Green seamer", new PitchAttributes(90, 10, 16), new PitchAttributes(45, 50, 39), 0, 1, 1),
+    DUSTBOWL("Dustbowl", new PitchAttributes(50, 20, 54), new PitchAttributes(10, 70, 81), 3, 2, 1),
+    ROAD("Road", new PitchAttributes(45, 5, 19), new PitchAttributes(20, 35, 36), 1, 0, 0);
 
     private final String label;
     private final PitchAttributes fresh;

@@ -80,7 +80,8 @@ class MatchInsightsTest {
         assertEquals(20, insight.scheduledOvers());
         assertNull(insight.target());
         assertEquals("New ball", insight.conditions().ball());
-        assertEquals("Fresh pitch", insight.conditions().pitch());
+        // A one-day pitch barely wears, so it plays about as a typical one does from start to finish
+        assertEquals("Used pitch", insight.conditions().pitch());
         assertEquals("Cloudy", insight.conditions().weather());
     }
 

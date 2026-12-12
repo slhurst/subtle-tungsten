@@ -6,14 +6,28 @@ package org.merrihurst.subtletungsten.model;
  */
 public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
 
-    public static final PitchAttributes FRESH = new PitchAttributes(70, 10, 10);
-    public static final PitchAttributes WORN = new PitchAttributes(20, 60, 70);
+    /**
+     * Spin rises over a match from here to {@link #WORN}'s, but only half as steeply as it once did, from 10 to 70: a
+     * fresh pitch gives a finger spinner some grip, and the rough (see {@code Footmarks}) does the rest late on. At
+     * the old slope spinners took about an eighth of a Test's first-innings wickets and two fifths of its fourth's.
+     * The midpoint is unchanged, so {@link #MIDWAY} is too.
+     */
+    public static final PitchAttributes FRESH = new PitchAttributes(70, 10, 25);
+    public static final PitchAttributes WORN = new PitchAttributes(20, 60, 55);
     /**
      * Halfway between {@link #FRESH} and {@link #WORN}, so it's the pitch a whole match averages out to. An innings
      * played outside a match, such as in the batch simulator, uses this so that it favours neither seam nor spin, nor
      * bat nor ball.
      */
     public static final PitchAttributes MIDWAY = at(0.5);
+
+    /**
+     * How much of its wear a pitch shows in a match played in a single day, compared with one spread over days: its
+     * attributes only go from this far short of {@link #MIDWAY}'s to as far past them, rather than from fresh to worn.
+     * A one-day pitch barely wears, and when it wore fully the side batting second faced far more uneven bounce and
+     * spin than the side batting first.
+     */
+    public static final double ONE_DAY_WEAR = 0.3;
 
     /**
      * How much of a day's fall in seam movement comes back overnight, as moisture gets back into the pitch. Half
@@ -34,7 +48,8 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
      * Uneven bounce and spin rise steadily over the match. Seam movement falls through each day and partly recovers
      * overnight, so each day starts with less than the day before. It still runs from {@link #FRESH} at the start to
      * {@link #WORN} at the end, and over the match it averages out to {@link #MIDWAY}'s, whatever the number of days,
-     * so seamers do about as well over a whole match as before the days counted.
+     * so seamers do about as well over a whole match as before the days counted. A match played in a single day only
+     * gets {@link #ONE_DAY_WEAR} of the way from midway towards either end.
      *
      * @param progress how far through the match it is, from 0 at the start to 1 at the end; values outside that range
      *                 are clamped to it
@@ -58,6 +73,10 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
             throw new IllegalArgumentException("days must be at least 1, not " + days);
         }
         double p = Math.clamp(progress, 0, 1);
+        if (days == 1) {
+            // Halfway through it's still the midway pitch, so an innings played outside a match is unchanged
+            p = 0.5 + (p - 0.5) * ONE_DAY_WEAR;
+        }
         // The last day runs right up to the end of the match, rather than a new day starting at the very end
         int day = Math.min((int) (p * days), days - 1);
         double throughDay = p * days - day;

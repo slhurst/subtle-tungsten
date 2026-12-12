@@ -10,7 +10,8 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
 /**
  * Plays the way a captain would tell batters to from the dressing room, by a few rules of thumb.
  * <ul>
- *     <li>Chasing, a side attacks when the rate it needs is well above a normal scoring rate for the format, and
+ *     <li>Chasing, a side attacks when the rate it needs is well above a normal scoring rate for the format (further
+ *     above it in limited-overs cricket), and
  *     takes no risks when it's well below and only the tail is left.</li>
  *     <li>In a Test a draw is worth saving, so a side chasing a target it can't reach, or can only reach by risking
  *     its last few wickets, bats the time out instead. A target that's well within reach, though, is worth chasing
@@ -28,10 +29,17 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
 public final class SituationalBattingApproachChooser {
 
     /**
-     * A chase needing more than this many times the format's normal rate is falling behind, so the side attacks, or
-     * in a Test, without the wickets to risk it, gives up the chase.
+     * A Test chase needing more than this many times the normal rate is falling behind, so the side attacks, or,
+     * without the wickets to risk it, gives up the chase.
      */
     static final double BEHIND = 1.2;
+
+    /**
+     * A limited-overs chase needing more than this many times the format's normal rate attacks. It's later than a
+     * Test side gives up, as a one-day side has the wickets to catch up with: when sides attacked from
+     * {@link #BEHIND}, chases fell away and runs per wicket batting second were well under batting first's.
+     */
+    static final double LIMITED_OVERS_BEHIND = 1.6;
 
     /**
      * A Test chase needing more than this many times the normal rate is out of reach, so the side plays for a draw.
@@ -75,7 +83,7 @@ public final class SituationalBattingApproachChooser {
                 }
                 return share > BEHIND ? ATTACK : NEUTRAL;
             }
-            if (share > BEHIND) {
+            if (share > LIMITED_OVERS_BEHIND) {
                 return ATTACK;
             }
             if (share < AHEAD) {

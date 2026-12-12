@@ -400,7 +400,7 @@ class MatchTest {
         // Only the overs matter here; the score just has to fit into one over (10 wickets in one over can't happen)
         Match match = match(t, innings(a, b, t, 10, 4).overs(1), inProgress(innings(b, a, t, 5, 0).overs(1)));
         assertEquals(4, match.oversElapsed());
-        assertEquals(11, match.pitch().spin(), "spin is 10.53 after 4 overs, but 10.27 after 2");
+        assertEquals(69, match.pitch().seamMovement(), "seam movement is 69.26 after 4 overs, but 69.63 after 2");
     }
 
     @Test
@@ -408,7 +408,8 @@ class MatchTest {
         MatchType t20 = MatchType.TWENTY_OVER;
         Match match = match(t20, innings(a, b, t20, 90, 10).overs(12), innings(b, a, t20, 91, 2).overs(15));
         assertTrue(match.isComplete());
-        assertEquals(new PitchAttributes(36, 44, 51), match.pitch());
+        // 27 overs of 40 is 0.675 of the way, which a one-day pitch takes as 0.5525 (see PitchAttributes.ONE_DAY_WEAR)
+        assertEquals(new PitchAttributes(42, 38, 42), match.pitch());
     }
 
     @Test

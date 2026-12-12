@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -206,6 +207,15 @@ class TargetChooserTest {
         BowlingSituation marked = stock.withRough(List.of(
                 new Footmarks.Rough(End.B, new PitchSpot(3.5, 40), 0.5),
                 new Footmarks.Rough(End.B, new PitchSpot(3.5, -40), 0.05)));
+
+        assertEquals(TargetChooser.choose(stock), TargetChooser.choose(marked));
+    }
+
+    @Test
+    void spinnersLeaveRoughNearAStrictWideLineAlone() {
+        BowlingSituation stock = BowlingSituation.of(aimer(BowlingStyle.FINGER_SPIN, 55), facer(BattingHand.LEFT))
+                .withWideLines(WideLines.TWENTY_OVER);
+        BowlingSituation marked = stock.withRough(List.of(new Footmarks.Rough(End.B, new PitchSpot(3.5, 40), 0.5)));
 
         assertEquals(TargetChooser.choose(stock), TargetChooser.choose(marked));
     }

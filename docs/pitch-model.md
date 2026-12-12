@@ -18,17 +18,52 @@ Bowlers choose their own targets; the user sees where the balls land. A user's b
 
 ## Status
 
-All eight steps are done. Still open:
+All eight steps are done, and the late-match tuning is settled. With `MatchCalibration` playing whole matches
+(`InningsSimulator.matchAnalysis`: 1000 of each multi-day format, 2000 of each one-day one), every figure is on target:
 
-- Late-match batting is too easy. `MatchCalibration` plays whole matches (`InningsSimulator.matchAnalysis`), and the
-  rough's effect was doubled against it: runs per wicket in a Test's fourth innings fell from 90% of the first
-  innings' to 89%, against a target of 65-85% (real Tests are, roughly, nearer 75%), while the third innings' came
-  into range, from 94% to 92%. Rough three or four times as strong only reached 86-87% when tried, while stumpings in
-  the fourth innings passed 5%, so the rest belongs to the pitch's wear (`PitchType`) or to batting last under a
-  chase, not to the rough.
-- The spinners' share of the wickets climbs steeply over a Test: about 12% in the first innings and 39% in the
-  fourth, which is probably steeper than real Tests. Over whole matches it's 23%, which is in range. In T20 matches
-  it's 17%, just under the target.
+| Measure                          | Before | Now  | Target |
+|----------------------------------|--------|------|--------|
+| Test innings 2 runs/wkt vs 1st   | 0.92   | 0.88 | 0.88-1.03 |
+| Test innings 3 runs/wkt vs 1st   | 0.91   | 0.84 | 0.76-0.93 |
+| Test innings 4 runs/wkt vs 1st   | 0.87   | 0.79 | 0.65-0.85 |
+| Four-day innings 4 runs/wkt vs 1st | 0.94 | 0.83 | 0.65-0.85 |
+| Test spin wickets by innings (%) | 12, 17, 28, 38 | 14, 20, 28, 33 | |
+| Test spin wickets over the match | 23%    | 23%  | 20-35% |
+| Test stumpings in innings 4      | 4.5%   | 2.7% | |
+| 50-over innings 2 runs/wkt vs 1st | 0.93  | 0.89 | 0.88-1.08 |
+| 50-over spin wickets             | 21%    | 26%  | 20-35% |
+| T20 innings 2 runs/wkt vs 1st    | 0.91   | 0.89 | 0.88-1.08 |
+| T20 spin wickets                 | 17%    | 21%  | 20-35% |
+
+What did it:
+
+- **Uneven bounce counts for more, and for seamers most** (`AttributeBasedBallCalculator`): 0.8 rating points a
+  point for a seamer, 0.2 for a spinner, where it was 0.4 for both. Every bowler gets harder to face as the pitch
+  wears, which the rough alone couldn't do: three or four times the rough only reached 86-87% in the fourth innings,
+  with stumpings past 5%.
+- **Spin rises half as steeply over a match** (`PitchAttributes.FRESH` and `WORN`, each `PitchType`), about the same
+  midpoint, and **the rough turns half as much** as before (`Footmarks.MAX_EXTRA_SPIN`, 40) but bounces more
+  unevenly (`MAX_EXTRA_BOUNCE`, 55 from 40), which keeps a four-day match's fourth innings in range. The captain's swing
+  from seam to spin over a match is halved with it (`BasedOnPreviousSpellBowlerChooser.PREFERENCE_PER_PROGRESS`).
+- **A one-day pitch barely wears** (`PitchAttributes.ONE_DAY_WEAR`): it goes only 30% of the way from midway towards
+  fresh or worn, so the side batting second in a T20 doesn't face a fully worn pitch.
+- **Spinners leave rough near the wide line alone** (`TargetChooser.worthAimingAt`, given the format's `WideLines`
+  through `BowlingSituation.wideLines`): in a T20's second innings they had been aiming at the rough 40 cm outside
+  the off stump, 4 cm inside the wide line, and gave away nearly six extras an over, which is what had held the
+  one-day second innings' runs per wicket up. Without those wides the 50-over wide lines came in to 47 and 30 cm,
+  and with less turn from the rough a Test's came in to 76 and 48, so that wides still come at about the rate drawn
+  without landings.
+- **One-day captains bowl spin through the middle overs** and keep seamers for the death
+  (`BasedOnPreviousSpellBowlerChooser.MIDDLE_OVERS_SPIN_PREFERENCE`), and **a one-day chase attacks only once it
+  needs 1.6 times the par rate** (`SituationalBattingApproachChooser.LIMITED_OVERS_BEHIND`), not 1.2. The first
+  doesn't apply to an innings outside a match (`MatchStage.inMatch`), and such an innings has no chase, so the batch
+  simulator's neutral mode is unchanged.
+
+The neutral mode draws and decides exactly as before, so `InningsSimulatorDeterminismTest` is unchanged; the detailed
+mode's figures moved, and its determinism test was re-pinned.
+
+The second innings of a one-day match is near the bottom of its range, and so is a Test's. Real chases are too, as a chase that is lost
+tends to collapse, so the range may want lowering rather than the chase easing further.
 
 ## Principles
 

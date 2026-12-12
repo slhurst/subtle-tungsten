@@ -3,7 +3,10 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -49,13 +52,15 @@ import java.util.stream.Collectors;
 public final class BasedOnPreviousSpellBowlerChooser {
 
     /**
-     * How far the chooser's preference swings between seam and spin over the match, in rating points. It scales with
-     * the distance from halfway: at the start a seamer is credited with half of this, 10 points, and a spinner
-     * debited with the same, and at the end the reverse. So at either end a bowler of the favoured style is preferred
-     * over one rated up to this many points higher. Halfway through it credits nobody, so a choice outside a match is
-     * just by rating.
+     * How far the chooser's preference swings between seam and spin over a multi-day match, in rating points. It
+     * scales with the distance from halfway: at the start a seamer is credited with half of this, 5 points, and a
+     * spinner debited with the same, and at the end the reverse. So at either end a bowler of the favoured style is
+     * preferred over one rated up to this many points higher. Halfway through it credits nobody, so a choice outside a
+     * match is just by rating. A one-day pitch wears less (see {@link PitchAttributes#ONE_DAY_WEAR}), and the
+     * preference swings less with it. It was twice this when spin rose twice as steeply over a match, and spinners
+     * then bowled more than a third of a Test's fourth-innings overs and fewer than a sixth of its first's.
      */
-    static final double PREFERENCE_PER_PROGRESS = 20;
+    static final double PREFERENCE_PER_PROGRESS = 10;
 
     /**
      * Rating points the chooser credits a seamer with in the first session of a day. It's smaller than the swing over
@@ -97,6 +102,15 @@ public final class BasedOnPreviousSpellBowlerChooser {
      * rough does more for a spinner than the angle does.
      */
     static final double ROUGH_PREFERENCE = 10;
+
+    /**
+     * Rating points the chooser credits a spinner with in a limited-overs innings' middle overs, and debits them with
+     * at the death. Captains bowl their spinners through the middle, when the field is spread and taking pace off the
+     * ball is hardest to score off, and keep their seamers' overs for the end. Without it, spinners came on late in
+     * the innings, so a chase that was won early never saw their overs, and they took under a fifth of a T20's
+     * wickets.
+     */
+    static final double MIDDLE_OVERS_SPIN_PREFERENCE = 30;
 
     /**
      * The share of an over's balls each batter at the crease is expected to face, so how much of a weakness of theirs
@@ -153,7 +167,8 @@ public final class BasedOnPreviousSpellBowlerChooser {
         ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
         double rough = roughPreference(stage, End.of(size).opposite(), batters);
         List<Player> available = sortByBowling(eligible, stage, batters, tiredness,
-                p -> strengths.applyAsDouble(p) + (p.bowlingAttributes().style().isSpin() ? rough : 0));
+                p -> strengths.applyAsDouble(p)
+                        + (p.bowlingAttributes().style().isSpin() ? rough + phasePreference(stage, size) : 0));
         List<Player> notJustOff = available.stream()
                 .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
                 .toList();
@@ -167,6 +182,24 @@ public final class BasedOnPreviousSpellBowlerChooser {
                 .or(() -> notJustOff.stream().findFirst())
                 .or(() -> available.stream().findFirst())
                 .orElseThrow(() -> new IllegalStateException("Nobody in " + team.name() + " can bowl the next over"));
+    }
+
+    /**
+     * What a spinner is worth for the next over in a limited-overs match, by the phase of the innings: credited with
+     * {@link #MIDDLE_OVERS_SPIN_PREFERENCE} in the middle overs and debited with as much at the death. An innings
+     * outside a match, as the batch simulator plays it, has no phases worth planning for, so it credits nobody there.
+     *
+     * @param oversBowled the overs bowled so far in the innings
+     */
+    static double phasePreference(MatchStage stage, int oversBowled) {
+        if (!stage.inMatch() || stage.matchType().isMultiDay()) {
+            return 0;
+        }
+        return switch (InningsPhase.of(stage.matchType(), stage.matchType().getMaxOvers(), oversBowled)) {
+            case MIDDLE_OVERS -> MIDDLE_OVERS_SPIN_PREFERENCE;
+            case DEATH_OVERS -> -MIDDLE_OVERS_SPIN_PREFERENCE;
+            case POWERPLAY, NONE -> 0;
+        };
     }
 
     private static long oversBowled(Player bowler, ImmutableList<Over> previousOvers) {
@@ -204,7 +237,8 @@ public final class BasedOnPreviousSpellBowlerChooser {
         long exposed = batters.stream()
                 .filter(batter -> stage.footmarks().patches().stream()
                         .anyMatch(r -> r.end() == pitchingAt
-                                && TargetChooser.worthAimingAt(r, batter.battingAttributes().hand())))
+                                && TargetChooser.worthAimingAt(r, batter.battingAttributes().hand(),
+                                WideLines.of(stage.matchType()))))
                 .count();
         return exposed * ROUGH_PREFERENCE / 2;
     }
@@ -229,7 +263,7 @@ public final class BasedOnPreviousSpellBowlerChooser {
      */
     static double pitchPreference(BowlingAttributes bowling, MatchStage stage) {
         double spinFavoured = (Math.clamp(stage.progress(), 0, 1) - MatchStage.NO_MATCH.progress())
-                * PREFERENCE_PER_PROGRESS;
+                * PREFERENCE_PER_PROGRESS * (stage.matchType().isMultiDay() ? 1 : PitchAttributes.ONE_DAY_WEAR);
         if (bowling.style().isSpin()) {
             return spinFavoured;
         }

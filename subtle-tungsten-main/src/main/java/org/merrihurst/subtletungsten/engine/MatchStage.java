@@ -24,16 +24,20 @@ import java.util.Objects;
  *                     {@link PitchSurface#visible()})
  * @param footmarks    the rough bowlers have scuffed into it
  * @param patches      the low patches and high spots found out about so far (see {@link Match#learntPatches()})
+ * @param inMatch      whether the innings is part of a match, rather than played on its own as the batch simulator
+ *                     plays one to check the odds, where only the bowlers and the conditions count
  */
 public record MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType,
-                         Weather weather, PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches) {
+                         Weather weather, PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches,
+                         boolean inMatch) {
 
     /**
      * The stage to assume when an innings isn't part of a match: halfway, and not in any particular session, so it
      * favours neither seam nor spin, with every bowler fresh at the start of the innings and no breaks, in neutral
      * weather on a neutral pitch. It's taken to be a Test unless told otherwise.
      */
-    public static final MatchStage NO_MATCH = new MatchStage(0.5, false);
+    public static final MatchStage NO_MATCH = new MatchStage(0.5, false, Workload.NONE, MatchType.TEST, Weather.NEUTRAL,
+            PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), false);
 
     public MatchStage {
         Objects.requireNonNull(workload, "workload");
@@ -49,7 +53,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage(double progress, boolean firstSession, Workload workload) {
         this(progress, firstSession, workload, MatchType.TEST, Weather.NEUTRAL, PitchSurface.NEUTRAL,
-                Footmarks.NONE, List.of());
+                Footmarks.NONE, List.of(), true);
     }
 
     /**
@@ -69,48 +73,54 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public static MatchStage of(Match match, Workload workload) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
-                match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches());
+                match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches(), true);
     }
 
     /**
      * @return this stage, with the bowlers' workload replaced
      */
     public MatchStage withWorkload(Workload workload) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch);
     }
 
     /**
      * @return this stage, in a match of the given format
      */
     public MatchStage withMatchType(MatchType matchType) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch);
     }
 
     /**
      * @return this stage, with the weather replaced
      */
     public MatchStage withWeather(Weather weather) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch);
     }
 
     /**
      * @return this stage, on the given pitch, of which only what can be seen is kept
      */
     public MatchStage withPitch(PitchSurface pitch) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch);
     }
 
     /**
      * @return this stage, with this rough on the pitch
      */
     public MatchStage withFootmarks(Footmarks footmarks) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch);
     }
 
     /**
      * @return this stage, with these patches found out about
      */
     public MatchStage withPatches(List<PitchFeature> patches) {
-        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches);
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch);
     }
 }
