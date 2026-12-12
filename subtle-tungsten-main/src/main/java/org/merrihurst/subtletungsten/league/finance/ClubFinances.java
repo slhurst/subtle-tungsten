@@ -1,7 +1,10 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Where a club's money stands.
@@ -21,15 +24,21 @@ public record ClubFinances(int clubId, Ledger ledger, List<BankLoan> loans, Para
      * saves from before they had ids, which all read as 0.
      */
     private static List<BankLoan> numbered(List<BankLoan> loans) {
-        java.util.Set<Integer> used = new java.util.HashSet<>();
-        boolean fine = loans.stream().allMatch(l -> l.id() > 0 && used.add(l.id()));
-        if (fine) {
+        Set<Integer> used = new HashSet<>();
+        boolean[] keeps = new boolean[loans.size()];
+        boolean allKept = true;
+        for (int i = 0; i < keeps.length; i++) {
+            keeps[i] = loans.get(i).id() > 0 && used.add(loans.get(i).id());
+            allKept &= keeps[i];
+        }
+        if (allKept) {
             return List.copyOf(loans);
         }
-        List<BankLoan> result = new java.util.ArrayList<>();
-        int next = 1;
-        for (BankLoan loan : loans) {
-            result.add(loan.withId(next++));
+        // Loans that already have an id keep it, as notices pair loans by id from one week to the next
+        int next = used.stream().mapToInt(Integer::intValue).max().orElse(0) + 1;
+        List<BankLoan> result = new ArrayList<>();
+        for (int i = 0; i < keeps.length; i++) {
+            result.add(keeps[i] ? loans.get(i) : loans.get(i).withId(next++));
         }
         return List.copyOf(result);
     }

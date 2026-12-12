@@ -117,6 +117,13 @@ class CareerStateRoundTripTest {
     }
 
     @Test
+    void loansThatHaveIdsKeepThemWhenAnotherNeedsOne() {
+        ClubFinances finances = ClubFinances.opening(1, 10).withLoans(List.of(
+                new BankLoan(7, 100, 10, 5, 90), new BankLoan(100, 10, 5, 90), new BankLoan(3, 100, 10, 5, 90)));
+        assertEquals(List.of(7, 8, 3), finances.loans().stream().map(BankLoan::id).toList());
+    }
+
+    @Test
     void loansWithoutDistinctIdsAreNumbered() {
         ClubFinances finances = ClubFinances.opening(1, 10).withLoans(List.of(
                 new BankLoan(100, 10, 5, 90), new BankLoan(100, 10, 5, 90), BankLoan.of(500, 2)));

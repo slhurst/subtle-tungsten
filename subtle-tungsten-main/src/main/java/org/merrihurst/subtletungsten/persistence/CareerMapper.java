@@ -31,7 +31,8 @@ public final class CareerMapper {
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            // A field added since a save was made reads as 0 or false, which each record then fills in
+            // A record component missing from an older save reads as null, which for a primitive would be refused; reading it
+            // as 0 or false lets the record's constructor fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .build();
 
