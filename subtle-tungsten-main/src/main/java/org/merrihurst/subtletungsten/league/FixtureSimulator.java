@@ -27,6 +27,7 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -92,6 +93,60 @@ public class FixtureSimulator {
      *              Its player team is the home side, though neither is the user's
      */
     public record Simulation(Match match, PlayedFixture played) {
+    }
+
+    /**
+     * The generators after the match's own draws of form, which every fixture splits in the same order whether it's
+     * simulated or played by the user, so that both find the same weather, pitch and coin.
+     */
+    private record Splits(SplittableRandom toss, SplittableRandom weather, SplittableRandom ground) {
+        static Splits of(int seed) {
+            SplittableRandom formRandom = new SplittableRandom(seed);
+            // The form of the two XIs, one draw a player
+            for (int i = 0; i < 22; i++) {
+                Form.draw(formRandom);
+            }
+            // Fielding, umpiring, delivering, the neutral pitch and strokeplay
+            for (int i = 0; i < 5; i++) {
+                Objects.requireNonNull(formRandom.split());
+            }
+            return new Splits(formRandom.split(), formRandom.split(), formRandom.split());
+        }
+    }
+
+    /**
+     * @return the weather of a fixture of this format and seed, as {@link #play} draws it (on its first day, for a cup
+     * tie)
+     */
+    public MatchWeather weatherOf(MatchType type, int seed) {
+        SplittableRandom weather = Splits.of(seed).weather();
+        return rainForecast.addTo(WeatherForecast.draw(type, weather), type, weather);
+    }
+
+    /**
+     * @return which way the coin lands for a fixture of this seed, as {@link #play} flips it
+     */
+    public static Toss.Coin coinOf(int seed) {
+        return Splits.of(seed).toss().nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;
+    }
+
+    /**
+     * @return the pitch a ground of this leaning prepares for a fixture of this seed, as {@link #play} draws it
+     */
+    public static PitchSurface surfaceOf(PitchType leaning, int seed) {
+        return PitchPreparation.draw(leaning, Splits.of(seed).ground());
+    }
+
+    /**
+     * Draws the match's own form onto two sides that carry what they have from earlier matches, as {@link #play} does.
+     *
+     * @return the home side first, then the away side
+     */
+    public static List<Team> formed(Team home, Team away, int seed) {
+        SplittableRandom formRandom = new SplittableRandom(seed);
+        // The away side is drawn first, as in the simulator
+        Team formedAway = Form.drawOnto(away, formRandom);
+        return List.of(Form.drawOnto(home, formRandom), formedAway);
     }
 
     public PlayedFixture play(FixtureSetup setup) {

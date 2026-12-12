@@ -37,6 +37,7 @@ import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.MarketRound;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
@@ -45,7 +46,9 @@ import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
-import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -320,6 +323,19 @@ final class Weekly {
     }
 
     /**
+     * @return the share of the day's play the rain in the forecast takes, from 0 to 1, counting a limited-overs match's
+     * day as its two innings
+     */
+    static double rainShare(MatchWeather forecast, MatchType type, int day) {
+        int from = type.isMultiDay() ? day * type.getOversPerDay() : 0;
+        int length = type.isMultiDay() ? type.getOversPerDay() : type.getMaxOvers();
+        int lost = forecast.stoppages().stream()
+                .filter(s -> s.cause() == Stoppage.Cause.RAIN && s.from() >= from && s.from() < from + length)
+                .mapToInt(Stoppage::overs).sum();
+        return Math.min(1, (double) lost / length);
+    }
+
+    /**
      * Works out a fixture's crowds, its cup money and its travel, and adds them to the clubs' takings.
      */
     private void gate(Career career, Clubs clubs, Fixture fixture, FixtureResult result, RandomGenerator random,
@@ -340,6 +356,9 @@ final class Weekly {
         var matchDays = SeasonCalendar.matchDays(fixture, professional);
         int capacity = neutral ? clubs.ground(0).capacity() : clubs.capacity(home);
         boolean lit = clubs.ground(owner).floodlights();
+        // The weather the fixture is played in, which the forecast the public went on
+        MatchType type = FixtureSetup.matchType(fixture.format());
+        MatchWeather forecast = simulator.weatherOf(type, FixtureSimulator.seedFor(career.seed(), fixture.id()));
         long gate = 0;
         double fillTotal = 0;
         long crowdTotal = 0;
@@ -351,7 +370,7 @@ final class Weekly {
                     .withRivalry(repository.rivalry(home, away).map(r -> r.strength()).orElse(0))
                     .withDay(day, holiday)
                     .withFloodlights(lit && matchDays.evening())
-                    .withWeather(Weather.Sky.CLOUDY, washedOut ? 0.9 : 0.2, washedOut);
+                    .withWeather(forecast.skyOn(d + 1), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
             if (fixture.isCup()) {
                 matchDay = matchDay.asCupTie(neutral);
             }
@@ -468,18 +487,35 @@ final class Weekly {
 
     // Popularity and the boards
 
+    /**
+     * How far above their division's typical player someone must be to draw a crowd of their own, which is as far above
+     * as the market lets a club look for a signing.
+     */
+    static final int STAR_MARGIN = 8;
+
+    /**
+     * @return how many of a club's players stand out in their division
+     */
+    static int stars(MarketBook book, int clubId, Division division) {
+        double typical = book.typicalAbility(division);
+        return (int) book.ownPlayers(clubId).stream()
+                .filter(p -> PlayerValuation.ability(p.player()) - typical > STAR_MARGIN).count();
+    }
+
     private Career people(Career career, Clubs clubs, MarketBook book, int week, List<NewsItem> news,
                           List<Decision> arrivals) {
         Map<Division, LeagueTable> tables = Tables.all(career);
         Map<Long, FixtureResult> byId = new HashMap<>();
         career.competition().results().forEach(r -> byId.put(r.fixtureId(), r));
         Map<Integer, Popularity> popularity = new HashMap<>(career.money().popularity());
+        Set<Integer> professional = book.clubs().stream().map(c -> c.clubId()).collect(Collectors.toSet());
         List<ClubProgress> progress = new ArrayList<>();
         for (Map.Entry<Integer, Division> entry : career.competition().divisions().entrySet()) {
             int clubId = entry.getKey();
             double rate = recentWinRate(career, clubId, byId);
             int cupRounds = Math.max(0, career.competition().cup().reached().getOrDefault(clubId, 1) - 1);
-            popularity.put(clubId, popularity.getOrDefault(clubId, Popularity.ORDINARY).weekly(rate, cupRounds, 0));
+            popularity.put(clubId, popularity.getOrDefault(clubId, Popularity.ORDINARY).weekly(rate, cupRounds,
+                    professional.contains(clubId) ? stars(book, clubId, entry.getValue()) : 0));
             LeagueTable table = tables.get(entry.getValue());
             Standing standing = table.standingOf(clubId);
             List<Double> fills = career.money().fills().getOrDefault(clubId, List.of());

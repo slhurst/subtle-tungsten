@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.market.MarketState;
 
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.UUID;
 
 /**
  * A career at one moment, immutable like everything in it. Each slice belongs to a subsystem: the market's state,
@@ -18,10 +19,12 @@ import java.util.OptionalInt;
  * @param market the players, their contracts and loans, and the clubs' cash and wage budgets as the market last saw them
  * @param own    the user's decisions about their fixtures this week
  * @param news   the latest first
+ * @param id     tells this career from any other of the same seed that the client has had, so that what's made for
+ *               one (its matches) isn't mistaken for another's; {@code null} for one from before it had one
  */
 public record Career(long seed, int season, int week, String userName, World world, MarketState market,
                      Squads squads, Competition competition, Money money, ManagementState management,
-                     List<NewsItem> news, List<OwnFixture> own) {
+                     List<NewsItem> news, List<OwnFixture> own, UUID id) {
 
     /**
      * How many items of news a career keeps.
@@ -31,6 +34,20 @@ public record Career(long seed, int season, int week, String userName, World wor
     public Career {
         news = List.copyOf(news);
         own = List.copyOf(own);
+    }
+
+    /**
+     * A career without an {@link #id}.
+     */
+    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
+                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
+                  List<OwnFixture> own) {
+        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, null);
+    }
+
+    public Career withId(UUID newId) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
+                own, newId);
     }
 
     /**
@@ -50,27 +67,27 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career at(int newSeason, int newWeek) {
         return new Career(seed, newSeason, newWeek, userName, world, market, squads, competition, money, management,
-                news, own);
+                news, own, id);
     }
 
     public Career withMarket(MarketState newMarket) {
         return new Career(seed, season, week, userName, world, newMarket, squads, competition, money, management,
-                news, own);
+                news, own, id);
     }
 
     public Career withSquads(Squads newSquads) {
         return new Career(seed, season, week, userName, world, market, newSquads, competition, money, management,
-                news, own);
+                news, own, id);
     }
 
     public Career withCompetition(Competition newCompetition) {
         return new Career(seed, season, week, userName, world, market, squads, newCompetition, money, management,
-                news, own);
+                news, own, id);
     }
 
     public Career withMoney(Money newMoney) {
         return new Career(seed, season, week, userName, world, market, squads, competition, newMoney, management,
-                news, own);
+                news, own, id);
     }
 
     /**
@@ -85,12 +102,12 @@ public record Career(long seed, int season, int week, String userName, World wor
             kept = squads.withDesk(Desk.EMPTY);
         }
         return new Career(seed, season, week, userName, world, market, kept, competition, money, newManagement,
-                news, own);
+                news, own, id);
     }
 
     public Career withOwn(List<OwnFixture> newOwn) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, newOwn);
+                news, newOwn, id);
     }
 
     /**
@@ -103,6 +120,6 @@ public record Career(long seed, int season, int week, String userName, World wor
         List<NewsItem> all = new java.util.ArrayList<>(added.reversed());
         all.addAll(news);
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                all.stream().limit(NEWS_KEPT).toList(), own);
+                all.stream().limit(NEWS_KEPT).toList(), own, id);
     }
 }

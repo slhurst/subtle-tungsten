@@ -84,7 +84,7 @@ public class CareerService {
         } finally {
             founding.release();
         }
-        if (!careers.start(clientId, founded, replace)) {
+        if (!careers.start(clientId, founded.withId(UUID.randomUUID()), replace)) {
             throw new CareerExists();
         }
     }
@@ -143,13 +143,24 @@ public class CareerService {
             if (existing.isPresent()) {
                 return Change.unchanged(existing.get().matchId());
             }
-            CareerEngine.OwnMatch prepared = engine.prepareOwn(career, fixtureId);
-            UUID token = UUID.nameUUIDFromBytes(("career " + career.seed() + " fixture " + fixtureId)
-                    .getBytes(StandardCharsets.UTF_8));
-            Match match = matches.createMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
-                    prepared.type());
-            return Change.of(engine.linked(career, prepared, match.id()), match.id());
+            // A career saved before careers had ids gets one now
+            Career identified = career.id() == null ? career.withId(UUID.randomUUID()) : career;
+            CareerEngine.OwnMatch prepared = engine.prepareOwn(identified, fixtureId);
+            UUID token = tokenFor(identified, fixtureId);
+            Match match = matches.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
+                    prepared.type(), prepared.weather(), prepared.surface(), prepared.coin());
+            return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
+    }
+
+    /**
+     * @return what identifies the match of a fixture of this career, so that asking again finds it, but another career
+     * of the same seed never does
+     */
+    static UUID tokenFor(Career career, long fixtureId) {
+        // The career's own id, as another career of the same seed has the same fixture ids
+        return UUID.nameUUIDFromBytes(("career " + career.seed() + " " + career.id() + " fixture " + fixtureId)
+                .getBytes(StandardCharsets.UTF_8));
     }
 
     /**

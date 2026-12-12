@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -971,5 +972,20 @@ class MatchServiceTest {
         assertEquals(List.of(delay), rainy.createMatch(client, you, them, MatchType.TEST).weather().stoppages());
         assertEquals(List.of(delay), rainy.createMatch(client, UUID.randomUUID(), you, them, MatchType.TWENTY_OVER)
                 .weather().stoppages());
+    }
+
+    @Test
+    void aLeagueMatchIsTossedTheWayItsFixtureSaysWhateverTheCoin() {
+        landing = Toss.Coin.TAILS;
+        UUID token = UUID.randomUUID();
+
+        Match made = service.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS);
+        Match again = service.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS);
+
+        assertEquals(made.id(), again.id());
+        assertEquals(Toss.Coin.HEADS, service.toss(client, made.id(), Toss.Coin.HEADS).toss().landed());
+        assertTrue(matchRepository.fixedCoin(client, made.id()).isEmpty(), "the coin is only fixed until it's tossed");
     }
 }

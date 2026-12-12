@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -21,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -45,6 +47,9 @@ public class MatchRepository {
         private final Map<Long, Match> matchesById = new ConcurrentHashMap<>();
         private final Map<UUID, Long> idsByForm = new ConcurrentHashMap<>();
         private final Map<Long, UUID> formsById = new ConcurrentHashMap<>();
+        // Which way the coin will land, for matches whose toss is already decided. Not saved: after a restart the toss
+        // is a fair flip again
+        private final Map<Long, Toss.Coin> coinsById = new ConcurrentHashMap<>();
         // Set once the client's stored matches have been taken in. Until then nothing else may be read or changed, as
         // a new match could be given the id of one still to be loaded
         private volatile boolean loaded;
@@ -212,6 +217,27 @@ public class MatchRepository {
             return created;
         });
         return clientMatches.matchesById.get(id);
+    }
+
+    /**
+     * Decides which way the coin will land when the match is tossed.
+     */
+    public void fixCoin(UUID clientId, long matchId, Toss.Coin landing) {
+        forClient(clientId).coinsById.put(matchId, landing);
+    }
+
+    /**
+     * Forgets the decision, once the coin has been tossed.
+     */
+    public void clearCoin(UUID clientId, long matchId) {
+        forClient(clientId).coinsById.remove(matchId);
+    }
+
+    /**
+     * @return which way the coin will land, if {@link #fixCoin} decided
+     */
+    public Optional<Toss.Coin> fixedCoin(UUID clientId, long matchId) {
+        return Optional.ofNullable(forClient(clientId).coinsById.get(matchId));
     }
 
     /**
