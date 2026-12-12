@@ -67,6 +67,8 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
      *
      * @param fresh the pitch at the start of the match
      * @param worn  the pitch at the end of it
+     * @param days  how many days the match is scheduled for; only a one-day match, which every limited-overs format
+     *              is and no first-class one, is given one, so that's what marks a pitch that barely wears
      */
     public static PitchAttributes between(PitchAttributes fresh, PitchAttributes worn, double progress, int days) {
         if (days < 1) {

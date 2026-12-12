@@ -59,6 +59,11 @@ What did it:
   doesn't apply to an innings outside a match (`MatchStage.inMatch`), and such an innings has no chase, so the batch
   simulator's neutral mode is unchanged.
 
+These are coupled, so retune them together: the wide lines are set against how far the rough turns the ball
+(`Footmarks.MAX_EXTRA_SPIN`), and so is `TargetChooser.ROUGH_CLEAR_OF_WIDE_LINE_CM`; the rough's uneven bounce and
+the seamers' rating per bounce point share the late-match work between them; and the spin curve and the captain's
+preference per progress together set spin's share by innings.
+
 The neutral mode draws and decides exactly as before, so `InningsSimulatorDeterminismTest` is unchanged; the detailed
 mode's figures moved, and its determinism test was re-pinned.
 

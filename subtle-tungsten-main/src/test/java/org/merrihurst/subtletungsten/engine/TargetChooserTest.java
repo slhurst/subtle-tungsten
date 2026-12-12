@@ -221,6 +221,19 @@ class TargetChooserTest {
     }
 
     @Test
+    void roughIsWorthAimingAtOnlyWellInsideTheFormatsWideLine() {
+        for (WideLines lines : List.of(WideLines.TEST, WideLines.FIFTY_OVER, WideLines.TWENTY_OVER)) {
+            double margin = lines.offsideCm() - TargetChooser.ROUGH_CLEAR_OF_WIDE_LINE_CM;
+            assertTrue(TargetChooser.worthAimingAt(rough(margin), BattingHand.RIGHT, lines), lines + " inside");
+            assertFalse(TargetChooser.worthAimingAt(rough(margin + 1), BattingHand.RIGHT, lines), lines + " outside");
+        }
+    }
+
+    private static Footmarks.Rough rough(double offsideCm) {
+        return new Footmarks.Rough(End.B, PitchSpot.forBatter(3.5, offsideCm, BattingHand.RIGHT), 0.5);
+    }
+
+    @Test
     void bowlersHitAnOpenCrackOnAGoodLength() {
         PitchSpot spot = PitchSpot.forBatter(6.5, 0, BattingHand.RIGHT);
         PitchArea crack = new PitchArea(spot, 1, 10);
