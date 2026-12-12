@@ -16,7 +16,8 @@ match, career statistics, choosing the squad between matches, and injuries.
 
 ## Status
 
-Only this design exists. No code has been written yet. The roadmap at the end splits the work into PRs.
+All twelve roadmap steps are built and merged: the world, fixtures, season, cup, finances, market, board, pre-history,
+career pages and `EconomyReport`. "Known issues" lists what is left, and "The economy report" has the tuned numbers.
 
 ## Principles
 
