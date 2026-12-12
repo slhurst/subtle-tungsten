@@ -15,7 +15,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -47,9 +46,25 @@ public class CareerFinancesController {
     public record LoanView(int index, String principal, String repayment, int weeksLeft, String outstanding, long owing) {
     }
 
+    /**
+     * The wage budget the board has set, if it has, and whether the wage bill is over it.
+     */
+    record Budget(String wageBudget, boolean overBudget) implements PageModel.Part {
+    }
+
+    /**
+     * The finances page.
+     *
+     * @param budget the board's wage budget, if it has set one
+     */
+    record FinancesPage(CareerMoney.Menu menu, String balance, String overdraft, String forecast, boolean forecastNegative,
+                String wageBill, Budget budget, String borrowing, String debt, int seasonNow, int seasonBefore,
+                boolean administration, boolean danger, boolean overdrawn, List<LineView> income,
+                List<LineView> costs, boolean anyIncome, boolean anyCosts, List<LoanView> loans, boolean anyLoans) {
+    }
+
     @GetMapping("/career/finances")
-    public ModelAndView finances(HttpServletRequest request, HttpServletResponse response,
-                                 Map<String, Object> model) {
+    public ModelAndView finances(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -59,38 +74,23 @@ public class CareerFinancesController {
             return new ModelAndView("redirect:/career");
         }
         FinanceService.Report report = FinanceService.report(career);
-        CareerMoney.menu(model, CareerMoney.Tab.FINANCES, career);
-        model.put("balance", CareerMoney.pounds(report.balance()));
-        model.put("overdraft", CareerMoney.pounds(report.overdraft()));
-        model.put("forecast", CareerMoney.pounds(report.forecast()));
-        model.put("forecastNegative", report.forecast() < 0);
-        model.put("wageBill", CareerMoney.pounds(report.wageBill()));
-        report.wageBudget().ifPresent(budget -> {
-            model.put("wageBudget", CareerMoney.pounds(budget));
-            model.put("overBudget", report.wageBill() > budget);
-        });
-        model.put("borrowing", CareerMoney.pounds(report.borrowing()));
-        model.put("debt", CareerMoney.pounds(report.debt()));
-        model.put("seasonNow", report.season());
-        model.put("seasonBefore", report.season() - 1);
-        model.put("administration", report.standing() == FinanceService.Standing.ADMINISTRATION);
-        model.put("danger", report.standing() == FinanceService.Standing.DANGER);
-        model.put("overdrawn", report.standing() == FinanceService.Standing.OVERDRAWN);
         List<LineView> income = report.lines().stream().filter(l -> l.category().income()).map(this::line).toList();
         List<LineView> costs = report.lines().stream().filter(l -> !l.category().income()).map(this::line).toList();
-        model.put("income", income);
-        model.put("costs", costs);
-        model.put("anyIncome", !income.isEmpty());
-        model.put("anyCosts", !costs.isEmpty());
         List<LoanView> loans = new ArrayList<>();
         for (int i = 0; i < report.loans().size(); i++) {
             var loan = report.loans().get(i);
             loans.add(new LoanView(i, CareerMoney.pounds(loan.principal()), CareerMoney.pounds(loan.repayment()),
                     loan.weeksLeft(), CareerMoney.pounds(loan.outstanding()), loan.outstanding()));
         }
-        model.put("loans", loans);
-        model.put("anyLoans", !loans.isEmpty());
-        return CareerPages.page("careerFinances", model);
+        return PageModel.view("careerFinances", new FinancesPage(CareerMoney.menu(CareerMoney.Tab.FINANCES, career),
+                CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.overdraft()),
+                CareerMoney.pounds(report.forecast()), report.forecast() < 0, CareerMoney.pounds(report.wageBill()),
+                report.wageBudget().map(b -> new Budget(CareerMoney.pounds(b), report.wageBill() > b)).orElse(null),
+                CareerMoney.pounds(report.borrowing()), CareerMoney.pounds(report.debt()), report.season(),
+                report.season() - 1, report.standing() == FinanceService.Standing.ADMINISTRATION,
+                report.standing() == FinanceService.Standing.DANGER,
+                report.standing() == FinanceService.Standing.OVERDRAWN, income, costs, !income.isEmpty(),
+                !costs.isEmpty(), loans, !loans.isEmpty()));
     }
 
     private LineView line(FinanceService.Line line) {

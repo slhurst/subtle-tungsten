@@ -9,7 +9,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -52,9 +51,9 @@ final class CareerPages {
     }
 
     /**
-     * What every career page has at its top: the menu, and the season and week the career has reached.
+     * What every career page has at its top: the menu, and the season the career has reached.
      */
-    record Menu(List<Link> careerNav, int season, int week) implements PageModel.Part {
+    record Menu(List<Link> careerNav, int season) implements PageModel.Part {
     }
 
     private CareerPages() {
@@ -75,15 +74,11 @@ final class CareerPages {
     }
 
     static Menu menu(Page shown, Career career) {
-        return new Menu(links(shown), career.season(), career.week());
+        return new Menu(links(shown), career.season());
     }
 
     static List<Link> links(Page shown) {
         return Arrays.stream(Page.values()).map(p -> new Link(p.path, p.label, p == shown)).toList();
-    }
-
-    static void menu(Map<String, Object> model, Page page, Career career) {
-        model.putAll(PageModel.of(menu(page, career)));
     }
 
     /**
@@ -95,10 +90,6 @@ final class CareerPages {
         }
         return visit.career().get().userClub().isPresent() ? Optional.empty()
                 : Optional.of(new ModelAndView("redirect:/career"));
-    }
-
-    static ModelAndView page(String template, Map<String, Object> model) {
-        return new ModelAndView(template, model);
     }
 
     static String pounds(long amount) {

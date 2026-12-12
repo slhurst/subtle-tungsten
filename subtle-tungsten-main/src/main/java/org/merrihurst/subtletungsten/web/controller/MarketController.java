@@ -76,13 +76,22 @@ public class MarketController {
     public record RoleChoice(String name, String label, boolean selected) {
     }
 
+    /**
+     * The market: the window, the search and its results, and the bids and loans in hand.
+     */
+    record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
+                      List<RoleChoice> roles, String cash, String wageRoomText, List<Approach> approaches,
+                      boolean anyApproaches, List<LoanLine> loans, boolean anyLoans, List<Found> results,
+                      boolean anyResults, String resultsTitle) {
+    }
+
     @GetMapping("/career/market")
     public ModelAndView market(@RequestParam(name = "q", required = false) String name,
                                @RequestParam(name = "role", required = false) String role,
                                @RequestParam(name = "maxAge", defaultValue = "0") int maxAge,
                                @RequestParam(name = "free", defaultValue = "false") boolean free,
                                @RequestParam(name = "search", required = false) String searched,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -90,29 +99,19 @@ public class MarketController {
         }
         Career career = visit.career().orElseThrow();
         Role wanted = role(role);
-        CareerPages.menu(model, CareerPages.Page.MARKET, career);
-        model.put("window", windowText(career));
-        model.put("windowOpen", UserMarket.window(career).isPresent());
-        model.put("q", name == null ? "" : name);
-        model.put("maxAge", maxAge > 0 ? String.valueOf(maxAge) : "");
-        model.put("free", free);
-        model.put("roles", Arrays.stream(Role.values())
-                .map(r -> new RoleChoice(r.name(), roleLabel(r), r == wanted)).toList());
         UserMarket.Means means = market.means(career);
-        model.put("cash", CareerPages.pounds(means.cash()));
-        model.put("wageRoomText", wageRoomText(means.wageRoom()));
-        model.put("approaches", approaches(career));
-        model.put("anyApproaches", !career.squads().desk().approaches().isEmpty());
-        model.put("loans", loans(career));
-        model.put("anyLoans", !market.loans(career).isEmpty());
         // Without a search the market's best free agents are the place to start
         boolean showing = searched != null || name != null || wanted != null || maxAge > 0 || free;
         List<UserMarket.Listing> found = market.search(career, new UserMarket.Search(name, wanted, maxAge,
                 free || !showing));
-        model.put("results", found.stream().map(this::found).toList());
-        model.put("anyResults", !found.isEmpty());
-        model.put("resultsTitle", showing ? "Players found" : "Free agents");
-        return CareerPages.page("careerMarket", model);
+        return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
+                windowText(career), UserMarket.window(career).isPresent(), name == null ? "" : name,
+                maxAge > 0 ? String.valueOf(maxAge) : "", free, Arrays.stream(Role.values())
+                .map(r -> new RoleChoice(r.name(), roleLabel(r), r == wanted)).toList(),
+                CareerPages.pounds(means.cash()), wageRoomText(means.wageRoom()), approaches(career),
+                !career.squads().desk().approaches().isEmpty(), loans(career), !market.loans(career).isEmpty(),
+                found.stream().map(this::found).toList(), !found.isEmpty(),
+                showing ? "Players found" : "Free agents"));
     }
 
     private static Role role(String name) {
@@ -198,20 +197,30 @@ public class MarketController {
                                @RequestParam(name = "wage", required = false) Long wage,
                                @RequestParam(name = "seasons", required = false) Integer seasons,
                                @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         Offer offered = wage == null || seasons == null ? null : new Offer(fee == null ? 0 : fee, wage, seasons,
                 fullTime);
         String shown = notice == null ? null
                 : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
-        return playerPage(id, shown, countered, offered, request, response, model);
+        return playerPage(id, shown, countered, offered, request, response);
+    }
+
+    /**
+     * A player the user could sign or borrow, with the offer the form starts from.
+     *
+     * @param message   what became of the user's last offer, if there was one
+     * @param countered whether the player came back with terms of his own, if there was an offer
+     */
+    record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, int id, Found found, boolean free,
+                      String window, long fee, long wage, int seasons, boolean fullTime, boolean askedFullTime,
+                      List<PlayerPages.WeekChoice> untilWeeks, String message, Boolean countered) {
     }
 
     /**
      * @param offered what the user last offered, or the counter-offer to put in its place, which the page starts from
      */
     private ModelAndView playerPage(int id, String message, boolean countered, Offer offered,
-                                    HttpServletRequest request, HttpServletResponse response,
-                                    Map<String, Object> model) {
+                                    HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -228,26 +237,14 @@ public class MarketController {
         if (listing.contract() != null && listing.contract().clubId() == me) {
             return new ModelAndView("redirect:/career/squad/player?id=" + id);
         }
-        CareerPages.menu(model, CareerPages.Page.MARKET, career);
-        model.putAll(PlayerPages.profile(listing.player(), listing.ability()));
-        model.put("id", id);
-        model.put("found", found(listing));
-        model.put("free", listing.contract() == null);
-        model.put("window", windowText(career));
         PersonalTerms asked = market.demand(career, id);
         Offer start = offered != null ? offered : new Offer(listing.asking(), asked.annualWage(), asked.seasons(),
                 asked.fullTime());
-        model.put("fee", start.fee());
-        model.put("wage", start.wage());
-        model.put("seasons", start.seasons());
-        model.put("fullTime", start.fullTime());
-        model.put("askedFullTime", asked.fullTime());
-        model.put("untilWeeks", PlayerPages.weeks(career));
-        if (message != null) {
-            model.put("message", message);
-            model.put("countered", countered);
-        }
-        return CareerPages.page("careerMarketPlayer", model);
+        return PageModel.view("careerMarketPlayer", new PlayerPage(CareerPages.menu(CareerPages.Page.MARKET, career),
+                PlayerPages.profile(listing.player(), listing.ability()), id, found(listing),
+                listing.contract() == null, windowText(career), start.fee(), start.wage(), start.seasons(),
+                start.fullTime(), asked.fullTime(), PlayerPages.weeks(career), message,
+                message != null ? countered : null));
     }
 
     private record Offer(long fee, long wage, int seasons, boolean fullTime) {

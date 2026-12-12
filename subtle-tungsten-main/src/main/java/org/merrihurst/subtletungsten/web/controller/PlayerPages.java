@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * What the squad and market pages say about a player alike.
@@ -24,16 +23,17 @@ final class PlayerPages {
     }
 
     /**
-     * @return the player's description for the page's model
+     * Who a player is and how good, as the squad and market pages describe them.
      */
-    static Map<String, Object> profile(LeaguePlayer league, int ability) {
+    record Profile(String name, int age, String nationality, boolean overseas, int ability, int batting, int bowling,
+                   String bowlingType, boolean keeper, int potential) implements PageModel.Part {
+    }
+
+    static Profile profile(LeaguePlayer league, int ability) {
         Player player = league.player();
-        return Map.of("name", player.name(), "age", league.age(), "nationality", league.nationality(),
-                "overseas", league.overseas(), "ability", ability,
-                "batting", player.battingAttributes().overallRating(),
-                "bowling", player.bowlingAttributes().overallRating(),
-                "bowlingType", player.bowlingAttributes().bowlingType(), "keeper", player.wicketkeeper(),
-                "potential", league.potential());
+        return new Profile(player.name(), league.age(), league.nationality(), league.overseas(), ability,
+                player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
+                player.bowlingAttributes().bowlingType(), player.wicketkeeper(), league.potential());
     }
 
     /**

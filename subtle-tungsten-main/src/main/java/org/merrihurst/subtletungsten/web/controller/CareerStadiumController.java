@@ -19,7 +19,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -50,9 +49,17 @@ public class CareerStadiumController {
     public record NeedView(String what, String have, String need, boolean met) {
     }
 
+    /**
+     * The stadium page: the ground, the work under way, what the next division needs, and what could be built.
+     */
+    record StadiumPage(CareerMoney.Menu menu, String ground, String capacity, String open, boolean someClosed,
+                boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
+                boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String balance,
+                String borrowing, boolean embargoed) {
+    }
+
     @GetMapping("/career/stadium")
-    public ModelAndView stadium(HttpServletRequest request, HttpServletResponse response,
-                                Map<String, Object> model) {
+    public ModelAndView stadium(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -63,31 +70,22 @@ public class CareerStadiumController {
         }
         StadiumService.Report report = StadiumService.report(career);
         Ground ground = report.ground();
-        CareerMoney.menu(model, CareerMoney.Tab.STADIUM, career);
-        model.put("ground", ground.name());
-        model.put("capacity", String.format(Locale.UK, "%,d", ground.capacity()));
-        model.put("open", String.format(Locale.UK, "%,d", report.openCapacity()));
-        model.put("someClosed", report.openCapacity() < ground.capacity());
-        model.put("floodlights", ground.floodlights());
-        model.put("pavilion", ground.pavilion());
-        model.put("boxes", ground.hospitalityBoxes());
-        model.put("stands", ground.stands().stream().map(s -> new StandView(s.name(),
+        List<StandView> stands = ground.stands().stream().map(s -> new StandView(s.name(),
                 String.format(Locale.UK, "%,d", s.capacity()), report.works().stream().anyMatch(w ->
                         s.name().equals(w.project().stand())
-                                && w.project().kind() == BuildingProject.Kind.EXTEND_STAND))).toList());
+                                && w.project().kind() == BuildingProject.Kind.EXTEND_STAND))).toList();
         List<WorkView> works = report.works().stream()
                 .map(w -> new WorkView(Labels.project(w.project()), w.weeksLeft())).toList();
-        model.put("works", works);
-        model.put("anyWorks", !works.isEmpty());
-        model.put("target", report.target().label());
-        model.put("needs", report.needs().stream()
-                .map(n -> new NeedView(n.what(), n.have(), n.need(), n.met())).toList());
-        model.put("options", report.options().stream().map(o -> new OptionView(o.key(), o.label(),
-                CareerMoney.pounds(o.cost()), o.weeks())).toList());
-        model.put("balance", CareerMoney.pounds(report.balance()));
-        model.put("borrowing", CareerMoney.pounds(report.borrowingLimit()));
-        model.put("embargoed", report.embargoed());
-        return CareerPages.page("careerStadium", model);
+        return PageModel.view("careerStadium", new StadiumPage(CareerMoney.menu(CareerMoney.Tab.STADIUM, career),
+                ground.name(), String.format(Locale.UK, "%,d", ground.capacity()),
+                String.format(Locale.UK, "%,d", report.openCapacity()), report.openCapacity() < ground.capacity(),
+                ground.floodlights(), ground.pavilion(), ground.hospitalityBoxes(), stands, works, !works.isEmpty(),
+                report.target().label(), report.needs().stream()
+                        .map(n -> new NeedView(n.what(), n.have(), n.need(), n.met())).toList(),
+                report.options().stream().map(o -> new OptionView(o.key(), o.label(), CareerMoney.pounds(o.cost()),
+                        o.weeks())).toList(),
+                CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
+                report.embargoed()));
     }
 
     @PostMapping("/career/stadium/build")

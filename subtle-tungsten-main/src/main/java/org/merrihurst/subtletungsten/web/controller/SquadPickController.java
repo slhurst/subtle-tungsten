@@ -79,12 +79,23 @@ public class SquadPickController {
 
     @GetMapping("/career/squad/pick")
     public ModelAndView pick(@RequestParam(name = "fixtureId", required = false) Long fixtureId,
-                             HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
-        return page(fixtureId, null, request, response, model);
+                             HttpServletRequest request, HttpServletResponse response) {
+        return page(fixtureId, null, request, response);
+    }
+
+    /**
+     * The team sheet for a fixture.
+     *
+     * @param week    the fixture's
+     * @param picked  whether the user has picked a team, rather than being shown the suggestion
+     * @param message why the user's last pick was refused, if it was
+     */
+    record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, List<Candidacy> candidates,
+                boolean picked, int maxOverseas, String message) {
     }
 
     private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
-                              HttpServletResponse response, Map<String, Object> model) {
+                              HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -99,17 +110,9 @@ public class SquadPickController {
         List<Candidacy> candidates = roster.stream().map(c -> candidacy(c, shown, day))
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
-        CareerPages.menu(model, CareerPages.Page.SQUAD, career);
-        model.put("fixtureId", fixture.id());
-        model.put("fixture", new Clubs(clubs, career).describe(fixture));
-        model.put("week", fixture.week());
-        model.put("candidates", candidates);
-        model.put("picked", picked.isPresent());
-        model.put("maxOverseas", SquadSelector.MAX_OVERSEAS);
-        if (message != null) {
-            model.put("message", message);
-        }
-        return CareerPages.page("careerPick", model);
+        return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
+                new Clubs(clubs, career).describe(fixture), fixture.week(), candidates, picked.isPresent(),
+                SquadSelector.MAX_OVERSEAS, message));
     }
 
     private static int position(Selection selection, int id) {
@@ -153,7 +156,7 @@ public class SquadPickController {
                              @RequestParam(name = "action", defaultValue = "save") String action,
                              @RequestParam(name = "keeper", defaultValue = "0") int keeper,
                              @RequestParam Map<String, String> form, HttpServletRequest request,
-                             HttpServletResponse response, Map<String, Object> model) {
+                             HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         try {
             switch (action) {
@@ -179,7 +182,7 @@ public class SquadPickController {
         } catch (NumberFormatException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A batting place isn't a number");
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return page(fixtureId, e.getMessage(), request, response, model);
+            return page(fixtureId, e.getMessage(), request, response);
         }
         return new ModelAndView("redirect:/career/squad/pick?fixtureId=" + fixtureId);
     }
