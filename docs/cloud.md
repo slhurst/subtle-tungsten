@@ -82,7 +82,8 @@ An `application-prod.properties`, activated by `SPRING_PROFILES_ACTIVE=prod`:
   client cookie is sent `Secure`. Without it the cookie goes out without `Secure` on an HTTPS site.
 - `server.shutdown=graceful` and `spring.lifecycle.timeout-per-shutdown-phase=30s`, so requests finish before
   `MatchSaver` drains. Give the container a stop grace period longer than the drain and the saves together
-  (`stop_grace_period: 60s` in `compose.yaml`); step 4's shutdown order depends on it.
+  (`stop_grace_period: 60s` in `compose.yaml`: 30 seconds for requests, and as long again for `MatchSaver`, whose
+  writes are small and merged); step 4's shutdown order depends on it.
 - Actuator: expose only `health` (with liveness and readiness groups), on the app's own port, with
   `management.endpoint.health.show-details=never` so it says only `UP` or `DOWN`. It stays on the port the proxy
   forwards because the uptime check reaches it from outside (steps 6 and 7). Check what's exposed today, since
@@ -150,11 +151,14 @@ The step is done when tests show that:
   run that takes a SHA and moves `prod` back to an image already built, which is how rollbacks move it. So no
   cleanup policy may delete the SHA-tagged images, or rollbacks past it would fail; at five testers' pace they cost
   little to keep.
-- `compose.yaml` names the app's image by `${IMAGE:-ghcr.io/...:prod}`. `update.sh` and `rollback.sh` set `IMAGE` to
-  a digest (`...@sha256:...`) and write it to `/data/running`, so what's running is always written down, and a pin
-  and the running version can't disagree.
+- `compose.yaml` names the app's image by `${IMAGE:-ghcr.io/...:prod}`. `update.sh` and `rollback.sh` resolve the tag
+  they want (`prod`, or a SHA) to a digest, pulling it with the VM's read-only token, set `IMAGE` to that digest
+  (`...@sha256:...`), and write both the digest and the commit's SHA to `/data/running`. The SHA comes from the
+  image's `org.opencontainers.image.revision` label, which the workflow sets. So what's running is always written
+  down, a pin and the running version can't disagree, and snapshots can be named by SHA.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
-  `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. A deploy can take
+  `prod` image, and only if that changed stops the app, snapshots the databases and runs `docker compose up -d`. The
+  snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other. A deploy can take
   longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds
   it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock also
   keeps a hand-run `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under
@@ -164,9 +168,9 @@ The step is done when tests show that:
   self-hosted runner, or a tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
 - One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
   clients return. That's accepted for now.
-- Before recreating the app, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."` into
-  `/data/snapshots/<SHA>-<UTC time>/`, where the SHA is the version that's about to be replaced, and deletes all but
-  the five newest. The time keeps two snapshots of one version apart, as after a rollback and a redeploy. With five
+- Before starting the new version, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."`
+  into `/data/snapshots/deploy-<SHA>-<UTC time>/`, where the SHA is the version just stopped (from `/data/running`),
+  and deletes all but the five newest `deploy-*` directories. The time keeps two snapshots of one version apart, as after a rollback and a redeploy. With five
   testers the databases are small, so that's little space, but the disk alert (step 7) covers the volume. The
   snapshots are for quick rollbacks only: they share the volume, so losing the disk loses them too, and Litestream's
   copy is what covers that.
@@ -175,13 +179,14 @@ The step is done when tests show that:
 - If a change isn't readable by the previous version, the data has to go back too. `deploy/rollback.sh <SHA>`, given
   the SHA to go back to, does it without waiting on anyone:
   1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first.
-  2. Finds the newest snapshot under `/data/snapshots/<SHA>-*/`: the one taken as that version was replaced. If there
+  2. Finds the newest snapshot under `/data/snapshots/deploy-<SHA>-*/`: the one taken as that version was replaced. If there
      isn't one, it stops here, having changed nothing.
   3. Writes `<SHA>` and the digest it's rolling back from to `/data/pinned`. While that file exists, `update.sh`
      deploys nothing and logs that it's pinned, so the timer, which keeps running, can't pull the broken `prod` back.
   4. Stops the app, then Litestream.
-  5. Takes a snapshot of the current databases into `/data/snapshots/before-rollback-<UTC time>/`, which `update.sh`'s
-     pruning leaves alone, so a wrong or damaged snapshot can be undone.
+  5. Takes a snapshot of the current databases into `/data/snapshots/before-rollback-<UTC time>/`, so a wrong or
+     damaged snapshot can be undone. `update.sh`'s pruning matches only `deploy-*`; `rollback.sh` itself keeps the
+     three newest `before-rollback-*`.
   6. Puts the snapshot from step 2 in place, deleting each database's `-wal` and `-shm` files first, as a stale log
      would be replayed over the restored file, and Litestream's local metadata (`.<db>-litestream/`) with them.
   7. Starts Litestream, then the app on the `<SHA>` image, records it in `/data/running`, and lets go of the lock.
@@ -189,7 +194,8 @@ The step is done when tests show that:
   Every step can be repeated, and the pin is written before anything is stopped, so a rollback that's interrupted is
   finished by running it again. Afterwards, move `prod` to a good version (the workflow's manual run with `<SHA>`, or a
   fix merged to `master`) and remove the pin with `rollback.sh --unpin`. That refuses while `prod` still has the digest
-  the pin rolled back from, which would deploy the broken version again. Until then nothing deploys, and the logs say
+  the pin rolled back from, which would deploy the broken version again, and also refuses if it can't look `prod`
+  up; `--unpin --force` is for someone who has checked by hand. Until then nothing deploys, and the logs say
   why every minute.
 
   What a rollback loses:
@@ -199,6 +205,15 @@ The step is done when tests show that:
   - Snapshots older than the five newest are pruned, so `rollback.sh` reaches back about five deploys, and fails at
     step 2 beyond that. Further back, restore from Litestream to a point in time, which `deploy/README.md` describes.
     It also says why the scripts need `sudo`: the lock is a root-owned file under `/run`.
+
+The step is done when, on a test VM:
+
+- a second `update.sh` exits at once while one holds the lock;
+- a deploy snapshots the databases, and the sixth deploy prunes the oldest `deploy-*` snapshot only;
+- `update.sh` deploys nothing while pinned, even with a new `prod`;
+- a rollback restores the data and the image, and one killed after it stops the app finishes when run again;
+- a rollback to a SHA with no snapshot changes nothing, and `--unpin` refuses while `prod` is the broken digest;
+- killing the app container during a deploy loses no saved play, and Litestream's copy restores onto a fresh VM.
 
 ### 6. Protecting it
 
