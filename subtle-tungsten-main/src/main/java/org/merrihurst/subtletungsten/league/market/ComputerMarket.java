@@ -214,9 +214,11 @@ public final class ComputerMarket {
             double floor = need.isPresent() || own.size() < TARGET_ROSTER
                     ? book.typicalAbility(book.club(clubId).division()) - 8
                     : starterStandard(own) + 6;
+            boolean reserved = book.freeAgents().size() <= FREE_AGENT_RESERVE;
             // Lazily, so that only the best candidates are looked into
             boolean signedOne = book.players().stream()
                     .filter(p -> PlayerValuation.ability(p.player()) >= floor)
+                    .filter(p -> !reserved || book.contract(p.id()).isPresent())
                     .filter(p -> need.map(role -> Role.of(p.player()) == role).orElse(true))
                     .sorted(BEST_FIRST)
                     .filter(p -> available(book, p, clubId, userClubs))
@@ -262,6 +264,12 @@ public final class ComputerMarket {
      * A club pays at most this fraction of its wage bill, a year's, in one fee.
      */
     private static final long FEE_SHARE_OF_WAGES = 8;
+
+    /**
+     * Computer clubs leave this many free agents unsigned when they shop, so that the user's market never runs dry and
+     * a larger wage budget can't empty it. A club short of players still takes one in an emergency.
+     */
+    private static final int FREE_AGENT_RESERVE = 30;
 
     private static boolean acquire(MarketBook book, int playerId, int clubId) {
         // An earlier candidate's refusal changes nothing, but check again in case the budget has

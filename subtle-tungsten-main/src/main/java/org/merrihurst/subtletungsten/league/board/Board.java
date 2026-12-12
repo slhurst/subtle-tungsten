@@ -97,7 +97,7 @@ public final class Board {
         }
         // Savings are spent slowly, but debts are paid off faster
         long fromBalance = club.balance() / (club.balance() < 0 ? 2 : 4);
-        return Math.max(floor, club.expectedIncome() * 7 / 10 + fromBalance);
+        return Math.max(floor, club.expectedIncome() * 13 / 20 + fromBalance);
     }
 
     /**

@@ -27,10 +27,10 @@ public record EconomyReport(List<Career> careers) {
      */
     static final double INFLATION_TOLERANCE = 0.25;
     /**
-     * The first seasons, which are left out of the inflation checks because a career opens with a market that hasn't
-     * settled.
+     * The first seasons, which are left out of the inflation checks because a career opens with clubs short of cash and a
+     * market that hasn't settled, so fees start low and rise to their level.
      */
-    static final int BURN_IN = 2;
+    static final int BURN_IN = 6;
     /**
      * The clubs of the four divisions, which are the ones with full-time players.
      */

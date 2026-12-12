@@ -74,13 +74,15 @@ class CareerPagesTest {
 
         String next = post("/career/continue", "").body();
         assertTrue(next.contains("Your fixture"), next);
-        assertEquals(409, post("/career/play", "fixtureId=1").statusCode());
-        assertEquals(409, post("/career/simulate", "fixtureId=1").statusCode());
+        String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+        // Somebody else's fixture; which one is the user's depends on the world the seed makes
+        String other = "1".equals(id) ? "2" : "1";
+        assertEquals(409, post("/career/play", "fixtureId=" + other).statusCode());
+        assertEquals(409, post("/career/simulate", "fixtureId=" + other).statusCode());
         assertEquals(400, post("/career/job", "action=dance").statusCode());
         assertEquals(409, post("/career/job", "action=accept&clubId=1").statusCode());
         assertEquals(409, post("/career/job", "action=apply&clubId=999").statusCode());
 
-        String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
         String simulated = post("/career/simulate", "fixtureId=" + id).body();
         assertTrue(simulated.contains("Continue") || simulated.contains("Your fixture"), simulated);
         assertTrue(get("/career/fixtures").contains("Your season"));

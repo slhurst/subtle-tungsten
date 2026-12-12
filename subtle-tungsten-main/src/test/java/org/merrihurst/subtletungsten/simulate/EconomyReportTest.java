@@ -31,8 +31,8 @@ class EconomyReportTest {
     private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
                                         int administrations, double headroom, boolean sameChampion) {
         List<EconomyReport.Season> seasons = new ArrayList<>();
-        for (int i = 0; i < 14; i++) {
-            double wage = 100 * (1 + wageGrowth * i / 13);
+        for (int i = 0; i < 20; i++) {
+            double wage = 100 * (1 + wageGrowth * i / 19);
             seasons.add(season(i + 1, wage, topIncome, shares, administrations, headroom, sameChampion ? 1 : i % 6,
                     Set.of(i % 10), Set.of((i + 5) % 10)));
         }

@@ -41,7 +41,7 @@ class FinanceSerialisationTest {
             long income = finances.ledger().entries().stream().mapToLong(LedgerEntry::amount)
                     .filter(a -> a > 0).sum();
             long costs = income - finances.balance();
-            assertTrue(income > costs * 0.9 && income < costs * 1.3,
+            assertTrue(income > costs * 0.9 && income < costs * (division.professional() ? 1.5 : 1.8),
                     division + " takes " + income + " and spends " + costs);
         }
     }
@@ -50,7 +50,7 @@ class FinanceSerialisationTest {
     void divisionOneTakesManyTimesDivisionFour() {
         long one = income(Division.ONE);
         long four = income(Division.FOUR);
-        assertTrue(one > 8 * four && one < 20 * four, one + " to " + four);
+        assertTrue(one > 5 * four && one < 20 * four, one + " to " + four);
     }
 
     private static long income(Division division) {

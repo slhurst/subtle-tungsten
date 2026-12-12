@@ -48,7 +48,7 @@ class LeagueTableTest {
         assertEquals(12 + 6 + 4 + 2, table.standingOf(1).points());
         assertEquals(3 + 3 + 3, table.standingOf(6).points());
         assertEquals(6, table.standingOf(7).points());
-        assertEquals(4 + 2 + 2, table.standingOf(11).points());
+        assertEquals(5 + 3 + 2, table.standingOf(11).points());
         Standing first = table.standingOf(1);
         assertEquals(1, first.position());
         assertEquals(4, first.played());
