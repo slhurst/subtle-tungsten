@@ -63,7 +63,7 @@ class MainControllerFollowOnTest {
                 .withInnings(InningsFixtures.innings(first, second, MatchType.TEST).runs(firstRuns).wickets(10).build())
                 .withInnings(InningsFixtures.innings(second, first, MatchType.TEST).runs(secondRuns).wickets(10).build()));
         Map<String, Object> model = new HashMap<>();
-        assertEquals("betweenInnings", controller.afterInnings(id, client, model).getViewName());
+        assertEquals("betweenInnings", controller.afterInnings(id, client, false, model).getViewName());
         return model;
     }
 
@@ -74,7 +74,7 @@ class MainControllerFollowOnTest {
                 .withInnings(declared(them, you, 100)).withInnings(declared(you, them, 100))
                 .withInnings(declared(them, you, 60)));
         Map<String, Object> model = new HashMap<>();
-        assertEquals("endMatch", controller.afterInnings(id, client, model).getViewName());
+        assertEquals("endMatch", controller.afterInnings(id, client, false, model).getViewName());
         assertEquals("You lead by 40", ((List<?>) model.get("innings")).stream()
                 .map(card -> ((Scorecard) card).lead()).reduce((_, last) -> last).orElseThrow());
     }
@@ -118,16 +118,14 @@ class MainControllerFollowOnTest {
 
     @Test
     void theTossPageSaysRainHasDelayedTheStart() {
-        Map<String, Object> limited = new HashMap<>();
-        TossPage.put(matchRepository.getMatch(client, rainedOn(MatchType.TWENTY_OVER,
-                new Stoppage(Stoppage.Cause.RAIN, 0, 6))), false, null, limited);
-        assertEquals("Rain has delayed the start: each side has lost 6 overs.", limited.get("delay"));
-        assertEquals("One innings a side of 14 overs", limited.get("formatDetail"));
+        TossPage.Page limited = TossPage.of(matchRepository.getMatch(client, rainedOn(MatchType.TWENTY_OVER,
+                new Stoppage(Stoppage.Cause.RAIN, 0, 6))), false, null, false);
+        assertEquals("Rain has delayed the start: each side has lost 6 overs.", limited.delay());
+        assertEquals("One innings a side of 14 overs", limited.formatDetail());
 
-        Map<String, Object> test = new HashMap<>();
-        TossPage.put(matchRepository.getMatch(client, rainedOn(MatchType.TEST,
-                new Stoppage(Stoppage.Cause.RAIN, 0, 1))), false, null, test);
-        assertEquals("Rain has delayed the start: the match has lost 1 over.", test.get("delay"));
+        TossPage.Page test = TossPage.of(matchRepository.getMatch(client, rainedOn(MatchType.TEST,
+                new Stoppage(Stoppage.Cause.RAIN, 0, 1))), false, null, false);
+        assertEquals("Rain has delayed the start: the match has lost 1 over.", test.delay());
     }
 
     @Test
@@ -137,7 +135,7 @@ class MainControllerFollowOnTest {
                 .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).overs(100).build()));
         Map<String, Object> model = new HashMap<>();
 
-        controller.afterInnings(id, client, model);
+        controller.afterInnings(id, client, false, model);
 
         assertEquals("Rain stopped play", ((BreakInPlay) model.get("interval")).title());
         assertEquals("13 overs lost to rain.", model.get("breakDetail"));
@@ -150,7 +148,7 @@ class MainControllerFollowOnTest {
                 .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).overs(100).build()));
         Map<String, Object> model = new HashMap<>();
 
-        assertEquals("endMatch", controller.afterInnings(id, client, model).getViewName());
+        assertEquals("endMatch", controller.afterInnings(id, client, false, model).getViewName());
         assertEquals("Time ran out after 5 days. The weather cost 350 overs.", model.get("detail"));
     }
 }

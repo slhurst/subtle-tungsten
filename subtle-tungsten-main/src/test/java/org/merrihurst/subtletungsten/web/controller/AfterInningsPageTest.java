@@ -40,16 +40,20 @@ class AfterInningsPageTest {
         return new Match(1, ImmutableList.copyOf(innings), you, them, type);
     }
 
+    /**
+     * A page with nothing but the headline, whose model is the headline's.
+     */
+    private record Holder(PageModel.Part headline) {
+    }
+
     private static Map<String, Object> breakPage(Match match) {
-        Map<String, Object> model = new HashMap<>();
-        AfterInningsPage.putBreak(match, MainController.scorecardsWithLeads(match.inningses(), false), model);
-        return model;
+        return new HashMap<>(PageModel.of(new Holder(AfterInningsPage.breakOf(match,
+                MainController.scorecardsWithLeads(match.inningses(), false)))));
     }
 
     private static Map<String, Object> resultPage(Match match) {
-        Map<String, Object> model = new HashMap<>();
-        AfterInningsPage.putResult(match, match.result(), MainController.scorecardsWithLeads(match.inningses(), false), model);
-        return model;
+        return new HashMap<>(PageModel.of(new Holder(AfterInningsPage.result(match, match.result(),
+                MainController.scorecardsWithLeads(match.inningses(), false)))));
     }
 
     /**

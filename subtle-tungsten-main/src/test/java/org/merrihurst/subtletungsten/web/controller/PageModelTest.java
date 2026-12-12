@@ -65,4 +65,12 @@ class PageModelTest {
         assertEquals("careerTables", PageModel.view("careerTables", new Named("Kent")).getViewName());
         assertEquals(Map.of("club", "Kent"), PageModel.view("careerTables", new Named("Kent")).getModel());
     }
+
+    @Test
+    void aPageJoinsWhatSpringHasPutInTheModel() {
+        Map<String, Object> model = new java.util.HashMap<>(Map.of("careerMatch", true));
+        assertEquals(Map.of("careerMatch", true, "club", "Kent"),
+                PageModel.view("careerTables", new Named("Kent"), model).getModel());
+        assertThrows(IllegalArgumentException.class, () -> PageModel.view("careerTables", new Named("Essex"), model));
+    }
 }

@@ -48,6 +48,21 @@ final class PageModel {
         return new ModelAndView(template, of(page));
     }
 
+    /**
+     * @param model what Spring has already put in the model, such as a controller advice's attributes, which the
+     *              page's components join
+     * @return the template, to be shown with that model and the page's
+     * @throws IllegalArgumentException if the page has a component under a name the model already has
+     */
+    static ModelAndView view(String template, Record page, Map<String, Object> model) {
+        of(page).forEach((name, value) -> {
+            if (model.putIfAbsent(name, value) != null) {
+                throw new IllegalArgumentException("The model already has a value for " + name);
+            }
+        });
+        return new ModelAndView(template, model);
+    }
+
     private static void put(Map<String, Object> model, Record record) {
         for (RecordComponent component : record.getClass().getRecordComponents()) {
             Object value = value(record, component);

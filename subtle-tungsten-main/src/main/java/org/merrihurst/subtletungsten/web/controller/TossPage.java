@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * What the match start page shows: who's playing, and how the toss went if the coin has been tossed.
@@ -18,32 +17,31 @@ final class TossPage {
     }
 
     /**
+     * The match start page.
+     *
+     * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
+     * @param delay       how much play rain has cost before the start, if it has
      * @param kept        whether the XI selection was resubmitted with changes the match is too far along to take
-     * @param saveWarning what to tell the user if the match isn't being saved, otherwise {@code null}
+     * @param toss        how the toss went, if the coin has been tossed
+     * @param elsewhere   whether the page was sent here because the match was played on without it
      */
-    static void put(Match match, boolean kept, String saveWarning, Map<String, Object> model) {
-        MainController.putSaveWarning(saveWarning, model);
-        model.put("playerTeam", match.playerTeam().name());
-        model.put("oppositionTeam", match.opposingTeam().name());
-        model.put("playerTeamId", match.playerTeam().id());
-        model.put("oppositionTeamId", match.opposingTeam().id());
-        model.put("matchId", match.id());
-        model.put("format", match.type().getLabel());
-        model.put("formatDetail", describe(match));
-        model.put("forecast", WeatherCondition.forecast(match.weather())
-                + PitchCondition.report(match.surface().type()));
+    record Page(String saveWarning, String playerTeam, String oppositionTeam, long playerTeamId,
+                long oppositionTeamId, long matchId, String format, String formatDetail, String forecast,
+                String delay, List<XiPlayer> playerXi, List<XiPlayer> oppositionXi, boolean kept,
+                MainController.TossResult toss, boolean elsewhere) {
+    }
+
+    static Page of(Match match, boolean kept, String saveWarning, boolean elsewhere) {
         int lost = match.oversLostToWeather();
-        if (lost > 0) {
-            model.put("delay", "Rain has delayed the start: " + (match.type().isMultiDay() ? "the match has lost "
-                    : "each side has lost ") + lost + (lost == 1 ? " over." : " overs."));
-        }
-        model.put("playerXi", xi(match.playerTeam()));
-        model.put("oppositionXi", xi(match.opposingTeam()));
-        // Only a tossed match keeps its XIs, whatever the address says
-        model.put("kept", kept && match.toss() != null);
-        if (match.toss() != null) {
-            model.put("toss", MainController.TossResult.of(match, saveWarning));
-        }
+        String delay = lost > 0 ? "Rain has delayed the start: " + (match.type().isMultiDay()
+                ? "the match has lost " : "each side has lost ") + lost + (lost == 1 ? " over." : " overs.") : null;
+        return new Page(saveWarning, match.playerTeam().name(), match.opposingTeam().name(), match.playerTeam().id(),
+                match.opposingTeam().id(), match.id(), match.type().getLabel(), describe(match),
+                WeatherCondition.forecast(match.weather()) + PitchCondition.report(match.surface().type()), delay,
+                xi(match.playerTeam()), xi(match.opposingTeam()),
+                // Only a tossed match keeps its XIs, whatever the address says
+                kept && match.toss() != null,
+                match.toss() == null ? null : MainController.TossResult.of(match, saveWarning), elsewhere);
     }
 
     /**
