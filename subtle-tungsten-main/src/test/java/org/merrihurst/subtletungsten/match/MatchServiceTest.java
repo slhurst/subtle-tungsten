@@ -40,6 +40,7 @@ import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -1033,6 +1034,20 @@ class MatchServiceTest {
 
         assertEquals(Set.of(hurt), service.match(client, id).getLatestInnings().getUnfit(), "nor in a later innings");
         assertEquals(refused, refusal(service.bowl(client, id, at(id), "You2")));
+    }
+
+    @Test
+    void injuriesLeaveASideSixFitBowlers() {
+        Map<String, Double> certain = new HashMap<>();
+        you.players().forEach(p -> certain.put(p.name(), 1.0));
+        long id = leagueMatch(new MatchFitness(Map.of(), certain));
+        service.startInnings(client, id, them.id(), you.id());
+
+        for (int i = 2; i <= 11; i++) {
+            service.bowl(client, id, at(id), "You" + i);
+        }
+
+        assertEquals(4, service.match(client, id).injured().size(), "ten bowlers, less the six the side keeps");
     }
 
     @Test
