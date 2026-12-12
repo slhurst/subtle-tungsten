@@ -54,6 +54,16 @@ class PlayersTest {
     }
 
     @Test
+    void aTraitHoldsWhicheverOrderItsChosenIn() {
+        Player before = Players.named("B").accuracy(55).shortBall(30).bowling(70).batting(60).build();
+        Player after = Players.named("A").bowling(70).batting(60).accuracy(55).shortBall(30).build();
+        assertEquals(after.bowlingAttributes(), before.bowlingAttributes());
+        assertEquals(after.battingAttributes(), before.battingAttributes());
+        assertEquals(55, before.bowlingAttributes().accuracy());
+        assertEquals(30, before.battingAttributes().shortBallAbility());
+    }
+
+    @Test
     void numberedPlayersCountFromOne() {
         List<Player> players = Players.numbered("Bowler ", 3, (_, b) -> b.bowling(80));
         assertEquals(List.of("Bowler 1", "Bowler 2", "Bowler 3"), players.stream().map(Player::name).toList());

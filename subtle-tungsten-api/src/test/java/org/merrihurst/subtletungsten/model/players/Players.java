@@ -9,8 +9,8 @@ import java.util.stream.IntStream;
  * than in every test that makes a player.
  * <p>
  * A player starts as a right-handed batter rated 50 and a right-arm medium-fast bowler rated 50, with average
- * fielding, no form, and not keeping wicket. Each method replaces one of those. The methods for a single trait, such
- * as {@link Builder#accuracy}, change only that trait of the batting or bowling chosen so far, so they come after it.
+ * fielding, no form, and not keeping wicket. Each method replaces one of those. A single trait, such as
+ * {@link Builder#accuracy}, overrides that trait of the batting or bowling, whichever order they're chosen in.
  */
 public final class Players {
 
@@ -52,6 +52,12 @@ public final class Players {
         private boolean wicketkeeper;
         private int form;
         private FieldingAttributes fielding = FieldingAttributes.AVERAGE;
+        // Single traits, applied over the batting and bowling when built, so they hold whichever is chosen first
+        private Integer accuracy;
+        private Integer movement;
+        private Integer running;
+        private Integer power;
+        private Integer shortBall;
 
         private Builder(String name) {
             this.name = name;
@@ -103,51 +109,43 @@ public final class Players {
         }
 
         /**
-         * How consistently they hit their line and length, keeping the rest of their bowling.
+         * How consistently they hit their line and length, in place of whatever their bowling says.
          */
         public Builder accuracy(int rating) {
-            BowlingAttributes b = bowling;
-            return bowling(new BowlingAttributes(b.overallRating(), b.arm(), b.style(), b.speedInMph(), rating,
-                    b.movement()));
+            this.accuracy = rating;
+            return this;
         }
 
         /**
-         * How much they move the ball, keeping the rest of their bowling.
+         * How much they move the ball, in place of whatever their bowling says.
          */
         public Builder movement(int rating) {
-            BowlingAttributes b = bowling;
-            return bowling(new BowlingAttributes(b.overallRating(), b.arm(), b.style(), b.speedInMph(), b.accuracy(),
-                    rating));
+            this.movement = rating;
+            return this;
         }
 
         /**
-         * Their running between the wickets, keeping the rest of their batting.
+         * Their running between the wickets, in place of whatever their batting says.
          */
         public Builder running(int rating) {
-            BattingAttributes b = batting;
-            return batting(new BattingAttributes(b.overallRating(), b.seamAbility(), b.spinAbility(),
-                    b.aggressiveAbility(), b.defensiveAbility(), b.hand(), rating, b.powerAbility(),
-                    b.shortBallAbility()));
+            this.running = rating;
+            return this;
         }
 
         /**
-         * How far they favour boundaries over rotating the strike, keeping the rest of their batting.
+         * How far they favour boundaries over rotating the strike, in place of whatever their batting says.
          */
         public Builder power(int rating) {
-            BattingAttributes b = batting;
-            return batting(new BattingAttributes(b.overallRating(), b.seamAbility(), b.spinAbility(),
-                    b.aggressiveAbility(), b.defensiveAbility(), b.hand(), b.runningAbility(), rating,
-                    b.shortBallAbility()));
+            this.power = rating;
+            return this;
         }
 
         /**
-         * Their ability against the short ball, keeping the rest of their batting.
+         * Their ability against the short ball, in place of whatever their batting says.
          */
         public Builder shortBall(int rating) {
-            BattingAttributes b = batting;
-            return batting(new BattingAttributes(b.overallRating(), b.seamAbility(), b.spinAbility(),
-                    b.aggressiveAbility(), b.defensiveAbility(), b.hand(), b.runningAbility(), b.powerAbility(),
-                    rating));
+            this.shortBall = rating;
+            return this;
         }
 
         public Builder keeper() {
@@ -177,7 +175,18 @@ public final class Players {
         }
 
         public Player build() {
-            return new Player(name, batting, bowling, wicketkeeper, form, fielding);
+            BattingAttributes bat = batting;
+            BattingAttributes batted = new BattingAttributes(bat.overallRating(), bat.seamAbility(), bat.spinAbility(),
+                    bat.aggressiveAbility(), bat.defensiveAbility(), bat.hand(), or(running, bat.runningAbility()),
+                    or(power, bat.powerAbility()), or(shortBall, bat.shortBallAbility()));
+            BowlingAttributes bowl = bowling;
+            BowlingAttributes bowled = new BowlingAttributes(bowl.overallRating(), bowl.arm(), bowl.style(),
+                    bowl.speedInMph(), or(accuracy, bowl.accuracy()), or(movement, bowl.movement()));
+            return new Player(name, batted, bowled, wicketkeeper, form, fielding);
+        }
+
+        private static int or(Integer chosen, int otherwise) {
+            return chosen == null ? otherwise : chosen;
         }
     }
 }
