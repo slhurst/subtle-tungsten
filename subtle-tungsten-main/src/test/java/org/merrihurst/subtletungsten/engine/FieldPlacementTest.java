@@ -6,12 +6,11 @@ import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +25,7 @@ class FieldPlacementTest {
 
     private static List<Player> players(int count) {
         return IntStream.range(0, count)
-                .mapToObj(i -> new Player("Player " + i, new BattingAttributes(50), new BowlingAttributes(50), false))
+                .mapToObj(i -> Players.player("Player " + i))
                 .toList();
     }
 
@@ -39,7 +38,7 @@ class FieldPlacementTest {
     }
 
     private static Player rated(String name, int catching, int speed) {
-        return new Player(name, new BattingAttributes(50), new BowlingAttributes(50), false)
+        return Players.player(name)
                 .withFielding(new FieldingAttributes(catching, 0, speed));
     }
 
@@ -51,7 +50,7 @@ class FieldPlacementTest {
         for (int i = 0; i < last.length; i++) {
             players.set(11 - last.length + i, last[i]);
         }
-        Player keeper = new Player("Keeper", new BattingAttributes(50), new BowlingAttributes(50), true);
+        Player keeper = Players.named("Keeper").keeper().build();
         players.set(1, keeper);
         return new Team(players, "fielders", 1, keeper);
     }

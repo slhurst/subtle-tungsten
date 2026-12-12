@@ -2,12 +2,11 @@ package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,11 +59,11 @@ class InningsSimulatorDeterminismTest {
             player("M Morkel", 10, LEFT, 85, RIGHT_ARM, FAST)), "South Africa 2016", 2);
 
     private static Player player(String name, int batting, BattingHand hand, int bowling, BowlingArm arm, BowlingStyle style) {
-        return new Player(name, new BattingAttributes(batting, hand), new BowlingAttributes(bowling, arm, style), false);
+        return Players.named(name).batting(batting, hand).bowling(bowling, arm, style).build();
     }
 
     private static Player keeper(String name, int batting, BattingHand hand, int bowling, BowlingArm arm, BowlingStyle style) {
-        return new Player(name, new BattingAttributes(batting, hand), new BowlingAttributes(bowling, arm, style), true);
+        return Players.named(name).batting(batting, hand).bowling(bowling, arm, style).keeper().build();
     }
 
     @Autowired

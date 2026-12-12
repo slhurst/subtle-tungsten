@@ -8,12 +8,12 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 import java.util.Random;
@@ -28,11 +28,10 @@ class DeliveringTest {
 
     private static final int BALLS = 20_000;
 
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(60), new BowlingAttributes(10));
+    private static final Player BATTER = Players.named("Batter").batting(60).bowling(10).build();
 
     private static Player bowler(BowlingArm arm, BowlingStyle style, int accuracy) {
-        return new Player("Bowler", new BattingAttributes(20),
-                new BowlingAttributes(70, arm, style, style.typicalSpeedInMph(), accuracy, 80));
+        return Players.named("Bowler").batting(20).bowling(70, arm, style).accuracy(accuracy).movement(80).build();
     }
 
     private static List<Trajectory> bowl(BowlingSituation situation, PitchAttributes surface) {
@@ -124,7 +123,7 @@ class DeliveringTest {
     }
 
     private static double meanTurn(BowlingArm arm, BattingHand hand, PitchAttributes surface) {
-        Player batter = new Player("Batter", new BattingAttributes(60, hand), new BowlingAttributes(10));
+        Player batter = Players.named("Batter").batting(60, hand).bowling(10).build();
         return bowl(BowlingSituation.of(bowler(arm, BowlingStyle.FINGER_SPIN, 70), batter), surface).stream()
                 .mapToDouble(Trajectory::deviationCm).average().orElseThrow();
     }

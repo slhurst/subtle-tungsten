@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerAndTeamTest {
 
     private static Player player(String name, int batting, boolean keeper) {
-        return new Player(name, new BattingAttributes(batting), new BowlingAttributes(50), keeper);
+        return Players.named(name).batting(batting).keeper(keeper).build();
     }
 
     private static List<Player> players(boolean withKeeper) {

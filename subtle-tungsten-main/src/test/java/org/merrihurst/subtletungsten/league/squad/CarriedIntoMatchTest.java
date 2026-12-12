@@ -5,11 +5,10 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 import java.util.Map;
@@ -21,9 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CarriedIntoMatchTest {
     private static Team team(long id) {
         List<Player> players = IntStream.range(0, 11)
-                .mapToObj(i -> new Player(id + "-" + i, new BattingAttributes(50),
-                        new BowlingAttributes(50),
-                        i == 0))
+                .mapToObj(i -> Players.named(id + "-" + i).keeper(i == 0).build())
                 .toList();
         return new Team(players, "Team " + id, id);
     }

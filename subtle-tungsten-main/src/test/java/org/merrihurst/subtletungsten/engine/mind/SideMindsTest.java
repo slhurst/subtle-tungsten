@@ -4,11 +4,10 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.model.BallResult;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
+import static org.merrihurst.subtletungsten.model.players.Players.player;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -27,10 +26,6 @@ class SideMindsTest {
             players.add(player(name + i));
         }
         return new Team(players.build(), name, 1);
-    }
-
-    private static Player player(String name) {
-        return new Player(name, new BattingAttributes(50), new BowlingAttributes(50), false);
     }
 
     private SideMinds minds() {

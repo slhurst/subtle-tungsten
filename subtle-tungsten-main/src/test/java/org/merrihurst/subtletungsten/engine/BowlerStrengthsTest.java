@@ -6,13 +6,13 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BowlerStrengthsTest {
 
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(0));
+    private static final Player BATTER = Players.named("Batter").bowling(0).build();
     private static final Player SWINGER = seamer("Swinger", 70, 60, 80);
     private static final Player METRONOME = seamer("Metronome", 72, 84, 60);
-    private static final Player PLAIN = new Player("Plain", new BattingAttributes(0), new BowlingAttributes(70));
+    private static final Player PLAIN = Players.named("Plain").batting(0).bowling(70).build();
     private static final Player TIGHT = seamer("Tight", 66, 90, 66);
     /** An old ball that has stopped helping, but isn't yet soft or reversing, is this many overs old. */
     private static final int OLDER_BALL = 15;
@@ -35,19 +35,20 @@ class BowlerStrengthsTest {
     private final BasedOnPreviousSpellBowlerChooser chooser = new BasedOnPreviousSpellBowlerChooser();
 
     private static Player seamer(String name, int rating, int accuracy, int movement) {
-        return new Player(name, new BattingAttributes(0), new BowlingAttributes(rating, BowlingArm.RIGHT,
-                BowlingStyle.MEDIUM_FAST, BowlingStyle.MEDIUM_FAST.typicalSpeedInMph(), accuracy, movement));
+        return Players.named(name).batting(0)
+                .bowling(rating, BowlingArm.RIGHT, BowlingStyle.MEDIUM_FAST).accuracy(accuracy).movement(movement)
+                .build();
     }
 
     private static Player spinner(String name, int rating, int movement) {
-        return new Player(name, new BattingAttributes(0), new BowlingAttributes(rating, BowlingArm.RIGHT,
-                BowlingStyle.FINGER_SPIN, BowlingStyle.FINGER_SPIN.typicalSpeedInMph(), rating, movement));
+        return Players.named(name).batting(0)
+                .bowling(rating, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).movement(movement).build();
     }
 
     private static Team side(Player... bowlers) {
         ImmutableList.Builder<Player> players = ImmutableList.<Player>builder().add(bowlers);
         IntStream.range(bowlers.length, 11).forEach(i -> players.add(
-                new Player("Rest " + i, new BattingAttributes(0), new BowlingAttributes(0))));
+                Players.named("Rest " + i).batting(0).bowling(0).build()));
         return new Team(players.build(), "Side", 1);
     }
 
@@ -55,7 +56,7 @@ class BowlerStrengthsTest {
     private static ImmutableList<Over> overs(int count, int runs) {
         List<BallResult> balls = Collections.nCopies(6, new BallResult(runs, false, BATTER, null));
         return IntStream.range(0, count)
-                .mapToObj(i -> new Over(new Player("Other " + i % 2, new BattingAttributes(0), new BowlingAttributes(0)),
+                .mapToObj(i -> new Over(Players.named("Other " + i % 2).batting(0).bowling(0).build(),
                         ImmutableList.copyOf(balls), BATTER, BATTER))
                 .collect(ImmutableList.toImmutableList());
     }

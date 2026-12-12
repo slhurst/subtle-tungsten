@@ -18,9 +18,9 @@ import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,12 +36,11 @@ class TargetChooserTest {
     private static final Player BATTER = batter(BattingHand.RIGHT, 60);
 
     private static Player bowler(BowlingArm arm, BowlingStyle style) {
-        return new Player("Bowler", new BattingAttributes(20), new BowlingAttributes(70, arm, style));
+        return Players.named("Bowler").batting(20).bowling(70, arm, style).build();
     }
 
     private static Player batter(BattingHand hand, int shortBall) {
-        return new Player("Batter", new BattingAttributes(60, 60, 60, 60, 60, hand, 60, 60, shortBall),
-                new BowlingAttributes(10));
+        return Players.named("Batter").batting(60, hand).shortBall(shortBall).bowling(10).build();
     }
 
     private static void assertAim(Length length, Line line, BowlingSituation situation) {
@@ -253,20 +252,18 @@ class TargetChooserTest {
     }
 
     private static Player aimer(BowlingStyle style, int mph) {
-        return new Player("Aimer", new BattingAttributes(50, 50, 50, 50, 50, BattingHand.RIGHT),
-                new BowlingAttributes(60, BowlingArm.RIGHT, style, mph), false, 0);
+        return Players.named("Aimer").bowling(60, BowlingArm.RIGHT, style, mph).build();
     }
 
     private static Player facer(BattingHand hand) {
-        return new Player("Facer", new BattingAttributes(50, 50, 50, 50, 50, hand),
-                new BowlingAttributes(20, BowlingArm.RIGHT, BowlingStyle.MEDIUM, 70), false, 0);
+        return Players.named("Facer").batting(50, hand).bowling(20, BowlingArm.RIGHT, BowlingStyle.MEDIUM, 70).build();
     }
 
     @Test
     void aKnownPatchIsAimedAtWhenThereIsNoCrack() {
-        Player seamer = new Player("Seamer", new BattingAttributes(20), new BowlingAttributes(60));
+        Player seamer = Players.named("Seamer").batting(20).bowling(60).build();
         BowlingSituation situation = BowlingSituation.of(seamer,
-                new Player("Facing", new BattingAttributes(60), new BowlingAttributes(10)));
+                Players.named("Facing").batting(60).bowling(10).build());
         PitchSpot spot = TargetChooser.choose(situation).target().plus(0.2, 0);
 
         assertEquals(spot, TargetChooser.choose(situation.withPatches(List.of(new PitchArea(spot, 1, 20)))).target());

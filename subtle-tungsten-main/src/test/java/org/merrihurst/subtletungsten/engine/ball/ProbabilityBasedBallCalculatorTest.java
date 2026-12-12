@@ -6,9 +6,8 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,7 +17,7 @@ class ProbabilityBasedBallCalculatorTest {
     private static final int BALLS = 100_000;
 
     private static Player player(String name, int batting, int bowling) {
-        return new Player(name, new BattingAttributes(batting), new BowlingAttributes(bowling));
+        return Players.named(name).batting(batting).bowling(bowling).build();
     }
 
     private record Totals(int wickets, int runs) {

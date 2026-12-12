@@ -5,9 +5,8 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 
@@ -16,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PressureTest {
 
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(50));
-    private static final Player FIELDER = new Player("Fielder", new BattingAttributes(50), new BowlingAttributes(50));
+    private static final Player BATTER = Players.player("Batter");
+    private static final Player FIELDER = Players.player("Fielder");
     private static final BallResult DOT = new BallResult(0, false, BATTER, null);
     private static final BallResult SINGLE = new BallResult(1, false, BATTER, null);
 

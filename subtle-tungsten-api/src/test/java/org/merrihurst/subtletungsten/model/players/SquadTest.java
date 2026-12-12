@@ -13,7 +13,7 @@ class SquadTest {
     /** P1..Pn, with P7 and P12 as wicketkeepers. */
     private static List<Player> players(int n) {
         return IntStream.rangeClosed(1, n)
-                .mapToObj(i -> new Player("P" + i, new BattingAttributes(50), new BowlingAttributes(50), i == 7 || i == 12))
+                .mapToObj(i -> Players.named("P" + i).keeper(i == 7 || i == 12).build())
                 .toList();
     }
 

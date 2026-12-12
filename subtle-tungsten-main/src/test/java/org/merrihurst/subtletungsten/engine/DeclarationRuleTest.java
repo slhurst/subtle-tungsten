@@ -9,11 +9,10 @@ import org.merrihurst.subtletungsten.engine.DeclarationRule.Situation;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Collections;
 import java.util.stream.IntStream;
@@ -30,7 +29,7 @@ class DeclarationRuleTest {
 
     private static Team team(long id) {
         return new Team(IntStream.range(0, 11)
-                .mapToObj(i -> new Player(id + "-" + i, new BattingAttributes(50), new BowlingAttributes(50)))
+                .mapToObj(i -> Players.player(id + "-" + i))
                 .collect(ImmutableList.toImmutableList()), "Team " + id, id);
     }
 

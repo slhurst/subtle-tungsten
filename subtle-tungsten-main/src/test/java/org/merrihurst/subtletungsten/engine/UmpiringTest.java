@@ -7,10 +7,9 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,12 +21,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class UmpiringTest {
 
     private static final List<Player> PLAYERS = IntStream.rangeClosed(1, 11)
-            .mapToObj(i -> new Player("P" + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1))
+            .mapToObj(i -> Players.named("P" + i).keeper(i == 1).build())
             .toList();
     private static final Team TEAM = new Team(PLAYERS, "Field", 1);
     private static final Team KEEPERLESS = new Team(PLAYERS, "Field", 1, null);
     private static final Player KEEPER = PLAYERS.getFirst();
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(50));
+    private static final Player BATTER = Players.player("Batter");
 
     private static final BallResult DOT = new BallResult(0, false, BATTER, null);
     private static final BallResult LBW = new BallResult(0, true, BATTER, WicketType.LBW);

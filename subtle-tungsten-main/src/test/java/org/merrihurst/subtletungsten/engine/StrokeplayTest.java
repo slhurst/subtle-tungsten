@@ -15,11 +15,10 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,8 +36,7 @@ class StrokeplayTest {
     private static final Team TEAM = team();
     private static final Player BOWLER = TEAM.players().getFirst();
     private static final Player KEEPER = TEAM.wicketkeeper();
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(50, BattingHand.RIGHT),
-            new BowlingAttributes(5));
+    private static final Player BATTER = Players.named("Batter").batting(50, BattingHand.RIGHT).bowling(5).build();
     /** Cover and mid-off in the ring, and long off and long on back */
     private static final Field FIELD = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP, Position.GULLY,
             Position.COVER, Position.MID_OFF, Position.MIDWICKET, Position.LONG_OFF, Position.LONG_ON,
@@ -48,7 +46,7 @@ class StrokeplayTest {
     private static Team team() {
         List<Player> players = new ArrayList<>();
         for (int i = 0; i < 11; i++) {
-            players.add(new Player("Player " + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1));
+            players.add(Players.named("Player " + i).keeper(i == 1).build());
         }
         return new Team(players, "fielders", 1);
     }
@@ -66,7 +64,7 @@ class StrokeplayTest {
     @Test
     void shotsAreAimedWhereTheLineAndLengthSendThem() {
         Strokeplay strokeplay = Strokeplay.seeded(new SplittableRandom(3));
-        Player bowler = new Player("Quick", new BattingAttributes(10), new BowlingAttributes(70));
+        Player bowler = Players.named("Quick").batting(10).bowling(70).build();
         // Short and wide outside off is cut, never hit straight or to leg
         PitchSpot spot = PitchSpot.forBatter(11, 60, BattingHand.RIGHT);
         Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE);
@@ -192,7 +190,7 @@ class StrokeplayTest {
 
     @Test
     void aCatchBySomebodyNotInTheFieldGoesWhereItWasAimed() {
-        Player stranger = new Player("Substitute", new BattingAttributes(50), new BowlingAttributes(50));
+        Player stranger = Players.player("Substitute");
         BallResult caught = new BallResult(0, true, BATTER, WicketType.CAUGHT).withFielder(stranger);
         placed(caught, Zone.THIRD_MAN).forEach(shot -> assertTrue(shot.reach() <= 34, shot.toString()));
         placed(caught, Zone.COVER).forEach(shot -> assertEquals(Zone.COVER, Zone.at(shot.angle())));

@@ -3,11 +3,10 @@ package org.merrihurst.subtletungsten.league.market;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,8 +24,8 @@ class MarketWorld {
         int batting = role == Role.BATTER || role == Role.KEEPER ? ability : ability - 30;
         int bowling = role == Role.PACE || role == Role.SPIN ? ability : ability - 30;
         BowlingStyle style = role == Role.SPIN ? BowlingStyle.FINGER_SPIN : BowlingStyle.FAST_MEDIUM;
-        Player player = new Player("Player " + id, new BattingAttributes(batting),
-                new BowlingAttributes(bowling, BowlingArm.RIGHT, style), role == Role.KEEPER);
+        Player player = Players.named("Player " + id).batting(batting).bowling(bowling, BowlingArm.RIGHT, style)
+                .keeper(role == Role.KEEPER).build();
         return new LeaguePlayer(id, player, age, "English", overseas, Math.min(100, ability + 5));
     }
 

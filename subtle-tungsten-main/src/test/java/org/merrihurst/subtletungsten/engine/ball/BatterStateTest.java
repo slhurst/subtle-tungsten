@@ -3,16 +3,15 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BatterStateTest {
 
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(50));
+    private static final Player BATTER = Players.player("Batter");
 
     @Test
     void aBallFacedCountsTowardsBothTalliesAndTheRuns() {
