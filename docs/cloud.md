@@ -65,9 +65,9 @@ Each step is a PR of its own and leaves `master` deployable.
 
 ### 1. A container image
 
-- Build the image with `./mvnw -pl subtle-tungsten-main -am spring-boot:build-image` (buildpacks, no Dockerfile to
-  maintain), or a two-stage Dockerfile: a JDK 25 build stage running `./mvnw -B verify`, and a Temurin 25 JRE runtime
-  stage that copies `subtle-tungsten-main.jar`. Prefer the Dockerfile if buildpacks lag on Java 25.
+- A two-stage Dockerfile: a JDK 25 build stage running `./mvnw -B verify`, and a Temurin 25 JRE runtime stage that
+  copies `subtle-tungsten-main.jar`. Not buildpacks (`spring-boot:build-image`): their Java 25 support may lag, and a
+  Dockerfile is plainer to read and to run anywhere.
 - Run as a non-root user. Set `subtletungsten.matches-db` and `subtletungsten.careers-db` to `/data/matches.db` and
   `/data/careers.db` through environment variables (`SUBTLETUNGSTEN_MATCHES_DB`, `SUBTLETUNGSTEN_CAREERS_DB`), and mount
   `/data` as a volume. Make sure `/tmp` is writable for the static data's copy.
@@ -79,8 +79,7 @@ Each step is a PR of its own and leaves `master` deployable.
 An `application-prod.properties`, activated by `SPRING_PROFILES_ACTIVE=prod`:
 
 - `server.forward-headers-strategy=framework`, so behind the TLS-terminating proxy `request.isSecure()` is true and the
-  client cookie is sent `Secure`. Without it the cookie goes out without `Secure` on an HTTPS site. A test should pin
-  this: a request with `X-Forwarded-Proto: https` gets a `Secure` cookie.
+  client cookie is sent `Secure`. Without it the cookie goes out without `Secure` on an HTTPS site.
 - `server.shutdown=graceful` and `spring.lifecycle.timeout-per-shutdown-phase=30s`, so requests finish before
   `MatchSaver` drains. Give the container a stop timeout longer than that (`docker stop -t 60`, or the platform's
   equivalent).
@@ -88,9 +87,17 @@ An `application-prod.properties`, activated by `SPRING_PROFILES_ACTIVE=prod`:
   separate port the proxy doesn't forward. Check what's exposed today, since `spring-boot-starter-actuator` is already a
   dependency.
 - Logs to standard output in a structured format (`logging.structured.format.console=ecs`), so the host collects them.
-- Keep the WebSocket allowed origins to the site's own address.
+- WebSocket origins need no setting: `WebSocketConfig` sets no allowed origins, so Spring accepts only the page's own
+  origin, comparing the `Origin` header with the request's host. That holds behind the proxy because Caddy passes the
+  `Host` header through. Don't add `setAllowedOrigins("*")` to get round a proxy problem.
 
 The ball calculator profiles still work alongside `prod`, but leave the default calculator for the hosted copy.
+
+The step is done when tests show that:
+
+- a request with `X-Forwarded-Proto: https`, under the `prod` profile, gets a `Secure` client cookie;
+- a WebSocket handshake with a different `Origin` is refused, and one with the site's own is accepted;
+- only `health` is exposed by the actuator.
 
 ### 3. The host
 
@@ -104,7 +111,7 @@ The ball calculator profiles still work alongside `prod`, but leave the default 
   forwarding to the app's port and setting `X-Forwarded-Proto`. Raise its idle timeout above the STOMP heartbeat so a
   match page left open isn't cut.
 - The app container with `restart: unless-stopped`, its volume, and the stop timeout above. A single `compose.yaml` on
-  the VM is enough.
+  the VM is enough, with Litestream (step 4) beside it.
 - Unattended OS security updates.
 
 ### 4. Backups
@@ -114,6 +121,15 @@ The ball calculator profiles still work alongside `prod`, but leave the default 
   bucket with a different provider from the VM's, so backups survive losing the account and a move doesn't need to
   copy them. The alternative is a nightly `sqlite3 <file> ".backup copy.db"` uploaded
   by a cron job; never copy the live files.
+- Litestream reads the databases' `-wal` and `-shm` files as well as the databases, so its container mounts the same
+  `/data` volume as the app's, on the same host. It relies on the app's `PRAGMA busy_timeout`, which both stores
+  already set, to wait out its brief locks. The app mustn't change `journal_mode` from WAL or force checkpoints of its
+  own; nothing does today, and the restore practice below would catch it if something did.
+- In `compose.yaml` the app `depends_on` Litestream. Compose stops containers in the reverse of that order, so on a
+  deploy or `docker compose down` the app stops first, `MatchSaver` writes what's waiting, and Litestream replicates
+  those writes before it stops in turn. Give Litestream a stop timeout of its own, long enough to finish replicating.
+- `static-data.db` isn't backed up. It's built from `schema.sql`, `teams.sql` and `clubs.sql` and ships inside the jar,
+  so every image has its own copy.
 - Practise a restore onto a fresh VM and start the app on it, and write the steps in `deploy/README.md`. This is also
   the procedure for switching provider, so practising one practises the other.
 - Keep the bucket in a different account or with object lock, so the host's credentials can't delete the backups.
@@ -121,28 +137,39 @@ The ball calculator profiles still work alongside `prod`, but leave the default 
 ### 5. Deployment from CI
 
 - A workflow on pushes to `master`, after `maven.yml`'s build passes: build the image, tag it with the commit's SHA,
-  push it to GitHub Container Registry, then deploy it (SSH to the VM and `docker compose pull && up -d`, or the
-  platform's deploy command). Use a GitHub environment with required reviewers if deploys should be approved by hand.
-- Deploy over SSH with a key used only for deploys, kept in the environment's secrets, and the VM's address as a
-  variable. SSH works the same on every provider, unlike their own deploy APIs.
+  push it to GitHub Container Registry, and move a `prod` tag to it. Use a GitHub environment with required reviewers
+  if deploys should be approved by hand.
+- The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
+  `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. So GitHub needs no
+  SSH access to the VM and holds no secret for it, and SSH can stay open only to known addresses. Pushing over SSH
+  from GitHub's runners would need the port open to all of GitHub's address ranges, or a self-hosted runner, or a
+  tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
 - One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
   clients return. That's accepted for now.
-- Roll back by redeploying the previous SHA. Schema changes to `matches.db` or `careers.db` must stay readable by the
-  previous version, or a rollback needs a restore.
+- Before recreating the app, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."` into
+  `/data/snapshots/<old SHA>/`, keeping the last few. Litestream's point-in-time restore covers the same case, but a
+  local snapshot is quicker to put back.
+- Roll back by moving the `prod` tag to the previous SHA. Changes to how `matches.db` or `careers.db` are stored should
+  stay readable by the previous version. If one doesn't, stop the app, put back the snapshot taken before the deploy,
+  then roll back.
 
 ### 6. Protecting it
 
 Nothing in the app stops a stranger from using it, so:
 
 - Put it behind the proxy's basic authentication: one shared password for the testers, or one each so they can be
-  told apart in the logs. The browser sends it on the WebSocket's handshake too.
+  told apart in the logs. The browser sends it on the WebSocket's handshake too. `/actuator/health` is the one
+  exception, so the uptime check needs no password; it says only `UP` or `DOWN`.
+- The password and the client cookie are the only identity. Anyone with the password can open the site, and a
+  tester's matches and careers belong to their browser's cookie, not to them: a different browser or a cleared cookie
+  starts afresh. That's fine for five testers who know it.
 - Later, before it's opened to more people: rate-limit `POST`s per client and per IP address at the proxy, above all
   career founding and `Continue`, which cost the most CPU; and cap the careers and matches per client, aging out
   abandoned ones, so the data files don't grow without bound.
 
 ### 7. Watching it
 
-- An uptime check on the health endpoint, alerting by email.
+- An uptime check on `/actuator/health`, which the password leaves open (step 6), alerting by email.
 - Alerts on the host's disk (the data volume and `/tmp`), memory and CPU.
 - Surface the save-failure count that already drives the user-facing warning
   (`subtletungsten.save-failure-alert-threshold`) as a Micrometer metric or health indicator, so a failing disk is
