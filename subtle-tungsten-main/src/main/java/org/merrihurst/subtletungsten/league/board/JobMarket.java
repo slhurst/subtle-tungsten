@@ -15,8 +15,9 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 /**
- * Managers' careers: starting one, boards sacking, jobs falling vacant and being filled, and the user applying,
- * being approached, taking and leaving them. Each operation takes a {@link ManagementState} and gives a new one.
+ * Managers' careers: starting one, boards sacking, jobs falling vacant and being filled (now and then by headhunting a
+ * computer manager from a club below), and the user applying, being approached, taking and leaving them. Each
+ * operation takes a {@link ManagementState} and gives a new one.
  *
  * <p>Every call is told which division each club is in, since that's what makes a job worth having.
  */
@@ -28,6 +29,17 @@ public final class JobMarket {
      * week is next played.
      */
     static final int OFFER_WEEKS = 2;
+    /**
+     * How far a manager in work elsewhere must stand above both what a vacant job wants and the best manager out of
+     * work before the club approaches them, so that it only goes after someone clearly better than it could have for
+     * nothing.
+     */
+    static final int HEADHUNT_MARGIN = 5;
+    /**
+     * How content a manager's board must be for them to be worth approaching: above where a new manager starts, so
+     * they've done well where they are.
+     */
+    static final int HEADHUNT_CONFIDENCE = Board.START_CONFIDENCE + 5;
 
     private JobMarket() {
     }
@@ -72,9 +84,14 @@ public final class JobMarket {
 
     /**
      * The boards' weekly reviews, then the week's business: sackings, appointments and offers to the user.
+     *
+     * @param random      the boards' generator
+     * @param headhunting the generator for whether a manager approached by another club goes, and for any offer to the
+     *                    user of the job they leave, kept apart so that a week with no approach draws from
+     *                    {@code random} as it would have before headhunting
      */
     public static JobUpdate week(ManagementState state, int week, Map<Integer, Division> divisions,
-                                 List<ClubProgress> progress, RandomGenerator random) {
+                                 List<ClubProgress> progress, RandomGenerator random, RandomGenerator headhunting) {
         Draft draft = new Draft(state);
         draft.offers.removeIf(o -> weeksSince(state.season(), week, o.season(), o.week()) >= OFFER_WEEKS);
         for (ClubProgress club : progress) {
@@ -93,7 +110,9 @@ public final class JobMarket {
                 draft.sack(club.clubId(), week, divisions, random);
             }
         }
-        draft.fill(week, divisions, random);
+        Map<Integer, Long> balances = new LinkedHashMap<>();
+        progress.forEach(p -> balances.put(p.clubId(), p.balance()));
+        draft.fill(week, divisions, balances, random, headhunting);
         return draft.update();
     }
 
@@ -208,6 +227,22 @@ public final class JobMarket {
         return draft.update();
     }
 
+    /**
+     * What a club pays for taking another's manager: the rest of their contract, which is worth more the higher the
+     * club they leave.
+     *
+     * @param from the division of the club losing its manager
+     */
+    public static long compensation(Division from) {
+        return switch (from) {
+            case ONE -> 100_000;
+            case TWO -> 60_000;
+            case THREE -> 40_000;
+            case FOUR -> 25_000;
+            case NATIONAL_NORTH, NATIONAL_SOUTH -> 10_000;
+        };
+    }
+
     private static int weeksSince(int season, int week, int thenSeason, int thenWeek) {
         return (season - thenSeason) * MarketRules.SEASON_WEEKS + week - thenWeek;
     }
@@ -305,6 +340,11 @@ public final class JobMarket {
                 endJob(clubId, week, why);
                 return;
             }
+            approachUser(clubId, week, divisions, random);
+        }
+
+        /** Sees whether a club whose job has fallen vacant wants to offer it to the user. */
+        private void approachUser(int clubId, int week, Map<Integer, Division> divisions, RandomGenerator random) {
             Division division = Objects.requireNonNull(divisions.get(clubId), "No such club");
             Optional<Appointment> current = appointments.values().stream().filter(a -> a.managerId() == userId)
                     .findFirst();
@@ -333,21 +373,64 @@ public final class JobMarket {
         }
 
         /** Fills jobs that have been open long enough, unless the user is still considering them. */
-        private void fill(int week, Map<Integer, Division> divisions, RandomGenerator random) {
+        private void fill(int week, Map<Integer, Division> divisions, Map<Integer, Long> balances,
+                          RandomGenerator random, RandomGenerator headhunting) {
             List<Vacancy> due = vacancies.values().stream()
                     .filter(v -> weeksSince(season, week, v.season(), v.week()) >= VACANCY_WEEKS)
                     .filter(v -> offers.stream().noneMatch(o -> o.clubId() == v.clubId()))
                     .toList();
             for (Vacancy vacancy : due) {
-                int wanted = Reputation.wantedBy(divisions.get(vacancy.clubId()));
-                Manager manager = managers.values().stream()
+                Division division = divisions.get(vacancy.clubId());
+                int wanted = Reputation.wantedBy(division);
+                Optional<Manager> free = managers.values().stream()
                         .filter(m -> m.id() != userId && !employed(m.id()) && m.reputation() >= wanted - 5)
-                        .max(Comparator.comparingInt(Manager::reputation))
+                        .max(Comparator.comparingInt(Manager::reputation));
+                Optional<Manager> headhunted = headhunt(vacancy.clubId(), division, free, week, divisions,
+                        balances.getOrDefault(vacancy.clubId(), 0L), headhunting);
+                Manager manager = headhunted.or(() -> free)
                         .orElseGet(() -> hire(Math.max(wanted, 15) + random.nextInt(8), random));
                 vacancies.remove(vacancy.clubId());
                 appoint(vacancy.clubId(), manager.id());
-                events.add(new JobEvent(JobEvent.Type.APPOINTED, vacancy.clubId(), manager.id()));
+                if (headhunted.isEmpty()) {
+                    events.add(new JobEvent(JobEvent.Type.APPOINTED, vacancy.clubId(), manager.id()));
+                }
             }
+        }
+
+        /**
+         * A club approaches the best computer manager at a club in a lower division, if they've done well there, stand
+         * well above what the job wants and anyone out of work, and the club can pay their old club's compensation.
+         * Each vacancy makes one approach, which is taken half the time; the manager's old job then falls vacant.
+         *
+         * @param balance the club's bank balance at the start of the week, which must cover the compensation. It's a
+         *                board's judgement, not a hard limit: the week's wages and deals can still take the club
+         *                below it before the caller posts the compensation, as they can after a transfer.
+         * @return the manager, if they come
+         */
+        private Optional<Manager> headhunt(int clubId, Division division, Optional<Manager> free, int week,
+                                           Map<Integer, Division> divisions, long balance, RandomGenerator random) {
+            int bar = Math.max(Reputation.wantedBy(division), free.map(Manager::reputation).orElse(0))
+                    + HEADHUNT_MARGIN;
+            Optional<Appointment> target = appointments.values().stream()
+                    .filter(a -> a.managerId() != userId && a.settled() && a.confidence() >= HEADHUNT_CONFIDENCE)
+                    .filter(a -> Objects.requireNonNull(divisions.get(a.clubId()), "No such club").tier()
+                            > division.tier())
+                    .filter(a -> managers.get(a.managerId()).reputation() >= bar)
+                    .max(Comparator.comparingInt(a -> managers.get(a.managerId()).reputation()));
+            if (target.isEmpty()) {
+                return Optional.empty();
+            }
+            Appointment held = target.get();
+            long fee = compensation(divisions.get(held.clubId()));
+            // Turned down half the time: a manager who is doing well may be happy where they are
+            if (balance < fee || random.nextInt(2) != 0) {
+                return Optional.empty();
+            }
+            appointments.remove(held.clubId());
+            vacancies.put(held.clubId(), new Vacancy(held.clubId(), season, week, false));
+            events.add(new JobEvent(JobEvent.Type.HEADHUNTED, clubId, held.managerId(), held.clubId(), fee));
+            approachUser(held.clubId(), week, divisions, random);
+            return Optional.of(managers.get(held.managerId()));
         }
     }
 }

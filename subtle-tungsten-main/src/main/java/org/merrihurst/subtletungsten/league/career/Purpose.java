@@ -6,5 +6,5 @@ package org.merrihurst.subtletungsten.league.career;
  */
 public enum Purpose {
     WORLD, SCHEDULE, CUP_DRAW, CROWDS, MARKET, DEVELOPMENT, INJURIES, SPONSORS, BOARD, FORM, AVAILABILITY, LOTS, YOUTH,
-    COMMENTARY
+    COMMENTARY, HEADHUNTING
 }

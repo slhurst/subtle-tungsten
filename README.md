@@ -113,7 +113,8 @@ about, so it can differ from where a club began that history); after changing th
 it". Refused squad and market forms come back as a redirect with the reason on the player's page, so refreshing never
 sends one twice. Boards judge a manager by the matches they have taken charge of (a manager hired in week 16 gets the
 same eight-match grace as one hired in week 1), differ in patience, and are tuned so that about one manager in ten
-is sacked in a season, spread across the weeks.
+is sacked in a season, spread across the weeks. A club filling a vacancy may headhunt a successful computer manager
+from a lower division, paying their old club compensation (see `docs/league.md`).
 
 The manager's pages: Board (targets, wage budget, the board's confidence and what is moving it, your reputation), Jobs
 (offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
