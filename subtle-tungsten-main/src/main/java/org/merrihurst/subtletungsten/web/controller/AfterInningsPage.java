@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -36,48 +35,69 @@ final class AfterInningsPage {
     }
 
     /**
-     * Puts the innings just finished, its best players, and the target if the chase comes next.
+     * The best batters and bowlers of the innings shown.
+     */
+    record Performers(List<TopPerformers.Performance> topBatters, List<TopPerformers.Performance> topBowlers,
+                      boolean anyBatters, boolean anyBowlers) implements PageModel.Part {
+    }
+
+    /**
+     * The headline of the page between innings: the innings just finished, its best players, and the target if the
+     * chase comes next.
      *
+     * @param target what the side batting last needs, if it bats next
+     */
+    record Break(Scorecard latest, String latestScore, Performers performers, Target target)
+            implements PageModel.Part {
+    }
+
+    /**
+     * The headline of the page at the end of a match: how it ended, each side's scores and the match's best players.
+     *
+     * @param won whether the user's side won, if the match was won or lost rather than drawn or tied
+     */
+    record Result(String headline, String detail, Boolean won, List<TeamScore> teamScores, Performers performers)
+            implements PageModel.Part {
+    }
+
+    /**
      * @param scorecards a scorecard for each innings played
      */
-    static void putBreak(Match match, List<Scorecard> scorecards, Map<String, Object> model) {
+    static Break breakOf(Match match, List<Scorecard> scorecards) {
         Scorecard latest = scorecards.getLast();
-        model.put("latest", latest);
-        model.put("latestScore", score(latest));
-        putPerformers(List.of(latest), model);
+        Target target = null;
         if (match.isFinalInningsNext()) {
             Team chasing = match.nextBattingTeam();
             Team defending = chasing.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
             // Level isn't enough: the chasing side has to pass the other's total
             int runs = match.runsFor(defending) - match.runsFor(chasing) + 1;
             int overs = match.maxOversForNextInnings();
-            model.put("target", new Target(runs, overs, Scorecard.formatRunsPerOver(runs, overs * BALLS_PER_OVER)));
+            target = new Target(runs, overs, Scorecard.formatRunsPerOver(runs, overs * BALLS_PER_OVER));
         }
+        return new Break(latest, score(latest), performers(List.of(latest)), target);
     }
 
     /**
      * @param scorecards a scorecard for each innings played
      */
-    static void putResult(Match match, MatchResult result, List<Scorecard> scorecards, Map<String, Object> model) {
-        if (result.drawn()) {
-            model.put("headline", "Match drawn");
-            int lost = match.oversLostToWeather();
-            model.put("detail", "Time ran out after " + match.type().getDays() + " days."
-                    + (lost == 0 ? "" : " The weather cost " + lost + (lost == 1 ? " over." : " overs.")));
-        } else if (result.isTie()) {
-            model.put("headline", "It's a tie!");
-            model.put("detail", "The scores finished level.");
-        } else {
-            boolean won = result.winner().equals(match.playerTeam());
-            model.put("headline", result.summary() + "!");
-            model.put("detail", won ? "Congratulations, your side won." : "Your side was beaten.");
-            model.put("won", won);
-        }
+    static Result result(Match match, MatchResult result, List<Scorecard> scorecards) {
         // The side that batted first is listed first
         Team first = match.inningses().getFirst().getBattingTeam();
         Team second = first.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
-        model.put("teamScores", List.of(teamScore(first, result, scorecards), teamScore(second, result, scorecards)));
-        putPerformers(scorecards, model);
+        List<TeamScore> teamScores = List.of(teamScore(first, result, scorecards),
+                teamScore(second, result, scorecards));
+        if (result.drawn()) {
+            int lost = match.oversLostToWeather();
+            return new Result("Match drawn", "Time ran out after " + match.type().getDays() + " days."
+                    + (lost == 0 ? "" : " The weather cost " + lost + (lost == 1 ? " over." : " overs.")), null,
+                    teamScores, performers(scorecards));
+        }
+        if (result.isTie()) {
+            return new Result("It's a tie!", "The scores finished level.", null, teamScores, performers(scorecards));
+        }
+        boolean won = result.winner().equals(match.playerTeam());
+        return new Result(result.summary() + "!", won ? "Congratulations, your side won." : "Your side was beaten.",
+                won, teamScores, performers(scorecards));
     }
 
     private static TeamScore teamScore(Team team, MatchResult result, List<Scorecard> scorecards) {
@@ -97,11 +117,8 @@ final class AfterInningsPage {
         return card.declared() ? score + " dec" : score;
     }
 
-    private static void putPerformers(List<Scorecard> scorecards, Map<String, Object> model) {
+    private static Performers performers(List<Scorecard> scorecards) {
         TopPerformers top = TopPerformers.of(scorecards);
-        model.put("topBatters", top.batters());
-        model.put("topBowlers", top.bowlers());
-        model.put("anyBatters", !top.batters().isEmpty());
-        model.put("anyBowlers", !top.bowlers().isEmpty());
+        return new Performers(top.batters(), top.bowlers(), !top.batters().isEmpty(), !top.bowlers().isEmpty());
     }
 }

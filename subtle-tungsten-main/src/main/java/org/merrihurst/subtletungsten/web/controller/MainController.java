@@ -56,6 +56,15 @@ public class MainController {
         this.matchSetup = matchSetup;
     }
 
+    /**
+     * The main menu: the client's matches, newest first, and those that aren't being saved.
+     *
+     * @param home whether the page is the main menu, which the header doesn't then link back to
+     */
+    record HomePage(List<MatchDto> inProgress, List<MatchDto> finished, boolean anyInProgress, boolean anyFinished,
+                    boolean anyMatches, List<Unsaved> unsaved, boolean home) {
+    }
+
     @GetMapping("/")
     public ModelAndView home(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
@@ -65,18 +74,14 @@ public class MainController {
                 .sorted(Comparator.comparingLong(Match::id).reversed())
                 .map(m -> MatchDto.fromMatch(clientId, m))
                 .collect(Collectors.partitioningBy(m -> m.complete));
-        model.put("inProgress", matches.get(false));
-        model.put("finished", matches.get(true));
-        model.put("anyInProgress", !matches.get(false).isEmpty());
-        model.put("anyFinished", !matches.get(true).isEmpty());
-        model.put("anyMatches", !matches.get(false).isEmpty() || !matches.get(true).isEmpty());
-        model.put("unsaved", Stream.concat(matches.get(false).stream(), matches.get(true).stream())
+        List<Unsaved> unsaved = Stream.concat(matches.get(false).stream(), matches.get(true).stream())
                 .map(m -> unsaved(m, matchService.saveWarning(clientId, m.matchId)))
                 .filter(Objects::nonNull)
-                .toList());
+                .toList();
         // The header offers a way back here from every other page
-        model.put("home", true);
-        return new ModelAndView("index", model);
+        return PageModel.view("index", new HomePage(matches.get(false), matches.get(true),
+                !matches.get(false).isEmpty(), !matches.get(true).isEmpty(),
+                !matches.get(false).isEmpty() || !matches.get(true).isEmpty(), unsaved, true), model);
     }
 
     /**
@@ -90,14 +95,17 @@ public class MainController {
                 : new Unsaved(match.matchId, match.playerTeamName + " v " + match.oppositionTeamName, warning);
     }
 
+    /**
+     * The teams and match types to choose from.
+     */
+    record TeamsPage(List<Squad> teams, MatchType[] matchTypes) {
+    }
+
     @GetMapping("/teams")
     public ModelAndView getTeams(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
         // Nothing here depends on who's asking, but the forms that follow need the browser to have an id
         clientSession.clientId(request, response);
-        model.put("teams", teamRepository.getAllSquads());
-        model.put("matchTypes", MatchType.values());
-
-        return new ModelAndView("teams", model);
+        return PageModel.view("teams", new TeamsPage(teamRepository.getAllSquads(), MatchType.values()), model);
     }
 
     /**
@@ -151,29 +159,34 @@ public class MainController {
                                   HttpServletRequest request, HttpServletResponse response,
                                   Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        // Set when a page has been sent here because the match was played on without it
-        model.put("elsewhere", elsewhere);
         // An innings in play is looked for first, as reading one means holding its lock, which only the service does
         InningsView inPlay = refusalAsHttpError(() -> matchService.inningsInPlay(clientId, matchId));
         if (inPlay != null) {
-            putInningsInPlay(inPlay, model);
-            return new ModelAndView("innings", model);
+            return PageModel.view("innings", InningsPage.of(inPlay, elsewhere), model);
         }
         Match match = refusalAsHttpError(() -> matchService.match(clientId, matchId));
         if (match.inningses().isEmpty()) {
             matchService.retryFailedSave(clientId, matchId);
-            TossPage.put(match, kept, matchService.saveWarning(clientId, matchId), model);
-            return new ModelAndView("newMatch", model);
+            return PageModel.view("newMatch", TossPage.of(match, kept, matchService.saveWarning(clientId, matchId),
+                    elsewhere), model);
         }
         // Emptied so nothing in it is added to the redirect's address, which carries the notice on by itself
         model.clear();
         return new ModelAndView("redirect:/afterInnings?matchId=" + matchId + (elsewhere ? "&elsewhere=true" : ""));
     }
 
+    /**
+     * The XI selection page.
+     *
+     * @param token identifies the form, so that submitting it twice starts one match
+     * @param error why the XI submitted was refused, if it was
+     */
+    record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
+                        List<Player> oppositionXi, MatchType type, String error) {
+    }
+
     private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, List<String> selected,
                                          String keeper, String error, Map<String, Object> model) {
-        model.put("squad", squad);
-        model.put("token", UUID.randomUUID());
         // The picked players come first, in batting order, then the rest of the squad
         Map<String, Player> byName = squad.players().stream().collect(Collectors.toMap(Player::name, p -> p, (a, b) -> a));
         List<Player> xi = selected.stream().distinct().map(byName::get).filter(Objects::nonNull).toList();
@@ -184,14 +197,8 @@ public class MainController {
                 .map(p -> new SquadPlayer(p, true, p.name().equals(keeping))).toList());
         squad.players().stream().filter(p -> !selected.contains(p.name()))
                 .forEach(p -> rows.add(new SquadPlayer(p, false, false)));
-        model.put("players", rows);
-        model.put("opposition", opposition);
-        model.put("oppositionXi", opposition.defaultTeam().players());
-        model.put("type", type);
-        if (error != null) {
-            model.put("error", error);
-        }
-        return new ModelAndView("selectXI", model);
+        return PageModel.view("selectXI", new SelectXiPage(squad, UUID.randomUUID(), rows, opposition,
+                opposition.defaultTeam().players(), type, error), model);
     }
 
     private Fixture getFixture(TeamsForm form) {
@@ -277,76 +284,8 @@ public class MainController {
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        putInningsInPlay(refusalAsHttpError(() -> matchSetup.startInnings(clientId, form.matchId(),
-                form.battingTeamId(), form.bowlingTeamId())), model);
-        return new ModelAndView("innings", model);
-    }
-
-    private static void putInningsInPlay(InningsView view, Map<String, Object> model) {
-        model.put("matchId", view.matchId());
-        putSaveWarning(view.saveWarning(), model);
-        model.put("position", view.position());
-        model.put("battingTeam", view.battingTeam());
-        // While a wicket waits for the next batter one end is empty; the page then asks who goes in
-        putBatter(model, "striker", view.striker(), view.scorecard());
-        putBatter(model, "nonStriker", view.nonStriker(), view.scorecard());
-        model.put("scorecard", view.scorecard());
-        // The feed reads newest first
-        model.put("commentary", view.commentary().reversed());
-        model.put("bowlingTeam", view.bowlingTeam());
-        if (view.playerBatting()) {
-            model.put("playerBatting", true);
-            model.put("nextBowler", view.nextBowler().name());
-            model.put("nextBowlerType", view.nextBowler().bowlingAttributes().bowlingType());
-            model.put("canDeclare", view.canDeclare());
-            if (view.declareWarning() != null) {
-                model.put("declareWarning", view.declareWarning());
-            }
-        } else {
-            model.put("bowlers", view.controls().bowlers());
-        }
-        model.put("runs", view.runs());
-        model.put("wickets", view.wickets());
-        model.put("overs", view.scorecard().overs());
-        model.put("runsPerOver", view.scorecard().runsPerOver());
-        // Empty rather than absent, so the template can always resolve it
-        model.put("requiredRunRate", view.requiredRunRate() == null ? "" : view.requiredRunRate());
-        model.put("summary", view.summary());
-        model.put("format", view.format().getLabel());
-        model.put("multiDay", view.multiDay());
-        model.put("day", view.day());
-        model.put("nextBreak", view.nextBreak());
-    }
-
-    /**
-     * @param warning what to tell the user about a match that isn't being saved, or {@code null} if there's nothing to
-     */
-    static void putSaveWarning(String warning, Map<String, Object> model) {
-        // Mustache treats a missing value as false, so the templates keep the warning hidden without one
-        if (warning != null) {
-            model.put("saveWarning", warning);
-        }
-    }
-
-    /**
-     * Puts one end's batter on the page, e.g. as {@code striker}, {@code strikerHand}, {@code strikerScore} and
-     * {@code strikerBalls}, or "New batter" with the rest blank if the end is waiting for one.
-     */
-    private static void putBatter(Map<String, Object> model, String end, InningsView.Batter batter,
-                                  Scorecard scorecard) {
-        model.put(end, batter == null ? "New batter" : batter.name());
-        model.put(end + "Hand", batter == null ? "" : batter.hand());
-        model.put(end + "Score", batter == null ? "" : batter.score());
-        model.put(end + "Balls", batter == null ? "" : ballsFaced(scorecard, batter.name()));
-    }
-
-    /**
-     * @return the balls a batter has faced, in brackets as they follow the runs, e.g. {@code (12)}
-     */
-    static String ballsFaced(Scorecard scorecard, String batter) {
-        int balls = scorecard.batters().stream().filter(b -> b.name().equals(batter))
-                .mapToInt(Scorecard.Batter::balls).findFirst().orElse(0);
-        return "(" + balls + ")";
+        return PageModel.view("innings", InningsPage.of(refusalAsHttpError(() -> matchSetup.startInnings(clientId,
+                form.matchId(), form.battingTeamId(), form.bowlingTeamId())), false), model);
     }
 
     /**
@@ -383,21 +322,59 @@ public class MainController {
         return leader.getKey() + " lead by " + Math.abs(difference);
     }
 
-    private static void putInterval(Match match, Map<String, Object> model) {
-        // Mustache treats a missing value as false, so the templates can test for the break with {{#interval}}
-        BreakInPlay interval = match.currentBreak();
-        if (interval != null) {
-            model.put("interval", interval);
-            if (interval.detail() != null) {
-                model.put("breakDetail", interval.detail());
-            }
-        }
+    /**
+     * The break in play the match has reached, if it has.
+     *
+     * @param breakDetail more about it, if there is more to say
+     */
+    record Interval(BreakInPlay interval, String breakDetail) implements PageModel.Part {
+    }
+
+    /**
+     * Who bats next. Only the follow-on leaves the choice open once the match has begun, and then the user's side
+     * has it.
+     */
+    sealed interface NextInnings extends PageModel.Part {
+    }
+
+    /**
+     * The user's side may enforce the follow-on, so chooses who bats next.
+     */
+    record FollowOnChoice(boolean followOnChoice, long playerTeamId, long oppositionTeamId) implements NextInnings {
+    }
+
+    /**
+     * The side that bats next and the side that bowls.
+     */
+    record NextSides(long nextBattingTeamId, long nextBowlingTeamId) implements NextInnings {
+    }
+
+    /**
+     * The page between innings.
+     *
+     * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
+     * @param interval    the break in play the match has reached, if it has
+     * @param elsewhere   whether the page was sent here because the match was played on without it
+     */
+    record BetweenInningsPage(List<Scorecard> innings, long matchId, String saveWarning,
+                              AfterInningsPage.Break headline, NextInnings next, String summary, Interval interval,
+                              boolean elsewhere) {
+    }
+
+    /**
+     * The page at the end of a match.
+     *
+     * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
+     * @param elsewhere   whether the page was sent here because the match was played on without it
+     */
+    record EndMatchPage(List<Scorecard> innings, long matchId, String saveWarning, AfterInningsPage.Result result,
+                        boolean elsewhere) {
     }
 
     @PostMapping("/afterInnings")
     public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {
-        return afterInnings(form.matchId(), clientSession.clientId(request, response), model);
+        return afterInnings(form.matchId(), clientSession.clientId(request, response), false, model);
     }
 
     /**
@@ -409,43 +386,37 @@ public class MainController {
                                          @RequestParam(name = "elsewhere", defaultValue = "false") boolean elsewhere,
                                          HttpServletRequest request, HttpServletResponse response,
                                          Map<String, Object> model) {
-        model.put("elsewhere", elsewhere);
-        return afterInnings(matchId, clientSession.clientId(request, response), model);
+        return afterInnings(matchId, clientSession.clientId(request, response), elsewhere, model);
     }
 
-    ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
+    ModelAndView afterInnings(long matchId, UUID clientId, boolean elsewhere, Map<String, Object> model) {
         Match m = refusalAsHttpError(() -> matchSetup.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
         MatchResult result = m.result();
         boolean decided = result != null && !result.drawn();
         List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
-        model.put("innings", scorecards);
-        model.put("matchId", match.matchId);
-        putSaveWarning(matchService.saveWarning(clientId, matchId), model);
+        String saveWarning = matchService.saveWarning(clientId, matchId);
         if (result != null) {
-            AfterInningsPage.putResult(m, result, scorecards, model);
-            return new ModelAndView("endMatch", model);
+            return PageModel.view("endMatch", new EndMatchPage(scorecards, match.matchId, saveWarning,
+                    AfterInningsPage.result(m, result, scorecards), elsewhere), model);
         }
-        AfterInningsPage.putBreak(m, scorecards, model);
         String summary = m.situation();
         Team next = m.nextBattingTeam();
+        NextInnings sides;
         if (next == null) {
-            // Only the follow-on leaves the choice open once the match has begun, and the user's side has it
-            model.put("followOnChoice", true);
-            model.put("playerTeamId", match.playerTeamId);
-            model.put("oppositionTeamId", match.oppositionTeamId);
+            sides = new FollowOnChoice(true, match.playerTeamId, match.oppositionTeamId);
             summary += ". You can enforce the follow-on";
         } else {
             Team bowling = next.equals(m.playerTeam()) ? m.opposingTeam() : m.playerTeam();
-            model.put("nextBattingTeamId", next.id());
-            model.put("nextBowlingTeamId", bowling.id());
+            sides = new NextSides(next.id(), bowling.id());
             if (m.isFollowOnAvailable()) {
                 summary += ". " + bowling.name() + " enforce the follow-on";
             }
         }
-        model.put("summary", summary);
-        putInterval(m, model);
-        return new ModelAndView("betweenInnings", model);
+        BreakInPlay interval = m.currentBreak();
+        return PageModel.view("betweenInnings", new BetweenInningsPage(scorecards, match.matchId, saveWarning,
+                AfterInningsPage.breakOf(m, scorecards), sides, summary,
+                interval == null ? null : new Interval(interval, interval.detail()), elsewhere), model);
     }
 
     private static <T> T refusalAsHttpError(Supplier<T> request) {
