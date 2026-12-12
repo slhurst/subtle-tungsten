@@ -113,7 +113,7 @@ class ReviewServiceTest {
         long id = start(you, them);
         appeals.add(behind(true, false, 95));
 
-        InningsView waiting = view(service.nextOver(client, id, at(id)));
+        InningsView waiting = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
 
         ReviewState reviews = waiting.reviews();
         assertEquals("You1 is given out: c Them1 b " + waiting.nextBowler().name(), reviews.decision());
@@ -123,10 +123,10 @@ class ReviewServiceTest {
         assertTrue(waiting.batterChoices().isEmpty(), "nobody is chosen until it's decided");
         assertNull(waiting.wicket());
         assertFalse(waiting.toMatchState().needsBatter());
-        assertEquals("Please decide whether to review first", refusal(service.nextOver(client, id, at(id))));
-        assertEquals("Please say whether to review", refusal(service.review(client, id, at(id), null)));
+        assertEquals("Please decide whether to review first", refusal(service.handle(client, id, at(id), new MatchCommand.NextOver())));
+        assertEquals("Please say whether to review", refusal(service.handle(client, id, at(id), new MatchCommand.Review(null))));
 
-        InningsView decided = view(service.review(client, id, at(id), true));
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.Review(true)));
 
         assertEquals(0, decided.wickets());
         assertEquals(1, decided.oversBowled());
@@ -135,17 +135,17 @@ class ReviewServiceTest {
         assertTrue(line(decided, 1).text().endsWith("no run, given out a catch behind, but overturned on review"));
         assertEquals(CommentaryLine.Kind.REVIEW, line(decided, 1).callouts().getFirst().kind());
         assertEquals("There's nothing to review at the moment",
-                refusal(service.review(client, id, at(id), true)));
+                refusal(service.handle(client, id, at(id), new MatchCommand.Review(true))));
     }
 
     @Test
     void anUpheldDecisionCostsAReviewAndLeavesABatterToChoose() {
         long id = start(you, them);
         appeals.add(lbw(true, true, 50));
-        InningsView waiting = view(service.nextOver(client, id, at(id)));
+        InningsView waiting = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
         assertEquals("You1 isn't sure", waiting.reviews().feeling());
 
-        InningsView decided = view(service.review(client, id, at(id), true));
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.Review(true)));
 
         assertEquals(1, decided.wickets());
         assertFalse(decided.batterChoices().isEmpty());
@@ -155,7 +155,7 @@ class ReviewServiceTest {
 
         // The rest of the over can stop for another
         appeals.add(lbw(true, false, 10));
-        InningsView again = view(service.nextBatter(client, id, at(id), "You3", null));
+        InningsView again = view(service.handle(client, id, at(id), new MatchCommand.NextBatter("You3", null)));
         assertEquals("You3 thinks the umpire has it right", again.reviews().feeling());
     }
 
@@ -163,13 +163,13 @@ class ReviewServiceTest {
     void theFieldingUserReviewsANotOutOverStomp() {
         long id = start(them, you);
         appeals.add(lbw(false, true, 65));
-        InningsView waiting = view(service.bowl(client, id, at(id), "You5"));
+        InningsView waiting = view(service.handle(client, id, at(id), new MatchCommand.Bowl("You5")));
         assertEquals("Not out! The umpire turns down the appeal for lbw against Them1, bowled by You5",
                 waiting.reviews().decision());
         assertEquals("You5 thinks the umpire has it wrong", waiting.reviews().feeling());
         assertTrue(line(waiting, 1).text().endsWith("no run, a big appeal for lbw turned down"));
         assertEquals("Please decide whether to review first",
-                refusal(service.bowl(client, id, at(id), "You6")));
+                refusal(service.handle(client, id, at(id), new MatchCommand.Bowl("You6"))));
 
         SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create();
         headers.setSessionAttributes(new HashMap<>(Map.of(ClientSession.CLIENT_ID_ATTRIBUTE, client)));
@@ -188,10 +188,10 @@ class ReviewServiceTest {
         long id = start(them, you);
         appeals.add(behind(false, false, 80));
 
-        InningsView waiting = view(service.bowl(client, id, at(id), "You5"));
+        InningsView waiting = view(service.handle(client, id, at(id), new MatchCommand.Bowl("You5")));
 
         assertEquals("You1 is certain the umpire has it wrong", waiting.reviews().feeling());
-        InningsView accepted = view(service.review(client, id, at(id), false));
+        InningsView accepted = view(service.handle(client, id, at(id), new MatchCommand.Review(false)));
         assertNull(accepted.reviews().verdict());
         assertTrue(line(accepted, 1).text().endsWith("no run, a big appeal for a catch behind turned down"));
     }
@@ -202,7 +202,7 @@ class ReviewServiceTest {
         appeals.add(lbw(true, false, 90));
         appeals.add(lbw(true, true, 90));
 
-        InningsView bowled = view(service.bowl(client, id, at(id), "You5"));
+        InningsView bowled = view(service.handle(client, id, at(id), new MatchCommand.Bowl("You5")));
 
         assertEquals(1, bowled.wickets());
         assertEquals(1, bowled.reviews().battingReviews());
@@ -213,9 +213,9 @@ class ReviewServiceTest {
     void theCaptainReviewsForTheBattingUser() {
         long id = start(you, them);
         appeals.add(behind(true, false, 95));
-        view(service.nextOver(client, id, at(id)));
+        view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
 
-        InningsView decided = view(service.captainDecides(client, id, at(id)));
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.CaptainDecides()));
 
         assertEquals(0, decided.wickets());
         assertEquals(1, decided.oversBowled(), "the rest of the over is bowled");
@@ -226,19 +226,19 @@ class ReviewServiceTest {
     void theCaptainAcceptsADecisionThenSendsInTheNextBatter() {
         long id = start(you, them);
         appeals.add(lbw(true, true, 10));
-        view(service.nextOver(client, id, at(id)));
+        view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
 
-        InningsView accepted = view(service.captainDecides(client, id, at(id)));
+        InningsView accepted = view(service.handle(client, id, at(id), new MatchCommand.CaptainDecides()));
         assertEquals(1, accepted.wickets());
         assertEquals(2, accepted.reviews().battingReviews(), "a doubtful decision isn't reviewed");
         assertFalse(accepted.batterChoices().isEmpty(), "the batter is chosen as a separate decision");
 
-        InningsView sentIn = view(service.captainDecides(client, id, at(id)));
+        InningsView sentIn = view(service.handle(client, id, at(id), new MatchCommand.CaptainDecides()));
         assertEquals(1, sentIn.oversBowled(), "the rest of the over is bowled");
         assertTrue(sentIn.batterChoices().isEmpty());
         assertTrue(sentIn.scorecard().batters().stream().anyMatch(b -> b.name().equals("You3")),
                 "the next in the order goes in");
-        assertEquals("There's no decision waiting", refusal(service.captainDecides(client, id, at(id))));
+        assertEquals("There's no decision waiting", refusal(service.handle(client, id, at(id), new MatchCommand.CaptainDecides())));
     }
 
     @Test
@@ -247,10 +247,10 @@ class ReviewServiceTest {
         for (int i = 0; i < 10; i++) {
             appeals.add(lbw(true, true, 10));
         }
-        MatchService.Reply reply = service.nextOver(client, id, at(id));
+        MatchService.Reply reply = service.handle(client, id, at(id), new MatchCommand.NextOver());
         while (reply instanceof MatchService.Reply.InPlay) {
-            MatchService.Reply decided = service.captainDecides(client, id, at(id));
-            reply = decided instanceof MatchService.Reply.Refused ? service.nextOver(client, id, at(id)) : decided;
+            MatchService.Reply decided = service.handle(client, id, at(id), new MatchCommand.CaptainDecides());
+            reply = decided instanceof MatchService.Reply.Refused ? service.handle(client, id, at(id), new MatchCommand.NextOver()) : decided;
         }
 
         assertInstanceOf(MatchService.Reply.InningsComplete.class, reply);
@@ -263,9 +263,9 @@ class ReviewServiceTest {
     void theCaptainReviewsForTheFieldingUser() {
         long id = start(them, you);
         appeals.add(lbw(false, true, 65));
-        view(service.bowl(client, id, at(id), "You5"));
+        view(service.handle(client, id, at(id), new MatchCommand.Bowl("You5")));
 
-        InningsView decided = view(service.captainDecides(client, id, at(id)));
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.CaptainDecides()));
 
         assertEquals(1, decided.wickets());
         assertEquals(1, decided.oversBowled(), "the computer's batter comes in and the over is finished");
@@ -275,9 +275,9 @@ class ReviewServiceTest {
     @Test
     void theCaptainHasNothingToDecideWithoutAStoppedOver() {
         long id = start(you, them);
-        assertEquals("There's no decision waiting", refusal(service.captainDecides(client, id, at(id))));
+        assertEquals("There's no decision waiting", refusal(service.handle(client, id, at(id), new MatchCommand.CaptainDecides())));
         long bowling = start(them, you);
-        assertEquals("There's no decision waiting", refusal(service.captainDecides(client, bowling, at(bowling))));
+        assertEquals("There's no decision waiting", refusal(service.handle(client, bowling, at(bowling), new MatchCommand.CaptainDecides())));
     }
 
     @Test
@@ -285,17 +285,17 @@ class ReviewServiceTest {
         long id = start(you, them);
         Position before = at(id);
         appeals.add(lbw(true, true, 10));
-        view(service.nextOver(client, id, before));
+        view(service.handle(client, id, before, new MatchCommand.NextOver()));
 
-        assertEquals(MatchService.PLAYED_ELSEWHERE, refusal(service.captainDecides(client, id, before)));
-        assertNotNull(view(service.state(client, id, null)).reviews().decision(), "the decision is still waiting");
+        assertEquals(MatchService.PLAYED_ELSEWHERE, refusal(service.handle(client, id, before, new MatchCommand.CaptainDecides())));
+        assertNotNull(view(service.handle(client, id, null, new MatchCommand.State())).reviews().decision(), "the decision is still waiting");
     }
 
     @Test
     void theCaptainCanBeAskedOverStomp() {
         long id = start(you, them);
         appeals.add(lbw(true, true, 10));
-        view(service.nextOver(client, id, at(id)));
+        view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
         SimpMessageHeaderAccessor headers = SimpMessageHeaderAccessor.create();
         headers.setSessionAttributes(new HashMap<>(Map.of(ClientSession.CLIENT_ID_ATTRIBUTE, client)));
         MatchAction action = new MatchAction();
@@ -313,7 +313,7 @@ class ReviewServiceTest {
         long id = start(you, them);
         appeals.add(lbw(false, true, 90));
 
-        InningsView bowled = view(service.nextOver(client, id, at(id)));
+        InningsView bowled = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
 
         assertTrue(line(bowled, 1).text().endsWith("Given not out, but overturned on review"));
         assertEquals(List.of(CommentaryLine.Kind.WICKET, CommentaryLine.Kind.REVIEW),

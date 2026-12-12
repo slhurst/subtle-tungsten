@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.Application;
 import org.merrihurst.subtletungsten.match.InningsView;
+import org.merrihurst.subtletungsten.match.MatchCommand;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -75,10 +76,10 @@ class RestartTest {
         try (ConfigurableApplicationContext app = start()) {
             MatchService service = app.getBean(MatchService.class);
             id = matchWithTheUserBatting(service, app.getBean(TeamRepository.class), client);
-            before = view(service.state(client, id, null));
+            before = view(service.handle(client, id, null, new MatchCommand.State()));
             // A wicket stops the over until the user chooses who goes in
             for (int over = 0; over < 400 && before.batterChoices().isEmpty(); over++) {
-                before = view(service.nextOver(client, id, before.position()));
+                before = view(service.handle(client, id, before.position(), new MatchCommand.NextOver()));
             }
             assertFalse(before.batterChoices().isEmpty(), "a wicket should have fallen");
         }
@@ -87,14 +88,13 @@ class RestartTest {
             MatchService service = app.getBean(MatchService.class);
             assertTrue(mainMenu(app, client).contains("England 2016"), "the main menu should list the match");
 
-            InningsView after = view(service.state(client, id, null));
+            InningsView after = view(service.handle(client, id, null, new MatchCommand.State()));
             assertEquals(before.position(), after.position());
             assertEquals(before.scorecard(), after.scorecard());
             assertEquals(before.thisOver(), after.thisOver());
             assertEquals(before.batterChoices(), after.batterChoices());
 
-            MatchService.Reply reply = service.nextBatter(client, id, after.position(),
-                    after.batterChoices().getFirst().name(), null);
+            MatchService.Reply reply = service.handle(client, id, after.position(), new MatchCommand.NextBatter(after.batterChoices().getFirst().name(), null));
             assertTrue(view(reply).position().ball() >= after.position().ball());
         }
     }

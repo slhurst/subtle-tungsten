@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
+import org.merrihurst.subtletungsten.match.MatchCommand;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -222,16 +223,15 @@ class SaveWarningPagesTest {
      */
     private void playOut(UUID client, long id, long battingTeamId, long bowlingTeamId) {
         matchService.startInnings(client, id, battingTeamId, bowlingTeamId);
-        MatchService.Reply reply = matchService.state(client, id, null);
+        MatchService.Reply reply = matchService.handle(client, id, null, new MatchCommand.State());
         for (int turn = 0; turn < 100 && reply instanceof MatchService.Reply.InPlay inPlay; turn++) {
             var view = inPlay.view();
             if (!view.batterChoices().isEmpty()) {
-                reply = matchService.nextBatter(client, id, view.position(),
-                        view.batterChoices().getFirst().name(), null);
+                reply = matchService.handle(client, id, view.position(), new MatchCommand.NextBatter(view.batterChoices().getFirst().name(), null));
             } else if (view.playerBatting()) {
-                reply = matchService.nextOver(client, id, view.position());
+                reply = matchService.handle(client, id, view.position(), new MatchCommand.NextOver());
             } else {
-                reply = matchService.bowl(client, id, view.position(), view.controls().suggestedBowler());
+                reply = matchService.handle(client, id, view.position(), new MatchCommand.Bowl(view.controls().suggestedBowler()));
             }
         }
         assertInstanceOf(MatchService.Reply.InningsComplete.class, reply);

@@ -223,27 +223,27 @@ class MatchSavingTest {
             bowled.add(ball);
             return ball;
         };
-        InningsView stopped = view(service.nextOver(client, id, at(id)));
+        InningsView stopped = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
         assertFalse(stopped.batterChoices().isEmpty());
         assertSaved(file, id);
-        service.nextBatter(client, id, at(id), stopped.batterChoices().getLast().name(), BattingAggression.DEFEND);
+        service.handle(client, id, at(id), new MatchCommand.NextBatter(stopped.batterChoices().getLast().name(), BattingAggression.DEFEND));
         assertSaved(file, id);
         String striker = repository.getMatch(client, id).getLatestInnings().nextStriker().name();
-        view(service.setAggression(client, id, at(id), striker, BattingAggression.ATTACK));
+        view(service.handle(client, id, at(id), new MatchCommand.SetAggression(striker, BattingAggression.ATTACK)));
         assertSaved(file, id);
-        service.nextOver(client, id, at(id));
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         assertSaved(file, id);
         // A Test side can't declare before it has batted a while
         ballCalculator = d -> new BallResult(0, false, d.batter(), null);
         while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
-            view(service.nextOver(client, id, at(id)));
+            view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
         }
-        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.declare(client, id, at(id)));
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.handle(client, id, at(id), new MatchCommand.Declare()));
         assertSaved(file, id);
 
         service.startInnings(client, id, them.id(), you.id());
-        service.bowl(client, id, at(id), "You2");
+        service.handle(client, id, at(id), new MatchCommand.Bowl("You2"));
         assertSaved(file, id);
     }
 
@@ -252,8 +252,8 @@ class MatchSavingTest {
         FlakyStore store = new FlakyStore();
         service(store, 1);
         long id = youBatting();
-        service.nextOver(client, id, at(id));
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
 
         StoredMatch last = store.written.getLast();
         assertEquals(1, last.inningses().size());
@@ -261,9 +261,9 @@ class MatchSavingTest {
         assertStored(store, id);
 
         while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
-            service.nextOver(client, id, at(id));
+            service.handle(client, id, at(id), new MatchCommand.NextOver());
         }
-        service.declare(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.Declare());
         assertEquals(List.of(0), store.written.getLast().inningses().stream().map(StoredInnings::index).toList());
         service.startInnings(client, id, them.id(), you.id());
         StoredMatch started = store.written.getLast();
@@ -278,14 +278,14 @@ class MatchSavingTest {
         service(store, 1);
         long id = youBatting();
         Position before = at(id);
-        service.nextOver(client, id, before);
+        service.handle(client, id, before, new MatchCommand.NextOver());
         int saves = store.written.size();
 
-        service.state(client, id, null);
+        service.handle(client, id, null, new MatchCommand.State());
         service.inningsInPlay(client, id);
-        assertInstanceOf(MatchService.Reply.Refused.class, service.nextOver(client, id, before));
-        assertInstanceOf(MatchService.Reply.Refused.class, service.bowl(client, id, at(id), "You2"));
-        assertInstanceOf(MatchService.Reply.MovedOn.class, service.nextOver(client, id, new Position(9, 0)));
+        assertInstanceOf(MatchService.Reply.Refused.class, service.handle(client, id, before, new MatchCommand.NextOver()));
+        assertInstanceOf(MatchService.Reply.Refused.class, service.handle(client, id, at(id), new MatchCommand.Bowl("You2")));
+        assertInstanceOf(MatchService.Reply.MovedOn.class, service.handle(client, id, new Position(9, 0), new MatchCommand.NextOver()));
 
         assertEquals(saves, store.written.size());
     }
@@ -297,20 +297,20 @@ class MatchSavingTest {
         long id = youBatting();
         store.failing = true;
 
-        assertNull(view(service.nextOver(client, id, at(id))).saveWarning());
-        assertNull(view(service.nextOver(client, id, at(id))).saveWarning());
+        assertNull(view(service.handle(client, id, at(id), new MatchCommand.NextOver())).saveWarning());
+        assertNull(view(service.handle(client, id, at(id), new MatchCommand.NextOver())).saveWarning());
         assertNull(service.saveWarning(client, id));
-        InningsView third = view(service.nextOver(client, id, at(id)));
+        InningsView third = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
 
         assertEquals(MatchSaver.NOT_SAVED, third.saveWarning());
         assertEquals(MatchSaver.NOT_SAVED, third.toMatchState().saveWarning());
-        assertEquals(MatchSaver.NOT_SAVED, view(service.state(client, id, null)).saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, view(service.handle(client, id, null, new MatchCommand.State())).saveWarning());
         assertEquals(MatchSaver.NOT_SAVED, service.inningsInPlay(client, id).saveWarning());
         assertEquals(MatchSaver.NOT_SAVED, service.startInnings(client, id, you.id(), them.id()).saveWarning());
-        assertEquals(4, view(service.nextOver(client, id, at(id))).oversBowled(), "play goes on");
+        assertEquals(4, view(service.handle(client, id, at(id), new MatchCommand.NextOver())).oversBowled(), "play goes on");
 
         store.failing = false;
-        InningsView saved = view(service.nextOver(client, id, at(id)));
+        InningsView saved = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
         assertNull(saved.saveWarning());
         assertNull(service.saveWarning(client, id));
         assertStored(store, id);
@@ -319,8 +319,8 @@ class MatchSavingTest {
 
         // A success starts the count again
         store.failing = true;
-        service.nextOver(client, id, at(id));
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         assertNull(service.saveWarning(client, id));
     }
 
@@ -361,12 +361,12 @@ class MatchSavingTest {
             }
         };
 
-        Thread slow = new Thread(() -> service.setAggression(client, id, position, "You1", BattingAggression.ATTACK));
+        Thread slow = new Thread(() -> service.handle(client, id, position, new MatchCommand.SetAggression("You1", BattingAggression.ATTACK)));
         slow.start();
         await(writing);
         // The slow write holds up neither reading the match nor its lock
-        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> view(service.state(client, id, null)));
-        Thread next = new Thread(() -> service.setAggression(client, id, position, "You2", BattingAggression.DEFEND));
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> view(service.handle(client, id, null, new MatchCommand.State())));
+        Thread next = new Thread(() -> service.handle(client, id, position, new MatchCommand.SetAggression("You2", BattingAggression.DEFEND)));
         next.start();
         awaitBlocked(next);
         finish.countDown();
@@ -385,10 +385,10 @@ class MatchSavingTest {
         List<Boolean> locked = new ArrayList<>();
         store.beforeWriting = () -> locked.add(Thread.holdsLock(repository.getMatch(client, id).getLatestInnings()));
 
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         service.startInnings(client, id, you.id(), them.id());
         store.failing = true;
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         service.retryFailedSave(client, id);
 
         assertEquals(List.of(false, false, false, false), locked);
@@ -400,10 +400,10 @@ class MatchSavingTest {
         service(store, 10);
         long id = youBatting();
         while (!repository.getMatch(client, id).getLatestInnings().canDeclare()) {
-            service.nextOver(client, id, at(id));
+            service.handle(client, id, at(id), new MatchCommand.NextOver());
         }
         store.failing = true;
-        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.declare(client, id, at(id)));
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.handle(client, id, at(id), new MatchCommand.Declare()));
         store.failing = false;
         int saves = store.written.size();
 
@@ -422,7 +422,7 @@ class MatchSavingTest {
         service(store, 1);
         long id = youBatting();
         store.failing = true;
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         store.failing = false;
         int saves = store.written.size();
 
@@ -453,7 +453,7 @@ class MatchSavingTest {
         service(store, 3);
         long id = youBatting();
         store.failing = true;
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
 
         assertNull(service.inningsInPlay(client, id).saveWarning());
         assertEquals(MatchSaver.NOT_SAVED, service.inningsInPlay(client, id).saveWarning());
@@ -470,7 +470,7 @@ class MatchSavingTest {
         long id = youBatting();
         Position position = at(id);
         store.failing = true;
-        service.setAggression(client, id, position, "You1", BattingAggression.ATTACK);
+        service.handle(client, id, position, new MatchCommand.SetAggression("You1", BattingAggression.ATTACK));
         store.failing = false;
         int saves = store.written.size();
         CountDownLatch writing = new CountDownLatch(1);
@@ -480,7 +480,7 @@ class MatchSavingTest {
             await(finish);
         };
 
-        Thread save = new Thread(() -> service.setAggression(client, id, position, "You2", BattingAggression.DEFEND));
+        Thread save = new Thread(() -> service.handle(client, id, position, new MatchCommand.SetAggression("You2", BattingAggression.DEFEND)));
         save.start();
         await(writing);
         Thread retry = new Thread(() -> service.retryFailedSave(client, id));
@@ -520,9 +520,9 @@ class MatchSavingTest {
         writes.runAll();
         int saves = store.written.size();
 
-        service.nextOver(client, id, at(id));
-        service.nextOver(client, id, at(id));
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         assertEquals(saves, store.written.size(), "the requests don't write");
         assertEquals(1, writes.waiting.size());
         writes.runAll();
@@ -542,9 +542,9 @@ class MatchSavingTest {
         store.beforeWriting = () -> {
             store.beforeWriting = () -> {
             };
-            service.nextOver(client, id, at(id));
+            service.handle(client, id, at(id), new MatchCommand.NextOver());
         };
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         writes.runAll();
         assertEquals(1, writes.waiting.size(), "the later change waits for a write of its own");
         writes.runAll();
@@ -565,7 +565,7 @@ class MatchSavingTest {
         int saves = store.written.size();
 
         assertNotNull(service.inningsInPlay(client, id).saveWarning(), "the page doesn't wait for the retry");
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         assertEquals(1, writes.waiting.size());
         writes.runAll();
 
@@ -580,14 +580,14 @@ class MatchSavingTest {
         service(store, saver);
         long first = youBatting();
         long second = youBatting();
-        service.nextOver(client, first, at(first));
-        service.nextOver(client, second, at(second));
+        service.handle(client, first, at(first), new MatchCommand.NextOver());
+        service.handle(client, second, at(second), new MatchCommand.NextOver());
 
         saver.close();
         assertStored(store, first);
         assertStored(store, second);
 
-        service.nextOver(client, first, at(first));
+        service.handle(client, first, at(first), new MatchCommand.NextOver());
         assertStored(store, first, "once the workers have stopped, the request writes its change itself");
     }
 
@@ -611,7 +611,7 @@ class MatchSavingTest {
         MatchSaver saver = new MatchSaver(store, 1, Runnable::run);
         service(store, saver);
         long id = youBatting();
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         Match before = repository.getMatch(client, id);
         clock.advance(Duration.ofMinutes(31));
 
@@ -620,7 +620,7 @@ class MatchSavingTest {
         Match after = repository.getMatch(client, id);
         assertNotSame(before, after);
         assertEquals(MatchMapper.toSaved(before), MatchMapper.toSaved(after));
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         assertStored(store, id);
         assertEquals(2, store.written.getLast().inningses().getFirst().overs().size(),
                 "the saver forgot the match, so its first save since writes it in full");
@@ -633,7 +633,7 @@ class MatchSavingTest {
         service(store, saver);
         long id = youBatting();
         store.failing = true;
-        service.nextOver(client, id, at(id));
+        service.handle(client, id, at(id), new MatchCommand.NextOver());
         Match unsaved = repository.getMatch(client, id);
         clock.advance(Duration.ofHours(1));
 

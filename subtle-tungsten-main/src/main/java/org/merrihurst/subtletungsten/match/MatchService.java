@@ -430,194 +430,194 @@ public class MatchService {
     }
 
     /**
-     * Bowls the next over, with the bowler the user has chosen for their side. The opposition's batters play it as the
-     * situation suggests, judged afresh each over.
+     * Carries out the user's request in the latest innings of their match.
      *
      * @param clientId {@code null} if the browser sent none, so has no matches
+     * @param matchId  {@code null} if the page sent none
+     * @param position what the page is showing. A request to play on is refused unless it matches, as the user has
+     *                 chosen without seeing where the match has got to. Asking for the state needs none, or
+     *                 {@code null} if it doesn't matter
      */
-    public Reply bowl(UUID clientId, Long matchId, Position position, String bowlerName) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side is batting! The bowlers are chosen for you");
-            }
-            if (bowlerName == null) {
-                return new Reply.Refused("Please choose a bowler");
-            }
-            Player bowler = inXi(innings.getBowlingTeam(), bowlerName);
-            if (bowler == null) {
-                return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
-                        + " XI! Please choose someone else");
-            }
-            if (innings.getUnfit().contains(bowler)) {
-                return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
-            }
-            // The approach depends only on the innings, so if the over is refused, the next one gets the same
-            captain.instructBatters(innings);
-            return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
-                    match.pitch(), Workload.of(match), match.weatherNow()));
-        });
+    public Reply handle(UUID clientId, Long matchId, Position position, MatchCommand command) {
+        return switch (command) {
+            case MatchCommand.State _ -> withSaveWarning(clientId, inInnings(clientId, matchId, position,
+                    (match, innings) -> innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match)
+                            : inPlay(match)));
+            case MatchCommand.PlayOn playOn -> play(clientId, matchId, position,
+                    (match, innings) -> playOn(match, innings, playOn));
+        };
     }
 
     /**
-     * Bowls the next over at the user's side, with the bowler chosen for the opposition. It stops when a wicket falls,
-     * so the user can choose who goes in next.
+     * Call it while holding the innings' lock.
      */
-    public Reply nextOver(UUID clientId, Long matchId, Position position) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (!isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side is bowling! Please choose a bowler");
-            }
-            MatchStage stage = MatchStage.of(match);
-            Player bowler = captain.chooseBowler(innings, stage);
-            return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
-                    match.pitch(), stage.workload(), match.weatherNow()));
-        });
+    private Reply playOn(Match match, Innings innings, MatchCommand.PlayOn command) {
+        return switch (command) {
+            case MatchCommand.Bowl(String bowlerName) -> bowl(match, innings, bowlerName);
+            case MatchCommand.NextOver _ -> nextOver(match, innings);
+            case MatchCommand.NextBatter(String batterName, BattingAggression aggression) ->
+                    nextBatter(match, innings, batterName, aggression);
+            case MatchCommand.Review(Boolean review) -> review(match, innings, review);
+            case MatchCommand.CaptainDecides _ ->
+                    bowled(match, innings, () -> calculator(match).captainDecides(innings, captains(match, innings),
+                            captain, match.pitch(), Workload.of(match), match.weatherNow()));
+            case MatchCommand.SetAggression(String batterName, BattingAggression aggression) ->
+                    setAggression(match, innings, batterName, aggression);
+            case MatchCommand.Declare _ -> declare(match, innings);
+            case MatchCommand.OnTheField field -> onTheField(match, innings, field);
+        };
+    }
+
+    private Reply bowl(Match match, Innings innings, String bowlerName) {
+        if (isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side is batting! The bowlers are chosen for you");
+        }
+        if (bowlerName == null) {
+            return new Reply.Refused("Please choose a bowler");
+        }
+        Player bowler = inXi(innings.getBowlingTeam(), bowlerName);
+        if (bowler == null) {
+            return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
+                    + " XI! Please choose someone else");
+        }
+        if (innings.getUnfit().contains(bowler)) {
+            return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
+        }
+        // The approach depends only on the innings, so if the over is refused, the next one gets the same
+        captain.instructBatters(innings);
+        return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
+                match.pitch(), Workload.of(match), match.weatherNow()));
+    }
+
+    private Reply nextOver(Match match, Innings innings) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side is bowling! Please choose a bowler");
+        }
+        MatchStage stage = MatchStage.of(match);
+        Player bowler = captain.chooseBowler(innings, stage);
+        return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
+                match.pitch(), stage.workload(), match.weatherNow()));
+    }
+
+    private Reply nextBatter(Match match, Innings innings, String batterName, BattingAggression aggression) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't batting");
+        }
+        if (batterName == null) {
+            return new Reply.Refused("Please choose who goes in next");
+        }
+        Player batter = inXi(innings.getBattingTeam(), batterName);
+        if (batter == null) {
+            return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
+                    + " XI! Please choose someone still to bat");
+        }
+        return bowled(match, innings, () -> calculator(match).sendInBatter(innings, batter, aggression,
+                captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
+    }
+
+    private Reply review(Match match, Innings innings, Boolean review) {
+        if (review == null) {
+            return new Reply.Refused("Please say whether to review");
+        }
+        return bowled(match, innings, () -> calculator(match).decideReview(innings, review, captains(match, innings),
+                match.pitch(), Workload.of(match), match.weatherNow()));
+    }
+
+    private Reply setAggression(Match match, Innings innings, String batterName, BattingAggression aggression) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't batting");
+        }
+        if (aggression == null) {
+            return new Reply.Refused("Please choose attack, neutral or defend");
+        }
+        if (batterName == null) {
+            return new Reply.Refused("Please say which batter");
+        }
+        Player batter = inXi(innings.getBattingTeam(), batterName);
+        if (batter == null || !(batter.equals(innings.nextStriker()) || batter.equals(innings.nextNonStriker()))) {
+            return new Reply.Refused(batterName + " isn't at the crease");
+        }
+        innings.setAggression(batter, aggression);
+        return inPlay(match);
+    }
+
+    private Reply declare(Match match, Innings innings) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't batting");
+        }
+        OverOutcome outcome = inningsCalculator.declare(innings);
+        // Declaring bowls nothing, so there's nothing to replay: the last over has been seen already
+        return outcome instanceof OverOutcome.Complete ? alreadyComplete(match) : reply(match, innings, outcome);
     }
 
     /**
-     * Sends in the user's choice of batter after a wicket, then bowls the rest of the over.
-     *
-     * @param aggression how the new batter should play, or {@code null} to leave it as it was
+     * Changes the field of the user's side, for the bowler of the over in progress, or else the one named.
      */
-    public Reply nextBatter(UUID clientId, Long matchId, Position position, String batterName,
-                            BattingAggression aggression) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (!isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side isn't batting");
-            }
-            if (batterName == null) {
-                return new Reply.Refused("Please choose who goes in next");
-            }
-            Player batter = inXi(innings.getBattingTeam(), batterName);
-            if (batter == null) {
-                return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
-                        + " XI! Please choose someone still to bat");
-            }
-            return bowled(match, innings, () -> calculator(match).sendInBatter(innings, batter, aggression,
-                    captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
-        });
+    private Reply onTheField(Match match, Innings innings, MatchCommand.OnTheField command) {
+        if (isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't bowling");
+        }
+        PartOver partOver = innings.getPartOver();
+        Player bowler = partOver != null ? partOver.bowler() : inXi(innings.getBowlingTeam(), command.bowlerName());
+        if (bowler == null) {
+            return new Reply.Refused("Please choose a bowler");
+        }
+        return switch (command) {
+            // Type patterns, not record patterns, whose unused bowler names SpotBugs takes for dead stores
+            case MatchCommand.SetField set -> setField(match, innings, bowler, set.preset());
+            case MatchCommand.SetCustomField custom ->
+                    setCustomField(match, innings, bowler, custom.positions(), custom.adjustedFrom());
+            case MatchCommand.KeepField keeping -> keepField(match, innings, bowler, keeping.keep());
+        };
     }
 
-    /**
-     * Reviews or accepts the decision play is waiting on, then bowls the rest of the over. Play only ever waits for
-     * the user's side, as the computer's captain decides for the other as the balls are bowled.
-     */
-    public Reply review(UUID clientId, Long matchId, Position position, Boolean review) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (review == null) {
-                return new Reply.Refused("Please say whether to review");
-            }
-            return bowled(match, innings, () -> calculator(match).decideReview(innings, review, captains(match, innings),
-                    match.pitch(), Workload.of(match), match.weatherNow()));
-        });
+    private Reply setField(Match match, Innings innings, Player bowler, FieldPreset preset) {
+        if (preset == null) {
+            return new Reply.Refused("Please choose a field");
+        }
+        BowlingStyle style = bowler.bowlingAttributes().style();
+        InningsPhase phase = innings.phase();
+        Field field = preset.field(phase, style);
+        // The innings takes any field, so the rules are checked here
+        Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
+        if (broken.isPresent()) {
+            return new Reply.Refused(broken.get());
+        }
+        if (!preset.suits(innings.getMatchType(), phase, style)) {
+            return new Reply.Refused("The " + preset.label() + " field doesn't suit " + bowler.name() + " now");
+        }
+        return setFieldFor(match, innings, bowler, new FieldSetting(field, preset));
     }
 
-    /**
-     * Lets the computer's captain make the decision play is waiting on for the user's side, the next batter or whether
-     * to review, then bowls the rest of the over, exactly as if the user had chosen the same. It's for playing on
-     * without stopping for every decision. Only that decision is the computer's: the user is asked for the next one.
-     */
-    public Reply captainDecides(UUID clientId, Long matchId, Position position) {
-        return play(clientId, matchId, position, (match, innings) ->
-                bowled(match, innings, () -> calculator(match).captainDecides(innings, captains(match, innings), captain,
-                        match.pitch(), Workload.of(match), match.weatherNow())));
+    private Reply setCustomField(Match match, Innings innings, Player bowler,
+                                 List<org.merrihurst.subtletungsten.model.field.Position> positions,
+                                 FieldPreset adjustedFrom) {
+        if (positions.size() != Field.SIZE || positions.stream().anyMatch(Objects::isNull)
+                || positions.stream().distinct().count() != Field.SIZE) {
+            return new Reply.Refused("A field needs " + Field.SIZE + " fielders in different positions");
+        }
+        Field field = new Field(positions);
+        InningsPhase phase = innings.phase();
+        Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
+        if (broken.isPresent()) {
+            return new Reply.Refused(broken.get());
+        }
+        // Fielders put back where the preset has them leave it as it was, free to follow the phase and bowler
+        boolean adjusted = adjustedFrom == null
+                || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).equals(field);
+        return setFieldFor(match, innings, bowler, new FieldSetting(field, adjustedFrom, adjusted));
     }
 
-    /**
-     * Tells one of the user's batters at the crease how to play, from the next ball on.
-     */
-    public Reply setAggression(UUID clientId, Long matchId, Position position, String batterName,
-                               BattingAggression aggression) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (!isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side isn't batting");
-            }
-            if (aggression == null) {
-                return new Reply.Refused("Please choose attack, neutral or defend");
-            }
-            if (batterName == null) {
-                return new Reply.Refused("Please say which batter");
-            }
-            Player batter = inXi(innings.getBattingTeam(), batterName);
-            if (batter == null || !(batter.equals(innings.nextStriker()) || batter.equals(innings.nextNonStriker()))) {
-                return new Reply.Refused(batterName + " isn't at the crease");
-            }
-            innings.setAggression(batter, aggression);
-            return inPlay(match);
-        });
-    }
-
-    /**
-     * Sets the field of the user's side to a preset, from the next ball on.
-     *
-     * @param bowlerName who is to bowl the next over, as some presets differ with the bowler; ignored during an over,
-     *                   whose bowler is already known
-     */
-    public Reply setField(UUID clientId, Long matchId, Position position, FieldPreset preset, String bowlerName) {
-        return onTheField(clientId, matchId, position, bowlerName, (match, innings, bowler) -> {
-            if (preset == null) {
-                return new Reply.Refused("Please choose a field");
-            }
-            BowlingStyle style = bowler.bowlingAttributes().style();
-            InningsPhase phase = innings.phase();
-            Field field = preset.field(phase, style);
-            // The innings takes any field, so the rules are checked here
-            Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
-            if (broken.isPresent()) {
-                return new Reply.Refused(broken.get());
-            }
-            if (!preset.suits(innings.getMatchType(), phase, style)) {
-                return new Reply.Refused("The " + preset.label() + " field doesn't suit " + bowler.name() + " now");
-            }
-            return setFieldFor(match, innings, bowler, new FieldSetting(field, preset));
-        });
-    }
-
-    /**
-     * Sets the field of the user's side to one they've placed themselves, from the next ball on.
-     *
-     * @param adjustedFrom the preset they started from, or {@code null} if none
-     * @param bowlerName   as for {@link #setField}
-     */
-    public Reply setCustomField(UUID clientId, Long matchId, Position position,
-                                List<org.merrihurst.subtletungsten.model.field.Position> positions,
-                                FieldPreset adjustedFrom, String bowlerName) {
-        return onTheField(clientId, matchId, position, bowlerName, (match, innings, bowler) -> {
-            if (positions.size() != Field.SIZE || positions.stream().anyMatch(Objects::isNull)
-                    || positions.stream().distinct().count() != Field.SIZE) {
-                return new Reply.Refused("A field needs " + Field.SIZE + " fielders in different positions");
-            }
-            Field field = new Field(positions);
-            InningsPhase phase = innings.phase();
-            Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
-            if (broken.isPresent()) {
-                return new Reply.Refused(broken.get());
-            }
-            // Fielders put back where the preset has them leave it as it was, free to follow the phase and bowler
-            boolean adjusted = adjustedFrom == null
-                    || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).equals(field);
-            return setFieldFor(match, innings, bowler, new FieldSetting(field, adjustedFrom, adjusted));
-        });
-    }
-
-    /**
-     * Keeps the field a bowler has now, to be set again whenever they bowl, or stops keeping it. While one is kept,
-     * changing the bowler's field changes what's kept.
-     *
-     * @param bowlerName as for {@link #setField}
-     */
-    public Reply keepField(UUID clientId, Long matchId, Position position, String bowlerName, boolean keep) {
-        return onTheField(clientId, matchId, position, bowlerName, (match, innings, bowler) -> {
-            FieldSetting current = FieldViews.next(innings, bowler);
-            if (keep) {
-                innings.keepField(bowler, current);
-            } else {
-                // So the bowler's coming over still has the field the page shows
-                innings.setField(current);
-                innings.forgetField(bowler);
-            }
-            return inPlay(match);
-        });
+    private Reply keepField(Match match, Innings innings, Player bowler, boolean keep) {
+        FieldSetting current = FieldViews.next(innings, bowler);
+        if (keep) {
+            innings.keepField(bowler, current);
+        } else {
+            // So the bowler's coming over still has the field the page shows
+            innings.setField(current);
+            innings.forgetField(bowler);
+        }
+        return inPlay(match);
     }
 
     private Reply setFieldFor(Match match, Innings innings, Player bowler, FieldSetting setting) {
@@ -628,52 +628,10 @@ public class MatchService {
         return inPlay(match);
     }
 
-    private interface FieldAction {
-        Reply apply(Match match, Innings innings, Player bowler);
-    }
-
-    private Reply onTheField(UUID clientId, Long matchId, Position position, String bowlerName, FieldAction action) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side isn't bowling");
-            }
-            PartOver partOver = innings.getPartOver();
-            Player bowler = partOver != null ? partOver.bowler() : inXi(innings.getBowlingTeam(), bowlerName);
-            if (bowler == null) {
-                return new Reply.Refused("Please choose a bowler");
-            }
-            return action.apply(match, innings, bowler);
-        });
-    }
-
-    /**
-     * Declares the user's innings closed.
-     */
-    public Reply declare(UUID clientId, Long matchId, Position position) {
-        return play(clientId, matchId, position, (match, innings) -> {
-            if (!isPlayerBatting(match, innings)) {
-                return new Reply.Refused("Your side isn't batting");
-            }
-            OverOutcome outcome = inningsCalculator.declare(innings);
-            // Declaring bowls nothing, so there's nothing to replay: the last over has been seen already
-            return outcome instanceof OverOutcome.Complete ? alreadyComplete(match) : reply(match, innings, outcome);
-        });
-    }
-
-    /**
-     * Says where the innings has got to, without changing it.
-     *
-     * @param position what the page is showing, or {@code null} if it doesn't matter
-     */
-    public Reply state(UUID clientId, Long matchId, Position position) {
-        return withSaveWarning(clientId, inInnings(clientId, matchId, position, (match, innings) ->
-                innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match)));
-    }
-
     /**
      * Runs a request to play on, but only if the page that sent it is up to date. Otherwise the user has chosen
      * without seeing where the match has got to, so nothing is done. The match is saved if the request was carried out.
-     * Unlike {@link #state}, it needs a position: a request without one can't show that it's up to date.
+     * Unlike asking for the state, it needs a position: a request without one can't show that it's up to date.
      */
     private Reply play(UUID clientId, Long matchId, Position position, BiFunction<Match, Innings, Reply> action) {
         Reply reply = inInnings(clientId, matchId, position, (match, innings) -> {
