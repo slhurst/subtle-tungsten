@@ -4,7 +4,10 @@ import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
+import org.merrihurst.subtletungsten.engine.moment.MomentBall;
+import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
@@ -36,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -179,6 +183,16 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)));
     }
 
+    /**
+     * @return this view with the over's balls replaced, e.g. by the same balls without the scripts the page won't play
+     */
+    InningsView withBalls(List<MatchState.Ball> replaced) {
+        return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
+                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
+                commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field);
+    }
+
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
@@ -226,7 +240,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      *
      * @param match the match, whose latest innings it describes. The match's id and how many inningses it has had
      *              help decide where each ball goes, and how the match stands says how much each ball matters
-     * @return the over's balls from its first, or an empty list if nothing has been bowled
+     * @return the over's balls from its first, or an empty list if nothing has been bowled. Every moment that some
+     * setting would show and that can be scripted has its script, for {@link MomentScripts#wanted} to cut down to what
+     * the page asking will play
      */
     static List<MatchState.Ball> replayBalls(Match match) {
         long matchId = match.id();
@@ -244,6 +260,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         // Step 7 of docs/3d-moments.md brings the league's stakes; until then every match is played for itself
         List<Optional<Moment>> moments = MomentRule.of(match, innings, Stakes.NONE).getLast();
+        int boundaryM = boundaryM();
+        int overNumber = earlier.size() + 1;
+        End towards = End.of(earlier.size()).opposite();
+        Player keeper = innings.getBowlingTeam().wicketkeeper();
         Tally tally = new Tally();
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
@@ -268,22 +288,44 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             FieldSetting setting = FieldViews.setting(innings, bowledBefore + i, earlier.size(), bowler);
             FieldPlacement placement = FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler);
             Player dismissed = ball.dismissed();
-            MatchState.Ball described = new MatchState.Ball(earlier.size() + 1, number, bowler.name(),
+            // The same numbers the shot is made up from, so the script and the ground picture show the same ball
+            int delivery = i + 1;
+            MatchState.Ball described = new MatchState.Ball(overNumber, number, bowler.name(),
                     ball.batter().name(), symbol(ball),
                     ball.wicket(), dismissed == null ? null : dismissed.name(),
                     dismissed == null ? null : Scorecard.dismissal(ball, bowler),
                     dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
                     tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
-                    ShotDirection.of(matchId, inningsNumber, earlier.size() + 1, i + 1, ball, bowler,
-                            innings.getBowlingTeam().wicketkeeper(), ball.trajectory(), placement));
-            replay.add(described.withLanding(landing(End.of(earlier.size()).opposite(), ball.trajectory()))
-                    .withMoment(moments.get(i).map(m -> new MatchState.Moment(m.kind().name(), m.weight()))
+                    ShotDirection.of(matchId, inningsNumber, overNumber, delivery, ball, bowler,
+                            keeper, ball.trajectory(), placement));
+            replay.add(described.withLanding(landing(towards, ball.trajectory()))
+                    .withMoment(moments.get(i).map(m -> moment(m, () -> new MomentBall(ball, bowler, keeper,
+                            placement, towards, boundaryM, matchId, inningsNumber, overNumber, delivery)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
                             ball.batter().battingAttributes().hand())));
         }
         return List.copyOf(replay);
+    }
+
+    /**
+     * @param ball the ball to script, only built if the moment is worth scripting
+     * @return the moment as the page is told it, with its script if it has one. A moment no setting would show, such
+     * as a four with the match not on the line, has none: a script is the biggest thing in a reply
+     */
+    private static MatchState.Moment moment(Moment moment, Supplier<MomentBall> ball) {
+        MatchState.Moment described = new MatchState.Moment(moment.kind().name(), moment.weight());
+        return MomentThreshold.anyLets(moment.weight())
+                ? described.withScript(MomentDirector.script(ball.get()).orElse(null)) : described;
+    }
+
+    /**
+     * @return how far the rope is from the middle of the pitch, in metres
+     */
+    private static int boundaryM() {
+        // Step 7 of docs/3d-moments.md brings the career's ground; until then every match is at a plain one
+        return MomentBall.DEFAULT_BOUNDARY_M;
     }
 
     private static MatchState.Landing landing(End towards, Trajectory trajectory) {

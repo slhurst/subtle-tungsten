@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
@@ -184,13 +185,51 @@ public class MatchService {
      *                 {@code null} if it doesn't matter
      */
     public Reply handle(UUID clientId, Long matchId, Position position, MatchCommand command) {
+        return handle(clientId, matchId, position, command, MomentThreshold.DEFAULT);
+    }
+
+    /**
+     * Carries out the user's request, as {@link #handle(UUID, Long, Position, MatchCommand)} does, for a page that has
+     * said which moments it plays.
+     *
+     * @param moments the user's setting. The reply's balls carry a script only for the moments it lets through, and
+     *                only on balls bowled since {@code position}, as the page has shown the others
+     */
+    public Reply handle(UUID clientId, Long matchId, Position position, MatchCommand command,
+                        MomentThreshold moments) {
+        Objects.requireNonNull(moments, "moments");
         return switch (Objects.requireNonNull(command, "command")) {
             case MatchCommand.State _ -> withSaveWarning(clientId, inInnings(clientId, matchId, position,
-                    (match, innings) -> innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match)
-                            : inPlay(match)));
+                    (match, innings) -> scriptsWanted(match, position, moments,
+                            innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match))));
             case MatchCommand.PlayOn playOn -> play(clientId, matchId, position,
-                    (match, innings) -> playOn(match, innings, playOn));
+                    (match, innings) -> scriptsWanted(match, position, moments, playOn(match, innings, playOn)));
         };
+    }
+
+    /**
+     * Call it while holding the innings' lock.
+     *
+     * @param shown what the page was showing when it asked, or {@code null} if it didn't say, in which case it's
+     *              taken to have shown nothing
+     * @return the reply, without the scripts of moments the page won't play
+     */
+    private static Reply scriptsWanted(Match match, Position shown, MomentThreshold moments, Reply reply) {
+        return switch (reply) {
+            case Reply.InPlay(InningsView view) ->
+                    new Reply.InPlay(view.withBalls(scriptsWanted(match, shown, moments, view.balls())));
+            case Reply.InningsComplete(long matchId, List<MatchState.Ball> balls) ->
+                    new Reply.InningsComplete(matchId, scriptsWanted(match, shown, moments, balls));
+            case Reply.Refused _, Reply.MovedOn _ -> reply;
+        };
+    }
+
+    private static List<MatchState.Ball> scriptsWanted(Match match, Position shown, MomentThreshold moments,
+                                                       List<MatchState.Ball> balls) {
+        // The balls are the latest over's, so those bowled since the page's position are its last ones
+        int bowledSince = shown == null ? balls.size() : InningsView.position(match).ball() - shown.ball();
+        // A page further behind than this over has shown none of it, and one that claims to be ahead is sent nothing
+        return MomentScripts.wanted(balls, Math.clamp(balls.size() - bowledSince, 0, balls.size()), moments);
     }
 
     /**

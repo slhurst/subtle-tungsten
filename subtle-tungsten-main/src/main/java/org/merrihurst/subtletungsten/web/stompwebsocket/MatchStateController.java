@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.api.dto.toserver.ReviewDecision;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.MatchCommand;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -25,6 +26,13 @@ import org.springframework.stereotype.Controller;
  */
 @Controller
 public class MatchStateController {
+
+    /**
+     * The STOMP header in which the page says which moments its user has asked to be shown, as the name of a
+     * {@link MomentThreshold}, so it isn't sent scripts it won't play. It's a header, not part of the payload, because
+     * it goes with every message whatever the message is for. A page that doesn't send it gets the default.
+     */
+    static final String MOMENTS_HEADER = "moments";
 
     private final MatchService matchService;
 
@@ -137,7 +145,7 @@ public class MatchStateController {
     private MatchState handle(SimpMessageHeaderAccessor headers, Long matchId, Position position,
                               MatchCommand command) {
         return toMatchState(matchService.handle(ClientSession.clientId(headers.getSessionAttributes()), matchId,
-                position, command));
+                position, command, MomentThreshold.parse(headers.getFirstNativeHeader(MOMENTS_HEADER))));
     }
 
     private static MatchState toMatchState(MatchService.Reply reply) {
