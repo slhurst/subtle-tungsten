@@ -4,6 +4,7 @@ import org.jooq.DSLContext;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toserver.BatterAggression;
@@ -389,7 +390,10 @@ class MatchFlowIntegrationTest {
 
     private static final Pattern NEXT_INNINGS = Pattern.compile("startInnings\\((\\d+), (\\d+), (\\d+)\\)");
 
+    // This plays a whole five-day Test over by over, so it's slow. MatchTest covers the sessions themselves quickly;
+    // this checks that the pages show them.
     @Test
+    @Slow
     void testMatchBreaksForLunchTeaAndStumpsEach30Overs() throws Exception {
         Browser carol = new Browser();
         carol.get("/");
