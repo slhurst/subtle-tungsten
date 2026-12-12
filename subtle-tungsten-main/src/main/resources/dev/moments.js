@@ -7,7 +7,8 @@
 // browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
 // from=1,2,3&at=0,1,9&fov=20 with one put anywhere. stroke=PULL has the striker play that stroke at the ball, and
 // reach=1.6 has the slip catch taken that far from where the catcher stands, which is a dive. played=1 plays the
-// moment through and then shows its last frame and how it ended.
+// moment through and then shows its last frame and how it ended, salute=1 has the striker raise the bat after a six,
+// and script=/some.json plays a script fetched from there instead of a made-up one.
 
 const STUMPS_Z = 10.06;
 const CREASE_Z = STUMPS_Z - 1.22;
@@ -110,8 +111,8 @@ function scriptOf(kind, options) {
     const offThePitch = function (u) {
         return [lerp(land[0], meet[0], u), meet[1] * u + bowled.pop * u * (1 - u), lerp(land[2], meet[2], u)];
     };
-    // The picture opens with the bowler a few strides from the crease
-    const opens = released - 1300;
+    // The picture opens with the bowler a few strides from the crease, as the server's scripts do
+    const opens = released - 800;
     const cues = [{ t: released, kind: "RELEASE" }, { t: pitched, kind: "PITCH" }];
     const tracks = [];
     const shots = [];
@@ -150,7 +151,7 @@ function scriptOf(kind, options) {
         cue(met + 250, "CELEBRATE");
         end = met + 1700;
         shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 1100, rate: 1, replay: false },
-                { kind: "STUMP", fromMs: met - 300, toMs: met + 700, rate: .3, replay: true });
+                { kind: "STUMP", fromMs: pitched - 100, toMs: met + 400, rate: .3, replay: true });
     } else if (kind === "lbw") {
         ball.leg(pitched, met, offThePitch);
         // It drops off the pad
@@ -163,7 +164,7 @@ function scriptOf(kind, options) {
         cue(met + 2100, "CELEBRATE");
         end = met + 3600;
         shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 2900, rate: 1, replay: false },
-                { kind: "SIDE_ON", fromMs: met - 400, toMs: met + 500, rate: .3, replay: true });
+                { kind: "SIDE_ON", fromMs: pitched - 100, toMs: met + 400, rate: .3, replay: true });
     } else if (kind === "caughtSlip" || kind === "caughtBehind") {
         ball.leg(pitched, met, offThePitch);
         const catcher = kind === "caughtSlip" ? "SECOND_SLIP" : "keeper";
@@ -184,7 +185,7 @@ function scriptOf(kind, options) {
         cue(met + carry + 500, "CELEBRATE");
         end = met + carry + 2300;
         shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + carry + 1200, rate: 1, replay: false },
-                { kind: "SIDE_ON", fromMs: met - 200, toMs: met + carry + 500, rate: .3, replay: true });
+                { kind: "SIDE_ON", fromMs: pitched - 100, toMs: met + carry + 300, rate: .3, replay: true });
     } else if (kind === "caughtDeep") {
         ball.leg(pitched, met, offThePitch);
         const stood = field.DEEP_MIDWICKET;
@@ -201,8 +202,9 @@ function scriptOf(kind, options) {
         cue(met + hang, "CATCH", "DEEP_MIDWICKET");
         cue(met + hang + 500, "CELEBRATE");
         end = met + hang + 2200;
-        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 250, rate: 1, replay: false },
-                { kind: "FOLLOW_BALL", fromMs: met + 250, toMs: met + hang + 2100, rate: 1, replay: false });
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 150, rate: 1, replay: false },
+                { kind: "WIDE", fromMs: met + 150, toMs: met + hang + 2100, rate: 1, replay: false },
+                { kind: "FOLLOW_BALL", fromMs: met + hang - 500, toMs: met + hang + 250, rate: .3, replay: true });
     } else if (kind === "four") {
         ball.leg(pitched, met, offThePitch);
         const way = bearing(76, 1);
@@ -240,8 +242,8 @@ function scriptOf(kind, options) {
         cue(met, "BAT", null, "CUT");
         cue(met + time, "ROPE");
         end = met + time + 2600;
-        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 300, rate: 1, replay: false },
-                { kind: "WIDE", fromMs: met + 300, toMs: end - 100, rate: 1, replay: false });
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 150, rate: 1, replay: false },
+                { kind: "WIDE", fromMs: met + 150, toMs: end - 100, rate: 1, replay: false });
     } else {
         ball.leg(pitched, met, offThePitch);
         const lands = bearing(-18, ROPE + 22);
@@ -272,10 +274,13 @@ function scriptOf(kind, options) {
         });
         cue(met, "BAT", null, "LOFT");
         cue(crossed, "ROPE");
-        cue(met + hang + 100, "CELEBRATE");
+        if (options.salute) {
+            // The server's sixes have nobody celebrate, but a bat held up is the easiest one to look at
+            cue(met + hang + 100, "CELEBRATE");
+        }
         end = met + hang + 2600;
-        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 300, rate: 1, replay: false },
-                { kind: "FOLLOW_BALL", fromMs: met + 300, toMs: end - 100, rate: 1, replay: false });
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 150, rate: 1, replay: false },
+                { kind: "FOLLOW_BALL", fromMs: met + 150, toMs: end - 100, rate: 1, replay: false });
     }
 
     // The bowler runs in, lets go a stride short of the crease, and slows off to the side of the pitch
@@ -330,7 +335,7 @@ function number(text, otherwise) {
     return isFinite(read) ? read : otherwise;
 }
 
-function start(stage) {
+function start(stage, fetched) {
     const query = new URLSearchParams(location.search);
     const status = document.getElementById("status");
     const hand = document.getElementById("hand");
@@ -343,9 +348,12 @@ function start(stage) {
     cameraChoice.value = query.get("camera") || "";
     let chosen = MOMENTS.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
 
+    const title = function () {
+        return fetched ? "A fetched script" : MOMENTS[chosen];
+    };
     const script = function () {
-        const made = scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
-            pace: bowler.value, reach: number(query.get("reach"), 0) });
+        const made = fetched || scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
+            pace: bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") });
         if (query.has("stroke")) {
             // Any stroke can be looked at, whether or not it suits the ball
             made.cues.forEach(function (cue) {
@@ -365,11 +373,11 @@ function start(stage) {
         document.querySelectorAll("#moments button").forEach(function (button) {
             button.classList.toggle("active", button.dataset.moment === chosen);
         });
-        status.textContent = MOMENTS[chosen];
+        status.textContent = title();
         const began = performance.now();
         return stage.play(script(), options()).then(function (outcome) {
             if (!outcome.skipped) {
-                status.textContent = MOMENTS[chosen] + ": finished after "
+                status.textContent = title() + ": finished after "
                         + ((performance.now() - began) / 1000).toFixed(1) + " seconds";
             }
         }, function (error) {
@@ -393,7 +401,7 @@ function start(stage) {
     });
     document.getElementById("skip").addEventListener("click", function () {
         stage.skip();
-        status.textContent = MOMENTS[chosen] + ": skipped";
+        status.textContent = title() + ": skipped";
     });
 
     if (query.has("w") || query.has("t")) {
@@ -414,23 +422,32 @@ function start(stage) {
         document.getElementById("controls").remove();
         status.remove();
     } else if (query.has("played")) {
-        // Played through before the page has finished loading, which an unfinished frame holds up, so that a
-        // headless browser's screenshot shows whether playing a moment works: its last frame, and how it ended
-        const hold = document.createElement("iframe");
-        hold.hidden = true;
-        document.body.appendChild(hold);
-        hold.contentDocument.open();
+        // Played through before the page has finished loading, so that a headless browser's screenshot shows
+        // whether playing a moment works: its last frame, and how it ended
+        const loaded = holdLoading();
         play().then(function () {
             const picture = new Image();
             picture.src = stage.frame(script(), Object.assign(options(), { watchedMs: 1e9 })).toDataURL();
             picture.alt = "";
             picture.style.cssText = "display:block;width:100%;height:100%";
             document.getElementById("stage").replaceChildren(picture);
-            hold.contentDocument.close();
+            loaded();
         });
     } else {
         play();
     }
+}
+
+// Keeps the page from finishing loading, which is when a headless browser takes its screenshot, until the function
+// this gives back is called. A frame whose document is never finished does it
+function holdLoading() {
+    const hold = document.createElement("iframe");
+    hold.hidden = true;
+    document.body.appendChild(hold);
+    hold.contentDocument.open();
+    return function () {
+        hold.contentDocument.close();
+    };
 }
 
 function failed(message) {
@@ -444,11 +461,20 @@ window.addEventListener("error", function (event) {
 // The stage is loaded the way the match page will load it: only when there's a moment to play
 import("/moments3d.js").then(function (moments) {
     const stage = moments.createStage(document.getElementById("stage"));
-    if (stage.supported) {
-        start(stage);
-    } else {
+    if (!stage.supported) {
         failed("this browser has no WebGL");
+        return null;
     }
+    const from = new URLSearchParams(location.search).get("script");
+    if (!from) {
+        return start(stage, null);
+    }
+    const loaded = holdLoading();
+    return fetch(from).then(function (response) {
+        return response.json();
+    }).then(function (script) {
+        start(stage, script);
+    }).finally(loaded);
 }).catch(function (error) {
     failed(error.message);
 });

@@ -1159,8 +1159,8 @@ const CAMERAS = {
         if (view.furthest > STUMPS_Z + 3) {
             const far = Math.min(view.furthest, STUMPS_Z + 14);
             return {
-                from: [view.off * 7.5, 2.4, CREASE_Z - 11], at: [view.off * .8, 1, (CREASE_Z + far) / 2],
-                fov: 21
+                from: [view.off * 7.5, 2.4, CREASE_Z - 11], at: [view.off * .5, 1, (CREASE_Z + far) / 2 - .5],
+                fov: 24
             };
         }
         return { from: [view.off * 11, 2.2, CREASE_Z + .3], at: [0, .95, CREASE_Z + .3], fov: 22 };

@@ -104,6 +104,9 @@ browser:
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
 | `reach=1.7` | Has the slip catch taken that far from the catcher, which makes it a dive |
+| `salute=1` | Has the striker raise the bat after a six, which is the easiest place to look at the bat |
+| `played=1` | Plays the moment through, then shows its last frame and how it ended |
+| `script=/some.json` | Plays a `MomentScript` fetched from there instead of a made-up one |
 
 For example:
 
