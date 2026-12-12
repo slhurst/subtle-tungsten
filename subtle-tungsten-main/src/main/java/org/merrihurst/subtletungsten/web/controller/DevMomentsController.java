@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -25,7 +26,9 @@ public class DevMomentsController {
 
     @GetMapping("/dev/moments.js")
     public ResponseEntity<Resource> script() {
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/javascript"))
+        // It's being worked on whenever it's being looked at, so the browser asks for it afresh each time
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache())
+                .contentType(MediaType.parseMediaType("text/javascript"))
                 .body(new ClassPathResource("dev/moments.js"));
     }
 }

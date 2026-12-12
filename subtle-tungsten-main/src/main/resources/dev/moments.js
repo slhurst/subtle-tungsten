@@ -319,8 +319,15 @@ function scriptOf(kind, options) {
     };
 }
 
-function numbers(text) {
-    return text.split(",").map(parseFloat);
+// Three numbers from a parameter such as 1,2,3, or the ones given when it isn't that
+function numbers(text, otherwise) {
+    const read = (text || "").split(",").map(parseFloat);
+    return read.length === 3 && read.every(isFinite) ? read : otherwise;
+}
+
+function number(text, otherwise) {
+    const read = parseFloat(text);
+    return isFinite(read) ? read : otherwise;
 }
 
 function start(stage) {
@@ -338,7 +345,7 @@ function start(stage) {
 
     const script = function () {
         const made = scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
-            pace: bowler.value, reach: parseFloat(query.get("reach")) });
+            pace: bowler.value, reach: number(query.get("reach"), 0) });
         if (query.has("stroke")) {
             // Any stroke can be looked at, whether or not it suits the ball
             made.cues.forEach(function (cue) {
@@ -349,8 +356,8 @@ function start(stage) {
     };
     const options = function () {
         if (query.has("from")) {
-            return { camera: { from: numbers(query.get("from")), at: numbers(query.get("at") || "0,1,9"),
-                fov: parseFloat(query.get("fov") || "30") } };
+            return { camera: { from: numbers(query.get("from"), [6, 2, 0]), at: numbers(query.get("at"), [0, 1, 9]),
+                fov: number(query.get("fov"), 30) } };
         }
         return cameraChoice.value ? { camera: cameraChoice.value } : {};
     };
@@ -394,9 +401,9 @@ function start(stage) {
         // canvas blank. It is copied in the same task as it's drawn, while the canvas still holds it
         const one = options();
         if (query.has("t")) {
-            one.atMs = parseFloat(query.get("t"));
+            one.atMs = number(query.get("t"), 0);
         } else {
-            one.watchedMs = parseFloat(query.get("w")) * 1000;
+            one.watchedMs = number(query.get("w"), 0) * 1000;
         }
         const picture = new Image();
         picture.src = stage.frame(script(), one).toDataURL();

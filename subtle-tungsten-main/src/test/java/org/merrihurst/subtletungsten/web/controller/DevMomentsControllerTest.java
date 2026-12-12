@@ -39,6 +39,7 @@ class DevMomentsControllerTest {
     void theScriptIsServedAsJavaScriptFromOutsideTheStaticFiles() throws IOException {
         ResponseEntity<Resource> script = new DevMomentsController().script();
         assertEquals(MediaType.parseMediaType("text/javascript"), script.getHeaders().getContentType());
+        assertEquals("no-cache", script.getHeaders().getCacheControl());
         Resource body = script.getBody();
         assertNotNull(body);
         // It loads the stage the way the match page will: only when there's a moment to play
