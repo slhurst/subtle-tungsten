@@ -44,6 +44,8 @@ ball calculator profiles.
 - **Build first.** `./mvnw verify` generates the SQLite database
   (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql`, `teams.sql` and `clubs.sql`) and the jOOQ
   classes. Neither is checked in, so nothing compiles in an IDE before a build.
+- **Quick build:** `./mvnw verify -Pfast` leaves out tests marked `@Slow` (the calibrations) and coverage. Mark a test
+  `@Slow` when it plays enough cricket to take more than a few seconds; CI still runs it.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.

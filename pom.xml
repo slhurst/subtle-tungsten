@@ -145,4 +145,26 @@
         </plugins>
     </build>
 
+    <profiles>
+        <!-- A quick local build: -Pfast leaves out the tests marked @Slow, and coverage, which their absence would fail.
+             CI runs everything. -->
+        <profile>
+            <id>fast</id>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <excludedGroups>slow</excludedGroups>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>
