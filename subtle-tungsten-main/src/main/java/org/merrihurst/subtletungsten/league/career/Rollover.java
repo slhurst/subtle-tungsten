@@ -155,7 +155,7 @@ final class Rollover {
         JobUpdate update = JobMarket.endSeason(career.management(), outcomes, divisions,
                 Streams.of(career.seed(), Purpose.BOARD, season, 25));
         career = career.withManagement(update.state());
-        Weekly.jobNews(career, clubs, update.events(), 24, news, arrivals);
+        WeeklyBoards.jobNews(career, clubs, update.events(), 24, news, arrivals);
         career = career.withManagement(CareerCv.afterSeason(start, career.management(), outcomes));
 
         Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
