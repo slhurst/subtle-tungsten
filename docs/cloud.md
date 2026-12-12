@@ -98,7 +98,8 @@ The step is done when tests show that:
 
 - a request with `X-Forwarded-Proto: https`, under the `prod` profile, gets a `Secure` client cookie;
 - a WebSocket handshake with a different `Origin` is refused, and one with the site's own is accepted;
-- only `health` is exposed by the actuator, and it shows no details.
+- only `health` is exposed by the actuator, and neither it nor its liveness and readiness groups show any details or
+  components.
 
 ### 3. The host
 
@@ -117,7 +118,8 @@ The step is done when tests show that:
 
 ### 4. Backups
 
-- Stream both SQLite files to S3-compatible object storage with Litestream (it follows the write-ahead log, so it's
+- Stream both SQLite files to S3-compatible object storage with Litestream, its image pinned to one release in
+  `compose.yaml`, since its storage layout has changed between releases (it follows the write-ahead log, so it's
   consistent while the app runs, and restores to a point in time). Run it as a third container in `compose.yaml`. Use a
   bucket with a different provider from the VM's, so backups survive losing the account and a move doesn't need to
   copy them. The alternative is a nightly `sqlite3 <file> ".backup copy.db"` uploaded
@@ -150,7 +152,8 @@ The step is done when tests show that:
   `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. A deploy can take
   longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds
   it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock also
-  keeps a hand-run `update.sh` or a rollback from racing the timer.
+  keeps a hand-run `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under
+  `/run`, so run `update.sh` and `rollback.sh` by hand with `sudo`, or they'd fail to take the lock.
 - Pulling means GitHub needs no SSH access to the VM and holds no secret for it, and SSH can stay open only to known
   addresses. Pushing over SSH from GitHub's runners would need the port open to all of GitHub's address ranges, or a
   self-hosted runner, or a tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
@@ -158,25 +161,32 @@ The step is done when tests show that:
   clients return. That's accepted for now.
 - Before recreating the app, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."` into
   `/data/snapshots/<SHA>-<UTC time>/`, where the SHA is the version that's about to be replaced, and deletes all but
-  the five newest. The time keeps two snapshots of one version apart, as after a rollback and a redeploy. With five testers the databases are small, so
-  that's little space, but the disk alert (step 7) covers the volume. The snapshots are for quick rollbacks only: they
-  share the volume, so losing the disk loses them too, and Litestream's copy is what covers that.
+  the five newest. The time keeps two snapshots of one version apart, as after a rollback and a redeploy. With five
+  testers the databases are small, so that's little space, but the disk alert (step 7) covers the volume. The
+  snapshots are for quick rollbacks only: they share the volume, so losing the disk loses them too, and Litestream's
+  copy is what covers that.
 - Changes to how `matches.db` or `careers.db` are stored should stay readable by the previous version. Then a
   rollback is only the workflow's manual run with the previous SHA, and the timer deploys it within a minute.
 - If a change isn't readable by the previous version, the data has to go back too. `deploy/rollback.sh <SHA>`, given
-  the SHA to go back to, does it in this order:
-  1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first and the timer's runs skip while it
-     holds it. It also stops the timer, so nothing queues up behind it.
-  2. Stops the app, then Litestream.
-  3. Puts back the newest snapshot under `/data/snapshots/<SHA>-*/`: the one taken as that version was replaced.
-  4. Starts Litestream, then the app on the `<SHA>` image. Litestream sees the databases have changed and begins a new
-     generation in the bucket, which is what's wanted: the abandoned writes stay in the old generation in case
-     they're needed.
-  5. Waits until `prod` in the registry points at `<SHA>`, which needs someone to start the workflow's manual run
-     with it, then starts the timer and lets go of the lock. Starting the timer earlier would pull the broken version
-     straight back.
+  the SHA to go back to, does it without waiting on anyone:
+  1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first.
+  2. Writes `<SHA>` to `/data/pinned`. While that file exists, `update.sh` deploys nothing and logs that it's pinned,
+     so the timer, which keeps running, can't pull the broken `prod` back.
+  3. Stops the app, then Litestream.
+  4. Puts back the newest snapshot under `/data/snapshots/<SHA>-*/`: the one taken as that version was replaced.
+  5. Starts Litestream, then the app on the `<SHA>` image, and lets go of the lock.
 
-  Players lose what they did after the bad deploy. That's accepted for five testers; the old generation keeps it.
+  Every step can be repeated, and the pin is written before anything is stopped, so a rollback that's interrupted is
+  finished by running it again. Afterwards, move `prod` to a good version (the workflow's manual run with `<SHA>`, or a
+  fix merged to `master`) and remove the pin with `rollback.sh --unpin`. Until then nothing deploys, and the logs say
+  why every minute.
+
+  What a rollback loses:
+  - Everything players did since `<SHA>` was replaced. Going back more than one deploy (A to B to C, back to A) loses
+    B's time too. Litestream sees the databases were replaced and replicates them afresh. Its earlier copy stays in the
+    bucket for its retention period (seven days), so the lost play can still be restored by hand.
+  - Snapshots older than the five newest are pruned, so `rollback.sh` reaches back about five deploys. Further than
+    that, restore from Litestream to a point in time, which `deploy/README.md` describes.
 
 ### 6. Protecting it
 
