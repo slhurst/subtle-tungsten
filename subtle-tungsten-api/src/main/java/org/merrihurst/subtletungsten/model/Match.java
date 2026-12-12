@@ -17,8 +17,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -26,9 +28,10 @@ import java.util.stream.IntStream;
  * @param toss    the toss, or {@code null} until the coin has been tossed
  * @param weather the weather for the whole match, drawn when it was made
  * @param surface the pitch's type and features, chosen when the match was made. {@link #pitch()} is how it plays now
+ * @param fitness what the players bring into the match from earlier ones, as a league's do
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
-                    Toss toss, MatchWeather weather, PitchSurface surface) {
+                    Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
 
     /** One ball behaving oddly could happen anywhere on an uneven pitch, so it takes another to be sure. */
     private static final int BALLS_TO_LEARN_A_PATCH = 2;
@@ -61,9 +64,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         this(id, inningses, playerTeam, opposingTeam, type, toss, weather, PitchSurface.NEUTRAL);
     }
 
+    /**
+     * A match whose players bring nothing into it: everyone starts fresh, and nobody is hurt.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                 Toss toss, MatchWeather weather, PitchSurface surface) {
+        this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, MatchFitness.NONE);
+    }
+
     public Match {
         Objects.requireNonNull(weather, "weather");
         Objects.requireNonNull(surface, "surface");
+        Objects.requireNonNull(fitness, "fitness");
     }
 
     public Innings getLatestInnings() {
@@ -75,11 +87,25 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness);
     }
 
     public Match withToss(Toss toss) {
-        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface);
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness);
+    }
+
+    public Match withFitness(MatchFitness fitness) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness);
+    }
+
+    /**
+     * Those hurt so far in the match, who bat on if they can but bowl no more in it. Call it while holding the latest
+     * innings' lock, or once the match is over.
+     */
+    public Set<Player> injured() {
+        Set<Player> injured = new HashSet<>();
+        inningses.forEach(innings -> injured.addAll(innings.getUnfit()));
+        return Set.copyOf(injured);
     }
 
     /**

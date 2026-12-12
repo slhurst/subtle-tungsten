@@ -4,6 +4,8 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,6 +44,9 @@ public final class Injuries {
     /** Medical spending a season that does all it can, and the share of a lay-off it saves. */
     static final long FULL_MEDICAL_SPENDING = 200_000;
     static final double MEDICAL_SAVING = 0.4;
+
+    /** The fewest fit bowlers, keeper aside, a side is left with by injuries. */
+    public static final int FEWEST_FIT_BOWLERS = 6;
 
     private final boolean enabled;
     private final double overRiskScale;
@@ -88,11 +93,38 @@ public final class Injuries {
      * they're then out is {@link #weeksOut}
      */
     public boolean injuredBowling(LeaguePlayer bowler, Workload.Tiredness tiredness, RandomGenerator random) {
-        if (!enabled) {
-            return false;
-        }
+        return enabled && injuredBowling(overRisk(bowler), tiredness, random);
+    }
+
+    /**
+     * @return the chance that bowling an over injures the bowler when fresh, or 0 if injuries are off. A match the user
+     * plays holds it ({@code MatchFitness.overRisk}), as it has no {@link LeaguePlayer}
+     */
+    public double overRisk(LeaguePlayer bowler) {
+        return enabled ? BASE_CHANCE_PER_OVER * overRiskScale * frailty(bowler) : 0;
+    }
+
+    /**
+     * As {@link #injuredBowling(LeaguePlayer, Workload.Tiredness, RandomGenerator)}, for a bowler whose
+     * {@link #overRisk} is known. It always draws once.
+     */
+    public static boolean injuredBowling(double overRisk, Workload.Tiredness tiredness, RandomGenerator random) {
         double tired = 1 + Math.max(0, tiredness.total() - SAFE_TIREDNESS) * PER_TIREDNESS;
-        return random.nextDouble() < BASE_CHANCE_PER_OVER * overRiskScale * frailty(bowler) * tired;
+        return random.nextDouble() < overRisk * tired;
+    }
+
+    /**
+     * An injury doesn't stop a side's bowler once it's down to {@link #FEWEST_FIT_BOWLERS}, so that it can always
+     * finish an innings.
+     *
+     * @param unfit those already hurt
+     * @return whether the side can lose another bowler to injury
+     */
+    public static boolean canSpareABowler(Team bowling, Set<Player> unfit) {
+        long fit = bowling.players().stream()
+                .filter(p -> !p.equals(bowling.wicketkeeper()) && !unfit.contains(p))
+                .count();
+        return fit > FEWEST_FIT_BOWLERS;
     }
 
     private static double frailty(LeaguePlayer player) {

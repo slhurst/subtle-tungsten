@@ -13,8 +13,10 @@ import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
+import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -39,6 +41,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
@@ -205,12 +208,13 @@ public class MatchService {
      * by the career, so nothing is drawn here. Asking again with the same token gives the same match.
      *
      * @param token identifies the fixture of the career, and must differ from one career's to another's
-     * @param coin  which way the coin lands when the user tosses it
+     * @param coin    which way the coin lands when the user tosses it
+     * @param fitness the players' carried tiredness and chances of injury
      */
     public Match createLeagueMatch(UUID clientId, UUID token, Team playerTeam, Team oppositionTeam, MatchType type,
-                                   MatchWeather weather, PitchSurface surface, Toss.Coin coin) {
+                                   MatchWeather weather, PitchSurface surface, Toss.Coin coin, MatchFitness fitness) {
         Match match = matchRepository.createMatchOnce(clientId, token, playerTeam, oppositionTeam, type, weather,
-                surface);
+                surface, fitness);
         matchRepository.fixCoin(clientId, match.id(), coin);
         save(clientId, match.id());
         return match;
@@ -399,6 +403,8 @@ public class MatchService {
         }
         // The innings can't outlast the match
         innings.setMaxOvers(match.maxOversForNextInnings());
+        // Anyone hurt earlier in the match bowls no more in it
+        match.injured().stream().filter(bowlingTeam.players()::contains).forEach(innings::injure);
         return innings;
     }
 
@@ -442,9 +448,12 @@ public class MatchService {
                 return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                         + " XI! Please choose someone else");
             }
+            if (innings.getUnfit().contains(bowler)) {
+                return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
+            }
             // The approach depends only on the innings, so if the over is refused, the next one gets the same
             captain.instructBatters(innings);
-            return reply(match, innings, calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
+            return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                     match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
@@ -460,7 +469,7 @@ public class MatchService {
             }
             MatchStage stage = MatchStage.of(match);
             Player bowler = captain.chooseBowler(innings, stage);
-            return reply(match, innings, calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
+            return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                     match.pitch(), stage.workload(), match.weatherNow()));
         });
     }
@@ -484,7 +493,7 @@ public class MatchService {
                 return new Reply.Refused(batterName + " isn't in the " + innings.getBattingTeam().name()
                         + " XI! Please choose someone still to bat");
             }
-            return reply(match, innings, calculator(match).sendInBatter(innings, batter, aggression,
+            return bowled(match, innings, () -> calculator(match).sendInBatter(innings, batter, aggression,
                     captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
@@ -498,7 +507,7 @@ public class MatchService {
             if (review == null) {
                 return new Reply.Refused("Please say whether to review");
             }
-            return reply(match, innings, calculator(match).decideReview(innings, review, captains(match, innings),
+            return bowled(match, innings, () -> calculator(match).decideReview(innings, review, captains(match, innings),
                     match.pitch(), Workload.of(match), match.weatherNow()));
         });
     }
@@ -510,7 +519,7 @@ public class MatchService {
      */
     public Reply captainDecides(UUID clientId, Long matchId, Position position) {
         return play(clientId, matchId, position, (match, innings) ->
-                reply(match, innings, calculator(match).captainDecides(innings, captains(match, innings), captain,
+                bowled(match, innings, () -> calculator(match).captainDecides(innings, captains(match, innings), captain,
                         match.pitch(), Workload.of(match), match.weatherNow())));
     }
 
@@ -755,6 +764,29 @@ public class MatchService {
 
     private static Reply alreadyComplete(Match match) {
         return new Reply.InningsComplete(match.id(), List.of());
+    }
+
+    /**
+     * Bowls, and then, if that finished an over, sees whether it hurt the bowler, as a simulated league fixture does
+     * ({@code FixtureSimulator}). The chance is the match's ({@link Match#fitness()}), drawn from
+     * {@link ThreadLocalRandom}, not the ball calculator's generator. Call it while holding the innings' lock.
+     */
+    private Reply bowled(Match match, Innings innings, Supplier<OverOutcome> bowling) {
+        int before = innings.getOvers().size();
+        OverOutcome outcome = bowling.get();
+        if (innings.getOvers().size() > before) {
+            Player bowler = innings.getOvers().getLast().bowler();
+            Double risk = match.fitness().overRisk().get(bowler.name());
+            Set<Player> unfit = innings.getUnfit();
+            // Counting the over just bowled, which is the effort that may have hurt them
+            if (risk != null && !unfit.contains(bowler)
+                    && Injuries.injuredBowling(risk, Workload.of(match).tiredness(bowler, innings.getOvers()),
+                    ThreadLocalRandom.current())
+                    && Injuries.canSpareABowler(innings.getBowlingTeam(), unfit)) {
+                innings.injure(bowler);
+            }
+        }
+        return reply(match, innings, outcome);
     }
 
     /**

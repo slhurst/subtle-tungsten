@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,6 +48,7 @@ public class Innings {
     private final Map<Player, BattingAggression> aggression = new HashMap<>();
     private final List<FieldChange> fieldChanges = new ArrayList<>();
     private final Map<Player, FieldSetting> keptFields = new HashMap<>();
+    private final Set<Player> unfit = new HashSet<>();
 
     /**
      * @param shouldDeclare asked after each over whether the batting side declares, given the overs bowled so far. It's
@@ -72,10 +74,21 @@ public class Innings {
      * @param aggression how batters have been told to play; any not listed are {@link BattingAggression#NEUTRAL}
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields the fields kept for bowlers
+     * @param unfit      the bowlers who can't bowl in it, as {@link #getUnfit()}
      */
     public record State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
                         int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
-                        Map<Player, FieldSetting> keptFields) {
+                        Map<Player, FieldSetting> keptFields, Set<Player> unfit) {
+        /**
+         * The state of an innings in which nobody has been hurt.
+         */
+        public State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
+                     int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
+                     Map<Player, FieldSetting> keptFields) {
+            this(overs, partOver, status, declared, runsToWin, maxOvers, aggression, fieldChanges, keptFields,
+                    Set.of());
+        }
+
         /**
          * The state of an innings in which no field has been set or kept.
          */
@@ -87,6 +100,7 @@ public class Innings {
         public State {
             fieldChanges = List.copyOf(fieldChanges);
             keptFields = Map.copyOf(keptFields);
+            unfit = Set.copyOf(unfit);
             for (int i = 1; i < fieldChanges.size(); i++) {
                 if (fieldChanges.get(i).ball() <= fieldChanges.get(i - 1).ball()) {
                     throw new IllegalArgumentException("Field changes must be in the order of their balls");
@@ -124,6 +138,7 @@ public class Innings {
         innings.aggression.putAll(state.aggression());
         innings.fieldChanges.addAll(state.fieldChanges());
         innings.keptFields.putAll(state.keptFields());
+        innings.unfit.addAll(state.unfit());
         innings.extractRunsAndWickets();
         return innings;
     }
@@ -513,5 +528,19 @@ public class Innings {
 
     public void forgetField(Player bowler) {
         keptFields.remove(bowler);
+    }
+
+    /**
+     * @return the fielding side's players who are hurt, in this innings or earlier in the match, so bowl no more in it
+     */
+    public Set<Player> getUnfit() {
+        return Set.copyOf(unfit);
+    }
+
+    /**
+     * Stops a fielder bowling again in the innings, as they're hurt.
+     */
+    public void injure(Player bowler) {
+        unfit.add(Objects.requireNonNull(bowler, "bowler"));
     }
 }

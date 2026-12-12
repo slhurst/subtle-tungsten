@@ -20,6 +20,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -40,6 +41,8 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -980,12 +983,65 @@ class MatchServiceTest {
         UUID token = UUID.randomUUID();
 
         Match made = service.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE);
         Match again = service.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE);
 
         assertEquals(made.id(), again.id());
         assertEquals(Toss.Coin.HEADS, service.toss(client, made.id(), Toss.Coin.HEADS).toss().landed());
         assertTrue(matchRepository.fixedCoin(client, made.id()).isEmpty(), "the coin is only fixed until it's tossed");
+    }
+
+    /**
+     * @return a league match the user has won the toss in
+     */
+    private long leagueMatch(MatchFitness fitness) {
+        long id = service.createLeagueMatch(client, UUID.randomUUID(), you, them, MatchType.TEST, MatchWeather.NEUTRAL,
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, fitness).id();
+        service.toss(client, id, Toss.Coin.HEADS);
+        return id;
+    }
+
+    @Test
+    void aLeagueMatchStartsWithThePlayersCarriedTiredness() {
+        long id = leagueMatch(new MatchFitness(Map.of("Them2", 30.0), Map.of()));
+        service.startInnings(client, id, you.id(), them.id());
+
+        Workload workload = Workload.of(service.match(client, id));
+        assertEquals(30.0, workload.tiredness(them.players().get(1), List.of()).workload());
+        assertEquals(0, workload.tiredness(them.players().get(2), List.of()).workload(), "the rest start fresh");
+    }
+
+    @Test
+    void aBowlerHurtInALeagueMatchBowlsNoMoreInIt() {
+        long id = leagueMatch(new MatchFitness(Map.of(), Map.of("You2", 1.0)));
+        service.startInnings(client, id, them.id(), you.id());
+        Player hurt = you.players().get(1);
+
+        service.bowl(client, id, at(id), "You2");
+
+        assertEquals(Set.of(hurt), service.match(client, id).injured());
+        String refused = "You2 is injured and can't bowl again in this match";
+        assertEquals(refused, refusal(service.bowl(client, id, at(id), "You2")));
+
+        ballCalculator = d -> new BallResult(0, true, d.batter(), WicketType.BOWLED);
+        service.bowl(client, id, at(id), "You3");
+        assertInstanceOf(MatchService.Reply.InningsComplete.class, service.bowl(client, id, at(id), "You4"));
+        service.startInnings(client, id, you.id(), them.id());
+        service.declare(client, id, at(id));
+        service.startInnings(client, id, them.id(), you.id());
+
+        assertEquals(Set.of(hurt), service.match(client, id).getLatestInnings().getUnfit(), "nor in a later innings");
+        assertEquals(refused, refusal(service.bowl(client, id, at(id), "You2")));
+    }
+
+    @Test
+    void aMatchWithoutInjuriesHurtsNobody() {
+        long id = leagueMatch(MatchFitness.NONE);
+        service.startInnings(client, id, them.id(), you.id());
+
+        service.bowl(client, id, at(id), "You2");
+
+        assertEquals(Set.of(), service.match(client, id).injured());
     }
 }

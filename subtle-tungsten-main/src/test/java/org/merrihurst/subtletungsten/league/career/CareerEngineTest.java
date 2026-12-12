@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.model.Match;
@@ -210,6 +211,40 @@ class CareerEngineTest {
         assertNotNull(result.outcome());
         assertEquals(simulator.resultOf(ENGINE.setup(rest, fixture, rest.own().stream()
                 .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow()), match).outcome(), result.outcome());
+    }
+
+    @Test
+    void aUsersMatchIsPlayedWithTheFixturesTirednessAndInjuryChances() {
+        Career career = carryOn(Worlds.founded()).career();
+        Fixture fixture = ENGINE.own(career).getFirst();
+        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+
+        Set<String> playing = new HashSet<>();
+        prepared.playerTeam().players().forEach(p -> playing.add(p.name()));
+        prepared.opposition().players().forEach(p -> playing.add(p.name()));
+        assertEquals(playing, prepared.fitness().overRisk().keySet(), "anyone may be hurt bowling, as when simulated");
+        assertTrue(playing.containsAll(prepared.fitness().carried().keySet()));
+    }
+
+    @Test
+    void someoneHurtInAMatchTheUserPlaysIsOutAfterwards() {
+        Career career = carryOn(Worlds.founded()).career();
+        Fixture fixture = ENGINE.own(career).getFirst();
+        Career linked = simulateRest(ENGINE.linked(career, ENGINE.prepareOwn(career, fixture.id()), 7), fixture.id());
+        FixtureSetup setup = ENGINE.setup(linked, fixture, linked.own().stream()
+                .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow());
+        LeaguePlayer hurt = (setup.home().clubId() == KENT ? setup.home() : setup.away()).xi().get(5);
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+        Match unhurt = simulator.simulate(setup).match();
+        Match hurtInIt = simulator.simulate(setup).match();
+        hurtInIt.getLatestInnings().injure(hurt.player());
+        int day = org.merrihurst.subtletungsten.league.squad.SeasonDays.start(fixture);
+
+        Career after = ENGINE.advance(linked, _ -> Optional.of(hurtInIt)).career();
+        Career otherwise = ENGINE.advance(linked, _ -> Optional.of(unhurt)).career();
+
+        assertFalse(after.squads().conditions().get(hurt.id()).fitOn(day + 1), "out for a spell");
+        assertTrue(otherwise.squads().conditions().get(hurt.id()).fitOn(day + 1));
     }
 
     @Test

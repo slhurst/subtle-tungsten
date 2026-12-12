@@ -35,7 +35,7 @@ public class RulebookCaptain implements Captain {
     @Override
     public Player chooseBowler(Innings innings, MatchStage stage) {
         return bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(), innings.getMaxOversPerBowler(),
-                stage, innings.battersAtTheCrease());
+                stage, innings.battersAtTheCrease(), innings.getUnfit());
     }
 
     @Override

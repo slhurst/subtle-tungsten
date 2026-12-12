@@ -44,6 +44,8 @@ import java.util.Objects;
  * Version 11 adds whether a field was adjusted by moving fielders. None saved before had been.
  * Version 12 adds fielders' speed. A player saved before is read as average, as nobody's speed was rated then.
  * Version 13 adds where a ball went once played. A ball saved before has none, and the page makes one up for it.
+ * Version 14 adds the {@link SavedFitness} to the {@link MatchRow}, and to each innings the bowlers hurt. A match saved
+ * before brought no tiredness in and had injuries off, and nobody had been hurt in an innings saved before.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -69,8 +71,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param toss the toss, or {@code null} until the coin has been tossed
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
-                           SavedWeather weather, SavedPitch pitch) {
+                           SavedWeather weather, SavedPitch pitch, SavedFitness fitness) {
         public MatchRow {
+            Objects.requireNonNull(fitness, "fitness");
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(playerTeam, "playerTeam");
             Objects.requireNonNull(opposingTeam, "opposingTeam");
@@ -123,12 +126,15 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param aggression by batter's name; any batter not listed is neutral
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
+     * @param unfit      the names of the bowlers who can't bowl in it, being hurt
      */
     public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
                              boolean declared, Integer runsToWin, int maxOvers,
                              Map<String, BattingAggression> aggression,
-                             List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields) {
+                             List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
+                             List<String> unfit) {
         public InningsRow {
+            unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
             fieldChanges = List.copyOf(Objects.requireNonNull(fieldChanges, "fieldChanges"));
             keptFields = Map.copyOf(Objects.requireNonNull(keptFields, "keptFields"));
@@ -136,6 +142,19 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
             if (aggression.containsValue(null)) {
                 throw new IllegalArgumentException("A batter listed needs an aggression");
             }
+        }
+    }
+
+    /**
+     * What the players brought into the match, as {@code MatchFitness}: by player name, their carried tiredness and
+     * their chance per over of being hurt bowling.
+     */
+    public record SavedFitness(Map<String, Double> carried, Map<String, Double> overRisk) {
+        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of());
+
+        public SavedFitness {
+            carried = Map.copyOf(Objects.requireNonNull(carried, "carried"));
+            overRisk = Map.copyOf(Objects.requireNonNull(overRisk, "overRisk"));
         }
     }
 
@@ -200,8 +219,10 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
                                Map<String, BattingAggression> aggression,
-                             List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields) {
+                             List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
+                               List<String> unfit) {
         public SavedInnings {
+            unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
             fieldChanges = List.copyOf(Objects.requireNonNull(fieldChanges, "fieldChanges"));
             keptFields = Map.copyOf(Objects.requireNonNull(keptFields, "keptFields"));

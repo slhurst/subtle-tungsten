@@ -148,7 +148,7 @@ public class CareerService {
             CareerEngine.OwnMatch prepared = engine.prepareOwn(identified, fixtureId);
             UUID token = tokenFor(identified, fixtureId);
             Match match = matches.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
-                    prepared.type(), prepared.weather(), prepared.surface(), prepared.coin());
+                    prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness());
             return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
     }

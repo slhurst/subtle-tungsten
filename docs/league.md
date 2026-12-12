@@ -720,7 +720,18 @@ A `FixtureResult` can also be had from a completed `Match`, which is how a fixtu
 `FixtureSimulator.resultOf(setup, match)`. The match must be complete and between the setup's two XIs, either of which
 may be the user's. The sides are told apart by their players' names, so they must be unique. Everything in the result
 is worked out from the scorecards, and the days played from the overs and the weather's stoppages. A cup tie the match
-left level is settled by a super over, seeded by the setup. A `Match` has no washouts or injuries.
+left level is settled by a super over, seeded by the setup. A `Match` has no washouts.
+
+The user's match is played as the simulation would play it. `CareerEngine.prepareOwn` gives it the setup's
+`MatchFitness` (`FixtureSimulator.fitnessOf`): each player's carried tiredness, which `Workload.of(match)` starts them
+with, and each one's chance per over of being hurt bowling (`Injuries.overRisk`), by name. After each over the app
+draws for the bowler by `Injuries.injuredBowling` with how tired they are, from `ThreadLocalRandom`, never the ball
+calculator's generator, and keeps the six-fit-bowlers floor. Someone hurt is in the innings' `unfit` set, which the
+captain's bowler chooser leaves out, the user can't pick from, and each later innings starts with; `Match.injured`
+is everyone hurt so far. `FixtureSimulator.playedOf(setup, match)` gives them as `PlayedFixture.injured`, which
+`OwnFixture.injured` keeps until the week is played and `Injuries.afterFixture` puts them out for a spell, as for a
+simulated fixture. Both are saved (`MatchMapper` version 14); a match saved before brought nothing in and had
+injuries off.
 
 `Match` assumes one side is the user's, and a full match is large to save. So a fixture between two computer clubs keeps
 only a summary:
@@ -798,7 +809,6 @@ settled is in the next section.
 
 - **Computer clubs sign a lot of free agents.** A larger board wage budget lets computer clubs sign every free agent
   before the user sees them, which is why a board's budget is still 65% of its income estimate.
-- **User-played matches skip carried tiredness and in-match injuries.** `Match` has no field for either.
 - **Release severance isn't implemented**, and neither is headhunting of computer managers.
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
