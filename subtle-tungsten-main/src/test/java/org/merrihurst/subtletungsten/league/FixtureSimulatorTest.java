@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
@@ -33,6 +34,10 @@ class FixtureSimulatorTest {
 
     /** Every over that anyone bowls injures them, until a side has the fewest bowlers it may be left with. */
     private static final Injuries CERTAIN = Injuries.withOverRiskTimes(1e9);
+
+    /** How many times the usual risk, and how many matches, the quick test of tiredness's effect on injury uses. */
+    private static final double PROBE_RISK = 10;
+    private static final int PROBE_MATCHES = 10;
 
     private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
 
@@ -183,6 +188,21 @@ class FixtureSimulatorTest {
     }
 
     @Test
+    void tiredBowlersAreHurtMoreOftenInAFixture() {
+        // The risk is raised so that a handful of matches is enough to tell tired from fresh. The slow test below
+        // checks that the real risk is rare.
+        Injuries likely = Injuries.withOverRiskTimes(PROBE_RISK);
+        FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+
+        long usual = injuredIn(setup, likely, Map.of(), PROBE_MATCHES);
+        long tired = injuredIn(setup, likely, tiredBowlers(), PROBE_MATCHES);
+
+        assertTrue(usual > 0, usual + " hurt in " + PROBE_MATCHES + " four-day matches");
+        assertTrue(tired > usual, tired + " hurt when tired, " + usual + " when fresh");
+    }
+
+    @Test
+    @Slow
     void injuriesAreRareButHappenAndTheOlderAndTiredAreHurtMore() {
         FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
         long usual = LongStream.range(0, 100)
@@ -196,6 +216,16 @@ class FixtureSimulatorTest {
         // Rare: the per-over chance is a fraction of a percent, so well under a half of matches see an injury
         assertTrue(usual > 0 && usual < 60, usual + " of 100 four-day matches with an injury");
         assertTrue(tired > usual, tired + " when tired, " + usual + " when fresh");
+    }
+
+    /**
+     * @return how many players, all told, the first {@code matches} seeds of the fixture injure
+     */
+    private long injuredIn(FixtureSetup setup, Injuries injuries, Map<Integer, Double> tiredness, int matches) {
+        return LongStream.range(0, matches)
+                .map(i -> simulator.play(withSeed(setup, (int) i).withInjuries(injuries).withTiredness(tiredness))
+                        .injured().size())
+                .sum();
     }
 
     private static FixtureSetup withSeed(FixtureSetup setup, int seed) {

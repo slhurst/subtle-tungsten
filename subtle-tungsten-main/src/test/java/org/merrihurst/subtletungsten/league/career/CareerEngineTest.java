@@ -174,14 +174,15 @@ class CareerEngineTest {
         // A freshly founded career has no cricket in it yet, so the quick engine, which plays to the first stop in a
         // fraction of the time, moves it on as faithfully as the real one.
         assertSameAfterSaving(Worlds.QUICK, Worlds.founded(), (e, c) -> carryOnSimulating(e, c).career(), "from founding");
-        // Real cricket leaves behind what quick fixtures don't (tiredness, injuries, records), and a few weeks of it is
-        // enough to have some to save. Each week of real cricket is played twice from there, so only two.
-        Career played = weeksOn(ENGINE, Worlds.founded(), 3);
+        // Real cricket leaves behind what quick fixtures don't (tiredness, injuries, records). Two weeks of it leave
+        // some to save; after one, nobody is still tired. Each week of real cricket is played twice from there, so
+        // only one: a part the save loses shows up when that week reads it, or in the comparison if it's only carried.
+        Career played = weeksOn(ENGINE, Worlds.founded(), 2);
         assertTrue(played.squads().conditions().values().stream().anyMatch(condition -> condition.load() > 0),
                 "the start has tiredness to save");
         assertTrue(played.squads().records().values().stream().anyMatch(record -> !record.entries().isEmpty()),
                 "the start has records to save");
-        assertSameAfterSaving(ENGINE, played, (e, c) -> weeksOn(e, c, 2), "after real cricket");
+        assertSameAfterSaving(ENGINE, played, (e, c) -> weeksOn(e, c, 1), "after real cricket");
     }
 
     private interface MoveOn {
