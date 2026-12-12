@@ -125,7 +125,9 @@ The Squad page lists your players with their contracts, form, tiredness, injury-
 can get the day off, with each player's career figures and the means to renew, release, lend and recall. Before a
 fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
 free (at most two overseas players), starting from the selectors' choice; the side you pick is the one your match is
-played with, or simulated with. The Market page searches the players of the League and the free agents, takes your
+played with, or simulated with. Either way it carries its tiredness from earlier matches into the match, and a
+bowler may be injured in it: they bat on if they can but bowl no more in the match, and are out for a spell after it.
+The Market page searches the players of the League and the free agents, takes your
 offers (a fee to their club, then terms to the player, each of which can be countered), arranges loans, and shows the
 transfer window, which is open in the pre-season and in weeks 12 and 13; free agents can be signed at any time. Clubs bid
 for your players in those windows, and you accept, refuse or ask for more. Continue stops when a bid arrives, when the
@@ -194,7 +196,8 @@ after a longer pause, except when playing until the next break. Milestones are s
 is bowling, your chosen bowler takes the first over and the computer's captain picks for the rest.
 
 The bowler list shows each bowler's figures, the overs they have left in a limited-overs innings, how tired they are
-(and what that takes off their bowling rating), and who the captain would bowl. On a narrow screen it opens from
+(and what that takes off their bowling rating, counting any tiredness a league match's players brought into it),
+who is injured, and who the captain would bowl. On a narrow screen it opens from
 "Choose a bowler".
 
 The innings page has keyboard shortcuts, e.g. N for the next over, P to start or stop auto-play and S to skip a

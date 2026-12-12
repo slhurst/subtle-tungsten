@@ -18,7 +18,9 @@ import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -62,12 +64,6 @@ import java.util.stream.Stream;
  */
 @Component
 public class FixtureSimulator {
-    /**
-     * An injury doesn't stop a side's bowler once it's down to this many fit ones, so that it can always finish an
-     * innings.
-     */
-    static final int FEWEST_FIT_BOWLERS = 6;
-
     /**
      * The chance that a cup tie washed out on both its days can still be settled by a super over.
      */
@@ -193,12 +189,20 @@ public class FixtureSimulator {
      * be the match's player team; they're told apart by their players' names. A cup tie the match left level is
      * settled here, by a super over played from the setup's seed.
      * <p>
-     * The setup's influences, tiredness and injury chances only affect how a fixture is simulated, so don't count.
+     * The setup's influences, tiredness and injury chances only affect how a fixture is simulated, so don't count. The
+     * match was played with its own ({@link #fitnessOf}).
      *
      * @param match the fixture's match, complete, between the setup's two XIs
      * @throws IllegalArgumentException if it isn't over, or isn't between those sides
      */
     public FixtureResult resultOf(FixtureSetup setup, Match match) {
+        return playedOf(setup, match).result();
+    }
+
+    /**
+     * As {@link #resultOf}, with who the match injured, as {@link #play} gives them.
+     */
+    public PlayedFixture playedOf(FixtureSetup setup, Match match) {
         if (!match.isComplete()) {
             throw new IllegalArgumentException("The match isn't over yet");
         }
@@ -207,9 +211,33 @@ public class FixtureSimulator {
         Verdict verdict = Verdict.of(match, home);
         if (setup.fixture().isCup()) {
             verdict = settleCupTie(setup, match, home, away, verdict, true,
-                    new TieBreaker(new SplittableRandom(setup.seed()), Set.of()));
+                    new TieBreaker(new SplittableRandom(setup.seed()), match.injured()));
         }
-        return result(setup, match, home, away, verdict, Scoring.daysPlayed(match));
+        Set<String> hurt = match.injured().stream().map(Player::name).collect(Collectors.toSet());
+        Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
+                .filter(p -> hurt.contains(p.player().name()))
+                .map(LeaguePlayer::id)
+                .collect(Collectors.toSet());
+        return new PlayedFixture(result(setup, match, home, away, verdict, Scoring.daysPlayed(match)), injured);
+    }
+
+    /**
+     * What the setup's players bring into a match the user plays it as: their carried tiredness, and their chances of
+     * being hurt bowling if injuries are on, so that it plays as {@link #play} would.
+     */
+    public static MatchFitness fitnessOf(FixtureSetup setup) {
+        Map<String, Double> carried = new HashMap<>();
+        Map<String, Double> overRisk = new HashMap<>();
+        for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
+            Double load = setup.tiredness().get(player.id());
+            if (load != null && load > 0) {
+                carried.put(player.player().name(), load);
+            }
+            if (setup.injuries().enabled()) {
+                overRisk.put(player.player().name(), setup.injuries().overRisk(player));
+            }
+        }
+        return new MatchFitness(carried, overRisk);
     }
 
     private static Team teamOf(Match match, FixtureSide side) {
@@ -389,10 +417,7 @@ public class FixtureSimulator {
             if (!setup.injuries().injuredBowling(leaguePlayers.get(bowler), tiredness, injuryRandom)) {
                 return;
             }
-            long fit = bowling.players().stream()
-                    .filter(p -> !p.equals(bowling.wicketkeeper()) && !unfit.contains(p))
-                    .count();
-            if (fit > FEWEST_FIT_BOWLERS) {
+            if (Injuries.canSpareABowler(bowling, unfit)) {
                 unfit.add(bowler);
             }
         }

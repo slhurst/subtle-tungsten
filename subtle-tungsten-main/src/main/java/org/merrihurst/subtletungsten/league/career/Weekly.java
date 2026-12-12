@@ -137,7 +137,11 @@ final class Weekly {
         List<Fixture> fixtures = career.competition().fixtures().stream()
                 .filter(f -> f.week() == week).sorted(Comparator.comparingLong(Fixture::id)).toList();
         Map<Long, FixtureResult> prepared = new HashMap<>();
-        career.own().stream().filter(o -> o.result() != null).forEach(o -> prepared.put(o.fixtureId(), o.result()));
+        Map<Long, Set<Integer>> preparedHurt = new HashMap<>();
+        career.own().stream().filter(o -> o.result() != null).forEach(o -> {
+            prepared.put(o.fixtureId(), o.result());
+            preparedHurt.put(o.fixtureId(), o.injured());
+        });
 
         Map<Integer, LeaguePlayer> everyone = new HashMap<>();
         career.market().players().forEach(p -> everyone.put(p.id(), p));
@@ -164,7 +168,8 @@ final class Weekly {
             for (Fixture fixture : day.getValue()) {
                 PlayedFixture playedFixture = byId.get(fixture.id());
                 FixtureResult result = playedFixture == null ? prepared.get(fixture.id()) : playedFixture.result();
-                Set<Integer> hurt = playedFixture == null ? Set.of() : playedFixture.injured();
+                Set<Integer> hurt = playedFixture == null ? preparedHurt.getOrDefault(fixture.id(), Set.of())
+                        : playedFixture.injured();
                 full.put(fixture.id(), result);
                 Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result);
                 conditions.clear();

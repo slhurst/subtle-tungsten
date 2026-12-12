@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -41,6 +42,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFitness;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFielding;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedInnings;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
@@ -89,8 +91,15 @@ public final class MatchMapper {
      * fielders couldn't be moved (see {@link #withMissingFields}). Versions 1 to 11 don't hold fielders' speed, which
      * is read as average, as nobody's was rated then (see {@link #withFieldingSpeed}).
      * Versions 1 to 12 don't hold where balls went, as that wasn't modelled (see {@link #withMissingBallFields}).
+     * Versions 1 to 13 don't hold what players brought into the match, as nothing was (see {@link #withNoFitness}),
+     * or who was hurt in an innings, as nobody was (see {@link #withMissingFields}).
      */
-    public static final int FORMAT_VERSION = 13;
+    public static final int FORMAT_VERSION = 14;
+
+    /**
+     * The version before what players brought into a match was saved.
+     */
+    static final int WITHOUT_FITNESS = 13;
 
     /**
      * The version before where balls went was saved. Its match rows are the same as the current ones.
@@ -193,7 +202,8 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION, WITHOUT_SHOTS -> JSON.readValue(stored.json(), MatchRow.class);
+            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_FITNESS, WITHOUT_SHOTS -> beforeFitness(JSON.readTree(stored.json()));
             case WITHOUT_FIELDING_SPEED, WITHOUT_ADJUSTED_FIELDS, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES ->
                     beforeFieldingSpeed(JSON.readTree(stored.json()));
             case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
@@ -219,10 +229,11 @@ public final class MatchMapper {
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
                     innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
-                    innings.aggression(), innings.fieldChanges(), innings.keptFields()));
+                    innings.aggression(), innings.fieldChanges(), innings.keptFields(), innings.unfit()));
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
-                match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()));
+                match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
+                fitness(match.fitness()));
     }
 
     /**
@@ -242,7 +253,24 @@ public final class MatchMapper {
     }
 
     private static MatchRow beforeFieldingSpeed(JsonNode row) {
-        return JSON.treeToValue(withFieldingSpeed(row), MatchRow.class);
+        return beforeFitness(withFieldingSpeed(row));
+    }
+
+    private static MatchRow beforeFitness(JsonNode row) {
+        return JSON.treeToValue(withNoFitness(row), MatchRow.class);
+    }
+
+    /**
+     * Says of a match row saved before version {@link #FORMAT_VERSION} that its players brought nothing into it, as
+     * none did then. Like {@link #withBowlerRatings}, it only touches objects.
+     *
+     * @return the same tree, changed in place
+     */
+    private static JsonNode withNoFitness(JsonNode row) {
+        if (row instanceof ObjectNode object) {
+            object.set("fitness", JSON.valueToTree(SavedFitness.NONE));
+        }
+        return row;
     }
 
     /**
@@ -399,6 +427,9 @@ public final class MatchMapper {
             if (!object.has("keptFields")) {
                 object.putObject("keptFields");
             }
+            if (!object.has("unfit")) {
+                object.putArray("unfit");
+            }
             for (JsonNode change : object.path("fieldChanges")) {
                 addMissingAdjusted(change.path("field"));
             }
@@ -465,15 +496,16 @@ public final class MatchMapper {
      *                                  inningses could have been played in that order
      */
     public static Match fromSaved(SavedMatch saved) {
-        return fromSaved(saved, MatchWeather.NEUTRAL, PitchSurface.NEUTRAL);
+        return fromSaved(saved, MatchWeather.NEUTRAL, PitchSurface.NEUTRAL, MatchFitness.NONE);
     }
 
     /**
      * @param weather the match's weather, which {@link SavedMatch} doesn't hold
      * @param surface its pitch, likewise
+     * @param fitness what its players brought into it, likewise
      * @see #fromSaved(SavedMatch)
      */
-    static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface) {
+    static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
         Side player = Side.of(saved.playerTeam());
         Side opposition = Side.of(saved.opposingTeam());
         Function<Long, Side> sides = id -> {
@@ -489,7 +521,7 @@ public final class MatchMapper {
         Toss toss = savedToss == null ? null : new Toss(savedToss.landed(), sides.apply(savedToss.winnerTeamId()).team(),
                 savedToss.battingFirstTeamId() == null ? null : sides.apply(savedToss.battingFirstTeamId()).team());
         Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
-                weather, surface);
+                weather, surface, fitness);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -501,7 +533,15 @@ public final class MatchMapper {
     private static MatchRow row(Match match) {
         return new MatchRow(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
                 saved(match.opposingTeam()), saved(match.weather()),
-                saved(match.surface()));
+                saved(match.surface()), saved(match.fitness()));
+    }
+
+    private static SavedFitness saved(MatchFitness fitness) {
+        return new SavedFitness(fitness.carried(), fitness.overRisk());
+    }
+
+    private static MatchFitness fitness(SavedFitness saved) {
+        return new MatchFitness(saved.carried(), saved.overRisk());
     }
 
     private static SavedWeather saved(MatchWeather weather) {
@@ -554,7 +594,7 @@ public final class MatchMapper {
         SavedInnings saved = saved(innings, false);
         return new InningsRow(saved.battingTeamId(), saved.bowlingTeamId(), saved.partOver(), saved.status(),
                 saved.declared(), saved.runsToWin(), saved.maxOvers(), saved.aggression(), saved.fieldChanges(),
-                saved.keptFields());
+                saved.keptFields(), saved.unfit());
     }
 
     private static SavedTeam saved(Team team) {
@@ -607,7 +647,7 @@ public final class MatchMapper {
                 innings.getFieldChanges().stream()
                         .map(change -> new SavedFieldChange(change.ball(), saved(change.setting())))
                         .toList(),
-                keptFields);
+                keptFields, innings.getUnfit().stream().map(Player::name).sorted().toList());
     }
 
     private static SavedField saved(FieldSetting setting) {
@@ -743,7 +783,8 @@ public final class MatchMapper {
                                 .toList(),
                         saved.keptFields().entrySet().stream()
                                 .collect(Collectors.toMap(e -> bowling.player(e.getKey()),
-                                        e -> setting(e.getValue())))));
+                                        e -> setting(e.getValue()))),
+                        saved.unfit().stream().map(bowling::player).collect(Collectors.toSet())));
     }
 
     private static ImmutableList<BallResult> balls(List<SavedBall> saved, Side batting, Side bowling) {

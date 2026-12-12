@@ -24,6 +24,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -59,7 +60,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -555,15 +558,42 @@ class MatchMapperTest {
     }
 
     /**
+     * The rows of the version 1 sample, as they were stored before what players brought into a match was. Like that
+     * sample, don't edit it to make this pass.
+     */
+    @Test
+    void sampleOfFormatVersion13LoadsWithNothingBroughtInAndNobodyHurt() throws IOException {
+        Match loaded = MatchMapper.decode(sampleOfVersion(13));
+
+        assertSameMatch(MatchMapper.decodeVersion1(sample()), loaded);
+        assertEquals(MatchFitness.NONE, loaded.fitness());
+        assertEquals(Set.of(), loaded.injured());
+    }
+
+    /**
      * The rows of the version 1 sample, as they're stored now. Like that sample, don't edit it to make this pass.
      */
     @Test
-    void sampleOfFormatVersion13Loads() throws IOException {
-        StoredMatch stored = sampleOfVersion(13);
+    void sampleOfFormatVersion14Loads() throws IOException {
+        StoredMatch stored = sampleOfVersion(14);
 
         assertSameMatch(MatchMapper.decodeVersion1(sample()), MatchMapper.decode(stored));
         assertEquals(stored, MatchMapper.upgrade(new StoredMatch(stored.clientId(), stored.matchId(),
                 stored.formToken(), 1, sample(), List.of())), "a version 1 match is moved into these rows");
+    }
+
+    @Test
+    void whatPlayersBroughtInAndWhoWasHurtRoundTrip() {
+        Innings innings = new Innings(you, them, _ -> false, MatchType.TEST);
+        innings.addOver(sixes(them, you));
+        innings.injure(you.players().getLast());
+        MatchFitness fitness = new MatchFitness(Map.of("You3", 12.5), Map.of("You3", 0.001, "Them4", 0.0002));
+
+        Match loaded = roundTrip(match(MatchType.TEST, innings).withFitness(fitness));
+
+        assertEquals(fitness, loaded.fitness());
+        assertEquals(Set.of(you.players().getLast()), loaded.getLatestInnings().getUnfit());
+        assertEquals(Set.of(you.players().getLast()), loaded.injured());
     }
 
     /**

@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * How much bowling the fielding side's bowlers have done, and so how tired they are. Tiredness has two parts:
@@ -123,10 +124,19 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
-     * The workload of the side fielding in the match's latest innings, from every over of the match before it.
+     * The workload of the side fielding in the match's latest innings, from every over of the match before it and the
+     * tiredness its players brought into the match ({@link Match#fitness()}).
      */
     public static Workload of(Match match) {
-        return of(match, Map.of());
+        Map<String, Double> carried = match.fitness().carried();
+        if (carried.isEmpty()) {
+            return of(match, Map.of());
+        }
+        Map<Player, Tiredness> atStart = new HashMap<>();
+        Stream.concat(match.playerTeam().players().stream(), match.opposingTeam().players().stream())
+                .filter(p -> carried.getOrDefault(p.name(), 0.0) > 0)
+                .forEach(p -> atStart.put(p, new Tiredness(0, carried.get(p.name()))));
+        return of(match, atStart);
     }
 
     /**

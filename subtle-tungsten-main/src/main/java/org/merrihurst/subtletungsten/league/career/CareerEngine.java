@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
@@ -23,6 +24,7 @@ import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -324,9 +326,10 @@ public final class CareerEngine {
             if (match.isEmpty() || !match.get().isComplete()) {
                 return new Blocked(career, new Decision.AwaitingMatch(fixture, own.matchId()));
             }
-            FixtureResult result = simulator.resultOf(setup(career, fixture, own), match.get());
+            PlayedFixture played = simulator.playedOf(setup(career, fixture, own), match.get());
             career = career.withOwn(career.own().stream()
-                    .map(o -> o.fixtureId() == fixture.id() ? o.withResult(result) : o).toList());
+                    .map(o -> o.fixtureId() == fixture.id() ? o.withResult(played.result(), played.injured()) : o)
+                    .toList());
         }
         return new Blocked(career, null);
     }
@@ -362,9 +365,10 @@ public final class CareerEngine {
      * @param weather    the fixture's weather, which its simulation would draw
      * @param surface    the pitch the ground prepares for it
      * @param coin       which way the coin lands, if the user tosses it
+     * @param fitness    the players' carried tiredness and chances of injury, as a simulation would have them
      */
     public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
-                           PitchSurface surface, Toss.Coin coin, OwnFixture link) {
+                           PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness) {
     }
 
     /**
@@ -399,7 +403,8 @@ public final class CareerEngine {
         return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
                 simulator.weatherOf(type, seed),
                 FixtureSimulator.surfaceOf(clubs.ground(groundOwner).pitchLeaning(), seed),
-                FixtureSimulator.coinOf(seed), link);
+                FixtureSimulator.coinOf(seed), link,
+                FixtureSimulator.fitnessOf(matchmaking.setup(fixture, home, away, career.squads().conditions())));
     }
 
     /**
