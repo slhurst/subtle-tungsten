@@ -65,11 +65,13 @@ public final class EconomyRunner {
             LedgerCategory.CATERING, LedgerCategory.CUP_PRIZE, LedgerCategory.CUP_GATE);
 
     /**
-     * Money that isn't earned or spent on running the club: what a club borrows, repays, or gets for selling a player.
+     * Money that isn't earned or spent on running the club: what a club borrows, repays, or gets for selling a player
+     * or losing its manager.
      */
     private static final Set<LedgerCategory> EXCLUDED_FROM_NET = EnumSet.of(LedgerCategory.BORROWING,
             LedgerCategory.LOAN_REPAYMENT, LedgerCategory.TRANSFER_FEE_IN, LedgerCategory.TRANSFER_FEE_OUT,
-            LedgerCategory.LOAN_FEE_IN, LedgerCategory.LOAN_FEE_OUT, LedgerCategory.BUILDING);
+            LedgerCategory.LOAN_FEE_IN, LedgerCategory.LOAN_FEE_OUT, LedgerCategory.BUILDING,
+            LedgerCategory.MANAGER_COMPENSATION_IN, LedgerCategory.MANAGER_COMPENSATION_OUT);
 
     private EconomyRunner() {
     }

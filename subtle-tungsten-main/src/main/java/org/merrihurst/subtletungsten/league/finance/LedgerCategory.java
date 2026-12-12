@@ -19,6 +19,8 @@ public enum LedgerCategory {
     LOAN_FEE_IN(true),
     /** A borrowing club's share of a loaned player's wage. */
     LOAN_WAGE_IN(true),
+    /** What a club is paid when another takes its manager. */
+    MANAGER_COMPENSATION_IN(true),
     /** Money borrowed from a bank, which is cash in but no earnings. */
     BORROWING(true),
     WAGES(false),
@@ -33,6 +35,7 @@ public enum LedgerCategory {
     /** What a club pays a player it releases before his contract ends. */
     SEVERANCE(false),
     LOAN_FEE_OUT(false),
+    MANAGER_COMPENSATION_OUT(false),
     BUILDING(false);
 
     private final boolean income;

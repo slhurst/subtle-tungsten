@@ -535,10 +535,27 @@ final class Weekly {
         }
         progress.sort(Comparator.comparingInt(ClubProgress::clubId));
         JobUpdate update = JobMarket.week(career.management(), week, career.competition().divisions(), progress,
-                Streams.of(career.seed(), Purpose.BOARD, career.season(), week));
-        Career updated = career.withMoney(career.money().withPopularity(popularity)).withManagement(update.state());
+                Streams.of(career.seed(), Purpose.BOARD, career.season(), week),
+                Streams.of(career.seed(), Purpose.HEADHUNTING, career.season(), week));
+        Money money = career.money().withPopularity(popularity);
+        for (JobEvent event : update.events()) {
+            if (event.type() == JobEvent.Type.HEADHUNTED) {
+                money = compensate(money, event, career.season(), week);
+            }
+        }
+        Career updated = career.withMoney(money).withManagement(update.state());
         jobNews(updated, clubs, update.events(), week, news, arrivals);
         return updated;
+    }
+
+    /**
+     * Posts what a club pays for the manager it has taken, to the club that loses them.
+     */
+    static Money compensate(Money money, JobEvent event, int season, int week) {
+        Money paid = Treasury.post(money, event.fromClubId(), season, week, List.of(new Cash(
+                LedgerCategory.MANAGER_COMPENSATION_IN, event.compensation(), "Compensation for the manager")));
+        return Treasury.post(paid, event.clubId(), season, week, List.of(new Cash(
+                LedgerCategory.MANAGER_COMPENSATION_OUT, event.compensation(), "Compensation for the manager")));
     }
 
     static void jobNews(Career career, Clubs clubs, List<JobEvent> events, int week, List<NewsItem> news,
@@ -564,6 +581,10 @@ final class Weekly {
                     arrivals.add(new Decision.JobOffered(event.clubId()));
                 }
                 case REJECTED -> news.add(new NewsItem(career.season(), week, club + " turned down your application"));
+                case HEADHUNTED -> news.add(new NewsItem(career.season(), week, club + " have appointed "
+                        + clubs.club(event.fromClubId()).name() + "'s manager, "
+                        + career.management().manager(event.managerId()).name() + ", paying £"
+                        + String.format(java.util.Locale.UK, "%,d", event.compensation()) + " in compensation"));
             }
         }
     }

@@ -69,7 +69,7 @@ class JobMarketTest {
         int sackedWeek = 0;
         List<JobEvent> events = new ArrayList<>();
         for (int week = 1; week <= 24; week++) {
-            JobUpdate update = JobMarket.week(state, week, CLUBS, progress(5), new Random(week));
+            JobUpdate update = JobMarket.week(state, week, CLUBS, progress(5), new Random(week), new Random(0));
             state = update.state();
             for (JobEvent event : update.events()) {
                 if (event.type() == JobEvent.Type.SACKED && sackedWeek == 0) {
@@ -87,7 +87,7 @@ class JobMarketTest {
     void aSackedUserCanApplyForJobsAndAcceptAnOffer() {
         ManagementState state = careerAt(24);
         for (int week = 1; week <= 20 && state.userAppointment().isPresent(); week++) {
-            state = JobMarket.week(state, week, CLUBS, progress(24), new Random(week)).state();
+            state = JobMarket.week(state, week, CLUBS, progress(24), new Random(week), new Random(0)).state();
         }
         assertTrue(state.userAppointment().isEmpty());
         assertTrue(state.user().reputation() < Reputation.of(Division.NATIONAL_SOUTH));
@@ -111,7 +111,7 @@ class JobMarketTest {
         ManagementState jobless = state;
         assertThrows(IllegalStateException.class, () -> JobMarket.resign(jobless, 1));
         for (int week = 2; week <= 20 && state.vacancies().stream().noneMatch(v -> v.clubId() == 1); week++) {
-            state = JobMarket.week(state, week, CLUBS, progress(1), new Random(week)).state();
+            state = JobMarket.week(state, week, CLUBS, progress(1), new Random(week), new Random(0)).state();
         }
         JobUpdate rejected = JobMarket.apply(state, 1, 20, CLUBS, new Random(1));
         assertEquals(JobEvent.Type.REJECTED, rejected.events().getFirst().type());
@@ -120,8 +120,10 @@ class JobMarketTest {
         assertEquals(Reputation.of(Division.ONE) - 3, left.user().reputation());
         ManagementState offered = new ManagementState(left.season(), left.userManagerId(), left.managers(),
                 left.appointments(), left.targets(), left.vacancies(), List.of(new JobOffer(1, 2000, 1)));
-        assertEquals(1, JobMarket.week(offered, 2, CLUBS, List.of(), new Random(1)).state().offers().size());
-        assertTrue(JobMarket.week(offered, 4, CLUBS, List.of(), new Random(1)).state().offers().isEmpty());
+        assertEquals(1, JobMarket.week(offered, 2, CLUBS, List.of(), new Random(1), new Random(0)).state().offers()
+                .size());
+        assertTrue(JobMarket.week(offered, 4, CLUBS, List.of(), new Random(1), new Random(0)).state().offers()
+                .isEmpty());
     }
 
     @Test
@@ -151,7 +153,7 @@ class JobMarketTest {
             ManagementState state = JobMarket.resign(careerAt(1), 1).state();
             Random random = new Random(seed);
             for (int week = 2; week <= 24; week++) {
-                JobUpdate update = JobMarket.week(state, week, CLUBS, progress(5), random);
+                JobUpdate update = JobMarket.week(state, week, CLUBS, progress(5), random, new Random(0));
                 state = update.state();
                 events.addAll(update.events());
             }
@@ -173,7 +175,7 @@ class JobMarketTest {
             state = JobMarket.withTargets(end.state(), targets());
             end.events().forEach(e -> seen.add(e.type()));
             for (int week = 0; week <= 4; week++) {
-                state = JobMarket.week(state, week, CLUBS, List.of(), random).state();
+                state = JobMarket.week(state, week, CLUBS, List.of(), random, new Random(0)).state();
             }
             assertEquals(CLUBS.size(), state.appointments().size() + state.vacancies().size());
         }
@@ -211,24 +213,26 @@ class JobMarketTest {
                 .map(a -> new Appointment(a.clubId(), a.managerId(), 21, Board.GRACE_MATCHES, 20)).toList();
         ManagementState low = new ManagementState(state.season(), state.userManagerId(), state.managers(), settled,
                 state.targets(), state.vacancies(), state.offers());
-        ManagementState sacked = JobMarket.week(low, 21, CLUBS, allLast(21), new Random(1)).state();
+        ManagementState sacked = JobMarket.week(low, 21, CLUBS, allLast(21), new Random(1), new Random(0)).state();
         assertFalse(sacked.vacancies().isEmpty());
         int club = sacked.vacancies().getFirst().clubId();
         // Whoever the club appoints took charge when it had played 24
-        ManagementState filled = JobMarket.week(sacked, 24, CLUBS, allLast(24), new Random(2)).state();
+        ManagementState filled = JobMarket.week(sacked, 24, CLUBS, allLast(24), new Random(2), new Random(0)).state();
         Appointment hired = filled.appointment(club).orElseThrow();
         assertEquals(24, hired.seen());
         assertEquals(0, hired.matches());
         for (int played = 25; played < 24 + Board.GRACE_MATCHES; played++) {
             Appointment held = JobMarket.week(withAppointment(filled, club, new Appointment(club, hired.managerId(), 5,
-                    played - 25, played - 1)), 30, CLUBS, allLast(played), new Random(3)).state()
+                    played - 25, played - 1)), 30, CLUBS, allLast(played), new Random(3),
+                    new Random(0)).state()
                     .appointment(club).orElse(null);
             assertEquals(played - 24, held == null ? -1 : held.matches(), "played " + played);
         }
         // Once they've had their matches, results count
         ManagementState tried = withAppointment(filled, club, new Appointment(club, hired.managerId(), 5,
                 Board.GRACE_MATCHES - 1, 31));
-        assertTrue(JobMarket.week(tried, 32, CLUBS, allLast(32), new Random(4)).state().appointment(club).isEmpty());
+        assertTrue(JobMarket.week(tried, 32, CLUBS, allLast(32), new Random(4), new Random(0)).state()
+                .appointment(club).isEmpty());
     }
 
     private static ManagementState withAppointment(ManagementState state, int club, Appointment appointment) {
@@ -257,7 +261,7 @@ class JobMarketTest {
         Map<Integer, Integer> perWeek = new LinkedHashMap<>();
         for (int week = 1; week <= 24; week++) {
             // Nobody is replaced during the run, so only the first sacking of each club counts
-            JobUpdate update = JobMarket.week(state, week, CLUBS, allLast(week), new Random(week));
+            JobUpdate update = JobMarket.week(state, week, CLUBS, allLast(week), new Random(week), new Random(0));
             state = update.state();
             for (JobEvent event : update.events()) {
                 if (event.type() == JobEvent.Type.SACKED) {
@@ -270,6 +274,80 @@ class JobMarketTest {
         assertTrue(perWeek.size() >= 3, "sacked " + perWeek);
         assertTrue(perWeek.values().stream().mapToInt(Integer::intValue).max().orElse(0) * 2 <= total,
                 "sacked " + perWeek);
+    }
+
+    /** Division One's club 2 without a manager since week 0, and club 6's in Division Two thought of as given. */
+    private static ManagementState vacancyAndStar(int user, int reputation, int confidence, int matches) {
+        ManagementState state = careerAt(user);
+        int star = state.appointment(6).orElseThrow().managerId();
+        List<Manager> managers = state.managers().stream()
+                .map(m -> m.id() == star ? new Manager(m.id(), m.name(), reputation) : m).toList();
+        List<Appointment> appointments = state.appointments().stream().filter(a -> a.clubId() != 2)
+                .map(a -> a.clubId() == 6 ? new Appointment(6, star, confidence, matches, 10) : a).toList();
+        return new ManagementState(state.season(), state.userManagerId(), managers, appointments, state.targets(),
+                List.of(new Vacancy(2, 2000, 0, false)), List.of());
+    }
+
+    private static List<ClubProgress> wealthy(long balance) {
+        return CLUBS.keySet().stream()
+                .map(id -> new ClubProgress(id, (id - 1) % 4 + 1, 4, 10, balance, 500_000, 1)).toList();
+    }
+
+    private static List<JobUpdate> fillings(ManagementState state, long balance) {
+        List<JobUpdate> updates = new ArrayList<>();
+        for (int seed = 0; seed < 20; seed++) {
+            updates.add(JobMarket.week(state, 3, CLUBS, wealthy(balance), new Random(1),
+                    new java.util.SplittableRandom(seed)));
+        }
+        return updates;
+    }
+
+    private static boolean headhunted(JobUpdate update) {
+        return update.events().stream().anyMatch(e -> e.type() == JobEvent.Type.HEADHUNTED);
+    }
+
+    @Test
+    void aSuccessfulManagerBelowIsHeadhuntedAndTheirOldClubCompensated() {
+        ManagementState state = vacancyAndStar(1, 90, 80, Board.GRACE_MATCHES);
+        int star = state.appointment(6).orElseThrow().managerId();
+        List<JobUpdate> updates = fillings(state, 1_000_000);
+        // Approached every time, and goes about half the time
+        long went = updates.stream().filter(JobMarketTest::headhunted).count();
+        assertTrue(went >= 4 && went <= 16, "went " + went);
+        JobUpdate taken = updates.stream().filter(JobMarketTest::headhunted).findFirst().orElseThrow();
+        assertEquals(new JobEvent(JobEvent.Type.HEADHUNTED, 2, star, 6, JobMarket.compensation(Division.TWO)),
+                taken.events().stream().filter(e -> e.type() == JobEvent.Type.HEADHUNTED).findFirst().orElseThrow());
+        assertEquals(star, taken.state().appointment(2).orElseThrow().managerId());
+        assertEquals(0, taken.state().appointment(2).orElseThrow().matches());
+        assertTrue(taken.state().appointment(6).isEmpty());
+        assertTrue(taken.state().vacancies().stream().anyMatch(v -> v.clubId() == 6 && v.week() == 3));
+        assertTrue(taken.events().stream().noneMatch(e -> e.type() == JobEvent.Type.APPOINTED));
+        // Turned down, the club appoints as it always did
+        JobUpdate declined = updates.stream().filter(u -> !headhunted(u)).findFirst().orElseThrow();
+        assertEquals(star, declined.state().appointment(6).orElseThrow().managerId());
+        assertTrue(declined.state().appointment(2).isPresent());
+    }
+
+    @Test
+    void onlyASettledAndSuccessfulComputerManagerWellAboveTheJobIsApproached() {
+        int settled = Board.GRACE_MATCHES;
+        // A club that can't pay the compensation, a manager just in post, an uneasy board, an ordinary reputation
+        assertTrue(fillings(vacancyAndStar(1, 90, 80, settled), 50_000).stream().noneMatch(JobMarketTest::headhunted));
+        assertTrue(fillings(vacancyAndStar(1, 90, 80, 2), 1_000_000).stream().noneMatch(JobMarketTest::headhunted));
+        assertTrue(fillings(vacancyAndStar(1, 90, 60, settled), 1_000_000).stream()
+                .noneMatch(JobMarketTest::headhunted));
+        assertTrue(fillings(vacancyAndStar(1, 62, 80, settled), 1_000_000).stream()
+                .noneMatch(JobMarketTest::headhunted));
+        // Nor a manager in the same division, nor the user, who gets offers instead
+        ManagementState user = vacancyAndStar(6, 90, 80, settled);
+        assertTrue(fillings(user, 1_000_000).stream().noneMatch(JobMarketTest::headhunted));
+        ManagementState level = vacancyAndStar(1, 90, 80, settled);
+        int third = level.appointment(3).orElseThrow().managerId();
+        ManagementState sameDivision = new ManagementState(level.season(), level.userManagerId(),
+                level.managers().stream().map(m -> m.id() == third ? new Manager(third, m.name(), 99) : m).toList(),
+                level.appointments(), level.targets(), level.vacancies(), level.offers());
+        assertTrue(fillings(sameDivision, 1_000_000).stream().flatMap(u -> u.events().stream())
+                .noneMatch(e -> e.type() == JobEvent.Type.HEADHUNTED && e.managerId() == third));
     }
 
     @Test

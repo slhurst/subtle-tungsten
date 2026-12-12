@@ -548,6 +548,27 @@ restless manager:
 - applies, once for each vacancy, or is approached;
 - gets offers that depend on their reputation, which grows with promotions, trophies and over-achievement.
 
+A club can also headhunt a computer manager who is in work, as the user can be offered jobs. When a vacancy has been
+open long enough to fill (three weeks), the club approaches the most reputable computer manager at a club in a lower
+division who:
+
+- has had their eight matches in post (`Board.GRACE_MATCHES`), so has been judged there;
+- has a board happier than a new manager's (confidence 65 or more), so is doing well;
+- stands at least five points of reputation above both what the job wants and the best manager out of work.
+
+The club approaches only if its bank balance covers the compensation it owes the club it takes them from, which is
+worth more the higher that club plays (£100,000 from Division One, £60,000, £40,000, £25,000, and £10,000 from the
+National League; `JobMarket.compensation`). Each vacancy makes one approach, and the manager takes it half the time,
+drawn from a generator of its own (`Purpose.HEADHUNTING`, the week's), so a week with no approach draws from the
+boards' generator just as before. Turned down, the club appoints as it always did. Taken, the manager starts afresh at
+the new club (its board's confidence at 60 and their grace period counting again, so they can't be taken again at
+once), the compensation goes through both ledgers (`MANAGER_COMPENSATION_IN` and `_OUT`), the news says who went where
+and for how much, and their old job falls vacant, which the user may be offered as with any vacancy. The user is never
+headhunted this way: they get offers instead. A job left behind can itself headhunt from further down three weeks
+later, so a good manager's move can ripple down the pyramid. Over five seasons of a seeded career (`Worlds.QUICK`)
+there were none in the first season and one to three a season after, and sackings were as without headhunting (48
+against 49 in all).
+
 The user may resign and take another job. A career continues through any number of clubs.
 
 ### Starting a career
@@ -819,7 +840,6 @@ settled is in the next section.
 
 - **Computer clubs sign a lot of free agents.** A larger board wage budget lets computer clubs sign every free agent
   before the user sees them, which is why a board's budget is still 65% of its income estimate.
-- **Headhunting of computer managers isn't implemented.**
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
 ## Boards, grounds and Continue, as tuned
