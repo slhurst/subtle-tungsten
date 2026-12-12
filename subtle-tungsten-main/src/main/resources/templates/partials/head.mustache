@@ -37,6 +37,9 @@
         };
     })();
 </script>
+{{! Where the 3D stage's module (moments3d.js) finds three.js. It must come before any module script, and a page that
+    never imports the stage never fetches it. }}
+<script type="importmap">{ "imports": { "three": "/webjars/three/build/three.module.js" } }</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127951;</text></svg>">
 <link href="/webjars/bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="/style.css" rel="stylesheet">

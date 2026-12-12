@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Key moments · Subtle Tungsten</title>
+    {{> partials/head}}
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+        #stage { position: absolute; inset: 0; }
+        #status { position: absolute; left: 16px; top: 16px; padding: 8px 12px; border-radius: 6px; color: #fff;
+            background: rgba(10, 20, 40, .78); max-width: 60%; }
+        #controls { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; }
+        #controls button, #controls select { margin: 2px; padding: 6px 12px; border: 0; border-radius: 4px;
+            color: #fff; background: rgba(10, 20, 40, .78); }
+        #controls button.active { background: #1a6; }
+    </style>
+</head>
+<body>
+{{! Only served under the dev profile. It plays made-up moments on the 3D stage, to check the drawing by eye. }}
+<div id="stage"></div>
+<div id="status" role="status"></div>
+<div id="controls">
+    <div id="moments"></div>
+    <label class="visually-hidden" for="hand">Striker</label>
+    <select id="hand">
+        <option value="right">Right-hander</option>
+        <option value="left">Left-hander</option>
+    </select>
+    <label class="visually-hidden" for="bowler">Bowler</label>
+    <select id="bowler">
+        <option value="FAST">Fast</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="SPIN">Spin</option>
+    </select>
+    <label class="visually-hidden" for="arm">Bowling arm</label>
+    <select id="arm">
+        <option value="right">Right-arm</option>
+        <option value="left">Left-arm</option>
+    </select>
+    <label class="visually-hidden" for="camera">Camera</label>
+    <select id="camera">
+        <option value="">The script's cameras</option>
+        <option value="BEHIND_ARM">Behind the arm</option>
+        <option value="SIDE_ON">Side on</option>
+        <option value="STUMP">Stumps</option>
+        <option value="FOLLOW_BALL">Following the ball</option>
+        <option value="WIDE">Wide</option>
+    </select>
+    <button type="button" id="skip">Skip</button>
+</div>
+<script type="module" src="/dev/moments.js"></script>
+</body>
+</html>

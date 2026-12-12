@@ -1,0 +1,447 @@
+// The development page for key moments (docs/3d-moments.md): it plays a made-up script of each kind on the stage, so
+// that the drawing can be looked at without playing a match until one of each turns up. The scripts are in the shape
+// the server sends (the plan's contract), and everything that decides where anything goes is here, not in the stage.
+//
+// ?moment=six&hand=left&bowler=spin&arm=left chooses what is played. Adding w=3.5 shows the one frame that many
+// seconds into watching it, and t=2600 the frame at that time in the script, as a picture, which is how a headless
+// browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
+// from=1,2,3&at=0,1,9&fov=20 with one put anywhere. stroke=PULL has the striker play that stroke at the ball, and
+// reach=1.6 has the slip catch taken that far from where the catcher stands, which is a dive. played=1 plays the
+// moment through and then shows its last frame and how it ended.
+
+const STUMPS_Z = 10.06;
+const CREASE_Z = STUMPS_Z - 1.22;
+const ROPE = 64;
+const GRAVITY = 9.8;
+
+const MOMENTS = {
+    bowled: "Bowled", lbw: "LBW", caughtSlip: "Caught at slip", caughtDeep: "Caught in the deep",
+    caughtBehind: "Caught behind", four: "Four", six: "Six"
+};
+
+function lerp(a, b, t) {
+    return a + (b - a) * t;
+}
+
+// A track being written: places are added a leg at a time, each sampled closely enough to be a curve
+function path() {
+    const keyframes = [];
+    return {
+        keyframes: keyframes,
+        at: function (t, place) {
+            const last = keyframes[keyframes.length - 1];
+            if (!last || last.t < t) {
+                keyframes.push({ t: t, x: round(place[0]), y: round(place[1]), z: round(place[2]) });
+            }
+        },
+        // where gives the place at a share of the way through the leg
+        leg: function (from, to, where) {
+            for (let t = from; t < to; t += 20) {
+                this.at(t, where((t - from) / (to - from)));
+            }
+            this.at(to, where(1));
+        }
+    };
+}
+
+function round(x) {
+    return Math.round(x * 1000) / 1000;
+}
+
+function still(place) {
+    return [{ t: 0, x: round(place[0]), y: 0, z: round(place[1]) }];
+}
+
+// Builds the script of a kind of moment, to a right- or left-handed striker, from a right- or left-arm bowler of
+// pace or spin
+function scriptOf(kind, options) {
+    const off = options.leftHanded ? -1 : 1;
+    const arm = options.leftArm ? -1 : 1;
+    const spin = options.pace === "SPIN";
+    const released = spin ? 1700 : 2200;
+    const flight = spin ? 900 : 520;
+    const striker = [-.22 * off, CREASE_Z + .05];
+
+    // A place by its bearing from the striker, as a field position has it: degrees from straight past the bowler,
+    // positive to the off side
+    const bearing = function (degrees, metres) {
+        const radians = degrees * Math.PI / 180;
+        return [striker[0] + metres * Math.sin(radians) * off, striker[1] - metres * Math.cos(radians)];
+    };
+    const keeper = spin ? [.25 * off, STUMPS_Z + 1.1] : [.6 * off, STUMPS_Z + 9];
+    const field = {
+        FIRST_SLIP: bearing(163, spin ? 3.3 : 10.6), SECOND_SLIP: bearing(156, spin ? 3.9 : 10.9),
+        GULLY: bearing(125, spin ? 8 : 11), POINT: bearing(90, 26), COVER: bearing(60, 28), MID_OFF: bearing(20, 30),
+        MID_ON: bearing(-20, 30), MIDWICKET: bearing(-55, 27), LONG_LEG: bearing(-145, 58)
+    };
+    if (kind === "caughtDeep") {
+        delete field.LONG_LEG;
+        field.DEEP_MIDWICKET = bearing(-55, 60);
+    } else if (kind === "six") {
+        delete field.LONG_LEG;
+        field.LONG_ON = bearing(-20, 60);
+    }
+
+    // What each kind of ball does: where it lands, how far it swings in the air towards the off side, and where it
+    // is when it gets to the batter
+    const balls = {
+        bowled: { land: [.4, spin ? 6.3 : 4.4], swing: spin ? 0 : -.3, meet: [.1143, .5, STUMPS_Z], pop: .12 },
+        lbw: { land: [.3, spin ? 6.6 : 5.6], swing: spin ? 0 : -.25, meet: [.02, .3, CREASE_Z - .45], pop: .1 },
+        caughtSlip: { land: [.42, spin ? 5.8 : 3.8], swing: .2, meet: [.52, .85, CREASE_Z - .6], pop: .2 },
+        caughtBehind: { land: [.36, spin ? 6 : 4.4], swing: .15, meet: [.4, .9, CREASE_Z - .5], pop: .2 },
+        caughtDeep: { land: [.02, 6.8], swing: 0, meet: [.02, .7, CREASE_Z - .8], pop: .1 },
+        four: { land: [.55, 5.6], swing: .1, meet: [.6, .6, CREASE_Z - .3], pop: .1 },
+        six: { land: [.05, 6.6], swing: .1, meet: [.05, .75, CREASE_Z - .7], pop: .1 }
+    };
+    const bowled = balls[kind];
+    const hand = [.47 * arm, 2.08, -9.05];
+    const land = [bowled.land[0] * off, 0, bowled.land[1]];
+    const meet = [bowled.meet[0] * off, bowled.meet[1], bowled.meet[2]];
+    const swing = bowled.swing * off;
+    const pitched = Math.round(released + flight * (land[2] - hand[2]) / (meet[2] - hand[2]));
+    const met = released + flight;
+    const loop = spin ? 1.25 : .45;
+    const ball = path();
+    // Swing is late: the ball sets off for a spot short of where the swing takes it
+    ball.leg(released, pitched, function (s) {
+        return [lerp(hand[0], land[0] - swing, s) + swing * s * s, hand[1] * (1 - s) * (1 + loop * s),
+            lerp(hand[2], land[2], s)];
+    });
+    const offThePitch = function (u) {
+        return [lerp(land[0], meet[0], u), meet[1] * u + bowled.pop * u * (1 - u), lerp(land[2], meet[2], u)];
+    };
+    // The picture opens with the bowler a few strides from the crease
+    const opens = released - 1300;
+    const cues = [{ t: released, kind: "RELEASE" }, { t: pitched, kind: "PITCH" }];
+    const tracks = [];
+    const shots = [];
+    const cue = function (t, cueKind, actor, detail) {
+        cues.push({ t: t, kind: cueKind, actor: actor || null, detail: detail || null });
+    };
+    let end;
+
+    // A ball that flies from one place to another in a time, under gravity, with the height it starts and ends at
+    const lofted = function (from, to, seconds) {
+        const up = (to[1] - from[1] + GRAVITY / 2 * seconds * seconds) / seconds;
+        return function (u) {
+            const s = u * seconds;
+            return [lerp(from[0], to[0], u), from[1] + up * s - GRAVITY / 2 * s * s, lerp(from[2], to[2], u)];
+        };
+    };
+
+    if (kind === "bowled") {
+        // The bat is played as the ball passes it, a little in front of the crease
+        const passed = (CREASE_Z - .5 - land[2]) / (meet[2] - land[2]);
+        const played = Math.round(lerp(pitched, met, passed));
+        ball.leg(pitched, played, function (u) {
+            return offThePitch(u * passed);
+        });
+        ball.leg(played, met, function (u) {
+            return offThePitch(lerp(passed, 1, u));
+        });
+        // Off the stump, it runs on towards the keeper
+        ball.leg(met, met + 1500, function (u) {
+            const s = u * 1.5;
+            return [meet[0] + .25 * off * s, Math.max(0, meet[1] + .6 * s - GRAVITY / 2 * s * s),
+                meet[2] + (spin ? .8 : 5) * (1 - Math.exp(-1.3 * s))];
+        });
+        cue(played, "BAT", null, "MISS");
+        cue(met, "STUMPS");
+        cue(met + 250, "CELEBRATE");
+        end = met + 1700;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 1100, rate: 1, replay: false },
+                { kind: "STUMP", fromMs: met - 300, toMs: met + 700, rate: .3, replay: true });
+    } else if (kind === "lbw") {
+        ball.leg(pitched, met, offThePitch);
+        // It drops off the pad
+        ball.leg(met, met + 500, function (u) {
+            return [meet[0] + .25 * off * u, meet[1] * (1 - u) * (1 - u), meet[2] - .9 * u];
+        });
+        cue(met, "BAT", null, "MISS");
+        cue(met + 300, "APPEAL");
+        cue(met + 1700, "FINGER", "umpire");
+        cue(met + 2100, "CELEBRATE");
+        end = met + 3600;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 2900, rate: 1, replay: false },
+                { kind: "SIDE_ON", fromMs: met - 400, toMs: met + 500, rate: .3, replay: true });
+    } else if (kind === "caughtSlip" || kind === "caughtBehind") {
+        ball.leg(pitched, met, offThePitch);
+        const catcher = kind === "caughtSlip" ? "SECOND_SLIP" : "keeper";
+        const stood = catcher === "keeper" ? keeper : field[catcher];
+        // Taken a little towards the pitch from where the catcher stands
+        const hands = kind === "caughtSlip" ? [stood[0] - (options.reach || .45) * off, spin ? .55 : .9, stood[1] - .15]
+                : [stood[0] - .1 * off, spin ? .85 : 1, stood[1] - .35];
+        const carry = Math.round(Math.hypot(hands[0] - meet[0], hands[2] - meet[2]) / (spin ? 14 : 24) * 1000);
+        ball.leg(met, met + carry, lofted(meet, hands, carry / 1000));
+        tracks.push({
+            actor: catcher, keyframes: [
+                { t: 0, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                { t: met, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                { t: met + carry, x: round(stood[0] - .12 * off), y: 0, z: round(stood[1]) }]
+        });
+        cue(met, "BAT", null, "FORWARD");
+        cue(met + carry, "CATCH", catcher);
+        cue(met + carry + 500, "CELEBRATE");
+        end = met + carry + 2300;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + carry + 1200, rate: 1, replay: false },
+                { kind: "SIDE_ON", fromMs: met - 200, toMs: met + carry + 500, rate: .3, replay: true });
+    } else if (kind === "caughtDeep") {
+        ball.leg(pitched, met, offThePitch);
+        const stood = field.DEEP_MIDWICKET;
+        const under = bearing(-48, 55);
+        const hang = 3600;
+        ball.leg(met, met + hang, lofted(meet, [under[0], 1.75, under[1] - .3], hang / 1000));
+        tracks.push({
+            actor: "DEEP_MIDWICKET", keyframes: [
+                { t: 0, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                { t: met + 700, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                { t: met + hang - 500, x: round(under[0]), y: 0, z: round(under[1]) }]
+        });
+        cue(met, "BAT", null, "LOFT");
+        cue(met + hang, "CATCH", "DEEP_MIDWICKET");
+        cue(met + hang + 500, "CELEBRATE");
+        end = met + hang + 2200;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 250, rate: 1, replay: false },
+                { kind: "FOLLOW_BALL", fromMs: met + 250, toMs: met + hang + 2100, rate: 1, replay: false });
+    } else if (kind === "four") {
+        ball.leg(pitched, met, offThePitch);
+        const way = bearing(76, 1);
+        const along = [way[0] - striker[0], way[1] - striker[1]];
+        // How far along its way the ball crosses the rope, which is a circle about the middle
+        const dot = meet[0] * along[0] + meet[2] * along[1];
+        const toRope = -dot + Math.sqrt(dot * dot - (meet[0] * meet[0] + meet[2] * meet[2] - ROPE * ROPE));
+        const time = 3300;
+        const rolled = function (u) {
+            // It slows across the outfield, bouncing less each time
+            const gone = toRope * (1.5 * u - .5 * u * u);
+            const s = u * time / 1000;
+            return [meet[0] + along[0] * gone, meet[1] * Math.max(0, 1 - s * 4)
+                    + .3 * Math.abs(Math.sin(s * 9)) * Math.exp(-s * 2.2), meet[2] + along[1] * gone];
+        };
+        ball.leg(met, met + time, rolled);
+        // Over the rope, it dies against the boards
+        ball.leg(met + time, met + time + 900, function (u) {
+            const gone = toRope + 4 * (1 - Math.exp(-2 * u));
+            return [meet[0] + along[0] * gone, 0, meet[2] + along[1] * gone];
+        });
+        ["POINT", "COVER"].forEach(function (chaser) {
+            const stood = field[chaser];
+            // Towards where the ball passes nearest, and on after it
+            const far = (stood[0] - meet[0]) * along[0] + (stood[1] - meet[2]) * along[1] + 16;
+            tracks.push({
+                actor: chaser, keyframes: [
+                    { t: 0, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                    { t: met + 250, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                    { t: met + 3000, x: round(meet[0] + along[0] * far), y: 0, z: round(meet[2] + along[1] * far) },
+                    { t: met + 4200, x: round(meet[0] + along[0] * (far + 4)), y: 0,
+                        z: round(meet[2] + along[1] * (far + 4)) }]
+            });
+        });
+        cue(met, "BAT", null, "CUT");
+        cue(met + time, "ROPE");
+        end = met + time + 2600;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 300, rate: 1, replay: false },
+                { kind: "WIDE", fromMs: met + 300, toMs: end - 100, rate: 1, replay: false });
+    } else {
+        ball.leg(pitched, met, offThePitch);
+        const lands = bearing(-18, ROPE + 22);
+        const hang = 4400;
+        const flown = lofted(meet, [lands[0], 4.5, lands[1]], hang / 1000);
+        // The first time it is beyond the rope
+        let crossed = met + hang;
+        for (let t = met; t < met + hang; t += 20) {
+            const place = flown((t - met) / hang);
+            if (Math.hypot(place[0], place[2]) >= ROPE) {
+                crossed = t;
+                break;
+            }
+        }
+        ball.leg(met, crossed, function (u) {
+            return flown(u * (crossed - met) / hang);
+        });
+        ball.leg(crossed, met + hang, function (u) {
+            return flown(lerp((crossed - met) / hang, 1, u));
+        });
+        const stood = field.LONG_ON;
+        const back = bearing(-19, 63);
+        tracks.push({
+            actor: "LONG_ON", keyframes: [
+                { t: 0, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                { t: met + 900, x: round(stood[0]), y: 0, z: round(stood[1]) },
+                { t: met + 2400, x: round(back[0]), y: 0, z: round(back[1]) }]
+        });
+        cue(met, "BAT", null, "LOFT");
+        cue(crossed, "ROPE");
+        cue(met + hang + 100, "CELEBRATE");
+        end = met + hang + 2600;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 300, rate: 1, replay: false },
+                { kind: "FOLLOW_BALL", fromMs: met + 300, toMs: end - 100, rate: 1, replay: false });
+    }
+
+    // The bowler runs in, lets go a stride short of the crease, and slows off to the side of the pitch
+    const speed = spin ? 2.8 : 6.4;
+    const bowlerX = .75 * arm;
+    tracks.push({
+        actor: "bowler", keyframes: [
+            { t: 0, x: bowlerX, y: 0, z: round(-9.6 - speed * released / 1000) },
+            { t: released, x: bowlerX, y: 0, z: -9.6 },
+            { t: released + 300, x: round(bowlerX + .1 * arm), y: 0, z: round(-9.6 + speed * .25) },
+            { t: released + 800, x: round(bowlerX + .4 * arm), y: 0, z: round(-9.6 + speed * .5) },
+            { t: released + 1500, x: round(bowlerX + .6 * arm), y: 0, z: round(-9.6 + speed * .6) }]
+    });
+    tracks.push({ actor: "ball", keyframes: ball.keyframes });
+    tracks.push({ actor: "striker", keyframes: still(striker) });
+    tracks.push({ actor: "nonStriker", keyframes: still([-1.3 * arm, -CREASE_Z - .3]) });
+    tracks.push({ actor: "umpire", keyframes: still([0, -STUMPS_Z - 1.9]) });
+    tracks.push({ actor: "squareLegUmpire", keyframes: still(bearing(-90, 20)) });
+    const tracked = tracks.map(function (track) {
+        return track.actor;
+    });
+    if (tracked.indexOf("keeper") < 0) {
+        tracks.push({ actor: "keeper", keyframes: still(keeper) });
+    }
+    Object.keys(field).forEach(function (position) {
+        if (tracked.indexOf(position) < 0) {
+            tracks.push({ actor: position, keyframes: still(field[position]) });
+        }
+    });
+    cues.forEach(function (made) {
+        made.actor = made.actor || null;
+        made.detail = made.detail || null;
+    });
+    cues.sort(function (a, b) {
+        return a.t - b.t;
+    });
+    return {
+        seed: Object.keys(MOMENTS).indexOf(kind) * 7919 + 17, durationMs: end, end: 0, ground: { boundaryM: ROPE },
+        cast: { strikerLeftHanded: !!options.leftHanded, bowlerLeftArm: !!options.leftArm, bowlerPace: options.pace },
+        tracks: tracks, cues: cues, shots: shots
+    };
+}
+
+function numbers(text) {
+    return text.split(",").map(parseFloat);
+}
+
+function start(stage) {
+    const query = new URLSearchParams(location.search);
+    const status = document.getElementById("status");
+    const hand = document.getElementById("hand");
+    const bowler = document.getElementById("bowler");
+    const arm = document.getElementById("arm");
+    const cameraChoice = document.getElementById("camera");
+    hand.value = query.get("hand") === "left" ? "left" : "right";
+    bowler.value = query.get("bowler") === "spin" ? "SPIN" : query.get("bowler") === "medium" ? "MEDIUM" : "FAST";
+    arm.value = query.get("arm") === "left" ? "left" : "right";
+    cameraChoice.value = query.get("camera") || "";
+    let chosen = MOMENTS.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
+
+    const script = function () {
+        const made = scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
+            pace: bowler.value, reach: parseFloat(query.get("reach")) });
+        if (query.has("stroke")) {
+            // Any stroke can be looked at, whether or not it suits the ball
+            made.cues.forEach(function (cue) {
+                cue.detail = cue.kind === "BAT" ? query.get("stroke") : cue.detail;
+            });
+        }
+        return made;
+    };
+    const options = function () {
+        if (query.has("from")) {
+            return { camera: { from: numbers(query.get("from")), at: numbers(query.get("at") || "0,1,9"),
+                fov: parseFloat(query.get("fov") || "30") } };
+        }
+        return cameraChoice.value ? { camera: cameraChoice.value } : {};
+    };
+    const play = function () {
+        document.querySelectorAll("#moments button").forEach(function (button) {
+            button.classList.toggle("active", button.dataset.moment === chosen);
+        });
+        status.textContent = MOMENTS[chosen];
+        const began = performance.now();
+        return stage.play(script(), options()).then(function (outcome) {
+            if (!outcome.skipped) {
+                status.textContent = MOMENTS[chosen] + ": finished after "
+                        + ((performance.now() - began) / 1000).toFixed(1) + " seconds";
+            }
+        }, function (error) {
+            status.textContent = "It can't be played, so the match page would keep its flourish: " + error.message;
+        });
+    };
+
+    Object.keys(MOMENTS).forEach(function (kind) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.moment = kind;
+        button.textContent = MOMENTS[kind];
+        button.addEventListener("click", function () {
+            chosen = kind;
+            play();
+        });
+        document.getElementById("moments").appendChild(button);
+    });
+    [hand, bowler, arm, cameraChoice].forEach(function (choice) {
+        choice.addEventListener("change", play);
+    });
+    document.getElementById("skip").addEventListener("click", function () {
+        stage.skip();
+        status.textContent = MOMENTS[chosen] + ": skipped";
+    });
+
+    if (query.has("w") || query.has("t")) {
+        // One frame, as a picture in the stage's place, because a headless browser's screenshot leaves a WebGL
+        // canvas blank. It is copied in the same task as it's drawn, while the canvas still holds it
+        const one = options();
+        if (query.has("t")) {
+            one.atMs = parseFloat(query.get("t"));
+        } else {
+            one.watchedMs = parseFloat(query.get("w")) * 1000;
+        }
+        const picture = new Image();
+        picture.src = stage.frame(script(), one).toDataURL();
+        picture.alt = "";
+        picture.style.cssText = "display:block;width:100%;height:100%";
+        document.getElementById("stage").replaceChildren(picture);
+        // Nothing over the picture, which is what is being looked at
+        document.getElementById("controls").remove();
+        status.remove();
+    } else if (query.has("played")) {
+        // Played through before the page has finished loading, which an unfinished frame holds up, so that a
+        // headless browser's screenshot shows whether playing a moment works: its last frame, and how it ended
+        const hold = document.createElement("iframe");
+        hold.hidden = true;
+        document.body.appendChild(hold);
+        hold.contentDocument.open();
+        play().then(function () {
+            const picture = new Image();
+            picture.src = stage.frame(script(), Object.assign(options(), { watchedMs: 1e9 })).toDataURL();
+            picture.alt = "";
+            picture.style.cssText = "display:block;width:100%;height:100%";
+            document.getElementById("stage").replaceChildren(picture);
+            hold.contentDocument.close();
+        });
+    } else {
+        play();
+    }
+}
+
+function failed(message) {
+    document.getElementById("status").textContent = "It can't be played, so the match page would keep its flourish: "
+            + message;
+}
+
+window.addEventListener("error", function (event) {
+    failed(event.message);
+});
+// The stage is loaded the way the match page will load it: only when there's a moment to play
+import("/moments3d.js").then(function (moments) {
+    const stage = moments.createStage(document.getElementById("stage"));
+    if (stage.supported) {
+        start(stage);
+    } else {
+        failed("this browser has no WebGL");
+    }
+}).catch(function (error) {
+    failed(error.message);
+});

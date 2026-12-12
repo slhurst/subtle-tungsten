@@ -1,0 +1,53 @@
+package org.merrihurst.subtletungsten.web;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * How the pages come by the 3D stage ({@code docs/3d-moments.md}): every page can find three.js, and none fetches it
+ * or the stage until there's a moment to play.
+ */
+class MomentsStagePagesTest {
+
+    private static String read(String path) throws IOException {
+        return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void everyPagesHeadSaysWhereThreeJsIs() throws IOException {
+        String head = read("templates/partials/head.mustache");
+        assertTrue(head.contains("<script type=\"importmap\">"
+                + "{ \"imports\": { \"three\": \"/webjars/three/build/three.module.js\" } }</script>"));
+    }
+
+    @Test
+    void theStageFindsThreeJsThroughTheImportMap() throws IOException {
+        assertTrue(read("static/moments3d.js").contains("import * as THREE from \"three\";"));
+    }
+
+    @Test
+    void noPageLoadsTheStageOrThreeJsWithThePage() throws IOException {
+        Resource[] pages = new PathMatchingResourcePatternResolver()
+                .getResources("classpath:templates/**/*.mustache");
+        assertTrue(pages.length > 0);
+        for (Resource page : pages) {
+            String html = page.getContentAsString(StandardCharsets.UTF_8);
+            assertFalse(html.contains("src=\"/moments3d.js\""), page.getFilename() + " loads the stage");
+            assertFalse(html.contains("src=\"/webjars/three"), page.getFilename() + " loads three.js");
+        }
+    }
+
+    @Test
+    void theDevelopmentPageIsNotAmongTheStaticFiles() {
+        assertFalse(new ClassPathResource("static/moments3dDemo.html").exists());
+        assertFalse(new ClassPathResource("static/dev/moments.js").exists());
+    }
+}

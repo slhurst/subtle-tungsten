@@ -78,6 +78,40 @@ For example: `./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 
+### Key moments in 3D (development)
+
+`docs/3d-moments.md` plans a few seconds of 3D for the balls that matter. Its stage (`static/moments3d.js`) isn't
+used by a match yet. To look at it, run the app with the `dev` profile, which can be combined with a calculator's:
+
+```sh
+./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Then open http://localhost:8080/dev/moments. It plays a made-up moment of each kind (bowled, LBW, three catches, a
+four and a six) to a right- or left-hander, from a right- or left-arm bowler of pace or spin. The page and its
+script (`src/main/resources/dev/moments.js`) aren't served without the profile.
+
+Query parameters choose what is played and show single frames, which is how the drawing is checked with a headless
+browser:
+
+| Parameter | Meaning |
+|---|---|
+| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four` or `six` |
+| `hand=left`, `arm=left`, `bowler=spin` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace |
+| `w=3.5` | Shows the one frame that many seconds into watching the moment, as an image |
+| `t=2600` | Shows the frame at that time in the script, in milliseconds, as an image |
+| `camera=SIDE_ON` | Films everything with one camera: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL` or `WIDE` |
+| `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
+| `stroke=PULL` | Has the striker play that stroke, whatever the ball |
+| `reach=1.7` | Has the slip catch taken that far from the catcher, which makes it a dive |
+
+For example:
+
+```sh
+firefox --headless --screenshot bowled.png --window-size=1280,720 \
+    'http://localhost:8080/dev/moments?moment=bowled&t=2900&camera=STUMP'
+```
+
 ### Main menu, and between innings
 
 The app opens on a main menu: start a new match, or pick an earlier one from the list to carry on with it or look back at
