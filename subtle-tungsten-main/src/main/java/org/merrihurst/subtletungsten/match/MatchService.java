@@ -439,7 +439,7 @@ public class MatchService {
      *                 {@code null} if it doesn't matter
      */
     public Reply handle(UUID clientId, Long matchId, Position position, MatchCommand command) {
-        return switch (command) {
+        return switch (Objects.requireNonNull(command, "command")) {
             case MatchCommand.State _ -> withSaveWarning(clientId, inInnings(clientId, matchId, position,
                     (match, innings) -> innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match)
                             : inPlay(match)));
@@ -563,7 +563,8 @@ public class MatchService {
             return new Reply.Refused("Please choose a bowler");
         }
         return switch (command) {
-            // Type patterns, not record patterns, whose unused bowler names SpotBugs takes for dead stores
+            // These are type patterns, not record patterns, because SpotBugs takes a record pattern's unused bowler
+            // name for a dead store (DLS_DEAD_LOCAL_STORE).
             case MatchCommand.SetField set -> setField(match, innings, bowler, set.preset());
             case MatchCommand.SetCustomField custom ->
                     setCustomField(match, innings, bowler, custom.positions(), custom.adjustedFrom());
@@ -631,7 +632,7 @@ public class MatchService {
     /**
      * Runs a request to play on, but only if the page that sent it is up to date. Otherwise the user has chosen
      * without seeing where the match has got to, so nothing is done. The match is saved if the request was carried out.
-     * Unlike asking for the state, it needs a position: a request without one can't show that it's up to date.
+     * Unlike asking for the state ({@link MatchCommand.State}), it needs a position: a request without one can't show that it's up to date.
      */
     private Reply play(UUID clientId, Long matchId, Position position, BiFunction<Match, Innings, Reply> action) {
         Reply reply = inInnings(clientId, matchId, position, (match, innings) -> {
