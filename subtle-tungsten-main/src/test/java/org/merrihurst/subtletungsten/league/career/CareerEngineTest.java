@@ -193,7 +193,10 @@ class CareerEngineTest {
      */
     private static Career weeksOn(CareerEngine engine, Career start, int weeks) {
         Career career = start;
+        int steps = 0;
         for (int turned = 0; turned < weeks; ) {
+            // A week has a handful of stops at most, so many more means Continue has stopped moving it on: fail, not hang.
+            assertTrue(++steps <= 20 * weeks, "Continue moves the week on");
             int week = career.week();
             Advance advance = carryOn(engine, career);
             career = advance.decision() instanceof Decision.OwnFixture own
