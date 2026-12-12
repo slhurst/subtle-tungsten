@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
@@ -94,6 +95,29 @@ public final class Strokeplay {
             i++;
         }
         return Zone.values()[i];
+    }
+
+    /**
+     * Where a ball saved before shots were went, made up as the engine would have placed it. It's drawn from the match,
+     * innings, over and delivery numbers, so the same delivery always goes the same way, and none of the engine's
+     * generators is drawn from. The page's ground picture and a moment's script both ask here, so they agree.
+     *
+     * @param matchId    the match it was bowled in
+     * @param innings    which innings of the match it was, counting from 1
+     * @param over       which over of the innings it was, counting from 1
+     * @param delivery   its place among the over's deliveries, wides and no-balls included, counting from 1
+     * @param trajectory the ball's path, or {@code null} if it wasn't modelled
+     * @param keeper     the fielding side's wicketkeeper, or {@code null} if it has none
+     */
+    public static Shot madeUp(long matchId, int innings, int over, int delivery, BallResult ball, Player bowler,
+                              Player keeper, Trajectory trajectory, FieldPlacement placement) {
+        SplittableRandom random = new SplittableRandom(((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery);
+        int speed = bowler.bowlingAttributes().speedInMph();
+        // Sixes mostly go in front of the wicket, which the engine finds by where its shots are aimed
+        int[] weights = ball.batterRuns() >= 6
+                ? ShotZones.sixes(trajectory, ball.batter().battingAttributes().hand(), speed)
+                : ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(), speed);
+        return place(random, ball, aim(random, weights), placement, bowler, keeper);
     }
 
     /**

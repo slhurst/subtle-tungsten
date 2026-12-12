@@ -30,6 +30,10 @@ ball calculator profiles.
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
   from it. `docs/3d-moments.md` plans showing them in 3D.
+  `MomentDirector.script` scripts a ball for the page to play in 3D: a pure function of a `MomentBall` (the saved
+  ball, the field, the boundary and the numbers that seed it) that gives a `MomentScript` (`api.dto.toclient`), whose
+  shape is the contract with the page's JavaScript. A new kind of ending is a new `Scene` record, and the compiler
+  then points at `Flight`, `Movement`, `Cues` and `Cameras`. Scripts are never saved and draw from no engine generator.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and

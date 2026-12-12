@@ -17,6 +17,12 @@ two clubs with colours, and a season has moments of its own (a title, a promotio
 Step 1 is built: `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` and `Stakes`, every
 `MatchState.Ball` carries its `moment` (without a script yet), and the flourish and sound follow it.
 
+Step 2 is built: `MomentDirector.script(MomentBall)` scripts any ball off the bat, left or missed, and bowled, LBW,
+caught and boundaries, as a `MomentScript`. Nothing sends one yet (step 4 attaches them to balls). Run outs,
+stumpings, dropped catches, wides and byes have no script until step 5. Over six seeded matches played in detail, 22
+of 596 dismissals and boundaries needed the ball moved more than 15 cm from where its saved movement took it
+(`SimulatedMomentsTest`).
+
 ## Principles
 
 - **The picture follows the result.** The engine has decided the ball before anything is drawn, as `Strokeplay.place`
@@ -74,7 +80,8 @@ never had one; the threshold only governs the 3D.
 
 ### The script (`engine.moment`)
 
-`MomentDirector.script(ball, field, ground)` returns a `MomentScript`, sent on the ball only when it has a moment:
+`MomentDirector.script(ball)` takes a `MomentBall` (the saved ball, its bowler, the field as placed, the end, the
+boundary and the numbers it's seeded from) and returns a `MomentScript`, sent on the ball only when it has a moment:
 
 - `ground`: the boundary's radius in metres on each bearing, so a `Shot`'s reach (a percentage of the way to the
   rope) and each fielder's place become metres.
@@ -116,7 +123,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots)`.** `seed` is the number the page takes
   its variety from (made from the match, innings, over and ball numbers).
 - **`ground`** is `MomentGround(boundaryM)` until step 7 adds the stands, the crowd, the colours and the sky. It's one
-  radius, because a `Ground` has one `boundaryMetres`; a match outside a career gets a default.
+  radius, because a `Ground` has one `boundaryMetres`; a match outside a career gets a default
+  (`MomentBall.DEFAULT_BOUNDARY_M`). The rope is a circle of that radius about the middle of the pitch, and a
+  shot's or a fielder's reach is a percentage of the way to it from the striker's popping crease, so the rope is
+  nearer behind the striker than in front.
 - **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace)`, with `bowlerPace` one of `FAST`,
   `MEDIUM` or `SPIN`, which sets the run-up. Step 7 adds colours.
 - **`tracks`** is a list of `Track(actor, keyframes)`, each keyframe a `Keyframe(t, x, y, z)` with `t` in

@@ -3,15 +3,12 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
-import org.merrihurst.subtletungsten.engine.ball.ShotZones;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
-
-import java.util.SplittableRandom;
 
 /**
  * Where each delivery went, for the page to draw. The engine decides it (see {@link Strokeplay}) for every ball that
@@ -43,12 +40,7 @@ final class ShotDirection {
         BattingHand hand = ball.batter().battingAttributes().hand();
         Shot shot = ball.shot();
         if (shot == null) {
-            SplittableRandom random = new SplittableRandom(((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery);
-            int speed = bowler.bowlingAttributes().speedInMph();
-            // Sixes mostly go in front of the wicket, which the engine finds by where its shots are aimed
-            int[] weights = ball.batterRuns() >= 6 ? ShotZones.sixes(trajectory, hand, speed)
-                    : ShotZones.shots(trajectory, hand, speed);
-            shot = Strokeplay.place(random, ball, Strokeplay.aim(random, weights), placement, bowler, keeper);
+            shot = Strokeplay.madeUp(matchId, innings, over, delivery, ball, bowler, keeper, trajectory, placement);
         }
         if (shot.nowhere()) {
             return null;
