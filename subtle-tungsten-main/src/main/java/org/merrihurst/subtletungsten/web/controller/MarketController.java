@@ -191,16 +191,27 @@ public class MarketController {
     // One player
 
     @GetMapping("/career/market/player")
-    public ModelAndView player(@RequestParam("id") int id, HttpServletRequest request, HttpServletResponse response,
-                               Map<String, Object> model) {
-        return playerPage(id, null, null, request, response, model);
+    public ModelAndView player(@RequestParam("id") int id,
+                               @RequestParam(name = "notice", required = false) String notice,
+                               @RequestParam(name = "countered", defaultValue = "false") boolean countered,
+                               @RequestParam(name = "fee", required = false) Long fee,
+                               @RequestParam(name = "wage", required = false) Long wage,
+                               @RequestParam(name = "seasons", required = false) Integer seasons,
+                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
+                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        Offer offered = wage == null || seasons == null ? null : new Offer(fee == null ? 0 : fee, wage, seasons,
+                fullTime);
+        String shown = notice == null ? null
+                : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
+        return playerPage(id, shown, countered, offered, request, response, model);
     }
 
     /**
      * @param offered what the user last offered, or the counter-offer to put in its place, which the page starts from
      */
-    private ModelAndView playerPage(int id, UserMarket.Outcome outcome, Offer offered, HttpServletRequest request,
-                                    HttpServletResponse response, Map<String, Object> model) {
+    private ModelAndView playerPage(int id, String message, boolean countered, Offer offered,
+                                    HttpServletRequest request, HttpServletResponse response,
+                                    Map<String, Object> model) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -232,9 +243,9 @@ public class MarketController {
         model.put("fullTime", start.fullTime());
         model.put("askedFullTime", asked.fullTime());
         model.put("untilWeeks", PlayerPages.weeks(career));
-        if (outcome != null) {
-            model.put("message", outcome.message());
-            model.put("countered", outcome.verdict() == Verdict.COUNTER);
+        if (message != null) {
+            model.put("message", message);
+            model.put("countered", countered);
         }
         return CareerPages.page("careerMarketPlayer", model);
     }
@@ -246,7 +257,7 @@ public class MarketController {
     public ModelAndView offer(@RequestParam("id") int id, @RequestParam(name = "fee", defaultValue = "0") long fee,
                               @RequestParam("wage") long wage, @RequestParam("seasons") int seasons,
                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
-                              HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                              HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         PersonalTerms terms = new PersonalTerms(wage, seasons, fullTime);
         UserMarket.Outcome outcome = SquadController.call(() -> club.offer(clientId, id, fee, terms));
@@ -256,7 +267,9 @@ public class MarketController {
         // A counter-offer goes into the form, so that accepting it is one click
         Offer next = new Offer(outcome.counterFee() != null ? outcome.counterFee() : fee,
                 outcome.counterTerms() != null ? outcome.counterTerms().annualWage() : wage, seasons, fullTime);
-        return playerPage(id, outcome, next, request, response, model);
+        return new ModelAndView("redirect:/career/market/player?id=" + id + "&notice=" + encoded(outcome.message())
+                + "&countered=" + (outcome.verdict() == Verdict.COUNTER) + "&fee=" + next.fee() + "&wage="
+                + next.wage() + "&seasons=" + next.seasons() + "&fullTime=" + next.fullTime());
     }
 
     @PostMapping("/career/market/borrow")
@@ -264,14 +277,18 @@ public class MarketController {
                                @RequestParam(name = "fee", defaultValue = "0") long fee,
                                @RequestParam("until") int until,
                                @RequestParam(name = "recallable", defaultValue = "false") boolean recallable,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         UserMarket.Outcome outcome = SquadController.call(() -> club.borrow(clientId, id, wageShare, fee, until,
                 recallable));
         if (outcome.done()) {
             return new ModelAndView("redirect:/career/squad");
         }
-        return playerPage(id, outcome, null, request, response, model);
+        return new ModelAndView("redirect:/career/market/player?id=" + id + "&notice=" + encoded(outcome.message()));
+    }
+
+    private static String encoded(String text) {
+        return java.net.URLEncoder.encode(text, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /**

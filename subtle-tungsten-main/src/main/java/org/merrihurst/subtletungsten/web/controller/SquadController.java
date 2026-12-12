@@ -40,6 +40,9 @@ import java.util.UUID;
 @Controller
 public class SquadController {
 
+    /** The longest notice a page will show from its address, which anyone can write. */
+    static final int LONGEST_NOTICE = 300;
+
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubService club;
@@ -135,9 +138,11 @@ public class SquadController {
     // One player
 
     @GetMapping("/career/squad/player")
-    public ModelAndView player(@RequestParam("id") int id, HttpServletRequest request, HttpServletResponse response,
-                               Map<String, Object> model) {
-        return playerPage(id, null, request, response, model);
+    public ModelAndView player(@RequestParam("id") int id,
+                               @RequestParam(name = "notice", required = false) String notice,
+                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        return playerPage(id, notice == null ? null : notice.substring(0, Math.min(notice.length(), LONGEST_NOTICE)),
+                request, response, model);
     }
 
     private ModelAndView playerPage(int id, String message, HttpServletRequest request, HttpServletResponse response,
@@ -225,42 +230,43 @@ public class SquadController {
     public ModelAndView renew(@RequestParam("id") int id, @RequestParam("wage") long wage,
                               @RequestParam("seasons") int seasons,
                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
-                              HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                              HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.renew(clientId, id, new PersonalTerms(wage, seasons, fullTime))),
-                request, response, model);
+        return outcome(id, call(() -> club.renew(clientId, id, new PersonalTerms(wage, seasons, fullTime))));
     }
 
     @PostMapping("/career/squad/release")
     public ModelAndView release(@RequestParam("id") int id, HttpServletRequest request,
-                                HttpServletResponse response, Map<String, Object> model) {
+                                HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.release(clientId, id)), request, response, model);
+        return outcome(id, call(() -> club.release(clientId, id)));
     }
 
     @PostMapping("/career/squad/lend")
     public ModelAndView lend(@RequestParam("id") int id, @RequestParam("club") int borrower,
                              @RequestParam("wageShare") int wageShare, @RequestParam("until") int until,
                              @RequestParam(name = "recallable", defaultValue = "false") boolean recallable,
-                             HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                             HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.lendOut(clientId, id, borrower, wageShare, 0, until, recallable)),
-                request, response, model);
+        return outcome(id, call(() -> club.lendOut(clientId, id, borrower, wageShare, 0, until, recallable)));
     }
 
     @PostMapping("/career/squad/recall")
-    public ModelAndView recall(@RequestParam("id") int id, HttpServletRequest request, HttpServletResponse response,
-                               Map<String, Object> model) {
+    public ModelAndView recall(@RequestParam("id") int id, HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.recall(clientId, id)), request, response, model);
+        return outcome(id, call(() -> club.recall(clientId, id)));
     }
 
-    private ModelAndView outcome(int id, UserMarket.Outcome outcome, HttpServletRequest request,
-                                 HttpServletResponse response, Map<String, Object> model) {
+    /**
+     * Both outcomes redirect, so that a refresh asks for the page again rather than to send the form again: a
+     * refusal goes back to the player with what to tell the user.
+     */
+    private ModelAndView outcome(int id, UserMarket.Outcome outcome) {
         if (outcome.done()) {
             return new ModelAndView("redirect:/career/squad");
         }
-        return playerPage(id, outcome.message(), request, response, model);
+        return new ModelAndView("redirect:/career/squad/player?id=" + id + "&notice="
+                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /**

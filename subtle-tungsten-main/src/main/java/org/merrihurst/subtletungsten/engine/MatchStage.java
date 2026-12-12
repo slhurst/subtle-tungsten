@@ -60,7 +60,15 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
     }
 
     public static MatchStage of(Match match) {
-        return new MatchStage(match.progress(), match.isFirstSessionOfDay(), Workload.of(match), match.type(),
+        return of(match, Workload.of(match));
+    }
+
+    /**
+     * As {@link #of(Match)}, for a caller that has the workload already, so that it isn't worked out from every over of
+     * the match a second time.
+     */
+    public static MatchStage of(Match match, Workload workload) {
+        return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
                 match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches());
     }
 

@@ -757,25 +757,42 @@ Each step is a PR.
 ## Known issues
 
 Found by playing careers end to end over HTTP (a county club and an unknown National League club, over several seasons,
-with real matches in all three formats and four-day). Most are tuning, which the economy report's PR owns.
+with real matches in all three formats and four-day). Most were tuning; what remains is below, and how the rest was
+settled is in the next section.
 
-- **Boards are harsh.** Every club's wage bill starts above its board's budget (the budget is 65% of an income
-  estimate), and being over costs a point of confidence a week, so a manager is usually sacked in mid-season whatever
-  the results (the user was sacked three times in two seasons, once at 3rd against a target of 2nd). The estimate now
-  counts catering, memberships and sponsors, which moved 17 of 70 clubs to 38 within budget, but the budget fraction
-  and the weekly penalty still want tuning.
-- **A new manager inherits the season's target and the season's matches.** The eight-match grace period counts the
-  club's matches this season, not the manager's, so someone hired in week 16 can be sacked eight weeks later.
-  `Appointment` doesn't record when it began.
-- **Grounds are out of reach.** The cheapest stand extension costs more than a National League club's whole bank
-  loan limit (£150,000), while Division Four asks for 2,500 seats and the club has 900.
-- **Continue can take 5 to 9 seconds** in the busiest weeks (the whole League's matches are played), and about a
-  second in the quiet ones.
-- **Starting divisions aren't where the pre-history leaves clubs.** The club picker shows the division a club
-  starts the pre-history in, so a club listed in League Division One can begin the career in Division Three.
-- **Posting a form shows its page at the form's address** (jobs, release, lend) rather than redirecting, so a refresh
-  asks to send it again.
-- **Mass sackings.** Several boards sack in the same week (seven in week 14 of the first season).
+- **Computer clubs sign a lot of free agents.** A larger board wage budget lets computer clubs sign every free agent
+  before the user sees them, which is why a board's budget is still 65% of its income estimate.
+
+## Boards, grounds and Continue, as tuned
+
+- **Sackings.** A board's confidence moves with results against the target (a club within two places of it, which is
+  chance, isn't marked down), the bank, the wage bill (a little over budget is a niggle, far over a worry) and crowds.
+  Each board has its own patience: the confidence it sacks below is 20 give or take 6, and how hard it feels a bad week
+  is 0.75 to 1.25 times the usual, both drawn from a generator of the board's own, seeded by its club and manager, so
+  they're steady and use nothing from the calendar's streams. Boards then reach their verdicts in different weeks:
+  over three seasons of real matches no week had more than three sackings, against seven in one week before. The target
+  is about one manager in ten sacked a season (computer and user alike) as measured, with the season's end
+  adding a few more with the retirements. Missing a cup target costs 3, not 6.
+- **A manager's own matches.** An `Appointment` records the league matches its manager has taken charge of and how many
+  the club had played at the last review, so the eight-match grace period counts from the manager's first match, not
+  the club's. Accepting a job counts from the club's matches that week. A save from before this reads its managers as
+  already settled.
+- **Grounds.** Seats cost by band within one project: the first thousand are benches and temporary terracing (£120
+  each), then £280, £450 and £600, so a National League club's 1,600 seats to Division Four's grading cost about
+  £290,000 against a credit limit raised to £350,000 (Division Four's to £1,200,000). A computer club that can't pay
+  for the whole stand builds it in phases of 250 seats (`BuildingProject.PHASE_SEATS`), so it works towards its
+  grading instead of waiting.
+- **The club picker** shows where the seed's pre-history leaves each club (`PreHistoryBeginnings` keeps the last four
+  seeds' beginnings, so founding the career doesn't play the history again).
+- **Posting a squad or market form** always redirects; a refusal goes back to the player's page with the reason in a
+  `notice` parameter, and a counter-offer's terms go in the address too.
+- **Continue.** The time is the matches' own: a profile of a season showed the match engine redoing work every over (a
+  workload over every earlier over, twice; a clock stepped over by over; `Zone.values()` copied for each fielder of
+  each ball). Counting the workload once, moving the clock in one step when no stoppage is ahead and not copying the
+  zones made a season's Continues 30% faster (22.1 s to 15.6 s for founding and one season on the dev machine; the
+  slowest week 2.2 s to 1.8 s). `ContinueSpeedTest` guards against it coming back, loosely. What's left is the
+  quadratic rebuilds of the pitch's footmarks and learnt patches, and the bowler chooser's tiredness replays, each
+  over; an incremental form would need the match to keep them.
 
 ## Open questions
 

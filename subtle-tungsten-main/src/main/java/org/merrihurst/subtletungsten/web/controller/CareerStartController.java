@@ -2,8 +2,10 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.career.Beginnings;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -34,11 +36,14 @@ public class CareerStartController {
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubRepository clubs;
+    private final Beginnings beginnings;
 
-    public CareerStartController(ClientSession clientSession, CareerService careers, ClubRepository clubs) {
+    public CareerStartController(ClientSession clientSession, CareerService careers, ClubRepository clubs,
+                                 Beginnings beginnings) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.clubs = clubs;
+        this.beginnings = beginnings;
     }
 
     /**
@@ -48,14 +53,19 @@ public class CareerStartController {
     }
 
     @GetMapping("/career/new")
-    public ModelAndView form(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView form(@RequestParam(name = "seed", required = false) Long requested,
+                             HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
+        long seed = requested == null ? SEEDS.nextInt(1_000_000) : requested;
+        // The division a club starts the career in is where the seed's history leaves it, not where the static data
+        // has it before that history is played
+        Map<Integer, Division> starting = beginnings.begin(clubs.clubs(), seed).divisions();
         List<ClubOption> options = clubs.clubs().stream()
                 .sorted(Comparator.comparing(Club::name))
-                .map(c -> new ClubOption(c.id(), c.name(), clubs.startingDivisions().get(c.id()).label()))
+                .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label()))
                 .toList();
         model.put("clubs", options);
-        model.put("seed", SEEDS.nextInt(1_000_000));
+        model.put("seed", seed);
         model.put("hasCareer", careers.career(clientId).isPresent());
         return CareerPages.page("careerNew", model);
     }

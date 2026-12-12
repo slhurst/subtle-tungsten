@@ -78,14 +78,18 @@ public final class JobMarket {
         Draft draft = new Draft(state);
         draft.offers.removeIf(o -> weeksSince(state.season(), week, o.season(), o.week()) >= OFFER_WEEKS);
         for (ClubProgress club : progress) {
+            // Even a club with no manager, for whoever it appoints this week
+            draft.played.put(club.clubId(), club.played());
             Appointment held = draft.appointments.get(club.clubId());
             Optional<SeasonTargets> targets = state.targetsFor(club.clubId());
             if (held == null || targets.isEmpty()) {
                 continue;
             }
-            int confidence = Board.review(held.confidence(), targets.get(), club);
-            draft.appointments.put(club.clubId(), new Appointment(held.clubId(), held.managerId(), confidence));
-            if (confidence < Board.SACKING_CONFIDENCE && club.played() >= Board.GRACE_MATCHES) {
+            Appointment counted = held.reviewed(held.confidence(), club.played());
+            int confidence = Board.review(held.confidence(), targets.get(), club, counted.matches(),
+                    Board.temper(held.clubId(), held.managerId()));
+            draft.appointments.put(club.clubId(), counted.reviewed(confidence, club.played()));
+            if (confidence < Board.sackingConfidence(held.clubId(), held.managerId()) && counted.settled()) {
                 draft.sack(club.clubId(), week, divisions, random);
             }
         }
@@ -103,7 +107,7 @@ public final class JobMarket {
         Appointment held = draft.appointments.get(clubId);
         state.targetsFor(clubId).filter(_ -> held != null).ifPresent(targets -> draft.appointments.put(clubId,
                 new Appointment(clubId, held.managerId(),
-                        Board.cupReview(held.confidence(), targets, round, won))));
+                        Board.cupReview(held.confidence(), targets, round, won), held.matches(), held.seen())));
         return draft.state();
     }
 
@@ -129,8 +133,9 @@ public final class JobMarket {
             draft.managers.put(manager.id(), new Manager(manager.id(), manager.name(),
                     Reputation.afterSeason(manager.reputation(), targets.get(), outcome)));
             int confidence = Board.seasonReview(held.confidence(), targets.get(), outcome);
-            draft.appointments.put(outcome.clubId(), new Appointment(held.clubId(), held.managerId(), confidence));
-            if (confidence < Board.SACKING_CONFIDENCE) {
+            draft.appointments.put(outcome.clubId(), new Appointment(held.clubId(), held.managerId(), confidence,
+                    held.matches(), held.seen()));
+            if (confidence < Board.sackingConfidence(held.clubId(), held.managerId())) {
                 draft.sack(outcome.clubId(), offSeason, divisions, random);
             } else if (manager.id() != draft.userId && random.nextInt(25) == 0) {
                 draft.vacate(outcome.clubId(), offSeason, JobEvent.Type.RETIRED, divisions, random);
@@ -140,6 +145,8 @@ public final class JobMarket {
         // Those long out of work drift away, so the list doesn't grow for ever
         draft.managers.values().removeIf(m -> m.id() != draft.userId && !draft.employed(m.id())
                 && random.nextInt(3) == 0);
+        draft.appointments.replaceAll((_, a) -> a.newSeason());
+        draft.played.clear();
         return draft.update();
     }
 
@@ -171,6 +178,13 @@ public final class JobMarket {
      * The user takes a job they've been offered, resigning any they hold.
      */
     public static JobUpdate accept(ManagementState state, int clubId, int week) {
+        return accept(state, clubId, week, 0);
+    }
+
+    /**
+     * @param played the league matches the club has played this season, which the new manager had no hand in
+     */
+    public static JobUpdate accept(ManagementState state, int clubId, int week, int played) {
         if (state.offers().stream().noneMatch(o -> o.clubId() == clubId)) {
             throw new IllegalStateException("There's no offer from that club");
         }
@@ -179,6 +193,7 @@ public final class JobMarket {
         draft.leave(week);
         draft.offers.removeIf(o -> o.clubId() == clubId);
         draft.vacancies.remove(clubId);
+        draft.played.put(clubId, played);
         draft.appoint(clubId, draft.userId);
         draft.events.add(new JobEvent(JobEvent.Type.APPOINTED, clubId, draft.userId));
         return draft.update();
@@ -210,6 +225,8 @@ public final class JobMarket {
         private final List<UserJob> jobs = new ArrayList<>();
         private final List<UserSeason> seasons = new ArrayList<>();
         private int week;
+        /** The league matches each club has played this season, where the caller has said. */
+        private final Map<Integer, Integer> played = new LinkedHashMap<>();
 
         private Draft(int season) {
             this.season = season;
@@ -254,7 +271,8 @@ public final class JobMarket {
         }
 
         private void appoint(int clubId, int managerId) {
-            appointments.put(clubId, new Appointment(clubId, managerId, Board.START_CONFIDENCE));
+            int seen = played.getOrDefault(clubId, 0);
+            appointments.put(clubId, new Appointment(clubId, managerId, Board.START_CONFIDENCE, 0, seen));
             if (managerId == userId) {
                 jobs.add(new UserJob(clubId, season, week, 0, 0, null));
             }

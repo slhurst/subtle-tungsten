@@ -126,17 +126,35 @@ class StadiumTest {
     @Test
     void buildingBorrowsWhatCashDoesNotCover() {
         Stadium stadium = Stadium.of(GROUND);
-        ClubFinances finances = ClubFinances.opening(1, 100_000);
+        ClubFinances finances = ClubFinances.opening(1, 30_000);
         BuildingPlan plan = ComputerClubPolicy.building(stadium, finances, Division.FOUR, 0, List.of(1.0),
                 GroundRequirement.NONE).orElseThrow();
-        assertEquals(360_000, plan.cost());
-        assertEquals(260_000, plan.borrow());
+        assertEquals(72_000, plan.cost());
+        assertEquals(42_000, plan.borrow());
         ComputerClubPolicy.Built built = ComputerClubPolicy.build(plan, stadium, finances, Division.FOUR, 1900, 30);
         assertEquals(0, built.finances().balance());
-        assertEquals(260_000, built.finances().debt());
+        assertEquals(42_000, built.finances().debt());
         assertEquals(1, built.stadium().works().size());
-        ComputerClubPolicy.Built cash = ComputerClubPolicy.build(new BuildingPlan(plan.project(), 360_000, 0),
+        ComputerClubPolicy.Built cash = ComputerClubPolicy.build(new BuildingPlan(plan.project(), 72_000, 0),
                 stadium, ClubFinances.opening(1, 400_000), Division.FOUR, 1900, 30);
-        assertEquals(40_000, cash.finances().balance());
+        assertEquals(328_000, cash.finances().balance());
+    }
+
+    @Test
+    void aNationalLeagueClubCanReachTheGradingAboveInPhases() {
+        Ground small = new Ground(1, "Rec", List.of(new Stand("Main", 900)), false, 1, 0, PitchType.BALANCED, 60);
+        GroundRequirement grading = new GroundRequirement(2_500, false, 1);
+        // The whole 1,600 seats are within the credit a National League club now has
+        assertTrue(BuildingProject.extendStand("Main", 1_600).cost(1)
+                <= TierEconomics.of(Division.NATIONAL_NORTH).creditLimit());
+        // A club with no cash and little credit left builds what it can instead of nothing
+        ClubFinances thin = ClubFinances.opening(1, 0).withLoans(List.of(BankLoan.of(300_000, 10)));
+        BuildingPlan phase = ComputerClubPolicy.building(Stadium.of(small), thin, Division.NATIONAL_NORTH, 0,
+                List.of(), grading).orElseThrow();
+        assertTrue(phase.project().amount() < 1_600 && phase.project().amount() >= BuildingProject.PHASE_SEATS);
+        assertTrue(phase.cost() <= 50_000);
+        assertTrue(ComputerClubPolicy.building(Stadium.of(small),
+                ClubFinances.opening(1, 0).withLoans(List.of(BankLoan.of(349_000, 10))), Division.NATIONAL_NORTH, 0,
+                List.of(), grading).isEmpty());
     }
 }

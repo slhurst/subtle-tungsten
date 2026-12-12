@@ -9,7 +9,15 @@ import java.util.Objects;
  * @param amount the seats of a new stand or extension, or the number of hospitality boxes; 1 otherwise
  */
 public record BuildingProject(Kind kind, String stand, int amount) {
-    static final long COST_PER_SEAT = 600;
+    /**
+     * What a seat costs, by how many are built in one project: the first thousand are benches and temporary terracing, so
+     * that a small club can raise its ground to the next division's grading in a season or two, and a big stand costs
+     * what steel and concrete do. The bands are by project, not by the stand, so building in phases keeps the cheap rate:
+     * that is intended, as it's how a poor club grows its ground a little at a time. Each band is {upper bound of the seats in it, pounds a seat}.
+     */
+    private static final long[][] SEAT_BANDS = {{1_000, 120}, {3_000, 280}, {7_000, 450}, {Long.MAX_VALUE, 600}};
+    /** The seats a phased build adds at a time. */
+    public static final int PHASE_SEATS = 250;
     static final long COST_FLOODLIGHTS = 1_200_000;
     static final long COST_PER_BOX = 60_000;
     /** The cost of improving a pavilion, from each standard to the next. */
@@ -51,13 +59,34 @@ public record BuildingProject(Kind kind, String stand, int amount) {
         return new BuildingProject(Kind.PAVILION, null, 1);
     }
 
+    private static long seatCost(int seats) {
+        long cost = 0;
+        long from = 0;
+        for (long[] band : SEAT_BANDS) {
+            long in = Math.min(seats, band[0]) - from;
+            if (in <= 0) {
+                break;
+            }
+            cost += in * band[1];
+            from += in;
+        }
+        return cost;
+    }
+
+    /**
+     * @return the same work with a different number of seats
+     */
+    public BuildingProject withAmount(int newAmount) {
+        return new BuildingProject(kind, stand, newAmount);
+    }
+
     /**
      * @param pavilion the pavilion's standard now
      * @return the cost in pounds
      */
     public long cost(int pavilion) {
         return switch (kind) {
-            case NEW_STAND, EXTEND_STAND -> amount * COST_PER_SEAT;
+            case NEW_STAND, EXTEND_STAND -> seatCost(amount);
             case FLOODLIGHTS -> COST_FLOODLIGHTS;
             case HOSPITALITY -> amount * COST_PER_BOX;
             case PAVILION -> PAVILION_COST[Math.clamp(pavilion - 1, 0, PAVILION_COST.length - 1)];

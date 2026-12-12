@@ -8,6 +8,8 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 /**
@@ -15,11 +17,44 @@ import java.util.stream.Collectors;
  */
 public final class Board {
     public static final int START_CONFIDENCE = 60;
+    /**
+     * The confidence an average board sacks below. Each board's own is within {@link #PATIENCE_SPREAD} of it (see
+     * {@link #sackingConfidence}), and the sack rate this and the weekly review aim for is about one manager in eight
+     * a season, the computer's and the user's alike.
+     */
     public static final int SACKING_CONFIDENCE = 20;
+    /** How many places short of its target a club can finish without the board minding. */
+    static final int MARGIN_PLACES = 2;
+    /** How far a board's patience can be from the average, in points of confidence. */
+    static final int PATIENCE_SPREAD = 6;
     /** No manager is sacked on results before this many league matches. */
     public static final int GRACE_MATCHES = 8;
 
     private Board() {
+    }
+
+    /**
+     * What this board will put up with: some are quicker to lose patience than others, so that boards don't all
+     * reach the same verdict in the same week. It's drawn from a generator of the board's own (the club and manager),
+     * so it's steady for as long as they work together, and it uses nothing from the calendar's streams.
+     *
+     * @return the confidence below which this board sacks
+     */
+    public static int sackingConfidence(int clubId, int managerId) {
+        return SACKING_CONFIDENCE - PATIENCE_SPREAD + boardGenerator(clubId, managerId).nextInt(2 * PATIENCE_SPREAD + 1);
+    }
+
+    /**
+     * @return how much this board feels a bad week, from 0.75 to 1.25 times the usual
+     */
+    static double temper(int clubId, int managerId) {
+        RandomGenerator random = boardGenerator(clubId, managerId);
+        random.nextInt();
+        return 0.75 + random.nextDouble() / 2;
+    }
+
+    private static RandomGenerator boardGenerator(int clubId, int managerId) {
+        return new SplittableRandom(0x9E3779B97F4A7C15L * (clubId + 1) + 0xC2B2AE3D27D4EB4FL * (managerId + 7));
     }
 
     /**
@@ -79,21 +114,38 @@ public final class Board {
     }
 
     public static int review(int confidence, SeasonTargets targets, ClubProgress progress) {
+        return review(confidence, targets, progress, progress.played(), 1);
+    }
+
+    /**
+     * @param managed the league matches this manager has taken charge of, so a new manager isn't judged on a season's
+     *                results they had no hand in
+     * @param temper  how much this board feels a bad week (see {@link #temper})
+     */
+    public static int review(int confidence, SeasonTargets targets, ClubProgress progress, int managed,
+                             double temper) {
         double change = 0;
         if (progress.played() > 0) {
-            double places = (targets.targetFinish() - progress.position()) / (double) progress.clubsInDivision();
-            change += places * 4 * Math.min(1, progress.played() / (double) GRACE_MATCHES);
-            change += Math.clamp((progress.crowdRatio() - 1) * 3, -1, 1);
+            // A club a place or two short of its target is within what chance does to a season
+            int shortfall = targets.targetFinish() - progress.position();
+            double places = (shortfall < 0 ? Math.min(0, shortfall + MARGIN_PLACES) : shortfall)
+                    / (double) progress.clubsInDivision();
+            change += places * 3 * Math.min(1, managed / (double) GRACE_MATCHES);
+            change += Math.clamp((progress.crowdRatio() - 0.8) * 2, -0.5, 0.5);
         }
         if (progress.balance() < 0) {
-            change -= 2;
-        }
-        if (progress.wageBill() > targets.wageBudget()) {
             change -= 1;
+        }
+        // A wage bill a little over the budget is a niggle, and one far over it is a worry
+        double over = progress.wageBill() / (double) Math.max(1, targets.wageBudget()) - 1;
+        if (over > 0) {
+            change -= Math.min(1, over * 2) * 0.25;
         }
         // A side doing what was asked of it slowly wins the board round
         if (change >= 0) {
             change += 0.5;
+        } else {
+            change *= temper;
         }
         return clamp(confidence + (int) Math.round(change));
     }
@@ -105,7 +157,7 @@ public final class Board {
         if (won) {
             return clamp(confidence + 15);
         }
-        return clamp(confidence + (round >= targets.cupRound() ? 5 : -6));
+        return clamp(confidence + (round >= targets.cupRound() ? 5 : -3));
     }
 
     public static int seasonReview(int confidence, SeasonTargets targets, SeasonOutcome outcome) {

@@ -76,6 +76,18 @@ class ClubPagesTest {
         assertEquals(409, post("/career/squad/lend", "id=" + id + "&club=1&wageShare=100&until=99").statusCode());
         assertTrue(post("/career/squad/renew", "id=" + id + "&wage=1&seasons=1&fullTime=true").body()
                 .contains("id=\"message\""), "a refused renewal says why");
+        // A post is answered by a redirect, even when refused, so that a refresh doesn't send the form again
+        HttpClient plain = HttpClient.newBuilder().cookieHandler(http.cookieHandler().orElseThrow()).build();
+        HttpResponse<String> lent = plain.send(request("/career/squad/lend").header("Content-Type",
+                "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(
+                "id=" + id + "&club=18&wageShare=100&until=24")).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, lent.statusCode());
+        assertTrue(lent.headers().firstValue("Location").orElseThrow().contains("/career/squad/player?id=" + id
+                + "&notice="), lent.headers().toString());
+        HttpResponse<String> cheap = plain.send(request("/career/market/offer").header("Content-Type",
+                "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(
+                "id=" + id + "&wage=1&seasons=1&fullTime=true")).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(302, cheap.statusCode());
 
         // The first fixture: pick the side
         String next = post("/career/continue", "").body();

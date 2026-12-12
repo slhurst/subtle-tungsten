@@ -104,6 +104,13 @@ server founds only a couple at once. Bids and picks belong to the club they were
 clubs make no bids for your players in a window's last week, when you couldn't answer. A season on your CV belongs to
 the stint you held it in, even if you returned to the club the same year.
 
+The club picker shows the division each club starts the career in for the seed on the form (the pre-history moves clubs
+about, so it can differ from where a club began that history); after changing the seed, press "show the divisions for
+it". Refused squad and market forms come back as a redirect with the reason on the player's page, so refreshing never
+sends one twice. Boards judge a manager by the matches they have taken charge of (a manager hired in week 16 gets the
+same eight-match grace as one hired in week 1), differ in patience, and are tuned so that about one manager in ten
+is sacked in a season, spread across the weeks.
+
 The manager's pages: Board (targets, wage budget, the board's confidence and what is moving it, your reputation), Jobs
 (offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
 stops Continue on a page that explains it and leads to the jobs. History pages: Season review (final tables, movement,

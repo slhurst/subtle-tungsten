@@ -18,6 +18,8 @@ public enum Zone {
     SQUARE_LEG(-110, -71),
     FINE_LEG(-164, -111);
 
+    private static final Zone[] ALL = values();
+
     private final int from;
     private final int to;
 
@@ -46,7 +48,8 @@ public enum Zone {
      * @throws IllegalArgumentException if it's behind the wicket, which is in no zone
      */
     public static Zone at(int angle) {
-        for (Zone zone : values()) {
+        // Not values(), which copies the array: this is asked of every fielder for every ball
+        for (Zone zone : ALL) {
             if (angle >= zone.from && angle <= zone.to) {
                 return zone;
             }

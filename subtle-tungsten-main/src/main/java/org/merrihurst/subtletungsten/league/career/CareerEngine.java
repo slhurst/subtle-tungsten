@@ -42,6 +42,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.OptionalInt;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
@@ -420,7 +421,11 @@ public final class CareerEngine {
     }
 
     public Career accept(Career career, int clubId) {
-        return jobs(career, JobMarket.accept(career.management(), clubId, career.week()));
+        Set<Long> played = career.competition().results().stream().map(FixtureResult::fixtureId)
+                .collect(java.util.stream.Collectors.toSet());
+        int leagueMatches = (int) career.competition().fixtures().stream()
+                .filter(f -> !f.isCup() && f.involves(clubId) && played.contains(f.id())).count();
+        return jobs(career, JobMarket.accept(career.management(), clubId, career.week(), leagueMatches));
     }
 
     public Career resign(Career career) {

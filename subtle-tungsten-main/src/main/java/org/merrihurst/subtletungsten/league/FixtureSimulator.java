@@ -352,10 +352,8 @@ public class FixtureSimulator {
         }
 
         private void bowlOver(Match match, Innings innings) {
-            MatchStage stage = MatchStage.of(match);
-            if (!tiredness.isEmpty()) {
-                stage = stage.withWorkload(Workload.of(match, tiredness));
-            }
+            MatchStage stage = MatchStage.of(match, tiredness.isEmpty() ? Workload.of(match)
+                    : Workload.of(match, tiredness));
             Team bowling = innings.getBowlingTeam();
             Player bowler = bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)
