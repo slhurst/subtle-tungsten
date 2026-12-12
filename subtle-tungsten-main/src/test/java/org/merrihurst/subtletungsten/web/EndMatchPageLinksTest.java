@@ -17,6 +17,7 @@ class EndMatchPageLinksTest {
     @Test
     void theEndOfAMatchLinksBackToTheCareer() throws IOException {
         String page = new ClassPathResource("templates/endMatch.mustache").getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(page.contains("{{#careerMatch}}"));
         assertTrue(page.contains("href=\"/career\""));
     }
 }

@@ -449,7 +449,8 @@ final class Rollover {
     }
 
     /**
-     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set.
+     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set. This runs
+     * after the sponsors are signed, because their fees are part of what a club expects to take in.
      */
     private Career targets(Career career) {
         Clubs clubs = new Clubs(repository, career);

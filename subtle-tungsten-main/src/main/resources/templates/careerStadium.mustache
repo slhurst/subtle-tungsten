@@ -32,10 +32,10 @@
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Ground grading</h2>
                 <p class="text-body-secondary small">What {{target}} asks of a club's ground.</p>
-                <table class="table table-sm align-middle" id="grading">
+                <div class="table-responsive"><table class="table table-sm align-middle" id="grading">
                     <thead><tr><th>&nbsp;</th><th>Yours</th><th>Needed</th><th>&nbsp;</th></tr></thead>
                     <tbody>{{#needs}}<tr><td>{{what}}</td><td>{{have}}</td><td>{{need}}</td><td>{{#met}}<span class="text-success">Met</span>{{/met}}{{^met}}<span class="text-danger">Short</span>{{/met}}</td></tr>{{/needs}}</tbody>
-                </table>
+                </table></div>
             </div>
         </section>
 

@@ -13,6 +13,11 @@ class MarketWageRoomTextTest {
     }
 
     @Test
+    void noRoomLeftIsNotOverBudget() {
+        assertEquals("add £0 to your wage bill", MarketController.wageRoomText(0));
+    }
+
+    @Test
     void beingOverBudgetIsNotANegativeAmount() {
         String text = MarketController.wageRoomText(-16_706);
         assertFalse(text.contains("-"));

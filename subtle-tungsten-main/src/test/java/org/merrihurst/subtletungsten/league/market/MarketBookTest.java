@@ -147,7 +147,8 @@ class MarketBookTest {
         MarketBook book = world().open(0);
         book.release(3);
         book.release(4);
-        assertThrows(IllegalStateException.class, () -> book.release(5));
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> book.release(5));
+        assertTrue(refused.getMessage().contains("at least " + MarketRules.MIN_ROSTER + " players"));
         MarketWorld world = world();
         world.signed(1, Role.BATTER, 70, 25);
         world.signed(1, Role.BATTER, 70, 25);
