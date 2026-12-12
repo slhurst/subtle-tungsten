@@ -158,7 +158,8 @@ class ComputerMarketTest {
         MarketRound round = ComputerMarket.trade(shoppingWith(31).state(), 0, Set.of(), new Random(1));
         assertEquals(1, freeSignings(round), "one pass signs the one above the reserve, and the next is refused");
         assertEquals(30, MarketBook.open(round.state(), 0).freeAgents().size());
-        assertEquals(2, freeSignings(ComputerMarket.trade(shoppingWith(40).state(), 0, Set.of(), new Random(1))));
+        assertEquals(2, freeSignings(ComputerMarket.trade(shoppingWith(40).state(), 0, Set.of(), new Random(1))),
+                "well above the reserve, a round's signings are the only limit");
     }
 
     /**
@@ -175,11 +176,14 @@ class ComputerMarketTest {
         return world;
     }
 
-    private static final int STAR = 41;
+    /** The star is the last player {@link #starForSale} adds. */
+    private static int star(MarketWorld world) {
+        return world.players.getLast().id();
+    }
 
     private static boolean starBought(MarketWorld world) {
         MarketRound round = ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1));
-        return round.deals().stream().anyMatch(d -> d.playerId() == STAR && d.type() == DealType.TRANSFER);
+        return round.deals().stream().anyMatch(d -> d.playerId() == star(world) && d.type() == DealType.TRANSFER);
     }
 
     @Test
@@ -187,20 +191,23 @@ class ComputerMarketTest {
         long cash = 100_000_000;
         MarketWorld poor = starForSale(400_000, cash);
         MarketBook book = poor.open(0);
-        long asking = book.askingPrice(STAR);
+        long asking = book.askingPrice(star(poor));
         int best = poor.players.stream().mapToInt(p -> PlayerValuation.ability(p.player())).max().orElseThrow();
-        assertEquals(best, PlayerValuation.ability(book.player(STAR).player()), "the star is tried first");
+        assertEquals(best, PlayerValuation.ability(book.player(star(poor)).player()), "the star is tried first");
         assertTrue(asking > book.wageBill(1) / 8 && asking <= cash * 3 / 4, "only the wage bill stands in the way");
         assertFalse(starBought(poor));
         // With a wage bill over eight times the fee, the same club pays the same asking price
-        assertTrue(starBought(starForSale(asking * 8 / 20 + 100, cash)));
+        int squad = book.ownPlayers(1).size();
+        assertTrue(starBought(starForSale(asking * 8 / squad + 100, cash)));
     }
 
     @Test
     void aFeeLeavesAQuarterOfTheBuyersCashInTheBank() {
         long wage = 4_000_000;
-        long asking = starForSale(wage, 100_000_000).open(0).askingPrice(STAR);
-        assertTrue(asking <= 20 * wage / 8, "the wage bill doesn't stand in the way");
+        MarketWorld world = starForSale(wage, 100_000_000);
+        MarketBook book = world.open(0);
+        long asking = book.askingPrice(star(world));
+        assertTrue(asking <= book.wageBill(1) / 8, "the wage bill doesn't stand in the way");
         assertFalse(starBought(starForSale(wage, asking)), "it could pay, but it would empty the bank");
         assertTrue(starBought(starForSale(wage, asking * 4 / 3 + 100)));
     }
