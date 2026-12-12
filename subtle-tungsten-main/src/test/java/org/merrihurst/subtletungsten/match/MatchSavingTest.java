@@ -84,6 +84,7 @@ class MatchSavingTest {
         }
     }
     private MatchService service;
+    private MatchSetup setup;
 
     /**
      * A store that can be told to fail, which remembers what it was given, and puts it together as the real one does.
@@ -166,8 +167,8 @@ class MatchSavingTest {
         };
         service = new MatchService(repository,
                 new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))),
-                new RulebookCaptain(), heads,
-                saver);
+                new RulebookCaptain(), saver);
+        setup = new MatchSetup(service, repository, heads);
         return service;
     }
 
@@ -176,9 +177,9 @@ class MatchSavingTest {
     }
 
     private long youBatting() {
-        long id = service.createMatch(client, you, them, MatchType.TEST).id();
-        service.toss(client, id, Toss.Coin.HEADS);
-        service.startInnings(client, id, you.id(), them.id());
+        long id = setup.createMatch(client, you, them, MatchType.TEST).id();
+        setup.toss(client, id, Toss.Coin.HEADS);
+        setup.startInnings(client, id, you.id(), them.id());
         return id;
     }
 
@@ -202,17 +203,17 @@ class MatchSavingTest {
     void everyChangeIsSaved(@TempDir Path directory) {
         Path file = directory.resolve("matches.db");
         service(new SqliteMatchStore(file.toString()), 1);
-        assertSaved(file, service.createMatch(client, you, them, MatchType.TEST).id());
+        assertSaved(file, setup.createMatch(client, you, them, MatchType.TEST).id());
 
         UUID form = UUID.randomUUID();
-        long id = service.createMatch(client, form, you, them, MatchType.TEST).id();
+        long id = setup.createMatch(client, form, you, them, MatchType.TEST).id();
         assertSaved(file, id);
-        service.createMatch(client, form, new Team(you.players().reversed(), you.name(), you.id()), them,
+        setup.createMatch(client, form, new Team(you.players().reversed(), you.name(), you.id()), them,
                 MatchType.TEST);
         assertSaved(file, id);
-        service.toss(client, id, Toss.Coin.HEADS);
+        setup.toss(client, id, Toss.Coin.HEADS);
         assertSaved(file, id);
-        service.startInnings(client, id, you.id(), them.id());
+        setup.startInnings(client, id, you.id(), them.id());
         assertSaved(file, id);
 
         // A wicket off the first ball stops the over for the next batter
@@ -242,7 +243,7 @@ class MatchSavingTest {
         assertInstanceOf(MatchService.Reply.InningsComplete.class, service.handle(client, id, at(id), new MatchCommand.Declare()));
         assertSaved(file, id);
 
-        service.startInnings(client, id, them.id(), you.id());
+        setup.startInnings(client, id, them.id(), you.id());
         service.handle(client, id, at(id), new MatchCommand.Bowl("You2"));
         assertSaved(file, id);
     }
@@ -265,7 +266,7 @@ class MatchSavingTest {
         }
         service.handle(client, id, at(id), new MatchCommand.Declare());
         assertEquals(List.of(0), store.written.getLast().inningses().stream().map(StoredInnings::index).toList());
-        service.startInnings(client, id, them.id(), you.id());
+        setup.startInnings(client, id, them.id(), you.id());
         StoredMatch started = store.written.getLast();
         assertEquals(List.of(0, 1), started.inningses().stream().map(StoredInnings::index).toList());
         assertEquals(List.of(), started.inningses().getFirst().overs(), "the first innings' overs are stored already");
@@ -306,7 +307,7 @@ class MatchSavingTest {
         assertEquals(MatchSaver.NOT_SAVED, third.toMatchState().saveWarning());
         assertEquals(MatchSaver.NOT_SAVED, view(service.handle(client, id, null, new MatchCommand.State())).saveWarning());
         assertEquals(MatchSaver.NOT_SAVED, service.inningsInPlay(client, id).saveWarning());
-        assertEquals(MatchSaver.NOT_SAVED, service.startInnings(client, id, you.id(), them.id()).saveWarning());
+        assertEquals(MatchSaver.NOT_SAVED, setup.startInnings(client, id, you.id(), them.id()).saveWarning());
         assertEquals(4, view(service.handle(client, id, at(id), new MatchCommand.NextOver())).oversBowled(), "play goes on");
 
         store.failing = false;
@@ -328,14 +329,14 @@ class MatchSavingTest {
     void eachMatchCountsItsOwnFailures() {
         FlakyStore store = new FlakyStore();
         service(store, 2);
-        long first = service.createMatch(client, you, them, MatchType.TEST).id();
+        long first = setup.createMatch(client, you, them, MatchType.TEST).id();
         store.failing = true;
-        long second = service.createMatch(client, you, them, MatchType.TEST).id();
-        service.toss(client, first, Toss.Coin.HEADS);
+        long second = setup.createMatch(client, you, them, MatchType.TEST).id();
+        setup.toss(client, first, Toss.Coin.HEADS);
 
         assertNull(service.saveWarning(client, first));
         assertNull(service.saveWarning(client, second));
-        service.toss(client, second, Toss.Coin.HEADS);
+        setup.toss(client, second, Toss.Coin.HEADS);
         assertNull(service.saveWarning(client, first));
         assertEquals(MatchSaver.NOT_SAVED, service.saveWarning(client, second));
         assertNull(service.saveWarning(UUID.randomUUID(), second), "another client's match");
@@ -386,7 +387,7 @@ class MatchSavingTest {
         store.beforeWriting = () -> locked.add(Thread.holdsLock(repository.getMatch(client, id).getLatestInnings()));
 
         service.handle(client, id, at(id), new MatchCommand.NextOver());
-        service.startInnings(client, id, you.id(), them.id());
+        setup.startInnings(client, id, you.id(), them.id());
         store.failing = true;
         service.handle(client, id, at(id), new MatchCommand.NextOver());
         service.retryFailedSave(client, id);
@@ -407,11 +408,11 @@ class MatchSavingTest {
         store.failing = false;
         int saves = store.written.size();
 
-        service.afterInnings(client, id);
+        setup.afterInnings(client, id);
 
         assertEquals(saves + 1, store.written.size());
         assertStored(store, id);
-        service.afterInnings(client, id);
+        setup.afterInnings(client, id);
         service.retryFailedSave(client, id);
         assertEquals(saves + 1, store.written.size(), "there's nothing left to save");
     }

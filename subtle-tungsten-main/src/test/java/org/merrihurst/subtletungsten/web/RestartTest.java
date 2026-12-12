@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.Application;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.match.MatchCommand;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -50,14 +51,14 @@ class RestartTest {
      * @return a Test in which the user's side is batting, which the toss only allows if the user wins it or the
      * opposition chooses to bowl
      */
-    private static long matchWithTheUserBatting(MatchService service, TeamRepository teams, UUID client) {
+    private static long matchWithTheUserBatting(MatchSetup setup, TeamRepository teams, UUID client) {
         Team you = teams.getTeamByName("eng2016");
         Team them = teams.getTeamByName("sa2016");
         for (int attempt = 0; attempt < 100; attempt++) {
-            Match match = service.createMatch(client, you, them, MatchType.TEST);
-            Toss toss = service.toss(client, match.id(), Toss.Coin.HEADS).toss();
+            Match match = setup.createMatch(client, you, them, MatchType.TEST);
+            Toss toss = setup.toss(client, match.id(), Toss.Coin.HEADS).toss();
             if (toss.battingFirst() == null || toss.battingFirst().equals(you)) {
-                service.startInnings(client, match.id(), you.id(), them.id());
+                setup.startInnings(client, match.id(), you.id(), them.id());
                 return match.id();
             }
         }
@@ -75,7 +76,7 @@ class RestartTest {
         InningsView before;
         try (ConfigurableApplicationContext app = start()) {
             MatchService service = app.getBean(MatchService.class);
-            id = matchWithTheUserBatting(service, app.getBean(TeamRepository.class), client);
+            id = matchWithTheUserBatting(app.getBean(MatchSetup.class), app.getBean(TeamRepository.class), client);
             before = view(service.handle(client, id, null, new MatchCommand.State()));
             // A wicket stops the over until the user chooses who goes in
             for (int over = 0; over < 400 && before.batterChoices().isEmpty(); over++) {

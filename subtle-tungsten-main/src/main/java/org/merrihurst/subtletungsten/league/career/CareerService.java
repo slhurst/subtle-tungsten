@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
@@ -49,17 +50,20 @@ public class CareerService {
     private final CareerRepository careers;
     private final CareerEngine engine;
     private final MatchService matches;
+    private final MatchSetup setup;
 
     @Autowired
-    public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches) {
-        this(careers, engine, matches, MAX_FOUNDING);
+    public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup) {
+        this(careers, engine, matches, setup, MAX_FOUNDING);
     }
 
-    CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, int maxFounding) {
+    CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
+                  int maxFounding) {
         this.founding = new Semaphore(maxFounding);
         this.careers = careers;
         this.engine = engine;
         this.matches = matches;
+        this.setup = setup;
     }
 
     /**
@@ -147,7 +151,7 @@ public class CareerService {
             Career identified = career.id() == null ? career.withId(UUID.randomUUID()) : career;
             CareerEngine.OwnMatch prepared = engine.prepareOwn(identified, fixtureId);
             UUID token = tokenFor(identified, fixtureId);
-            Match match = matches.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
+            Match match = setup.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness());
             return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });

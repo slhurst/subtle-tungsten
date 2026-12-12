@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.MatchCommand;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -140,6 +141,9 @@ class SaveWarningPagesTest {
     MatchService matchService;
 
     @Autowired
+    MatchSetup matchSetup;
+
+    @Autowired
     MainController controller;
 
     private final HttpClient http = HttpClient.newBuilder()
@@ -196,10 +200,10 @@ class SaveWarningPagesTest {
         breakTheDatabase();
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/");
         request.setCookies(new Cookie(ClientSession.CLIENT_ID_COOKIE, client.toString()));
-        Match match = matchService.createMatch(client, teamRepository.getTeamByName("eng2016"),
+        Match match = matchSetup.createMatch(client, teamRepository.getTeamByName("eng2016"),
                 teamRepository.getTeamByName("sa2016"), MatchType.TWENTY_OVER);
         long id = match.id();
-        matchService.toss(client, id, Toss.Coin.HEADS);
+        matchSetup.toss(client, id, Toss.Coin.HEADS);
         long you = match.playerTeam().id();
         long them = match.opposingTeam().id();
 
@@ -222,7 +226,7 @@ class SaveWarningPagesTest {
      * Plays a T20 innings to its end, whichever side the user's is on.
      */
     private void playOut(UUID client, long id, long battingTeamId, long bowlingTeamId) {
-        matchService.startInnings(client, id, battingTeamId, bowlingTeamId);
+        matchSetup.startInnings(client, id, battingTeamId, bowlingTeamId);
         MatchService.Reply reply = matchService.handle(client, id, null, new MatchCommand.State());
         for (int turn = 0; turn < 100 && reply instanceof MatchService.Reply.InPlay inPlay; turn++) {
             var view = inPlay.view();

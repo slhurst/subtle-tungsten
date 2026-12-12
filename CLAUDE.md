@@ -73,10 +73,11 @@ ball calculator profiles.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Equality.** `Player` equality is by name only; `Team` by id only.
-- **Concurrency.** `Innings` is mutable, and `MatchService` is the only place that locks one. The lock order is the
-  match's (via `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then
-  the innings', so never save while holding the match's or an innings' lock. `InningsView` is a snapshot, safe to read
-  after the lock is released.
+- **Concurrency.** `Innings` is mutable, and `MatchService.locked` is the only place that locks one. `MatchSetup`, which
+  creates matches and starts innings, locks through it too. The lock order is the match's (via
+  `MatchRepository.update`), then the innings'. Saving takes the match's save lock (in `MatchSaver`), then the innings',
+  so never save while holding the match's or an innings' lock. `InningsView` is a snapshot, safe to read after the lock
+  is released.
 - **Careers.** `CareerRepository` is the only place that locks a career, one lock per client, and a `CareerService`
   call reads the client's matches while holding it. So the lock order is the career's, then the match's (via
   `MatchRepository.update`), and never take a career's lock while holding a match's. Saving happens under the career's
