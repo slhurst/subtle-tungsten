@@ -56,9 +56,15 @@ public class CareerSponsorsController {
     public record SlotView(String slot, List<OfferView> offers) {
     }
 
+    /**
+     * The sponsors page: the deals running, the offers by slot, and the slots with neither.
+     */
+    record SponsorsPage(CareerMoney.Menu menu, List<DealView> deals, boolean anyDeals, List<SlotView> slots,
+                boolean anyOffers, List<String> vacant, boolean anyVacant) {
+    }
+
     @GetMapping("/career/sponsors")
-    public ModelAndView sponsors(HttpServletRequest request, HttpServletResponse response,
-                                 Map<String, Object> model) {
+    public ModelAndView sponsors(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -68,7 +74,6 @@ public class CareerSponsorsController {
             return new ModelAndView("redirect:/career");
         }
         SponsorService.Report report = SponsorService.report(career);
-        CareerMoney.menu(model, CareerMoney.Tab.SPONSORS, career);
         List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), d.sponsor(),
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
@@ -82,14 +87,9 @@ public class CareerSponsorsController {
                             CareerMoney.pounds(offer.annualFee()), offer.seasons(), bonuses(offer), clauses(offer),
                             !open.negotiated()));
         });
-        model.put("deals", deals);
-        model.put("anyDeals", !deals.isEmpty());
-        model.put("slots", List.copyOf(bySlot.values()));
-        model.put("anyOffers", !bySlot.isEmpty());
         List<String> vacant = report.vacant().stream().map(Labels::slot).toList();
-        model.put("vacant", vacant);
-        model.put("anyVacant", !vacant.isEmpty());
-        return CareerPages.page("careerSponsors", model);
+        return PageModel.view("careerSponsors", new SponsorsPage(CareerMoney.menu(CareerMoney.Tab.SPONSORS, career), deals,
+                !deals.isEmpty(), List.copyOf(bySlot.values()), !bySlot.isEmpty(), vacant, !vacant.isEmpty()));
     }
 
     private static String bonuses(SponsorOffer offer) {

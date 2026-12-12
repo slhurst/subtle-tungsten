@@ -18,4 +18,12 @@ class CareerMenuTest {
         assertEquals(links.size(), links.stream().map(CareerPages.Link::path).distinct().count(),
                 "each page has an address of its own");
     }
+
+    @Test
+    void theMoneyPagesMarkOnlyTheTabShown() {
+        List<CareerMoney.TabView> tabs = CareerMoney.tabs(CareerMoney.Tab.SPONSORS);
+        assertEquals(List.of(new CareerMoney.TabView("/career/sponsors", "Sponsors", true)),
+                tabs.stream().filter(CareerMoney.TabView::active).toList());
+        assertEquals(CareerMoney.Tab.values().length, tabs.size());
+    }
 }

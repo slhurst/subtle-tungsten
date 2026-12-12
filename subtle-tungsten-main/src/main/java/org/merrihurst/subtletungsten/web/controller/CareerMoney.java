@@ -6,7 +6,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -18,17 +17,15 @@ final class CareerMoney {
      * The money pages, in menu order.
      */
     enum Tab {
-        FINANCES("tabFinances", "/career/finances", "Finances"),
-        TICKETS("tabTickets", "/career/tickets", "Ticket prices"),
-        SPONSORS("tabSponsors", "/career/sponsors", "Sponsors"),
-        STADIUM("tabStadium", "/career/stadium", "Stadium");
+        FINANCES("/career/finances", "Finances"),
+        TICKETS("/career/tickets", "Ticket prices"),
+        SPONSORS("/career/sponsors", "Sponsors"),
+        STADIUM("/career/stadium", "Stadium");
 
-        private final String flag;
         private final String path;
         private final String label;
 
-        Tab(String flag, String path, String label) {
-            this.flag = flag;
+        Tab(String path, String label) {
             this.path = path;
             this.label = label;
         }
@@ -43,12 +40,18 @@ final class CareerMoney {
     private CareerMoney() {
     }
 
-    static void menu(Map<String, Object> model, Tab shown, Career career) {
-        CareerPages.menu(model, CareerPages.Page.FINANCES, career);
-        List<TabView> tabs = Arrays.stream(Tab.values())
-                .map(t -> new TabView(t.path, t.label, t == shown)).toList();
-        model.put("tabs", tabs);
-        model.put(shown.flag, true);
+    /**
+     * What every money page has at its top: the career menu, and the money pages' own.
+     */
+    record Menu(CareerPages.Menu menu, List<TabView> tabs) implements PageModel.Part {
+    }
+
+    static Menu menu(Tab shown, Career career) {
+        return new Menu(CareerPages.menu(CareerPages.Page.FINANCES, career), tabs(shown));
+    }
+
+    static List<TabView> tabs(Tab shown) {
+        return Arrays.stream(Tab.values()).map(t -> new TabView(t.path, t.label, t == shown)).toList();
     }
 
     static String pounds(long amount) {

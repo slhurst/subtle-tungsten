@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -38,9 +37,17 @@ public class CareerTicketsController {
     public record ProjectionView(String price, int crowd, int fill, String gate, boolean current) {
     }
 
+    /**
+     * The ticket page.
+     *
+     * @param recentFill the share of the ground filled lately, as a percentage, if there have been crowds
+     */
+    record TicketsPage(CareerMoney.Menu menu, long price, String priceText, String usual, long cheapest, long dearest,
+                boolean chosen, Long recentFill, List<ProjectionView> projections) {
+    }
+
     @GetMapping("/career/tickets")
-    public ModelAndView tickets(HttpServletRequest request, HttpServletResponse response,
-                                Map<String, Object> model) {
+    public ModelAndView tickets(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -50,21 +57,13 @@ public class CareerTicketsController {
             return new ModelAndView("redirect:/career");
         }
         TicketService.Report report = tickets.report(career);
-        CareerMoney.menu(model, CareerMoney.Tab.TICKETS, career);
-        model.put("price", report.price());
-        model.put("priceText", CareerMoney.pounds(report.price()));
-        model.put("usual", CareerMoney.pounds(report.usual()));
-        model.put("cheapest", report.cheapest());
-        model.put("dearest", report.dearest());
-        model.put("chosen", report.chosen());
-        if (report.recentFill() >= 0) {
-            model.put("recentFill", Math.round(report.recentFill() * 100));
-        }
         List<ProjectionView> projections = report.projections().stream()
                 .map(p -> new ProjectionView(CareerMoney.pounds(p.price()), p.crowd(), p.fillPercent(),
                         CareerMoney.pounds(p.gate()), p.current())).toList();
-        model.put("projections", projections);
-        return CareerPages.page("careerTickets", model);
+        return PageModel.view("careerTickets", new TicketsPage(CareerMoney.menu(CareerMoney.Tab.TICKETS, career),
+                report.price(), CareerMoney.pounds(report.price()), CareerMoney.pounds(report.usual()),
+                report.cheapest(), report.dearest(), report.chosen(),
+                report.recentFill() >= 0 ? Math.round(report.recentFill() * 100) : null, projections));
     }
 
     @PostMapping("/career/tickets")

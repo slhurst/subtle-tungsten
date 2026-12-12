@@ -83,8 +83,24 @@ public class SquadController {
     public record ClubChoice(int id, String label) {
     }
 
+    /**
+     * The next fixture the squad has to be picked for.
+     */
+    record Next(String nextFixture, long nextFixtureId, int nextWeek) implements PageModel.Part {
+    }
+
+    /**
+     * The squad page: the players, those lent out, and the wage bill against the board's budget.
+     *
+     * @param next the next fixture, if there is one this season
+     */
+    record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
+                     boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
+                     long fullTime, Next next) {
+    }
+
     @GetMapping("/career/squad")
-    public ModelAndView squad(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView squad(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -93,23 +109,13 @@ public class SquadController {
         Career career = visit.career().orElseThrow();
         SquadDesk.SquadView view = squad.squad(career);
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.SQUAD, career);
-        model.put("club", names.club(view.clubId()).name());
-        model.put("players", view.rows().stream().map(r -> row(career, r, false))
-                .sorted(Comparator.comparingInt(PlayerRow::ability).reversed()).toList());
-        model.put("lentOut", view.lentOut().stream().map(r -> row(career, r, true)).toList());
-        model.put("anyLentOut", !view.lentOut().isEmpty());
-        model.put("wageBill", CareerPages.pounds(view.wageBill()));
-        model.put("wageBudget", CareerPages.pounds(view.wageBudget()));
-        model.put("overBudget", view.wageBill() > view.wageBudget());
-        model.put("size", view.rows().size());
-        model.put("fullTime", view.fullTime());
-        view.next().ifPresent(f -> {
-            model.put("nextFixture", names.describe(f));
-            model.put("nextFixtureId", f.id());
-            model.put("nextWeek", f.week());
-        });
-        return CareerPages.page("careerSquad", model);
+        return PageModel.view("careerSquad", new SquadPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
+                names.club(view.clubId()).name(), view.rows().stream().map(r -> row(career, r, false))
+                .sorted(Comparator.comparingInt(PlayerRow::ability).reversed()).toList(),
+                view.lentOut().stream().map(r -> row(career, r, true)).toList(), !view.lentOut().isEmpty(),
+                CareerPages.pounds(view.wageBill()), CareerPages.pounds(view.wageBudget()),
+                view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
+                view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null)));
     }
 
     private static PlayerRow row(Career career, SquadDesk.Row r, boolean lentOut) {
@@ -140,13 +146,39 @@ public class SquadController {
     @GetMapping("/career/squad/player")
     public ModelAndView player(@RequestParam("id") int id,
                                @RequestParam(name = "notice", required = false) String notice,
-                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+                               HttpServletRequest request, HttpServletResponse response) {
         return playerPage(id, notice == null ? null : notice.substring(0, Math.min(notice.length(), LONGEST_NOTICE)),
-                request, response, model);
+                request, response);
     }
 
-    private ModelAndView playerPage(int id, String message, HttpServletRequest request, HttpServletResponse response,
-                                    Map<String, Object> model) {
+    /**
+     * Where one of the user's players is lent out to.
+     */
+    record Loan(String loanClub, int loanUntil, boolean recallable) implements PageModel.Part {
+    }
+
+    /**
+     * What the user can do with a player under contract to their club: renew, lend, recall or release him.
+     *
+     * @param loan where he's lent out to, if he is
+     */
+    record Terms(long askedWage, int askedSeasons, boolean askedFullTime, boolean onLoan, Loan loan,
+                 boolean lendable, String severance, boolean cannotAfford, List<ClubChoice> lendTo,
+                 List<PlayerPages.WeekChoice> untilWeeks) implements PageModel.Part {
+    }
+
+    /**
+     * A player in the user's squad.
+     *
+     * @param message what became of the user's last request, if it was refused
+     * @param mine    whether he's under contract to the user's club, not just on loan to it
+     * @param terms   what the user can do with him, if he's theirs
+     */
+    record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player, List<Figures> figures,
+                      String message, boolean mine, Terms terms) {
+    }
+
+    private ModelAndView playerPage(int id, String message, HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -158,37 +190,25 @@ public class SquadController {
         SquadDesk.Row found = java.util.stream.Stream.concat(view.rows().stream(), view.lentOut().stream())
                 .filter(r -> r.player().id() == id).findFirst().orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such player in your squad"));
-        CareerPages.menu(model, CareerPages.Page.SQUAD, career);
-        model.putAll(PlayerPages.profile(found.player(), found.ability()));
-        model.put("player", row(career, found, found.contract().clubId() == me
-                && view.lentOut().stream().anyMatch(r -> r.player().id() == id)));
-        model.put("figures", figures(career.squads().records().getOrDefault(id, CareerRecord.NONE)));
-        if (message != null) {
-            model.put("message", message);
-        }
         boolean mine = found.contract().clubId() == me;
-        model.put("mine", mine);
-        if (mine) {
-            PersonalTerms asked = market.demand(career, id);
-            model.put("askedWage", asked.annualWage());
-            model.put("askedSeasons", asked.seasons());
-            model.put("askedFullTime", asked.fullTime());
-            Optional<PlayerLoan> loan = market.loans(career).stream().filter(l -> l.playerId() == id).findFirst();
-            model.put("onLoan", loan.isPresent());
-            loan.ifPresent(l -> {
-                model.put("loanClub", clubs.club(l.borrowingClubId()).name());
-                model.put("loanUntil", l.untilWeek());
-                model.put("recallable", l.recallable());
-            });
-            model.put("lendable", loan.isEmpty());
-            // Shown by the button, so the user knows the cost before they let him go
-            long severance = market.severance(career, id);
-            model.put("severance", CareerPages.pounds(severance));
-            model.put("cannotAfford", severance > career.money().finances().get(me).balance());
-            model.put("lendTo", lendTo(career, me));
-            model.put("untilWeeks", PlayerPages.weeks(career));
-        }
-        return CareerPages.page("careerPlayer", model);
+        return PageModel.view("careerPlayer", new PlayerPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
+                PlayerPages.profile(found.player(), found.ability()),
+                row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
+                figures(career.squads().records().getOrDefault(id, CareerRecord.NONE)), message, mine,
+                mine ? terms(career, me, id) : null));
+    }
+
+    private Terms terms(Career career, int me, int id) {
+        PersonalTerms asked = market.demand(career, id);
+        Optional<PlayerLoan> loan = market.loans(career).stream().filter(l -> l.playerId() == id).findFirst();
+        // Shown by the button, so the user knows the cost before they let him go
+        long severance = market.severance(career, id);
+        return new Terms(asked.annualWage(), asked.seasons(), asked.fullTime(), loan.isPresent(),
+                loan.map(l -> new Loan(clubs.club(l.borrowingClubId()).name(), l.untilWeek(), l.recallable()))
+                        .orElse(null),
+                loan.isEmpty(), CareerPages.pounds(severance),
+                severance > career.money().finances().get(me).balance(), lendTo(career, me),
+                PlayerPages.weeks(career));
     }
 
     private List<ClubChoice> lendTo(Career career, int me) {
