@@ -164,34 +164,37 @@ The step is done when tests show that:
   snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other; Litestream
   keeps running throughout, and only a rollback stops it. `update.sh` checks for a pin (below) only once it holds the
   lock, so a run that started before a rollback can't deploy past it. With no `/data/running` (the first deploy, or a
-  VM just restored) there's nothing to snapshot, and it skips that.
+  VM just restored) there's nothing to snapshot, and it skips that. A deploy can take longer than a minute, so
+  `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds it taken exits at once.
+  systemd doesn't start a timer's service again while it's still running, but the lock also keeps a hand-run
+  `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under `/run`, so run
+  `update.sh` and `rollback.sh` by hand with `sudo`, or they'd fail to take the lock.
 - A failed deploy doesn't leave the app down. The pull and the digest are settled before the app stops, so a failed
-  pull changes nothing. If the new version doesn't report healthy within two minutes of starting, `update.sh` starts
-  the previous digest again (still in `/data/running`) and pins it, as a rollback would, so the timer doesn't retry the
-  broken image every minute. The pin's log line, and the uptime alert if it was down meanwhile, say what happened. A deploy can
-  take longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that
-  finds it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock
-  also keeps a hand-run `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under
-  `/run`, so run `update.sh` and `rollback.sh` by hand with `sudo`, or they'd fail to take the lock.
+  pull changes nothing. If the new version doesn't report healthy within two minutes of starting, `update.sh` does
+  what `rollback.sh` does with the snapshot it took moments before: puts it back, starts the previous digest (still in
+  `/data/running`) and pins it, so the timer doesn't retry the broken image every minute. Putting the data back matters
+  because the new version may have changed how it's stored before it failed. The pin's log line, and the uptime
+  alert if it was down meanwhile, say what happened.
 - Pulling means GitHub needs no SSH access to the VM and holds no secret for it, and SSH can stay open only to known
   addresses. Pushing over SSH from GitHub's runners would need the port open to all of GitHub's address ranges, or a
   self-hosted runner, or a tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
 - One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
   clients return. That's accepted for now.
 - Before starting the new version, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."`
-  into `/data/snapshots/deploy-<SHA>-<UTC time>/`, where the SHA is the version just stopped (from `/data/running`), and
-  deletes all but the five newest `deploy-*` directories. The time keeps two snapshots of one version apart, as after a
-  rollback and a redeploy. With five testers the databases are small, so that's little space, but the disk alert (step
-  7) covers the volume. The snapshots are for quick rollbacks only: they share the volume, so losing the disk loses them
-  too, and Litestream's copy is what covers that.
+  into `/data/snapshots/deploy-<UTC time>-<SHA>/`, where the SHA is the version just stopped (from `/data/running`), and
+  deletes all but the five newest `deploy-*` directories, which sort by time because the time comes first. The time
+  keeps two snapshots of one version apart, as after a rollback and a redeploy. With five testers the databases are
+  small, so that's little space, but the disk alert (step 7) covers the volume. The snapshots are for quick rollbacks
+  only: they share the volume, so losing the disk loses them too, and Litestream's copy is what covers that.
 - Changes to how `matches.db` or `careers.db` are stored should stay readable by the previous version. Then a
   rollback is only the workflow's manual run with the previous SHA, and the timer deploys it within a minute.
 - If a change isn't readable by the previous version, the data has to go back too. `deploy/rollback.sh <SHA>`, given
   the SHA to go back to, does it without waiting on anyone:
   1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first.
-  2. Finds the newest snapshot under `/data/snapshots/deploy-<SHA>-*/`: the one taken as that version was replaced. If
+  2. Finds the newest snapshot under `/data/snapshots/deploy-*-<SHA>/`: the one taken as that version was replaced. If
      there isn't one, it stops here, having changed nothing.
-  3. Writes `<SHA>` and the digest it's rolling back from to `/data/pinned`. While that file exists, `update.sh`
+  3. Writes `<SHA>` and the digest it's rolling back from to `/data/pinned`, as `KEY=value` lines, written to a
+     temporary file and renamed into place so it's never read half-written. While that file exists, `update.sh`
      deploys nothing and logs that it's pinned, so the timer, which keeps running, can't pull the broken `prod` back.
   4. Stops the app, then Litestream.
   5. Takes a snapshot of the current databases into `/data/snapshots/before-rollback-<UTC time>/`, so a wrong or damaged
