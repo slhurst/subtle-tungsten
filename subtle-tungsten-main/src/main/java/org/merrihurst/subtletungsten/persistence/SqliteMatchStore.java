@@ -100,6 +100,10 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
         }
     }
 
+    /**
+     * Older databases also hold a {@code saved_match} table, from the first save format. Nothing reads it any more, but
+     * it's left in place rather than dropped, so that nobody's old saves are deleted.
+     */
     private static void createTables(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
