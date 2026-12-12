@@ -7,6 +7,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -212,7 +213,7 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     @Test
     void theMorningDoesNotOutweighAWornPitch() {
-        Team side = seamerAndSpinner(70, 65);
+        Team side = seamerAndSpinner(68, 65);
         assertEquals("Spinner", unlimited(side, ImmutableList.of(), new MatchStage(1, true)).name());
     }
 
@@ -323,6 +324,19 @@ class BasedOnPreviousSpellBowlerChooserTest {
                     BasedOnPreviousSpellBowlerChooser.expectedRating(gentle, MatchStage.NO_MATCH, weak),
                     gentle.name());
         }
+    }
+
+    @Test
+    void aOneDaySpinnerBowlsTheMiddleOversAndASeamerTheDeath() {
+        MatchStage t20 = afterLunch(0.5).withMatchType(MatchType.TWENTY_OVER);
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.phasePreference(t20, 3), "the powerplay");
+        assertEquals(BasedOnPreviousSpellBowlerChooser.MIDDLE_OVERS_SPIN_PREFERENCE,
+                BasedOnPreviousSpellBowlerChooser.phasePreference(t20, 10));
+        assertEquals(-BasedOnPreviousSpellBowlerChooser.MIDDLE_OVERS_SPIN_PREFERENCE,
+                BasedOnPreviousSpellBowlerChooser.phasePreference(t20, 18));
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.phasePreference(afterLunch(0.5), 10), "a Test");
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.phasePreference(
+                MatchStage.NO_MATCH.withMatchType(MatchType.TWENTY_OVER), 10), "an innings outside a match");
     }
 
     private static MatchStage afterLunch(double progress) {

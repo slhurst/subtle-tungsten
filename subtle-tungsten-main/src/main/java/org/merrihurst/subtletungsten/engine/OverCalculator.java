@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -207,7 +208,8 @@ public class OverCalculator {
                 .withRough(pitch.roughAt(end))
                 .withCracks(pitch.cracksAt(end))
                 .withPatches(pitch.patchesAt(end))
-                .withField(delivery.field());
+                .withField(delivery.field())
+                .withWideLines(WideLines.of(delivery.matchType()));
         BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
         return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
             @Override

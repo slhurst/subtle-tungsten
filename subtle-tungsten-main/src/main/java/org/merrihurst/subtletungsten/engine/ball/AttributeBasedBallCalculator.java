@@ -37,7 +37,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a power hitter hits more boundaries but scores off fewer balls (see {@link BallOdds#power})</li>
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
- *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one</li>
+ *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one, a seamer much
+ *     more so than a spinner</li>
  *     <li>a seamer is harder to face with a new ball and easier with a soft one, and a fast or fast-medium one is
  *     harder again with an old ball that reverse swings (see {@link #ballAgeRating})</li>
  *     <li>a spinner is harder to face when they turn the ball away from the bat (see
@@ -94,18 +95,25 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * Bowling rating points a spinner gains per point of {@link PitchAttributes#spin()} above a midway pitch's, or
      * loses per point below. The pitch's spin rises steadily over a match, so the gains late on cancel out the losses
      * early on and spinners do about as well over a whole match as they did before the pitch counted. A fresh pitch
-     * costs a spinner 12 points and a fully worn one gives them 12.
+     * costs a spinner 6 points and a fully worn one gives them 6, before the rough.
      */
     static final double RATING_PER_SPIN_POINT = 0.4;
 
     /**
-     * Bowling rating points every bowler gains per point of {@link PitchAttributes#unevenBounce()} above a midway
-     * pitch's, or loses per point below. As with spin, uneven bounce rises steadily over a match, so batting is harder
-     * late on and easier early on but about as hard over a whole match as before the pitch counted. A fresh pitch
-     * costs a bowler 10 points and a fully worn one gives them 10. It shares its value with
-     * {@link #RATING_PER_SPIN_POINT} only by coincidence; the two are tuned independently.
+     * Bowling rating points a seamer gains per point of {@link PitchAttributes#unevenBounce()} above a midway pitch's,
+     * or loses per point below. As with spin, uneven bounce rises steadily over a match, so batting is harder late on
+     * and easier early on but about as hard over a whole match as before the pitch counted. A fresh pitch costs a
+     * seamer 20 points and a fully worn one gives them 20. It's what makes a Test's last innings the hardest to bat
+     * in, as it is in real Tests, where runs per wicket in the fourth innings are about three quarters of the
+     * first's: at half this, for seamers and spinners alike, they were nearly nine tenths.
      */
-    static final double RATING_PER_BOUNCE_POINT = 0.4;
+    static final double RATING_PER_BOUNCE_POINT = 0.8;
+
+    /**
+     * Like {@link #RATING_PER_BOUNCE_POINT}, for a spinner. A slow ball that bounces unevenly gives the batter time to
+     * adjust, so it's worth a quarter as much, and a worn pitch helps a spinner mostly by turning.
+     */
+    static final double SPIN_RATING_PER_BOUNCE_POINT = 0.2;
 
     /**
      * Bowling rating points a seamer gains per point of {@link PitchAttributes#seamMovement()} above a midway pitch's,
@@ -348,7 +356,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // simulations don't change. Uneven bounce is the pitch's doing, not the bowler's, so movement doesn't scale it
         double rating = bowling.overallRating()
                 + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH
-                + (pitch.unevenBounce() - PitchAttributes.MIDWAY.unevenBounce()) * RATING_PER_BOUNCE_POINT;
+                + (pitch.unevenBounce() - PitchAttributes.MIDWAY.unevenBounce())
+                * (bowling.style().isSpin() ? SPIN_RATING_PER_BOUNCE_POINT : RATING_PER_BOUNCE_POINT);
         // Each term is scaled on its own, rather than their sum, so that with a factor of 1 they're added in the same
         // order as before movement counted, and the floating-point sums, and so seeded simulations, don't change
         double movement = movementFactor(bowling);

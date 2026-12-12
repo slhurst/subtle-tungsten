@@ -22,13 +22,17 @@ public record WideLines(double offsideCm, double legsideCm) {
 
     /**
      * A Test's lines: a ball must be well out of the batter's reach. The rough turns the ball further late in an
-     * innings, so these move with it: a centimetre either way is about a sixth of a Test's wides. They're set for
-     * the doubled rough, so that a balanced pitch's wides come at about 1.1 times the rate drawn without landings.
+     * innings, so these move with it: a centimetre either way is about a sixth of a Test's wides. They're set so
+     * that a balanced pitch's wides come at about the rate drawn without landings. They were 78 and 49 when the rough
+     * turned twice as much as it does now.
      */
-    public static final WideLines TEST = new WideLines(78, 49);
+    public static final WideLines TEST = new WideLines(76, 48);
 
-    /** Further out than a T20's, for the reason above. */
-    public static final WideLines FIFTY_OVER = new WideLines(55, 35.5);
+    /**
+     * Further out than a T20's, for the reason above. They were further out still while spinners aimed at the rough
+     * outside the off stump in one-day matches, which gave away wides of its own.
+     */
+    public static final WideLines FIFTY_OVER = new WideLines(47, 30);
 
     /** The strictest: a ball only a little down the leg side or well outside off is a wide. */
     public static final WideLines TWENTY_OVER = new WideLines(44, 27);

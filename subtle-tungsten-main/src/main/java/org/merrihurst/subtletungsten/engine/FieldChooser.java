@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -126,7 +127,8 @@ public final class FieldChooser {
         // Overs alternate ends, and balls land at the end they're bowled towards
         End landing = End.of(innings.getOvers().size()).opposite();
         if (spin && !set && stage.footmarks().patches().stream()
-                .anyMatch(rough -> rough.end() == landing && TargetChooser.worthAimingAt(rough, batting.hand()))) {
+                .anyMatch(rough -> rough.end() == landing && TargetChooser.worthAimingAt(rough, batting.hand(),
+                        WideLines.of(stage.matchType())))) {
             return FieldPreset.SPIN_ATTACKING;
         }
         return set ? defend : FieldPreset.STANDARD;

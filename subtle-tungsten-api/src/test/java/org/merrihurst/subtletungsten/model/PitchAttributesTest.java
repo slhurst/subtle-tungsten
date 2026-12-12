@@ -9,15 +9,15 @@ class PitchAttributesTest {
 
     @Test
     void progressOutsideTheMatchIsClamped() {
-        assertEquals(PitchAttributes.FRESH, PitchAttributes.at(-1));
-        assertEquals(PitchAttributes.WORN, PitchAttributes.at(2));
+        assertEquals(PitchAttributes.FRESH, PitchAttributes.at(-1, 5));
+        assertEquals(PitchAttributes.WORN, PitchAttributes.at(2, 5));
     }
 
     @Test
     void wearsSteadilyFromFreshToWorn() {
-        assertEquals(PitchAttributes.FRESH, PitchAttributes.at(0));
-        assertEquals(new PitchAttributes(45, 35, 40), PitchAttributes.at(0.5));
-        assertEquals(PitchAttributes.WORN, PitchAttributes.at(1));
+        assertEquals(PitchAttributes.FRESH, PitchAttributes.at(0, 5));
+        assertEquals(new PitchAttributes(45, 35, 40), PitchAttributes.at(0.5, 5));
+        assertEquals(PitchAttributes.WORN, PitchAttributes.at(1, 5));
     }
 
     @Test
@@ -45,10 +45,18 @@ class PitchAttributesTest {
 
     @Test
     void onlySeamMovementFollowsTheDays() {
-        PitchAttributes oneDay = PitchAttributes.at(0.3);
+        PitchAttributes twoDays = PitchAttributes.at(0.3, 2);
         PitchAttributes fiveDays = PitchAttributes.at(0.3, 5);
-        assertEquals(oneDay.unevenBounce(), fiveDays.unevenBounce());
-        assertEquals(oneDay.spin(), fiveDays.spin());
+        assertEquals(twoDays.unevenBounce(), fiveDays.unevenBounce());
+        assertEquals(twoDays.spin(), fiveDays.spin());
+    }
+
+    @Test
+    void aOneDayPitchBarelyWears() {
+        assertEquals(PitchAttributes.MIDWAY, PitchAttributes.at(0.5));
+        // 30% of the way from midway to fresh, and to worn: seam 45 +/- 7.5, bounce 35 -/+ 7.5 and spin 40 -/+ 4.5
+        assertEquals(new PitchAttributes(53, 28, 36), PitchAttributes.at(0));
+        assertEquals(new PitchAttributes(38, 43, 45), PitchAttributes.at(1));
     }
 
     @Test

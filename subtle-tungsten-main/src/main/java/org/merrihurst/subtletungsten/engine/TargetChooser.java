@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -45,6 +46,12 @@ public final class TargetChooser {
     /** Rough shallower than this isn't worth changing the stock ball for. */
     static final double ROUGH_WORTH_AIMING_AT = 0.15;
 
+    /**
+     * How far inside the off-side wide line, in centimetres, rough must be for a spinner to aim at it: about twice
+     * what a spinner usually turns it, as the ball may land wider than aimed and turn away from there.
+     */
+    static final double ROUGH_CLEAR_OF_WIDE_LINE_CM = 25;
+
     private TargetChooser() {
     }
 
@@ -72,7 +79,7 @@ public final class TargetChooser {
 
         if (bowling.style().isSpin()) {
             Optional<Footmarks.Rough> rough = situation.rough().stream()
-                    .filter(r -> worthAimingAt(r, hand))
+                    .filter(r -> worthAimingAt(r, hand, situation.wideLines()))
                     .findFirst();
             if (rough.isPresent()) {
                 PitchSpot centre = rough.get().centre();
@@ -142,11 +149,18 @@ public final class TargetChooser {
     }
 
     /**
-     * @return whether rough is deep enough, and far enough outside this batter's off stump, for a spinner to aim at
+     * Limited-overs umpires call wides strictly enough that the rough outside the off stump is out of bounds there:
+     * spinners who aimed at it in the second innings of a T20 gave away nearly six extras an over.
+     *
+     * @return whether rough is deep enough, and far enough outside this batter's off stump, for a spinner to aim at,
+     * yet far enough inside the format's off-side wide line that a ball landing a little wider, or turning away from
+     * there, isn't called wide
      */
-    static boolean worthAimingAt(Footmarks.Rough rough, BattingHand hand) {
+    static boolean worthAimingAt(Footmarks.Rough rough, BattingHand hand, WideLines wideLines) {
+        double offside = rough.centre().offsideCm(hand);
         return rough.depth() >= ROUGH_WORTH_AIMING_AT
-                && rough.centre().offsideCm(hand) > PitchSpot.HALF_STUMPS_CM;
+                && offside > PitchSpot.HALF_STUMPS_CM
+                && offside <= wideLines.offsideCm() - ROUGH_CLEAR_OF_WIDE_LINE_CM;
     }
 
     /**

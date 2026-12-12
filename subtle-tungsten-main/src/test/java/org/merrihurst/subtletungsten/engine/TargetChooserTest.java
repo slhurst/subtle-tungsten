@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -208,6 +209,28 @@ class TargetChooserTest {
                 new Footmarks.Rough(End.B, new PitchSpot(3.5, -40), 0.05)));
 
         assertEquals(TargetChooser.choose(stock), TargetChooser.choose(marked));
+    }
+
+    @Test
+    void spinnersLeaveRoughNearAStrictWideLineAlone() {
+        BowlingSituation stock = BowlingSituation.of(aimer(BowlingStyle.FINGER_SPIN, 55), facer(BattingHand.LEFT))
+                .withWideLines(WideLines.TWENTY_OVER);
+        BowlingSituation marked = stock.withRough(List.of(new Footmarks.Rough(End.B, new PitchSpot(3.5, 40), 0.5)));
+
+        assertEquals(TargetChooser.choose(stock), TargetChooser.choose(marked));
+    }
+
+    @Test
+    void roughIsWorthAimingAtOnlyWellInsideTheFormatsWideLine() {
+        for (WideLines lines : List.of(WideLines.TEST, WideLines.FIFTY_OVER, WideLines.TWENTY_OVER)) {
+            double margin = lines.offsideCm() - TargetChooser.ROUGH_CLEAR_OF_WIDE_LINE_CM;
+            assertTrue(TargetChooser.worthAimingAt(rough(margin), BattingHand.RIGHT, lines), lines + " inside");
+            assertFalse(TargetChooser.worthAimingAt(rough(margin + 1), BattingHand.RIGHT, lines), lines + " outside");
+        }
+    }
+
+    private static Footmarks.Rough rough(double offsideCm) {
+        return new Footmarks.Rough(End.B, PitchSpot.forBatter(3.5, offsideCm, BattingHand.RIGHT), 0.5);
     }
 
     @Test

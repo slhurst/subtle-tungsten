@@ -46,7 +46,7 @@ class PitchConditionTest {
     void theTypeIsNamedAndWearIsJudgedAgainstIt() {
         PitchSurface road = new PitchSurface(PitchType.ROAD, List.of());
 
-        PitchCondition condition = PitchCondition.of(road, PitchType.ROAD.at(1, 1), 1);
+        PitchCondition condition = PitchCondition.of(road, PitchType.ROAD.at(1, 5), 1);
 
         assertEquals("Worn pitch", condition.name());
         assertTrue(condition.detail().startsWith("A road. "), condition.detail());
