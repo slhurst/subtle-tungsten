@@ -34,6 +34,12 @@ ball calculator profiles.
   ball, the field, the boundary and the numbers that seed it) that gives a `MomentScript` (`api.dto.toclient`), whose
   shape is the contract with the page's JavaScript. A new kind of ending is a new `Scene` record, and the compiler
   then points at `Flight`, `Movement`, `Cues` and `Cameras`. Scripts are never saved and draw from no engine generator.
+- `static/moments3d.js` is the 3D stage those moments will be shown on (`docs/3d-moments.md`): the page's one ES
+  module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
+  the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
+  goes belongs in the script. There are no JavaScript tests, so the drawing is checked by eye on the development
+  page, `/dev/moments` (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
+  parameters).
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and

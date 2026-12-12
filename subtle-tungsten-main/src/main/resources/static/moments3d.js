@@ -1,34 +1,49 @@
-// A prototype of docs/3d-moments.md: four canned moments, played on a stage built from primitives. It isn't wired
-// into a match. The plan has the server work out each moment's geometry and send it as a script; here the scripts are
-// made up in this file, so that the look can be judged before any of that is built.
+// The stage that key moments are played on (docs/3d-moments.md). It draws a MomentScript, which the server works out:
+// where everything is, in metres and milliseconds. Nothing here decides where anything goes. It interpolates the
+// script's tracks, works out which way a figure faces and how its legs go from how its track is moving, and hangs
+// poses, the stumps' flight and the celebrations off the script's cues.
 //
-// Everything on the stage is a pure function of the script's time, so a replay from another angle, in slow motion,
-// is the same moment played again, and ?moment=six&w=3.5 shows one frame, which is how the drawing gets checked.
+// Everything shown is a pure function of the script and a time in it, so a replay from another angle, in slow motion,
+// is the same moment played again, and one frame can be drawn on its own.
 //
-// Distances are metres. The bowler runs towards +z, a right-hander's off side is +x, and y is up.
+// The script's axes: the ball is bowled towards +z, a right-hander's off side is +x, and y is up. A figure is posed in
+// its own space, in which it faces +z and its left is +x, and a left-hander is the same figure mirrored.
+//
+// This is the page's one ES module, and it is imported with import() when the first moment is played, so a page
+// that never plays one never downloads three.js.
 
 import * as THREE from "three";
 
-var STUMPS_Z = 10.06;
-var ROPE = 64;
-var STAND = { inner: 70, outer: 92, wall: 1.2 };
-var BALL_RADIUS = .05;
-var HOME = 0x7b1e3a;
-var AWAY = 0x1f4e8c;
+const STUMPS_Z = 10.06;
+const CREASE_Z = STUMPS_Z - 1.22;
+const BALL_RADIUS = .036;
+const GRAVITY = 9.8;
 
-// The stands, as the League would give them: each a part of the ring, with its own height
-var STANDS = [
-    { from: 0, to: 58, height: 15 }, { from: 62, to: 118, height: 8 }, { from: 122, to: 178, height: 12 },
-    { from: 182, to: 238, height: 17 }, { from: 242, to: 298, height: 7 }, { from: 302, to: 358, height: 11 }
-];
+// What a ground and its sides look like until the League dresses them (step 7 of the plan), which it will do by
+// sending these in the script's ground and cast
+const PLAIN = {
+    sky: 0x9ccbf0,
+    standsFrom: 6,
+    standsDepth: 22,
+    stands: [
+        { from: 0, to: 58, height: 15 }, { from: 62, to: 118, height: 8 }, { from: 122, to: 178, height: 12 },
+        { from: 182, to: 238, height: 17 }, { from: 242, to: 298, height: 7 }, { from: 302, to: 358, height: 11 }
+    ],
+    crowd: 1500,
+    batting: 0x7b1e3a,
+    fielding: 0x1f4e8c,
+    whites: 0xf3efe2
+};
 
-function clamp(x) {
-    return Math.max(0, Math.min(1, x));
+// ---- Sums ----
+
+function clamp(x, low, high) {
+    return Math.max(low === undefined ? 0 : low, Math.min(high === undefined ? 1 : high, x));
 }
 
 // Eases from 0 at a to 1 at b
 function smooth(a, b, x) {
-    var t = clamp((x - a) / (b - a));
+    const t = clamp((x - a) / (b - a));
     return t * t * (3 - 2 * t);
 }
 
@@ -36,622 +51,1530 @@ function lerp(a, b, t) {
     return a + (b - a) * t;
 }
 
-// The same crowd every time, so a frame can be compared with the last one
+function lerp3(a, b, t) {
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+}
+
+function add3(a, b, scale) {
+    const k = scale === undefined ? 1 : scale;
+    return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+}
+
+function length3(a) {
+    return Math.hypot(a[0], a[1], a[2]);
+}
+
+function unit3(a, otherwise) {
+    const length = length3(a);
+    return length < 1e-6 ? otherwise : [a[0] / length, a[1] / length, a[2] / length];
+}
+
+// The angle between two headings, the short way round
+function turn(from, to) {
+    let by = (to - from) % (2 * Math.PI);
+    if (by > Math.PI) {
+        by -= 2 * Math.PI;
+    } else if (by < -Math.PI) {
+        by += 2 * Math.PI;
+    }
+    return by;
+}
+
+// The same numbers every time for a seed, so a moment looks the same whenever it's replayed
 function seeded(seed) {
     return function () {
         seed = seed + 0x6D2B79F5 | 0;
-        var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
         t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
 }
 
-// How high the seating is at a place, or 0 where there's none
-function standHeightAt(x, z) {
-    var r = Math.hypot(x, z);
-    var degrees = (Math.atan2(x, z) * 180 / Math.PI + 360) % 360;
-    var stand = STANDS.find(function (s) {
-        return degrees >= s.from && degrees <= s.to;
-    });
-    if (!stand || r < STAND.inner || r > STAND.outer) {
-        return 0;
+// ---- The script ----
+
+// Where a track is at a time, and how far along the ground it has come. Before its first keyframe it is at it, and
+// after its last it stays there
+function along(track, t) {
+    const keys = track.keys;
+    if (t <= keys[0].t) {
+        return { x: keys[0].x, y: keys[0].y, z: keys[0].z, gone: 0 };
     }
-    return STAND.wall + (r - STAND.inner) / (STAND.outer - STAND.inner) * (stand.height - STAND.wall);
+    const last = keys.length - 1;
+    if (t >= keys[last].t) {
+        return { x: keys[last].x, y: keys[last].y, z: keys[last].z, gone: track.gone[last] };
+    }
+    let low = 0;
+    let high = last;
+    while (high - low > 1) {
+        const middle = low + high >> 1;
+        if (keys[middle].t <= t) {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    const a = keys[low];
+    const b = keys[high];
+    const u = (t - a.t) / (b.t - a.t);
+    return {
+        x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u),
+        gone: lerp(track.gone[low], track.gone[high], u)
+    };
 }
+
+// How a track is moving at a time, in metres a second, taken over a quarter of a second so that a figure turns and
+// gets into its stride rather than snapping
+function moving(track, t) {
+    const before = along(track, t - 125);
+    const after = along(track, t + 125);
+    const x = (after.x - before.x) * 4;
+    const z = (after.z - before.z) * 4;
+    return { x: x, z: z, speed: Math.hypot(x, z) };
+}
+
+// Reads a script into what playing it needs: its tracks and cues by name, and the variety its seed gives
+function prepare(script) {
+    const tracks = {};
+    (script.tracks || []).forEach(function (track) {
+        if (!track.keyframes || !track.keyframes.length) {
+            return;
+        }
+        const gone = [0];
+        for (let i = 1; i < track.keyframes.length; i++) {
+            const a = track.keyframes[i - 1];
+            const b = track.keyframes[i];
+            gone.push(gone[i - 1] + Math.hypot(b.x - a.x, b.z - a.z));
+        }
+        tracks[track.actor] = { keys: track.keyframes, gone: gone };
+    });
+    const cues = {};
+    (script.cues || []).forEach(function (cue) {
+        if (!cues[cue.kind]) {
+            cues[cue.kind] = cue;
+        }
+    });
+    const ball = tracks.ball;
+    const released = cues.RELEASE ? cues.RELEASE.t : ball ? ball.keys[0].t : 0;
+    const cast = script.cast || {};
+    const random = seeded(script.seed | 0);
+    const variety = [];
+    for (let i = 0; i < 16; i++) {
+        variety.push(random());
+    }
+    const shots = (script.shots || []).filter(function (shot) {
+        return shot.toMs > shot.fromMs && shot.rate > 0;
+    });
+    const lasts = shots.reduce(function (sum, shot) {
+        return sum + (shot.toMs - shot.fromMs) / shot.rate;
+    }, 0);
+    const taken = cues.CATCH || null;
+    return {
+        script: script, tracks: tracks, cues: cues, ball: ball, released: released, cast: cast, variety: variety,
+        shots: shots, lasts: lasts,
+        // Whose moment it is: a wicket is the fielding side's, and anything else the batters'
+        wicket: !!(cues.STUMPS || cues.CATCH || cues.FINGER),
+        taken: taken,
+        fielders: Object.keys(tracks).filter(function (actor) {
+            return ["ball", "bowler", "striker", "nonStriker", "keeper", "umpire", "squareLegUmpire"]
+                    .indexOf(actor) < 0;
+        })
+    };
+}
+
+// Where the script's ball is at a time, or null before it's let go or when the script has none
+function ballAt(playing, t) {
+    if (!playing.ball || t < playing.ball.keys[0].t) {
+        return null;
+    }
+    return along(playing.ball, t);
+}
+
+// ---- The ground ----
 
 function mesh(geometry, colour, options) {
     return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial(Object.assign({ color: colour }, options)));
 }
 
-function buildGround(scene) {
-    var around = mesh(new THREE.CircleGeometry(400, 48), 0x3d5a3a);
-    around.rotation.x = -Math.PI / 2;
-    around.position.y = -.02;
-    scene.add(around);
+function flat(geometry, colour, y) {
+    const part = mesh(geometry, colour);
+    part.rotation.x = -Math.PI / 2;
+    part.position.y = y;
+    return part;
+}
 
+// The middle, which is the same at every ground: the square, the pitch and its creases
+function buildMiddle() {
+    const middle = new THREE.Group();
+    middle.add(flat(new THREE.PlaneGeometry(22, 26), 0x5aa650, .005));
+    middle.add(flat(new THREE.PlaneGeometry(3.05, 2 * STUMPS_Z + 2.6), 0xcdb98a, .01));
+    [-1, 1].forEach(function (end) {
+        // The popping crease, the bowling crease and the two return creases
+        [[3.05, .05, 0, CREASE_Z], [2.64, .05, 0, STUMPS_Z], [.05, 2.44, 1.32, STUMPS_Z - .2],
+            [.05, 2.44, -1.32, STUMPS_Z - .2]].forEach(function (line) {
+            const crease = flat(new THREE.PlaneGeometry(line[0], line[1]), 0xffffff, .015);
+            crease.position.x = line[2];
+            crease.position.z = end * line[3];
+            middle.add(crease);
+        });
+    });
+    return middle;
+}
+
+// Everything that depends on the ground: the outfield out to the stands, the rope at the boundary, the sight screens
+// and the stands with their crowd. A ground that says nothing of its stands gets the plain ones
+function buildSurround(ground) {
+    const rope = ground.boundaryM;
+    const inner = rope + PLAIN.standsFrom;
+    const outer = inner + PLAIN.standsDepth;
+    const wall = 1.2;
+    const stands = ground.stands || PLAIN.stands;
+    const surround = new THREE.Group();
+
+    surround.add(flat(new THREE.CircleGeometry(400, 48), 0x3d5a3a, -.02));
     // Mown in stripes across the line of the pitch
-    var canvas = document.createElement("canvas");
+    const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 512;
-    var context = canvas.getContext("2d");
-    for (var i = 0; i < 16; i++) {
+    const context = canvas.getContext("2d");
+    for (let i = 0; i < 16; i++) {
         context.fillStyle = i % 2 ? "#4c9a45" : "#449040";
         context.fillRect(0, i * 32, 512, 32);
     }
-    var texture = new THREE.CanvasTexture(canvas);
+    const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    var outfield = new THREE.Mesh(new THREE.CircleGeometry(STAND.inner, 96),
+    const outfield = new THREE.Mesh(new THREE.CircleGeometry(inner, 96),
             new THREE.MeshLambertMaterial({ map: texture }));
     outfield.rotation.x = -Math.PI / 2;
-    scene.add(outfield);
+    surround.add(outfield);
 
-    var rope = mesh(new THREE.TorusGeometry(ROPE, .12, 6, 128), 0xffffff);
-    rope.rotation.x = Math.PI / 2;
-    rope.position.y = .1;
-    scene.add(rope);
-
-    var square = mesh(new THREE.PlaneGeometry(22, 26), 0x5aa650);
-    square.rotation.x = -Math.PI / 2;
-    square.position.y = .005;
-    scene.add(square);
-    var pitch = mesh(new THREE.PlaneGeometry(3.05, 2 * STUMPS_Z + 2.6), 0xcdb98a);
-    pitch.rotation.x = -Math.PI / 2;
-    pitch.position.y = .01;
-    scene.add(pitch);
-
+    const cord = mesh(new THREE.TorusGeometry(rope, .12, 6, 128), 0xffffff);
+    cord.rotation.x = Math.PI / 2;
+    cord.position.y = .1;
+    surround.add(cord);
     [-1, 1].forEach(function (end) {
-        // The popping crease, the bowling crease and the two return creases
-        [[3.05, .05, 0, STUMPS_Z - 1.22], [2.64, .05, 0, STUMPS_Z], [.05, 2.44, 1.32, STUMPS_Z - .2],
-            [.05, 2.44, -1.32, STUMPS_Z - .2]].forEach(function (line) {
-            var crease = mesh(new THREE.PlaneGeometry(line[0], line[1]), 0xffffff);
-            crease.rotation.x = -Math.PI / 2;
-            crease.position.set(line[2], .015, end * line[3]);
-            scene.add(crease);
-        });
-        var screen = mesh(new THREE.BoxGeometry(12, 6, .4), 0xf4f4f4);
-        screen.position.set(0, 3, end * 67.5);
-        scene.add(screen);
+        const screen = mesh(new THREE.BoxGeometry(12, 6, .4), 0xf4f4f4);
+        screen.position.set(0, 3, end * (rope + 3.5));
+        surround.add(screen);
     });
-}
 
-function buildStands(scene) {
-    var random = seeded(7);
-    var places = [];
-    STANDS.forEach(function (stand) {
-        var profile = [new THREE.Vector2(STAND.inner, 0), new THREE.Vector2(STAND.inner, STAND.wall),
-            new THREE.Vector2(STAND.outer, stand.height), new THREE.Vector2(STAND.outer + .5, stand.height + 3),
-            new THREE.Vector2(STAND.outer + .5, 0)];
-        var from = stand.from * Math.PI / 180;
-        var sweep = (stand.to - stand.from) * Math.PI / 180;
-        scene.add(mesh(new THREE.LatheGeometry(profile, 24, from, sweep), 0x8d9299, { side: THREE.DoubleSide }));
-        for (var i = 0; i < 1500; i++) {
+    const random = seeded(7);
+    const places = [];
+    stands.forEach(function (stand) {
+        const profile = [new THREE.Vector2(inner, 0), new THREE.Vector2(inner, wall),
+            new THREE.Vector2(outer, stand.height), new THREE.Vector2(outer + .5, stand.height + 3),
+            new THREE.Vector2(outer + .5, 0)];
+        const from = stand.from * Math.PI / 180;
+        const sweep = (stand.to - stand.from) * Math.PI / 180;
+        surround.add(mesh(new THREE.LatheGeometry(profile, 24, from, sweep), 0x8d9299, { side: THREE.DoubleSide }));
+        for (let i = 0; i < PLAIN.crowd; i++) {
             // Fuller at the front, as grounds are
-            var r = STAND.inner + .8 + Math.pow(random(), 1.3) * (STAND.outer - STAND.inner - 1.6);
-            var angle = from + random() * sweep;
-            places.push({ x: r * Math.sin(angle), z: r * Math.cos(angle), angle: angle, pick: random() });
+            const back = Math.pow(random(), 1.3);
+            const angle = from + random() * sweep;
+            const r = inner + .8 + back * (outer - inner - 1.6);
+            places.push({
+                x: r * Math.sin(angle), z: r * Math.cos(angle), angle: angle, pick: random(),
+                y: wall + (r - inner) / (outer - inner) * (stand.height - wall)
+            });
         }
     });
-    var crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .8, .45), new THREE.MeshLambertMaterial(),
+    // One mesh for the whole crowd, however many there are
+    const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .8, .45), new THREE.MeshLambertMaterial(),
             places.length);
-    var at = new THREE.Object3D();
-    var colour = new THREE.Color();
-    var others = [0xe8e2d0, 0xd9d9d9, 0x3a3a44, 0xcaa24a, 0x9fb7c9, 0xb5533c];
+    const at = new THREE.Object3D();
+    const colour = new THREE.Color();
+    const others = [0xe8e2d0, 0xd9d9d9, 0x3a3a44, 0xcaa24a, 0x9fb7c9, 0xb5533c];
     places.forEach(function (place, i) {
-        at.position.set(place.x, standHeightAt(place.x, place.z) + .4, place.z);
+        at.position.set(place.x, place.y + .4, place.z);
         at.rotation.y = place.angle;
         at.updateMatrix();
         crowd.setMatrixAt(i, at.matrix);
-        colour.set(place.pick < .45 ? HOME : place.pick < .6 ? AWAY : others[Math.floor(place.pick * 997) % 6]);
+        colour.set(place.pick < .45 ? PLAIN.batting : place.pick < .6 ? PLAIN.fielding
+                : others[Math.floor(place.pick * 997) % 6]);
         crowd.setColorAt(i, colour);
     });
-    scene.add(crowd);
+    surround.add(crowd);
+    return surround;
 }
 
-// Three stumps and two bails, each able to be knocked about on its own
+// Frees what a part of the scene holds on the graphics card
+function discard(object) {
+    object.traverse(function (part) {
+        if (part.geometry) {
+            part.geometry.dispose();
+        }
+        [].concat(part.material || []).forEach(function (material) {
+            if (material.map) {
+                material.map.dispose();
+            }
+            material.dispose();
+        });
+    });
+}
+
+// Three stumps and two bails at an end, each able to be knocked about on its own
 function buildStumps(scene, z) {
-    var stumps = [-.1143, 0, .1143].map(function (x) {
-        var pivot = new THREE.Group();
+    const stumps = [-.1143, 0, .1143].map(function (x) {
+        const pivot = new THREE.Group();
         pivot.position.set(x, 0, z);
-        var stump = mesh(new THREE.CylinderGeometry(.019, .019, .71, 8), 0xf1e2b0);
+        const stump = mesh(new THREE.CylinderGeometry(.019, .019, .71, 8), 0xf1e2b0);
         stump.position.y = .355;
         pivot.add(stump);
         scene.add(pivot);
         return pivot;
     });
-    var bails = [-.057, .057].map(function (x) {
-        var bail = mesh(new THREE.CylinderGeometry(.012, .012, .11, 6), 0xf1e2b0);
+    const bails = [-.057, .057].map(function (x) {
+        const bail = mesh(new THREE.CylinderGeometry(.012, .012, .11, 6), 0xf1e2b0);
         bail.userData.home = new THREE.Vector3(x, .725, z);
         scene.add(bail);
         return bail;
     });
-    return { stumps: stumps, bails: bails };
+    return { stumps: stumps, bails: bails, z: z };
+}
+
+const axis = new THREE.Vector3();
+
+// Stands a wicket up, or, once the script's ball has hit it, knocks it about: the stumps the ball's line says it
+// hit go back the way the ball was going, and the bails fly as the script's seed has them
+function poseWicket(wicket, playing, t) {
+    const cue = playing.cues.STUMPS;
+    const hit = cue && playing.ball ? along(playing.ball, cue.t) : null;
+    const since = hit && Math.sign(hit.z) === Math.sign(wicket.z) ? (t - cue.t) / 1000 : -1;
+    let way = [0, 0, Math.sign(wicket.z)];
+    if (since > 0) {
+        const before = along(playing.ball, cue.t - 40);
+        way = unit3([hit.x - before.x, 0, hit.z - before.z], way);
+    }
+    const nearest = hit ? Math.min.apply(null, wicket.stumps.map(function (stump) {
+        return Math.abs(hit.x - stump.position.x);
+    })) : 0;
+    wicket.stumps.forEach(function (stump, i) {
+        stump.quaternion.identity();
+        if (since > 0) {
+            const off = Math.abs(hit.x - stump.position.x);
+            // The one it hit goes, and one beside it that it clipped goes a little way
+            const struck = off === nearest ? 1 : clamp(1 - (off - .03) / .09) * .5;
+            const lean = struck * (.7 + .45 * playing.variety[i]) * smooth(0, .35, since);
+            axis.set(way[2] + (playing.variety[i + 3] - .5) * .5, 0, -way[0]).normalize();
+            stump.quaternion.setFromAxisAngle(axis, lean);
+        }
+    });
+    wicket.bails.forEach(function (bail, i) {
+        bail.position.copy(bail.userData.home);
+        bail.rotation.set(0, 0, Math.PI / 2);
+        if (since > 0) {
+            const v = playing.variety;
+            const up = 2.4 + 1.4 * v[6 + i];
+            const landed = (up + Math.sqrt(up * up + 2 * GRAVITY * .71)) / GRAVITY;
+            const flown = Math.min(since, landed);
+            const on = 1.4 + 1.6 * v[8 + i];
+            const across = (i ? 1 : -1) * (.3 + v[10 + i]);
+            bail.position.x += (way[0] * on + way[2] * across) * flown;
+            bail.position.z += (way[2] * on - way[0] * across) * flown;
+            bail.position.y = Math.max(.012, .725 + up * flown - GRAVITY / 2 * flown * flown);
+            bail.rotation.set(flown * (9 + 8 * v[12 + i]), flown * 9, Math.PI / 2);
+        }
+    });
 }
 
 // A blob on the grass, which says where something is far better than proper shadows would at this size
 function shadow(radius) {
-    var disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 16),
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 16),
             new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false }));
     disc.rotation.x = -Math.PI / 2;
     return disc;
 }
 
-// A figure facing +z, whose arms and legs swing from the shoulder and the hip. Its right arm is on its -x side
-function buildFigure(scene, shirt, legs, cap) {
-    var group = new THREE.Group();
-    var body = new THREE.Group();
-    group.add(body);
-    var torso = mesh(new THREE.CapsuleGeometry(.17, .36, 4, 10), shirt);
-    torso.position.y = 1.2;
-    body.add(torso);
-    var head = mesh(new THREE.SphereGeometry(.115, 12, 10), 0xd9a47a);
-    head.position.y = 1.68;
+// ---- The bat ----
+
+const BAT = { handle: .29, blade: .565, halfWidth: .054, grip: .07, hands: .12, middle: .6 };
+
+// A cricket bat, hanging down from the top of its handle at the origin, with its flat face towards +z: a round
+// handle in a rubber grip, shoulders sloping out to a blade whose back rises to a spine, thickest a third of the
+// way up from a rounded toe
+function buildBat(sticker) {
+    const bat = new THREE.Group();
+    const willow = new THREE.Color(0xe9d4a4);
+    const face = new THREE.Color(0xf1dfb4);
+    const edge = new THREE.Color(0xdcc391);
+    const badge = new THREE.Color(sticker);
+
+    // The blade's outline at a place down it, from 0 at the shoulders to 1 at the toe, going round from one edge of
+    // the face
+    function ring(s) {
+        const shoulder = Math.pow(Math.sin(Math.PI / 2 * clamp(s / .1)), .8);
+        const toe = clamp((s - .93) / .07);
+        const half = lerp(.02, BAT.halfWidth, shoulder) * Math.sqrt(1 - .5 * toe * toe);
+        const swell = s < .67 ? smooth(.04, .67, s) : 1 - .7 * Math.pow(smooth(.67, 1, s), 1.3);
+        const thin = 1 - .4 * toe * toe;
+        const spine = (.022 + .04 * swell) * thin;
+        const edges = (.015 + .009 * swell) * thin;
+        const bow = .004 * shoulder;
+        const y = -BAT.handle - s * BAT.blade;
+        return [[-half, y, 0], [-half / 2, y, bow * .75], [0, y, bow], [half / 2, y, bow * .75], [half, y, 0],
+            [half, y, -edges], [.007, y, -spine], [-.007, y, -spine], [-half, y, -edges]];
+    }
+
+    const rings = [];
+    const down = [];
+    for (let i = 0; i <= 30; i++) {
+        // Closer together at the shoulders and the toe, where the shape changes fastest
+        down.push(.5 - .5 * Math.cos(Math.PI * i / 30));
+        rings.push(ring(down[i]));
+    }
+    const positions = [];
+    const colours = [];
+    const triangle = function (a, b, c, colour) {
+        [a, b, c].forEach(function (point) {
+            positions.push(point[0], point[1], point[2]);
+            colours.push(colour.r, colour.g, colour.b);
+        });
+    };
+    for (let i = 0; i < 30; i++) {
+        for (let j = 0; j < 9; j++) {
+            const k = (j + 1) % 9;
+            const stickered = j >= 5 && j <= 7 && down[i] > .13 && down[i + 1] < .4;
+            const colour = j < 4 ? face : j === 4 || j === 8 ? edge : stickered ? badge : j === 6 ? edge : willow;
+            triangle(rings[i][j], rings[i][k], rings[i + 1][k], colour);
+            triangle(rings[i][j], rings[i + 1][k], rings[i + 1][j], colour);
+        }
+    }
+    [rings[0], rings[30]].forEach(function (end) {
+        const middle = [0, end[0][1], -.012];
+        for (let j = 0; j < 9; j++) {
+            triangle(middle, end[j], end[(j + 1) % 9], edge);
+        }
+    });
+    const blade = new THREE.BufferGeometry();
+    blade.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    blade.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    // Each triangle has corners of its own, so the faces are flat and the edges and the spine are crisp
+    blade.computeVertexNormals();
+    bat.add(new THREE.Mesh(blade, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+
+    const part = function (radius, from, to, colour) {
+        const cylinder = mesh(new THREE.CylinderGeometry(radius, radius, from - to, 10), colour);
+        cylinder.position.y = (from + to) / 2;
+        bat.add(cylinder);
+    };
+    // The cane of the handle, which runs down into the blade, its rubber grip, and the cap on its end
+    part(.0155, 0, -BAT.handle - .04, 0xc9a773);
+    part(.018, -.012, -BAT.handle + .025, sticker);
+    part(.019, 0, -.014, 0xd8d8d8);
+    // The splice, where the handle is let into the blade in a V, on the face and on the back
+    [[.0052, .0052], [-.0235, -.033]].forEach(function (depth) {
+        const splice = new THREE.BufferGeometry();
+        splice.setAttribute("position", new THREE.Float32BufferAttribute([
+            -.017, -BAT.handle + .005, depth[0], .017, -BAT.handle + .005, depth[0],
+            0, -BAT.handle - .13, depth[1]], 3));
+        splice.computeVertexNormals();
+        bat.add(new THREE.Mesh(splice, new THREE.MeshLambertMaterial({ color: 0xb58a50, side: THREE.DoubleSide })));
+    });
+    return bat;
+}
+
+// ---- Figures ----
+
+const BODY = {
+    hip: .925, shoulder: .5, halfShoulders: .2, halfHips: .1, head: .72, upperArm: .29, forearm: .27, thigh: .43,
+    shin: .43, ankle: .07
+};
+
+const DOWN = new THREE.Vector3(0, -1, 0);
+const to = new THREE.Vector3();
+const pole = new THREE.Vector3();
+const elbow = new THREE.Vector3();
+const forearm = new THREE.Vector3();
+const turned = new THREE.Quaternion();
+const lower = new THREE.Quaternion();
+const tilt = new THREE.Euler(0, 0, 0, "YXZ");
+const basis = new THREE.Matrix4();
+const corner = new THREE.Vector3();
+
+// A figure standing at its origin and facing +z, with its left towards +x. Its body leans and turns from the hips,
+// and each arm and leg bends in the middle to put its hand or foot where a pose wants it. What it wears says who
+// it is: a batter's pads, gloves and helmet, a keeper's pads and gloves, an umpire's coat and hat
+function buildFigure(scene, kit) {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(.165, .3, 4, 10), kit.shirt);
+    chest.position.y = .29;
+    chest.scale.z = .78;
+    body.add(chest);
+    const head = new THREE.Group();
+    head.position.y = BODY.head;
     body.add(head);
-    var hat = mesh(new THREE.CylinderGeometry(.12, .125, .08, 12), cap);
-    hat.position.y = 1.76;
-    body.add(hat);
-    var limb = function (x, y, radius, length, colour) {
-        var pivot = new THREE.Group();
-        pivot.position.set(x, y, 0);
-        var part = mesh(new THREE.CapsuleGeometry(radius, length, 4, 8), colour);
-        part.position.y = -length / 2 - radius;
-        pivot.add(part);
-        body.add(pivot);
-        return pivot;
+    head.add(new THREE.Mesh(new THREE.SphereGeometry(.105, 12, 10), kit.skin));
+    if (kit.hat === "helmet") {
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(.128, 12, 10, 0, Math.PI * 2, 0, Math.PI * .62),
+                kit.cap);
+        shell.position.y = .015;
+        head.add(shell);
+        const peak = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .1), kit.cap);
+        peak.position.set(0, .03, .13);
+        head.add(peak);
+        const grille = new THREE.Mesh(new THREE.BoxGeometry(.17, .09, .015), kit.dark);
+        grille.position.set(0, -.045, .125);
+        head.add(grille);
+    } else {
+        const wide = kit.hat === "wide";
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(.1, .112, .075, 12), kit.cap);
+        crown.position.y = .085;
+        head.add(crown);
+        const brim = wide ? new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .012, 16), kit.cap)
+                : new THREE.Mesh(new THREE.BoxGeometry(.15, .012, .1), kit.cap);
+        brim.position.set(0, .052, wide ? 0 : .13);
+        head.add(brim);
+    }
+
+    const limb = function (upperLength, lowerLength, radius, upperColour, lowerColour) {
+        const upper = new THREE.Group();
+        const top = new THREE.Mesh(new THREE.CapsuleGeometry(radius, upperLength - radius, 4, 8), upperColour);
+        top.position.y = -upperLength / 2;
+        upper.add(top);
+        const lowerPart = new THREE.Group();
+        lowerPart.position.y = -upperLength;
+        const bottom = new THREE.Mesh(new THREE.CapsuleGeometry(radius * .85, lowerLength - radius, 4, 8),
+                lowerColour);
+        bottom.position.y = -lowerLength / 2;
+        lowerPart.add(bottom);
+        upper.add(lowerPart);
+        root.add(upper);
+        return { upper: upper, lower: lowerPart, upperLength: upperLength, lowerLength: lowerLength };
     };
-    var figure = {
-        group: group, body: body,
-        armR: limb(-.25, 1.47, .055, .5, shirt), armL: limb(.25, 1.47, .055, .5, shirt),
-        legR: limb(-.1, .9, .075, .72, legs), legL: limb(.1, .9, .075, .72, legs)
+    const arm = function () {
+        const made = limb(BODY.upperArm, BODY.forearm, .05, kit.shirt, kit.sleeves ? kit.shirt : kit.skin);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(kit.gloves ? .062 : .045, 8, 6),
+                kit.gloves || kit.skin);
+        hand.position.y = -BODY.forearm;
+        made.lower.add(hand);
+        return made;
     };
-    var blob = shadow(.4);
-    blob.position.y = .02;
-    group.add(blob);
-    scene.add(group);
+    const leg = function () {
+        const made = limb(BODY.thigh, BODY.shin, .078, kit.legs, kit.legs);
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(.1, .07, .25), kit.boots);
+        boot.position.set(0, -BODY.shin - .03, .06);
+        made.lower.add(boot);
+        if (kit.pads) {
+            // A pad covers the shin and stands up over the knee
+            const pad = new THREE.Mesh(new THREE.CapsuleGeometry(.082, BODY.shin - .02, 4, 8), kit.pads);
+            pad.position.set(0, -BODY.shin / 2 + .04, .025);
+            pad.scale.z = .85;
+            made.lower.add(pad);
+        }
+        return made;
+    };
+    const figure = {
+        root: root, body: body, head: head, armL: arm(), armR: arm(), legL: leg(), legR: leg(), bat: null,
+        handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1
+    };
+    if (kit.bat) {
+        figure.bat = buildBat(kit.sticker);
+        root.add(figure.bat);
+    }
+    figure.shadow = shadow(.4);
+    root.add(figure.shadow);
+    scene.add(root);
     return figure;
 }
 
-// Stands a figure somewhere, facing a point, with its limbs at rest
-function place(figure, x, z, towardsX, towardsZ) {
-    figure.group.position.set(x, 0, z);
-    figure.group.rotation.y = Math.atan2(towardsX - x, towardsZ - z);
-    figure.body.position.y = 0;
-    [figure.armL, figure.armR, figure.legL, figure.legR].forEach(function (part) {
-        part.rotation.set(0, 0, 0);
+// Bends an arm or a leg from its joint to reach for a place, with its elbow or knee towards the pole. It gives back
+// where the hand or foot ends up, which is short of the place when that is out of reach
+function bend(limb, joint, target, towards) {
+    to.set(target[0] - joint[0], target[1] - joint[1], target[2] - joint[2]);
+    const far = to.length();
+    const a = limb.upperLength;
+    const b = limb.lowerLength;
+    const reach = clamp(far, Math.abs(a - b) + .01, (a + b) * .999);
+    if (far < 1e-6) {
+        to.copy(DOWN);
+    } else {
+        to.divideScalar(far);
+    }
+    const alongIt = (a * a + reach * reach - b * b) / (2 * reach);
+    const out = Math.sqrt(Math.max(0, a * a - alongIt * alongIt));
+    pole.set(towards[0], towards[1], towards[2]);
+    pole.addScaledVector(to, -pole.dot(to));
+    if (pole.lengthSq() < 1e-6) {
+        pole.set(0, 0, 1).addScaledVector(to, -to.z);
+    }
+    pole.normalize();
+    elbow.copy(to).multiplyScalar(alongIt).addScaledVector(pole, out);
+    forearm.copy(to).multiplyScalar(reach).sub(elbow).normalize();
+    limb.upper.position.set(joint[0], joint[1], joint[2]);
+    limb.upper.quaternion.setFromUnitVectors(DOWN, elbow.normalize());
+    lower.setFromUnitVectors(DOWN, forearm);
+    limb.lower.quaternion.copy(limb.upper.quaternion).invert().multiply(lower);
+    return [joint[0] + to.x * reach, joint[1] + to.y * reach, joint[2] + to.z * reach];
+}
+
+// Where a part of the body is, given the pose's hips and how the body leans from them
+function onBody(pose, x, y) {
+    tilt.set(pose.lean, pose.twist, pose.roll);
+    turned.setFromEuler(tilt);
+    corner.set(x, y, 0).applyQuaternion(turned);
+    return [pose.hip[0] + corner.x, pose.hip[1] + corner.y, pose.hip[2] + corner.z];
+}
+
+// Puts a figure in a pose
+function strike(figure, pose) {
+    tilt.set(pose.lean, pose.twist, pose.roll);
+    figure.body.position.set(pose.hip[0], pose.hip[1], pose.hip[2]);
+    figure.body.quaternion.setFromEuler(tilt);
+    figure.head.rotation.set(-pose.lean * .6, pose.look, 0);
+    let handL = pose.handL;
+    let handR = pose.handR;
+    if (figure.bat) {
+        const bat = pose.bat;
+        const dir = unit3(bat.dir, [0, -1, 0]);
+        // The face is square to the blade, as near to where the pose points it as that allows
+        const dot = bat.face[0] * dir[0] + bat.face[1] * dir[1] + bat.face[2] * dir[2];
+        const face = unit3(add3(bat.face, dir, -dot), [0, 0, 1]);
+        const side = [-dir[1] * face[2] + dir[2] * face[1], -dir[2] * face[0] + dir[0] * face[2],
+            -dir[0] * face[1] + dir[1] * face[0]];
+        basis.set(side[0], -dir[0], face[0], 0, side[1], -dir[1], face[1], 0, side[2], -dir[2], face[2], 0,
+                0, 0, 0, 1);
+        figure.bat.quaternion.setFromRotationMatrix(basis);
+        const top = add3(bat.grip, dir, -BAT.grip);
+        figure.bat.position.set(top[0], top[1], top[2]);
+        // The top hand is the one nearer the bowler in the stance, and the other lets go for a bat carried or raised
+        handL = bat.grip;
+        handR = lerp3(pose.handR, add3(bat.grip, dir, BAT.hands), clamp(bat.hands - 1));
+    }
+    figure.handL = bend(figure.armL, onBody(pose, BODY.halfShoulders, BODY.shoulder), handL, [.5, -.5, -.7]);
+    figure.handR = bend(figure.armR, onBody(pose, -BODY.halfShoulders, BODY.shoulder), handR, [-.5, -.5, -.7]);
+    bend(figure.legL, onBody(pose, BODY.halfHips, 0), pose.footL, [.15, .2, 1]);
+    bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, [-.15, .2, 1]);
+}
+
+// A place on the ground, seen from where a figure stands and the way it faces
+function seenBy(figure, place) {
+    const x = place.x - figure.root.position.x;
+    const z = place.z - figure.root.position.z;
+    const cos = Math.cos(figure.heading);
+    const sin = Math.sin(figure.heading);
+    return [(x * cos - z * sin) * figure.mirror, place.y - figure.root.position.y, x * sin + z * cos];
+}
+
+// A place in a figure's own space, on the ground
+function fromFigure(figure, place) {
+    const cos = Math.cos(figure.heading);
+    const sin = Math.sin(figure.heading);
+    const x = place[0] * figure.mirror;
+    return {
+        x: figure.root.position.x + x * cos + place[2] * sin, y: figure.root.position.y + place[1],
+        z: figure.root.position.z - x * sin + place[2] * cos
+    };
+}
+
+// ---- Poses ----
+
+// A pose says where the hips are, how the body leans forward, turns to its left and rolls, where the head looks, and
+// where the hands and feet are. A batter's also says where the bat is held, which way it points from handle to toe,
+// which way its face looks, and how many hands are on it
+const STAND = {
+    hip: [0, BODY.hip, 0], lean: 0, twist: 0, roll: 0, look: 0, lift: 0,
+    handL: [.25, .86, .04], handR: [-.25, .86, .04], footL: [.11, BODY.ankle, 0], footR: [-.11, BODY.ankle, 0],
+    bat: null
+};
+
+function pose(changes) {
+    return Object.assign({}, STAND, changes);
+}
+
+function mixBat(a, b, t) {
+    if (!a || !b) {
+        return a || b;
+    }
+    return {
+        grip: lerp3(a.grip, b.grip, t), dir: unit3(lerp3(a.dir, b.dir, t), b.dir),
+        face: unit3(lerp3(a.face, b.face, t), b.face), hands: lerp(a.hands, b.hands, t)
+    };
+}
+
+// Part of the way from one pose to another
+function mix(a, b, t) {
+    if (t <= 0) {
+        return a;
+    }
+    if (t >= 1) {
+        return b.bat || !a.bat ? b : Object.assign({}, b, { bat: a.bat });
+    }
+    return {
+        hip: lerp3(a.hip, b.hip, t), lean: lerp(a.lean, b.lean, t), twist: lerp(a.twist, b.twist, t),
+        roll: lerp(a.roll, b.roll, t), look: lerp(a.look, b.look, t), lift: lerp(a.lift, b.lift, t),
+        handL: lerp3(a.handL, b.handL, t), handR: lerp3(a.handR, b.handR, t), footL: lerp3(a.footL, b.footL, t),
+        footR: lerp3(a.footR, b.footR, t), bat: mixBat(a.bat, b.bat, t)
+    };
+}
+
+// The pose at a time among poses keyed by time, eased from each to the next
+function keyed(keys, t) {
+    if (t <= keys[0][0]) {
+        return keys[0][1];
+    }
+    for (let i = 1; i < keys.length; i++) {
+        if (t < keys[i][0]) {
+            return mix(keys[i - 1][1], keys[i][1], smooth(keys[i - 1][0], keys[i][0], t));
+        }
+    }
+    return keys[keys.length - 1][1];
+}
+
+// A stride, at a place in its cycle: legs and arms swing against each other, and more the faster the figure goes
+function running(phase, amount) {
+    const sin = Math.sin(phase);
+    const cos = Math.cos(phase);
+    return pose({
+        hip: [0, BODY.hip - .05 * amount + .05 * amount * Math.abs(cos), 0], lean: .22 * amount,
+        footL: [.11, BODY.ankle + .3 * amount * Math.max(0, cos), .5 * amount * sin],
+        footR: [-.11, BODY.ankle + .3 * amount * Math.max(0, -cos), -.5 * amount * sin],
+        handL: [.25, .86 + .24 * amount, .04 + amount * (.12 - .28 * sin)],
+        handR: [-.25, .86 + .24 * amount, .04 + amount * (.12 + .28 * sin)]
     });
 }
 
-function run(figure, phase) {
-    figure.legL.rotation.x = .9 * Math.sin(phase);
-    figure.legR.rotation.x = -.9 * Math.sin(phase);
-    figure.armL.rotation.x = -.7 * Math.sin(phase);
-    figure.armR.rotation.x = .7 * Math.sin(phase);
-    figure.body.position.y = .06 * Math.abs(Math.cos(phase));
+const READY = pose({
+    hip: [0, .84, -.04], lean: .32, handL: [.2, .74, .3], handR: [-.2, .74, .3], footL: [.2, BODY.ankle, 0],
+    footR: [-.2, BODY.ankle, 0]
+});
+const CLOSE = pose({
+    hip: [0, .62, -.14], lean: .62, handL: [.08, .42, .36], handR: [-.08, .42, .36], footL: [.28, BODY.ankle, .02],
+    footR: [-.28, BODY.ankle, .02]
+});
+const CROUCHED = pose({
+    hip: [0, .42, -.16], lean: .5, handL: [.07, .2, .34], handR: [-.07, .2, .34], footL: [.22, BODY.ankle, .02],
+    footR: [-.22, BODY.ankle, .02]
+});
+const OFFICIATING = pose({ handL: [.07, .86, .17], handR: [-.07, .86, .17] });
+const APPEALING = pose({
+    hip: [0, .86, 0], lean: -.2, handL: [.42, 1.9, .1], handR: [-.42, 1.9, .1], footL: [.24, BODY.ankle, .05],
+    footR: [-.24, BODY.ankle, -.05]
+});
+
+// Arms up and a jump or two, so long after it starts
+function cheering(since) {
+    const seconds = since / 1000;
+    return pose({
+        lean: -.1, handL: [.34, 1.95, .05], handR: [-.34, 1.95, .05],
+        lift: .28 * Math.abs(Math.sin(seconds * 6)) * Math.exp(-seconds * .8)
+    });
 }
 
-// Arms up and a jump or two, from the given moment
-function cheer(figure, since) {
-    if (since <= 0) {
-        return;
+// Going to a catch: the hands go to where the ball will be, the body after them, and all of it at full stretch along
+// the ground when that is too far to reach standing
+function catching(figure, playing, cue) {
+    const ball = seenBy(figure, along(playing.ball, cue.t));
+    const away = Math.hypot(ball[0], ball[2]);
+    const way = away < 1e-6 ? [0, 1] : [ball[0] / away, ball[2] / away];
+    const hands = { handR: ball, handL: add3(ball, [.09, -.02, 0]) };
+    const near = Math.min(away, .35);
+    // The body goes towards the ball but stays behind it, so that the hands are out in front
+    const behind = Math.min(way[1] * near, ball[2] - .34);
+    const low = clamp((1 - ball[1]) * .7, 0, .6);
+    const standing = pose(Object.assign({
+        hip: [way[0] * near * .6, clamp(ball[1] - .1, .48, BODY.hip), behind],
+        lean: clamp(ball[2] * .6, -.3, .8) + low, roll: -clamp(ball[0] * .5, -.6, .6),
+        lift: clamp(ball[1] - 2.05, 0, .5), footL: [.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3],
+        footR: [-.2 + way[0] * near * .5, BODY.ankle, way[1] * near * .3]
+    }, hands));
+    const dive = smooth(.9, 1.8, away);
+    if (dive <= 0) {
+        return standing;
     }
-    var up = -Math.PI * smooth(0, .3, since);
-    figure.armL.rotation.x = up;
-    figure.armR.rotation.x = up;
-    figure.armL.rotation.z = -.3;
-    figure.armR.rotation.z = .3;
-    figure.body.position.y = .3 * Math.abs(Math.sin(since * 6)) * Math.exp(-since * .8);
+    const hip = [ball[0] - way[0] * 1.05, Math.max(.3, ball[1] - .1), ball[2] - way[1] * 1.05];
+    const feet = [hip[0] - way[0] * .8, hip[1] + .05, hip[2] - way[1] * .8];
+    return mix(standing, pose(Object.assign({
+        hip: hip, lean: 1.4 * way[1], roll: -1.4 * way[0], footL: add3(feet, [.1, 0, 0]),
+        footR: add3(feet, [-.1, 0, 0])
+    }, hands)), dive);
 }
 
-function reach(figure, amount) {
-    figure.armL.rotation.x = figure.armR.rotation.x = -1.5 * amount;
+// A right-hander's poses, in which the bowler is to the figure's left (+x) and the off side in front of it (+z).
+// The bat's face is towards the bowler in the stance
+const TOWARDS_BOWLER = 1.25;
+const STANCE = pose({
+    hip: [0, .78, -.1], lean: .45, twist: .15, look: TOWARDS_BOWLER, footL: [.24, BODY.ankle, 0],
+    footR: [-.24, BODY.ankle, 0],
+    bat: { grip: [.04, .76, .24], dir: [-.33, -.94, .04], face: [1, 0, 0], hands: 2 }
+});
+const BACKLIFT = pose({
+    hip: [0, .8, -.1], lean: .45, twist: .1, look: TOWARDS_BOWLER, footL: [.24, BODY.ankle, 0],
+    footR: [-.24, BODY.ankle, 0],
+    bat: { grip: [-.16, .98, .2], dir: [-.6, .75, .28], face: [.75, .6, .1], hands: 2 }
+});
+// The bat carried at the non-striker's end, and raised to the crowd
+const CARRYING = pose({
+    handL: [.28, .8, .1], bat: { grip: [.28, .8, .1], dir: [.04, -.99, .12], face: [0, 0, 1], hands: 1 }
+});
+const SALUTING = pose({
+    lean: -.06, bat: { grip: [.36, 1.72, .12], dir: [.12, .99, 0], face: [0, 0, 1], hands: 1 }
+});
+
+// Where the hands must be for the middle of the bat to be at a place, as near as the arms can get them
+function gripFor(place, dir, chest) {
+    const unit = unit3(dir, [0, -1, 0]);
+    const grip = add3(place, unit, -BAT.middle + BAT.grip + .05);
+    const from = [grip[0] - chest[0], grip[1] - chest[1], grip[2] - chest[2]];
+    const far = length3(from);
+    return far > .58 ? add3(chest, from, .58 / far) : grip;
 }
 
-// The fielders of a field with two slips, for a right-hander, each where they start
-var FIELD = {
-    keeper: [.35, 19.2], firstSlip: [1.6, 19.6], secondSlip: [2.7, 19.3], gully: [7.5, 16], point: [28, 10],
-    cover: [25, -10], midOff: [12, -26], midOn: [-12, -26], midwicket: [-25, -2], fineLeg: [-24, 50]
-};
-
-// The path of a delivery, from the hand, off the pitch and on to where it is met. o has the ball's release, where it
-// lands, how far it swings (towards +x), and where it is at the batter
-function delivery(o) {
-    var released = 2.2;
-    var flight = .72;
-    var from = { x: o.releaseX, y: 2.15, z: -8.9 };
-    var pitched = released + flight * (o.landZ - from.z) / (o.atZ - from.z);
-    return {
-        released: released, pitched: pitched, met: released + flight,
-        at: function (t) {
-            if (t < pitched) {
-                var s = (t - released) / (pitched - released);
-                // Swing is late: the ball sets off for a spot short of where the swing takes it
-                return new THREE.Vector3(from.x + (o.landX - o.swing - from.x) * s + o.swing * s * s,
-                        from.y * (1 - s) * (1 + .45 * s) + BALL_RADIUS, lerp(from.z, o.landZ, s));
-            }
-            var u = (t - pitched) / (released + flight - pitched);
-            return new THREE.Vector3(lerp(o.landX, o.atX, u), o.atY * u + o.pop * u * (1 - u) + BALL_RADIUS * (1 - u),
-                    lerp(o.landZ, o.atZ, u));
+// The two ends of a stroke: the bat meeting the ball, and where it finishes. The ball's place is where the script
+// has it when the bat is played, as the batter sees it
+function stroke(kind, ball, bowled) {
+    const stride = clamp(ball[0] - .15, .3, .85);
+    const across = clamp(ball[2] - .15, -.1, .35);
+    const forward = {
+        hip: [stride * .5, .76, across * .4 - .06], lean: .52, twist: .2, look: TOWARDS_BOWLER,
+        footL: [stride, BODY.ankle, across], footR: [-.24, BODY.ankle, 0]
+    };
+    const back = {
+        hip: [-.2, .86, -.02], lean: .3, twist: .2, look: TOWARDS_BOWLER, footL: [.06, BODY.ankle, .02],
+        footR: [-.42, BODY.ankle, .05]
+    };
+    const played = function (body, dir, face, at) {
+        const made = pose(body);
+        made.bat = { grip: gripFor(at || ball, dir, onBody(made, 0, BODY.shoulder - .1)), dir: dir, face: face,
+            hands: 2 };
+        return made;
+    };
+    const finished = function (body, grip, dir, face) {
+        return pose(Object.assign({}, body, { bat: { grip: grip, dir: dir, face: face, hands: 2 } }));
+    };
+    let met;
+    switch (kind) {
+        case "LEAVE":
+            // The bat is taken up and out of the ball's way
+            met = finished({
+                hip: [stride * .35, .84, -.04], lean: .25, twist: .1, look: TOWARDS_BOWLER,
+                footL: [stride * .7, BODY.ankle, 0], footR: [-.24, BODY.ankle, 0]
+            }, [-.05, 1.3, .1], [-.3, .94, .12], [.9, .3, 0]);
+            return [met, met];
+        case "BACK":
+            met = played(back, [-.12, -.99, 0], [.99, -.12, 0]);
+            return [met, met];
+        case "DRIVE":
+            met = played(forward, [-.15, -.99, 0], [.99, -.15, 0]);
+            return [met, finished(Object.assign({}, forward, { lean: .3, twist: .7 }),
+                    [stride * .5 + .3, 1.45, across + .15], [.35, .85, -.4], [.5, -.5, -.7])];
+        case "LOFT":
+            met = played(Object.assign({}, forward, { lean: .35 }), [.22, -.97, 0], [.97, .22, 0]);
+            return [met, finished(Object.assign({}, forward, { lean: .05, twist: 1 }),
+                    [stride * .5 + .12, 1.6, across], [-.55, .6, -.55], [.6, .2, -.75])];
+        case "CUT":
+            met = played(Object.assign({}, back, { lean: .45, twist: -.15 }), [.2, -.12, .97], [.95, -.25, -.2]);
+            return [met, finished(Object.assign({}, back, { lean: .4, twist: .5 }), [.1, 1.12, .32],
+                    [.9, .2, .4], [.4, -.2, -.9])];
+        case "PULL":
+            met = played(Object.assign({}, back, { twist: 1.1, lean: .15, footL: [.16, BODY.ankle, -.22] }),
+                    [.55, .05, .83], [.83, 0, -.55]);
+            return [met, finished(Object.assign({}, back, { twist: 1.9, lean: .1, footL: [.16, BODY.ankle, -.22] }),
+                    [-.02, 1.38, -.28], [-.6, .45, -.65], [-.6, 0, .75])];
+        case "SWEEP": {
+            const kneeling = {
+                hip: [.26, .5, 0], lean: .6, twist: .7, look: TOWARDS_BOWLER - .7,
+                footL: [.62, BODY.ankle, .05], footR: [-.32, BODY.ankle, 0]
+            };
+            met = played(kneeling, [.75, -.3, .58], [.6, .2, -.75]);
+            return [met, finished(Object.assign({}, kneeling, { twist: 1.4 }), [.14, .92, -.3], [-.3, .35, -.9],
+                    [-.8, 0, .5])];
         }
-    };
+        case "MISS":
+            // Outside the line of a ball that goes on to bowl the batter, and inside one that goes past the edge
+            met = played(forward, [-.28, -.96, 0], [.96, -.28, 0], add3(ball, [0, 0, bowled ? .16 : -.16]));
+            return [met, met];
+        default:
+            met = played(forward, [-.28, -.96, 0], [.96, -.28, 0]);
+            return [met, met];
+    }
 }
 
-// Each moment says where the ball is after it's met, what the bat does, what the fielders do, and how it's filmed
-function bowled() {
-    var ball = delivery({ releaseX: -.75, landX: .42, landZ: 4.2, swing: .3, atX: .1143, atY: .58, atZ: STUMPS_Z,
-        pop: .12 });
-    return {
-        title: "Bowled him!", text: "38.2 Hartley to Okafor: swings in late, nips back, and the off stump is gone",
-        ball: ball, bat: { stroke: .1, through: .35 }, wicketAt: ball.met, end: ball.met + 1.6,
-        after: function (since) {
-            return new THREE.Vector3(.1143 + .25 * since, Math.max(BALL_RADIUS, .58 + .6 * since - 4.9 * since * since),
-                    STUMPS_Z + 5 * (1 - Math.exp(-1.3 * since)));
-        },
-        cuts: [
-            { from: 1, to: ball.met + 1.1, rate: 1, camera: "behindArm" },
-            { from: ball.released - .05, to: ball.met + 1.5, rate: .3, camera: "stumps", replay: true }
-        ]
-    };
+// ---- Who does what, and when ----
+
+// Stands a figure where its track has it, facing the way it is going, or the given way when it's standing. It
+// gives back how the figure is moving
+function place(figure, track, t, rest, turnsAt) {
+    const where = along(track, t);
+    const motion = moving(track, t);
+    const going = smooth(turnsAt, turnsAt + 1.6, motion.speed);
+    figure.heading = going > 0 ? rest + turn(rest, Math.atan2(motion.x, motion.z)) * going : rest;
+    figure.root.position.set(where.x, where.y, where.z);
+    figure.root.rotation.y = figure.heading;
+    figure.root.scale.x = figure.mirror;
+    return { where: where, speed: motion.speed, gone: where.gone };
 }
 
-function caught() {
-    var ball = delivery({ releaseX: -.75, landX: .5, landZ: 3.4, swing: -.2, atX: .62, atY: .95, atZ: 8.9, pop: .2 });
-    var hands = new THREE.Vector3(2.3, .95, 19.1);
-    var edge = .5;
-    return {
-        title: "Caught at second slip!", text: "12.5 Hartley to Okafor: leaves him off the seam, takes the edge",
-        ball: ball, bat: { stroke: .1, through: .55 }, wicketAt: ball.met + edge, catcher: "secondSlip", hands: hands,
-        edge: edge, end: ball.met + 2.6,
-        after: function (since) {
-            if (since < edge) {
-                var u = since / edge;
-                var p = new THREE.Vector3(.62, .95 + BALL_RADIUS, 8.9).lerp(hands, u);
-                p.y += .25 * u * (1 - u);
-                return p;
-            }
-            // Held, then thrown up
-            var thrown = since - edge - .45;
-            var up = thrown > 0 ? Math.max(0, 9 * thrown - 4.9 * thrown * thrown) : 0;
-            return new THREE.Vector3(hands.x, (thrown > 0 ? 2.1 : hands.y) + up, hands.z);
-        },
-        cuts: [
-            { from: 1, to: ball.met + 1.5, rate: 1, camera: "behindArm" },
-            { from: ball.pitched - .1, to: ball.met + 2.5, rate: .3, camera: "slips", replay: true }
-        ]
-    };
+// Lifts a figure by its pose's jump, and keeps its shadow on the grass under its hips
+function finish(figure, made) {
+    figure.root.position.y += made.lift;
+    figure.shadow.position.set(made.hip[0], .02 - figure.root.position.y, made.hip[2]);
+    strike(figure, made);
 }
 
-function six() {
-    var ball = delivery({ releaseX: -.75, landX: .05, landZ: 6.4, swing: .1, atX: .05, atY: .75, atZ: 8.8, pop: .1 });
-    var hit = new THREE.Vector3(.05, .75, 8.8);
-    var lands = new THREE.Vector3(-24, 0, -75);
-    lands.y = standHeightAt(lands.x, lands.z) + .5;
-    var hang = 4.4;
-    var lift = (lands.y - hit.y + 4.9 * hang * hang) / hang;
-    return {
-        title: "Six!", text: "17.3 Hartley to Okafor: too full, and that's gone a long way back over long on",
-        ball: ball, bat: { stroke: 2.5, through: .2 }, end: ball.met + hang + 1.6,
-        after: function (since) {
-            if (since >= hang) {
-                return lands.clone();
-            }
-            var p = hit.clone().lerp(lands, since / hang);
-            p.y = hit.y + lift * since - 4.9 * since * since;
-            return p;
-        },
-        cuts: [
-            { from: 1, to: ball.met + .3, rate: 1, camera: "behindArm" },
-            { from: ball.met + .3, to: ball.met + hang + 1.5, rate: 1, camera: "behindBatter" }
-        ]
-    };
+// How far into celebrating a figure is, which those further from the middle start a little later, or less than
+// nothing before it starts
+function celebrating(playing, t, where, fieldingSide) {
+    const cue = playing.cues.CELEBRATE;
+    if (!cue || playing.wicket !== fieldingSide) {
+        return -1;
+    }
+    return t - cue.t - 150 - Math.hypot(where.x, where.z - STUMPS_Z) * 8;
 }
 
-function four() {
-    var ball = delivery({ releaseX: -.75, landX: .55, landZ: 5.6, swing: -.1, atX: .6, atY: .55, atZ: 8.6, pop: .1 });
-    var hit = new THREE.Vector3(.6, 0, 8.6);
-    var way = new THREE.Vector3(1, 0, -.02).normalize();
-    var toRope = 62.5;
-    var time = 3.3;
-    return {
-        title: "Four!", text: "24.1 Hartley to Okafor: width, and he threads it between point and cover",
-        ball: ball, bat: { stroke: 1.7, through: .2 }, chasers: ["point", "cover"], hit: hit, way: way,
-        end: ball.met + time + 1.2,
-        after: function (since) {
-            var u = Math.min(1, since / time);
-            // It slows across the outfield, and dies against the boards
-            var gone = toRope * (1.5 * u - .5 * u * u) + (since > time ? 4 * (1 - Math.exp(-2 * (since - time))) : 0);
-            var p = hit.clone().addScaledVector(way, gone);
-            p.y = BALL_RADIUS + .35 * Math.abs(Math.sin(since * 9)) * Math.exp(-since * 2.2);
-            return p;
-        },
-        cuts: [
-            { from: 1, to: ball.met + .3, rate: 1, camera: "behindArm" },
-            { from: ball.met + .3, to: ball.met + time + 1.1, rate: 1, camera: "high" }
-        ]
-    };
+// How much a figure is appealing, which lasts until the answer or a second or two
+function appealing(playing, t) {
+    const cue = playing.cues.APPEAL;
+    if (!cue) {
+        return 0;
+    }
+    const until = playing.cues.FINGER ? playing.cues.FINGER.t + 300 : cue.t + 1600;
+    return smooth(cue.t, cue.t + 260, t) * (1 - smooth(until, until + 450, t));
 }
 
-var MOMENTS = { bowled: bowled, caught: caught, six: six, four: four };
+function strideOf(playing) {
+    return playing.cast.bowlerPace === "FAST" ? 2.9 : playing.cast.bowlerPace === "SPIN" ? 2 : 2.5;
+}
 
-// Where each camera is, what it looks at, and its lens, given where the ball is
-var CAMERAS = {
-    behindArm: function () {
-        return { from: [0, 15, -84], at: [0, .9, 2.5], fov: 6.4 };
+// The script's catch or drop for an actor, if it has one
+function catchOf(playing, actor) {
+    const cues = playing.cues;
+    return cues.CATCH && cues.CATCH.actor === actor ? cues.CATCH : cues.DROP && cues.DROP.actor === actor ? cues.DROP
+            : null;
+}
+
+// A pose with the going to a catch laid over it, when the time for that has come
+function reaching(figure, playing, cue, made, t) {
+    const going = smooth(cue.t - 420, cue.t - 40, t);
+    // A catch that is dropped is let go of at once
+    const held = cue.kind === "DROP" ? 1 - smooth(cue.t + 100, cue.t + 500, t) : 1;
+    return going * held > 0 ? mix(made, catching(figure, playing, cue), going * held) : made;
+}
+
+// A pose with the celebrating of a wicket laid over it. The catcher keeps hold of the ball, and holds it up
+function cheered(playing, made, t, where, cue) {
+    const since = celebrating(playing, t, where, true);
+    if (since <= 0) {
+        return made;
+    }
+    const up = cheering(since);
+    if (cue && cue.kind === "CATCH") {
+        up.handR = [-.3, 2, .1];
+    }
+    return mix(made, up, smooth(0, 300, since));
+}
+
+// The bowler runs in as the track has it, and bowls so that the hand comes over as the script lets the ball go
+function poseBowler(figure, playing, t) {
+    const track = playing.tracks.bowler;
+    figure.mirror = playing.cast.bowlerLeftArm ? -1 : 1;
+    const appeal = appealing(playing, t);
+    const umpire = playing.tracks.umpire ? along(playing.tracks.umpire, t) : { x: 0, z: -STUMPS_Z - 2 };
+    const here = along(track, t);
+    // An appeal is made to the umpire, who is behind the bowler
+    const rest = turn(0, Math.atan2(umpire.x - here.x, umpire.z - here.z)) * appeal;
+    const motion = place(figure, track, t, rest, .8);
+    const run = smooth(.5, 4.5, motion.speed);
+    let made = mix(STAND, running(motion.gone / strideOf(playing) * 2 * Math.PI, run), smooth(0, .3, run));
+
+    const pace = playing.cast.bowlerPace;
+    const slow = pace === "SPIN" ? 1.15 : 1;
+    const since = (t - playing.released) / slow;
+    const acting = smooth(-600, -400, since) * (1 - smooth(260, 620, since));
+    if (acting > 0) {
+        const leap = pace === "FAST" ? .24 : pace === "SPIN" ? .03 : .13;
+        const sideOn = pace === "SPIN" ? -.8 : -1.1;
+        const gather = pose({
+            hip: [0, .9, 0], lean: -.2, twist: sideOn, handL: [.15, 1.95, .3],
+            footR: [-.1, BODY.ankle, -.15], footL: [.1, .5, .45]
+        });
+        const landed = pose({
+            hip: [0, .88, .3], lean: .35, twist: .1, roll: -.22, handL: [.27, .95, -.05],
+            footL: [.1, BODY.ankle, .7], footR: [-.1, .2, -.45]
+        });
+        const through = pose({
+            hip: [0, .84, .2], lean: pace === "SPIN" ? .45 : .8, twist: .9, handL: [.3, .9, -.3],
+            footL: [.1, BODY.ankle, -.2], footR: [-.1, .25, .5]
+        });
+        const action = keyed([[-320, gather], [0, landed], [280, through]], since);
+        // The bowling arm comes over straight, from down behind the bowler to straight up as the ball goes
+        const angle = keyedNumber([[-320, -3.05], [-160, -1.66], [0, .14], [160, 2.1], [340, 3.05]], since);
+        const shoulder = onBody(action, -BODY.halfShoulders, BODY.shoulder);
+        const length = BODY.upperArm + BODY.forearm;
+        let hand = add3(shoulder, [-.05, Math.cos(angle) * length, Math.sin(angle) * length]);
+        const first = playing.ball ? playing.ball.keys[0] : null;
+        if (first) {
+            // At the moment it's let go, the hand is where the script's ball starts
+            hand = lerp3(hand, seenBy(figure, first), 1 - clamp(Math.abs(since) / 110));
+        }
+        action.handR = hand;
+        action.lift = leap * Math.sin(Math.PI * clamp((since + 580) / 260));
+        made = mix(made, action, acting);
+    }
+    // A bowler can catch one off their own bowling
+    const cue = playing.ball ? catchOf(playing, "bowler") : null;
+    if (cue) {
+        made = reaching(figure, playing, cue, made, t);
+    }
+    finish(figure, cheered(playing, mix(made, APPEALING, appeal), t, motion.where, cue));
+}
+
+function keyedNumber(keys, t) {
+    if (t <= keys[0][0]) {
+        return keys[0][1];
+    }
+    for (let i = 1; i < keys.length; i++) {
+        if (t < keys[i][0]) {
+            return lerp(keys[i - 1][1], keys[i][1], (t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
+        }
+    }
+    return keys[keys.length - 1][1];
+}
+
+// A bat carried while running: in the top hand, pointing ahead
+function carried(made) {
+    return Object.assign({}, made, {
+        bat: { grip: made.handL, dir: [0, -.45, .9], face: [0, 1, 0], hands: 1 }
+    });
+}
+
+// The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
+// so that the bat is where the script's ball is when it gets there
+function poseStriker(figure, playing, t) {
+    const left = !!playing.cast.strikerLeftHanded;
+    figure.mirror = left ? -1 : 1;
+    const motion = place(figure, playing.tracks.striker, t, left ? -Math.PI / 2 : Math.PI / 2, 2);
+    let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
+    const cue = playing.cues.BAT;
+    if (cue && playing.ball) {
+        const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), !!playing.cues.STUMPS);
+        const body = mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t));
+        // The bat comes down faster than the feet move, and is at its quickest as it meets the ball
+        const down = Math.pow(clamp((t - cue.t + 240) / 240), 2);
+        made = Object.assign({}, body, { bat: mixBat(made.bat, ends[0].bat, down) });
+        made = mix(made, ends[1], smooth(cue.t, cue.t + 340, t));
+    }
+    const run = smooth(2, 4.5, motion.speed);
+    if (run > 0) {
+        made = mix(made, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), run);
+    }
+    const cheer = celebrating(playing, t, motion.where, false);
+    if (cheer > 0) {
+        made = mix(made, SALUTING, smooth(0, 450, cheer));
+    }
+    finish(figure, made);
+}
+
+function poseNonStriker(figure, playing, t) {
+    const motion = place(figure, playing.tracks.nonStriker, t, 0, 1.2);
+    const run = smooth(.6, 4.5, motion.speed);
+    finish(figure, mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run)));
+}
+
+// The way from one place to another, as a heading
+function towards(from, to) {
+    return Math.atan2(to.x - from.x, to.z - from.z);
+}
+
+// A fielder watches the striker until the ball is hit and the ball after that, waits low when close to the bat,
+// runs as its track has it, and goes to a catch the script gives it. The keeper is one who starts crouched
+function poseFielder(figure, playing, actor, t, ball) {
+    const track = playing.tracks[actor];
+    const keeper = actor === "keeper";
+    const here = along(track, t);
+    const striker = playing.tracks.striker ? along(playing.tracks.striker, t) : { x: 0, z: CREASE_Z };
+    let rest = towards(here, striker);
+    const hit = playing.cues.BAT;
+    if (ball && hit) {
+        // Not a ball that is on top of the fielder, which has no way to look
+        const watching = smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(ball.x - here.x, ball.z - here.z));
+        rest += turn(rest, towards(here, ball)) * watching;
+    }
+    const motion = place(figure, track, t, rest, .8);
+    const near = 1 - smooth(11, 16, Math.hypot(here.x - striker.x, here.z - striker.z));
+    let made = mix(READY, CLOSE, near);
+    if (keeper) {
+        const rises = playing.cues.PITCH ? playing.cues.PITCH.t : playing.released + 200;
+        made = mix(CROUCHED, CLOSE, smooth(rises - 100, rises + 250, t));
+    }
+    const run = smooth(.6, 5, motion.speed);
+    made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
+
+    const cue = playing.ball ? catchOf(playing, actor) : null;
+    if (cue) {
+        made = reaching(figure, playing, cue, made, t);
+    } else if (keeper && ball) {
+        // The keeper's gloves go to a ball that comes within reach
+        const chest = fromFigure(figure, [0, 1, .2]);
+        const reach = 1 - smooth(.8, 1.7, Math.hypot(ball.x - chest.x, ball.y - chest.y, ball.z - chest.z));
+        if (reach > 0) {
+            const gloves = seenBy(figure, ball);
+            made = mix(made, Object.assign({}, made, {
+                handL: add3(gloves, [.06, 0, 0]), handR: add3(gloves, [-.06, 0, 0]),
+                hip: [made.hip[0], clamp(gloves[1] + .1, .45, made.hip[1]), made.hip[2]]
+            }), reach);
+        }
+    }
+    if (keeper || near > 0) {
+        made = mix(made, APPEALING, appealing(playing, t) * (keeper ? 1 : near));
+    }
+    finish(figure, cheered(playing, made, t, motion.where, cue));
+}
+
+// An umpire stands and watches, gives the batter out when the script has it, and the one at the bowler's end
+// signals a boundary once the ball is over the rope
+function poseUmpire(figure, playing, actor, t) {
+    const track = playing.tracks[actor];
+    const here = along(track, t);
+    const striker = playing.tracks.striker ? along(playing.tracks.striker, t) : { x: 0, z: CREASE_Z };
+    place(figure, track, t, actor === "umpire" ? 0 : towards(here, striker), .8);
+    let made = OFFICIATING;
+    const finger = playing.cues.FINGER;
+    if (finger && (finger.actor || "umpire") === actor) {
+        made = mix(made, pose({ handL: OFFICIATING.handL, handR: [-.2, 1.98, .2] }),
+                smooth(finger.t, finger.t + 380, t));
+    }
+    const rope = playing.cues.ROPE;
+    if (rope && actor === "umpire" && playing.ball) {
+        const since = t - rope.t - 500;
+        // Over the rope in the air is six, with both arms up, and along the ground four, with one waved across
+        const signal = along(playing.ball, rope.t).y > .5 ? pose({ handL: [.22, 1.98, .06], handR: [-.22, 1.98, .06] })
+                : pose({ handL: OFFICIATING.handL, handR: [-.2 + .4 * Math.sin(since / 140), 1.3, .45] });
+        made = mix(made, signal, smooth(0, 350, since));
+    }
+    finish(figure, made);
+}
+
+// ---- Cameras ----
+
+// Where each kind of shot is filmed from, what it looks at and its lens. Each is worked out from the script, so
+// that it frames what happens wherever the director put it
+const CAMERAS = {
+    BEHIND_ARM: function (view) {
+        const back = view.rope + 20;
+        return { from: [0, 15, -back], at: [0, .9, 2.5], fov: 2 * Math.atan(4.84 / (back + 2.5)) * 180 / Math.PI };
     },
-    stumps: function () {
-        return { from: [6.6, 1.1, 6.6], at: [0, .7, STUMPS_Z + .2], fov: 30 };
+    // Square of the wicket on the side the striker faces. When the ball goes on behind the wicket it moves round in
+    // front of square and looks back, so that the catchers there are side by side and not in each other's way
+    SIDE_ON: function (view) {
+        if (view.furthest > STUMPS_Z + 3) {
+            const far = Math.min(view.furthest, STUMPS_Z + 14);
+            return {
+                from: [view.off * 7.5, 2.4, CREASE_Z - 11], at: [view.off * .5, 1, (CREASE_Z + far) / 2 - .5],
+                fov: 24
+            };
+        }
+        return { from: [view.off * 11, 2.2, CREASE_Z + .3], at: [0, .95, CREASE_Z + .3], fov: 22 };
     },
-    slips: function () {
-        return { from: [7.5, 2.4, -2], at: [1.3, 1, 14.5], fov: 17 };
+    // Low and close to the striker's stumps, from the side the striker faces
+    STUMP: function (view) {
+        return { from: [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at: [0, .7, STUMPS_Z + .2], fov: 30 };
     },
-    behindBatter: function (ball) {
-        // Looking under the ball, so the ground it is flying over stays in the picture
-        return { from: [5, 4.5, 30], at: [ball.x, ball.y * .45, ball.z], fov: 40 };
+    // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
+    // flying over stays in the picture
+    FOLLOW_BALL: function (view, ball) {
+        const from = [view.striker.x - view.away[0] * 22 + view.away[1] * 5, 4.5,
+            view.striker.z - view.away[1] * 22 - view.away[0] * 5];
+        const far = Math.hypot(ball.x - from[0], ball.z - from[2]);
+        // The lens closes in as the ball goes away, but never so far that the ball is out of the top of the picture
+        const fov = Math.max(clamp(1200 / far, 12, 40), 2 * Math.atan(.6 * ball.y / far) * 180 / Math.PI);
+        return { from: from, at: [ball.x, ball.y * .55, ball.z], fov: fov };
     },
-    high: function (ball) {
-        return { from: [-22, 26, 34], at: [ball.x * .75, 0, ball.z * .75], fov: 34 };
+    WIDE: function (view, ball) {
+        return {
+            from: [view.striker.x - view.away[0] * 38 - view.away[1] * 16, 26,
+                view.striker.z - view.away[1] * 38 + view.away[0] * 16],
+            at: [ball.x * .75, 0, ball.z * .75], fov: 34
+        };
     }
 };
 
-function start() {
-    var canvas = document.getElementById("stage");
-    var query = new URLSearchParams(location.search);
-    var renderer;
-    try {
-        // A single frame has to outlast the drawing of it, to be there for a screenshot
-        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: query.has("w") });
-    } catch (e) {
-        document.getElementById("failed").classList.remove("hidden");
-        document.getElementById("caption").classList.add("hidden");
-        return;
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// What the cameras need to know of a script and a shot of it
+function viewOf(playing, shot) {
+    const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
+    const keys = playing.ball ? playing.ball.keys : [];
+    const last = keys.length ? keys[keys.length - 1] : { x: 0, z: -1 };
+    const away = unit3([last.x - striker.x, 0, last.z - striker.z], [0, 0, -1]);
+    let furthest = STUMPS_Z;
+    keys.forEach(function (key) {
+        if (key.t >= shot.fromMs && key.t <= shot.toMs) {
+            furthest = Math.max(furthest, key.z);
+        }
+    });
+    return {
+        rope: playing.script.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
+        away: [away[0], away[2]], furthest: furthest
+    };
+}
 
-    var scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9ccbf0);
+// ---- The stage ----
+
+const UNSUPPORTED = "This browser can't draw the moment";
+
+/**
+ * Builds the stage in an element, which it fills. There is one for a page: it is built once, and each moment is
+ * played on it.
+ *
+ * It gives back:
+ * - supported: whether moments can be played. When they can't, play refuses, and the caller keeps its flourish.
+ * - play(script, options): plays a MomentScript through its camera shots, and gives a promise of { skipped } that
+ *   is kept when it has been watched or skipped, and broken when it can't be drawn.
+ * - frame(script, options): draws one frame and gives back its canvas: the frame options.watchedMs into the shots,
+ *   or the script's time options.atMs. The canvas only holds the picture until the browser next draws.
+ * - skip(): ends the moment being played.
+ * - dispose(): frees everything, for a page that is done with it.
+ *
+ * In both, options.camera films it all from one camera instead of the script's: a kind of shot, or
+ * { from, at, fov }.
+ */
+export function createStage(container) {
+    const canvas = document.createElement("canvas");
+    // The result is told to screen readers by the page, so the picture is hidden from them
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.style.cssText = "display:block;width:100%;height:100%";
+    let renderer;
+    try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    } catch (e) {
+        return {
+            supported: false,
+            play: function () {
+                return Promise.reject(new Error(UNSUPPORTED));
+            },
+            frame: function () {
+                return null;
+            },
+            skip: function () {
+            },
+            dispose: function () {
+            }
+        };
+    }
+    const frameElement = document.createElement("div");
+    frameElement.style.cssText = "position:relative;width:100%;height:100%;overflow:hidden";
+    const tag = document.createElement("div");
+    tag.textContent = "REPLAY";
+    tag.setAttribute("aria-hidden", "true");
+    tag.style.cssText = "position:absolute;right:12px;top:12px;padding:4px 10px;border-radius:4px;color:#fff;"
+            + "background:#c22;font:700 .85rem system-ui,sans-serif;letter-spacing:.1em;display:none";
+    frameElement.appendChild(canvas);
+    frameElement.appendChild(tag);
+    container.appendChild(frameElement);
+    // Sharp enough on a dense screen without drawing four times the pixels
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(PLAIN.sky);
     scene.add(new THREE.HemisphereLight(0xdcecff, 0x4a6b3c, 1.5));
-    var sun = new THREE.DirectionalLight(0xfff2d8, 1.8);
+    const sun = new THREE.DirectionalLight(0xfff2d8, 1.8);
     sun.position.set(40, 80, -30);
     scene.add(sun);
-    var camera = new THREE.PerspectiveCamera(30, 1, .3, 600);
+    const camera = new THREE.PerspectiveCamera(30, 1, .3, 700);
+    scene.add(buildMiddle());
+    const wickets = [buildStumps(scene, STUMPS_Z), buildStumps(scene, -STUMPS_Z)];
+    let surround = null;
+    let surroundOf = null;
 
-    buildGround(scene);
-    buildStands(scene);
-    var wicket = buildStumps(scene, STUMPS_Z);
-    buildStumps(scene, -STUMPS_Z);
-
-    var whites = 0xf3efe2;
-    var fielders = {};
-    Object.keys(FIELD).forEach(function (name) {
-        fielders[name] = buildFigure(scene, whites, whites, AWAY);
+    // The sides' colours, which each figure's parts share, so that a cast with colours of its own changes them all
+    const colours = {
+        skin: new THREE.MeshLambertMaterial({ color: 0xd9a47a }),
+        whites: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
+        pads: new THREE.MeshLambertMaterial({ color: 0xfbfaf4 }),
+        boots: new THREE.MeshLambertMaterial({ color: 0xe6e6e6 }),
+        dark: new THREE.MeshLambertMaterial({ color: 0x22262e }),
+        batting: new THREE.MeshLambertMaterial({ color: PLAIN.batting }),
+        fielding: new THREE.MeshLambertMaterial({ color: PLAIN.fielding }),
+        gloves: new THREE.MeshLambertMaterial({ color: 0xc9762f }),
+        coat: new THREE.MeshLambertMaterial({ color: 0xf6f6f2 }),
+        hat: new THREE.MeshLambertMaterial({ color: 0xf1ead6 })
+    };
+    const fielderKit = {
+        shirt: colours.whites, legs: colours.whites, skin: colours.skin, boots: colours.boots, cap: colours.fielding,
+        dark: colours.dark
+    };
+    const batterKit = Object.assign({}, fielderKit, {
+        cap: colours.batting, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
+        sticker: PLAIN.batting, sleeves: true
     });
-    var bowler = buildFigure(scene, whites, whites, AWAY);
-    var striker = buildFigure(scene, whites, whites, HOME);
-    var nonStriker = buildFigure(scene, whites, whites, HOME);
-    var umpire = buildFigure(scene, 0x20242c, 0x20242c, 0xf3efe2);
-    // The bat swings from the hands, in the plane of the pitch
-    var bat = new THREE.Group();
-    bat.position.set(0, .95, .32);
-    var blade = mesh(new THREE.BoxGeometry(.11, .86, .05), 0xe3c58a);
-    blade.position.y = -.43;
-    bat.add(blade);
-    striker.body.add(bat);
+    const umpireKit = Object.assign({}, fielderKit, {
+        shirt: colours.coat, legs: colours.dark, cap: colours.hat, hat: "wide", boots: colours.dark, sleeves: true
+    });
+    const figures = {
+        bowler: buildFigure(scene, fielderKit),
+        striker: buildFigure(scene, batterKit),
+        nonStriker: buildFigure(scene, batterKit),
+        keeper: buildFigure(scene, Object.assign({}, fielderKit, { pads: colours.pads, gloves: colours.gloves })),
+        umpire: buildFigure(scene, umpireKit),
+        squareLegUmpire: buildFigure(scene, umpireKit)
+    };
+    const fielders = [];
+    for (let i = 0; i < 9; i++) {
+        fielders.push(buildFigure(scene, fielderKit));
+    }
 
-    var ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), 0xb3171d);
+    const ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), 0xb3171d);
     scene.add(ball);
-    var ballShadow = shadow(.09);
+    const ballShadow = shadow(.09);
     scene.add(ballShadow);
-    var TRAIL = 22;
-    var trail = new THREE.Line(new THREE.BufferGeometry().setAttribute("position",
+    const TRAIL = 22;
+    const trail = new THREE.Line(new THREE.BufferGeometry().setAttribute("position",
             new THREE.BufferAttribute(new Float32Array(TRAIL * 3), 3)),
             new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55 }));
     trail.frustumCulled = false;
     scene.add(trail);
 
-    var moment = null;
-
-    // Where the ball is at a time in the script, or null while it's still in the bowler's hand
-    function ballAt(t) {
-        if (t < moment.ball.released) {
-            return null;
-        }
-        return t < moment.ball.met ? moment.ball.at(t) : moment.after(t - moment.ball.met);
-    }
-
-    function poseBowler(t) {
-        var released = moment.ball.released;
-        var z = t < released ? -9.3 - (released - t) * 6.5 : -9.3 + 4 * (1 - Math.exp(-(t - released) * 1.6));
-        place(bowler, -.75, z, -.75, 100);
-        if (t < released + .9) {
-            run(bowler, t * 9);
-        }
-        var action = (t - (released - .3)) / .6;
-        if (action > 0 && action < 1) {
-            // Over the top: the arm is straight up as the ball goes
-            bowler.armR.rotation.x = -2 * Math.PI + 2 * Math.PI * action;
-            bowler.armL.rotation.x = -1.2 * (1 - action);
-        }
-        if (moment.wicketAt) {
-            cheer(bowler, t - moment.wicketAt - .15);
-        }
-    }
-
-    function poseStriker(t) {
-        place(striker, -.28, STUMPS_Z - 1.15, 100, STUMPS_Z - 1.15);
-        reach(striker, .5);
-        var met = moment.ball.met;
-        // Picked up as the bowler lets go, then through the line of the ball
-        var lifted = lerp(-.35, -1.9, smooth(moment.ball.released - .2, moment.ball.released + .25, t));
-        var swing = smooth(met - .2, met + moment.bat.through, t);
-        bat.rotation.z = lerp(lifted, moment.bat.stroke, swing);
-        striker.legL.rotation.z = -.35 * smooth(met - .3, met - .05, t);
-    }
-
-    function poseFielders(t) {
-        var since = t - moment.ball.met;
-        Object.keys(FIELD).forEach(function (name) {
-            var figure = fielders[name];
-            var x = FIELD[name][0];
-            var z = FIELD[name][1];
-            place(figure, x, z, 0, STUMPS_Z - 1.2);
-            var chasing = moment.chasers && moment.chasers.indexOf(name) >= 0;
-            if (chasing && since > .25) {
-                // Towards where the ball will pass nearest, as fast as a fielder runs
-                var along = Math.max(0, (x - moment.hit.x) * moment.way.x + (z - moment.hit.z) * moment.way.z) + 14;
-                var targetX = moment.hit.x + moment.way.x * along;
-                var targetZ = moment.hit.z + moment.way.z * along;
-                var far = Math.hypot(targetX - x, targetZ - z);
-                var gone = Math.min(far, 7.5 * (since - .25));
-                place(figure, x + (targetX - x) * gone / far, z + (targetZ - z) * gone / far, targetX, targetZ);
-                if (gone < far) {
-                    run(figure, since * 10);
-                }
-            } else if (name === moment.catcher) {
-                var moved = smooth(0, moment.edge, since);
-                place(figure, lerp(x, moment.hands.x + .1, moved), lerp(z, moment.hands.z + .25, moved), 0, 9);
-                reach(figure, since < moment.edge + .45 ? moved : 0);
-                cheer(figure, since - moment.edge - .45);
-            } else if (name === "keeper" || name === "firstSlip" || name === "secondSlip" || name === "gully") {
-                reach(figure, .4);
+    // Builds the ground the script is played at, unless the last one was played there too
+    function dress(script) {
+        const ground = JSON.stringify(script.ground);
+        if (ground !== surroundOf) {
+            if (surround) {
+                scene.remove(surround);
+                discard(surround);
             }
-            if (moment.wicketAt && name !== moment.catcher) {
-                cheer(figure, t - moment.wicketAt - .2 - (x * x + z * z) * .0004);
+            surround = buildSurround(script.ground);
+            surroundOf = ground;
+            scene.add(surround);
+        }
+    }
+
+    // Puts everything where it is at a time in the script, and films it
+    function show(playing, t, shot, options) {
+        const trackBall = ballAt(playing, t);
+        Object.keys(figures).forEach(function (actor) {
+            figures[actor].root.visible = !!playing.tracks[actor];
+        });
+        if (playing.tracks.bowler) {
+            poseBowler(figures.bowler, playing, t);
+        }
+        if (playing.tracks.striker) {
+            poseStriker(figures.striker, playing, t);
+        }
+        if (playing.tracks.nonStriker) {
+            poseNonStriker(figures.nonStriker, playing, t);
+        }
+        if (playing.tracks.keeper) {
+            poseFielder(figures.keeper, playing, "keeper", t, trackBall);
+        }
+        ["umpire", "squareLegUmpire"].forEach(function (actor) {
+            if (playing.tracks[actor]) {
+                poseUmpire(figures[actor], playing, actor, t);
             }
         });
-    }
-
-    function poseWicket(t) {
-        var since = moment.wicketAt && !moment.catcher ? t - moment.wicketAt : -1;
-        wicket.stumps.forEach(function (stump, i) {
-            // The off stump goes back out of the ground, and takes the middle one a little way with it
-            var knocked = since > 0 ? smooth(0, .4, since) : 0;
-            stump.rotation.x = knocked * (i === 2 ? 1.05 : i === 1 ? .22 : 0);
-            stump.rotation.z = knocked * (i === 2 ? -.3 : 0);
-        });
-        wicket.bails.forEach(function (bail, i) {
-            bail.position.copy(bail.userData.home);
-            bail.rotation.set(0, 0, Math.PI / 2);
-            if (since > 0) {
-                var flown = Math.min(since, 1.05);
-                bail.position.x += (i ? 1.3 : -.5) * flown;
-                bail.position.z += (i ? 2.6 : 1.7) * flown;
-                bail.position.y = Math.max(.012, .725 + (i ? 3.4 : 2.6) * since - 4.9 * since * since);
-                bail.rotation.set(flown * 14, flown * 9, Math.PI / 2);
+        fielders.forEach(function (figure, i) {
+            figure.root.visible = i < playing.fielders.length;
+            if (figure.root.visible) {
+                poseFielder(figure, playing, playing.fielders[i], t, trackBall);
             }
         });
-    }
+        wickets.forEach(function (wicket) {
+            poseWicket(wicket, playing, t);
+        });
 
-    // Puts everything where it is at a time in the script
-    function show(t, cut) {
-        poseBowler(t);
-        poseStriker(t);
-        poseFielders(t);
-        poseWicket(t);
-        place(nonStriker, 1.1, -STUMPS_Z + .6, 1.1, 100);
-        place(umpire, 0, -STUMPS_Z - 1.6, 0, 100);
-
-        var where = ballAt(t);
-        ball.visible = ballShadow.visible = where !== null;
+        let where = trackBall;
+        const taken = playing.taken;
+        const catcher = taken ? figures[taken.actor] || fielders[playing.fielders.indexOf(taken.actor)] : null;
+        if (where && catcher && t > taken.t) {
+            // Once it's caught the ball is in the catcher's hand, wherever that goes
+            const hand = fromFigure(catcher, catcher.handR);
+            const held = smooth(taken.t, taken.t + 120, t);
+            where = { x: lerp(where.x, hand.x, held), y: lerp(where.y, hand.y, held), z: lerp(where.z, hand.z, held) };
+        }
+        ball.visible = ballShadow.visible = trail.visible = where !== null;
         if (where) {
-            ball.position.copy(where);
+            ball.position.set(where.x, Math.max(where.y, BALL_RADIUS), where.z);
             ballShadow.position.set(where.x, .03, where.z);
+            const positions = trail.geometry.attributes.position;
+            let last = where;
+            for (let i = 0; i < TRAIL; i++) {
+                const earlier = i && !(catcher && t > taken.t) ? ballAt(playing, t - i * 12) || last : last;
+                positions.setXYZ(i, earlier.x, Math.max(earlier.y, BALL_RADIUS), earlier.z);
+                last = earlier;
+            }
+            positions.needsUpdate = true;
         }
-        var positions = trail.geometry.attributes.position;
-        var last = where || new THREE.Vector3();
-        for (var i = 0; i < TRAIL; i++) {
-            var earlier = ballAt(t - i * .012) || last;
-            positions.setXYZ(i, earlier.x, earlier.y, earlier.z);
-            last = earlier;
-        }
-        positions.needsUpdate = true;
-        trail.visible = where !== null;
 
-        var view = CAMERAS[cut.camera](where || new THREE.Vector3(0, 1, 0));
+        const chosen = options && options.camera;
+        const view = chosen && chosen.from ? chosen
+                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot),
+                        where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 }));
         camera.position.fromArray(view.from);
-        camera.fov = view.fov;
+        // A narrow picture keeps what a wide one shows from side to side, by seeing more above and below
+        camera.fov = 2 * Math.atan(Math.tan(view.fov * Math.PI / 360) * Math.max(1, 1.6 / camera.aspect))
+                * 180 / Math.PI;
         camera.lookAt(view.at[0], view.at[1], view.at[2]);
         camera.updateProjectionMatrix();
         // Drawn bigger the further off it is, or it would be lost against the crowd, as television picks it out
-        ball.scale.setScalar(Math.max(1, camera.position.distanceTo(ball.position) * Math.tan(view.fov * Math.PI / 360)
-                / 4));
-        document.getElementById("replayTag").classList.toggle("hidden", !cut.replay);
+        ball.scale.setScalar(Math.max(1, camera.position.distanceTo(ball.position)
+                * Math.tan(camera.fov * Math.PI / 360) / 2.9));
+        tag.style.display = shot.replay && !chosen ? "block" : "none";
         renderer.render(scene, camera);
     }
 
-    // The cut being shown after so long watching, and the script's time within it; the last frame once it's over
-    function showAfter(watched) {
-        var cuts = moment.cuts;
-        for (var i = 0; i < cuts.length; i++) {
-            var lasts = (cuts[i].to - cuts[i].from) / cuts[i].rate;
+    // Shows the frame so long into watching a script: the shot being shown then, and the script's time within it.
+    // It says whether there is more to watch
+    function showAfter(playing, watched, options) {
+        const shots = playing.shots;
+        for (let i = 0; i < shots.length; i++) {
+            const lasts = (shots[i].toMs - shots[i].fromMs) / shots[i].rate;
             if (watched < lasts) {
-                show(cuts[i].from + watched * cuts[i].rate, cuts[i]);
+                show(playing, shots[i].fromMs + watched * shots[i].rate, shots[i], options);
                 return true;
             }
             watched -= lasts;
         }
-        show(cuts[cuts.length - 1].to, cuts[cuts.length - 1]);
+        const last = shots[shots.length - 1] || { kind: "WIDE", fromMs: 0, toMs: playing.script.durationMs };
+        show(playing, last.toMs, last, options);
         return false;
     }
 
+    let lost = false;
+    let disposed = false;
+    let current = null;
+    let request = 0;
+    let shown = null;
+
     function resize() {
-        renderer.setSize(window.innerWidth, window.innerHeight, false);
-        camera.aspect = window.innerWidth / window.innerHeight;
+        const width = Math.max(1, frameElement.clientWidth);
+        const height = Math.max(1, frameElement.clientHeight);
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
     }
 
-    var began = 0;
-    var playing = false;
+    function stop(outcome, error) {
+        const was = current;
+        current = null;
+        cancelAnimationFrame(request);
+        request = 0;
+        tag.style.display = "none";
+        if (was) {
+            if (error) {
+                was.reject(error);
+            } else {
+                was.resolve(outcome);
+            }
+        }
+    }
 
-    function frame(now) {
-        if (!playing) {
+    function tick(now) {
+        request = 0;
+        if (!current) {
             return;
         }
-        playing = showAfter((now - began) / 1000);
-        requestAnimationFrame(frame);
-    }
-
-    function play(name) {
-        moment = MOMENTS[name]();
-        document.getElementById("captionTitle").textContent = moment.title;
-        document.getElementById("captionText").textContent = moment.text;
-        document.querySelectorAll("#controls button").forEach(function (button) {
-            button.classList.toggle("active", button.dataset.moment === name);
-        });
-        began = performance.now();
-        if (!playing) {
-            playing = true;
-            requestAnimationFrame(frame);
+        // The time is only counted while it's being watched, so a moment waits for a tab that was hidden
+        current.watched += Math.min(100, now - (current.last === null ? now : current.last));
+        current.last = now;
+        shown = { playing: current.playing, watched: current.watched, options: current.options };
+        if (showAfter(current.playing, current.watched, current.options)) {
+            request = requestAnimationFrame(tick);
+        } else {
+            stop({ skipped: false });
         }
     }
 
-    Object.keys(MOMENTS).forEach(function (name) {
-        var button = document.createElement("button");
-        button.dataset.moment = name;
-        button.textContent = name.charAt(0).toUpperCase() + name.slice(1);
-        button.addEventListener("click", function () {
-            play(name);
-        });
-        document.getElementById("controls").appendChild(button);
-    });
-    window.addEventListener("resize", function () {
+    function wake() {
+        if (current && !request && !document.hidden) {
+            current.last = null;
+            request = requestAnimationFrame(tick);
+        }
+    }
+
+    // Nothing is drawn for a tab nobody is looking at
+    function onVisibility() {
+        if (document.hidden) {
+            cancelAnimationFrame(request);
+            request = 0;
+        } else {
+            wake();
+        }
+    }
+
+    function onLost(event) {
+        // Asking for it back is what lets a later moment be played
+        event.preventDefault();
+        lost = true;
+        stop(null, new Error("The 3D picture was lost"));
+    }
+
+    function onRestored() {
+        lost = false;
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextrestored", onRestored);
+    // The stage is as big as the element it's in, which can change without the window changing
+    const observer = new ResizeObserver(function () {
         resize();
-        if (!playing && moment) {
-            showAfter(Infinity);
+        if (shown && !request && !lost) {
+            showAfter(shown.playing, shown.watched, shown.options);
         }
     });
+    observer.observe(frameElement);
     resize();
 
-    var chosen = MOMENTS.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
-    if (query.has("w")) {
-        // One frame, for looking at
-        moment = MOMENTS[chosen]();
-        document.getElementById("captionTitle").textContent = moment.title;
-        document.getElementById("captionText").textContent = moment.text;
-        showAfter(parseFloat(query.get("w")));
-        // As a picture in the canvas's place, because a headless browser's screenshot leaves a WebGL canvas blank
-        var still = new Image();
-        still.src = canvas.toDataURL();
-        still.style.cssText = "display:block;width:100%;height:100%";
-        canvas.replaceWith(still);
-    } else {
-        play(chosen);
-    }
+    return {
+        get supported() {
+            return !lost && !disposed;
+        },
+        play: function (script, options) {
+            stop({ skipped: true });
+            if (lost || disposed) {
+                return Promise.reject(new Error(UNSUPPORTED));
+            }
+            return new Promise(function (resolve, reject) {
+                try {
+                    dress(script);
+                    current = {
+                        playing: prepare(script), watched: 0, last: null, options: options || null, resolve: resolve,
+                        reject: reject
+                    };
+                    shown = { playing: current.playing, watched: 0, options: current.options };
+                    showAfter(current.playing, 0, current.options);
+                } catch (e) {
+                    current = null;
+                    reject(e);
+                    return;
+                }
+                wake();
+            });
+        },
+        frame: function (script, options) {
+            stop({ skipped: true });
+            if (lost || disposed) {
+                return null;
+            }
+            dress(script);
+            const playing = prepare(script);
+            resize();
+            if (options && options.atMs !== undefined) {
+                const kind = CAMERAS[options.camera] ? options.camera : "WIDE";
+                show(playing, options.atMs, { kind: kind, fromMs: 0, toMs: script.durationMs, replay: false },
+                        options);
+            } else {
+                showAfter(playing, options && options.watchedMs || 0, options);
+            }
+            shown = null;
+            return canvas;
+        },
+        skip: function () {
+            stop({ skipped: true });
+        },
+        dispose: function () {
+            if (disposed) {
+                return;
+            }
+            stop({ skipped: true });
+            disposed = true;
+            observer.disconnect();
+            document.removeEventListener("visibilitychange", onVisibility);
+            canvas.removeEventListener("webglcontextlost", onLost);
+            canvas.removeEventListener("webglcontextrestored", onRestored);
+            discard(scene);
+            Object.keys(colours).forEach(function (name) {
+                colours[name].dispose();
+            });
+            renderer.dispose();
+            frameElement.remove();
+        }
+    };
 }
-
-start();

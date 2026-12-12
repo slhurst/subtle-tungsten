@@ -23,6 +23,11 @@ stumpings, dropped catches, wides and byes have no script until step 5. Over six
 of 596 dismissals and boundaries needed the ball moved more than 15 cm from where its saved movement took it
 (`SimulatedMomentsTest`).
 
+Step 3 is built: the stage (`static/moments3d.js`, `createStage`) plays any script in the contract's shape, with its
+figures, poses, bat and cameras, and the development page (`/dev/moments` under the `dev` profile) plays a made-up
+script of each kind. The pitch's marks aren't drawn yet, because a script doesn't carry them, and nothing in a match
+plays a moment until step 4.
+
 ## Principles
 
 - **The picture follows the result.** The engine has decided the ball before anything is drawn, as `Strokeplay.place`
@@ -152,6 +157,15 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **Stage.** One renderer and one scene per page, built once and reused: the outfield, the square, the pitch with its
   visible marks (the rough and cracks the pitch map already draws), stumps, creases, the rope, and the stands. The
   pixel ratio is capped, the crowd is instanced, and rendering stops when no moment is playing or the tab is hidden.
+  `createStage(element)` gives `play(script, options)`, a promise kept with `{ skipped }` when the moment has been
+  watched or skipped and broken when it can't be drawn, `skip()`, `frame(script, options)` for one frame,
+  `dispose()` and `supported`. A moment waits while its tab is hidden.
+- **What the page makes of a script.** A `CELEBRATE` with no actor is the fielding side's when the script has a
+  `STUMPS`, `CATCH` or `FINGER` cue, and otherwise the striker's, who raises the bat. After a `CATCH` the ball is
+  drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
+  signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
+  wicket is filmed from in front of square, looking back at the catchers, and `STUMP` is low and close to the
+  striker's stumps.
 - **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window.
   Where the picture starts hidden (narrow screens), it opens over the scoreboard instead.
 - **Replay.** `replay.js` waits a fixed time between balls. It gains a hold: `show` may return a promise, and the
