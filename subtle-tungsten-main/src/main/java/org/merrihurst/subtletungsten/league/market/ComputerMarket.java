@@ -19,6 +19,11 @@ public final class ComputerMarket {
     private static final int SIGNINGS_PER_ROUND = 2;
     private static final int CANDIDATES_TRIED = 8;
     private static final int TARGET_ROSTER = 22;
+    /**
+     * A computer club releases a player only if his severance is at most its cash divided by this. Each release spends
+     * cash, so the bar rises with every one, and a run of them can never take more than the club had.
+     */
+    private static final long SEVERANCE_CASH_DIVISOR = 2;
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
             .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player())).reversed()
             .thenComparingInt(LeaguePlayer::id);
@@ -168,12 +173,6 @@ public final class ComputerMarket {
     }
 
     /**
-     * A computer club spends at most this fraction of its cash on one player's severance, so that trimming its wage
-     * bill never leaves it unable to pay the wages that are left.
-     */
-    private static final long SEVERANCE_CASH_SHARE = 2;
-
-    /**
      * Gets a club back within its wage budget, selling those it uses least, or releasing them if nobody will buy and it
      * can afford their severance.
      */
@@ -190,7 +189,7 @@ public final class ComputerMarket {
                     && book.fullTimers(clubId) <= MarketRules.FULL_TIME_MINIMUM;
             if (!needed && book.canSpare(clubId, player.id())
                     && !sell(book, player, buyers, book.value(player.id()) * 9 / 10)
-                    && book.severance(player.id()) <= book.club(clubId).cash() / SEVERANCE_CASH_SHARE) {
+                    && book.severance(player.id()) <= book.club(clubId).cash() / SEVERANCE_CASH_DIVISOR) {
                 book.release(player.id());
             }
         }

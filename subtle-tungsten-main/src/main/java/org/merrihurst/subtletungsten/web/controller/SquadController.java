@@ -182,7 +182,9 @@ public class SquadController {
             });
             model.put("lendable", loan.isEmpty());
             // Shown by the button, so the user knows the cost before they let him go
-            model.put("severance", CareerPages.pounds(market.severance(career, id)));
+            long severance = market.severance(career, id);
+            model.put("severance", CareerPages.pounds(severance));
+            model.put("cannotAfford", severance > career.money().finances().get(me).balance());
             model.put("lendTo", lendTo(career, me));
             model.put("untilWeeks", PlayerPages.weeks(career));
         }

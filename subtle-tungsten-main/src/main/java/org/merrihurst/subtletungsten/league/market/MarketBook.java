@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -424,7 +425,7 @@ public final class MarketBook {
         Contract contract = requireReleasable(playerId);
         long severance = severance(playerId);
         if (severance > club(contract.clubId()).cash()) {
-            refuse("The club can't afford his severance of £" + String.format(java.util.Locale.UK, "%,d", severance));
+            refuse("The club can't afford his severance of £" + String.format(Locale.UK, "%,d", severance));
         }
         return letGo(contract, severance);
     }
