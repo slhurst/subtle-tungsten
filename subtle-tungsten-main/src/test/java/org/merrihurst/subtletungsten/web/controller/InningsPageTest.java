@@ -1,0 +1,97 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.match.InningsView;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class InningsPageTest {
+
+    private static final Scorecard SCORECARD = new Scorecard("England", "South Africa", 10, 0, "2", "5.00",
+            List.of(new Scorecard.Batter("AN Cook", "not out", 8, 9, 1, 0),
+                    new Scorecard.Batter("AD Hales", "not out", 2, 3, 0, 0)),
+            List.of(), Scorecard.Extras.NONE, List.of(), false, null);
+
+    private final Team you = Teams.numbered("You", 1, "You", (i, b) -> b.keeper(i == 1));
+    private final Team them = Teams.numbered("Them", 2, "Them", (i, b) -> b.keeper(i == 1));
+
+    private InningsPage page(Innings innings) {
+        Match match = new Match(1, ImmutableList.of(innings), you, them, MatchType.TEST);
+        return InningsPage.of(InningsView.of(match, new RulebookCaptain()), false);
+    }
+
+    private static BallResult ball(int runs, Player batter) {
+        return new BallResult(runs, false, batter, null);
+    }
+
+    @Test
+    void ballsFacedFollowTheRunsInBrackets() {
+        assertEquals("(9)", InningsPage.ballsFaced(SCORECARD, "AN Cook"));
+        assertEquals("(3)", InningsPage.ballsFaced(SCORECARD, "AD Hales"));
+    }
+
+    @Test
+    void aBatterNotOnTheCardHasFacedNoBalls() {
+        assertEquals("(0)", InningsPage.ballsFaced(SCORECARD, "JE Root"));
+    }
+
+    @Test
+    void whileTheUserBatsTheyFaceABowlerAndChooseNone() {
+        InningsPage page = page(new Innings(them, you, overs -> false, MatchType.TEST));
+        assertNotNull(page.batting());
+        assertTrue(page.batting().playerBatting());
+        assertNull(page.bowlers(), "only the side in the field chooses a bowler");
+        assertEquals("", page.requiredRunRate(), "there's no target in the first innings, but the page always shows one");
+    }
+
+    @Test
+    void whileTheUserBowlsTheyChooseABowlerAndFaceNone() {
+        InningsPage page = page(new Innings(you, them, overs -> false, MatchType.TEST));
+        assertNull(page.batting());
+        assertEquals(10, page.bowlers().size(), "everyone but the keeper");
+    }
+
+    @Test
+    void theBattersShowTheirScoresAndBallsFaced() {
+        Innings innings = new Innings(them, you, overs -> false, MatchType.TEST);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        // An odd number of runs, then the change of ends at the over, leaves the second batter on strike
+        innings.addOver(new Over(them.players().get(10), ImmutableList.of(ball(1, first), ball(4, second),
+                ball(0, second), ball(0, second), ball(1, second), ball(0, first)), second, first));
+        InningsPage page = page(innings);
+        assertEquals(List.of("You2", "5", "(4)"), List.of(page.striker().striker(), page.striker().strikerScore(),
+                page.striker().strikerBalls()));
+        assertEquals(List.of("You1", "1", "(2)"), List.of(page.nonStriker().nonStriker(),
+                page.nonStriker().nonStrikerScore(), page.nonStriker().nonStrikerBalls()));
+    }
+
+    @Test
+    void aWicketWaitingForTheNextBatterShowsANewBatter() {
+        Innings innings = new Innings(them, you, overs -> false, MatchType.TEST);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(ball(1, first),
+                new BallResult(0, true, second, WicketType.BOWLED)), null, first));
+        InningsPage.Striker striker = page(innings).striker();
+        assertEquals(new InningsPage.Striker("New batter", "", "", ""), striker);
+    }
+}

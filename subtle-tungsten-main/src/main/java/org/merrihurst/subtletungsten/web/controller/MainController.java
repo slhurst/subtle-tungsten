@@ -289,15 +289,6 @@ public class MainController {
     }
 
     /**
-     * @return the balls a batter has faced, in brackets as they follow the runs, e.g. {@code (12)}
-     */
-    static String ballsFaced(Scorecard scorecard, String batter) {
-        int balls = scorecard.batters().stream().filter(b -> b.name().equals(batter))
-                .mapToInt(Scorecard.Batter::balls).findFirst().orElse(0);
-        return "(" + balls + ")";
-    }
-
-    /**
      * Scorecards for each innings, each with the lead its batting side held once that innings was over.
      *
      * @param decided whether the match has been won or tied, when the result says how it ended and a lead after the last

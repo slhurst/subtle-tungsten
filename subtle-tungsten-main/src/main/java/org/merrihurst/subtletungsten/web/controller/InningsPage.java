@@ -35,7 +35,8 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
     }
 
     /**
-     * The batter at the other end, as {@link Striker} is.
+     * The batter at the other end, as {@link Striker} is. It's a record of its own, not a second {@link Striker},
+     * because the template reads each end's values under their own names.
      */
     record NonStriker(String nonStriker, String nonStrikerHand, String nonStrikerScore, String nonStrikerBalls)
             implements PageModel.Part {
@@ -81,6 +82,15 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
     }
 
     private static String balls(InningsView.Batter batter, Scorecard scorecard) {
-        return batter == null ? "" : MainController.ballsFaced(scorecard, batter.name());
+        return batter == null ? "" : ballsFaced(scorecard, batter.name());
+    }
+
+    /**
+     * @return the balls a batter has faced, in brackets as they follow the runs, e.g. {@code (12)}
+     */
+    static String ballsFaced(Scorecard scorecard, String batter) {
+        int balls = scorecard.batters().stream().filter(b -> b.name().equals(batter))
+                .mapToInt(Scorecard.Batter::balls).findFirst().orElse(0);
+        return "(" + balls + ")";
     }
 }
