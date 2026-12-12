@@ -4,7 +4,8 @@
 // Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
 var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, "
-        + "#nextBatterAggression, .aggression input, #fieldPresets input, #editField, #keepField, #playMode, #playCaptain, #takeReview, #acceptDecision";
+        + "#nextBatterAggression, .aggression input, #fieldPresets input, #editField, #keepField, #playMode, #playCaptain, #takeReview, #acceptDecision, "
+        + "#momentAgain";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
@@ -55,6 +56,13 @@ function updateControls() {
 }
 
 var replay = createReplay(showBalls);
+// Plays the balls that matter in 3D (see moments.js), which holds the replay up while one is watched
+var moments = createMoments({
+    instant: function () {
+        return replay.speed() === "instant";
+    },
+    changed: updateControls
+});
 // The reply that will be shown once the replay in progress ends
 var afterReplay = null;
 
@@ -88,6 +96,8 @@ function receive(newState) {
             return;
         }
         replay.cancel();
+        // A moment still being watched is of a ball that what's arrived has overtaken
+        moments.abandon();
     }
 
     var from = replay.firstNew(balls);
@@ -117,6 +127,8 @@ function receive(newState) {
 
 // Gets the page ready for the balls from index `from` on, without giving away how they turn out
 function startReplay(balls, from, endsInnings) {
+    // A moment being watched again makes way for play
+    moments.skip();
     $("#bowlerError, #battingError").addClass("hidden");
     $("#creaseHeader").text("At the crease");
     // A batter just sent in is shown at the crease before the rest of the over
@@ -133,8 +145,21 @@ function startReplay(balls, from, endsInnings) {
     updateControls();
 }
 
-// Shows the balls of an over up to index `to`, of which those from `from` are new
-function showBalls(balls, from, to) {
+// Shows the balls of an over up to index `to`, of which those from `from` are new. A ball shown in its turn whose
+// moment the user wants is played in 3D first, and the replay waits for the promise this then returns. Its result
+// is only shown once the picture has got to it, so the score and the flourish don't give it away
+function showBalls(balls, from, to, watched) {
+    var ball = balls[to - 1];
+    if (watched && moments.wants(ball)) {
+        return moments.play(ball, function () {
+            revealBalls(balls, from, to);
+        });
+    }
+    revealBalls(balls, from, to);
+    return null;
+}
+
+function revealBalls(balls, from, to) {
     var ball = balls[to - 1];
     $("#runs").text(ball.runs);
     $("#wickets").text(ball.wickets);
@@ -193,7 +218,8 @@ function send(destination, body) {
     body.position = position;
     stompClient.publish({
         destination: destination,
-        headers: { "content-type": "application/json" },
+        // The server sends a moment's script only if the user's setting will have it played
+        headers: { "content-type": "application/json", moments: moments.header() },
         body: JSON.stringify(body)
     });
     // Wait for the reply before allowing another request
@@ -477,7 +503,15 @@ $(function () {
     bowlerPicker.start();
     fieldPresets.start();
     overRun.start();
-    setUpShortcuts({ stop: overRun.stop });
+    moments.start();
+    setUpShortcuts({
+        // Escape leaves a moment's full window before it stops anything
+        stop: function () {
+            if (!moments.leaveFullWindow()) {
+                overRun.stop();
+            }
+        }
+    });
     $("#sendBowler").on("click", chooseBowler);
     $("#bowlNextOver").on("click", bowlNextOver);
     $("#sendBatter").on("click", sendInBatter);
@@ -490,8 +524,20 @@ $(function () {
     });
     $(".aggression input").on("change", chooseAggression);
     $("#resumePlay").on("click", resumePlay);
-    $("#skipReplay").on("click", replay.skip);
+    // Skipping while a moment is played skips the moment, and the replay goes on from there
+    $("#skipReplay").on("click", function () {
+        if (moments.playing()) {
+            moments.skip();
+        } else {
+            replay.skip();
+        }
+    });
     $("#replaySpeed").val(replay.speed()).on("change", function () {
-        replay.setSpeed($(this).val());
+        var speed = $(this).val();
+        // The instant speed never shows a moment, so it ends one being played before showing the rest of the over
+        if (speed === "instant") {
+            moments.skip();
+        }
+        replay.setSpeed(speed);
     });
 });

@@ -3,9 +3,11 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -17,12 +19,37 @@ import java.util.List;
  * @param bowlers         who the user can bring on, while their side is bowling
  * @param requiredRunRate empty rather than missing when there's no target, so the template can always show it
  * @param elsewhere       whether the page was sent here because the match was played on without it
+ * @param moments         the choices of which balls are played in 3D, from which the page takes its numbers
  */
 record InningsPage(long matchId, String saveWarning, Position position, String battingTeam, Striker striker,
                    NonStriker nonStriker, Scorecard scorecard, List<CommentaryLine> commentary, String bowlingTeam,
                    Batting batting, List<PlayControls.BowlerOption> bowlers, int runs, int wickets, String overs,
                    String runsPerOver, String requiredRunRate, String summary, String format, boolean multiDay,
-                   int day, String nextBreak, boolean elsewhere) {
+                   int day, String nextBreak, boolean elsewhere, List<MomentChoice> moments) {
+
+    /**
+     * One choice of how much the user is shown in 3D. The page has it from here so that the weights stay
+     * {@link MomentThreshold}'s alone, and what the page sends back in its {@code moments} header is a name the
+     * server knows.
+     *
+     * @param name     the threshold's name, which the page remembers and tells the server
+     * @param weight   the least a moment can weigh and still be played
+     * @param standard whether it's what a user who hasn't chosen gets
+     */
+    record MomentChoice(String name, String label, int weight, boolean standard) {
+
+        static final List<MomentChoice> ALL = Arrays.stream(MomentThreshold.values()).map(MomentChoice::of).toList();
+
+        private static MomentChoice of(MomentThreshold threshold) {
+            String label = switch (threshold) {
+                case OFF -> "Off";
+                case BIG_MOMENTS -> "Big moments";
+                case EVERY_WICKET_AND_SIX -> "Every wicket and six";
+            };
+            return new MomentChoice(threshold.name(), label, threshold.weight(),
+                    threshold == MomentThreshold.DEFAULT);
+        }
+    }
 
     /**
      * The batter on strike, or "New batter" with the rest blank while a wicket waits for the next one, when the page
@@ -66,7 +93,8 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                 view.playerBatting() ? null : view.controls().bowlers(), view.runs(), view.wickets(),
                 scorecard.overs(), scorecard.runsPerOver(),
                 view.requiredRunRate() == null ? "" : view.requiredRunRate(), view.summary(),
-                view.format().getLabel(), view.multiDay(), view.day(), view.nextBreak(), elsewhere);
+                view.format().getLabel(), view.multiDay(), view.day(), view.nextBreak(), elsewhere,
+                MomentChoice.ALL);
     }
 
     private static String name(InningsView.Batter batter) {

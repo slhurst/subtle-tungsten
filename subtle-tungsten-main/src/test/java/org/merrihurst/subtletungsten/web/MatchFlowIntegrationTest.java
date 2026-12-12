@@ -206,6 +206,13 @@ class MatchFlowIntegrationTest {
         assertTrue(innings.body().contains("<title>") && innings.body().contains(" 0/0 · Subtle Tungsten</title>"),
                 "the tab title should show the score");
         assertTrue(innings.body().contains("<div class=\"label\">T20</div>"), "the scoreboard should show the format");
+        assertTrue(innings.body().contains("<option value=\"OFF\" data-weight=\"101\">Off</option>")
+                && innings.body().contains("<option value=\"BIG_MOMENTS\" data-weight=\"70\" selected>Big moments</option>")
+                && innings.body().contains(
+                        "<option value=\"EVERY_WICKET_AND_SIX\" data-weight=\"40\">Every wicket and six</option>"),
+                "the page should offer each choice of 3D moments, with the default chosen");
+        assertTrue(innings.body().contains("id=\"momentOverlay\" class=\"moment-overlay hidden\""),
+                "the 3D picture should start out of sight");
         assertTrue(innings.body().contains("id=\"wormPane\"") && innings.body().contains("id=\"insight\""),
                 "the page should have somewhere to put the insight");
 

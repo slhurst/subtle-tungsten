@@ -132,6 +132,42 @@ function moving(track, t) {
     return { x: x, z: z, speed: Math.hypot(x, z) };
 }
 
+// How high the stand is at a place, or 0 where there's none: between stands, or short of them. It is the slope
+// buildSurround gives each stand
+const STAND_WALL = 1.2;
+const CROWD_HEIGHT = .9;
+
+function standAt(ground, x, z) {
+    const inner = ground.boundaryM + PLAIN.standsFrom;
+    const r = Math.hypot(x, z);
+    if (r < inner) {
+        return 0;
+    }
+    const bearing = (Math.atan2(x, z) * 180 / Math.PI + 360) % 360;
+    const stand = (ground.stands || PLAIN.stands).find(function (one) {
+        return bearing >= one.from && bearing <= one.to;
+    });
+    return stand ? STAND_WALL + clamp((r - inner) / PLAIN.standsDepth) * (stand.height - STAND_WALL) : 0;
+}
+
+// Where and when a script's ball comes down into a stand, or null if it never does. The script's ball flies on to
+// the ground behind the rope, as it knows nothing of stands until the League sends them, and would pass out of sight
+// inside one
+function lodging(script, ball) {
+    if (!ball || !script.ground) {
+        return null;
+    }
+    for (let i = 0; i < ball.keys.length; i++) {
+        const key = ball.keys[i];
+        const height = standAt(script.ground, key.x, key.z);
+        // It stops at the height of the crowd's heads, where it can still be seen among them
+        if (height > 0 && key.y < height + CROWD_HEIGHT) {
+            return { t: key.t, x: key.x, y: height + CROWD_HEIGHT, z: key.z };
+        }
+    }
+    return null;
+}
+
 // Reads a script into what playing it needs: its tracks and cues by name, and the variety its seed gives
 function prepare(script) {
     const tracks = {};
@@ -170,7 +206,7 @@ function prepare(script) {
     const taken = cues.CATCH || null;
     return {
         script: script, tracks: tracks, cues: cues, ball: ball, released: released, cast: cast, variety: variety,
-        shots: shots, lasts: lasts,
+        shots: shots, lasts: lasts, lodged: lodging(script, ball),
         // Whose moment it is: a wicket is the fielding side's, and anything else the batters'. A review's is
         // whoever its verdict is for, whatever was given on the field
         wicket: cues.VERDICT ? cues.VERDICT.detail === "OUT" : !!(cues.STUMPS || cues.CATCH || cues.FINGER),
@@ -186,6 +222,10 @@ function prepare(script) {
 function ballAt(playing, t) {
     if (!playing.ball || t < playing.ball.keys[0].t) {
         return null;
+    }
+    // A six that comes down in a stand stays where it landed, among the crowd
+    if (playing.lodged && t >= playing.lodged.t) {
+        return playing.lodged;
     }
     return along(playing.ball, t);
 }
@@ -227,7 +267,7 @@ function buildSurround(ground) {
     const rope = ground.boundaryM;
     const inner = rope + PLAIN.standsFrom;
     const outer = inner + PLAIN.standsDepth;
-    const wall = 1.2;
+    const wall = STAND_WALL;
     const stands = ground.stands || PLAIN.stands;
     const surround = new THREE.Group();
 
@@ -1073,8 +1113,16 @@ function poseStriker(figure, playing, t) {
     figure.mirror = left ? -1 : 1;
     const asking = reviewing(playing, "striker", t);
     const side = left ? -Math.PI / 2 : Math.PI / 2;
+    const track = playing.tracks.striker;
     // A batter who asks for a review turns to the umpire at the bowler's end to do it
-    const motion = place(figure, playing.tracks.striker, t, side + (Math.PI - side) * asking * figure.mirror, 2);
+    const motion = place(figure, track, t, side + (Math.PI - side) * asking * figure.mirror, 2);
+    // The step a script has the striker take to the ball, forward or back, is the stroke's own stride, which the
+    // pose makes with the legs. So the figure isn't slid along by it as well, which would stride twice. Further
+    // than a stride is running, and follows the track
+    const stepped = Math.hypot(motion.where.x - track.keys[0].x, motion.where.z - track.keys[0].z);
+    const striding = 1 - smooth(.7, 1.4, stepped);
+    figure.root.position.x = lerp(motion.where.x, track.keys[0].x, striding);
+    figure.root.position.z = lerp(motion.where.z, track.keys[0].z, striding);
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
     const cue = playing.cues.BAT;
     if (cue && playing.ball) {
@@ -1325,7 +1373,8 @@ const UNSUPPORTED = "This browser can't draw the moment";
  * - dispose(): frees everything, for a page that is done with it.
  *
  * In both, options.camera films it all from one camera instead of the script's: a kind of shot, or
- * { from, at, fov }.
+ * { from, at, fov }. In play, options.onCue(cue) is called the first time the picture gets to each of the script's
+ * cues, which is how the page keeps a result back until it has been seen.
  */
 export function createStage(container) {
     const canvas = document.createElement("canvas");
@@ -1696,21 +1745,45 @@ export function createStage(container) {
         renderer.render(scene, camera);
     }
 
-    // Shows the frame so long into watching a script: the shot being shown then, and the script's time within it.
-    // It says whether there is more to watch
-    function showAfter(playing, watched, options) {
+    // The shot being shown so long into watching a script, the script's time within it, and whether there is more
+    // to watch
+    function after(playing, watched) {
         const shots = playing.shots;
         for (let i = 0; i < shots.length; i++) {
             const lasts = (shots[i].toMs - shots[i].fromMs) / shots[i].rate;
             if (watched < lasts) {
-                show(playing, shots[i].fromMs + watched * shots[i].rate, shots[i], options);
-                return true;
+                return { shot: shots[i], t: shots[i].fromMs + watched * shots[i].rate, more: true };
             }
             watched -= lasts;
         }
         const last = shots[shots.length - 1] || { kind: "WIDE", fromMs: 0, toMs: playing.script.durationMs };
-        show(playing, last.toMs, last, options);
-        return false;
+        return { shot: last, t: last.toMs, more: false };
+    }
+
+    // Shows the frame so long into watching a script, and gives back what after does
+    function showAfter(playing, watched, options) {
+        const now = after(playing, watched);
+        show(playing, now.t, now.shot, options);
+        return now;
+    }
+
+    // Tells whoever is playing the moment of each cue the first time the picture gets to it, so that the page can
+    // hold a result back until it has been seen. A slow-motion replay goes over cues that have been told already
+    function tell(playing, told, t, options) {
+        if (!options || typeof options.onCue !== "function") {
+            return;
+        }
+        (playing.script.cues || []).forEach(function (cue, i) {
+            if (!told[i] && t >= cue.t) {
+                told[i] = true;
+                try {
+                    options.onCue(cue);
+                } catch (e) {
+                    // The page's mistake mustn't stop the moment, whose end something may be waiting for
+                    console.error(e);
+                }
+            }
+        });
     }
 
     let lost = false;
@@ -1752,7 +1825,13 @@ export function createStage(container) {
         current.watched += Math.min(100, now - (current.last === null ? now : current.last));
         current.last = now;
         shown = { playing: current.playing, watched: current.watched, options: current.options };
-        if (showAfter(current.playing, current.watched, current.options)) {
+        const reached = showAfter(current.playing, current.watched, current.options);
+        tell(current.playing, current.told, reached.t, current.options);
+        // Being told of a cue may have ended the moment
+        if (!current) {
+            return;
+        }
+        if (reached.more) {
             request = requestAnimationFrame(tick);
         } else {
             stop({ skipped: false });
@@ -1813,8 +1892,8 @@ export function createStage(container) {
                 try {
                     dress(script);
                     current = {
-                        playing: prepare(script), watched: 0, last: null, options: options || null, resolve: resolve,
-                        reject: reject
+                        playing: prepare(script), watched: 0, last: null, options: options || null, told: [],
+                        resolve: resolve, reject: reject
                     };
                     shown = { playing: current.playing, watched: 0, options: current.options };
                     showAfter(current.playing, 0, current.options);

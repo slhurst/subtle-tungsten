@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
@@ -67,6 +68,21 @@ class InningsPageTest {
         InningsPage page = page(new Innings(you, them, overs -> false, MatchType.TEST));
         assertNull(page.batting());
         assertEquals(10, page.bowlers().size(), "everyone but the keeper");
+    }
+
+    @Test
+    void thePageIsGivenEveryChoiceOfMomentsWithItsWeight() {
+        List<InningsPage.MomentChoice> choices = page(new Innings(them, you, overs -> false, MatchType.TEST)).moments();
+        assertEquals(List.of("OFF", "BIG_MOMENTS", "EVERY_WICKET_AND_SIX"),
+                choices.stream().map(InningsPage.MomentChoice::name).toList(),
+                "the names are what the page sends back, so the server must know each");
+        assertEquals(List.of("Off", "Big moments", "Every wicket and six"),
+                choices.stream().map(InningsPage.MomentChoice::label).toList());
+        for (InningsPage.MomentChoice choice : choices) {
+            MomentThreshold threshold = MomentThreshold.valueOf(choice.name());
+            assertEquals(threshold.weight(), choice.weight());
+            assertEquals(threshold == MomentThreshold.DEFAULT, choice.standard());
+        }
     }
 
     @Test

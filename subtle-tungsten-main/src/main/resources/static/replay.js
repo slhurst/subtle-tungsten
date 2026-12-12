@@ -8,7 +8,10 @@ var REPLAY_SPEEDS = {
     slow: { betweenBalls: 1800, endOfInnings: 3000 }
 };
 
-// show(balls, from, to) is called to show an over up to index `to`, of which the balls from `from` are new
+// show(balls, from, to, watched) is called to show an over up to index `to`, of which the balls from `from` are new.
+// watched says the ball is being shown on its own, in its turn, rather than with the rest of the over at once. Then
+// show may hold the replay up, e.g. while a ball's moment is played in 3D, by returning a promise: the next ball waits
+// until it's kept, and then the usual time. A broken promise holds nothing up
 function createReplay(show) {
     // Storage can be unavailable, e.g. in a private window, in which case the choice lasts for the page only
     var speed = null;
@@ -45,10 +48,28 @@ function createReplay(show) {
         }
     }
 
-    function showUpTo(to) {
+    // Shows the balls up to index `to`, and then waits before the next: once what's shown lets go, if it holds on
+    function showUpTo(to, watched) {
         var from = current.next;
         current.next = to;
-        show(current.balls, from, to);
+        // Showing the rest of the over lets go of any ball being held on to
+        current.hold = null;
+        var held = show(current.balls, from, to, watched);
+        if (!watched || !held || typeof held.then !== "function") {
+            wait();
+            return;
+        }
+        var replaying = current;
+        var hold = {};
+        current.hold = hold;
+        var release = function () {
+            // By now the replay may have been cancelled, or have moved on without waiting
+            if (current === replaying && current.hold === hold) {
+                current.hold = null;
+                wait();
+            }
+        };
+        held.then(release, release);
     }
 
     function step() {
@@ -56,8 +77,11 @@ function createReplay(show) {
             finish();
             return;
         }
-        showUpTo(speed === "instant" ? current.balls.length : current.next + 1);
-        wait();
+        if (speed === "instant") {
+            showUpTo(current.balls.length, false);
+        } else {
+            showUpTo(current.next + 1, true);
+        }
     }
 
     // Waits before the next ball. The last needs no pause after it, unless the page is about to move on
@@ -93,7 +117,7 @@ function createReplay(show) {
         play: function (balls, from, endsInnings, done) {
             cancel();
             markSeen(balls);
-            current = { balls: balls, next: from, endsInnings: endsInnings, done: done };
+            current = { balls: balls, next: from, endsInnings: endsInnings, done: done, hold: null };
             step();
         },
 
@@ -106,8 +130,12 @@ function createReplay(show) {
                 finish();
                 return;
             }
-            showUpTo(current.balls.length);
-            wait();
+            showUpTo(current.balls.length, false);
+        },
+
+        // Whether the replay is waiting for the ball it last showed to let go
+        holding: function () {
+            return current !== null && current.hold !== null;
         },
 
         active: function () {
@@ -122,7 +150,8 @@ function createReplay(show) {
             return speed;
         },
 
-        // Takes effect straight away on a replay in progress
+        // Takes effect straight away on a replay in progress, except that a ball being held on to is seen out. Instant
+        // doesn't wait for that either
         setSpeed: function (choice) {
             speed = choice;
             try {
@@ -130,7 +159,8 @@ function createReplay(show) {
             } catch (e) {
                 // The choice isn't remembered, but still applies to this page
             }
-            if (current) {
+            if (current && (choice === "instant" || !current.hold)) {
+                current.hold = null;
                 wait();
             }
         }

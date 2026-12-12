@@ -179,6 +179,56 @@
 /* Faint inside, as it never touched the pitch */
 .pitch-map .pitched-full-toss { fill-opacity: .15; }
 
+/* A moment played in 3D covers the card it's in (the ground's, or the scoreboard), or the whole window. The badge of
+   a flourish (z-index 2) still shows over it */
+.moment-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: inherit;
+    background: #0d1a12;
+}
+
+.moment-overlay.moment-full {
+    position: fixed;
+    /* Above the page's sticky controls and header, but under its dialogs */
+    z-index: 1050;
+    border-radius: 0;
+}
+
+.moment-stage {
+    position: absolute;
+    inset: 0;
+}
+
+.moment-caption {
+    position: absolute;
+    left: .6rem;
+    top: .6rem;
+    /* Clear of the stage's REPLAY tag in the other corner */
+    max-width: calc(100% - 7rem);
+    padding: .2rem .6rem;
+    border-radius: .35rem;
+    background: rgba(10, 20, 40, .78);
+    color: #fff;
+    font-size: .875rem;
+    text-align: left;
+}
+
+.moment-buttons {
+    position: absolute;
+    right: .6rem;
+    bottom: .6rem;
+    display: flex;
+    gap: .4rem;
+}
+
+.moment-buttons .btn {
+    background: rgba(10, 20, 40, .78);
+    border-color: rgba(255, 255, 255, .35);
+}
+
 .form-switch .form-check-input:checked {
     background-color: var(--st-green);
     border-color: var(--st-green-text);
