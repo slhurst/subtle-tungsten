@@ -214,7 +214,7 @@ public final class ComputerMarket {
 
     /**
      * Signs for need: the role the club is shortest of, or failing that someone clearly better than its weakest starter.
-     * Free agents are held to a stricter standard (see {@link #wantsFreeAgent}), and a club signs at most one a round.
+     * Free agents are held to a stricter standard (see {@link #wantsFreeAgent}), and each club signs at most one a round.
      */
     private static void shop(MarketBook book, int clubId, Set<Integer> userClubs, int week) {
         boolean freeAgentSigned = false;

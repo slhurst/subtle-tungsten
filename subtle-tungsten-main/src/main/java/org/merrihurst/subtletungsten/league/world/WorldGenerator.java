@@ -88,6 +88,7 @@ public final class WorldGenerator {
         List<LeaguePlayer> freeAgents = new ArrayList<>();
         for (Division standard : FREE_AGENT_STANDARDS) {
             Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
+            // Club id 0 stands for no club: only the players are kept, not the contracts made out to it
             ClubRoster unattached = rosters.generate(0, region, false, standard, season, nextId, taken, random);
             freeAgents.addAll(unattached.players());
             nextId += unattached.players().size();
