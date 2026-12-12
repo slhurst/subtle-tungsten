@@ -7,6 +7,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlayersTest {
 
@@ -30,7 +31,7 @@ class PlayersTest {
         assertEquals(new BattingAttributes(60, BattingHand.LEFT), player.battingAttributes());
         assertEquals(new BowlingAttributes(70, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN, 50),
                 player.bowlingAttributes());
-        assertEquals(true, player.wicketkeeper());
+        assertTrue(player.wicketkeeper());
         assertEquals(3, player.form());
         assertEquals(new FieldingAttributes(80, 90), player.fielding());
     }
