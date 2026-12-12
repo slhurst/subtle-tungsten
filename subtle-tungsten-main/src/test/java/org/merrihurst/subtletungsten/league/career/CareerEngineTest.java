@@ -171,23 +171,56 @@ class CareerEngineTest {
 
     @Test
     void theWorldIsTheSameWhetherOrNotItWasSavedBetweenWeeks() {
-        Career straight = Worlds.founded();
-        Career saved = Worlds.founded();
-        for (int i = 0; i < 2; i++) {
-            straight = carryOnSimulating(straight).career();
-            saved = CareerMapper.decode(CareerMapper.encode(saved));
-            saved = carryOnSimulating(saved).career();
-            String when = "after " + (i + 1) + " stops";
-            assertEquals(straight.world(), saved.world(), when);
-            assertEquals(straight.market(), saved.market(), when);
-            assertEquals(straight.squads(), saved.squads(), when);
-            assertEquals(straight.competition(), saved.competition(), when);
-            assertEquals(straight.money(), saved.money(), when);
-            assertEquals(straight.management(), saved.management(), when);
-            assertEquals(straight.news(), saved.news(), when);
-            assertEquals(straight.own(), saved.own(), when);
+        // A freshly founded career has no cricket in it yet, so the quick engine, which plays to the first stop in a
+        // fraction of the time, moves it on as faithfully as the real one.
+        assertSameAfterSaving(Worlds.QUICK, Worlds.founded(), (e, c) -> carryOnSimulating(e, c).career(), "from founding");
+        // Real cricket leaves behind what quick fixtures don't (tiredness, injuries, records), and a few weeks of it is
+        // enough to have some to save. Each week of real cricket is played twice from there, so only two.
+        Career played = weeksOn(ENGINE, Worlds.founded(), 3);
+        assertTrue(played.squads().conditions().values().stream().anyMatch(condition -> condition.load() > 0),
+                "the start has tiredness to save");
+        assertTrue(played.squads().records().values().stream().anyMatch(record -> !record.entries().isEmpty()),
+                "the start has records to save");
+        assertSameAfterSaving(ENGINE, played, (e, c) -> weeksOn(e, c, 2), "after real cricket");
+    }
+
+    private interface MoveOn {
+        Career from(CareerEngine engine, Career career);
+    }
+
+    /**
+     * Moves on, simulating the user's fixtures and passing every other stop, until the week has turned {@code weeks} times.
+     */
+    private static Career weeksOn(CareerEngine engine, Career start, int weeks) {
+        Career career = start;
+        int steps = 0;
+        for (int turned = 0; turned < weeks; ) {
+            // A week has a handful of stops at most, so many more means Continue has stopped moving it on: fail, not hang.
+            assertTrue(++steps <= 20 * weeks, "Continue moves the week on");
+            int week = career.week();
+            Advance advance = carryOn(engine, career);
+            career = advance.decision() instanceof Decision.OwnFixture own
+                    ? engine.simulateOwn(advance.career(), own.fixture().id())
+                    : advance.career();
+            if (career.week() != week) {
+                turned++;
+            }
         }
-        assertEquals(straight, saved);
+        return career;
+    }
+
+    private static void assertSameAfterSaving(CareerEngine engine, Career start, MoveOn moveOn, String when) {
+        Career straight = moveOn.from(engine, start);
+        Career saved = moveOn.from(engine, CareerMapper.decode(CareerMapper.encode(start)));
+        assertEquals(straight.world(), saved.world(), when);
+        assertEquals(straight.market(), saved.market(), when);
+        assertEquals(straight.squads(), saved.squads(), when);
+        assertEquals(straight.competition(), saved.competition(), when);
+        assertEquals(straight.money(), saved.money(), when);
+        assertEquals(straight.management(), saved.management(), when);
+        assertEquals(straight.news(), saved.news(), when);
+        assertEquals(straight.own(), saved.own(), when);
+        assertEquals(straight, saved, when);
     }
 
     @Test
