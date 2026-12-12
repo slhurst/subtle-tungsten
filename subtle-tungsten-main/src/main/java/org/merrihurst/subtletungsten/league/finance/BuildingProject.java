@@ -12,7 +12,8 @@ public record BuildingProject(Kind kind, String stand, int amount) {
     /**
      * What a seat costs, by how many are built in one project: the first thousand are benches and temporary terracing, so
      * that a small club can raise its ground to the next division's grading in a season or two, and a big stand costs
-     * what steel and concrete do. Each band is {upper bound of the seats in it, pounds a seat}.
+     * what steel and concrete do. The bands are by project, not by the stand, so building in phases keeps the cheap rate:
+     * that is intended, as it's how a poor club grows its ground a little at a time. Each band is {upper bound of the seats in it, pounds a seat}.
      */
     private static final long[][] SEAT_BANDS = {{1_000, 120}, {3_000, 280}, {7_000, 450}, {Long.MAX_VALUE, 600}};
     /** The seats a phased build adds at a time. */
