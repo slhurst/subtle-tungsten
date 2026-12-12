@@ -1,0 +1,170 @@
+# Plan: running the app on cloud infrastructure
+
+## Goal
+
+Today the app runs on a developer's machine: `spring-boot:run`, or the jar from the build, on port 8080, saving
+matches and careers to SQLite files under `~/.subtle-tungsten`. The goal is a hosted copy that friends and testers can
+reach over HTTPS, that survives restarts and redeploys without losing play, that is backed up, and that is deployed from
+`master` by CI. The batch runners (`InningsSimulatorRunner`, `EconomyRunner`) should be able to run there too, because
+an economy report takes a CPU-hour or more.
+
+It is for up to five test users. It is not a goal to serve the public, or to run more than one instance of the web
+app. The steps below keep that door open without paying for it now.
+
+## Decisions
+
+- **Users:** up to five testers, so a shared password at the proxy is enough protection. Rate limits and quotas wait
+  until it's opened to more people.
+- **Provider:** any, as long as switching is easy. So everything that runs is a plain Linux VM with Docker, and nothing
+  depends on a provider's own services: the image is in GitHub's registry, backups go to S3-compatible storage, and DNS
+  is managed outside the host's provider. Moving is: create a VM elsewhere, restore the backups onto it, start it,
+  and point DNS at it.
+- **Deploys:** a few seconds' outage per deploy is fine for now.
+
+## What the app assumes
+
+These shape every choice that follows, so they come first.
+
+- **One instance.** Matches and careers live in memory (`MatchRepository`, `CareerRepository`), and their locks are
+  plain Java locks. The STOMP broker is Spring's in-memory simple broker (`WebSocketConfig`), so a ball pushed to a
+  browser only reaches browsers connected to the same JVM. Each SQLite file says "two instances of the app mustn't
+  share one". A second replica would split clients' state and corrupt saves.
+- **A local disk that persists.** `matches.db` and `careers.db` are SQLite in write-ahead-log mode, which needs a real
+  local filesystem: not NFS, EFS, Azure Files or a FUSE-mounted bucket. They must survive a redeploy.
+- **A clean shutdown.** `MatchSaver`'s `@PreDestroy` writes what's waiting before the workers stop. A `SIGKILL`, or a
+  platform that gives the process only a moment after `SIGTERM`, loses the last few balls.
+- **No accounts.** A browser is identified by a year-long `HttpOnly`, `SameSite=Lax` cookie (`ClientSession`), and the
+  cookie is `Secure` only when `request.isSecure()`. Anyone with the address can start matches and careers.
+- **CPU, not memory or I/O, is the cost.** Simulating a career's week plays every computer fixture.
+  `CareerService.MAX_FOUNDING` caps foundings at once, but `Continue` is uncapped.
+- **The static data is in the jar.** sqlite-jdbc copies `static-data.db` to a temporary file at start, so the
+  temporary directory must be writable.
+
+## Choice of platform
+
+**One small Linux VM running Docker Compose: the app's container and a reverse proxy that terminates TLS.** A
+2 vCPU / 4 GB instance is plenty for five users; take whichever provider is cheapest. Keep the data on a block-storage
+volume if the provider offers one (it outlives the VM), or on the VM's own disk otherwise, since the backups are what
+a move relies on.
+
+A managed single-machine platform with volumes (Fly.io-style) would save running the proxy and OS updates, but its
+config, volumes and deploy commands are its own, which makes switching harder. Not chosen.
+
+Ruled out, for now:
+
+| Option | Why not |
+|---|---|
+| Serverless containers (Cloud Run, App Runner, Azure Container Apps) | No persistent local disk; they scale to zero mid-match and out to several instances; WebSockets are cut at a request timeout. |
+| Kubernetes | Works (a `StatefulSet` of one with a `ReadWriteOnce` volume), but it's a lot of machinery for one pod. Worth it only if other services join it. |
+| A managed database instead of SQLite | Possible later (see "Growing past one instance"), but it means a second implementation of `CareerRepository`'s and `MatchSaver`'s store. |
+| Network filesystems for the data | SQLite's write-ahead log doesn't work on them. |
+
+## Steps
+
+Each step is a PR of its own and leaves `master` deployable.
+
+### 1. A container image
+
+- Build the image with `./mvnw -pl subtle-tungsten-main -am spring-boot:build-image` (buildpacks, no Dockerfile to
+  maintain), or a two-stage Dockerfile: a JDK 25 build stage running `./mvnw -B verify`, and a Temurin 25 JRE runtime
+  stage that copies `subtle-tungsten-main.jar`. Prefer the Dockerfile if buildpacks lag on Java 25.
+- Run as a non-root user. Set `subtletungsten.matches-db` and `subtletungsten.careers-db` to `/data/matches.db` and
+  `/data/careers.db` through environment variables (`SUBTLETUNGSTEN_MATCHES_DB`, `SUBTLETUNGSTEN_CAREERS_DB`), and mount
+  `/data` as a volume. Make sure `/tmp` is writable for the static data's copy.
+- Size the heap from the container's memory (`-XX:MaxRAMPercentage=75`) rather than a fixed `-Xmx`.
+- Add a `.dockerignore` for `target/` and `.git/`.
+
+### 2. Production settings
+
+An `application-prod.properties`, activated by `SPRING_PROFILES_ACTIVE=prod`:
+
+- `server.forward-headers-strategy=framework`, so behind the TLS-terminating proxy `request.isSecure()` is true and the
+  client cookie is sent `Secure`. Without it the cookie goes out without `Secure` on an HTTPS site. A test should pin
+  this: a request with `X-Forwarded-Proto: https` gets a `Secure` cookie.
+- `server.shutdown=graceful` and `spring.lifecycle.timeout-per-shutdown-phase=30s`, so requests finish before
+  `MatchSaver` drains. Give the container a stop timeout longer than that (`docker stop -t 60`, or the platform's
+  equivalent).
+- Actuator: expose only `health` (with liveness and readiness groups) on the public port, or move management to a
+  separate port the proxy doesn't forward. Check what's exposed today, since `spring-boot-starter-actuator` is already a
+  dependency.
+- Logs to standard output in a structured format (`logging.structured.format.console=ecs`), so the host collects them.
+- Keep the WebSocket allowed origins to the site's own address.
+
+The ball calculator profiles still work alongside `prod`, but leave the default calculator for the hosted copy.
+
+### 3. The host
+
+- Keep what's provider-specific as small as possible. A `deploy/cloud-init.yaml` turns any fresh Ubuntu or Debian VM
+  into the host: installs Docker, creates the app's user, mounts `/data`, turns on the firewall (80 and 443, and SSH
+  from known addresses), and fetches `compose.yaml`. Every major provider accepts cloud-init as the VM's user data, so
+  creating the VM by hand in the console is enough. Terraform can come later if it's worth it; it'd be a module per
+  provider, which is the only part that changes when switching.
+- DNS at a registrar or DNS host that isn't the VM's provider, so a move is one record change.
+- A reverse proxy (Caddy is the least configuration: automatic certificates, WebSockets work without extra settings)
+  forwarding to the app's port and setting `X-Forwarded-Proto`. Raise its idle timeout above the STOMP heartbeat so a
+  match page left open isn't cut.
+- The app container with `restart: unless-stopped`, its volume, and the stop timeout above. A single `compose.yaml` on
+  the VM is enough.
+- Unattended OS security updates.
+
+### 4. Backups
+
+- Stream both SQLite files to S3-compatible object storage with Litestream (it follows the write-ahead log, so it's
+  consistent while the app runs, and restores to a point in time). Run it as a third container in `compose.yaml`. Use a
+  bucket with a different provider from the VM's, so backups survive losing the account and a move doesn't need to
+  copy them. The alternative is a nightly `sqlite3 <file> ".backup copy.db"` uploaded
+  by a cron job; never copy the live files.
+- Practise a restore onto a fresh VM and start the app on it, and write the steps in `deploy/README.md`. This is also
+  the procedure for switching provider, so practising one practises the other.
+- Keep the bucket in a different account or with object lock, so the host's credentials can't delete the backups.
+
+### 5. Deployment from CI
+
+- A workflow on pushes to `master`, after `maven.yml`'s build passes: build the image, tag it with the commit's SHA,
+  push it to GitHub Container Registry, then deploy it (SSH to the VM and `docker compose pull && up -d`, or the
+  platform's deploy command). Use a GitHub environment with required reviewers if deploys should be approved by hand.
+- Deploy over SSH with a key used only for deploys, kept in the environment's secrets, and the VM's address as a
+  variable. SSH works the same on every provider, unlike their own deploy APIs.
+- One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
+  clients return. That's accepted for now.
+- Roll back by redeploying the previous SHA. Schema changes to `matches.db` or `careers.db` must stay readable by the
+  previous version, or a rollback needs a restore.
+
+### 6. Protecting it
+
+Nothing in the app stops a stranger from using it, so:
+
+- Put it behind the proxy's basic authentication: one shared password for the testers, or one each so they can be
+  told apart in the logs. The browser sends it on the WebSocket's handshake too.
+- Later, before it's opened to more people: rate-limit `POST`s per client and per IP address at the proxy, above all
+  career founding and `Continue`, which cost the most CPU; and cap the careers and matches per client, aging out
+  abandoned ones, so the data files don't grow without bound.
+
+### 7. Watching it
+
+- An uptime check on the health endpoint, alerting by email.
+- Alerts on the host's disk (the data volume and `/tmp`), memory and CPU.
+- Surface the save-failure count that already drives the user-facing warning
+  (`subtletungsten.save-failure-alert-threshold`) as a Micrometer metric or health indicator, so a failing disk is
+  noticed by more than the player.
+
+### 8. Batch runs
+
+- Run `EconomyRunner` and `InningsSimulatorRunner` as one-off container jobs from the same image, with the main class
+  overridden, on a short-lived compute-optimised instance (spot or preemptible is fine, because a run can simply be
+  started again). They don't need the data volume.
+- A manually triggered GitHub workflow that starts a job with the arguments (`seasons`, `careers`) and uploads the
+  report as an artifact. GitHub's own runners time out at 6 hours and have only a few cores, so they suit short runs
+  only.
+
+## Growing past one instance
+
+Not planned, but what it would take, so that nothing done now makes it harder:
+
+- The matches and careers moved from SQLite to a shared database (PostgreSQL), behind the existing repository and store
+  types.
+- The in-memory locks replaced, or each client pinned to one instance by a sticky cookie at the load balancer, with
+  that instance the only one that loads the client's state. Sticky routing is the smaller change, as the lock order in
+  `CLAUDE.md` stays as it is.
+- The simple broker replaced with a relay to an external STOMP broker, or kept per instance under sticky routing.
+- Founding and `Continue` moved off request threads to a job queue, if CPU becomes the limit.
