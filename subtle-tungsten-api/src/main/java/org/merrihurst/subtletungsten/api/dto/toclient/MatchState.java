@@ -152,8 +152,21 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param kind   {@code "RESULT"}, {@code "MILESTONE"}, {@code "REVIEW"}, {@code "WICKET"}, {@code "SIX"},
      *               {@code "FOUR"} or {@code "DROPPED"}. A ball that is several of them has the first
      * @param weight from 0 to 100, how much it matters
+     * @param script how to play it in 3D, or {@code null} if it has none and keeps the flourish: because it can't be
+     *               scripted, or because the page wouldn't play it
      */
-    public record Moment(String kind, int weight) {
+    public record Moment(String kind, int weight, MomentScript script) {
+
+        /**
+         * A moment with no script.
+         */
+        public Moment(String kind, int weight) {
+            this(kind, weight, null);
+        }
+
+        public Moment withScript(MomentScript script) {
+            return new Moment(kind, weight, script);
+        }
     }
 
     /**

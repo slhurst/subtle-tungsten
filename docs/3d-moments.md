@@ -18,7 +18,7 @@ Step 1 is built: `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` a
 `MatchState.Ball` carries its `moment` (without a script yet), and the flourish and sound follow it.
 
 Step 2 is built: `MomentDirector.script(MomentBall)` scripts any ball off the bat, left or missed, and bowled, LBW,
-caught and boundaries, as a `MomentScript`. Nothing sends one yet (step 4 attaches them to balls). Run outs,
+caught and boundaries, as a `MomentScript`. Run outs,
 stumpings, dropped catches, wides and byes have no script until step 5. Over six seeded matches played in detail, 22
 of 596 dismissals and boundaries needed the ball moved more than 15 cm from where its saved movement took it
 (`SimulatedMomentsTest`).
@@ -26,7 +26,10 @@ of 596 dismissals and boundaries needed the ball moved more than 15 cm from wher
 Step 3 is built: the stage (`static/moments3d.js`, `createStage`) plays any script in the contract's shape, with its
 figures, poses, bat and cameras, and the development page (`/dev/moments` under the `dev` profile) plays a made-up
 script of each kind. The pitch's marks aren't drawn yet, because a script doesn't carry them, and nothing in a match
-plays a moment until step 4.
+plays a moment until the rest of step 4.
+
+The server half of step 4 is built: a moment's script is sent on its ball (`InningsView.replayBalls`), cut down to
+what the page asking will play (`MomentScripts`, and the `moments` header in the contract). Nothing plays one yet.
 
 ## Principles
 
@@ -124,7 +127,19 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   straight past the bowler, seen from behind the striker) is the direction `(sin b, 0, -cos b)` from the striker.
   `end` says which end it was bowled towards, for a ground that isn't the same all the way round.
 - **`MatchState.Ball.moment`** is `null` or a `Moment(kind, weight, script)`: `kind` is one of the kinds above,
-  `weight` is 0 to 100, and `script` is `null` when the moment has no script and keeps the flourish.
+  `weight` is 0 to 100, and `script` is `null` when the moment has no script and keeps the flourish. That's when it
+  can't be scripted, and also when the page wouldn't play it:
+  - its weight is below the page's threshold (see the `moments` header), or below every threshold, as a four's is
+    unless the match is on the line;
+  - the page has been sent the ball before. The over's balls are sent again from the first with every reply, but a
+    script comes only on the balls bowled since the `position` the request carried, which are the only ones the
+    page replays. A request with no `position` gets them all.
+- **The `moments` header.** The page says which moments its user wants in a STOMP header on every message it sends
+  (beside `content-type` in `app.js`'s `send`): `moments`, one of `OFF`, `BIG_MOMENTS` or `EVERY_WICKET_AND_SIX`
+  (`MomentThreshold`). Without it, or with anything else, the server takes the default, `BIG_MOMENTS`. A page that
+  can't or won't play any (no WebGL, the instant replay speed, `prefers-reduced-motion`) sends `OFF`. It's a header
+  because it goes with every message whatever its payload. The setting only decides which scripts are sent: every
+  moment still comes with its `kind` and `weight`, and the page still checks the weight against the setting itself.
 - **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots)`.** `seed` is the number the page takes
   its variety from (made from the match, innings, over and ball numbers).
 - **`ground`** is `MomentGround(boundaryM)` until step 7 adds the stands, the crowd, the colours and the sky. It's one
@@ -221,8 +236,10 @@ has simulated keeps only a summary, so it has none (see the open questions).
   innings and check every dismissal can be scripted, and count how many need more than a set correction.
 - **Pace.** A moment every over would make a Test unplayable. The default threshold aims for about one a session in
   a four-day match and three or four in a T20 innings, measured over simulated matches.
-- **Payload.** A script is a few kilobytes and only moments carry one, but "every wicket and six" in a T20 over
-  could carry three. They're sent with the over, as its balls are.
+- **Payload.** A script is a few kilobytes (about 3 KB of JSON for a ball that bowls the batter and 6 KB for a six,
+  against 30 KB for the rest of a reply in the middle of a T20 innings), and "every wicket and six" in a T20 over
+  could carry three. They're sent with the over, as its balls are, so the server sends each script once, and only to
+  a page that will play it (see the contract). At the default setting most replies carry none.
 
 ## Open questions
 

@@ -483,4 +483,22 @@ class MomentRuleTest {
         assertThrows(IllegalArgumentException.class, () -> new Stakes(101));
         assertEquals(0, Stakes.NONE.lift());
     }
+
+    @Test
+    void aMomentIsWorthScriptingIfSomeSettingShowsIt() {
+        assertFalse(MomentThreshold.anyLets(MomentRule.FOUR));
+        assertTrue(MomentThreshold.anyLets(MomentRule.FOUR + MomentRule.ON_THE_LINE));
+        assertTrue(MomentThreshold.anyLets(MomentRule.SIX));
+        assertFalse(MomentThreshold.OFF.lets(Moment.MAX_WEIGHT));
+    }
+
+    @Test
+    void theSettingIsReadFromItsNameAndNothingElse() {
+        for (MomentThreshold threshold : MomentThreshold.values()) {
+            assertEquals(threshold, MomentThreshold.parse(threshold.name()));
+        }
+        assertEquals(MomentThreshold.DEFAULT, MomentThreshold.parse(null));
+        assertEquals(MomentThreshold.DEFAULT, MomentThreshold.parse("off"));
+        assertEquals(MomentThreshold.DEFAULT, MomentThreshold.parse(""));
+    }
 }
