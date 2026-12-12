@@ -1,12 +1,10 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.market.Deal;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import org.merrihurst.subtletungsten.league.market.Bid;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.OptionalInt;
@@ -26,9 +24,9 @@ final class Transfers {
             return news;
         }
         int club = user.getAsInt();
+        Map<Integer, String> names = career.market().names();
         for (Deal deal : deals) {
-            String player = career.market().players().stream().filter(p -> p.id() == deal.playerId())
-                    .map(LeaguePlayer::player).map(p -> p.name()).findFirst().orElse("A player");
+            String player = names.getOrDefault(deal.playerId(), "A player");
             String text = switch (deal.type()) {
                 case TRANSFER -> deal.toClubId() == club ? player + " has joined you for " + pounds(deal.fee())
                         : deal.fromClubId() == club ? player + " has left you for " + pounds(deal.fee()) : null;
@@ -52,8 +50,7 @@ final class Transfers {
      * News of the bids other clubs have made for the user's players.
      */
     static List<NewsItem> approachNews(Career career, List<Bid> approaches, int week) {
-        Map<Integer, String> names = new HashMap<>();
-        career.market().players().forEach(p -> names.put(p.id(), p.player().name()));
+        Map<Integer, String> names = career.market().names();
         return approaches.stream().map(bid -> new NewsItem(career.season(), week, "A club has bid "
                 + pounds(bid.fee()) + " for " + names.getOrDefault(bid.playerId(), "one of your players"))).toList();
     }

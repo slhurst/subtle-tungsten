@@ -202,8 +202,7 @@ final class Weekly {
                     Streams.of(career.seed(), Purpose.MARKET, career.season(), week));
             state = round.state();
             deals.addAll(round.deals());
-            // Bids made in the window's last week would come too late to answer
-            approaches = week == 12 ? round.approaches() : List.of();
+            approaches = round.approaches();
         }
         MarketBook book = MarketBook.open(state, week);
         for (var club : state.clubs()) {
@@ -312,7 +311,7 @@ final class Weekly {
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {
         MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
-        ComputerMarket.forcedSale(book, clubId, count, Set.of());
+        ComputerMarket.forcedSale(book, clubId, count, career.userClubs());
         List<Deal> deals = book.deals();
         news.add(new NewsItem(career.season(), career.week(), "To pay its debts "
                 + repository.club(clubId).name() + " have sold " + deals.size() + " players"));

@@ -74,6 +74,9 @@ public class SqliteCareerStore implements CareerStore {
                         PRIMARY KEY (client_id, fixture_id)
                     )""");
             statement.execute("CREATE INDEX IF NOT EXISTS career_snapshot_season ON career_snapshot (client_id, season)");
+            // The two prune queries pick a client's snapshots of one kind by seq, so this gives them the order for free
+            statement.execute("CREATE INDEX IF NOT EXISTS career_snapshot_kind ON career_snapshot "
+                    + "(client_id, season_start, seq)");
             statement.execute("CREATE INDEX IF NOT EXISTS career_result_season ON career_result (client_id, season)");
         } catch (SQLException e) {
             throw new CareerStoreException("Can't open the careers database " + this.file, e);

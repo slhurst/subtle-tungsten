@@ -81,6 +81,18 @@ class ComputerMarketTest {
     }
 
     @Test
+    void noBidsAreMadeForTheUsersPlayersInAWindowsLastWeek() {
+        MarketState state = MarketWorld.pyramid(2).state();
+        int opening = 0;
+        for (int seed = 0; seed < 40; seed++) {
+            opening += ComputerMarket.trade(state, 12, Set.of(7), new Random(seed)).approaches().size();
+            assertTrue(ComputerMarket.trade(state, 13, Set.of(7), new Random(seed)).approaches().isEmpty(),
+                    "they'd come too late to answer");
+        }
+        assertTrue(opening > 0);
+    }
+
+    @Test
     void aShutWindowDoesNoBusiness() {
         MarketRound round = ComputerMarket.trade(MarketWorld.pyramid(1).state(), 5, Set.of(), new Random(1));
         assertTrue(round.deals().isEmpty());

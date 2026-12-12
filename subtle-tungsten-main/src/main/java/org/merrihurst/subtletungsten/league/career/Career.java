@@ -73,8 +73,18 @@ public record Career(long seed, int season, int week, String userName, World wor
                 news, own);
     }
 
+    /**
+     * Changes who manages whom. The user's picks and the bids for their players belong to the club they were made at,
+     * so they go if the user is now at another, or at none.
+     */
     public Career withManagement(ManagementState newManagement) {
-        return new Career(seed, season, week, userName, world, market, squads, competition, money, newManagement,
+        Squads kept = squads;
+        OptionalInt now = newManagement.userAppointment().map(Appointment::clubId).map(OptionalInt::of)
+                .orElseGet(OptionalInt::empty);
+        if (!now.equals(userClub()) && !squads.desk().equals(Desk.EMPTY)) {
+            kept = squads.withDesk(Desk.EMPTY);
+        }
+        return new Career(seed, season, week, userName, world, market, kept, competition, money, newManagement,
                 news, own);
     }
 

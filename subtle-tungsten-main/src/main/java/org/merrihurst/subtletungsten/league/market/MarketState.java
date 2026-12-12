@@ -3,7 +3,9 @@ package org.merrihurst.subtletungsten.league.market;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Everything the market works from. A career need only keep the contracts and loans from it: the players and clubs are
@@ -18,5 +20,14 @@ public record MarketState(int season, List<LeaguePlayer> players, List<MarketClu
         clubs = List.copyOf(clubs);
         contracts = List.copyOf(contracts);
         loans = List.copyOf(loans);
+    }
+
+    /**
+     * @return each player's name by id, for callers that look up many
+     */
+    public Map<Integer, String> names() {
+        Map<Integer, String> names = new HashMap<>();
+        players.forEach(p -> names.put(p.id(), p.player().name()));
+        return names;
     }
 }

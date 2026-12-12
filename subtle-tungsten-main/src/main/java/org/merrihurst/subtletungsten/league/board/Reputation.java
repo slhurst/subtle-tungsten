@@ -39,6 +39,23 @@ public final class Reputation {
         };
     }
 
+    /**
+     * @return what a reputation is called
+     */
+    public static String label(int reputation) {
+        return reputation < 15 ? "Unknown" : reputation < 30 ? "Journeyman" : reputation < 45 ? "Respected"
+                : reputation < 60 ? "Well regarded" : reputation < 75 ? "Highly rated" : "Legend";
+    }
+
+    /**
+     * @return how likely a club in the division is to give a manager of this reputation the job
+     */
+    public static String chance(int reputation, Division division) {
+        int percent = Math.clamp((reputation - wantedBy(division) + 10) * 5L, 0, 100);
+        return percent == 100 ? "Certain" : percent >= 60 ? "Good" : percent >= 25 ? "Slim"
+                : percent > 0 ? "Very slim" : "Hopeless";
+    }
+
     public static int afterSeason(int reputation, SeasonTargets targets, SeasonOutcome outcome) {
         int change = Math.clamp(targets.targetFinish() - outcome.finalPosition(), -4, 4);
         if (outcome.champions()) {

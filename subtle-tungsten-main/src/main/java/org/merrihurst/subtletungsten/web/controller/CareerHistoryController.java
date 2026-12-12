@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.SeasonReview;
+import org.merrihurst.subtletungsten.league.career.Titles;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.history.History;
@@ -101,12 +102,9 @@ public class CareerHistoryController {
                 h.cupWinner() == 0 ? "" : names.club(h.cupWinner()).name(), h.season() > first)).toList();
         model.put("seasons", rows);
         model.put("any", !rows.isEmpty());
-        // Who has won most
-        Map<Integer, Integer> titles = new java.util.HashMap<>();
-        career.competition().honours().forEach(h -> h.champions().values().forEach(c -> titles.merge(c, 1, Integer::sum)));
-        Map<Integer, Integer> cups = new java.util.HashMap<>();
-        career.competition().honours().stream().filter(h -> h.cupWinner() != 0)
-                .forEach(h -> cups.merge(h.cupWinner(), 1, Integer::sum));
+        // Who has won most, counting the pre-history as a club's page does
+        Map<Integer, Integer> titles = Titles.leagueTitles(career);
+        Map<Integer, Integer> cups = Titles.cups(career);
         model.put("mostTitles", leaders(titles, names));
         model.put("mostCups", leaders(cups, names));
         return CareerPages.page("careerHonours", model);
@@ -219,40 +217,33 @@ public class CareerHistoryController {
         Career career = found.get();
         Clubs names = new Clubs(clubs, career);
         CareerPages.menu(model, CareerPages.Page.CLUBS, career);
+        Map<Integer, Integer> titles = Titles.leagueTitles(career);
+        Map<Integer, Integer> cups = Titles.cups(career);
         Map<Division, List<ClubRow>> by = new EnumMap<>(Division.class);
         career.competition().divisions().entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .forEach(e -> by.computeIfAbsent(e.getValue(), _ -> new ArrayList<>()).add(row(career, names, e.getKey())));
+                .forEach(e -> by.computeIfAbsent(e.getValue(), _ -> new ArrayList<>()).add(row(career, names, e.getKey(), titles, cups)));
         model.put("divisions", by.entrySet().stream().map(e -> new ClubGroup(e.getKey().label(),
                 e.getValue().stream().sorted(Comparator.comparing(ClubRow::name)).toList())).toList());
         return CareerPages.page("careerClubs", model);
     }
 
-    private ClubRow row(Career career, Clubs names, int clubId) {
-        return new ClubRow(clubId, names.club(clubId).name(), reputation(career, clubId), titles(career, clubId),
-                cups(career, clubId));
+    private ClubRow row(Career career, Clubs names, int clubId, Map<Integer, Integer> titles,
+                        Map<Integer, Integer> cups) {
+        return new ClubRow(clubId, names.club(clubId).name(), reputation(career, clubId),
+                titles.getOrDefault(clubId, 0), cups.getOrDefault(clubId, 0));
     }
 
     private static int titles(Career career, int clubId) {
-        int before = career.world().history().map(h -> h.clubs().get(clubId)).map(History.Legacy::leagueTitles).orElse(0);
-        long after = career.competition().honours().stream().filter(h -> h.season() > lastHistory(career))
-                .filter(h -> h.champions().containsValue(clubId)).count();
-        return before + (int) after;
+        return Titles.leagueTitles(career).getOrDefault(clubId, 0);
     }
 
     private static int cups(Career career, int clubId) {
-        int before = career.world().history().map(h -> h.clubs().get(clubId)).map(History.Legacy::cups).orElse(0);
-        long after = career.competition().honours().stream().filter(h -> h.season() > lastHistory(career))
-                .filter(h -> h.cupWinner() == clubId).count();
-        return before + (int) after;
-    }
-
-    private static int lastHistory(Career career) {
-        return career.world().history().map(History::lastSeason).orElse(0);
+        return Titles.cups(career).getOrDefault(clubId, 0);
     }
 
     private static String reputation(Career career, int clubId) {
-        int score = career.world().history().map(h -> h.clubs().get(clubId)).map(History.Legacy::reputation).orElse(0);
-        return score >= 75 ? "Famous" : score >= 55 ? "Well known" : score >= 35 ? "Established" : score >= 15 ? "Local" : "Obscure";
+        return History.Legacy.standing(career.world().history().map(h -> h.clubs().get(clubId))
+                .map(History.Legacy::reputation).orElse(0));
     }
 
     @GetMapping("/career/clubs/{id}")

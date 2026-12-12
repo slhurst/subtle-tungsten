@@ -3,12 +3,13 @@ package org.merrihurst.subtletungsten.league.finance;
 /**
  * Money borrowed to build with, repaid in equal weekly instalments.
  *
+ * @param id        tells the club's loans apart whatever their terms, from 1; 0 until {@link ClubFinances} numbers it
  * @param principal the sum borrowed
  * @param repayment the usual weekly instalment, which covers interest
  * @param weeksLeft the instalments still to be paid
  * @param outstanding the part of the principal still owed
  */
-public record BankLoan(long principal, long repayment, int weeksLeft, long outstanding) {
+public record BankLoan(int id, long principal, long repayment, int weeksLeft, long outstanding) {
     public static final double ANNUAL_RATE = 0.07;
 
     public BankLoan {
@@ -16,6 +17,17 @@ public record BankLoan(long principal, long repayment, int weeksLeft, long outst
             throw new IllegalArgumentException("Not a loan: " + principal + ", " + repayment + ", " + weeksLeft + ", "
                     + outstanding);
         }
+    }
+
+    /**
+     * A loan that {@link ClubFinances} will number once it has one.
+     */
+    public BankLoan(long principal, long repayment, int weeksLeft, long outstanding) {
+        this(0, principal, repayment, weeksLeft, outstanding);
+    }
+
+    public BankLoan withId(int newId) {
+        return new BankLoan(newId, principal, repayment, weeksLeft, outstanding);
     }
 
     public static BankLoan of(long principal, int years) {
@@ -41,7 +53,7 @@ public record BankLoan(long principal, long repayment, int weeksLeft, long outst
      */
     BankLoan paid() {
         long interest = Math.round(outstanding * ANNUAL_RATE / Ledger.WEEKS);
-        return new BankLoan(principal, repayment, weeksLeft - 1, outstanding - (due() - interest));
+        return new BankLoan(id, principal, repayment, weeksLeft - 1, outstanding - (due() - interest));
     }
 
     boolean repaid() {

@@ -54,9 +54,20 @@ public final class Worlds {
         return FirstSeason.WINDOWS;
     }
 
+    /**
+     * Where Continue stopped in the first season, in order, with the career's season and week when it did.
+     */
+    public record Stop(Decision decision, int season, int week) {
+    }
+
+    public static java.util.List<Stop> stopsInFirstSeason() {
+        return FirstSeason.STOPS;
+    }
+
     private static final class FirstSeason {
         static final Career CAREER;
         static final int WINDOWS;
+        static final java.util.List<Stop> STOPS = new java.util.ArrayList<>();
 
         static {
             Career career = founded();
@@ -64,6 +75,7 @@ public final class Worlds {
             while (career.season() == founded().season()) {
                 Advance advance = QUICK.advance(career, _ -> java.util.Optional.empty());
                 career = advance.career();
+                STOPS.add(new Stop(advance.decision(), career.season(), career.week()));
                 if (advance.decision() instanceof Decision.OwnFixture own) {
                     career = QUICK.simulateOwn(career, own.fixture().id());
                 } else if (advance.decision() instanceof Decision.WindowClosing) {

@@ -3,9 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,10 +20,7 @@ final class ClubPages {
      * transfer window.
      */
     static void putBusiness(Map<String, Object> model, Career career, Clubs names) {
-        Map<Integer, String> players = new HashMap<>();
-        for (LeaguePlayer player : career.market().players()) {
-            players.put(player.id(), player.player().name());
-        }
+        Map<Integer, String> players = career.market().names();
         List<String> bids = career.squads().desk().approaches().stream().map(b -> names.club(b.buyerClubId()).name()
                 + " have bid " + CareerPages.pounds(b.fee()) + " for " + players.getOrDefault(b.playerId(), "a player"))
                 .toList();

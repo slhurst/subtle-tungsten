@@ -11,6 +11,13 @@ public enum TransferWindow {
     private static final int MID_SEASON_OPENS = 12;
     private static final int MID_SEASON_CLOSES = 13;
 
+    /**
+     * @return whether it's the last week of a window that's open, when a bid made would come too late to be answered
+     */
+    public static boolean closing(int week) {
+        return week == MID_SEASON_CLOSES;
+    }
+
     public static Optional<TransferWindow> at(int week) {
         if (week <= 0) {
             return Optional.of(PRE_SEASON);

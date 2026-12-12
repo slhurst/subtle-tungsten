@@ -98,7 +98,9 @@ and what the world is waiting for. Continue carries the world on to your next fi
 or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
 for jobs and accept offers. Starting a career when you have one asks you to confirm that it replaces it, and the
-server founds only a couple at once.
+server founds only a couple at once. Bids and picks belong to the club they were made at, so they go when you move on, and
+clubs make no bids for your players in a window's last week, when you couldn't answer. A season on your CV belongs to
+the stint you held it in, even if you returned to the club the same year.
 
 The manager's pages: Board (targets, wage budget, the board's confidence and what is moving it, your reputation), Jobs
 (offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
