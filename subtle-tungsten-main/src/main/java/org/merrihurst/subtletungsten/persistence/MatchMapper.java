@@ -58,9 +58,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -78,83 +76,10 @@ import java.util.stream.Collectors;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. Version 1, the whole match as one
-     * {@link SavedMatch}, is only read to move it into rows (see {@link #upgrade}). Version 2 is read as it is, as only
-     * its match row differs, by having no weather (see {@link SavedMatch}). Versions 1 to 3 don't hold bowlers'
-     * accuracy or movement, which are read as their overall rating (see {@link #withBowlerRatings}), and versions 1 to
-     * 4 don't hold batters' traits, which are read the same way (see {@link #withBatterTraits}). Versions 3 to 5 don't
-     * hold stoppages, as the weather never stopped play then (see {@link #withNoStoppages}), and versions 1 to 6 don't
-     * hold appeals (see {@link #withMissingBallFields}). Versions 1 to 7 don't
-     * hold the pitch, as every match was played on the same one (see {@link #withNeutralPitch}), and versions 1 to 8
-     * don't hold trajectories, as where balls landed wasn't modelled (see {@link #withMissingBallFields}).
-     * Versions 1 to 9 don't hold fields, as none were set, and version 10 doesn't say whether a field was adjusted, as
-     * fielders couldn't be moved (see {@link #withMissingFields}). Versions 1 to 11 don't hold fielders' speed, which
-     * is read as average, as nobody's was rated then (see {@link #withFieldingSpeed}).
-     * Versions 1 to 12 don't hold where balls went, as that wasn't modelled (see {@link #withMissingBallFields}).
-     * Versions 1 to 13 don't hold what players brought into the match, as nothing was (see {@link #withNoFitness}),
-     * or who was hurt in an innings, as nobody was (see {@link #withMissingFields}).
+     * The version of the format that's written, to be stored alongside the JSON. It's the only version read: a match
+     * saved in any other is refused, as are the rows of an older version under a match row of this one.
      */
     public static final int FORMAT_VERSION = 14;
-
-    /**
-     * The version before what players brought into a match was saved.
-     */
-    static final int WITHOUT_FITNESS = 13;
-
-    /**
-     * The version before where balls went was saved. Its match rows are the same as the current ones.
-     */
-    static final int WITHOUT_SHOTS = 12;
-
-    /**
-     * The version before fielders' speed was saved. Its match rows are otherwise the same as the current ones.
-     */
-    static final int WITHOUT_FIELDING_SPEED = 11;
-
-    /**
-     * The version before adjusted fields were saved. Its match rows are the same as the current ones.
-     */
-    static final int WITHOUT_ADJUSTED_FIELDS = 10;
-
-    /**
-     * The version before fields were saved. Its match rows are the same as the current ones.
-     */
-    static final int WITHOUT_FIELDS = 9;
-
-    /**
-     * The version before balls' trajectories were saved. Its match rows are the same as the current ones.
-     */
-    static final int WITHOUT_TRAJECTORIES = 8;
-
-    /**
-     * The version before the pitch was saved.
-     */
-    static final int WITHOUT_PITCH = 7;
-
-    /**
-     * The version before appeals and reviews were saved. Its match rows are the same as the current ones.
-     */
-    static final int WITHOUT_REVIEWS = 6;
-
-    /**
-     * The version before the weather's stoppages were saved.
-     */
-    static final int WITHOUT_STOPPAGES = 5;
-
-    /**
-     * The version before batters' running, power and play against the short ball were saved.
-     */
-    static final int WITHOUT_BATTER_TRAITS = 4;
-
-    /**
-     * The version before bowlers' accuracy and movement were saved.
-     */
-    static final int WITHOUT_BOWLER_RATINGS = 3;
-
-    /**
-     * The version before weather was saved, whose match rows are read with {@link MatchWeather#NEUTRAL} weather.
-     */
-    static final int WITHOUT_WEATHER = 2;
 
     /**
      * Not the web layer's mapper, so that configuring that can't change the saved format. It's strict, so that JSON
@@ -201,31 +126,21 @@ public final class MatchMapper {
      * @throws tools.jackson.core.JacksonException if the JSON can't be read as that version of the format
      */
     public static Match decode(StoredMatch stored) {
-        MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_FITNESS, WITHOUT_SHOTS -> beforeFitness(JSON.readTree(stored.json()));
-            case WITHOUT_FIELDING_SPEED, WITHOUT_ADJUSTED_FIELDS, WITHOUT_FIELDS, WITHOUT_TRAJECTORIES ->
-                    beforeFieldingSpeed(JSON.readTree(stored.json()));
-            case WITHOUT_PITCH, WITHOUT_REVIEWS -> beforePitch(JSON.readTree(stored.json()));
-            case WITHOUT_STOPPAGES -> beforePitch(withNoStoppages(JSON.readTree(stored.json())));
-            case WITHOUT_BATTER_TRAITS -> beforePitch(withNoStoppages(withBatterTraits(JSON.readTree(stored.json()))));
-            case WITHOUT_BOWLER_RATINGS -> beforePitch(
-                    withNoStoppages(withMissingRatings(JSON.readTree(stored.json()))));
-            case WITHOUT_WEATHER -> rowWithoutWeather(stored.json());
-            default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
-        };
+        if (stored.formatVersion() != FORMAT_VERSION) {
+            throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
+        }
+        MatchRow match = JSON.readValue(stored.json(), MatchRow.class);
         List<SavedInnings> inningses = new ArrayList<>();
         for (StoredInnings storedInnings : stored.inningses()) {
             checkIndex("Innings", storedInnings.index(), inningses.size());
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            InningsRow innings = JSON.treeToValue(
-                    withMissingFields(withMissingBallFields(JSON.readTree(storedInnings.json()))), InningsRow.class);
+            InningsRow innings = JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
                 checkIndex("Over", over.index(), overs.size());
-                overs.add(JSON.treeToValue(withMissingBallFields(JSON.readTree(over.json())), SavedOver.class));
+                overs.add(JSON.readValue(over.json(), SavedOver.class));
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
                     innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
@@ -236,249 +151,10 @@ public final class MatchMapper {
                 fitness(match.fitness()));
     }
 
-    /**
-     * Reads a version 2 match row, which is a version 3 one without the weather, as having been played in neutral
-     * weather. Only a row of an object is given the weather, so other JSON is refused as a version 3 row would be.
-     */
-    private static MatchRow rowWithoutWeather(String json) {
-        JsonNode row = withMissingRatings(JSON.readTree(json));
-        if (row instanceof ObjectNode object) {
-            object.set("weather", JSON.valueToTree(saved(MatchWeather.NEUTRAL)));
-        }
-        return beforePitch(row);
-    }
-
-    private static MatchRow beforePitch(JsonNode row) {
-        return beforeFieldingSpeed(withNeutralPitch(row));
-    }
-
-    private static MatchRow beforeFieldingSpeed(JsonNode row) {
-        return beforeFitness(withFieldingSpeed(row));
-    }
-
-    private static MatchRow beforeFitness(JsonNode row) {
-        return JSON.treeToValue(withNoFitness(row), MatchRow.class);
-    }
-
-    /**
-     * Says of a match row saved before version {@link #FORMAT_VERSION} that its players brought nothing into it, as
-     * none did then. Like {@link #withBowlerRatings}, it only touches objects.
-     *
-     * @return the same tree, changed in place
-     */
-    private static JsonNode withNoFitness(JsonNode row) {
-        if (row instanceof ObjectNode object) {
-            object.set("fitness", JSON.valueToTree(SavedFitness.NONE));
-        }
-        return row;
-    }
-
-    /**
-     * Gives each player in a match saved before version {@link #FORMAT_VERSION} the average speed in the field, as
-     * nobody's speed was rated then and placing fielders by an average speed places them as they were. Like
-     * {@link #withBowlerRatings}, it only touches objects.
-     *
-     * @param match as for {@link #withBowlerRatings}
-     * @return the same tree, changed in place
-     */
-    static JsonNode withFieldingSpeed(JsonNode match) {
-        for (String side : List.of("playerTeam", "opposingTeam")) {
-            for (JsonNode player : match.path(side).path("players")) {
-                if (player.path("fielding") instanceof ObjectNode fielding && !fielding.has("speed")) {
-                    fielding.put("speed", FieldingAttributes.AVERAGE_RATING);
-                }
-            }
-        }
-        return match;
-    }
-
-    /**
-     * Gives a match row saved before version {@link #WITHOUT_TRAJECTORIES} the pitch it was played on. Like
-     * {@link #withBowlerRatings}, it only touches objects.
-     *
-     * @return the same tree, changed in place
-     */
-    private static JsonNode withNeutralPitch(JsonNode row) {
-        if (row instanceof ObjectNode object) {
-            object.set("pitch", JSON.valueToTree(saved(PitchSurface.NEUTRAL)));
-        }
-        return row;
-    }
-
-    /**
-     * Gives the weather of a match row saved before version {@link #WITHOUT_REVIEWS} an empty list of stoppages. Like
-     * {@link #withBowlerRatings}, it only touches objects.
-     *
-     * @return the same tree, changed in place
-     */
-    private static JsonNode withNoStoppages(JsonNode row) {
-        if (row.path("weather") instanceof ObjectNode weather && !weather.has("stoppages")) {
-            weather.putArray("stoppages");
-        }
-        return row;
-    }
-
-    /**
-     * Gives each bowler in a match saved before version {@link #WITHOUT_BATTER_TRAITS} the accuracy and movement they
-     * played with, which was their overall rating, as that's what the bowling played as before the two counted. Only
-     * objects are touched, so JSON of the wrong shape is still refused as it would have been.
-     *
-     * @param match a match row, or a version 1 match, either of which holds the two sides as {@code playerTeam} and
-     *              {@code opposingTeam}
-     * @return the same tree, changed in place
-     */
-    static JsonNode withBowlerRatings(JsonNode match) {
-        for (String side : List.of("playerTeam", "opposingTeam")) {
-            for (JsonNode player : match.path(side).path("players")) {
-                // Without an overall rating there's nothing to copy, and the record refuses the bowler as it should
-                if (player.path("bowling") instanceof ObjectNode bowling && bowling.has("overallRating")) {
-                    JsonNode overall = bowling.get("overallRating");
-                    if (!bowling.has("accuracy")) {
-                        bowling.set("accuracy", overall);
-                    }
-                    if (!bowling.has("movement")) {
-                        bowling.set("movement", overall);
-                    }
-                }
-            }
-        }
-        return match;
-    }
-
-    /**
-     * Gives each batter in a match saved before version {@link #WITHOUT_STOPPAGES} the running, power and play against
-     * the short ball they played with, which was their overall rating. Like {@link #withBowlerRatings}, it only
-     * touches objects.
-     *
-     * @param match as for {@link #withBowlerRatings}
-     * @return the same tree, changed in place
-     */
-    static JsonNode withBatterTraits(JsonNode match) {
-        for (String side : List.of("playerTeam", "opposingTeam")) {
-            for (JsonNode player : match.path(side).path("players")) {
-                if (player.path("batting") instanceof ObjectNode batting && batting.has("overallRating")) {
-                    JsonNode overall = batting.get("overallRating");
-                    for (String trait : List.of("runningAbility", "powerAbility", "shortBallAbility")) {
-                        if (!batting.has(trait)) {
-                            batting.set(trait, overall);
-                        }
-                    }
-                }
-            }
-        }
-        return match;
-    }
-
-    /**
-     * @return a match saved before either bowlers' ratings or batters' traits were, with both filled in
-     */
-    static JsonNode withMissingRatings(JsonNode match) {
-        return withBatterTraits(withBowlerRatings(match));
-    }
-
-    /**
-     * Says of each ball saved before version {@link #WITHOUT_PITCH} that there was no appeal, and of each saved before
-     * version {@link #WITHOUT_FIELDS} that it had no trajectory, and of each saved before version
-     * {@link #FORMAT_VERSION} that it had no shot. Unlike the ratings,
-     * whether it's needed can't be told from the match's version: a save only writes the rows that may have changed,
-     * so an old match's overs stay as they were after its own row has moved on. So it's done to every row read. Like
-     * {@link #withBowlerRatings}, it only touches objects.
-     *
-     * @param tree an over's row, an innings' row or a version 1 match
-     * @return the same tree, changed in place
-     */
-    static JsonNode withMissingBallFields(JsonNode tree) {
-        addMissingBallFields(tree);
-        addMissingBallFields(tree.path("partOver"));
-        for (JsonNode innings : tree.path("inningses")) {
-            addMissingBallFields(innings.path("partOver"));
-            for (JsonNode over : innings.path("overs")) {
-                addMissingBallFields(over);
-            }
-        }
-        return tree;
-    }
-
-    private static void addMissingBallFields(JsonNode over) {
-        for (JsonNode ball : over.path("balls")) {
-            if (ball instanceof ObjectNode object) {
-                for (String field : List.of("appeal", "trajectory", "shot")) {
-                    if (!object.has(field)) {
-                        object.putNull(field);
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Says of an innings saved before version {@link #WITHOUT_ADJUSTED_FIELDS} that no field was set or kept in it,
-     * and of one saved before version {@link #WITHOUT_FIELDING_SPEED} that no fielder had been moved in its fields. As
-     * with {@link #withMissingBallFields}, the match's version can't tell whether it's needed, as an old innings' row
-     * stays as it was after the match's row has moved on. Like {@link #withBowlerRatings}, it only touches objects.
-     *
-     * @return the same tree, changed in place
-     */
-    static JsonNode withMissingFields(JsonNode innings) {
-        if (innings instanceof ObjectNode object) {
-            if (!object.has("fieldChanges")) {
-                object.putArray("fieldChanges");
-            }
-            if (!object.has("keptFields")) {
-                object.putObject("keptFields");
-            }
-            if (!object.has("unfit")) {
-                object.putArray("unfit");
-            }
-            for (JsonNode change : object.path("fieldChanges")) {
-                addMissingAdjusted(change.path("field"));
-            }
-            for (JsonNode kept : object.path("keptFields")) {
-                addMissingAdjusted(kept);
-            }
-        }
-        return innings;
-    }
-
-    private static void addMissingAdjusted(JsonNode field) {
-        if (field instanceof ObjectNode object && !object.has("adjusted")) {
-            object.put("adjusted", false);
-        }
-    }
-
     private static void checkIndex(String what, int index, int expected) {
         if (index != expected) {
             throw new IllegalArgumentException(what + " " + expected + " is missing; the next stored is " + index);
         }
-    }
-
-    /**
-     * Moves a match saved in version 1 into the rows of the current version. It's decoded on the way, so a match that
-     * couldn't be loaded isn't moved.
-     *
-     * @param stored a version 1 row, with the whole match in its JSON and no inningses
-     * @return the match's rows in the current version
-     * @throws IllegalArgumentException if it isn't version 1, or doesn't describe a possible match
-     * @throws tools.jackson.core.JacksonException if the JSON can't be read as version 1
-     */
-    static StoredMatch upgrade(StoredMatch stored) {
-        if (stored.formatVersion() != 1) {
-            throw new IllegalArgumentException("Can't upgrade match format version " + stored.formatVersion());
-        }
-        Match match = decodeVersion1(stored.json());
-        if (match.id() != stored.matchId()) {
-            throw new IllegalArgumentException("The row for match " + stored.matchId() + " holds match " + match.id());
-        }
-        return encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
-    }
-
-    /**
-     * @return the match saved as JSON in version 1 of the format, with each innings ready to be played on
-     */
-    static Match decodeVersion1(String json) {
-        JsonNode match = withFieldingSpeed(withMissingBallFields(withMissingRatings(JSON.readTree(json))));
-        match.path("inningses").forEach(MatchMapper::withMissingFields);
-        return fromSaved(JSON.treeToValue(match, SavedMatch.class));
     }
 
     /**
@@ -490,22 +166,15 @@ public final class MatchMapper {
     }
 
     /**
-     * @return the match, with each innings ready to be played on
-     * @throws IllegalArgumentException if it refers to a team or player that isn't there, names a player twice in a
-     *                                  side, has a side bowl to itself, or holds values the domain doesn't allow. It isn't checked that the
-     *                                  inningses could have been played in that order
-     */
-    public static Match fromSaved(SavedMatch saved) {
-        return fromSaved(saved, MatchWeather.NEUTRAL, PitchSurface.NEUTRAL, MatchFitness.NONE);
-    }
-
-    /**
      * @param weather the match's weather, which {@link SavedMatch} doesn't hold
      * @param surface its pitch, likewise
      * @param fitness what its players brought into it, likewise
-     * @see #fromSaved(SavedMatch)
+     * @return the match, with each innings ready to be played on
+     * @throws IllegalArgumentException if it refers to a team or player that isn't there, names a player twice in a
+     *                                  side, has a side bowl to itself, or holds values the domain doesn't allow. It
+     *                                  isn't checked that the inningses could have been played in that order
      */
-    static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
+    private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
         Side player = Side.of(saved.playerTeam());
         Side opposition = Side.of(saved.opposingTeam());
         Function<Long, Side> sides = id -> {

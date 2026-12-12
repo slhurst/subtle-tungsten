@@ -93,7 +93,6 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
         try {
             run(connection -> inTransaction(connection, () -> {
                 createTables(connection);
-                upgradeVersion1(connection);
                 return null;
             }));
         } catch (SQLException e) {
@@ -129,76 +128,6 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
                         json TEXT NOT NULL,
                         PRIMARY KEY (client_id, match_id, innings_index, over_index)
                     )""");
-        }
-    }
-
-    /**
-     * Moves the matches saved in version 1, a row each in {@code saved_match}, into the current tables. A match that
-     * can't be moved, because it can't be read, is left where it is and tried again at the next start, and the old
-     * table goes once it's empty. {@link #load} still returns what's left, so that its ids stay taken. To give up
-     * on such a match, delete its row from {@code saved_match} while the app is stopped.
-     */
-    private void upgradeVersion1(Connection connection) throws SQLException {
-        if (!hasVersion1Table(connection)) {
-            return;
-        }
-        List<StoredMatch> old = loadVersion1(connection);
-        int moved = 0;
-        for (StoredMatch match : old) {
-            StoredMatch upgraded;
-            try {
-                upgraded = MatchMapper.upgrade(match);
-            } catch (RuntimeException e) {
-                logger.error("Can't move saved match {} to the current format, so it's left as it is",
-                        match.matchId(), e);
-                continue;
-            }
-            insert(connection, upgraded);
-            try (PreparedStatement delete = connection.prepareStatement(
-                    "DELETE FROM saved_match WHERE client_id = ? AND match_id = ?")) {
-                delete.setString(1, match.clientId());
-                delete.setLong(2, match.matchId());
-                delete.executeUpdate();
-            }
-            moved++;
-        }
-        if (moved == old.size()) {
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("DROP TABLE saved_match");
-            }
-        }
-        logger.info("Moved {} of {} saved matches to the current format", moved, old.size());
-    }
-
-    private static boolean hasVersion1Table(Connection connection) throws SQLException {
-        try (Statement statement = connection.createStatement(); ResultSet rows = statement.executeQuery(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'saved_match'")) {
-            return rows.next();
-        }
-    }
-
-    private static List<StoredMatch> loadVersion1(Connection connection) throws SQLException {
-        return loadVersion1(connection, null);
-    }
-
-    /**
-     * @param clientId {@code null} for every client's matches
-     */
-    private static List<StoredMatch> loadVersion1(Connection connection, String clientId) throws SQLException {
-        String sql = "SELECT client_id, match_id, form_token, format_version, json FROM saved_match"
-                + (clientId == null ? "" : " WHERE client_id = ?");
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            if (clientId != null) {
-                statement.setString(1, clientId);
-            }
-            try (ResultSet rows = statement.executeQuery()) {
-                List<StoredMatch> matches = new ArrayList<>();
-                while (rows.next()) {
-                    matches.add(new StoredMatch(rows.getString(1), rows.getLong(2), rows.getString(3),
-                            rows.getInt(4), rows.getString(5), List.of()));
-                }
-                return matches;
-            }
         }
     }
 
@@ -267,9 +196,6 @@ public class SqliteMatchStore implements MatchStore, AutoCloseable {
         matches.forEach((id, match) -> loaded.add(new StoredMatch(clientId, id, match.formToken(),
                 match.formatVersion(), match.json(),
                 inningses.getOrDefault(id, new TreeMap<>()).values().stream().map(LoadedInnings::stored).toList())));
-        if (hasVersion1Table(connection)) {
-            loaded.addAll(loadVersion1(connection, clientId));
-        }
         return loaded;
     }
 

@@ -28,24 +28,8 @@ import java.util.Objects;
  * the domain doesn't silently change it. Renaming, adding or removing a component here, or renaming a constant of one
  * of the enums used, stops old matches loading: that needs a new {@link MatchMapper#FORMAT_VERSION}.
  * <p>
- * Version 1 kept the whole match as one of these. Version 2 splits it into a {@link MatchRow}, an {@link InningsRow}
- * for each innings and a {@link SavedOver} for each over, so a save needn't write the overs already saved. This record
- * is what they're put back together into, and what version 1 is read as, so the matches saved before can be moved
- * into the rows. Version 3 adds the weather to the {@link MatchRow}; nothing else changed, so a version 2 match is read
- * with {@link org.merrihurst.subtletungsten.model.MatchWeather#NEUTRAL neutral} weather, the weather it was played in,
- * and its row is written in version 3 the next time it's saved. Version 1 has no weather, so this record has none.
- * Version 4 adds bowlers' accuracy and movement, and version 5 batters' traits. A match saved before either is read
- * with the missing ratings equal to the player's overall bowling or batting rating (see {@link MatchMapper}). Version 6
- * adds the stoppages to the weather; a match saved before has none. Version 7 adds the appeal a ball may have had, with
- * any review of it. A ball saved before had none.
- * Version 8 adds the pitch to the {@link MatchRow}; a match saved before is read with a balanced pitch with no features,
- * the one it was played on. Version 9 adds the trajectory a ball may have had. A ball saved before had none.
- * Version 10 adds each innings' field changes and the fields kept for bowlers. An innings saved before had none.
- * Version 11 adds whether a field was adjusted by moving fielders. None saved before had been.
- * Version 12 adds fielders' speed. A player saved before is read as average, as nobody's speed was rated then.
- * Version 13 adds where a ball went once played. A ball saved before has none, and the page makes one up for it.
- * Version 14 adds the {@link SavedFitness} to the {@link MatchRow}, and to each innings the bowlers hurt. A match saved
- * before brought no tiredness in and had injuries off, and nobody had been hurt in an innings saved before.
+ * A match is saved as a {@link MatchRow}, an {@link InningsRow} for each innings and a {@link SavedOver} for each
+ * over, so a save needn't write the overs already saved. This record is what they're put back together into.
  * <p>
  * Teams are referred to by id, and players by name within their side. Anything that can be worked out from the overs,
  * such as the score, isn't saved.
@@ -66,7 +50,7 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     /**
-     * A match's own row in version 3: everything but its inningses. Version 2's had no weather.
+     * A match's own row: everything but its inningses.
      *
      * @param toss the toss, or {@code null} until the coin has been tossed
      */
@@ -118,7 +102,7 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     /**
-     * An innings' row, the same in versions 2 and 3: everything but its overs. The part-over is here, not with the
+     * An innings' row: everything but its overs. The part-over is here, not with the
      * overs, as it changes with every ball.
      *
      * @param partOver   {@code null} unless an over has been stopped part way through

@@ -9,10 +9,8 @@ import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -23,8 +21,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -129,33 +125,19 @@ class SqliteMatchStoreTest {
                 new StoredInnings(0, null, List.of(new StoredOver(0, "stray")))))), store(file).load("alice"));
     }
 
+    /**
+     * Version 1 kept each match whole in a table of its own. Its matches are no longer read, so the table is left as
+     * it is and nothing in it is loaded.
+     */
     @Test
-    void movesMatchesSavedInVersion1IntoRows() throws IOException, SQLException {
+    void ignoresMatchesSavedInVersion1() throws SQLException {
         Path file = directory.resolve("matches.db");
-        String sample = sampleOfVersion1();
         execute(file, "CREATE TABLE saved_match (client_id TEXT NOT NULL, match_id INTEGER NOT NULL, form_token TEXT, "
                 + "format_version INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (client_id, match_id))");
-        execute(file, "INSERT INTO saved_match VALUES ('alice', 4, 'form', 1, ?)", sample);
-        execute(file, "INSERT INTO saved_match VALUES ('alice', 5, NULL, 1, 'not JSON')");
-        execute(file, "INSERT INTO saved_match VALUES ('bob', 7, NULL, 1, 'not JSON either')");
-        StoredMatch moved = MatchMapper.upgrade(new StoredMatch("alice", 4, "form", 1, sample, List.of()));
-        StoredMatch stuck = new StoredMatch("alice", 5, null, 1, "not JSON", List.of());
+        execute(file, "INSERT INTO saved_match VALUES ('alice', 4, 'form', 1, ?)", "{}");
 
-        assertEquals(Set.of(moved, stuck), Set.copyOf(store(file).load("alice")),
-                "what can't be moved is still loaded, so its id stays taken");
-        assertEquals(List.of(new StoredMatch("bob", 7, null, 1, "not JSON either", List.of())),
-                store(file).load("bob"));
+        assertEquals(List.of(), store(file).load("alice"));
         assertTrue(hasVersion1Table(file));
-
-        execute(file, "DELETE FROM saved_match");
-        assertEquals(List.of(moved), store(file).load("alice"));
-        assertFalse(hasVersion1Table(file), "the old table goes once it's empty");
-    }
-
-    private static String sampleOfVersion1() throws IOException {
-        try (InputStream in = SqliteMatchStoreTest.class.getResourceAsStream("/persistence/match-format-v1.json")) {
-            return new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
-        }
     }
 
     private static void execute(Path file, String sql, String... parameters) throws SQLException {
