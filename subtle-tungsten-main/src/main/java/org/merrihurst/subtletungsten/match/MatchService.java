@@ -228,7 +228,8 @@ public class MatchService {
                                                        List<MatchState.Ball> balls) {
         // The balls are the latest over's, so those bowled since the page's position are its last ones
         int bowledSince = shown == null ? balls.size() : InningsView.position(match).ball() - shown.ball();
-        return MomentScripts.wanted(balls, balls.size() - bowledSince, moments);
+        // A page further behind than this over has shown none of it, and one that claims to be ahead is sent nothing
+        return MomentScripts.wanted(balls, Math.clamp(balls.size() - bowledSince, 0, balls.size()), moments);
     }
 
     /**
