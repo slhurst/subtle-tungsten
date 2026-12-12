@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -58,10 +59,10 @@ class SaveRetryPagesTest {
     private final MatchRepository matchRepository = new MatchRepository(store);
     private final MatchService service = new MatchService(matchRepository, new InningsCalculator(new OverCalculator(
             d -> new BallResult(0, false, d.batter(), null))),
-            new RulebookCaptain(), new CoinToss(),
-            new MatchSaver(store, 1, Runnable::run));
+            new RulebookCaptain(), new MatchSaver(store, 1, Runnable::run));
+    private final MatchSetup setup = new MatchSetup(service, matchRepository, new CoinToss());
     private final ClientSession clientSession = new ClientSession();
-    private final MainController controller = new MainController(clientSession, null, service);
+    private final MainController controller = new MainController(clientSession, null, service, setup);
     private final UUID client = UUID.randomUUID();
     private final MockHttpServletRequest request = browser(client);
 
@@ -84,7 +85,7 @@ class SaveRetryPagesTest {
      */
     private long unsavedMatch() {
         failing = true;
-        long id = service.createMatch(client, you, them, MatchType.TWENTY_OVER).id();
+        long id = setup.createMatch(client, you, them, MatchType.TWENTY_OVER).id();
         failing = false;
         return id;
     }
@@ -107,7 +108,7 @@ class SaveRetryPagesTest {
 
     @Test
     void theMainMenuRetriesEveryUnsavedMatchAndNoOthers() {
-        service.createMatch(client, you, them, MatchType.TWENTY_OVER);
+        setup.createMatch(client, you, them, MatchType.TWENTY_OVER);
         long first = unsavedMatch();
         long second = unsavedMatch();
         written.clear();

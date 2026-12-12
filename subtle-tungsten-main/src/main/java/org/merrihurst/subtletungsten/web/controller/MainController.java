@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -45,11 +46,14 @@ public class MainController {
     private final ClientSession clientSession;
     private final TeamRepository teamRepository;
     private final MatchService matchService;
+    private final MatchSetup matchSetup;
 
-    public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService) {
+    public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
+                          MatchSetup matchSetup) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
+        this.matchSetup = matchSetup;
     }
 
     @GetMapping("/")
@@ -131,9 +135,9 @@ public class MainController {
         }
         UUID clientId = clientSession.clientId(request, response);
         Team oppositionTeam = oppositionSquad.defaultTeam();
-        Match match = matchService.createMatch(clientId, token, playerTeam, oppositionTeam, type);
+        Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type);
         // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
-        String kept = MatchService.sameFixture(match, playerTeam, oppositionTeam, type) ? "" : "&kept=true";
+        String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type) ? "" : "&kept=true";
         return new ModelAndView("redirect:/match?matchId=" + match.id() + kept);
     }
 
@@ -233,7 +237,7 @@ public class MainController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please call heads or tails");
         }
         UUID clientId = clientSession.clientId(request, response);
-        Match match = refusalAsHttpError(() -> matchService.toss(clientId, form.matchId(), call));
+        Match match = refusalAsHttpError(() -> matchSetup.toss(clientId, form.matchId(), call));
         return TossResult.of(match, matchService.saveWarning(clientId, match.id()));
     }
 
@@ -273,7 +277,7 @@ public class MainController {
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        putInningsInPlay(refusalAsHttpError(() -> matchService.startInnings(clientId, form.matchId(),
+        putInningsInPlay(refusalAsHttpError(() -> matchSetup.startInnings(clientId, form.matchId(),
                 form.battingTeamId(), form.bowlingTeamId())), model);
         return new ModelAndView("innings", model);
     }
@@ -410,7 +414,7 @@ public class MainController {
     }
 
     ModelAndView afterInnings(long matchId, UUID clientId, Map<String, Object> model) {
-        Match m = refusalAsHttpError(() -> matchService.afterInnings(clientId, matchId));
+        Match m = refusalAsHttpError(() -> matchSetup.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
         MatchResult result = m.result();
         boolean decided = result != null && !result.drawn();

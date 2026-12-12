@@ -62,12 +62,13 @@ class ReviewServiceTest {
         }
     };
 
-    private final MatchSaver saver = MatchServiceTest.unsaved();
+    private final MatchSaver saver = MatchFixture.unsaved();
 
     private final MatchService service = new MatchService(matchRepository,
             new InningsCalculator(new OverCalculator(d -> new BallResult(0, false, d.batter(), null),
                     Fielding.seeded(new SplittableRandom(1)), umpiring)),
-            new RulebookCaptain(), coin, saver);
+            new RulebookCaptain(), saver);
+    private final MatchSetup setup = new MatchSetup(service, matchRepository, coin);
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
@@ -87,8 +88,8 @@ class ReviewServiceTest {
 
     private long start(Team batting, Team bowling) {
         long id = matchRepository.createMatch(client, you, them, MatchType.TWENTY_OVER).id();
-        service.toss(client, id, Toss.Coin.HEADS);
-        service.startInnings(client, id, batting.id(), bowling.id());
+        setup.toss(client, id, Toss.Coin.HEADS);
+        setup.startInnings(client, id, batting.id(), bowling.id());
         return id;
     }
 
