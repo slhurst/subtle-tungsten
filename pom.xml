@@ -22,6 +22,8 @@
     </modules>
 
     <properties>
+        <!-- Test JVMs at once; see the surefire plugin below. Four beat one per core, because the simulators already use every core. -Dtest.forkCount=1 runs serially. -->
+        <test.forkCount>4</test.forkCount>
         <java.version>25</java.version>
         <guava.version>33.8.0-jre</guava.version>
     </properties>
@@ -71,6 +73,16 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- Test classes run in parallel JVMs, because most of the build is tests and they share nothing:
+                 each Spring context saves to its own random directory. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <forkCount>${test.forkCount}</forkCount>
+                    <reuseForks>true</reuseForks>
+                </configuration>
             </plugin>
             <!-- Coverage for every module: the report is at target/site/jacoco, and verify fails below the limits -->
             <plugin>
