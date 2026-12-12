@@ -90,6 +90,39 @@ client's rounded copies. A ball with no trajectory (an old save, or a calculator
 made up from its numbers, as its shot already is; if that can't be made to fit the result, it has no script and
 keeps the flourish.
 
+### The contract
+
+The script is what the Java and the JavaScript agree on, so its shape is fixed here. The records are client DTOs
+(`api.dto.toclient`), and Jackson writes them as they are.
+
+- **Axes.** Metres, from the middle of the pitch. The ball is always bowled towards `+z`, whichever end it was really
+  bowled from, so the striker's stumps are at `z = +10.06` and the bowler's at `-10.06`; `y` is up; `+x` is a
+  right-hander's off side, so a left-hander's off side is `-x`. A `MatchState.Shot` bearing `b` (clockwise from
+  straight past the bowler, seen from behind the striker) is the direction `(sin b, 0, -cos b)` from the striker.
+  `end` says which end it was bowled towards, for a ground that isn't the same all the way round.
+- **`MatchState.Ball.moment`** is `null` or a `Moment(kind, weight, script)`: `kind` is one of the kinds above,
+  `weight` is 0 to 100, and `script` is `null` when the moment has no script and keeps the flourish.
+- **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots)`.** `seed` is the number the page takes
+  its variety from (made from the match, innings, over and ball numbers).
+- **`ground`** is `MomentGround(boundaryM)` until step 7 adds the stands, the crowd, the colours and the sky. It's one
+  radius, because a `Ground` has one `boundaryMetres`; a match outside a career gets a default.
+- **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace)`, with `bowlerPace` one of `FAST`,
+  `MEDIUM` or `SPIN`, which sets the run-up. Step 7 adds colours.
+- **`tracks`** is a list of `Track(actor, keyframes)`, each keyframe a `Keyframe(t, x, y, z)` with `t` in
+  milliseconds from the start of the script, in order. The page interpolates linearly, so the ball's track is sampled
+  closely enough to be a curve (every 40 ms or less, and exactly at each cue), and a figure's has a keyframe wherever
+  it changes speed or direction. A figure's `y` is 0 unless it leaves the ground. An actor before its first keyframe
+  is at it, and after its last stays there; the ball is hidden before its first, which is the release. The actors are
+  `ball`, `bowler`, `striker`, `nonStriker`, `keeper`, `umpire`, `squareLegUmpire`, and each fielder by the name of
+  its field `Position`, e.g. `SECOND_SLIP`. Which way a figure faces and how its legs go are the page's to work out
+  from how it's moving.
+- **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
+  has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
+  `MISS`), `CATCH` and `DROP` have the catcher as their actor, `FINGER` has the umpire.
+- **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
+  `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
+  slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
+
 ### The page
 
 - **Library.** Three.js, as a webjar (`org.webjars.npm:three`), like jQuery and Bootstrap. It ships only as an ES
