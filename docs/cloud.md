@@ -82,8 +82,8 @@ An `application-prod.properties`, activated by `SPRING_PROFILES_ACTIVE=prod`:
   client cookie is sent `Secure`. Without it the cookie goes out without `Secure` on an HTTPS site.
 - `server.shutdown=graceful` and `spring.lifecycle.timeout-per-shutdown-phase=30s`, so requests finish before
   `MatchSaver` drains. Give the container a stop grace period longer than the drain and the saves together
-  (`stop_grace_period: 60s` in `compose.yaml`: 30 seconds for requests, and as long again for `MatchSaver`, whose
-  writes are small and merged); step 4's shutdown order depends on it.
+  (`stop_grace_period: 90s` in `compose.yaml`: 30 seconds for requests, as long again for `MatchSaver`, whose writes
+  are small and merged, and 30 to spare); step 4's shutdown order depends on it.
 - Actuator: expose only `health` (with liveness and readiness groups), on the app's own port, with
   `management.endpoint.health.show-details=never` so it says only `UP` or `DOWN`. It stays on the port the proxy
   forwards because the uptime check reaches it from outside (steps 6 and 7). Check what's exposed today, since
@@ -133,7 +133,8 @@ The step is done when tests show that:
   deploy or `docker compose down` the app stops first, `MatchSaver` writes what's waiting, and Litestream replicates
   those writes before it stops in turn. That only works if the app is given long enough to finish, which is step 2's
   `stop_grace_period`; Compose would otherwise kill it and stop Litestream straight after. Give Litestream a
-  `stop_grace_period` of its own, long enough to finish replicating.
+  `stop_grace_period` of its own, long enough to finish replicating (30 seconds), and set its retention to seven days
+  in its config, since its default is much shorter and step 5 counts on the seven.
 - `static-data.db` isn't backed up. It's built from `schema.sql`, `teams.sql` and `clubs.sql` and ships inside the jar,
   so every image has its own copy.
 - Practise a restore onto a fresh VM and start the app on it, and write the steps in `deploy/README.md`. This is also
@@ -158,10 +159,10 @@ The step is done when tests show that:
   down, a pin and the running version can't disagree, and snapshots can be named by SHA.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
   `prod` image, and only if that changed stops the app, snapshots the databases and runs `docker compose up -d`. The
-  snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other. A deploy can take
-  longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds
-  it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock also
-  keeps a hand-run `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under
+  snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other. A deploy can
+  take longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that
+  finds it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock
+  also keeps a hand-run `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under
   `/run`, so run `update.sh` and `rollback.sh` by hand with `sudo`, or they'd fail to take the lock.
 - Pulling means GitHub needs no SSH access to the VM and holds no secret for it, and SSH can stay open only to known
   addresses. Pushing over SSH from GitHub's runners would need the port open to all of GitHub's address ranges, or a
@@ -169,24 +170,25 @@ The step is done when tests show that:
 - One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
   clients return. That's accepted for now.
 - Before starting the new version, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."`
-  into `/data/snapshots/deploy-<SHA>-<UTC time>/`, where the SHA is the version just stopped (from `/data/running`),
-  and deletes all but the five newest `deploy-*` directories. The time keeps two snapshots of one version apart, as after a rollback and a redeploy. With five
-  testers the databases are small, so that's little space, but the disk alert (step 7) covers the volume. The
-  snapshots are for quick rollbacks only: they share the volume, so losing the disk loses them too, and Litestream's
-  copy is what covers that.
+  into `/data/snapshots/deploy-<SHA>-<UTC time>/`, where the SHA is the version just stopped (from `/data/running`), and
+  deletes all but the five newest `deploy-*` directories. The time keeps two snapshots of one version apart, as after a
+  rollback and a redeploy. With five testers the databases are small, so that's little space, but the disk alert (step
+  7) covers the volume. The snapshots are for quick rollbacks only: they share the volume, so losing the disk loses them
+  too, and Litestream's copy is what covers that.
 - Changes to how `matches.db` or `careers.db` are stored should stay readable by the previous version. Then a
   rollback is only the workflow's manual run with the previous SHA, and the timer deploys it within a minute.
 - If a change isn't readable by the previous version, the data has to go back too. `deploy/rollback.sh <SHA>`, given
   the SHA to go back to, does it without waiting on anyone:
   1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first.
-  2. Finds the newest snapshot under `/data/snapshots/deploy-<SHA>-*/`: the one taken as that version was replaced. If there
-     isn't one, it stops here, having changed nothing.
+  2. Finds the newest snapshot under `/data/snapshots/deploy-<SHA>-*/`: the one taken as that version was replaced. If
+     there isn't one, it stops here, having changed nothing.
   3. Writes `<SHA>` and the digest it's rolling back from to `/data/pinned`. While that file exists, `update.sh`
      deploys nothing and logs that it's pinned, so the timer, which keeps running, can't pull the broken `prod` back.
   4. Stops the app, then Litestream.
-  5. Takes a snapshot of the current databases into `/data/snapshots/before-rollback-<UTC time>/`, so a wrong or
-     damaged snapshot can be undone. `update.sh`'s pruning matches only `deploy-*`; `rollback.sh` itself keeps the
-     three newest `before-rollback-*`.
+  5. Takes a snapshot of the current databases into `/data/snapshots/before-rollback-<UTC time>/`, so a wrong or damaged
+     snapshot can be undone, and records its path in `/data/pinned`. A rerun that finds a path there skips this step, so
+     it never takes the undo copy of a half-restored database. `update.sh`'s pruning matches only `deploy-*`;
+     `rollback.sh` itself keeps the three newest `before-rollback-*`.
   6. Puts the snapshot from step 2 in place, deleting each database's `-wal` and `-shm` files first, as a stale log
      would be replayed over the restored file, and Litestream's local metadata (`.<db>-litestream/`) with them.
   7. Starts Litestream, then the app on the `<SHA>` image, records it in `/data/running`, and lets go of the lock.
@@ -219,10 +221,10 @@ The step is done when, on a test VM:
 
 Nothing in the app stops a stranger from using it, so:
 
-- Put it behind the proxy's basic authentication: one shared password for the testers, or one each so they can be
-  told apart in the logs. The browser sends it on the WebSocket's handshake too. `/actuator/health` and its liveness
-  and readiness groups are the one exception, so the uptime check needs no password; they say only `UP` or `DOWN`
-  (step 2).
+- Put it behind the proxy's basic authentication: one shared password for the testers, or one each so they can be told
+  apart in the logs. The browser sends it on the WebSocket's handshake too. `/actuator/health` and its liveness and
+  readiness groups are the one exception, matched as those three exact paths rather than `/actuator/*`, so the uptime
+  check needs no password; they say only `UP` or `DOWN` (step 2).
 - The password and the client cookie are the only identity. Anyone with the password can open the site, and a
   tester's matches and careers belong to their browser's cookie, not to them: a different browser or a cleared cookie
   starts afresh. That's fine for five testers who know it.
