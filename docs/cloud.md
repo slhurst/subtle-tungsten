@@ -147,7 +147,12 @@ The step is done when tests show that:
 - Whatever `prod` points at runs on the VM, so moving it is the same as running code there. Only the deploy workflow,
   in its environment, can push to the image's package: no personal tokens with `write:packages` for it, and the
   package's access limited to this repository. The VM pulls with a read-only token. The workflow also has a manual
-  run that takes a SHA and moves `prod` back to an image already built, which is how rollbacks move it.
+  run that takes a SHA and moves `prod` back to an image already built, which is how rollbacks move it. So no
+  cleanup policy may delete the SHA-tagged images, or rollbacks past it would fail; at five testers' pace they cost
+  little to keep.
+- `compose.yaml` names the app's image by `${IMAGE:-ghcr.io/...:prod}`. `update.sh` and `rollback.sh` set `IMAGE` to
+  a digest (`...@sha256:...`) and write it to `/data/running`, so what's running is always written down, and a pin
+  and the running version can't disagree.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
   `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. A deploy can take
   longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds
@@ -170,23 +175,30 @@ The step is done when tests show that:
 - If a change isn't readable by the previous version, the data has to go back too. `deploy/rollback.sh <SHA>`, given
   the SHA to go back to, does it without waiting on anyone:
   1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first.
-  2. Writes `<SHA>` to `/data/pinned`. While that file exists, `update.sh` deploys nothing and logs that it's pinned,
-     so the timer, which keeps running, can't pull the broken `prod` back.
-  3. Stops the app, then Litestream.
-  4. Puts back the newest snapshot under `/data/snapshots/<SHA>-*/`: the one taken as that version was replaced.
-  5. Starts Litestream, then the app on the `<SHA>` image, and lets go of the lock.
+  2. Finds the newest snapshot under `/data/snapshots/<SHA>-*/`: the one taken as that version was replaced. If there
+     isn't one, it stops here, having changed nothing.
+  3. Writes `<SHA>` and the digest it's rolling back from to `/data/pinned`. While that file exists, `update.sh`
+     deploys nothing and logs that it's pinned, so the timer, which keeps running, can't pull the broken `prod` back.
+  4. Stops the app, then Litestream.
+  5. Takes a snapshot of the current databases into `/data/snapshots/before-rollback-<UTC time>/`, which `update.sh`'s
+     pruning leaves alone, so a wrong or damaged snapshot can be undone.
+  6. Puts the snapshot from step 2 in place, deleting each database's `-wal` and `-shm` files first, as a stale log
+     would be replayed over the restored file, and Litestream's local metadata (`.<db>-litestream/`) with them.
+  7. Starts Litestream, then the app on the `<SHA>` image, records it in `/data/running`, and lets go of the lock.
 
   Every step can be repeated, and the pin is written before anything is stopped, so a rollback that's interrupted is
   finished by running it again. Afterwards, move `prod` to a good version (the workflow's manual run with `<SHA>`, or a
-  fix merged to `master`) and remove the pin with `rollback.sh --unpin`. Until then nothing deploys, and the logs say
+  fix merged to `master`) and remove the pin with `rollback.sh --unpin`. That refuses while `prod` still has the digest
+  the pin rolled back from, which would deploy the broken version again. Until then nothing deploys, and the logs say
   why every minute.
 
   What a rollback loses:
   - Everything players did since `<SHA>` was replaced. Going back more than one deploy (A to B to C, back to A) loses
     B's time too. Litestream sees the databases were replaced and replicates them afresh. Its earlier copy stays in the
     bucket for its retention period (seven days), so the lost play can still be restored by hand.
-  - Snapshots older than the five newest are pruned, so `rollback.sh` reaches back about five deploys. Further than
-    that, restore from Litestream to a point in time, which `deploy/README.md` describes.
+  - Snapshots older than the five newest are pruned, so `rollback.sh` reaches back about five deploys, and fails at
+    step 2 beyond that. Further back, restore from Litestream to a point in time, which `deploy/README.md` describes.
+    It also says why the scripts need `sudo`: the lock is a root-owned file under `/run`.
 
 ### 6. Protecting it
 
