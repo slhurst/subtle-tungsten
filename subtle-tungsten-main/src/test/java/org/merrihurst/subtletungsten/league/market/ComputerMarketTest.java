@@ -139,6 +139,79 @@ class ComputerMarketTest {
         assertLegal(book.state(), Set.of());
     }
 
+    /** A club one short of its target roster, with nobody under contract elsewhere to buy, and some free agents. */
+    private static MarketWorld shoppingWith(int freeAgents) {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
+        for (int i = 0; i < freeAgents; i++) {
+            world.freeAgent(Role.BATTER, 75, 26);
+        }
+        return world;
+    }
+
+    private static long freeSignings(MarketRound round) {
+        return round.deals().stream().filter(d -> d.type() == DealType.FREE_SIGNING).count();
+    }
+
+    @Test
+    void shoppingLeavesTheFreeAgentReserveUnsigned() {
+        assertEquals(0, freeSignings(ComputerMarket.trade(shoppingWith(30).state(), 0, Set.of(), new Random(1))));
+        MarketRound round = ComputerMarket.trade(shoppingWith(31).state(), 0, Set.of(), new Random(1));
+        assertEquals(1, freeSignings(round), "one pass signs the one above the reserve, and the next is refused");
+        assertEquals(30, MarketBook.open(round.state(), 0).freeAgents().size());
+        assertEquals(2, freeSignings(ComputerMarket.trade(shoppingWith(40).state(), 0, Set.of(), new Random(1))),
+                "well above the reserve, a round's signings are the only limit");
+    }
+
+    /**
+     * A buyer short of its target roster, and an embargoed seller (so that it buys nothing back) with a star whose
+     * asking price is the dearest fee on offer. Every buyer's player is paid the given wage.
+     */
+    private static MarketWorld starForSale(long buyerWage, long buyerCash) {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).squad(1, 75).squad(2, 75);
+        world.signed(2, Role.BATTER, 85, 25);
+        world.clubs.set(0, new MarketClub(1, Division.ONE, 1_000_000_000, buyerCash, false));
+        world.clubs.set(1, new MarketClub(2, Division.ONE, 1_000_000_000, 0, true));
+        world.contracts.replaceAll(c -> c.clubId() == 1
+                ? new Contract(c.playerId(), 1, buyerWage, c.expirySeason(), c.fullTime()) : c);
+        return world;
+    }
+
+    /** The star is the last player {@link #starForSale} adds. */
+    private static int star(MarketWorld world) {
+        return world.players.getLast().id();
+    }
+
+    private static boolean starBought(MarketWorld world) {
+        MarketRound round = ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1));
+        return round.deals().stream().anyMatch(d -> d.playerId() == star(world) && d.type() == DealType.TRANSFER);
+    }
+
+    @Test
+    void aFeeIsHeldToAShareOfTheBuyersWageBill() {
+        long cash = 100_000_000;
+        MarketWorld poor = starForSale(400_000, cash);
+        MarketBook book = poor.open(0);
+        long asking = book.askingPrice(star(poor));
+        int best = poor.players.stream().mapToInt(p -> PlayerValuation.ability(p.player())).max().orElseThrow();
+        assertEquals(best, PlayerValuation.ability(book.player(star(poor)).player()), "the star is tried first");
+        assertTrue(asking > book.wageBill(1) / 8 && asking <= cash * 3 / 4, "only the wage bill stands in the way");
+        assertFalse(starBought(poor));
+        // With a wage bill over eight times the fee, the same club pays the same asking price
+        int squad = book.ownPlayers(1).size();
+        assertTrue(starBought(starForSale(asking * 8 / squad + 100, cash)));
+    }
+
+    @Test
+    void aFeeLeavesAQuarterOfTheBuyersCashInTheBank() {
+        long wage = 4_000_000;
+        MarketWorld world = starForSale(wage, 100_000_000);
+        MarketBook book = world.open(0);
+        long asking = book.askingPrice(star(world));
+        assertTrue(asking <= book.wageBill(1) / 8, "the wage bill doesn't stand in the way");
+        assertFalse(starBought(starForSale(wage, asking)), "it could pay, but it would empty the bank");
+        assertTrue(starBought(starForSale(wage, asking * 4 / 3 + 100)));
+    }
+
     @Test
     void theStateSurvivesJson() {
         MarketState state = ComputerMarket.trade(MarketWorld.pyramid(1).state(), 0, Set.of(), new Random(1)).state();
