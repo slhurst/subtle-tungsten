@@ -57,7 +57,7 @@ public class CareerStartController {
      *
      * @param hasCareer whether starting one would replace a career the client already has
      */
-    record Page(List<ClubOption> clubs, long seed, boolean hasCareer) {
+    record StartPage(List<ClubOption> clubs, long seed, boolean hasCareer) {
     }
 
     @GetMapping("/career/new")
@@ -72,7 +72,7 @@ public class CareerStartController {
                 .sorted(Comparator.comparing(Club::name))
                 .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label()))
                 .toList();
-        return PageModel.view("careerNew", new Page(options, seed, careers.career(clientId).isPresent()));
+        return PageModel.view("careerNew", new StartPage(options, seed, careers.career(clientId).isPresent()));
     }
 
     /**

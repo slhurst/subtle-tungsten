@@ -52,7 +52,7 @@ public class CareerCupController {
     /**
      * The cup's rounds, latest first, and its past winners, latest first.
      */
-    record Page(CareerPages.Menu menu, List<RoundView> rounds, boolean anyRounds, List<WinnerView> winners,
+    record CupPage(CareerPages.Menu menu, List<RoundView> rounds, boolean anyRounds, List<WinnerView> winners,
                 boolean anyWinners) {
     }
 
@@ -76,7 +76,7 @@ public class CareerCupController {
         List<WinnerView> winners = career.competition().honours().stream()
                 .filter(h -> h.cupWinner() != 0)
                 .map(h -> new WinnerView(h.season(), names.club(h.cupWinner()).name())).toList().reversed();
-        return PageModel.view("careerCup", new Page(CareerPages.menu(CareerPages.Page.CUP, career),
+        return PageModel.view("careerCup", new CupPage(CareerPages.menu(CareerPages.Page.CUP, career),
                 rounds.reversed(), !rounds.isEmpty(), winners, !winners.isEmpty()));
     }
 }

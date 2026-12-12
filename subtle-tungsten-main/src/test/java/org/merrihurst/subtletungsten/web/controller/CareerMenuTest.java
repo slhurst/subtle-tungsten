@@ -15,5 +15,7 @@ class CareerMenuTest {
         assertEquals(List.of(new CareerPages.Link("/career/cup", "Cup", true)),
                 links.stream().filter(CareerPages.Link::active).toList());
         assertEquals(new CareerPages.Link("/career", "Hub", false), links.getFirst(), "the hub comes first");
+        assertEquals(links.size(), links.stream().map(CareerPages.Link::path).distinct().count(),
+                "each page has an address of its own");
     }
 }

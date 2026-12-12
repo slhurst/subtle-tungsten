@@ -53,7 +53,7 @@ public class CareerTablesController {
     /**
      * A division's table.
      */
-    record Page(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions) {
+    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions) {
     }
 
     @GetMapping("/career/tables")
@@ -69,7 +69,7 @@ public class CareerTablesController {
         Clubs names = new Clubs(clubs, career);
         LeagueTable table = Tables.of(career, shown);
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine)).toList();
-        return PageModel.view("careerTables", new Page(CareerPages.menu(CareerPages.Page.TABLES, career),
+        return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, career),
                 shown.label(), rows, List.of(Division.values()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList()));
     }

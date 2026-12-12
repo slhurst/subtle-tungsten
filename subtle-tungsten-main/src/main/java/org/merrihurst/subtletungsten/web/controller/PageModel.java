@@ -20,7 +20,8 @@ final class PageModel {
 
     /**
      * A part that several pages share, such as the career menu, whose components a template reads at its top level as
-     * if they were the page's own. Only a record can be one.
+     * if they were the page's own. Only a record can be one. It's flattened only as a direct component of a page or of another
+     * part: one in a list or a map reaches the template as it is.
      */
     interface Part {
     }

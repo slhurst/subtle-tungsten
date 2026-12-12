@@ -95,7 +95,7 @@ public class CareerHubController {
      * @param ownFixture the user's fixture that needs a decision, if one does
      * @param awaiting   the match the world is waiting on, if it is
      */
-    record Page(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
+    record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
                 boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts) {
     }
@@ -110,7 +110,7 @@ public class CareerHubController {
         Clubs names = new Clubs(clubs, career);
         OptionalInt club = career.userClub();
         Optional<Decision> pending = careers.pending(visit.clientId());
-        return PageModel.view("careerHub", new Page(CareerPages.menu(CareerPages.Page.HUB, career),
+        return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
                 career.userName(),
                 career.week() == 0 ? "Pre-season " + career.season()
                         : "Season " + career.season() + ", week " + career.week(),
