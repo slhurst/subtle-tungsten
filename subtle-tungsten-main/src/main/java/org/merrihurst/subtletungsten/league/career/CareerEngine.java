@@ -474,7 +474,7 @@ public final class CareerEngine {
 
     private Career jobs(Career career, JobUpdate update) {
         List<NewsItem> news = new ArrayList<>();
-        Weekly.jobNews(career, new Clubs(repository, career), update.events(), career.week(), news,
+        WeeklyBoards.jobNews(career, new Clubs(repository, career), update.events(), career.week(), news,
                 new ArrayList<>());
         return career.withManagement(update.state()).withNews(news).withOwn(List.of());
     }

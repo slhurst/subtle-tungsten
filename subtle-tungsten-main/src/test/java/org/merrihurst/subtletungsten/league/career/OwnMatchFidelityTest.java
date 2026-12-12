@@ -56,11 +56,11 @@ class OwnMatchFidelityTest {
                 List.of(new Stoppage(Stoppage.Cause.RAIN, 0, 10),
                         new Stoppage(Stoppage.Cause.RAIN, 2 * type.getOversPerDay(), 1000)));
 
-        assertEquals(10.0 / type.getOversPerDay(), Weekly.rainShare(weather, type, 0), 1e-9);
-        assertEquals(0, Weekly.rainShare(weather, type, 1), 1e-9);
-        assertEquals(1, Weekly.rainShare(weather, type, 2), 1e-9);
+        assertEquals(10.0 / type.getOversPerDay(), WeeklyMoney.rainShare(weather, type, 0), 1e-9);
+        assertEquals(0, WeeklyMoney.rainShare(weather, type, 1), 1e-9);
+        assertEquals(1, WeeklyMoney.rainShare(weather, type, 2), 1e-9);
         assertEquals(10.0 / MatchType.TWENTY_OVER.getMaxOvers(),
-                Weekly.rainShare(weather, MatchType.TWENTY_OVER, 0), 1e-9);
+                WeeklyMoney.rainShare(weather, MatchType.TWENTY_OVER, 0), 1e-9);
     }
 
     @Test
@@ -69,7 +69,7 @@ class OwnMatchFidelityTest {
         var book = MarketBook.open(career.market(), 0);
         int club = book.clubs().getFirst().clubId();
 
-        assertTrue(Weekly.stars(book, club, Division.NATIONAL_NORTH) >= Weekly.stars(book, club, Division.ONE));
-        assertTrue(Weekly.stars(book, club, Division.NATIONAL_NORTH) > 0);
+        assertTrue(WeeklyBoards.stars(book, club, Division.NATIONAL_NORTH) >= WeeklyBoards.stars(book, club, Division.ONE));
+        assertTrue(WeeklyBoards.stars(book, club, Division.NATIONAL_NORTH) > 0);
     }
 }

@@ -26,7 +26,7 @@ class HeadhuntingTest {
         long fee = JobMarket.compensation(Division.TWO);
         JobEvent event = new JobEvent(JobEvent.Type.HEADHUNTED, to, manager, from, fee);
 
-        Money paid = Weekly.compensate(career.money(), event, career.season(), 3);
+        Money paid = WeeklyBoards.compensate(career.money(), event, career.season(), 3);
         assertEquals(career.money().finances().get(from).balance() + fee, paid.finances().get(from).balance());
         assertEquals(career.money().finances().get(to).balance() - fee, paid.finances().get(to).balance());
         assertEquals(fee, paid.finances().get(from).ledger().total(career.season(),
@@ -35,7 +35,7 @@ class HeadhuntingTest {
         Clubs clubs = new Clubs(Worlds.CLUBS, career);
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
-        Weekly.jobNews(career, clubs, List.of(event), 3, news, arrivals);
+        WeeklyBoards.jobNews(career, clubs, List.of(event), 3, news, arrivals);
         String text = news.getFirst().text();
         assertTrue(text.startsWith(clubs.club(to).name() + " have appointed " + clubs.club(from).name()), text);
         assertTrue(text.contains(career.management().manager(manager).name()), text);
