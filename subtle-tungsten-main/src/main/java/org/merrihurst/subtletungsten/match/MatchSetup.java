@@ -40,7 +40,7 @@ public class MatchSetup {
     private final RainForecast rainForecast;
 
     /**
-     * Draws stoppages as the app does.
+     * For tests: draws stoppages as the app does. Spring uses the other constructor.
      */
     public MatchSetup(MatchService matches, MatchRepository matchRepository, CoinToss coinToss) {
         this(matches, matchRepository, coinToss, new RainForecast());
@@ -92,9 +92,9 @@ public class MatchSetup {
         PitchSurface surface = PitchPreparation.draw(random);
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
                 weather, surface);
-        // A match this call has just created already has these teams. One the form started earlier is changed here, in
-        // one atomic step, so that it can't change once a toss has got in first. Like the form, its weather and pitch are
-        // drawn afresh, as the format may have changed
+        // A match this call has just created already has these teams. One the form started earlier is changed here,
+        // in one atomic step, so that it can't change once a toss has got in first. Like the form, its weather and
+        // pitch are drawn afresh, as the format may have changed
         Match updated = matchRepository.update(clientId, match.id(),
                 current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
@@ -137,7 +137,8 @@ public class MatchSetup {
      * @return whether the match is between these XIs, in these batting orders and with these keepers, in this format
      */
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type) {
-        return match.type() == type && sameXi(match.playerTeam(), playerTeam) && sameXi(match.opposingTeam(), oppositionTeam);
+        return match.type() == type && sameXi(match.playerTeam(), playerTeam)
+                && sameXi(match.opposingTeam(), oppositionTeam);
     }
 
     private static boolean sameXi(Team one, Team other) {
