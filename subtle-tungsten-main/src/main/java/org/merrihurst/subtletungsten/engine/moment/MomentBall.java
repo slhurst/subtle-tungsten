@@ -1,0 +1,49 @@
+package org.merrihurst.subtletungsten.engine.moment;
+
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.Objects;
+
+/**
+ * Everything about one ball that a script of it is made from. It's the ball as saved, not as the page was told it, so
+ * nothing has been rounded.
+ *
+ * @param result    what happened, with its trajectory and shot if they were modelled
+ * @param keeper    the fielding side's wicketkeeper, or {@code null} if it has none
+ * @param placement the field it was bowled to, and who was where
+ * @param end       the end it was bowled towards
+ * @param boundaryM how far the rope is from the middle of the pitch, in metres
+ * @param matchId   the match it was bowled in, which with the next three makes up what the engine didn't model
+ * @param innings   which innings of the match it was, counting from 1
+ * @param over      which over of the innings it was, counting from 1
+ * @param delivery  its place among the over's deliveries, wides and no-balls included, counting from 1
+ */
+public record MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
+                         int boundaryM, long matchId, int innings, int over, int delivery) {
+
+    /** The rope of a match that isn't at a career's ground, which is about the middle of those. */
+    public static final int DEFAULT_BOUNDARY_M = 68;
+
+    /** No ground is smaller: the ring's fielders and a fast bowler's run-up have to fit inside the rope. */
+    public static final int MIN_BOUNDARY_M = 40;
+
+    public MomentBall {
+        Objects.requireNonNull(result, "result");
+        Objects.requireNonNull(bowler, "bowler");
+        Objects.requireNonNull(placement, "placement");
+        Objects.requireNonNull(end, "end");
+        if (boundaryM < MIN_BOUNDARY_M) {
+            throw new IllegalArgumentException("A boundary is at least " + MIN_BOUNDARY_M + " metres, not " + boundaryM);
+        }
+    }
+
+    /**
+     * @return the number everything made up for this ball is drawn from, as a made-up shot is
+     */
+    long numbers() {
+        return ((matchId * 31 + innings) * 1_009 + over) * 1_009 + delivery;
+    }
+}

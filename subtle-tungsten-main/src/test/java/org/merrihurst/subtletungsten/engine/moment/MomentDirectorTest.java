@@ -1,0 +1,726 @@
+package org.merrihurst.subtletungsten.engine.moment;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraShot;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Keyframe;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Pace;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MomentDirectorTest {
+
+    static final int BOUNDARY_M = 68;
+    static final double STUMPS_Z = 10.06;
+    static final double HALF_STUMPS_M = PitchSpot.HALF_STUMPS_CM / 100;
+    static final double STUMPS_HIGH_M = 0.711;
+    static final double MILLIMETRE = 0.0011;
+
+    static final Field FIELD = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP, Position.GULLY, Position.POINT,
+            Position.COVER, Position.MID_OFF, Position.MID_ON, Position.MIDWICKET, Position.LONG_LEG);
+    static final Team SIDE = Teams.numbered("Fielders", 2, "Fielder", (i, b) -> i == 7 ? b.keeper() : b);
+    static final Player KEEPER = SIDE.wicketkeeper();
+    static final Player QUICK = Players.named("Quick").bowling(60, BowlingArm.RIGHT, BowlingStyle.FAST).build();
+    static final Player SEAMER = Players.named("Seamer").bowling(60, BowlingArm.RIGHT, BowlingStyle.MEDIUM).build();
+    static final Player SPINNER = Players.named("Spinner").bowling(60, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN)
+            .build();
+    static final Player RIGHT_HANDER = Players.named("Right").batting(50, BattingHand.RIGHT).build();
+    static final Player LEFT_HANDER = Players.named("Left").batting(50, BattingHand.LEFT).build();
+
+    /** A good-length ball outside a right-hander's off stump that swings and seams a little. */
+    static final Trajectory CHANNEL = trajectory(7, 20, BattingHand.RIGHT, 6, -3);
+
+    static Trajectory trajectory(double fromStumpsM, double offsideCm, BattingHand hand, double swingCm,
+                                 double deviationCm) {
+        PitchSpot landed = PitchSpot.forBatter(fromStumpsM, offsideCm, hand);
+        return new Trajectory(Angle.OVER_THE_WICKET, landed, landed, swingCm, deviationCm, Bounce.TRUE);
+    }
+
+    static BallResult result(int runs, WicketType wicket, Player fielder, Trajectory trajectory, Shot shot) {
+        return new BallResult(runs, wicket != null, RIGHT_HANDER, wicket, fielder, null).withTrajectory(trajectory)
+                .withShot(shot);
+    }
+
+    static MomentBall ball(BallResult result, Player bowler) {
+        return new MomentBall(result, bowler, KEEPER, FieldPlacement.of(FIELD, SIDE, bowler), End.A, BOUNDARY_M, 12,
+                1, 5, 3);
+    }
+
+    static MomentScript script(BallResult result, Player bowler) {
+        return MomentDirector.script(ball(result, bowler)).orElseThrow();
+    }
+
+    static BallResult bowled(Trajectory trajectory) {
+        return result(0, WicketType.BOWLED, null, trajectory, Shot.NOWHERE);
+    }
+
+    static BallResult six() {
+        return result(6, null, null, CHANNEL, new Shot(-20, 118, true, null));
+    }
+
+    static BallResult four(boolean aerial) {
+        return result(4, null, null, CHANNEL, new Shot(70, 100, aerial, null));
+    }
+
+    static BallResult caughtAt(Position position) {
+        Player catcher = FieldPlacement.of(FIELD, SIDE, QUICK).players().get(position);
+        return result(0, WicketType.CAUGHT, catcher, CHANNEL,
+                new Shot(position.angle() + 1, 38, true, position));
+    }
+
+    /** One of every kind of script, bowled by each pace, to check what's true of them all. */
+    static List<MomentScript> everyKind() {
+        List<MomentScript> scripts = new ArrayList<>();
+        for (Player bowler : List.of(QUICK, SEAMER, SPINNER)) {
+            scripts.add(script(bowled(CHANNEL), bowler));
+            scripts.add(script(result(0, WicketType.LBW, null, CHANNEL, Shot.NOWHERE), bowler));
+            scripts.add(script(six(), bowler));
+            scripts.add(script(four(false), bowler));
+            scripts.add(script(four(true), bowler));
+            scripts.add(script(caughtAt(Position.COVER), bowler));
+            scripts.add(script(result(0, WicketType.CAUGHT, KEEPER, CHANNEL, new Shot(172, 19, true, null)),
+                    bowler));
+            scripts.add(script(result(0, WicketType.CAUGHT, bowler, CHANNEL, new Shot(3, 18, true, null)), bowler));
+            scripts.add(script(result(0, null, null, CHANNEL, Shot.NOWHERE), bowler));
+            scripts.add(script(result(1, null, null, CHANNEL, new Shot(-55, 38, false, Position.MIDWICKET)),
+                    bowler));
+            scripts.add(script(result(2, null, null, CHANNEL, new Shot(100, 70, true, null)), bowler));
+            scripts.add(script(bowled(trajectory(-0.6, 0, BattingHand.RIGHT, 0, 0)), bowler));
+        }
+        return scripts;
+    }
+
+    static Track track(MomentScript script, String actor) {
+        return script.tracks().stream().filter(t -> t.actor().equals(actor)).findFirst().orElseThrow();
+    }
+
+    static Cue cue(MomentScript script, CueKind kind) {
+        return script.cues().stream().filter(c -> c.kind() == kind).findFirst().orElseThrow();
+    }
+
+    static boolean has(MomentScript script, CueKind kind) {
+        return script.cues().stream().anyMatch(c -> c.kind() == kind);
+    }
+
+    static Keyframe ballAt(MomentScript script, CueKind kind) {
+        int t = cue(script, kind).t();
+        return track(script, "ball").keyframes().stream().filter(k -> k.t() == t).findFirst().orElseThrow();
+    }
+
+    static Keyframe last(MomentScript script, String actor) {
+        return track(script, actor).keyframes().getLast();
+    }
+
+    static double fromMiddle(Keyframe keyframe) {
+        return Math.hypot(keyframe.x(), keyframe.z());
+    }
+
+    @Test
+    void bowledBallEndsOnTheStumps() {
+        for (Player bowler : List.of(QUICK, SPINNER)) {
+            Keyframe atStumps = ballAt(script(bowled(CHANNEL), bowler), CueKind.STUMPS);
+            assertEquals(STUMPS_Z, atStumps.z(), MILLIMETRE);
+            assertTrue(Math.abs(atStumps.x()) <= HALF_STUMPS_M, "on the stumps, not " + atStumps.x());
+            assertTrue(atStumps.y() > 0 && atStumps.y() < STUMPS_HIGH_M, "below the bails, not " + atStumps.y());
+        }
+    }
+
+    @Test
+    void bowledBallThatWasMovingAwayIsCorrectedOnToTheStumps() {
+        // It pitched well outside off and seamed further away, towards the bowler's left, so only a correction
+        // brings it back
+        MomentDirector.Staged strained = MomentDirector.stage(ball(
+                bowled(trajectory(7, 30, BattingHand.RIGHT, 0, -10)), QUICK)).orElseThrow();
+        MomentDirector.Staged straight = MomentDirector.stage(ball(
+                bowled(trajectory(7, 0, BattingHand.RIGHT, 0, 2)), QUICK)).orElseThrow();
+        assertEquals(31, strained.correctionCm(), 0.01);
+        assertEquals(0, straight.correctionCm(), 0.01);
+        assertTrue(Math.abs(ballAt(strained.script(), CueKind.STUMPS).x()) <= HALF_STUMPS_M);
+    }
+
+    @Test
+    void lbwBallHitsThePadInFrontOfTheStumpsAndTheUmpireGivesIt() {
+        MomentScript script = script(result(0, WicketType.LBW, null, CHANNEL, Shot.NOWHERE), QUICK);
+        Keyframe atPad = ballAt(script, CueKind.BAT);
+        assertTrue(atPad.z() < STUMPS_Z && atPad.z() > STUMPS_Z - 1.22, "in the crease, not " + atPad.z());
+        assertTrue(Math.abs(atPad.x()) <= HALF_STUMPS_M);
+        assertTrue(atPad.y() < 0.6);
+        assertEquals("MISS", cue(script, CueKind.BAT).detail());
+        assertTrue(cue(script, CueKind.APPEAL).t() > cue(script, CueKind.BAT).t());
+        assertEquals("umpire", cue(script, CueKind.FINGER).actor());
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON),
+                script.shots().stream().map(CameraShot::kind).toList());
+    }
+
+    @Test
+    void sixLandsBeyondTheRope() {
+        MomentScript script = script(six(), QUICK);
+        assertEquals(BOUNDARY_M, fromMiddle(ballAt(script, CueKind.ROPE)), 0.05);
+        assertTrue(ballAt(script, CueKind.ROPE).y() > 1, "still in the air over the rope");
+        assertTrue(fromMiddle(last(script, "ball")) > BOUNDARY_M + 5);
+        assertEquals("LOFT", cue(script, CueKind.BAT).detail());
+        assertEquals(CameraKind.FOLLOW_BALL, script.shots().getLast().kind());
+    }
+
+    @Test
+    void fourAlongTheGroundRunsToTheRope() {
+        MomentScript script = script(four(false), QUICK);
+        Keyframe atRope = ballAt(script, CueKind.ROPE);
+        assertEquals(BOUNDARY_M, fromMiddle(atRope), 0.01);
+        assertEquals(Vec.BALL_RADIUS, atRope.y(), MILLIMETRE);
+        // It's on the grass well before the ring, and stays there
+        List<Keyframe> ball = track(script, "ball").keyframes();
+        assertTrue(ball.stream().filter(k -> k.t() > cue(script, CueKind.BAT).t() + 400)
+                .allMatch(k -> k.y() <= Vec.BALL_RADIUS + MILLIMETRE));
+        assertEquals(CameraKind.WIDE, script.shots().getLast().kind());
+    }
+
+    @Test
+    void fourInTheAirBouncesBeforeTheRope() {
+        MomentScript script = script(four(true), QUICK);
+        assertEquals(BOUNDARY_M, fromMiddle(ballAt(script, CueKind.ROPE)), 0.01);
+        List<Keyframe> ball = track(script, "ball").keyframes();
+        int bat = cue(script, CueKind.BAT).t();
+        assertTrue(ball.stream().anyMatch(k -> k.t() > bat && k.y() > 3), "it goes over the infield");
+        assertTrue(ball.stream().anyMatch(k -> k.t() > bat && k.t() < cue(script, CueKind.ROPE).t()
+                && k.y() <= Vec.BALL_RADIUS + MILLIMETRE && fromMiddle(k) < BOUNDARY_M - 5), "and bounces inside");
+    }
+
+    private static void assertCaughtBy(MomentScript script, String catcher) {
+        Cue caught = cue(script, CueKind.CATCH);
+        assertEquals(catcher, caught.actor());
+        Keyframe ball = ballAt(script, CueKind.CATCH);
+        Keyframe hands = track(script, catcher).keyframes().stream().filter(k -> k.t() == caught.t()).findFirst()
+                .orElseThrow();
+        assertEquals(hands.x(), ball.x(), MILLIMETRE);
+        assertEquals(hands.z(), ball.z(), MILLIMETRE);
+        assertTrue(ball.y() >= 0.2 && ball.y() <= 2.3, "at a catchable height, not " + ball.y());
+        // It stays caught
+        assertEquals(ball, last(script, "ball"));
+        assertTrue(has(script, CueKind.CELEBRATE));
+    }
+
+    @Test
+    void catchInTheFieldIsInTheFieldersHands() {
+        MomentScript script = script(caughtAt(Position.COVER), QUICK);
+        assertCaughtBy(script, "COVER");
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.FOLLOW_BALL),
+                script.shots().stream().map(CameraShot::kind).toList());
+    }
+
+    @Test
+    void catchAtSlipComesOffTheEdge() {
+        BallResult edged = result(0, WicketType.CAUGHT, null, CHANNEL,
+                new Shot(156, 27, true, Position.SECOND_SLIP));
+        MomentScript script = script(edged, QUICK);
+        assertCaughtBy(script, "SECOND_SLIP");
+        // It passes the outside edge: outside the line of the stumps on the off side, at a height a bat is
+        Keyframe atBat = ballAt(script, CueKind.BAT);
+        assertTrue(atBat.x() > HALF_STUMPS_M && atBat.x() < 0.6);
+        assertEquals("FORWARD", cue(script, CueKind.BAT).detail());
+        assertEquals(CameraKind.SIDE_ON, script.shots().getLast().kind());
+        assertTrue(script.shots().getLast().replay());
+        assertEquals(0.3, script.shots().getLast().rate());
+    }
+
+    @Test
+    void catchBehindIsInTheKeepersGlovesWhereTheyStand() {
+        BallResult behind = result(0, WicketType.CAUGHT, KEEPER, CHANNEL, new Shot(172, 19, true, null));
+        MomentScript back = script(behind, QUICK);
+        MomentScript up = script(behind, SPINNER);
+        assertCaughtBy(back, "keeper");
+        assertCaughtBy(up, "keeper");
+        assertTrue(ballAt(back, CueKind.CATCH).z() > STUMPS_Z + 8, "standing back to pace");
+        assertTrue(ballAt(up, CueKind.CATCH).z() < STUMPS_Z + 1.5, "standing up to spin");
+    }
+
+    @Test
+    void catchBehindGivenOnAppealIsAThinEdgeToTheKeeper() {
+        // The engine saves these as going nowhere, as it does the appeals that are turned down
+        Appeal appeal = new Appeal(WicketType.CAUGHT, KEEPER, true, true, 50, Appeal.Status.NOT_REVIEWED);
+        BallResult given = new BallResult(0, false, RIGHT_HANDER, null).withTrajectory(CHANNEL)
+                .withShot(Shot.NOWHERE).withAppeal(appeal);
+        for (Player bowler : List.of(QUICK, SPINNER)) {
+            MomentScript script = script(given, bowler);
+            assertCaughtBy(script, "keeper");
+            assertTrue(ballAt(script, CueKind.BAT).x() > HALF_STUMPS_M, "past the outside edge");
+        }
+        assertCaughtBy(script(result(0, WicketType.CAUGHT, KEEPER, CHANNEL, Shot.NOWHERE), QUICK), "keeper");
+    }
+
+    @Test
+    void catchDownTheLegSideComesOffTheInsideEdge() {
+        BallResult behind = result(0, WicketType.CAUGHT, KEEPER, CHANNEL, new Shot(-172, 19, true, null));
+        MomentScript script = script(behind, QUICK);
+        assertCaughtBy(script, "keeper");
+        assertTrue(ballAt(script, CueKind.BAT).x() < 0);
+    }
+
+    @Test
+    void caughtAndBowledIsInTheBowlersHands() {
+        BallResult returned = result(0, WicketType.CAUGHT, QUICK, CHANNEL, new Shot(3, 18, true, null));
+        MomentScript script = script(returned, QUICK);
+        assertCaughtBy(script, "bowler");
+        // The bowler goes from the crease to the catch, rather than off on a follow-through
+        assertEquals(3, track(script, "bowler").keyframes().size());
+    }
+
+    @Test
+    void catchByAFielderTheShotDoesntNameGoesToTheScorecardsCatcher() {
+        Player catcher = FieldPlacement.of(FIELD, SIDE, QUICK).players().get(Position.MID_ON);
+        MomentScript named = script(result(0, WicketType.CAUGHT, catcher, CHANNEL, new Shot(60, 40, true, null)),
+                QUICK);
+        MomentScript nobody = script(result(0, WicketType.CAUGHT, null, CHANNEL, new Shot(60, 40, true, null)),
+                QUICK);
+        assertCaughtBy(named, "MID_ON");
+        // With nobody to go on, whoever is nearest takes it
+        assertCaughtBy(nobody, "COVER");
+    }
+
+    @Test
+    void everyPathPassesThroughTheLandingSpotAsItPitches() {
+        for (BattingHand hand : BattingHand.values()) {
+            Trajectory trajectory = trajectory(6.5, 14, hand, -8, 5);
+            List<BallResult> results = List.of(bowled(trajectory),
+                    result(0, WicketType.LBW, null, trajectory, Shot.NOWHERE),
+                    result(6, null, null, trajectory, new Shot(-20, 118, true, null)),
+                    result(4, null, null, trajectory, new Shot(70, 100, false, null)),
+                    result(0, WicketType.CAUGHT, KEEPER, trajectory, new Shot(172, 19, true, null)),
+                    result(0, null, null, trajectory, Shot.NOWHERE));
+            for (BallResult result : results) {
+                Keyframe pitched = ballAt(script(result, SEAMER), CueKind.PITCH);
+                assertEquals(-trajectory.landed().lineCm() / 100, pitched.x(), MILLIMETRE);
+                assertEquals(Vec.BALL_RADIUS, pitched.y(), MILLIMETRE);
+                assertEquals(STUMPS_Z - 6.5, pitched.z(), MILLIMETRE);
+                // +x is a right-hander's off side and a left-hander's leg side
+                int off = hand == BattingHand.RIGHT ? 1 : -1;
+                assertEquals(trajectory.landed().offsideCm(hand) / 100, pitched.x() * off, MILLIMETRE);
+            }
+        }
+    }
+
+    @Test
+    void swingBendsTheBallInTheAirWithoutMovingWhereItLands() {
+        // Positive swing is towards the bowler's right, which is -x
+        Trajectory straight = trajectory(7, 20, BattingHand.RIGHT, 0, 0);
+        Trajectory swung = trajectory(7, 20, BattingHand.RIGHT, 30, 0);
+        MomentScript without = script(bowled(straight), QUICK);
+        MomentScript with = script(bowled(swung), QUICK);
+        assertEquals(ballAt(without, CueKind.PITCH), ballAt(with, CueKind.PITCH));
+        int halfway = (cue(with, CueKind.RELEASE).t() + cue(with, CueKind.PITCH).t()) / 2;
+        Keyframe bent = track(with, "ball").keyframes().stream().filter(k -> k.t() >= halfway).findFirst()
+                .orElseThrow();
+        Keyframe unbent = track(without, "ball").keyframes().stream().filter(k -> k.t() == bent.t()).findFirst()
+                .orElseThrow();
+        // Half way there it's still a quarter of the swing short of the straight line, on the side it started from
+        assertEquals(0.075, bent.x() - unbent.x(), 0.01);
+    }
+
+    @Test
+    void fullTossReachesTheBatterWithoutPitching() {
+        MomentScript script = script(bowled(trajectory(-0.6, 0, BattingHand.RIGHT, 0, 0)), QUICK);
+        assertFalse(has(script, CueKind.PITCH));
+        Keyframe atStumps = ballAt(script, CueKind.STUMPS);
+        assertEquals(STUMPS_Z, atStumps.z(), MILLIMETRE);
+        assertTrue(atStumps.y() < STUMPS_HIGH_M);
+        // The replay still starts before it gets there
+        assertTrue(script.shots().getLast().fromMs() < cue(script, CueKind.STUMPS).t());
+    }
+
+    @Test
+    void bounceDecidesHowHighTheBallGetsUp() {
+        double[] heights = new double[Bounce.values().length];
+        for (Bounce bounce : Bounce.values()) {
+            PitchSpot landed = PitchSpot.forBatter(9, 20, BattingHand.RIGHT);
+            Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, landed, landed, 0, 0, bounce);
+            MomentScript script = script(result(0, null, null, trajectory, Shot.NOWHERE), QUICK);
+            heights[bounce.ordinal()] = last(script, "ball").y();
+        }
+        assertTrue(heights[Bounce.KEPT_LOW.ordinal()] < heights[Bounce.TRUE.ordinal()]);
+        assertTrue(heights[Bounce.TRUE.ordinal()] < heights[Bounce.STEEP.ordinal()]);
+    }
+
+    @Test
+    void ballKeyframesAreInOrderCloseTogetherAndExactAtEachCue() {
+        for (MomentScript script : everyKind()) {
+            List<Keyframe> ball = track(script, "ball").keyframes();
+            assertEquals(cue(script, CueKind.RELEASE).t(), ball.getFirst().t(), "the ball appears as it's let go");
+            for (int i = 1; i < ball.size(); i++) {
+                int gap = ball.get(i).t() - ball.get(i - 1).t();
+                assertTrue(gap > 0 && gap <= 40, "keyframes " + gap + "ms apart");
+                assertTrue(ball.get(i).y() >= Vec.BALL_RADIUS - MILLIMETRE, "never under the ground");
+            }
+            for (Cue cue : script.cues()) {
+                if (cue.t() <= ball.getLast().t()) {
+                    assertTrue(ball.stream().anyMatch(k -> k.t() == cue.t()), "a keyframe at " + cue.kind());
+                }
+            }
+        }
+    }
+
+    @Test
+    void everyTrackAndCueIsInTimeOrderAndInsideTheScript() {
+        for (MomentScript script : everyKind()) {
+            for (Track track : script.tracks()) {
+                List<Keyframe> keyframes = track.keyframes();
+                assertFalse(keyframes.isEmpty());
+                for (int i = 1; i < keyframes.size(); i++) {
+                    assertTrue(keyframes.get(i).t() > keyframes.get(i - 1).t(), track.actor() + " out of order");
+                }
+                assertTrue(keyframes.getLast().t() <= script.durationMs(), track.actor() + " runs over");
+                if (!track.actor().equals("ball")) {
+                    assertEquals(0, keyframes.getFirst().t());
+                    assertTrue(keyframes.stream().allMatch(k -> k.y() == 0), "figures stay on the ground");
+                }
+            }
+            for (int i = 1; i < script.cues().size(); i++) {
+                assertTrue(script.cues().get(i).t() >= script.cues().get(i - 1).t());
+            }
+            assertTrue(script.cues().getLast().t() <= script.durationMs());
+            assertEquals(CueKind.RELEASE, script.cues().getFirst().kind());
+        }
+    }
+
+    @Test
+    void camerasShowAFewSecondsAndReplayWicketsInSlowMotion() {
+        for (MomentScript script : everyKind()) {
+            int watched = Cameras.watchedMs(script.shots());
+            assertTrue(watched >= 1_500 && watched <= 9_000, "watched for " + watched + "ms");
+            assertEquals(CameraKind.BEHIND_ARM, script.shots().getFirst().kind());
+            assertTrue(script.shots().getFirst().fromMs() < cue(script, CueKind.RELEASE).t());
+            boolean wicket = has(script, CueKind.STUMPS) || has(script, CueKind.CATCH) || has(script, CueKind.FINGER);
+            assertEquals(wicket, script.shots().getLast().replay());
+            for (CameraShot shot : script.shots()) {
+                assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
+                assertEquals(shot.replay() ? 0.3 : 1, shot.rate());
+            }
+        }
+        assertTrue(Cameras.watchedMs(script(six(), QUICK).shots()) <= 6_000);
+        assertTrue(Cameras.watchedMs(script(four(false), QUICK).shots()) <= 6_000);
+    }
+
+    @Test
+    void everyActorHasATrackInTheContractsOrder() {
+        MomentScript script = script(bowled(CHANNEL), QUICK);
+        assertEquals(List.of("ball", "bowler", "striker", "nonStriker", "keeper", "umpire", "squareLegUmpire",
+                        "FIRST_SLIP", "SECOND_SLIP", "GULLY", "POINT", "COVER", "MID_OFF", "MID_ON", "MIDWICKET",
+                        "LONG_LEG"),
+                script.tracks().stream().map(Track::actor).toList());
+        assertEquals(BOUNDARY_M, script.ground().boundaryM());
+        assertEquals(End.A, script.end());
+        assertEquals(script.cues().getLast().t(), script.durationMs() - 900);
+    }
+
+    @Test
+    void fieldersStandWhereTheGroundPictureDrawsThem() {
+        MomentScript script = script(bowled(CHANNEL), QUICK);
+        // Point is square on the off side, 40% of the way from the bat to a rope that's a circle about the middle
+        double toRope = Math.sqrt(BOUNDARY_M * BOUNDARY_M - 8.84 * 8.84);
+        Keyframe point = last(script, "POINT");
+        assertEquals(0.4 * toRope, point.x(), MILLIMETRE);
+        assertEquals(8.84, point.z(), MILLIMETRE);
+        // Mid-off is 20 degrees to the off side of straight, where the rope is furthest from the bat
+        Keyframe midOff = last(script, "MID_OFF");
+        assertEquals(Math.toDegrees(Math.atan2(midOff.x(), 8.84 - midOff.z())), 20, 0.01);
+        Keyframe slip = last(script, "FIRST_SLIP");
+        assertTrue(slip.x() > 0 && slip.z() > STUMPS_Z, "behind the bat on the off side");
+        // The square leg umpire is on the leg side, level with the crease
+        assertTrue(last(script, "squareLegUmpire").x() < 0);
+        assertTrue(last(script, "umpire").z() < -STUMPS_Z);
+    }
+
+    @Test
+    void leftHandersMirror() {
+        Shot shot = new Shot(70, 100, false, null);
+        MomentScript right = script(new BallResult(4, false, RIGHT_HANDER, null)
+                .withTrajectory(trajectory(7, 20, BattingHand.RIGHT, 0, 0)).withShot(shot), QUICK);
+        MomentScript left = script(new BallResult(4, false, LEFT_HANDER, null)
+                .withTrajectory(trajectory(7, 20, BattingHand.LEFT, 0, 0)).withShot(shot), QUICK);
+        assertFalse(right.cast().strikerLeftHanded());
+        assertTrue(left.cast().strikerLeftHanded());
+        // The field, the square leg umpire, where it pitched and where it went are all on the other side
+        for (String actor : List.of("POINT", "FIRST_SLIP", "MID_ON", "LONG_LEG", "striker", "squareLegUmpire",
+                "keeper")) {
+            assertEquals(-last(right, actor).x(), last(left, actor).x(), MILLIMETRE, actor);
+            assertEquals(last(right, actor).z(), last(left, actor).z(), MILLIMETRE, actor);
+        }
+        assertTrue(last(right, "POINT").x() > 0);
+        assertEquals(-ballAt(right, CueKind.PITCH).x(), ballAt(left, CueKind.PITCH).x(), MILLIMETRE);
+        assertEquals(-ballAt(right, CueKind.ROPE).x(), ballAt(left, CueKind.ROPE).x(), MILLIMETRE);
+        assertEquals(ballAt(right, CueKind.ROPE).z(), ballAt(left, CueKind.ROPE).z(), MILLIMETRE);
+        assertTrue(ballAt(right, CueKind.ROPE).x() > 0, "a right-hander's off side is +x");
+        // The bowler doesn't change sides for the batter
+        assertEquals(track(right, "bowler"), track(left, "bowler"));
+    }
+
+    @Test
+    void bowlerRunsInFromTheirSideOfTheStumpsAtTheirPace() {
+        MomentScript quick = script(bowled(CHANNEL), QUICK);
+        MomentScript slow = script(bowled(CHANNEL), SPINNER);
+        assertEquals(Pace.FAST, quick.cast().bowlerPace());
+        assertEquals(Pace.MEDIUM, script(bowled(CHANNEL), SEAMER).cast().bowlerPace());
+        assertEquals(Pace.SPIN, slow.cast().bowlerPace());
+        assertFalse(quick.cast().bowlerLeftArm());
+        assertTrue(slow.cast().bowlerLeftArm());
+        List<Keyframe> runUp = track(quick, "bowler").keyframes();
+        assertTrue(runUp.get(1).z() - runUp.get(0).z() > track(slow, "bowler").keyframes().get(1).z()
+                - track(slow, "bowler").keyframes().get(0).z(), "a quick bowler runs further");
+        assertEquals(cue(quick, CueKind.RELEASE).t(), runUp.get(1).t());
+        assertTrue(cue(quick, CueKind.RELEASE).t() > cue(slow, CueKind.RELEASE).t());
+        assertTrue(runUp.get(2).z() > runUp.get(1).z(), "and follows through down the pitch");
+        // Over the wicket the arm is next to the stumps: a right-armer's body is on +x and a left-armer's on -x
+        Keyframe rightArmOver = track(quick, "ball").keyframes().getFirst();
+        Keyframe leftArmOver = track(slow, "ball").keyframes().getFirst();
+        assertTrue(rightArmOver.x() > 0 && rightArmOver.x() < runUp.get(1).x());
+        assertTrue(leftArmOver.x() < 0 && leftArmOver.x() > track(slow, "bowler").keyframes().get(1).x());
+        PitchSpot landed = CHANNEL.landed();
+        Trajectory round = new Trajectory(Angle.ROUND_THE_WICKET, landed, landed, 0, 0, Bounce.TRUE);
+        Keyframe rightArmRound = track(script(bowled(round), QUICK), "ball").keyframes().getFirst();
+        assertTrue(rightArmRound.x() < -0.75, "round the wicket the arm is the far one");
+        assertTrue(rightArmOver.y() > leftArmOver.y(), "and a quick bowler lets go from higher");
+        // The non-striker stands on the other side from the bowler
+        assertTrue(last(quick, "nonStriker").x() < 0);
+    }
+
+    @Test
+    void quickerBallsGetThereSooner() {
+        MomentScript quick = script(bowled(CHANNEL), QUICK);
+        MomentScript slow = script(bowled(CHANNEL), SPINNER);
+        assertTrue(cue(quick, CueKind.STUMPS).t() - cue(quick, CueKind.RELEASE).t()
+                < cue(slow, CueKind.STUMPS).t() - cue(slow, CueKind.RELEASE).t());
+    }
+
+    @Test
+    void ballLeftAloneCarriesThroughToTheKeeper() {
+        MomentScript script = script(result(0, null, null, trajectory(7, 40, BattingHand.RIGHT, 0, 0),
+                Shot.NOWHERE), QUICK);
+        assertEquals("LEAVE", cue(script, CueKind.BAT).detail());
+        Keyframe taken = last(script, "ball");
+        assertEquals(last(script, "keeper").x(), taken.x(), MILLIMETRE);
+        assertTrue(taken.z() > STUMPS_Z + 8 && taken.y() >= 0.3);
+        assertEquals(8.84, ballAt(script, CueKind.BAT).z(), 0.03);
+        assertEquals(1, script.shots().size());
+    }
+
+    @Test
+    void ballMissedThatWasHeadingForTheStumpsIsMovedPastThem() {
+        MomentDirector.Staged straight = MomentDirector.stage(ball(
+                result(0, null, null, trajectory(4, 0, BattingHand.RIGHT, 0, 0), Shot.NOWHERE), QUICK)).orElseThrow();
+        assertEquals("MISS", cue(straight.script(), CueKind.BAT).detail());
+        assertEquals(22, straight.correctionCm(), 0.01);
+        // A bouncer on the same line goes over them, so needs no help
+        MomentDirector.Staged bouncer = MomentDirector.stage(ball(
+                result(0, null, null, trajectory(12, 0, BattingHand.RIGHT, 0, 0), Shot.NOWHERE), QUICK)).orElseThrow();
+        assertEquals(0, bouncer.correctionCm(), 0.01);
+        // One going down the leg side stays on that side
+        MomentDirector.Staged legSide = MomentDirector.stage(ball(
+                result(0, null, null, trajectory(4, -10, BattingHand.RIGHT, 0, 0), Shot.NOWHERE), QUICK))
+                .orElseThrow();
+        assertEquals(12, legSide.correctionCm(), 0.01);
+        assertTrue(last(legSide.script(), "ball").x() < 0);
+    }
+
+    @Test
+    void appealTurnedDownIsNeverALeave() {
+        Appeal appeal = new Appeal(WicketType.LBW, null, false, false, 50, Appeal.Status.NOT_REVIEWED);
+        BallResult notOut = new BallResult(0, false, RIGHT_HANDER, null)
+                .withTrajectory(trajectory(7, 40, BattingHand.RIGHT, 0, 0)).withShot(Shot.NOWHERE).withAppeal(appeal);
+        assertEquals("MISS", cue(script(notOut, QUICK), CueKind.BAT).detail());
+    }
+
+    @Test
+    void ballPlayedToAFielderIsMetByThem() {
+        MomentScript script = script(result(1, null, null, CHANNEL, new Shot(-55, 38, false, Position.MIDWICKET)),
+                QUICK);
+        assertEquals(last(script, "MIDWICKET").x(), last(script, "ball").x(), MILLIMETRE);
+        assertEquals(last(script, "MIDWICKET").z(), last(script, "ball").z(), MILLIMETRE);
+        assertEquals(Vec.BALL_RADIUS, last(script, "ball").y(), MILLIMETRE);
+        assertEquals(2, script.shots().size());
+    }
+
+    @Test
+    void ballPlayedIntoAGapIsChasedByTheNearestFielderAtARun() {
+        MomentScript script = script(result(2, null, null, CHANNEL, new Shot(100, 70, false, null)), QUICK);
+        List<Keyframe> chase = track(script, "POINT").keyframes();
+        assertEquals(3, chase.size());
+        Keyframe from = chase.get(1);
+        Keyframe to = chase.get(2);
+        double speed = Math.hypot(to.x() - from.x(), to.z() - from.z()) / (to.t() - from.t()) * 1_000;
+        assertTrue(speed > 3 && speed <= 6.51, "running at " + speed);
+    }
+
+    @Test
+    void boundaryIsChasedButNotCaughtUpWith() {
+        for (MomentScript script : List.of(script(four(false), QUICK), script(six(), QUICK))) {
+            Keyframe rope = ballAt(script, CueKind.ROPE);
+            List<Track> chasers = script.tracks().stream()
+                    .filter(t -> !t.actor().equals("ball") && !t.actor().equals("bowler")
+                            && !t.actor().equals("striker") && !t.actor().equals("nonStriker")
+                            && t.keyframes().size() > 1).toList();
+            assertEquals(2, chasers.size());
+            for (Track chaser : chasers) {
+                Keyframe from = chaser.keyframes().get(1);
+                Keyframe to = chaser.keyframes().get(2);
+                assertTrue(from.t() > cue(script, CueKind.BAT).t(), "they react after it's hit");
+                double metres = Math.hypot(to.x() - from.x(), to.z() - from.z());
+                assertTrue(metres / (to.t() - from.t()) * 1_000 <= 6.51);
+                assertTrue(Math.hypot(to.x() - rope.x(), to.z() - rope.z()) >= 2.99, "beaten to the rope");
+            }
+        }
+    }
+
+    @Test
+    void sameBallGivesTheSameScriptEveryTime() {
+        BallResult unmodelled = new BallResult(6, false, RIGHT_HANDER, null);
+        for (BallResult result : List.of(bowled(CHANNEL), six(), unmodelled)) {
+            MomentScript once = script(result, QUICK);
+            assertEquals(once, script(result, QUICK));
+            assertTrue(once.seed() >= 0);
+        }
+        // The seed is the ball's own
+        MomentBall ball = ball(six(), QUICK);
+        MomentBall next = new MomentBall(ball.result(), QUICK, KEEPER, ball.placement(), End.B, BOUNDARY_M, 12, 1, 5,
+                4);
+        assertNotEquals(MomentDirector.script(ball).orElseThrow().seed(),
+                MomentDirector.script(next).orElseThrow().seed());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = WicketType.class, names = {"BOWLED", "LBW", "CAUGHT"})
+    void ballSavedWithoutATrajectoryOrShotHasThemMadeUp(WicketType type) {
+        for (int delivery = 1; delivery <= 30; delivery++) {
+            Player fielder = type == WicketType.CAUGHT ? SIDE.players().get(delivery % 6) : null;
+            BallResult result = new BallResult(0, true, delivery % 2 == 0 ? RIGHT_HANDER : LEFT_HANDER, type, fielder,
+                    null);
+            MomentBall ball = new MomentBall(result, delivery % 3 == 0 ? SPINNER : QUICK, KEEPER,
+                    FieldPlacement.of(FIELD, SIDE, QUICK), End.B, BOUNDARY_M, 99, 2, 14, delivery);
+            MomentScript script = MomentDirector.script(ball).orElseThrow();
+            assertEquals(script, MomentDirector.script(ball).orElseThrow());
+            assertTrue(has(script, type == WicketType.BOWLED ? CueKind.STUMPS
+                    : type == WicketType.LBW ? CueKind.FINGER : CueKind.CATCH));
+        }
+    }
+
+    @Test
+    void boundariesSavedWithoutATrajectoryOrShotHaveThemMadeUp() {
+        for (int delivery = 1; delivery <= 30; delivery++) {
+            BallResult result = new BallResult(delivery % 2 == 0 ? 4 : 6, false, RIGHT_HANDER, null);
+            MomentBall ball = new MomentBall(result, QUICK, null, FieldPlacement.of(FIELD, SIDE, QUICK), End.A,
+                    MomentBall.DEFAULT_BOUNDARY_M, 7, 1, 3, delivery);
+            MomentScript script = MomentDirector.script(ball).orElseThrow();
+            assertEquals(MomentBall.DEFAULT_BOUNDARY_M, fromMiddle(ballAt(script, CueKind.ROPE)), 0.05);
+        }
+    }
+
+    @Test
+    void kindsWithNoScriptYetHaveNone() {
+        Player fielder = SIDE.players().getFirst();
+        List<BallResult> unscripted = List.of(
+                BallResult.runOut(1, RIGHT_HANDER, false).withFielder(fielder),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.STUMPED, KEEPER, null),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.HIT_WICKET),
+                BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.CAUGHT, fielder)),
+                BallResult.extra(Extra.WIDE, 1, RIGHT_HANDER),
+                BallResult.extra(Extra.BYE, 4, RIGHT_HANDER),
+                BallResult.extra(Extra.LEG_BYE, 1, RIGHT_HANDER));
+        for (BallResult result : unscripted) {
+            assertEquals(Optional.empty(), MomentDirector.script(ball(result.withTrajectory(CHANNEL), QUICK)),
+                    result.toString());
+        }
+        // Runs off a no-ball are off the bat, so they have one
+        BallResult noBall = BallResult.extra(Extra.NO_BALL, 5, RIGHT_HANDER).withTrajectory(CHANNEL)
+                .withShot(new Shot(70, 100, false, null));
+        assertTrue(has(script(noBall, QUICK), CueKind.ROPE));
+    }
+
+    @Test
+    void ballWhoseShotCantBeItsResultHasNoScript() {
+        List<BallResult> impossible = List.of(
+                result(0, WicketType.BOWLED, null, CHANNEL, new Shot(20, 40, false, null)),
+                result(0, WicketType.LBW, null, CHANNEL, new Shot(20, 40, false, null)),
+                result(0, WicketType.CAUGHT, SIDE.players().getFirst(), CHANNEL, Shot.NOWHERE),
+                result(6, null, null, CHANNEL, new Shot(20, 100, true, null)),
+                result(6, null, null, CHANNEL, Shot.NOWHERE),
+                result(4, null, null, CHANNEL, new Shot(20, 80, false, null)));
+        for (BallResult result : impossible) {
+            assertEquals(Optional.empty(), MomentDirector.script(ball(result, QUICK)), result.toString());
+        }
+    }
+
+    @Test
+    void groundSmallerThanAnyRealOneIsRefused() {
+        MomentBall ball = ball(six(), QUICK);
+        assertThrows(IllegalArgumentException.class, () -> new MomentBall(ball.result(), QUICK, KEEPER,
+                ball.placement(), End.A, 20, 1, 1, 1, 1));
+    }
+
+    @Test
+    void scriptIsWrittenWithTheContractsNames() {
+        MomentScript script = script(caughtAt(Position.COVER), QUICK);
+        JsonNode json = JsonMapper.builder().build().valueToTree(script);
+        assertEquals(List.of("seed", "durationMs", "end", "ground", "cast", "tracks", "cues", "shots"),
+                List.copyOf(json.propertyNames()));
+        assertEquals("A", json.get("end").asString());
+        assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());
+        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace"),
+                List.copyOf(json.get("cast").propertyNames()));
+        assertEquals("FAST", json.get("cast").get("bowlerPace").asString());
+        JsonNode ball = json.get("tracks").get(0);
+        assertEquals(List.of("actor", "keyframes"), List.copyOf(ball.propertyNames()));
+        assertEquals("ball", ball.get("actor").asString());
+        assertEquals(List.of("t", "x", "y", "z"), List.copyOf(ball.get("keyframes").get(0).propertyNames()));
+        JsonNode bat = json.get("cues").get(2);
+        assertEquals(List.of("t", "kind", "actor", "detail"), List.copyOf(bat.propertyNames()));
+        assertEquals("BAT", bat.get("kind").asString());
+        assertTrue(bat.get("actor").isNull());
+        JsonNode caught = json.get("cues").get(3);
+        assertEquals("CATCH", caught.get("kind").asString());
+        assertEquals("COVER", caught.get("actor").asString());
+        JsonNode replay = json.get("shots").get(2);
+        assertEquals(List.of("kind", "fromMs", "toMs", "rate", "replay"), List.copyOf(replay.propertyNames()));
+        assertEquals("FOLLOW_BALL", replay.get("kind").asString());
+        assertEquals(0.3, replay.get("rate").asDouble());
+        assertTrue(replay.get("replay").asBoolean());
+        assertNull(script.cues().get(2).actor());
+        // Places are rounded to the millimetre, so the payload stays small
+        assertTrue(JsonMapper.builder().build().writeValueAsString(script).length() < 12_000);
+    }
+}

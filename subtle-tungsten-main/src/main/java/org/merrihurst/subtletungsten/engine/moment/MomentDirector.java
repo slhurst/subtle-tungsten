@@ -1,0 +1,89 @@
+package org.merrihurst.subtletungsten.engine.moment;
+
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentCast;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
+import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Scripts a ball for the page to play in 3D (see {@code docs/3d-moments.md}). The engine has decided the ball before
+ * this is asked, and the script never shows anything else: it's a pure function of the saved ball, the field and the
+ * ground, so it's the same every time and is never saved. It draws from none of the engine's generators.
+ * <p>
+ * The work is shared out: {@link Scene} says what kind of ending the ball had, {@link Flight} works out the ball's
+ * path and timing, {@link Movement} the figures', {@link Cues} the events and {@link Cameras} how it's filmed.
+ */
+public final class MomentDirector {
+
+    private MomentDirector() {
+    }
+
+    /**
+     * A script, and how hard it was to make fit.
+     *
+     * @param correctionCm how far across the ball had to be moved from where its saved swing and deviation took it, so
+     *                     that it arrived where the result needs it. A big one means the picture strains against what
+     *                     the engine modelled
+     */
+    public record Staged(MomentScript script, double correctionCm) {
+    }
+
+    /**
+     * @return the ball's script, or empty if it can't be scripted: it's of a kind that has none yet, or where it went
+     * can't be squared with what happened
+     */
+    public static Optional<MomentScript> script(MomentBall ball) {
+        return stage(ball).map(Staged::script);
+    }
+
+    /**
+     * {@link #script} with how far the ball had to be corrected.
+     */
+    public static Optional<Staged> stage(MomentBall ball) {
+        BallResult result = ball.result();
+        BattingHand hand = result.batter().battingAttributes().hand();
+        BowlingAttributes bowling = ball.bowler().bowlingAttributes();
+        // The shot is made up from the trajectory as saved, even if that's none, as the ground picture's is
+        Shot shot = result.shot() != null ? result.shot() : Strokeplay.madeUp(ball.matchId(), ball.innings(),
+                ball.over(), ball.delivery(), result, ball.bowler(), ball.keeper(), result.trajectory(),
+                ball.placement());
+        Trajectory trajectory = result.trajectory() != null ? result.trajectory() : MadeUpTrajectory.of(ball);
+
+        Outfield outfield = new Outfield(ball.boundaryM(), hand);
+        BowlingAction action = BowlingAction.of(bowling, trajectory.angle());
+        Cast cast = Cast.of(ball.placement().field(), outfield, action);
+        return Scene.of(ball, shot, cast, outfield).map(scene -> {
+            Flight flight = Flight.of(trajectory, bowling.speedInMph(), result.appeal() != null, action, scene, shot,
+                    outfield, cast);
+            List<Cue> cues = Cues.of(scene, flight.timeline(), flight.stroke());
+            List<Track> tracks = new ArrayList<>();
+            tracks.add(new Track(Cast.BALL, flight.path().keyframes(cues.stream().map(Cue::t).toList())));
+            tracks.addAll(Movement.tracks(cast, action, scene, flight, shot));
+            MomentScript script = new MomentScript(seed(ball), flight.timeline().endMs(), ball.end(),
+                    new MomentGround(ball.boundaryM()),
+                    new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace()),
+                    tracks, cues, Cameras.shots(scene, flight.timeline(), !shot.nowhere()));
+            return new Staged(script, flight.correctionCm());
+        });
+    }
+
+    /**
+     * @return a number the page can take its variety from, small enough for JavaScript to hold exactly
+     */
+    private static int seed(MomentBall ball) {
+        long numbers = ball.numbers();
+        return (int) (numbers ^ numbers >>> 32) & Integer.MAX_VALUE;
+    }
+}
