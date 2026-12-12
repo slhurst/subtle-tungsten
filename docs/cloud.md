@@ -161,7 +161,14 @@ The step is done when tests show that:
   a hand-run `docker compose up` starts the same version rather than whatever `prod` is now.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
   `prod` image, and only if that changed stops the app, snapshots the databases and runs `docker compose up -d`. The
-  snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other. A deploy can
+  snapshots are taken with the app stopped, so `matches.db` and `careers.db` are in step with each other; Litestream
+  keeps running throughout, and only a rollback stops it. `update.sh` checks for a pin (below) only once it holds the
+  lock, so a run that started before a rollback can't deploy past it. With no `/data/running` (the first deploy, or a
+  VM just restored) there's nothing to snapshot, and it skips that.
+- A failed deploy doesn't leave the app down. The pull and the digest are settled before the app stops, so a failed
+  pull changes nothing. If the new version doesn't report healthy within two minutes of starting, `update.sh` starts
+  the previous digest again (still in `/data/running`) and pins it, as a rollback would, so the timer doesn't retry the
+  broken image every minute. The pin's log line, and the uptime alert if it was down meanwhile, say what happened. A deploy can
   take longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that
   finds it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock
   also keeps a hand-run `update.sh` or a rollback from racing the timer. The timer runs as root, and the lock is under
@@ -216,6 +223,7 @@ The step is done when, on a test VM:
 - a deploy snapshots the databases, and the sixth deploy prunes the oldest `deploy-*` snapshot only;
 - `update.sh` deploys nothing while pinned, even with a new `prod`;
 - a rollback restores the data and the image, and one killed after it stops the app finishes when run again;
+- a new version that never reports healthy is replaced by the previous one, and pinned;
 - a rollback to a SHA with no snapshot changes nothing, and `--unpin` refuses while `prod` is the broken digest;
 - killing the app container during a deploy loses no saved play, and Litestream's copy restores onto a fresh VM.
 
