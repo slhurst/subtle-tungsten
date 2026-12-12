@@ -108,7 +108,7 @@ public class FixtureSimulator {
             }
             // Fielding, umpiring, delivering, the neutral pitch and strokeplay
             for (int i = 0; i < 5; i++) {
-                formRandom.split();
+                Objects.requireNonNull(formRandom.split());
             }
             return new Splits(formRandom.split(), formRandom.split(), formRandom.split());
         }
