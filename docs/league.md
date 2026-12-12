@@ -801,8 +801,6 @@ settled is in the next section.
 - **Release severance isn't implemented**, and neither is headhunting of computer managers.
 - **Division Two's central money (1.7m) is above Division One's (1.4m).** The money gap check still passes because
   Division One earns far more from gates. A `TierEconomics` comment or a later retune could settle it.
-- **The fee cap and the free-agent reserve** (`ComputerMarket.FREE_AGENT_RESERVE`) have no direct unit tests, only the
-  pinned rollover digest.
 - **At week 13 a `BidReceived` can shadow `WindowClosing`**, because both rank 3.
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
