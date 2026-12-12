@@ -30,8 +30,35 @@ public final class PreHistoryBeginnings implements Beginnings {
         this.clubs = clubs;
     }
 
+    /**
+     * How many seeds' beginnings are kept. The club picker works out where each club would start for the seed it
+     * offers, and founding then asks for the same one, so a few are enough that it's played once.
+     */
+    static final int KEPT = 4;
+
+    private final Map<Long, Beginning> recent = new java.util.LinkedHashMap<>(8, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Beginning> eldest) {
+            return size() > KEPT;
+        }
+    };
+
     @Override
     public Beginning begin(List<Club> pyramid, long seed) {
+        synchronized (recent) {
+            Beginning kept = recent.get(seed);
+            if (kept != null) {
+                return kept;
+            }
+        }
+        Beginning played = play(pyramid, seed);
+        synchronized (recent) {
+            recent.put(seed, played);
+        }
+        return played;
+    }
+
+    private Beginning play(List<Club> pyramid, long seed) {
         Map<Integer, Ground> grounds = new HashMap<>();
         pyramid.forEach(club -> grounds.put(club.id(), clubs.ground(club.id())));
         History played = history.play(pyramid, clubs.rivalries(), grounds, seed, Set.of(), clubs.northing());

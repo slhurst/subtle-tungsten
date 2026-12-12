@@ -34,7 +34,10 @@
                 <div class="mb-4">
                     <label for="seed" class="form-label">Seed</label>
                     <input type="number" id="seed" name="seed" class="form-control" value="{{seed}}" required>
-                    <div class="form-text">The same seed makes the same world and the same fixtures.</div>
+                    <div class="form-text">The same seed makes the same world and the same fixtures. The divisions
+                        shown are where this seed's history leaves each club; after changing the seed,
+                        <button type="submit" formaction="/career/new" formmethod="get" formnovalidate
+                                class="btn btn-link btn-sm p-0 align-baseline">show the divisions for it</button>.</div>
                 </div>
                 {{#hasCareer}}
                 <div class="form-check mb-4">

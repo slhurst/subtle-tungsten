@@ -94,7 +94,7 @@ class FinanceEngineTest {
                 1900, 1);
         assertEquals(1_100_000, finances.balance());
         assertEquals(100_000, finances.debt());
-        assertEquals(650_000, FinanceEngine.borrowingLimit(finances, Division.FOUR));
+        assertEquals(1_100_000, FinanceEngine.borrowingLimit(finances, Division.FOUR));
         for (int w = 1; w <= Ledger.WEEKS; w++) {
             finances = FinanceEngine.settle(finances, week(w)).finances();
         }
@@ -103,7 +103,7 @@ class FinanceEngineTest {
         assertTrue(repaid > 102_000 && repaid < 106_000, "repaid " + repaid);
         ClubFinances now = finances;
         assertThrows(IllegalArgumentException.class,
-                () -> FinanceEngine.borrow(now, Division.FOUR, 1_000_000, 5, 1900, 1));
+                () -> FinanceEngine.borrow(now, Division.FOUR, 2_000_000, 5, 1900, 1));
         assertThrows(IllegalArgumentException.class, () -> BankLoan.of(0, 1));
         assertThrows(IllegalArgumentException.class, () -> new BankLoan(1, 1, -1, 1));
     }

@@ -68,13 +68,41 @@ public final class ComputerClubPolicy {
         }
         long cash = Math.max(0, finances.balance() - Math.round(annualWages * RESERVE));
         long credit = FinanceEngine.borrowingLimit(finances, division);
-        for (BuildingProject project : wanted(stadium, fills, requirement)) {
+        for (BuildingProject wantedProject : wanted(stadium, fills, requirement)) {
+            BuildingProject project = affordable(wantedProject, stadium.ground().pavilion(), cash + credit);
+            if (project == null) {
+                continue;
+            }
             long cost = project.cost(stadium.ground().pavilion());
-            if (stadium.canStart(project) && cost <= cash + credit) {
+            if (stadium.canStart(project)) {
                 return Optional.of(new BuildingPlan(project, cost, Math.max(0, cost - cash)));
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Seats are built in phases when the whole job is more than the club can pay for, so a poor club works towards its
+     * grading a stand at a time instead of waiting for money it will never have.
+     *
+     * @return the project, or as many seats of it as the money covers, or null if it isn't even one phase
+     */
+    private static BuildingProject affordable(BuildingProject project, int pavilion, long money) {
+        if (project.cost(pavilion) <= money) {
+            return project;
+        }
+        if (project.kind() != BuildingProject.Kind.EXTEND_STAND && project.kind() != BuildingProject.Kind.NEW_STAND) {
+            return null;
+        }
+        int seats = project.amount() / BuildingProject.PHASE_SEATS * BuildingProject.PHASE_SEATS;
+        while (seats >= BuildingProject.PHASE_SEATS) {
+            BuildingProject phase = project.withAmount(seats);
+            if (phase.cost(pavilion) <= money) {
+                return phase;
+            }
+            seats -= BuildingProject.PHASE_SEATS;
+        }
+        return null;
     }
 
     private static List<BuildingProject> wanted(Stadium stadium, List<Double> fills, GroundRequirement requirement) {

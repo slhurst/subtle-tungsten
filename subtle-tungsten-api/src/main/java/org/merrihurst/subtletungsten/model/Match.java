@@ -330,8 +330,19 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         for (int i = 0; i < inningsIndex; i++) {
             Innings innings = inningses.get(i);
             int overs = innings.getOvers().size();
-            for (int over = 0; over < overs; over++) {
-                clock = clock.to(clock.elapsed() + 1, weather.stoppages());
+            // Only a stoppage that hasn't ended can hold the clock up, and the clock only goes forward, so a
+            // match with none left can be moved on over by over without asking each time
+            List<Stoppage> ahead = weather.stoppages();
+            int goneBy = clock.elapsed();
+            ahead = ahead.stream().filter(s -> s.end() > goneBy).toList();
+            if (overs == 0) {
+                // Nothing bowled, so the clock stays as it was
+            } else if (ahead.isEmpty()) {
+                clock = new Clock(clock.elapsed() + overs, clock.elapsed() + overs, clock.lost());
+            } else {
+                for (int over = 0; over < overs; over++) {
+                    clock = clock.to(clock.elapsed() + 1, ahead);
+                }
             }
             // When the last ball was bowled, which is before any stoppage that followed it
             int played = overs == 0 ? clock.elapsed() : clock.due();

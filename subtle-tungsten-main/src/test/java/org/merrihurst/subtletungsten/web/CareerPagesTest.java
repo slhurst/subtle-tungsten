@@ -54,6 +54,7 @@ class CareerPagesTest {
             assertTrue(get(page).contains("Start a career"), page);
         }
         assertTrue(get("/career/new").contains("An unknown manager"));
+        assertTrue(get("/career/new?seed=42").contains("value=\"42\""), "the picker is for the seed asked about");
         assertEquals(400, post("/career/new", "name=&club=unknown&seed=1").statusCode());
         assertEquals(400, post("/career/new", "name=Sam&club=999&seed=1").statusCode());
         assertEquals(400, post("/career/new", "name=Sam&club=abc&seed=1").statusCode());

@@ -33,7 +33,9 @@ class JobMarketTest {
     }
 
     private static List<SeasonTargets> targets() {
-        return CLUBS.keySet().stream().map(id -> new SeasonTargets(id, (id - 1) % 4 + 1, 5, 1_000_000)).toList();
+        // The clubs the tests make struggle are asked for a title, so that their boards lose patience in a season
+        return CLUBS.keySet().stream().map(id -> new SeasonTargets(id,
+                id == 1 || id == 5 || id == 24 ? 1 : (id - 1) % 4 + 1, 5, 1_000_000)).toList();
     }
 
     /** Every club in the position its id gives it, except the bottom one for the one named. */
@@ -148,7 +150,7 @@ class JobMarketTest {
         for (int seed = 0; seed < 30; seed++) {
             ManagementState state = JobMarket.resign(careerAt(1), 1).state();
             Random random = new Random(seed);
-            for (int week = 2; week <= 12; week++) {
+            for (int week = 2; week <= 24; week++) {
                 JobUpdate update = JobMarket.week(state, week, CLUBS, progress(5), random);
                 state = update.state();
                 events.addAll(update.events());
@@ -195,5 +197,87 @@ class JobMarketTest {
         ManagementState state = JobMarket.resign(careerAt(1), 3).state();
         JsonMapper mapper = JsonMapper.builder().build();
         assertEquals(state, mapper.readValue(mapper.writeValueAsString(state), ManagementState.class));
+    }
+
+    private static List<ClubProgress> allLast(int played) {
+        return CLUBS.keySet().stream().map(id -> new ClubProgress(id, 4, 4, played, -1000, 500_000, 0.2)).toList();
+    }
+
+    @Test
+    void aManagerHiredMidSeasonGetsAGracePeriodOfTheirOwn() {
+        ManagementState state = careerAt(1);
+        // The club's 20 matches are well past the grace period, but this manager has only just come in
+        List<Appointment> settled = state.appointments().stream()
+                .map(a -> new Appointment(a.clubId(), a.managerId(), 21, Board.GRACE_MATCHES, 20)).toList();
+        ManagementState low = new ManagementState(state.season(), state.userManagerId(), state.managers(), settled,
+                state.targets(), state.vacancies(), state.offers());
+        ManagementState sacked = JobMarket.week(low, 21, CLUBS, allLast(21), new Random(1)).state();
+        assertFalse(sacked.vacancies().isEmpty());
+        int club = sacked.vacancies().getFirst().clubId();
+        // Whoever the club appoints took charge when it had played 24
+        ManagementState filled = JobMarket.week(sacked, 24, CLUBS, allLast(24), new Random(2)).state();
+        Appointment hired = filled.appointment(club).orElseThrow();
+        assertEquals(24, hired.seen());
+        assertEquals(0, hired.matches());
+        for (int played = 25; played < 24 + Board.GRACE_MATCHES; played++) {
+            Appointment held = JobMarket.week(withAppointment(filled, club, new Appointment(club, hired.managerId(), 5,
+                    played - 25, played - 1)), 30, CLUBS, allLast(played), new Random(3)).state()
+                    .appointment(club).orElse(null);
+            assertEquals(played - 24, held == null ? -1 : held.matches(), "played " + played);
+        }
+        // Once they've had their matches, results count
+        ManagementState tried = withAppointment(filled, club, new Appointment(club, hired.managerId(), 5,
+                Board.GRACE_MATCHES - 1, 31));
+        assertTrue(JobMarket.week(tried, 32, CLUBS, allLast(32), new Random(4)).state().appointment(club).isEmpty());
+    }
+
+    private static ManagementState withAppointment(ManagementState state, int club, Appointment appointment) {
+        List<Appointment> all = state.appointments().stream().map(a -> a.clubId() == club ? appointment : a).toList();
+        return new ManagementState(state.season(), state.userManagerId(), state.managers(), all, state.targets(),
+                state.vacancies(), state.offers());
+    }
+
+    @Test
+    void anAcceptedJobCountsMatchesFromTheWeekItWasTaken() {
+        ManagementState state = JobMarket.resign(careerAt(1), 3).state();
+        state = new ManagementState(state.season(), state.userManagerId(), state.managers(), state.appointments(),
+                state.targets(), state.vacancies(), List.of(new JobOffer(2, 2000, 3)));
+        Appointment taken = JobMarket.accept(state, 2, 4, 11).state().userAppointment().orElseThrow();
+        assertEquals(11, taken.seen());
+        assertEquals(0, taken.matches());
+        assertFalse(taken.settled());
+    }
+
+    @Test
+    void sackingsAreSpreadAcrossTheWeeksNotBunched() {
+        ManagementState state = careerAt(1);
+        state = new ManagementState(state.season(), state.userManagerId(), state.managers(),
+                state.appointments().stream().map(a -> new Appointment(a.clubId(), a.managerId(), 40,
+                        Board.GRACE_MATCHES, 0)).toList(), state.targets(), state.vacancies(), state.offers());
+        Map<Integer, Integer> perWeek = new LinkedHashMap<>();
+        for (int week = 1; week <= 24; week++) {
+            // Nobody is replaced during the run, so only the first sacking of each club counts
+            JobUpdate update = JobMarket.week(state, week, CLUBS, allLast(week), new Random(week));
+            state = update.state();
+            for (JobEvent event : update.events()) {
+                if (event.type() == JobEvent.Type.SACKED) {
+                    perWeek.merge(week, 1, Integer::sum);
+                }
+            }
+        }
+        int total = perWeek.values().stream().mapToInt(Integer::intValue).sum();
+        assertTrue(total >= 8, "sacked " + perWeek);
+        assertTrue(perWeek.size() >= 3, "sacked " + perWeek);
+        assertTrue(perWeek.values().stream().mapToInt(Integer::intValue).max().orElse(0) * 2 <= total,
+                "sacked " + perWeek);
+    }
+
+    @Test
+    void savesFromBeforeMatchesWereCountedReadAsSettledManagers() {
+        Appointment old = JsonMapper.builder()
+                .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build().readValue("{\"clubId\":3,\"managerId\":9,\"confidence\":55}",
+                Appointment.class);
+        assertTrue(old.settled());
+        assertEquals(55, old.confidence());
     }
 }
