@@ -16,7 +16,8 @@ match, career statistics, choosing the squad between matches, and injuries.
 
 ## Status
 
-Only this design exists. No code has been written yet. The roadmap at the end splits the work into PRs.
+All twelve roadmap steps are built and merged: the world, fixtures, season, cup, finances, market, board, pre-history,
+career pages and `EconomyReport`. "Known issues" lists what is left, and "The economy report" has the tuned numbers.
 
 ## Principles
 
@@ -796,6 +797,14 @@ settled is in the next section.
 
 - **Computer clubs sign a lot of free agents.** A larger board wage budget lets computer clubs sign every free agent
   before the user sees them, which is why a board's budget is still 65% of its income estimate.
+- **User-played matches skip carried tiredness and in-match injuries.** `Match` has no field for either.
+- **Release severance isn't implemented**, and neither is headhunting of computer managers.
+- **Division Two's central money (1.7m) is above Division One's (1.4m).** The money gap check still passes because
+  Division One earns far more from gates. A `TierEconomics` comment or a later retune could settle it.
+- **The fee cap and the free-agent reserve** (`ComputerMarket.FREE_AGENT_RESERVE`) have no direct unit tests, only the
+  pinned rollover digest.
+- **At week 13 a `BidReceived` can shadow `WindowClosing`**, because both rank 3.
+- **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
 ## Boards, grounds and Continue, as tuned
 
