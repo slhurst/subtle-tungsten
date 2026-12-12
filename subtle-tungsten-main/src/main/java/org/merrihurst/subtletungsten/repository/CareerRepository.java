@@ -128,12 +128,26 @@ public class CareerRepository {
      * Gives the client a new career in place of any it has.
      */
     public void start(UUID clientId, Career career) {
+        start(clientId, career, true);
+    }
+
+    /**
+     * Gives the client a new career, replacing the one they have only if {@code replace}. Whether there is one is
+     * decided under the client's lock, so that two requests to start can't both find there is none, or both be
+     * allowed to replace what the other has just started.
+     *
+     * @return whether the career was started, which it isn't if the client has one and mayn't replace it
+     */
+    public boolean start(UUID clientId, Career career, boolean replace) {
         Entry entry = entry(clientId);
         entry.lock.lock();
         try {
             if (careers.get(clientId) != entry) {
-                start(clientId, career);
-                return;
+                return start(clientId, career, replace);
+            }
+            load(clientId, entry);
+            if (entry.career != null && !replace) {
+                return false;
             }
             store.delete(clientId.toString());
             entry.loaded = true;
@@ -141,9 +155,17 @@ public class CareerRepository {
             entry.career = career;
             entry.unsaved = true;
             retry(clientId, entry);
+            return true;
         } finally {
             entry.lock.unlock();
         }
+    }
+
+    /**
+     * @return whether the client has a career, which is loaded if need be
+     */
+    public boolean has(UUID clientId) {
+        return get(clientId).isPresent();
     }
 
     private void load(UUID clientId, Entry entry) {

@@ -31,8 +31,17 @@ public class CareerService {
      * Thrown when {@link #MAX_FOUNDING} careers are already being founded.
      */
     public static final class Busy extends RuntimeException {
-        Busy() {
+        public Busy() {
             super("Too many careers are being started at the moment; try again in a few seconds");
+        }
+    }
+
+    /**
+     * Thrown when the client has a career and hasn't agreed to replace it.
+     */
+    public static final class CareerExists extends RuntimeException {
+        public CareerExists() {
+            super("You already have a career; confirm that starting another replaces it");
         }
     }
 
@@ -54,14 +63,18 @@ public class CareerService {
     }
 
     /**
-     * Starts a career, which replaces any the client has. A few seconds' work, done before the client's lock is taken.
-     * Callers who haven't asked the user whether to replace one check {@link #career} first.
-     *
-     * @throws Busy if too many are being founded already
+     * Starts a career, replacing the client's own if they have one and {@code replace} says they may. A few seconds'
+     * work, done before the client's lock is taken, but whether there's a career to replace is settled under it, so
+     * that requests racing to start can't both succeed.
      *
      * @param club the club to manage, or empty to start as an unknown manager with a National League club
+     * @throws CareerExists if the client has a career and {@code replace} is false
+     * @throws Busy         if too many are being founded already
      */
-    public void start(UUID clientId, String userName, OptionalInt club, long seed) {
+    public void start(UUID clientId, String userName, OptionalInt club, long seed, boolean replace) {
+        if (!replace && careers.has(clientId)) {
+            throw new CareerExists();
+        }
         if (!founding.tryAcquire()) {
             throw new Busy();
         }
@@ -71,7 +84,9 @@ public class CareerService {
         } finally {
             founding.release();
         }
-        careers.start(clientId, founded);
+        if (!careers.start(clientId, founded, replace)) {
+            throw new CareerExists();
+        }
     }
 
     public Optional<Career> career(UUID clientId) {

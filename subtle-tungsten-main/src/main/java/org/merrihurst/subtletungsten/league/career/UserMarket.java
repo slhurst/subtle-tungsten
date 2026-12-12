@@ -161,7 +161,9 @@ public final class UserMarket {
         int me = club(career);
         MarketBook book = open(career);
         String name = search.name() == null ? "" : search.name().trim().toLowerCase();
-        List<Listing> found = new ArrayList<>();
+        record Candidate(LeaguePlayer player, int ability) {
+        }
+        List<Candidate> found = new ArrayList<>();
         for (LeaguePlayer player : book.state().players()) {
             Optional<Contract> contract = book.contract(player.id());
             if (contract.isPresent() && contract.get().clubId() == me
@@ -171,10 +173,12 @@ public final class UserMarket {
                     || search.role() != null && Role.of(player.player()) != search.role()) {
                 continue;
             }
-            found.add(listing(book, player, me));
+            found.add(new Candidate(player, PlayerValuation.ability(player.player())));
         }
-        return found.stream().sorted(Comparator.comparingInt(Listing::ability).reversed()
-                .thenComparingInt(l -> l.player().id())).limit(limit).toList();
+        // What a listing costs to work out (values, asking prices, terms) is spent on those shown only
+        return found.stream().sorted(Comparator.comparingInt(Candidate::ability).reversed()
+                        .thenComparingInt(c -> c.player().id())).limit(limit)
+                .map(c -> listing(book, c.player(), me)).toList();
     }
 
     public Listing listing(Career career, int playerId) {
@@ -441,8 +445,7 @@ public final class UserMarket {
     }
 
     private String name(Career career, int playerId) {
-        return career.market().players().stream().filter(p -> p.id() == playerId).map(p -> p.player().name())
-                .findFirst().orElse("a player");
+        return career.market().names().getOrDefault(playerId, "a player");
     }
 
     /**

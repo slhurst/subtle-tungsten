@@ -162,10 +162,10 @@ public class MarketController {
 
     private List<LoanLine> loans(Career career) {
         int me = career.userClub().orElseThrow();
+        Map<Integer, String> names = career.market().names();
         return market.loans(career).stream().map(l -> {
             boolean lent = l.parentClubId() == me;
-            String player = career.market().players().stream().filter(p -> p.id() == l.playerId())
-                    .map(p -> p.player().name()).findFirst().orElse("A player");
+            String player = names.getOrDefault(l.playerId(), "A player");
             return new LoanLine(l.playerId(), player, lent ? "Lent to" : "Borrowed from",
                     clubs.club(lent ? l.borrowingClubId() : l.parentClubId()).name(), l.untilWeek(), l.wageShare(),
                     l.recallable(), lent && l.recallable() && career.week() > l.fromWeek());

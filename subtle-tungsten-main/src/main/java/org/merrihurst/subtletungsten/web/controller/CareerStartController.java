@@ -76,12 +76,10 @@ public class CareerStartController {
                     "Give a name of 1 to " + LONGEST_NAME + " characters");
         }
         OptionalInt chosen = chosen(club);
-        if (careers.career(clientId).isPresent() && !"yes".equals(replace)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "You already have a career; confirm that starting another replaces it");
-        }
         try {
-            careers.start(clientId, manager, chosen, seed);
+            careers.start(clientId, manager, chosen, seed, "yes".equals(replace));
+        } catch (CareerService.CareerExists e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (CareerService.Busy e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), e);
         }

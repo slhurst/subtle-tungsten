@@ -176,13 +176,8 @@ public final class UserFinance {
             return after;
         }
         Career career = after;
-        List<BankLoan> unmatched = new ArrayList<>(now.loans());
         for (BankLoan loan : then.loans()) {
-            // Loans on the same terms are told apart by taking each match once
-            BankLoan next = unmatched.stream()
-                    .filter(l -> l.principal() == loan.principal() && l.repayment() == loan.repayment())
-                    .min(Comparator.comparingInt(l -> Math.abs(l.weeksLeft() - loan.weeksLeft() + 1))).orElse(null);
-            unmatched.remove(next);
+            BankLoan next = now.loans().stream().filter(l -> l.id() == loan.id()).findFirst().orElse(null);
             boolean paid = next == null;
             boolean noticed = loan.weeksLeft() <= LOAN_NOTICE_WEEKS;
             if (paid || !noticed && next.weeksLeft() <= LOAN_NOTICE_WEEKS) {

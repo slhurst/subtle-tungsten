@@ -91,6 +91,17 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
      */
     public record Legacy(int clubId, int reputation, int popularity, long cash, long debt, int leagueTitles,
                          int topFlightTitles, int cups, int topFlightSeasons) {
+        /**
+         * @return how well known the club is, in words
+         */
+        public String standing() {
+            return standing(reputation);
+        }
+
+        public static String standing(int score) {
+            return score >= 75 ? "Famous" : score >= 55 ? "Well known" : score >= 35 ? "Established"
+                    : score >= 15 ? "Local" : "Obscure";
+        }
     }
 
     /**

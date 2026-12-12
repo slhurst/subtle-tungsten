@@ -13,7 +13,32 @@ public record ClubFinances(int clubId, Ledger ledger, List<BankLoan> loans, Para
                            Administration administration) {
     public ClubFinances {
         Objects.requireNonNull(ledger, "ledger");
-        loans = List.copyOf(loans);
+        loans = numbered(loans);
+    }
+
+    /**
+     * Gives each loan an id that's the club's alone and never reused while a loan is held, and numbers the loans of
+     * saves from before they had ids, which all read as 0.
+     */
+    private static List<BankLoan> numbered(List<BankLoan> loans) {
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        boolean fine = loans.stream().allMatch(l -> l.id() > 0 && used.add(l.id()));
+        if (fine) {
+            return List.copyOf(loans);
+        }
+        List<BankLoan> result = new java.util.ArrayList<>();
+        int next = 1;
+        for (BankLoan loan : loans) {
+            result.add(loan.withId(next++));
+        }
+        return List.copyOf(result);
+    }
+
+    /**
+     * @return the id for a loan taken out now
+     */
+    public int nextLoanId() {
+        return loans.stream().mapToInt(BankLoan::id).max().orElse(0) + 1;
     }
 
     public static ClubFinances opening(int clubId, long balance) {

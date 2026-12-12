@@ -31,6 +31,8 @@ public final class CareerMapper {
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            // A field added since a save was made reads as 0 or false, which each record then fills in
+            .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .build();
 
     private CareerMapper() {

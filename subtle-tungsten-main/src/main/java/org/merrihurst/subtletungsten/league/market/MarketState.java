@@ -19,4 +19,13 @@ public record MarketState(int season, List<LeaguePlayer> players, List<MarketClu
         contracts = List.copyOf(contracts);
         loans = List.copyOf(loans);
     }
+
+    /**
+     * @return each player's name by id, for callers that look up many
+     */
+    public java.util.Map<Integer, String> names() {
+        java.util.Map<Integer, String> names = new java.util.HashMap<>();
+        players.forEach(p -> names.put(p.id(), p.player().name()));
+        return names;
+    }
 }

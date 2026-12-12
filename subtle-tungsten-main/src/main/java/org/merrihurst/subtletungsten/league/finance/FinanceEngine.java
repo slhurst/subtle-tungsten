@@ -193,7 +193,7 @@ public final class FinanceEngine {
             throw new IllegalArgumentException("Club " + finances.clubId() + " can't borrow " + amount);
         }
         List<BankLoan> loans = new ArrayList<>(finances.loans());
-        loans.add(BankLoan.of(amount, years));
+        loans.add(BankLoan.of(amount, years).withId(finances.nextLoanId()));
         return finances.withLoans(loans).withLedger(finances.ledger()
                 .post(season, week, List.of(new Cash(LedgerCategory.BORROWING, amount, "Bank loan"))));
     }

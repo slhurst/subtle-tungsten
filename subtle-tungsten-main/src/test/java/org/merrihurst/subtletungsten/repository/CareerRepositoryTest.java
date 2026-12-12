@@ -109,6 +109,36 @@ class CareerRepositoryTest {
     }
 
     @Test
+    void aCareerIsReplacedOnlyIfTheCallerSaysSo() {
+        assertTrue(repository.start(client, career, false), "there was none to replace");
+        Career other = career.at(2027, 1);
+        assertFalse(repository.start(client, other, false));
+        assertEquals(career, repository.get(client).orElseThrow());
+        assertTrue(repository.start(client, other, true));
+        assertEquals(other, repository.get(client).orElseThrow());
+        assertTrue(repository.has(client));
+    }
+
+    @Test
+    void aStoredCareerCountsAsOneToReplace() {
+        repository.start(client, career);
+        CareerRepository fresh = new CareerRepository(store, clock);
+        assertFalse(fresh.start(client, career.at(2027, 1), false), "it's loaded from the store first");
+    }
+
+    @Test
+    void ofTwoRacingStartsOnlyOneWins() throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> repository.start(client, career, false));
+            var second = pool.submit(() -> repository.start(client, career.at(2027, 1), false));
+            assertEquals(1, (first.get() ? 1 : 0) + (second.get() ? 1 : 0));
+        } finally {
+            pool.shutdown();
+        }
+    }
+
+    @Test
     void aChangeIsSavedWithTheFixturesPlayed() {
         repository.start(client, career);
         FixtureResult played = new FixtureResult(5, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);

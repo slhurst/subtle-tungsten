@@ -14,6 +14,13 @@ public record UserJob(int clubId, int fromSeason, int fromWeek, int toSeason, in
         return ending == null;
     }
 
+    /**
+     * @return whether the job was held at any time in the season
+     */
+    public boolean covers(int season) {
+        return season >= fromSeason && (open() || season <= toSeason);
+    }
+
     public UserJob endedBy(int season, int week, JobEvent.Type how) {
         return new UserJob(clubId, fromSeason, fromWeek, season, week, how);
     }

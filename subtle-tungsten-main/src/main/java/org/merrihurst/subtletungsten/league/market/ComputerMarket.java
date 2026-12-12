@@ -48,7 +48,9 @@ public final class ComputerMarket {
             lendYoungsters(book, clubId, computers, random);
         }
         computers.forEach(clubId -> fill(book, clubId));
-        return new MarketRound(book.state(), book.deals(), approaches(book, computers, userClubs, random));
+        // Bids made in a window's last week would come too late to answer, so they aren't made
+        List<Bid> bids = TransferWindow.closing(week) ? List.of() : approaches(book, computers, userClubs, random);
+        return new MarketRound(book.state(), book.deals(), bids);
     }
 
     /**

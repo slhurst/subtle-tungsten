@@ -67,14 +67,6 @@ public class CareerManagerController {
     public record StintView(String club, int clubId, String from, String to, String ending, List<SeasonView> seasons) {
     }
 
-    /**
-     * What a reputation is called.
-     */
-    static String standing(int reputation) {
-        return reputation < 15 ? "Unknown" : reputation < 30 ? "Journeyman" : reputation < 45 ? "Respected"
-                : reputation < 60 ? "Well regarded" : reputation < 75 ? "Highly rated" : "Legend";
-    }
-
     @GetMapping("/career/board")
     public ModelAndView board(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
@@ -93,9 +85,7 @@ public class CareerManagerController {
             report.ifPresent(r -> {
                 model.put("hasReport", true);
                 model.put("confidence", r.confidence());
-                model.put("mood", r.confidence() >= 60 ? "The board is happy with you."
-                        : r.confidence() >= 40 ? "The board is watching."
-                        : r.confidence() >= 20 ? "The board is losing patience." : "Your job is on the line.");
+                model.put("mood", org.merrihurst.subtletungsten.league.board.Board.mood(r.confidence()));
                 model.put("targetFinish", BoardReport.ordinal(r.targets().targetFinish()));
                 model.put("wageBudget", CareerPages.pounds(r.targets().wageBudget()));
                 model.put("wageBill", CareerPages.pounds(r.wageBill()));
@@ -112,7 +102,7 @@ public class CareerManagerController {
     private static void putReputation(Map<String, Object> model, ManagementState management) {
         int reputation = management.user().reputation();
         model.put("reputation", reputation);
-        model.put("reputationName", standing(reputation));
+        model.put("reputationName", Reputation.label(reputation));
         List<String> open = new ArrayList<>();
         for (Division division : List.of(Division.ONE, Division.TWO, Division.THREE, Division.FOUR)) {
             if (reputation >= Reputation.wantedBy(division)) {
@@ -146,7 +136,7 @@ public class CareerManagerController {
         model.put("held", when(job.fromSeason(), job.fromWeek()));
         career.management().targetsFor(clubId).ifPresent(t -> model.put("targetFinish", BoardReport.ordinal(t.targetFinish())));
         model.put("reputation", career.management().user().reputation());
-        model.put("reputationName", standing(career.management().user().reputation()));
+        model.put("reputationName", Reputation.label(career.management().user().reputation()));
         return CareerPages.page("careerSacked", model);
     }
 
@@ -189,10 +179,7 @@ public class CareerManagerController {
 
     private static JobView job(Career career, Clubs names, int clubId, boolean applied) {
         Division division = career.competition().divisions().get(clubId);
-        int margin = career.management().user().reputation() - Reputation.wantedBy(division);
-        int percent = Math.clamp((margin + 10) * 5L, 0, 100);
-        String chance = percent == 100 ? "Certain" : percent >= 60 ? "Good" : percent >= 25 ? "Slim"
-                : percent > 0 ? "Very slim" : "Hopeless";
+        String chance = Reputation.chance(career.management().user().reputation(), division);
         return new JobView(clubId, names.club(clubId).name(), division.label(), chance, applied);
     }
 
@@ -214,9 +201,7 @@ public class CareerManagerController {
         ManagementState management = career.management();
         List<StintView> views = new ArrayList<>();
         for (UserJob job : management.jobs().reversed()) {
-            int last = job.open() ? Integer.MAX_VALUE : job.toSeason();
-            List<SeasonView> seasons = management.seasons().stream()
-                    .filter(s -> s.clubId() == job.clubId() && s.season() >= job.fromSeason() && s.season() <= last)
+            List<SeasonView> seasons = management.seasonsIn(job).stream()
                     .sorted(Comparator.comparingInt(UserSeason::season).reversed())
                     .map(s -> new SeasonView(s.season(), result(s),
                             s.targetFinish() == 0 ? "" : "target " + BoardReport.ordinal(s.targetFinish()))).toList();

@@ -69,6 +69,15 @@ public final class Board {
      * The weekly review: results against the target, which count for more as the season goes on, then the bank, the
      * wage bill and the crowds.
      */
+    /**
+     * @return what the board's confidence amounts to, in words
+     */
+    public static String mood(int confidence) {
+        return confidence >= 60 ? "The board is happy with you."
+                : confidence >= 40 ? "The board is watching."
+                : confidence >= 20 ? "The board is losing patience." : "Your job is on the line.";
+    }
+
     public static int review(int confidence, SeasonTargets targets, ClubProgress progress) {
         double change = 0;
         if (progress.played() > 0) {

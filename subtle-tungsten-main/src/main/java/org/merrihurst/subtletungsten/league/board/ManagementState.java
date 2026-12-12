@@ -34,6 +34,19 @@ public record ManagementState(int season, int userManagerId, List<Manager> manag
                 all);
     }
 
+    /**
+     * The seasons of the user's CV that belong to one of their jobs: those at its club that it was held for. A season
+     * is the CV's entry for the job the user held when it ended, so if they left a club and came back within one
+     * season, it belongs to the later stint only.
+     */
+    public List<UserSeason> seasonsIn(UserJob job) {
+        int index = jobs.indexOf(job);
+        return seasons.stream().filter(s -> s.clubId() == job.clubId() && job.covers(s.season()))
+                .filter(s -> jobs.subList(index + 1, jobs.size()).stream()
+                        .noneMatch(later -> later.clubId() == job.clubId() && later.covers(s.season())))
+                .toList();
+    }
+
     public Manager user() {
         return manager(userManagerId);
     }
