@@ -144,26 +144,39 @@ The step is done when tests show that:
   if deploys should be approved by hand.
 - Whatever `prod` points at runs on the VM, so moving it is the same as running code there. Only the deploy workflow,
   in its environment, can push to the image's package: no personal tokens with `write:packages` for it, and the
-  package's access limited to this repository. The VM pulls with a read-only token.
+  package's access limited to this repository. The VM pulls with a read-only token. The workflow also has a manual
+  run that takes a SHA and moves `prod` back to an image already built, which is how rollbacks move it.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
   `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. A deploy can take
   longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds
   it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock also
-  keeps a hand-run `update.sh` from racing the timer. So GitHub needs no
-  SSH access to the VM and holds no secret for it, and SSH can stay open only to known addresses. Pushing over SSH
-  from GitHub's runners would need the port open to all of GitHub's address ranges, or a self-hosted runner, or a
-  tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
+  keeps a hand-run `update.sh` or a rollback from racing the timer.
+- Pulling means GitHub needs no SSH access to the VM and holds no secret for it, and SSH can stay open only to known
+  addresses. Pushing over SSH from GitHub's runners would need the port open to all of GitHub's address ranges, or a
+  self-hosted runner, or a tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
 - One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
   clients return. That's accepted for now.
 - Before recreating the app, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."` into
-  `/data/snapshots/<old SHA>/`, and deletes all but the five newest. With five testers the databases are small, so
+  `/data/snapshots/<SHA>-<UTC time>/`, where the SHA is the version that's about to be replaced, and deletes all but
+  the five newest. The time keeps two snapshots of one version apart, as after a rollback and a redeploy. With five testers the databases are small, so
   that's little space, but the disk alert (step 7) covers the volume. The snapshots are for quick rollbacks only: they
   share the volume, so losing the disk loses them too, and Litestream's copy is what covers that.
-- Roll back by moving the `prod` tag to the previous SHA; the timer picks it up within a minute. Changes to how
-  `matches.db` or `careers.db` are stored should stay readable by the previous version. If one isn't, `deploy/rollback.sh
-  <SHA>` does it in order: stop the timer, stop the app, put back the snapshot taken before the deploy, start the
-  previous image, then start the timer again. Move `prod` back to that SHA before starting the timer, or the timer
-  pulls the broken version again.
+- Changes to how `matches.db` or `careers.db` are stored should stay readable by the previous version. Then a
+  rollback is only the workflow's manual run with the previous SHA, and the timer deploys it within a minute.
+- If a change isn't readable by the previous version, the data has to go back too. `deploy/rollback.sh <SHA>`, given
+  the SHA to go back to, does it in this order:
+  1. Takes `update.sh`'s lock, waiting for it, so a deploy under way finishes first and the timer's runs skip while it
+     holds it. It also stops the timer, so nothing queues up behind it.
+  2. Stops the app, then Litestream.
+  3. Puts back the newest snapshot under `/data/snapshots/<SHA>-*/`: the one taken as that version was replaced.
+  4. Starts Litestream, then the app on the `<SHA>` image. Litestream sees the databases have changed and begins a new
+     generation in the bucket, which is what's wanted: the abandoned writes stay in the old generation in case
+     they're needed.
+  5. Waits until `prod` in the registry points at `<SHA>`, which needs someone to start the workflow's manual run
+     with it, then starts the timer and lets go of the lock. Starting the timer earlier would pull the broken version
+     straight back.
+
+  Players lose what they did after the bad deploy. That's accepted for five testers; the old generation keeps it.
 
 ### 6. Protecting it
 
