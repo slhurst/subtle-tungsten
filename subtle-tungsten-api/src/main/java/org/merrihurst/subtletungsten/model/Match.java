@@ -6,23 +6,18 @@ import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
-import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.pitch.PitchWear;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
-import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * @param toss    the toss, or {@code null} until the coin has been tossed
@@ -32,9 +27,6 @@ import java.util.stream.IntStream;
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                     Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
-
-    /** One ball behaving oddly could happen anywhere on an uneven pitch, so it takes another to be sure. */
-    private static final int BALLS_TO_LEARN_A_PATCH = 2;
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -449,12 +441,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * The rough bowled into the pitch so far, rebuilt from every innings' balls. A ball without a trajectory, such as
-     * one saved before they were, leaves no mark, as which side of the stumps it was bowled from isn't known. It reads
-     * the latest innings, so call it while holding that innings' lock.
+     * The rough bowled into the pitch so far, rebuilt from every innings' balls (see {@link PitchWear#footmarks}). It
+     * reads the latest innings, so call it while holding that innings' lock.
      */
     public Footmarks footmarks() {
-        return footmarksFrom(inningses);
+        return PitchWear.footmarks(inningses);
     }
 
     /**
@@ -464,96 +455,15 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @param over the over's place in the latest innings, counting from 0
      */
     public Footmarks footmarksBefore(int over) {
-        return footmarksFrom(inningses, over);
+        return PitchWear.footmarksBefore(inningses, over);
     }
 
     /**
-     * {@link #footmarks()} for innings that needn't be a match's, such as the batch simulator's.
-     */
-    public static Footmarks footmarksFrom(List<Innings> inningses) {
-        return footmarksFrom(inningses, Integer.MAX_VALUE);
-    }
-
-    private static Footmarks footmarksFrom(List<Innings> inningses, int over) {
-        List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
-        for (int n = 0; n < inningses.size(); n++) {
-            Innings innings = inningses.get(n);
-            int limit = n == inningses.size() - 1 ? over : Integer.MAX_VALUE;
-            List<Over> overs = innings.getOvers();
-            for (int i = 0; i < Math.min(overs.size(), limit); i++) {
-                addFollowThroughs(followThroughs, End.of(i), overs.get(i).bowler(), overs.get(i).ballResults());
-            }
-            PartOver partOver = innings.getPartOver();
-            if (partOver != null && overs.size() < limit) {
-                addFollowThroughs(followThroughs, End.of(overs.size()), partOver.bowler(), partOver.balls());
-            }
-        }
-        return Footmarks.of(followThroughs);
-    }
-
-    private static void addFollowThroughs(List<Footmarks.FollowThrough> followThroughs, End bowledFrom, Player bowler,
-                                          List<BallResult> balls) {
-        BowlingAttributes bowling = bowler.bowlingAttributes();
-        for (BallResult ball : balls) {
-            if (ball.trajectory() != null) {
-                followThroughs.add(new Footmarks.FollowThrough(bowledFrom, bowling.arm(), ball.trajectory().angle(),
-                        bowling.speedInMph()));
-            }
-        }
-    }
-
-    /**
-     * The low patches and high spots that bowlers have found out about. They can't be seen, so one is only known once
-     * {@value #BALLS_TO_LEARN_A_PATCH} balls landing on it have kept low or kicked, as the case may be. Only a real
-     * patch is ever learnt, though an uneven pitch may supply some of the balls that give it away. Like
-     * {@link #footmarks()} it's worked out from the saved trajectories, and reads the latest innings, so call it while
-     * holding that innings' lock.
+     * The low patches and high spots that bowlers have found out about (see {@link PitchWear#learntPatches}). Like
+     * {@link #footmarks()} it reads the latest innings, so call it while holding that innings' lock.
      */
     public List<PitchFeature> learntPatches() {
-        return patchesLearntFrom(surface, inningses);
-    }
-
-    /**
-     * {@link #learntPatches()} for innings that needn't be a match's, played on this pitch.
-     */
-    public static List<PitchFeature> patchesLearntFrom(PitchSurface surface, List<Innings> inningses) {
-        List<PitchFeature> hidden = surface.features().stream()
-                .filter(f -> !(f instanceof PitchFeature.Crack))
-                .toList();
-        if (hidden.isEmpty()) {
-            return List.of();
-        }
-        int[] shown = new int[hidden.size()];
-        for (Innings innings : inningses) {
-            List<Over> overs = innings.getOvers();
-            for (int i = 0; i < overs.size(); i++) {
-                countShown(shown, hidden, End.of(i).opposite(), overs.get(i).ballResults());
-            }
-            PartOver partOver = innings.getPartOver();
-            if (partOver != null) {
-                countShown(shown, hidden, End.of(overs.size()).opposite(), partOver.balls());
-            }
-        }
-        return IntStream.range(0, hidden.size())
-                .filter(i -> shown[i] >= BALLS_TO_LEARN_A_PATCH)
-                .mapToObj(hidden::get)
-                .toList();
-    }
-
-    private static void countShown(int[] shown, List<PitchFeature> hidden, End pitchedAt, List<BallResult> balls) {
-        for (BallResult ball : balls) {
-            Trajectory trajectory = ball.trajectory();
-            if (trajectory == null) {
-                continue;
-            }
-            for (int i = 0; i < shown.length; i++) {
-                PitchFeature patch = hidden.get(i);
-                if (patch.end() == pitchedAt && patch.bounceBias() == trajectory.bounce()
-                        && patch.area().contains(trajectory.landed())) {
-                    shown[i]++;
-                }
-            }
-        }
+        return PitchWear.learntPatches(surface, inningses);
     }
 
     /**

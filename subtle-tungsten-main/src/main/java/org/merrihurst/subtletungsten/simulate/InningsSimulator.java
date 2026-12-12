@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchWear;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -191,8 +192,8 @@ public class InningsSimulator {
             InningsCalculator calculator = inningsCalculator;
             if (pitches != null) {
                 // As the app does, rebuild what the balls so far have done to the pitch and given away about it
-                Footmarks footmarks = Match.footmarksFrom(List.of(innings));
-                List<PitchFeature> learnt = Match.patchesLearntFrom(surface, List.of(innings));
+                Footmarks footmarks = PitchWear.footmarks(List.of(innings));
+                List<PitchFeature> learnt = PitchWear.learntPatches(surface, List.of(innings));
                 stage = stage.withFootmarks(footmarks).withPatches(learnt);
                 calculator = inningsCalculator.on(new PitchInPlay(surface, footmarks, PROGRESS, 1, learnt))
                         .settingFields(stage);

@@ -83,8 +83,9 @@ tends to collapse, so the range may want lowering rather than the chase easing f
 - **Effects that balance out.** Each effect is tuned so that an average bowler's spread of landings around their stock
   ball comes out at about today's odds, as the seam, spin and bounce constants are, then checked with
   `CalibrationReport`.
-- **Rebuilt, not remembered.** Footmarks are rebuilt from the scorecard on each request, as minds are. What can't be
-  rebuilt (the features drawn for the pitch, and each ball's trajectory) is saved.
+- **Rebuilt, not remembered.** Footmarks, and the hidden patches bowlers have learnt, are rebuilt from the scorecard
+  on each request (by `PitchWear`), as minds are. What can't be rebuilt (the features drawn for the pitch, and each
+  ball's trajectory) is saved.
 - **Physical units.** Spots are in metres and centimetres and features have a place and a size, so a physical model of
   the ball's flight can use them as they are (see below).
 
