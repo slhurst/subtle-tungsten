@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -15,6 +16,7 @@ import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Slow
 @SpringBootTest
 class MatchCalibrationTest {
 

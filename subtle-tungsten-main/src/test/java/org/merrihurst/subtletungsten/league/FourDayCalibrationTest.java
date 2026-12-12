@@ -4,6 +4,7 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * on a short run is deliberately loose; the tuning is in the numbers printed, which {@code docs/league.md} records. The
  * real county game ends in a result about two times in three.
  */
+@Slow
 class FourDayCalibrationTest {
 
     private static final int MATCHES = Integer.getInteger("fourDayMatches", 60);

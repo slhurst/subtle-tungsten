@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.history;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * tolerances are wide; set {@code -Dcalibration.pairs=160 -Dcalibration.each=160} for the sample behind the figures in
  * {@code docs/league.md}.
  */
+@Slow
 class PreHistoryCalibrationTest {
 
     private static final int MEAN_STRENGTH = 55;
