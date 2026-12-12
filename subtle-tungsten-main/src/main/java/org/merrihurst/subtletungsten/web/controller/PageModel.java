@@ -31,7 +31,8 @@ final class PageModel {
     /**
      * @return the template's model: each component of the page, and of each {@link Part} it holds, by name
      * @throws IllegalArgumentException if two components would be put under the same name, which would leave the
-     *                                  template showing only one of them
+     *                                  template showing only one of them. A null component puts nothing, so it can't
+     *                                  clash
      */
     static Map<String, Object> of(Record page) {
         Map<String, Object> model = new LinkedHashMap<>();

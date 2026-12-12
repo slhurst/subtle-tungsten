@@ -26,6 +26,13 @@ class PageModelTest {
     private record Twice(Named first, Named second) {
     }
 
+    private enum NotARecord implements PageModel.Part {
+        ONLY
+    }
+
+    private record Odd(NotARecord part) {
+    }
+
     @Test
     void eachComponentIsPutUnderItsName() {
         Map<String, Object> model = PageModel.of(new Page(new Shared("Tables", 1890), "Kent", 70, List.of("Won")));
@@ -46,6 +53,11 @@ class PageModelTest {
         assertThrows(IllegalArgumentException.class, () -> PageModel.of(new Clash(new Shared("Tables", 1890), 1891)));
         assertThrows(IllegalArgumentException.class, () -> PageModel.of(new Twice(new Named("Kent"),
                 new Named("Essex"))));
+    }
+
+    @Test
+    void onlyARecordCanBeAPart() {
+        assertThrows(IllegalArgumentException.class, () -> PageModel.of(new Odd(NotARecord.ONLY)));
     }
 
     @Test
