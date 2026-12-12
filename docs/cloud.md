@@ -81,11 +81,12 @@ An `application-prod.properties`, activated by `SPRING_PROFILES_ACTIVE=prod`:
 - `server.forward-headers-strategy=framework`, so behind the TLS-terminating proxy `request.isSecure()` is true and the
   client cookie is sent `Secure`. Without it the cookie goes out without `Secure` on an HTTPS site.
 - `server.shutdown=graceful` and `spring.lifecycle.timeout-per-shutdown-phase=30s`, so requests finish before
-  `MatchSaver` drains. Give the container a stop timeout longer than that (`docker stop -t 60`, or the platform's
-  equivalent).
-- Actuator: expose only `health` (with liveness and readiness groups) on the public port, or move management to a
-  separate port the proxy doesn't forward. Check what's exposed today, since `spring-boot-starter-actuator` is already a
-  dependency.
+  `MatchSaver` drains. Give the container a stop grace period longer than the drain and the saves together
+  (`stop_grace_period: 60s` in `compose.yaml`); step 4's shutdown order depends on it.
+- Actuator: expose only `health` (with liveness and readiness groups), on the app's own port, with
+  `management.endpoint.health.show-details=never` so it says only `UP` or `DOWN`. It stays on the port the proxy
+  forwards because the uptime check reaches it from outside (steps 6 and 7). Check what's exposed today, since
+  `spring-boot-starter-actuator` is already a dependency.
 - Logs to standard output in a structured format (`logging.structured.format.console=ecs`), so the host collects them.
 - WebSocket origins need no setting: `WebSocketConfig` sets no allowed origins, so Spring accepts only the page's own
   origin, comparing the `Origin` header with the request's host. That holds behind the proxy because Caddy passes the
@@ -97,7 +98,7 @@ The step is done when tests show that:
 
 - a request with `X-Forwarded-Proto: https`, under the `prod` profile, gets a `Secure` client cookie;
 - a WebSocket handshake with a different `Origin` is refused, and one with the site's own is accepted;
-- only `health` is exposed by the actuator.
+- only `health` is exposed by the actuator, and it shows no details.
 
 ### 3. The host
 
@@ -127,7 +128,9 @@ The step is done when tests show that:
   own; nothing does today, and the restore practice below would catch it if something did.
 - In `compose.yaml` the app `depends_on` Litestream. Compose stops containers in the reverse of that order, so on a
   deploy or `docker compose down` the app stops first, `MatchSaver` writes what's waiting, and Litestream replicates
-  those writes before it stops in turn. Give Litestream a stop timeout of its own, long enough to finish replicating.
+  those writes before it stops in turn. That only works if the app is given long enough to finish, which is step 2's
+  `stop_grace_period`; Compose would otherwise kill it and stop Litestream straight after. Give Litestream a
+  `stop_grace_period` of its own, long enough to finish replicating.
 - `static-data.db` isn't backed up. It's built from `schema.sql`, `teams.sql` and `clubs.sql` and ships inside the jar,
   so every image has its own copy.
 - Practise a restore onto a fresh VM and start the app on it, and write the steps in `deploy/README.md`. This is also
@@ -139,27 +142,37 @@ The step is done when tests show that:
 - A workflow on pushes to `master`, after `maven.yml`'s build passes: build the image, tag it with the commit's SHA,
   push it to GitHub Container Registry, and move a `prod` tag to it. Use a GitHub environment with required reviewers
   if deploys should be approved by hand.
+- Whatever `prod` points at runs on the VM, so moving it is the same as running code there. Only the deploy workflow,
+  in its environment, can push to the image's package: no personal tokens with `write:packages` for it, and the
+  package's access limited to this repository. The VM pulls with a read-only token.
 - The VM pulls rather than CI pushing. A systemd timer on the VM runs `deploy/update.sh` every minute: it pulls the
-  `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. So GitHub needs no
+  `prod` image, and only if that changed snapshots the databases and runs `docker compose up -d`. A deploy can take
+  longer than a minute, so `update.sh` holds a lock (`flock -n /run/subtle-tungsten-update.lock`) and a run that finds
+  it taken exits at once. systemd doesn't start a timer's service again while it's still running, but the lock also
+  keeps a hand-run `update.sh` from racing the timer. So GitHub needs no
   SSH access to the VM and holds no secret for it, and SSH can stay open only to known addresses. Pushing over SSH
   from GitHub's runners would need the port open to all of GitHub's address ranges, or a self-hosted runner, or a
   tunnel. The timer is part of `cloud-init.yaml`, so it works the same on every provider.
 - One instance means a deploy is a short outage: the old container drains and saves, then the new one loads matches as
   clients return. That's accepted for now.
 - Before recreating the app, `update.sh` takes a snapshot of each database with `sqlite3 <file> ".backup ..."` into
-  `/data/snapshots/<old SHA>/`, keeping the last few. Litestream's point-in-time restore covers the same case, but a
-  local snapshot is quicker to put back.
-- Roll back by moving the `prod` tag to the previous SHA. Changes to how `matches.db` or `careers.db` are stored should
-  stay readable by the previous version. If one doesn't, stop the app, put back the snapshot taken before the deploy,
-  then roll back.
+  `/data/snapshots/<old SHA>/`, and deletes all but the five newest. With five testers the databases are small, so
+  that's little space, but the disk alert (step 7) covers the volume. The snapshots are for quick rollbacks only: they
+  share the volume, so losing the disk loses them too, and Litestream's copy is what covers that.
+- Roll back by moving the `prod` tag to the previous SHA; the timer picks it up within a minute. Changes to how
+  `matches.db` or `careers.db` are stored should stay readable by the previous version. If one isn't, `deploy/rollback.sh
+  <SHA>` does it in order: stop the timer, stop the app, put back the snapshot taken before the deploy, start the
+  previous image, then start the timer again. Move `prod` back to that SHA before starting the timer, or the timer
+  pulls the broken version again.
 
 ### 6. Protecting it
 
 Nothing in the app stops a stranger from using it, so:
 
 - Put it behind the proxy's basic authentication: one shared password for the testers, or one each so they can be
-  told apart in the logs. The browser sends it on the WebSocket's handshake too. `/actuator/health` is the one
-  exception, so the uptime check needs no password; it says only `UP` or `DOWN`.
+  told apart in the logs. The browser sends it on the WebSocket's handshake too. `/actuator/health` and its liveness
+  and readiness groups are the one exception, so the uptime check needs no password; they say only `UP` or `DOWN`
+  (step 2).
 - The password and the client cookie are the only identity. Anyone with the password can open the site, and a
   tester's matches and careers belong to their browser's cookie, not to them: a different browser or a cleared cookie
   starts afresh. That's fine for five testers who know it.
