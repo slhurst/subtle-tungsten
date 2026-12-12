@@ -49,7 +49,7 @@
     color: #1b1b1b;
 }
 
-/* A wicket or boundary: the scoreboard lights up and a badge sits on its top edge, clear of the figures */
+/* A moment, such as a wicket, a boundary or a fifty: the scoreboard lights up and a badge sits on its top edge, clear of the figures */
 .flourish-badge {
     position: absolute;
     top: 0;
@@ -72,7 +72,13 @@
 .flourish-six { box-shadow: 0 0 0 3px #f2c14e; animation: flourish-glow-six 1.2s ease-out; }
 .flourish-wicket { box-shadow: 0 0 0 3px #e0533f; animation: flourish-shake .5s ease-in-out, flourish-glow-wicket 1.2s ease-out; }
 
+/* A milestone and a result are applauded rather than struck, so they glow longer and nothing shakes */
+.flourish-milestone { box-shadow: 0 0 0 3px #6fcf97; animation: flourish-glow-milestone 1.5s ease-out; }
+.flourish-result { box-shadow: 0 0 0 4px #f2c14e; animation: flourish-glow-result 1.5s ease-out; }
+
 .flourish-four .flourish-badge { background: #7ec8ff; }
+.flourish-milestone .flourish-badge { background: #6fcf97; }
+.flourish-result .flourish-badge { background: #1b1b1b; color: #f2c14e; }
 .flourish-wicket .flourish-badge { background: #c0392b; color: #fff; }
 
 @keyframes flourish-badge {
@@ -86,6 +92,14 @@
 
 @keyframes flourish-glow-six {
     30% { box-shadow: 0 0 2rem .75rem #f2c14e; }
+}
+
+@keyframes flourish-glow-milestone {
+    30%, 60% { box-shadow: 0 0 1.75rem .6rem #6fcf97; }
+}
+
+@keyframes flourish-glow-result {
+    30%, 70% { box-shadow: 0 0 2.5rem 1rem #f2c14e; }
 }
 
 @keyframes flourish-glow-wicket {
@@ -176,6 +190,8 @@
     .flourish-four,
     .flourish-six,
     .flourish-wicket,
+    .flourish-milestone,
+    .flourish-result,
     .ground .shot-latest path,
     .ground .shot-latest circle {
         animation: none;

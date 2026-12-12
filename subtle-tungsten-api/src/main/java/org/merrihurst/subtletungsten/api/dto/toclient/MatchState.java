@@ -97,11 +97,23 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param commentary what was said about it, or {@code null} until it has been commentated on
      * @param landing    where it pitched, or {@code null} if that wasn't modelled
      * @param field      the field it was bowled to, or {@code null} if that isn't known
+     * @param moment     what makes it worth more than a line of commentary, or {@code null} if nothing does
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
                        AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
-                       Landing landing, FieldView field) {
+                       Landing landing, FieldView field, Moment moment) {
+
+        /**
+         * A delivery that isn't a moment.
+         */
+        public Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
+                    String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
+                    AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
+                    Landing landing, FieldView field) {
+            this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
+                    striker, nonStriker, shot, commentary, landing, field, null);
+        }
 
         /**
          * A delivery that hasn't been commentated on.
@@ -115,18 +127,33 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
 
         public Ball withCommentary(CommentaryLine line) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, line, landing, field);
+                    overs, striker, nonStriker, shot, line, landing, field, moment);
         }
 
         public Ball withLanding(Landing landing) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
         }
 
         public Ball withField(FieldView field) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
         }
+
+        public Ball withMoment(Moment moment) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+        }
+    }
+
+    /**
+     * What makes a ball worth stopping for.
+     *
+     * @param kind   {@code "RESULT"}, {@code "MILESTONE"}, {@code "REVIEW"}, {@code "WICKET"}, {@code "SIX"},
+     *               {@code "FOUR"} or {@code "DROPPED"}. A ball that is several of them has the first
+     * @param weight from 0 to 100, how much it matters
+     */
+    public record Moment(String kind, int weight) {
     }
 
     /**

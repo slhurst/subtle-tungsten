@@ -14,7 +14,8 @@ two clubs with colours, and a season has moments of its own (a title, a promotio
 
 ## Status
 
-Nothing is built.
+Step 1 is built: `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` and `Stakes`, every
+`MatchState.Ball` carries its `moment` (without a script yet), and the flourish and sound follow it.
 
 ## Principles
 
@@ -42,24 +43,34 @@ Nothing is built.
 ### Which balls are moments (`engine.moment`)
 
 Today the page decides, from the ball's symbol (`ballKind`). It can't know a fifty, a hat-trick or the winning runs,
-so the server decides instead. `MomentRule.of(innings, ball)` gives a `Moment(kind, weight)` or none:
+so the server decides instead. `MomentRule.of(match, innings, stakes)` gives, for each ball of each over, a
+`Moment(kind, weight)` or none. It needs the match to know that the innings' last ball ended it. A ball that is
+several things has the kind listed first here, at the weight of the heaviest:
 
 | Kind | When | Weight |
 |---|---|---|
-| `WICKET` | any dismissal | high; highest for a hat-trick ball or the last wicket of the match |
-| `SIX` | a six off the bat | medium |
-| `FOUR` | a four off the bat | low |
-| `MILESTONE` | the run that brings up a fifty, a hundred, or a five-wicket haul | high |
-| `DROPPED` | a dropped catch or missed stumping | medium |
-| `REVIEW` | a review, either side's | high |
-| `RESULT` | the winning runs or the final wicket | highest |
+| `RESULT` | the ball a match is won, lost or tied on: the winning runs, the final wicket, or the last ball of the overs | 100 |
+| `MILESTONE` | the run that brings up a fifty or any hundred, or a bowler's fifth wicket of the innings | 75 for a fifty (60 in a multi-day match), 85 for five wickets, 90 for a hundred |
+| `REVIEW` | a review, either side's, whatever came of it | 75 |
+| `WICKET` | any dismissal | 55; 70 for a set batter's; 95 for a hat-trick ball |
+| `SIX` | a six off the bat | 45 |
+| `FOUR` | a four off the bat, so not byes or wides that reach the rope | 20 |
+| `DROPPED` | a dropped catch or missed stumping | 45 |
 
-The weight rises with what's at stake: the last overs of a close chase, a cup tie, a fixture that settles a title,
-promotion or relegation (from the `Career`, when the match is a league fixture). The user's setting is a threshold:
-off, big moments only (the default), or every wicket and six. Fours only pass the threshold when the match is on
-the line.
+A batter is set on 20 in a T20, 30 in a 50-over match and 50 in a multi-day one. A fifty and a set batter depend on
+the format because the default threshold has to let through about the same share of a match in each
+(`MomentRateCalibrationTest` measures 3.3 a T20 innings and 1.2 a four-day session).
+
+The weight rises by 25 while the match is on the line: a chase in its last five overs that needs between four and
+twelve an over, or one with two wickets or fewer in hand and thirty or fewer to get. It rises again by the
+`Stakes` passed in, for a cup tie or a fixture that settles a title, promotion or relegation (from the `Career`, when
+the match is a league fixture); only `Stakes.NONE` is passed until step 7. The user's setting is a
+`MomentThreshold`: off, big moments only (70, the default), or every wicket and six (40). Fours only pass a
+threshold when the match is on the line.
 
 `MatchState.Ball` gains `moment`, and `atmosphere.js` takes its flourish and sound from that rather than `ballKind`.
+Every moment gets its flourish whatever it weighs, except a dropped chance and a review that ends not out, which
+never had one; the threshold only governs the 3D.
 
 ### The script (`engine.moment`)
 
