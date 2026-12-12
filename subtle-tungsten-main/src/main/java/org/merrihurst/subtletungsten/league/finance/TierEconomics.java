@@ -22,6 +22,10 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
                             long awayTrip, long cateringPerHead, long boxSeatPrice, long shirtSponsor, long overdraft,
                             long creditLimit) {
 
+    // Division Two's central money is above Division One's on purpose. Division One's clubs earn far more from gates,
+    // sponsors and boxes, and its merit payments are five times as steep, so it still earns about eight times what
+    // Division Four does (EconomyReport's money gap). Division Two draws a third less of the crowds, and the extra
+    // central money is what the economy's tuning gave it to stay viable.
     private static final TierEconomics ONE = new TierEconomics(1, 25, 1_400_000, 100_000, 400_000,
             12_000, 2, 100, 600_000, 2_500_000, 10_000_000);
     private static final TierEconomics TWO = new TierEconomics(0.65, 20, 1_700_000, 20_000, 150_000,

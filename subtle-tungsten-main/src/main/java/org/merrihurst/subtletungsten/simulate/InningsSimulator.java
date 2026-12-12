@@ -337,12 +337,14 @@ public class InningsSimulator {
 
     }
 
-    private record BatterResult(int position, String name, String howOut, int runs, int ballsFaced) {
-        //TODO: number of fours/sixes
+    private record BatterResult(int position, String name, String howOut, int runs, int ballsFaced, int fours,
+                                int sixes) {
 
         static BatterResult fromOvers(Player batter, ImmutableList<Over> overs, int position) {
             int runs = 0;
             int ballsFaced = 0;
+            int fours = 0;
+            int sixes = 0;
             String howOut = "not out";
             for (Over over : overs) {
                 for (BallResult ballResult : over.ballResults()) {
@@ -351,18 +353,25 @@ public class InningsSimulator {
                         if (ballResult.faced()) {
                             ballsFaced++;
                         }
+                        // Counted as Scorecard counts them, by the runs off the bat
+                        if (ballResult.batterRuns() == 4) {
+                            fours++;
+                        } else if (ballResult.batterRuns() == 6) {
+                            sixes++;
+                        }
                     }
                     if (batter.equals(ballResult.dismissed())) {
                         howOut = Scorecard.dismissal(ballResult, over.bowler());
                     }
                 }
             }
-            return new BatterResult(position, batter.name(), howOut, runs, ballsFaced);
+            return new BatterResult(position, batter.name(), howOut, runs, ballsFaced, fours, sixes);
         }
 
         @Override
         public String toString() {
-            return String.format("%-4s%-18s%-30s%4d%4d", position + ".", name, howOut, runs, ballsFaced);
+            return String.format("%-4s%-18s%-30s%4d%4d%4d%4d", position + ".", name, howOut, runs, ballsFaced, fours,
+                    sixes);
         }
     }
 

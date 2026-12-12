@@ -364,8 +364,9 @@ Each club has a bank balance and a weekly ledger.
 
 - Gates: attendance × ticket price, for every day played.
 - Memberships, sold before the season.
-- Central money from the League's broadcasting deal. It is shared by division, steeply in Division One's favour, with
-  merit payments by finishing position.
+- Central money from the League's broadcasting deal. It is shared by division, with merit payments by finishing
+  position that are steeply in Division One's favour. Division Two's share is above Division One's, to keep it viable on
+  smaller crowds (see `TierEconomics`).
 - Sponsorship (see below).
 - Hospitality and catering.
 - Cup prize money and the club's share of cup gates.
@@ -799,8 +800,6 @@ settled is in the next section.
   before the user sees them, which is why a board's budget is still 65% of its income estimate.
 - **User-played matches skip carried tiredness and in-match injuries.** `Match` has no field for either.
 - **Release severance isn't implemented**, and neither is headhunting of computer managers.
-- **Division Two's central money (1.7m) is above Division One's (1.4m).** The money gap check still passes because
-  Division One earns far more from gates. A `TierEconomics` comment or a later retune could settle it.
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
 ## Boards, grounds and Continue, as tuned
