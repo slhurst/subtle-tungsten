@@ -10,8 +10,8 @@ import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -30,8 +30,8 @@ class BattingOrderCaptainTest {
     private static final int DEFENDER = 9;
 
     private static Player batter(int i, int overall, int defence, int power) {
-        return new Player("Bat" + i, new BattingAttributes(overall, overall, overall, overall, defence,
-                BattingHand.RIGHT, overall, power, overall), new BowlingAttributes(50));
+        return Players.named("Bat" + i).batting(new BattingAttributes(overall, overall, overall, overall, defence,
+                BattingHand.RIGHT, overall, power, overall)).build();
     }
 
     /**
@@ -48,7 +48,7 @@ class BattingOrderCaptainTest {
     }
 
     private static final Team BOWLING = new Team(java.util.stream.IntStream.range(0, 11)
-            .mapToObj(i -> new Player("Bowl" + i, new BattingAttributes(50), new BowlingAttributes(50)))
+            .mapToObj(i -> Players.player("Bowl" + i))
             .toList(), "Bowl", 2);
 
     private static Innings innings(Team batting, MatchType type) {
@@ -84,7 +84,7 @@ class BattingOrderCaptainTest {
     void theWicketkeeperIsNeverTheNightwatchman() {
         List<Player> players = new ArrayList<>(batting(false).players());
         // A better defender than the usual nightwatchman, but the keeper
-        players.set(DEFENDER - 1, new Player("Keeper", new BattingAttributes(50), new BowlingAttributes(50), true));
+        players.set(DEFENDER - 1, Players.named("Keeper").keeper().build());
         Team team = new Team(players, "Bat", 1);
         assertEquals(team.players().get(DEFENDER), sentIn(innings(team, MatchType.TEST), elapsed(85)));
     }

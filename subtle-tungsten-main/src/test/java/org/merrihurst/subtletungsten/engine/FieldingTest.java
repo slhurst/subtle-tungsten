@@ -13,10 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
@@ -31,8 +30,7 @@ class FieldingTest {
     private static final Player BATTER = player("Batter", 70, 0, false);
 
     private static Player player(String name, int fielding, int keeping, boolean keeper) {
-        return new Player(name, new BattingAttributes(50), new BowlingAttributes(50), keeper)
-                .withFielding(new FieldingAttributes(fielding, keeping));
+        return Players.named(name).keeper(keeper).fielding(fielding, keeping).build();
     }
 
     /**

@@ -19,13 +19,13 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,11 +46,7 @@ class MatchMindsTest {
     private final Captain bowlingCaptain = new RulebookCaptain();
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(40 + i), i == 1));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.bowling(40 + i).keeper(i == 1));
     }
 
     private MatchMinds minds(Innings innings, MatchStage stage) {
@@ -78,7 +74,7 @@ class MatchMindsTest {
     void aNameOnBothSidesFindsTheBatter() {
         // Players are equal by name, so a bowler who shares a batter's name can't be told apart from them
         ImmutableList.Builder<Player> players = ImmutableList.builder();
-        players.add(new Player(batter(1).name(), new BattingAttributes(50), new BowlingAttributes(90), true));
+        players.add(Players.named(batter(1).name()).bowling(90).keeper().build());
         players.addAll(bowling.players().subList(1, 11));
         Team namesake = new Team(players.build(), "Namesake", 3);
         MatchMinds minds = MatchMinds.of(innings(batting, namesake, MatchType.TEST).overs(1).inProgress().build(),
@@ -94,7 +90,7 @@ class MatchMindsTest {
 
         assertSame(batter(1), minds.mind(batter(1)).player());
         assertSame(bowling.players().getLast(), minds.mind(bowling.players().getLast()).player());
-        Player outsider = new Player("Outsider", new BattingAttributes(50), new BowlingAttributes(50), false);
+        Player outsider = Players.player("Outsider");
         assertThrows(IllegalArgumentException.class, () -> minds.mind(outsider));
     }
 

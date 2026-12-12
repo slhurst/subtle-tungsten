@@ -11,12 +11,11 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Arrays;
 import java.util.List;
@@ -63,10 +62,9 @@ class FieldOddsTest {
     void theFieldOnItsOwnIsNeutralForTheStandardField() {
         for (InningsPhase phase : InningsPhase.values()) {
             for (BowlingStyle style : BowlingStyle.values()) {
-                Player bowler = new Player("Bowler", new BattingAttributes(10),
-                        new BowlingAttributes(70, BowlingArm.RIGHT, style));
-                Delivery delivery = Delivery.of(bowler, new Player("Batter", new BattingAttributes(50),
-                        new BowlingAttributes(5)), MatchType.TEST).withPhase(phase);
+                Player bowler = Players.named("Bowler").batting(10).bowling(70, BowlingArm.RIGHT, style).build();
+                Delivery delivery = Delivery.of(bowler, Players.named("Batter").bowling(5)
+                        .build(), MatchType.TEST).withPhase(phase);
                 assertEquals(BallOdds.Approach.NEUTRAL, FieldOdds.relative(delivery));
                 assertEquals(BallOdds.Approach.NEUTRAL, FieldOdds.relative(
                         delivery.withField(FieldEffect.of(FieldPreset.STANDARD.field(phase, style)))));
@@ -138,9 +136,8 @@ class FieldOddsTest {
     }
 
     private static Delivery landed(FieldPreset preset, double fromStumpsM, double offsideCm, BattingHand hand) {
-        Player bowler = new Player("Bowler", new BattingAttributes(10),
-                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST));
-        Player batter = new Player("Batter", new BattingAttributes(50, hand), new BowlingAttributes(5));
+        Player bowler = Players.named("Bowler").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST).build();
+        Player batter = Players.named("Batter").batting(50, hand).bowling(5).build();
         PitchSpot spot = PitchSpot.forBatter(fromStumpsM, offsideCm, hand);
         return Delivery.of(bowler, batter, MatchType.TEST)
                 .withLanding(new Landing.Pitched(
@@ -210,10 +207,9 @@ class FieldOddsTest {
 
     @Test
     void theCalculatorBowlsToTheField() {
-        Player bowler = new Player("Bowler", new BattingAttributes(10),
-                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST));
+        Player bowler = Players.named("Bowler").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST).build();
         Delivery standard = Delivery.of(bowler,
-                new Player("Batter", new BattingAttributes(50), new BowlingAttributes(5)), MatchType.TEST);
+                Players.named("Batter").bowling(5).build(), MatchType.TEST);
         Delivery defensive = standard.withField(
                 FieldEffect.of(FieldPreset.DEFENSIVE.field(InningsPhase.NONE, BowlingStyle.FAST)));
         Delivery attacking = standard.withField(

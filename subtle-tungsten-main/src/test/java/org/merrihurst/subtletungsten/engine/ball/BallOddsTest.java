@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -557,7 +558,7 @@ class BallOddsTest {
     void extraBallsScoreTheirKindOfRuns() {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(29);
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        Player batter = new Player("A", new BattingAttributes(50), new BowlingAttributes(50));
+        Player batter = Players.player("A");
         Map<Extra, Set<Integer>> runs = new EnumMap<>(Extra.class);
         for (int i = 0; i < 10_000; i++) {
             for (Extra extra : Extra.values()) {

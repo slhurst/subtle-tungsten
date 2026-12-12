@@ -4,16 +4,15 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class BallResultTest {
 
-    private static final Player BATTER = new Player("A", new BattingAttributes(50), new BowlingAttributes(50));
+    private static final Player BATTER = Players.player("A");
 
     @Test
     void runsOffTheBatAreAllTheBattersAndTheBowlers() {
@@ -70,7 +69,7 @@ class BallResultTest {
 
     @Test
     void addingAFielderKeepsTheExtra() {
-        Player fielder = new Player("F", new BattingAttributes(50), new BowlingAttributes(50));
+        Player fielder = Players.player("F");
         BallResult ball = BallResult.extra(Extra.LEG_BYE, 1, BATTER).withFielder(fielder);
         assertEquals(Extra.LEG_BYE, ball.extra());
         assertEquals(fielder, ball.fielder());
@@ -86,7 +85,7 @@ class BallResultTest {
 
     @Test
     void theStrikerIsOutUnlessTheNonStrikerIsRunOut() {
-        Player other = new Player("B", new BattingAttributes(50), new BowlingAttributes(50));
+        Player other = Players.player("B");
         assertNull(new BallResult(1, false, BATTER, null).withNonStriker(other).dismissed());
         assertEquals(BATTER, new BallResult(0, true, BATTER, WicketType.CAUGHT).withNonStriker(other).dismissed());
         assertEquals(BATTER, BallResult.runOut(1, BATTER, false).withNonStriker(other).dismissed());
@@ -112,8 +111,8 @@ class BallResultTest {
 
     @Test
     void aMissedChanceIsADotBallThatRemembersWhoLetItGo() {
-        Player batter = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(50), false);
-        Player other = new Player("Other", new BattingAttributes(50), new BowlingAttributes(50), false);
+        Player batter = Players.player("Batter");
+        Player other = Players.player("Other");
         MissedChance dropped = new MissedChance(WicketType.CAUGHT, other);
         BallResult ball = BallResult.missedChance(batter, dropped).withNonStriker(other);
 
@@ -126,7 +125,7 @@ class BallResultTest {
 
     @Test
     void onlyACatchOrAStumpingCanBeMissedAndNeverOnAWicket() {
-        Player fielder = new Player("Fielder", new BattingAttributes(50), new BowlingAttributes(50), false);
+        Player fielder = Players.player("Fielder");
         assertThrows(IllegalArgumentException.class, () -> new MissedChance(WicketType.RUN_OUT, fielder));
         assertThrows(IllegalArgumentException.class, () -> new BallResult(0, true, fielder, WicketType.BOWLED, null,
                 null, null, false, new MissedChance(WicketType.STUMPED, fielder)));

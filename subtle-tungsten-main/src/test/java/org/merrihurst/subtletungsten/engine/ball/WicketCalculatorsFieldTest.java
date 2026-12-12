@@ -6,9 +6,8 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.random.RandomGeneratorFactory;
 
@@ -19,10 +18,10 @@ class WicketCalculatorsFieldTest {
 
     private static final int BALLS = 100_000;
 
-    private static final Player BOWLER = new Player("Bowler", new BattingAttributes(10), new BowlingAttributes(60));
+    private static final Player BOWLER = Players.named("Bowler").batting(10).bowling(60).build();
 
     private static Delivery delivery(FieldEffect field) {
-        return Delivery.of(BOWLER, new Player("Batter", new BattingAttributes(70), new BowlingAttributes(5)),
+        return Delivery.of(BOWLER, Players.named("Batter").batting(70).bowling(5).build(),
                 MatchType.TEST).withField(field);
     }
 

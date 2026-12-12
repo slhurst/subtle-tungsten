@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.engine;
 
-import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
@@ -15,11 +14,9 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
 import java.util.ArrayList;
@@ -35,11 +32,7 @@ class FieldSettingPlayTest {
     private final Team bowling = team("Bowl", 2);
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(40 + i), i == 1));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.bowling(40 + i).keeper(i == 1));
     }
 
     /** Takes a wicket with the third ball, and otherwise bowls dots. */

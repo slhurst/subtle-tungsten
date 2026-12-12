@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -41,14 +42,15 @@ class AttributeBasedBallCalculatorTest {
     /** Soft, but not yet old enough to reverse swing. */
     private static final int SOFT_BALL = 30;
 
-    private static final Player SEAMER = new Player("Seamer", new BattingAttributes(10),
-            new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM));
-    private static final Player SPINNER = new Player("Spinner", new BattingAttributes(10),
-            new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN));
+    private static final Player SEAMER = Players.named("Seamer").batting(10)
+            .bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).build();
+    private static final Player SPINNER = Players.named("Spinner").batting(10)
+            .bowling(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).build();
 
     private static Player batter(int seam, int spin, int aggressive, int defensive) {
-        return new Player("Batter", new BattingAttributes(70, seam, spin, aggressive, defensive, BattingHand.RIGHT),
-                new BowlingAttributes(5));
+        return Players.named("Batter")
+                .batting(new BattingAttributes(70, seam, spin, aggressive, defensive, BattingHand.RIGHT)).bowling(5)
+                .build();
     }
 
     private record Totals(int wickets, int runs, int boundaries) {
@@ -103,7 +105,7 @@ class AttributeBasedBallCalculatorTest {
 
     @Test
     void matchesProbabilityBasedWhenSpecificAbilitiesEqualOverall() {
-        Player batter = new Player("Batter", new BattingAttributes(70), new BowlingAttributes(5));
+        Player batter = Players.named("Batter").batting(70).bowling(5).build();
         for (MatchType matchType : MatchType.values()) {
             AttributeBasedBallCalculator attributeBased = new AttributeBasedBallCalculator(7);
             ProbabilityBasedBallCalculator probabilityBased = new ProbabilityBasedBallCalculator(7);
@@ -196,8 +198,8 @@ class AttributeBasedBallCalculatorTest {
     @Test
     void fasterBowlersTakeMoreWickets() {
         Player batter = batter(70, 70, 70, 70);
-        Player quick = new Player("Quick", new BattingAttributes(10),
-                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 95));
+        Player quick = Players.named("Quick").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 95)
+                .build();
         Totals quicker = bowl(quick, batter, MatchType.TEST);
         Totals typical = bowl(SEAMER, batter, MatchType.TEST);
         assertTrue(quicker.wickets() > typical.wickets(), "quicker " + quicker + " vs typical " + typical);
@@ -257,7 +259,7 @@ class AttributeBasedBallCalculatorTest {
     }
 
     private static Player batter(BattingHand hand) {
-        return new Player("Batter", new BattingAttributes(70, hand), new BowlingAttributes(5));
+        return Players.named("Batter").batting(70, hand).bowling(5).build();
     }
 
     @Test
@@ -476,8 +478,7 @@ class AttributeBasedBallCalculatorTest {
     @Test
     void mediumPacersDontReverseSwing() {
         Player batter = batter(70, 70, 70, 70);
-        Player medium = new Player("Medium", new BattingAttributes(10),
-                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM));
+        Player medium = Players.named("Medium").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM).build();
         assertEquals(bowlWithBall(medium, batter, SOFT_BALL), bowlWithBall(medium, batter, 79));
     }
 
@@ -527,8 +528,8 @@ class AttributeBasedBallCalculatorTest {
         Totals outOfForm = bowl(SPINNER.withForm(-10), batter, MatchType.TEST);
         assertTrue(inForm.wickets() > outOfForm.wickets(), "in form " + inForm + " vs out of form " + outOfForm);
         assertTrue(inForm.runs() < outOfForm.runs(), "in form " + inForm + " vs out of form " + outOfForm);
-        assertEquals(bowl(new Player("Spinner", new BattingAttributes(10),
-                        new BowlingAttributes(80, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN)), batter, MatchType.TEST),
+        assertEquals(bowl(Players.named("Spinner").batting(10).bowling(80, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN)
+                .build(), batter, MatchType.TEST),
                 inForm, "form counts like the same rise in the bowling rating");
     }
 
@@ -635,13 +636,13 @@ class AttributeBasedBallCalculatorTest {
     }
 
     private static Player seamer(int accuracy, int movement) {
-        return new Player("Seamer", new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT,
-                BowlingStyle.FAST_MEDIUM, BowlingStyle.FAST_MEDIUM.typicalSpeedInMph(), accuracy, movement));
+        return Players.named("Seamer").batting(10)
+                .bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).accuracy(accuracy).movement(movement).build();
     }
 
     private static Player spinner(int movement) {
-        return new Player("Spinner", new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT,
-                BowlingStyle.FINGER_SPIN, BowlingStyle.FINGER_SPIN.typicalSpeedInMph(), 70, movement));
+        return Players.named("Spinner").batting(10)
+                .bowling(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).movement(movement).build();
     }
 
     @Test
@@ -767,14 +768,12 @@ class AttributeBasedBallCalculatorTest {
     }
 
     private static Player traits(int running, int power, int shortBall) {
-        return new Player("Batter",
-                new BattingAttributes(70, 70, 70, 70, 70, BattingHand.RIGHT, running, power, shortBall),
-                new BowlingAttributes(5));
+        return Players.named("Batter")
+                .batting(70).running(running).power(power).shortBall(shortBall).bowling(5).build();
     }
 
     private static Player quick(BowlingStyle style, int speed) {
-        return new Player("Quick", new BattingAttributes(10),
-                new BowlingAttributes(70, BowlingArm.RIGHT, style, speed));
+        return Players.named("Quick").batting(10).bowling(70, BowlingArm.RIGHT, style, speed).build();
     }
 
     @Test

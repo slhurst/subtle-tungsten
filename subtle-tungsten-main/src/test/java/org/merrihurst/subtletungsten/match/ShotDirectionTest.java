@@ -20,10 +20,9 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 import java.util.Map;
@@ -47,7 +46,7 @@ class ShotDirectionTest {
     private static final FieldPlacement NOBODY = new FieldPlacement(STANDARD, Map.of());
 
     private static Player player(String name, BattingHand hand) {
-        return new Player(name, new BattingAttributes(50, hand), new BowlingAttributes(50), false);
+        return Players.named(name).batting(50, hand).build();
     }
 
     private static MatchState.Shot shot(long matchId, int over, int delivery, BallResult ball) {

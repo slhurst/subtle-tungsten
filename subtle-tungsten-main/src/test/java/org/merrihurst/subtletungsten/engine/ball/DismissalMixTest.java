@@ -7,11 +7,10 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -32,7 +31,7 @@ class DismissalMixTest {
     private static final BallCalculator CALCULATOR = d -> null;
 
     private static Player bowler(BowlingStyle style) {
-        return new Player(style.name(), new BattingAttributes(10), new BowlingAttributes(70, BowlingArm.RIGHT, style));
+        return Players.named(style.name()).batting(10).bowling(70, BowlingArm.RIGHT, style).build();
     }
 
     /** The share of each dismissal, in percent, over many wickets. */

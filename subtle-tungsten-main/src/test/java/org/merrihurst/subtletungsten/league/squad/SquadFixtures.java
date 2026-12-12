@@ -8,11 +8,10 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,8 +22,8 @@ final class SquadFixtures {
 
     static LeaguePlayer player(int id, int batting, int bowling, BowlingStyle style, boolean keeper, int age,
                                boolean overseas) {
-        Player player = new Player("Player " + id, new BattingAttributes(batting),
-                new BowlingAttributes(bowling, BowlingArm.RIGHT, style), keeper);
+        Player player = Players.named("Player " + id).batting(batting).bowling(bowling, BowlingArm.RIGHT, style)
+                .keeper(keeper).build();
         return new LeaguePlayer(id, player, age, "English", overseas, 80);
     }
 

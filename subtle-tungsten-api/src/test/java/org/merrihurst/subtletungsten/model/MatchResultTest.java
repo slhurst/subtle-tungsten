@@ -2,10 +2,8 @@ package org.merrihurst.subtletungsten.model;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.stream.IntStream;
 
@@ -15,7 +13,7 @@ class MatchResultTest {
 
     private static Team team(String name, long id) {
         return new Team(IntStream.range(0, 11)
-                .mapToObj(i -> new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50)))
+                .mapToObj(i -> Players.player(name + i))
                 .collect(ImmutableList.toImmutableList()), name, id);
     }
 

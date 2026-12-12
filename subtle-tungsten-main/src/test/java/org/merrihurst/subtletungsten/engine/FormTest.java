@@ -1,12 +1,11 @@
 package org.merrihurst.subtletungsten.engine;
 
 import java.util.ArrayList;
-import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 import java.util.SplittableRandom;
@@ -17,11 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class FormTest {
 
     private static Team team() {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player("P" + i, new BattingAttributes(50), new BowlingAttributes(50), i == 7));
-        }
-        return new Team(players.build(), "Team", 3);
+        return Teams.numbered("Team", 3, "P", (i, b) -> b.keeper(i == 7));
     }
 
     @Test
@@ -62,7 +57,7 @@ class FormTest {
     @Test
     void drawingFormKeepsTheChosenKeeper() {
         List<Player> players = new ArrayList<>(team().players());
-        players.set(10, new Player("Reserve keeper", new BattingAttributes(50), new BowlingAttributes(50), true));
+        players.set(10, Players.named("Reserve keeper").keeper().build());
         Team team = new Team(players, "Team", 3, players.get(10));
         assertEquals(players.get(10), Form.drawFor(team, new SplittableRandom(2)).wicketkeeper());
     }

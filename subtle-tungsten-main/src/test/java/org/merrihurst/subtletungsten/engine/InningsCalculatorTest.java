@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.engine;
 
-import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
@@ -16,14 +15,14 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,11 +43,7 @@ class InningsCalculatorTest {
     private final List<Player> battersFaced = new ArrayList<>();
 
     private static Team team(String name, long id, boolean withKeeper) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), withKeeper && i == 1));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.keeper(withKeeper && i == 1));
     }
 
     private InningsCalculator calculator() {
@@ -235,7 +230,7 @@ class InningsCalculatorTest {
     @Test
     void onlyTheFieldingXiCanBowl() {
         Innings innings = innings(MatchType.TEST);
-        Player outsider = new Player("Outsider", new BattingAttributes(50), new BowlingAttributes(50));
+        Player outsider = Players.player("Outsider");
         assertEquals(new OverOutcome.Rejected("Outsider isn't in the Bowl XI! Please choose someone else"),
                 over(calculator(), innings, outsider));
         assertInstanceOf(OverOutcome.Rejected.class, over(calculator(), innings, batting.players().get(5)),

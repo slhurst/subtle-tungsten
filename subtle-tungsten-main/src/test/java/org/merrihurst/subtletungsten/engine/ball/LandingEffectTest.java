@@ -14,12 +14,12 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.function.Predicate;
 
@@ -28,11 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandingEffectTest {
 
-    private static final Player SEAMER = new Player("Seamer", new BattingAttributes(10),
-            new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM));
-    private static final Player SPINNER = new Player("Spinner", new BattingAttributes(10),
-            new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN));
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(70), new BowlingAttributes(5));
+    private static final Player SEAMER = Players.named("Seamer").batting(10)
+            .bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).build();
+    private static final Player SPINNER = Players.named("Spinner").batting(10)
+            .bowling(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).build();
+    private static final Player BATTER = Players.named("Batter").batting(70).bowling(5).build();
 
     /* Distances from the stumps, and towards a right-hander's off side, that give each length and line at pace. */
     private static final double FULL_TOSS = -0.5;
@@ -91,8 +91,7 @@ class LandingEffectTest {
      */
     @Test
     void anAverageSpreadAboutCancelsOut() {
-        Player bowler = new Player("Average", new BattingAttributes(20),
-                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST), false);
+        Player bowler = Players.named("Average").batting(20).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST).build();
         BowlingSituation situation = BowlingSituation.of(bowler, BATTER);
         BowlingPlan plan = TargetChooser.choose(situation);
         Delivering delivering = Delivering.seeded(new Random(1));
@@ -145,8 +144,8 @@ class LandingEffectTest {
     }
 
     private static int wides(int accuracy) {
-        Player bowler = new Player("Bowler", new BattingAttributes(20),
-                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 85, accuracy, 70), false);
+        Player bowler = Players.named("Bowler").batting(20)
+                .bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM, 85).accuracy(accuracy).build();
         BowlingSituation situation = BowlingSituation.of(bowler, BATTER);
         BowlingPlan plan = TargetChooser.choose(situation);
         Delivering delivering = Delivering.seeded(new Random(3));

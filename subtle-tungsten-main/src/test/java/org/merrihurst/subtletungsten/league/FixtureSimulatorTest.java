@@ -11,13 +11,11 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.HashMap;
 import java.util.List;
@@ -133,9 +131,9 @@ class FixtureSimulatorTest {
     void aSideFarEnoughAheadMakesTheOtherFollowOn() {
         FixtureSide essex = LeagueFixtures.side(LeagueFixtures.ESSEX, "Essex");
         List<LeaguePlayer> rabbits = essex.xi().stream().map(p -> new LeaguePlayer(p.id(),
-                new Player(p.player().name(), new BattingAttributes(1, BattingHand.RIGHT),
-                        new BowlingAttributes(1, BowlingArm.RIGHT, p.player().bowlingAttributes().style()),
-                        p.player().wicketkeeper()),
+                Players.named(p.player().name()).batting(1, BattingHand.RIGHT)
+                        .bowling(1, BowlingArm.RIGHT, p.player().bowlingAttributes().style())
+                        .keeper(p.player().wicketkeeper()).build(),
                 p.age(), p.nationality(), p.overseas(), p.potential())).toList();
         FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
         FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),

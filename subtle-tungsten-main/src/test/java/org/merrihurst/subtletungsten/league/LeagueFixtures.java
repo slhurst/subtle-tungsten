@@ -5,12 +5,11 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,8 +37,8 @@ public final class LeagueFixtures {
     public static FixtureSide side(int clubId, String name) {
         List<LeaguePlayer> xi = new ArrayList<>();
         for (int i = 0; i < 11; i++) {
-            Player player = new Player(name + " " + (i + 1), new BattingAttributes(BATTING[i], BattingHand.RIGHT),
-                    new BowlingAttributes(BOWLING[i], BowlingArm.RIGHT, STYLES[i]), i == 6);
+            Player player = Players.named(name + " " + (i + 1)).batting(BATTING[i], BattingHand.RIGHT)
+                    .bowling(BOWLING[i], BowlingArm.RIGHT, STYLES[i]).keeper(i == 6).build();
             xi.add(new LeaguePlayer(clubId * 100 + i, player, 25, "English", false, 90));
         }
         return new FixtureSide(clubId, name, xi, null);

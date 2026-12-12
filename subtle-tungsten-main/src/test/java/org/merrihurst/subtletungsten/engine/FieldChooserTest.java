@@ -15,10 +15,11 @@ import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
@@ -39,16 +40,11 @@ class FieldChooserTest {
     private final Player spinner = bowler(BowlingStyle.FINGER_SPIN);
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(40 + i), i == 1));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.bowling(40 + i).keeper(i == 1));
     }
 
     private static Player bowler(BowlingStyle style) {
-        return new Player(style.name(), new BattingAttributes(20),
-                new BowlingAttributes(60, BowlingArm.RIGHT, style), false);
+        return Players.named(style.name()).batting(20).bowling(60, BowlingArm.RIGHT, style).build();
     }
 
     private Innings after(MatchType type, int overs) {
@@ -62,7 +58,7 @@ class FieldChooserTest {
     }
 
     private static Player newcomer() {
-        return new Player("New", new BattingAttributes(50), new BowlingAttributes(20), false);
+        return Players.named("New").bowling(20).build();
     }
 
     private static FieldPreset choose(Innings innings, PartOver over, MatchStage stage, int ballAge) {
@@ -107,8 +103,7 @@ class FieldChooserTest {
     }
 
     private static Player weakToTheShortBall() {
-        return new Player("Weak", new BattingAttributes(50, 50, 50, 50, 50, BattingHand.RIGHT, 50, 50, 30),
-                new BowlingAttributes(20), false);
+        return Players.named("Weak").batting(50).shortBall(30).bowling(20).build();
     }
 
     @Test

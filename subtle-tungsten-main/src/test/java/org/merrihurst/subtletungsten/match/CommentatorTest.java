@@ -22,16 +22,15 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -57,8 +56,7 @@ class CommentatorTest {
     private static Team team(String name, long id, String... named) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
         for (int i = 0; i < 11; i++) {
-            players.add(new Player(i < named.length ? named[i] : name + i, new BattingAttributes(50),
-                    new BowlingAttributes(50), i == 1));
+            players.add(Players.named(i < named.length ? named[i] : name + i).keeper(i == 1).build());
         }
         return new Team(players.build(), name, id);
     }
@@ -218,8 +216,7 @@ class CommentatorTest {
         bowl(innings, six(inRough, Bounce.STEEP));
 
         // A spinner turning it sharply, with no odd bounce, from end B into the same rough
-        Player spinner = new Player("A Spinner", new BattingAttributes(50),
-                new BowlingAttributes(50, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN), false);
+        Player spinner = Players.named("A Spinner").bowling(50, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).build();
         BallResult turned = runs(0).withTrajectory(
                 new Trajectory(Angle.OVER_THE_WICKET, inRough, inRough, 0, 30, Bounce.TRUE));
         innings.addOver(new Over(spinner, ImmutableList.copyOf(Collections.nCopies(6, turned)), cook, amla));

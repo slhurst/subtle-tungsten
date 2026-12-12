@@ -13,18 +13,17 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DeliveryTest {
 
-    private static final Player BOWLER = new Player("Bowler", new BattingAttributes(10), new BowlingAttributes(70));
-    private static final Player BATTER = new Player("Batter", new BattingAttributes(70), new BowlingAttributes(5));
+    private static final Player BOWLER = Players.named("Bowler").batting(10).bowling(70).build();
+    private static final Player BATTER = Players.named("Batter").batting(70).bowling(5).build();
 
     @Test
     void anOrdinaryBallChangesNothing() {

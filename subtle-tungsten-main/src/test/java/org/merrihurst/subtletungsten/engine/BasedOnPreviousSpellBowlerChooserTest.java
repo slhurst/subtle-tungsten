@@ -12,9 +12,9 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
@@ -34,11 +34,11 @@ class BasedOnPreviousSpellBowlerChooserTest {
     private final BasedOnPreviousSpellBowlerChooser objUnderTest = new BasedOnPreviousSpellBowlerChooser();
     private final ImmutableList<Player> players = IntStream.range(0, BOWLING_RATINGS.length)
             // Fast bowlers, who tire after a five-over spell
-            .mapToObj(i -> new Player(Integer.toString(i + 1), new BattingAttributes(0),
-                    new BowlingAttributes(BOWLING_RATINGS[i], BowlingArm.RIGHT, BowlingStyle.FAST)))
+            .mapToObj(i -> Players.named(Integer.toString(i + 1)).batting(0)
+                    .bowling(BOWLING_RATINGS[i], BowlingArm.RIGHT, BowlingStyle.FAST).build())
             .collect(ImmutableList.toImmutableList());
     private final Team team = new Team(players, "Bob", 1);
-    private final Player batter = new Player("Batter", new BattingAttributes(0), new BowlingAttributes(0));
+    private final Player batter = Players.named("Batter").batting(0).bowling(0).build();
 
     private final Over overBowler1 = over(0, false);
     private final Over overBowler2 = over(1, false);
@@ -164,11 +164,11 @@ class BasedOnPreviousSpellBowlerChooserTest {
 
     /** A side with one seamer and one spinner worth bowling, and nine others who barely bowl. */
     private Team seamerAndSpinner(int seamerRating, int spinnerRating) {
-        Player seamer = new Player("Seamer", new BattingAttributes(0), new BowlingAttributes(seamerRating));
-        Player spinner = new Player("Spinner", new BattingAttributes(0),
-                new BowlingAttributes(spinnerRating, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN));
+        Player seamer = Players.named("Seamer").batting(0).bowling(seamerRating).build();
+        Player spinner = Players.named("Spinner").batting(0)
+                .bowling(spinnerRating, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).build();
         ImmutableList.Builder<Player> side = ImmutableList.<Player>builder().add(seamer, spinner);
-        IntStream.range(0, 9).forEach(i -> side.add(new Player("Rest " + i, new BattingAttributes(0), new BowlingAttributes(0))));
+        IntStream.range(0, 9).forEach(i -> side.add(Players.named("Rest " + i).batting(0).bowling(0).build()));
         return new Team(side.build(), "Bob", 1);
     }
 
@@ -225,7 +225,7 @@ class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     private static Player batter(String name, BattingHand hand) {
-        return new Player(name, new BattingAttributes(50, hand), new BowlingAttributes(0));
+        return Players.named(name).batting(50, hand).bowling(0).build();
     }
 
     private static final Player LEFT_HANDER = batter("Lefty", BattingHand.LEFT);
@@ -279,15 +279,14 @@ class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     private static Player againstTheShortBall(String name, int shortBall) {
-        return new Player(name, new BattingAttributes(70, 70, 70, 70, 70, BattingHand.RIGHT, 70, 70, shortBall),
-                new BowlingAttributes(0));
+        return Players.named(name).batting(70).shortBall(shortBall).bowling(0).build();
     }
 
     private static final Player WEAK_AGAINST_BOUNCERS = againstTheShortBall("Weak", 30);
     private static final Player STRONG_AGAINST_BOUNCERS = againstTheShortBall("Strong", 100);
 
     private static Player bowler(String name, BowlingStyle style, int rating, int speed) {
-        return new Player(name, new BattingAttributes(0), new BowlingAttributes(rating, BowlingArm.RIGHT, style, speed));
+        return Players.named(name).batting(0).bowling(rating, BowlingArm.RIGHT, style, speed).build();
     }
 
     @Test

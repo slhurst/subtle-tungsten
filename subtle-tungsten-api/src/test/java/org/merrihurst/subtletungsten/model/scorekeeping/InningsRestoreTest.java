@@ -6,10 +6,9 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 import java.util.Map;
@@ -24,7 +23,7 @@ class InningsRestoreTest {
 
     private static Team team(String name, long id) {
         List<Player> players = IntStream.rangeClosed(1, 11)
-                .mapToObj(i -> new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1))
+                .mapToObj(i -> Players.named(name + i).keeper(i == 1).build())
                 .toList();
         return new Team(players, name, id);
     }

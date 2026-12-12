@@ -6,11 +6,10 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.random.RandomGenerator;
 
@@ -22,8 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class BallCalculatorTest {
 
-    private static final Player MEDIUM_PACER = new Player("Bowler", new BattingAttributes(10),
-            new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM));
+    private static final Player MEDIUM_PACER = Players.named("Bowler").batting(10)
+            .bowling(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM).build();
 
     private final BallCalculator calculator = d -> null;
 
