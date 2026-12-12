@@ -267,7 +267,7 @@ public final class ComputerMarket {
 
     /**
      * Computer clubs leave this many free agents unsigned when they shop, so that the user's market never runs dry and
-     * a larger wage budget can't empty it. A club short of players still takes one in an emergency.
+     * a larger wage budget can't empty it. Shopping signs one player a pass and counts again each time. A club short of players still fills its squad from the pool in an emergency ({@link #fill}), which this doesn't limit.
      */
     private static final int FREE_AGENT_RESERVE = 30;
 

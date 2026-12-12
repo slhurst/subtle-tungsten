@@ -34,6 +34,8 @@ class FinanceSerialisationTest {
                 .start(BuildingProject.extendStand("North", 100)));
     }
 
+    // The bounds were widened on purpose when the economy report's tuning raised central money: clubs run a surplus
+    // that building, cups and transfers use up in a career, which the report measures.
     @Test
     void typicalClubsRoughlyBreakEvenAtEveryLevel() {
         for (Division division : Division.values()) {
