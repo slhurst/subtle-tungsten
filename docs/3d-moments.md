@@ -1,0 +1,199 @@
+# Plan: key moments in 3D
+
+## Goal
+
+Today a ball is shown as a line on the ground picture, a dot on the pitch map, a line of commentary and, for a wicket
+or a boundary, a flourish on the scoreboard (`atmosphere.js`). The match is read, never watched.
+
+The balls that matter get a few seconds of 3D: the bowler runs in, the ball swings, pitches where it really pitched,
+and the off stump goes, or the catch is held at second slip, or the ball clears the rope at long on into the stand the
+user built last winter. Everything else stays as quick as it is now.
+
+This assumes `league.md` is finished, so a fixture has a ground with stands, a boundary size, floodlights, a crowd and
+two clubs with colours, and a season has moments of its own (a title, a promotion, a cup final).
+
+## Status
+
+Nothing is built.
+
+## Principles
+
+- **The picture follows the result.** The engine has decided the ball before anything is drawn, as `Strokeplay.place`
+  works a shot out from its result. The 3D never decides anything, and never shows what didn't happen: a ball that
+  bowled the batter hits the stumps, even if the saved swing and deviation alone would have missed them. What the
+  engine modelled (landing spot, swing, deviation, bounce, the shot's angle and reach, the fielder) is shown as it
+  was; what it didn't (height, timing, the last few centimetres) is solved to fit.
+- **The server directs, the page plays.** The geometry is worked out in Java, where it can be tested and counted by
+  JaCoCo, and sent as a script of keyframes in metres. The JavaScript only draws it. There are no JavaScript tests
+  here, so nothing that can be wrong in an interesting way goes there.
+- **No engine randomness.** A script is a pure function of the saved ball, the field and the ground. Where it needs
+  variety (which way the bails fly), it comes from the match, innings, over and ball numbers, as the made-up shots of
+  old saves do, so a moment looks the same every time it's replayed. `InningsSimulatorDeterminismTest` isn't touched.
+- **Nothing is saved.** Scripts are rebuilt from the scorecard on each request, as minds are.
+- **Rare, short and skippable.** A moment is three to five seconds, and most overs have none. The skip key skips it,
+  the instant replay speed and `prefers-reduced-motion` never show one, and the user can turn them down or off.
+- **The page works without it.** No WebGL, a lost context or a failed load falls back to today's flourish. The canvas
+  is hidden from screen readers, who are told the result by `app.js` already.
+- **No build step, no assets.** The page's scripts are plain files and stay so. Figures and stands are built from
+  primitives in code, in club colours, so there are no models or textures to source, license or load.
+
+## Design
+
+### Which balls are moments (`engine.moment`)
+
+Today the page decides, from the ball's symbol (`ballKind`). It can't know a fifty, a hat-trick or the winning runs,
+so the server decides instead. `MomentRule.of(innings, ball)` gives a `Moment(kind, weight)` or none:
+
+| Kind | When | Weight |
+|---|---|---|
+| `WICKET` | any dismissal | high; highest for a hat-trick ball or the last wicket of the match |
+| `SIX` | a six off the bat | medium |
+| `FOUR` | a four off the bat | low |
+| `MILESTONE` | the run that brings up a fifty, a hundred, or a five-wicket haul | high |
+| `DROPPED` | a dropped catch or missed stumping | medium |
+| `REVIEW` | a review, either side's | high |
+| `RESULT` | the winning runs or the final wicket | highest |
+
+The weight rises with what's at stake: the last overs of a close chase, a cup tie, a fixture that settles a title,
+promotion or relegation (from the `Career`, when the match is a league fixture). The user's setting is a threshold:
+off, big moments only (the default), or every wicket and six. Fours only pass the threshold when the match is on
+the line.
+
+`MatchState.Ball` gains `moment`, and `atmosphere.js` takes its flourish and sound from that rather than `ballKind`.
+
+### The script (`engine.moment`)
+
+`MomentDirector.script(ball, field, ground)` returns a `MomentScript`, sent on the ball only when it has a moment:
+
+- `ground`: the boundary's radius in metres on each bearing, so a `Shot`'s reach (a percentage of the way to the
+  rope) and each fielder's place become metres.
+- `tracks`: a list of `Track(actor, keyframes)`, each keyframe a time in milliseconds and a place (x, y, z in metres
+  from the middle of the pitch). The actors are the ball, the bowler, both batters, the keeper, the nine fielders and
+  both umpires.
+- `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `ROPE`, `APPEAL`, `FINGER`,
+  `CELEBRATE`. The page hangs poses, sounds and the stumps' flight off them.
+- `shots`: the cameras, each a kind and a span: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`.
+
+The ball's path is in three legs, each a simple ballistic curve:
+
+1. **Release to pitch.** From the bowler's hand (height from the bowler, side from `Trajectory.angle` and their arm,
+   speed from `speedInMph`) to `Trajectory.landed`, bent by `swingCm`. A full toss has no bounce.
+2. **Pitch to batter.** Moved by `deviationCm`, with height from the length, the speed and `Bounce`. For a ball that
+   bowled the batter, was LBW, was edged or was left, the height and the last of the movement are solved so it
+   arrives where the result needs it.
+3. **Off the bat.** Along the `Shot`'s bearing to its reach, in the air if `aerial`, ending at the fielder's place,
+   the rope, or the stand. A `Shot.NOWHERE` ball has no third leg.
+
+Fielders stand where the `Field` puts them, and the one the shot went to moves to meet it. A run out adds the
+batters' running and the throw. The director is given the ball's saved `Trajectory`, `Shot` and field, not the
+client's rounded copies. A ball with no trajectory (an old save, or a calculator that doesn't land balls) gets one
+made up from its numbers, as its shot already is; if that can't be made to fit the result, it has no script and
+keeps the flourish.
+
+### The contract
+
+The script is what the Java and the JavaScript agree on, so its shape is fixed here. The records are client DTOs
+(`api.dto.toclient`), and Jackson writes them as they are.
+
+- **Axes.** Metres, from the middle of the pitch. The ball is always bowled towards `+z`, whichever end it was really
+  bowled from, so the striker's stumps are at `z = +10.06` and the bowler's at `-10.06`; `y` is up; `+x` is a
+  right-hander's off side, so a left-hander's off side is `-x`. A `MatchState.Shot` bearing `b` (clockwise from
+  straight past the bowler, seen from behind the striker) is the direction `(sin b, 0, -cos b)` from the striker.
+  `end` says which end it was bowled towards, for a ground that isn't the same all the way round.
+- **`MatchState.Ball.moment`** is `null` or a `Moment(kind, weight, script)`: `kind` is one of the kinds above,
+  `weight` is 0 to 100, and `script` is `null` when the moment has no script and keeps the flourish.
+- **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots)`.** `seed` is the number the page takes
+  its variety from (made from the match, innings, over and ball numbers).
+- **`ground`** is `MomentGround(boundaryM)` until step 7 adds the stands, the crowd, the colours and the sky. It's one
+  radius, because a `Ground` has one `boundaryMetres`; a match outside a career gets a default.
+- **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace)`, with `bowlerPace` one of `FAST`,
+  `MEDIUM` or `SPIN`, which sets the run-up. Step 7 adds colours.
+- **`tracks`** is a list of `Track(actor, keyframes)`, each keyframe a `Keyframe(t, x, y, z)` with `t` in
+  milliseconds from the start of the script, in order. The page interpolates linearly, so the ball's track is sampled
+  closely enough to be a curve (every 40 ms or less, and exactly at each cue), and a figure's has a keyframe wherever
+  it changes speed or direction. A figure's `y` is 0 unless it leaves the ground. An actor before its first keyframe
+  is at it, and after its last stays there; the ball is hidden before its first, which is the release. The actors are
+  `ball`, `bowler`, `striker`, `nonStriker`, `keeper`, `umpire`, `squareLegUmpire`, and each fielder by the name of
+  its field `Position`, e.g. `SECOND_SLIP`. Which way a figure faces and how its legs go are the page's to work out
+  from how it's moving.
+- **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
+  has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
+  `MISS`), `CATCH` and `DROP` have the catcher as their actor, `FINGER` has the umpire.
+- **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
+  `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
+  slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
+
+### The page
+
+- **Library.** Three.js, as a webjar (`org.webjars.npm:three`), like jQuery and Bootstrap. It ships only as an ES
+  module now, so `moments3d.js` is the page's one `type="module"` script, with an import map in `head.mustache`. It
+  is imported on the first moment, not with the page, so a match with moments off never downloads it.
+- **Stage.** One renderer and one scene per page, built once and reused: the outfield, the square, the pitch with its
+  visible marks (the rough and cracks the pitch map already draws), stumps, creases, the rope, and the stands. The
+  pixel ratio is capped, the crowd is instanced, and rendering stops when no moment is playing or the tab is hidden.
+- **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window.
+  Where the picture starts hidden (narrow screens), it opens over the scoreboard instead.
+- **Replay.** `replay.js` waits a fixed time between balls. It gains a hold: `show` may return a promise, and the
+  next ball waits for it. Skip resolves it. Changing speed to instant cancels it.
+- **Figures.** Jointed capsule figures in the club's colours (whites with a coloured cap in the four-day format),
+  with a handful of keyed poses blended between: run-up, delivery stride, forward and back strokes, a pull, a leave,
+  a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand.
+- **Settings.** Beside the sound toggle, remembered in `localStorage` as the replay speed is.
+
+### Dressed by the League
+
+For a league fixture the ground is the home club's: its boundary size, each stand at its capacity and place, a stand
+under construction shown closed, floodlights if built and lit for a day-night T20, and the crowd filled to the
+fixture's attendance in a mix of both clubs' colours. The weather sets the sky and light. A match outside a career
+plays at a plain ground with a modest crowd.
+
+### Season moments
+
+A career has moments that aren't balls: the title, promotion, a cup final won. These reuse the stage with a short
+fixed script (the squad on the outfield, the trophy raised) on the hub page when the news arrives. They come last,
+and only if the match moments have earned it.
+
+### Highlights
+
+A played match's end page (`endMatch.mustache`) offers its moments again, in order, as a reel. A fixture the user
+has simulated keeps only a summary, so it has none (see the open questions).
+
+## Steps (one PR each)
+
+1. **Moments.** `Moment`, `MomentRule` and `MatchState.Ball.moment`, with the flourish and sound following it. The
+   page looks the same but for milestones and results getting a flourish.
+2. **Scripts.** `MomentScript` and `MomentDirector` for the delivery and for bowled, LBW, caught and boundaries, with
+   tests that a bowled ball's path ends on the stumps, a six's beyond the rope, a catch's in the fielder's hands, and
+   that every path passes through the saved landing spot.
+3. **The stage.** The webjar, the import map, the lazy load, the stage, and the fall-back. A development-only page
+   plays a canned script of each kind, which is how the drawing gets checked.
+4. **Playing a moment.** The ball, the figures and poses, the cameras, the hold in `replay.js`, skip, and the
+   setting. This is the first step a user sees in a match.
+5. **The rest of the kinds.** Run outs, stumpings, drops, milestones and results.
+6. **Reviews.** Ball-tracking for an LBW review: where it pitched, where it struck, and a projected path that agrees
+   with the verdict `ReviewRule` gave, umpire's call included.
+7. **The League's grounds.** Stands, crowds, colours, floodlights and weather, and the stakes in a moment's weight.
+8. **Highlights.** The reel on the end page.
+9. **Season moments.**
+
+## Risks
+
+- **It looks cheap.** Capsule figures suit a stylised look, and step 3's development page shows whether it's good
+  enough before the wiring in step 4. If it isn't, the fall-back is to drop the figures and show the ball alone,
+  Hawk-Eye style, which steps 2 and 3 already support.
+- **The picture and the result disagree.** Solving the unmodelled parts to fit can strain against the saved ones (a
+  big deviation away from a batter who was bowled). The director's tests take balls from seeded detailed-mode
+  innings and check every dismissal can be scripted, and count how many need more than a set correction.
+- **Pace.** A moment every over would make a Test unplayable. The default threshold aims for about one a session in
+  a four-day match and three or four in a T20 innings, measured over simulated matches.
+- **Payload.** A script is a few kilobytes and only moments carry one, but "every wicket and six" in a T20 over
+  could carry three. They're sent with the over, as its balls are.
+
+## Open questions
+
+1. Should a simulated fixture of the user's keep its moments' balls, so the result page can show highlights? It
+   means `FixtureSimulator` keeping the trajectory, shot and field of perhaps a dozen balls. Suggested: yes, after
+   step 8, for the user's fixtures only.
+2. Should computer fixtures that decide a title or a cup final get highlights on the same terms?
+3. Full-window by default on a phone, where the panel is small?
+4. Should the user be able to replay the last moment on demand, and from other angles?
