@@ -16,6 +16,10 @@ sealed interface Scene {
     /** How close to the bat a catch behind square counts as off the edge rather than off the middle. */
     double EDGE_CARRY_M = 25;
 
+    double LOWEST_EDGE_M = 0.45;
+    double EDGE_HEIGHT_STEP_M = 0.12;
+    int EDGE_HEIGHTS = 5;
+
     /** The ball hits the stumps. */
     record Bowled() implements Scene {
     }
@@ -66,6 +70,7 @@ sealed interface Scene {
             return Optional.empty();
         }
         int runs = result.batterRuns();
+        // A six has cleared the rope, so its shot must have; a four only has to get there
         if (runs == 6) {
             return shot.reach() > 100 ? Optional.of(new Boundary(true)) : Optional.empty();
         }
@@ -86,8 +91,16 @@ sealed interface Scene {
             return Optional.empty();
         }
         Vec keeper = cast.place(Cast.KEEPER);
-        Vec hands = new Vec(outfield.offSign() * 0.5, 0.45 + Math.floorMod(ball.numbers(), 5) * 0.12, keeper.z());
+        Vec hands = new Vec(outfield.offSign() * 0.5, edgeHeight(ball), keeper.z());
         return Optional.of(new Caught(Cast.KEEPER, hands, true));
+    }
+
+    /**
+     * @return how high an edge is taken. The engine doesn't model height, so it varies by the ball's numbers, from
+     * shin to chest
+     */
+    private static double edgeHeight(MomentBall ball) {
+        return LOWEST_EDGE_M + Math.floorMod(ball.numbers(), EDGE_HEIGHTS) * EDGE_HEIGHT_STEP_M;
     }
 
     private static Scene caught(MomentBall ball, Shot shot, Cast cast, Outfield outfield) {
@@ -101,9 +114,8 @@ sealed interface Scene {
             spot = bat.towards(spot, (keeperZ - bat.z()) / (spot.z() - bat.z()));
         }
         double carry = spot.groundDistanceTo(bat);
-        boolean edge = keeper || Math.abs(shot.angle()) > 100 && carry < EDGE_CARRY_M;
-        // The engine doesn't model height, so edges vary by the ball's numbers and the rest are taken as they come
-        double height = edge ? 0.45 + Math.floorMod(ball.numbers(), 5) * 0.12 : carry < EDGE_CARRY_M ? 1.0 : 1.6;
+        boolean edge = keeper || (Math.abs(shot.angle()) > 100 && carry < EDGE_CARRY_M);
+        double height = edge ? edgeHeight(ball) : carry < EDGE_CARRY_M ? 1.0 : 1.6;
         return new Caught(catcher, spot.atHeight(height), edge);
     }
 
