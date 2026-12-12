@@ -30,6 +30,18 @@ class RefusalErrorAttributesTest {
     }
 
     @Test
+    void aRefusedCareerActionLeadsBackToTheCareer() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setAttribute("jakarta.servlet.error.request_uri", "/career/stadium/build");
+        errorAttributes.resolveException(request, new MockHttpServletResponse(), null,
+                new ResponseStatusException(HttpStatus.CONFLICT, "The club can't afford £250,000"));
+        Map<String, Object> attributes = errorAttributes.getErrorAttributes(new ServletWebRequest(request),
+                ErrorAttributeOptions.defaults());
+        assertEquals(true, attributes.get("career"));
+        assertFalse(afterError(new ResponseStatusException(HttpStatus.CONFLICT, "No team")).containsKey("career"));
+    }
+
+    @Test
     void aRefusalWithoutAReasonGivesNone() {
         assertFalse(afterError(new ResponseStatusException(HttpStatus.CONFLICT)).containsKey("reason"));
     }
