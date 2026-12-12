@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.Vacancy;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
@@ -24,7 +25,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -60,65 +60,93 @@ public class CareerHubController {
     public record JobView(int clubId, String club, String division, boolean applied) {
     }
 
+    /**
+     * Where the user's club stands, for a user with a club.
+     *
+     * @param confidence   the board's, if the user has an appointment
+     * @param targetFinish the board's target, if it has set targets
+     * @param wageBudget   the board's, if it has set targets
+     */
+    record ClubStanding(String club, String division, int position, int points, int played, String balance,
+                    boolean embargoed, Integer confidence, Integer targetFinish, String wageBudget)
+            implements PageModel.Part {
+    }
+
+    /**
+     * The jobs open to a user without a club.
+     */
+    record Jobs(List<JobView> vacancies, List<JobView> offers, boolean anyOffers, boolean anyVacancies)
+            implements PageModel.Part {
+    }
+
+    /**
+     * A match the user has started for one of their fixtures, which the world waits on until it's finished.
+     */
+    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId)
+            implements PageModel.Part {
+    }
+
+    /**
+     * The hub.
+     *
+     * @param standing   the user's club, if they have one
+     * @param business   what the user's club has waiting on it, if they have one
+     * @param jobs       the jobs open to the user, if they have no club
+     * @param ownFixture the user's fixture that needs a decision, if one does
+     * @param awaiting   the match the world is waiting on, if it is
+     */
+    record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
+                boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
+                OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts) {
+    }
+
     @GetMapping("/career")
-    public ModelAndView hub(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView hub(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
         Clubs names = new Clubs(clubs, career);
-        CareerPages.menu(model, CareerPages.Page.HUB, career);
-        model.put("manager", career.userName());
-        model.put("when", career.week() == 0 ? "Pre-season " + career.season()
-                : "Season " + career.season() + ", week " + career.week());
-        model.put("news", career.news().stream().limit(NEWS_SHOWN).map(this::describe).toList());
-        model.put("unsaved", careers.unsaved(visit.clientId()));
         OptionalInt club = career.userClub();
-        model.put("employed", club.isPresent());
-        club.ifPresent(id -> putClub(model, career, names, id));
-        club.ifPresent(_ -> ClubPages.putBusiness(model, career, names));
-        if (club.isEmpty()) {
-            putJobs(model, career, names);
-        }
         Optional<Decision> pending = careers.pending(visit.clientId());
-        pending.ifPresent(decision -> putDecision(model, decision, names));
-        MoneyAlerts.put(model, career);
-        return CareerPages.page("careerHub", model);
+        return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
+                career.userName(),
+                career.week() == 0 ? "Pre-season " + career.season()
+                        : "Season " + career.season() + ", week " + career.week(),
+                career.news().stream().limit(NEWS_SHOWN).map(this::describe).toList(),
+                careers.unsaved(visit.clientId()), club.isPresent(),
+                club.isPresent() ? standing(career, names, club.getAsInt()) : null,
+                club.isPresent() ? ClubPages.business(career, names) : null,
+                club.isPresent() ? null : jobs(career, names),
+                pending.map(decision -> ownFixture(decision, names)).orElse(null),
+                pending.map(decision -> awaiting(decision, names)).orElse(null),
+                MoneyAlerts.section(career)));
     }
 
     private String describe(NewsItem item) {
         return (item.week() == 0 ? "Pre-season" : "Week " + item.week()) + ": " + item.text();
     }
 
-    private void putClub(Map<String, Object> model, Career career, Clubs names, int id) {
+    private static ClubStanding standing(Career career, Clubs names, int id) {
         Division division = career.competition().divisions().get(id);
-        model.put("club", names.club(id).name());
-        model.put("division", division.label());
         Standing standing = Tables.of(career, division).standingOf(id);
-        model.put("position", standing.position());
-        model.put("points", standing.points());
-        model.put("played", standing.played());
         ClubFinances finances = career.money().finances().get(id);
-        model.put("balance", CareerPages.pounds(finances.balance()));
-        model.put("embargoed", finances.embargoed());
-        career.management().userAppointment().ifPresent(a -> model.put("confidence", a.confidence()));
-        career.management().targetsFor(id).ifPresent(t -> {
-            model.put("targetFinish", t.targetFinish());
-            model.put("wageBudget", CareerPages.pounds(t.wageBudget()));
-        });
+        Optional<SeasonTargets> targets = career.management().targetsFor(id);
+        return new ClubStanding(names.club(id).name(), division.label(), standing.position(), standing.points(),
+                standing.played(), CareerPages.pounds(finances.balance()), finances.embargoed(),
+                career.management().userAppointment().map(a -> a.confidence()).orElse(null),
+                targets.map(SeasonTargets::targetFinish).orElse(null),
+                targets.map(t -> CareerPages.pounds(t.wageBudget())).orElse(null));
     }
 
-    private void putJobs(Map<String, Object> model, Career career, Clubs names) {
+    private static Jobs jobs(Career career, Clubs names) {
         List<JobView> vacancies = career.management().vacancies().stream()
                 .map(v -> job(career, names, v)).toList();
         List<JobView> offers = career.management().offers().stream()
                 .map(o -> new JobView(o.clubId(), names.club(o.clubId()).name(),
                         career.competition().divisions().get(o.clubId()).label(), false)).toList();
-        model.put("vacancies", vacancies);
-        model.put("offers", offers);
-        model.put("anyOffers", !offers.isEmpty());
-        model.put("anyVacancies", !vacancies.isEmpty());
+        return new Jobs(vacancies, offers, !offers.isEmpty(), !vacancies.isEmpty());
     }
 
     private static JobView job(Career career, Clubs names, Vacancy vacancy) {
@@ -126,22 +154,21 @@ public class CareerHubController {
                 career.competition().divisions().get(vacancy.clubId()).label(), vacancy.userApplied());
     }
 
-    private void putDecision(Map<String, Object> model, Decision decision, Clubs names) {
-        switch (decision) {
-            case Decision.OwnFixture own -> {
-                Fixture fixture = own.fixture();
-                model.put("ownFixture", new OwnFixtureView(fixture.id(), names.describe(fixture),
-                        fixture.format().name().replace('_', ' ').toLowerCase()));
-            }
-            case Decision.AwaitingMatch awaiting -> {
-                model.put("awaiting", true);
-                model.put("awaitingMatchId", awaiting.matchId());
-                model.put("awaitingDescription", names.describe(awaiting.fixture()));
-                model.put("awaitingFixtureId", awaiting.fixture().id());
-            }
-            default -> {
-            }
+    private static OwnFixtureView ownFixture(Decision decision, Clubs names) {
+        if (decision instanceof Decision.OwnFixture own) {
+            Fixture fixture = own.fixture();
+            return new OwnFixtureView(fixture.id(), names.describe(fixture),
+                    fixture.format().name().replace('_', ' ').toLowerCase());
         }
+        return null;
+    }
+
+    private static Awaiting awaiting(Decision decision, Clubs names) {
+        if (decision instanceof Decision.AwaitingMatch awaiting) {
+            return new Awaiting(true, awaiting.matchId(), names.describe(awaiting.fixture()),
+                    awaiting.fixture().id());
+        }
+        return null;
     }
 
     /**

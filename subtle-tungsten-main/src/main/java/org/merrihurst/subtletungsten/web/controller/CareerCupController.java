@@ -49,8 +49,15 @@ public class CareerCupController {
     public record WinnerView(int season, String club) {
     }
 
+    /**
+     * The cup's rounds, latest first, and its past winners, latest first.
+     */
+    record CupPage(CareerPages.Menu menu, List<RoundView> rounds, boolean anyRounds, List<WinnerView> winners,
+                boolean anyWinners) {
+    }
+
     @GetMapping("/career/cup")
-    public ModelAndView cup(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+    public ModelAndView cup(HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -66,14 +73,10 @@ public class CareerCupController {
         List<RoundView> rounds = new ArrayList<>();
         byRound.forEach((number, ties) -> rounds.add(new RoundView(CupRound.of(number).label(), ties.getFirst().week(),
                 ties.stream().map(f -> CareerFixturesController.line(f, names, results, mine)).toList())));
-        CareerPages.menu(model, CareerPages.Page.CUP, career);
-        model.put("rounds", rounds.reversed());
-        model.put("anyRounds", !rounds.isEmpty());
         List<WinnerView> winners = career.competition().honours().stream()
                 .filter(h -> h.cupWinner() != 0)
                 .map(h -> new WinnerView(h.season(), names.club(h.cupWinner()).name())).toList().reversed();
-        model.put("winners", winners);
-        model.put("anyWinners", !winners.isEmpty());
-        return CareerPages.page("careerCup", model);
+        return PageModel.view("careerCup", new CupPage(CareerPages.menu(CareerPages.Page.CUP, career),
+                rounds.reversed(), !rounds.isEmpty(), winners, !winners.isEmpty()));
     }
 }

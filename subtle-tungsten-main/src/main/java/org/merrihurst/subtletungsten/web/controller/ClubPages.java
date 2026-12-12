@@ -16,23 +16,25 @@ final class ClubPages {
     }
 
     /**
-     * Adds what the user's club has waiting on it to the hub's model: bids to answer, contracts running out and the
-     * transfer window.
+     * What the user's club has waiting on it: bids to answer, contracts running out and the transfer window.
+     *
+     * @param expiringContracts how many contracts run out at the end of the season, if any do and the season has
+     *                          begun
+     * @param windowText        what the transfer window allows, if it's open
      */
-    static void putBusiness(Map<String, Object> model, Career career, Clubs names) {
+    record Business(List<String> bids, Integer expiringContracts, String windowText, boolean anyBusiness)
+            implements PageModel.Part {
+    }
+
+    static Business business(Career career, Clubs names) {
         Map<Integer, String> players = career.market().names();
         List<String> bids = career.squads().desk().approaches().stream().map(b -> names.club(b.buyerClubId()).name()
                 + " have bid " + CareerPages.pounds(b.fee()) + " for " + players.getOrDefault(b.playerId(), "a player"))
                 .toList();
-        model.put("bids", bids);
         int expiring = UserMarket.expiring(career);
-        if (expiring > 0 && career.week() >= 1) {
-            model.put("expiringContracts", expiring);
-        }
+        boolean expiringShown = expiring > 0 && career.week() >= 1;
         boolean window = UserMarket.window(career).isPresent();
-        if (window) {
-            model.put("windowText", MarketController.windowText(career));
-        }
-        model.put("anyBusiness", window || expiring > 0 && career.week() >= 1 || !bids.isEmpty());
+        return new Business(bids, expiringShown ? expiring : null, window ? MarketController.windowText(career) : null,
+                window || expiringShown || !bids.isEmpty());
     }
 }

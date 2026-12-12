@@ -46,10 +46,16 @@ public class CareerFixturesController {
                        boolean played, String result) {
     }
 
+    /**
+     * A week's fixtures, with the way to the weeks either side, and the user's own for the season.
+     */
+    record FixturesPage(CareerPages.Menu menu, int shownWeek, int previousWeek, int nextWeek, boolean hasPrevious,
+                boolean hasNext, List<Line> weekLines, List<Line> ownLines, boolean anyOwn) {
+    }
+
     @GetMapping("/career/fixtures")
     public ModelAndView fixtures(@RequestParam(name = "week", required = false) Integer week,
-                                 HttpServletRequest request, HttpServletResponse response,
-                                 Map<String, Object> model) {
+                                 HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -62,20 +68,13 @@ public class CareerFixturesController {
         int shown = Math.clamp(week != null ? week : Math.max(1, career.week()), 1, SeasonCalendar.WEEKS);
         List<Fixture> all = career.competition().fixtures().stream()
                 .sorted(Comparator.comparingInt(Fixture::week).thenComparingLong(Fixture::id)).toList();
-        CareerPages.menu(model, CareerPages.Page.FIXTURES, career);
-        model.put("shownWeek", shown);
-        model.put("previousWeek", shown - 1);
-        model.put("nextWeek", shown + 1);
-        model.put("hasPrevious", shown > 1);
-        model.put("hasNext", shown < SeasonCalendar.WEEKS);
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
-        model.put("weekLines", all.stream().filter(f -> f.week() == shown)
-                .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList());
+        List<Line> weekLines = all.stream().filter(f -> f.week() == shown)
+                .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
         List<Line> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
                 .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
-        model.put("ownLines", own);
-        model.put("anyOwn", !own.isEmpty());
-        return CareerPages.page("careerFixtures", model);
+        return PageModel.view("careerFixtures", new FixturesPage(CareerPages.menu(CareerPages.Page.FIXTURES, career), shown,
+                shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines, own, !own.isEmpty()));
     }
 
     static Line line(Fixture fixture, Clubs names, Map<Long, FixtureResult> results, OptionalInt mine) {

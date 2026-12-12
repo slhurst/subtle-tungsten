@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * What on the money pages the hub should point out: offers waiting and a club close to trouble.
@@ -23,10 +22,15 @@ final class MoneyAlerts {
     private MoneyAlerts() {
     }
 
-    static void put(Map<String, Object> model, Career career) {
+    /**
+     * The hub's alerts.
+     */
+    record Section(List<Alert> moneyAlerts, boolean anyMoneyAlerts) implements PageModel.Part {
+    }
+
+    static Section section(Career career) {
         List<Alert> alerts = alerts(career);
-        model.put("moneyAlerts", alerts);
-        model.put("anyMoneyAlerts", !alerts.isEmpty());
+        return new Section(alerts, !alerts.isEmpty());
     }
 
     static List<Alert> alerts(Career career) {

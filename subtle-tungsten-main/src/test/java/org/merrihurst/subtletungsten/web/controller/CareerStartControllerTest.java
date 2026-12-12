@@ -16,7 +16,6 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -69,8 +68,7 @@ class CareerStartControllerTest {
         when(clubs.startingDivisions()).thenReturn(staticData);
         when(beginnings.begin(List.of(KENT, BORDER), 42L)).thenReturn(new Beginning(1990,
                 Map.of(18, Division.THREE, 19, Division.TWO), Map.of(), Map.of(), Map.of(), List.of(), null));
-        Map<String, Object> model = new HashMap<>();
-        controller.form(42L, request, new MockHttpServletResponse(), model);
+        Map<String, Object> model = controller.form(42L, request, new MockHttpServletResponse()).getModel();
         List<CareerStartController.ClubOption> options = (List<CareerStartController.ClubOption>) model.get("clubs");
         assertEquals(42L, model.get("seed"));
         assertEquals(Division.THREE.label(), options.stream().filter(o -> o.id() == 18).findFirst().orElseThrow()

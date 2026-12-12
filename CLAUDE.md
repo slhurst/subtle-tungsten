@@ -96,6 +96,9 @@ ball calculator profiles.
   setters for runs, wickets or status.
 - **Database.** Opened read-only (`open_mode=1`) with a single pooled connection. `application.properties` explains
   why and what to change before ever writing to it.
+- **Pages.** A page's Mustache model is a record, turned into the model by `PageModel` (a component per key, a null
+  one left out, a `PageModel.Part` such as the career menu flattened into the page). Mustache shows a missing key as
+  blank, so a page put together key by key can lose part of itself without failing.
 - **Domain.** A part-over together with `needsBatter` means a wicket has stopped the over until the batting side
   chooses who goes in. Multi-day matches have sessions (lunch, tea, stumps).
 
