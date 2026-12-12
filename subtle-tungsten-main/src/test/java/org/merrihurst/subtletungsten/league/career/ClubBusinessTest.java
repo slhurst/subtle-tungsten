@@ -118,7 +118,8 @@ class ClubBusinessTest {
             List<Bid> approaches = after.squads().desk().approaches();
             if (!approaches.isEmpty()) {
                 stopped++;
-                assertInstanceOf(Decision.BidReceived.class, advance.decision());
+                // The bids come in week 13, the window's last, whose notice goes first: the hub lists the bids beside it.
+                assertInstanceOf(Decision.WindowClosing.class, advance.decision());
                 assertTrue(approaches.stream().allMatch(b -> mine.contains(b.playerId()) && b.buyerClubId() != KENT));
                 assertTrue(after.news().stream().anyMatch(n -> n.text().contains("has bid")));
                 // They lapse when the window moves on
