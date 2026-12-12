@@ -21,14 +21,23 @@ import java.util.List;
  * @param tracks     where each actor is, in the order the contract lists them
  * @param cues       what happens when, in time order
  * @param shots      the cameras, in the order they're shown
+ * @param tracking   the ball-tracking of a reviewed appeal for LBW, or {@code null} for any other ball
  */
 public record MomentScript(int seed, int durationMs, End end, MomentGround ground, MomentCast cast, List<Track> tracks,
-                           List<Cue> cues, List<CameraShot> shots) {
+                           List<Cue> cues, List<CameraShot> shots, Tracking tracking) {
 
     public MomentScript {
         tracks = List.copyOf(tracks);
         cues = List.copyOf(cues);
         shots = List.copyOf(shots);
+    }
+
+    /**
+     * A script of a ball that wasn't reviewed, so has no ball-tracking.
+     */
+    public MomentScript(int seed, int durationMs, End end, MomentGround ground, MomentCast cast, List<Track> tracks,
+                        List<Cue> cues, List<CameraShot> shots) {
+        this(seed, durationMs, end, ground, cast, tracks, cues, shots, null);
     }
 
     /**
@@ -85,8 +94,10 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      *
      * @param t      milliseconds from the start of the script
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
-     *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER}; otherwise {@code null}
-     * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}; otherwise {@code null}
+     *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER} or a {@link CueKind#VERDICT}, whoever
+     *               asks for a {@link CueKind#REVIEW}; otherwise {@code null}
+     * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}, the {@link Verdict}'s for a
+     *               {@link CueKind#VERDICT}; otherwise {@code null}
      */
     public record Cue(int t, CueKind kind, String actor, String detail) {
     }
@@ -95,7 +106,11 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         RELEASE, PITCH, BAT, STUMPS, CATCH,
         /** A catch put down, which nothing sends yet. */
         DROP,
-        ROPE, APPEAL, FINGER, CELEBRATE
+        ROPE, APPEAL, FINGER, CELEBRATE,
+        /** A side asks for the umpire's decision to be reviewed, with the T-sign. */
+        REVIEW,
+        /** The umpire gives the decision the review came to, which may be the one already given. */
+        VERDICT
     }
 
     /** What the batter did with the bat, for a {@link CueKind#BAT}. */
@@ -114,6 +129,51 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
     }
 
     public enum CameraKind {
-        BEHIND_ARM, SIDE_ON, STUMP, FOLLOW_BALL, WIDE
+        BEHIND_ARM, SIDE_ON, STUMP, FOLLOW_BALL, WIDE,
+        /**
+         * The ball-tracking picture of a script that has a {@link Tracking}: the ball's path alone, then where it was
+         * going. Its span runs from the release to after the last of the projected path.
+         */
+        TRACKING
+    }
+
+    /**
+     * What ball-tracking shows of a reviewed appeal for LBW. The ball's real path is its track up to
+     * {@code impactAt}; this adds where it would have gone had the pad not been there, and the three things the law
+     * asks of it, which always lead to the verdict.
+     *
+     * @param pitchedAt   where and when the ball pitched, or {@code null} for a full toss
+     * @param impactAt    where and when it struck the pad
+     * @param projected   where it would have gone from there, the first keyframe being {@code impactAt}, with one
+     *                    exactly in the plane of the stumps. One that misses the stumps carries on a little past
+     *                    them. Its times are slowed so that it can be watched, and aren't how fast the ball was going
+     * @param pitching    {@link Judgement#IN_LINE}, {@link Judgement#OUTSIDE_OFF} or {@link Judgement#OUTSIDE_LEG};
+     *                    {@code null} for a full toss
+     * @param impact      {@link Judgement#IN_LINE}, {@link Judgement#OUTSIDE_OFF}, {@link Judgement#OUTSIDE_LEG} or
+     *                    {@link Judgement#UMPIRES_CALL}
+     * @param wickets     {@link Judgement#HITTING}, {@link Judgement#MISSING} or {@link Judgement#UMPIRES_CALL}
+     * @param decision    what the umpire gave on the field
+     * @param verdict     what the review came to
+     * @param umpiresCall whether the verdict is only the umpire's decision left standing, because a judgement was
+     *                    {@link Judgement#UMPIRES_CALL} and none of them saved the batter outright
+     */
+    public record Tracking(Keyframe pitchedAt, Keyframe impactAt, List<Keyframe> projected, Judgement pitching,
+                           Judgement impact, Judgement wickets, Verdict decision, Verdict verdict,
+                           boolean umpiresCall) {
+
+        public Tracking {
+            projected = List.copyOf(projected);
+        }
+    }
+
+    /** What ball-tracking makes of one of the three things an LBW depends on. */
+    public enum Judgement {
+        IN_LINE, OUTSIDE_OFF, OUTSIDE_LEG, HITTING, MISSING,
+        /** Too close for the technology to overrule the umpire, whose decision stands as far as this goes. */
+        UMPIRES_CALL
+    }
+
+    public enum Verdict {
+        OUT, NOT_OUT
     }
 }

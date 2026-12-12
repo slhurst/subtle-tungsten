@@ -696,7 +696,7 @@ class MomentDirectorTest {
     void scriptIsWrittenWithTheContractsNames() {
         MomentScript script = script(caughtAt(Position.COVER), QUICK);
         JsonNode json = JsonMapper.builder().build().valueToTree(script);
-        assertEquals(List.of("seed", "durationMs", "end", "ground", "cast", "tracks", "cues", "shots"),
+        assertEquals(List.of("seed", "durationMs", "end", "ground", "cast", "tracks", "cues", "shots", "tracking"),
                 List.copyOf(json.propertyNames()));
         assertEquals("A", json.get("end").asString());
         assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());

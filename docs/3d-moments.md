@@ -31,6 +31,13 @@ plays a moment until the rest of step 4.
 The server half of step 4 is built: a moment's script is sent on its ball (`InningsView.replayBalls`), cut down to
 what the page asking will play (`MomentScripts`, and the `moments` header in the contract). Nothing plays one yet.
 
+Step 6 is built: a ball whose appeal was reviewed is scripted as the appeal, the decision, the review, the ball
+looked at again and the verdict (`Reviewing`), and an LBW's second look is ball-tracking (`BallTracking`, the
+script's `tracking`, the stage's `TRACKING` shot and panel). The engine records the decision and the truth but not
+why, and has no umpire's call, so the tracking is chosen to give the verdict (see "Reviews" below). Over thirty
+seeded short matches all 11 reviews for LBW could be tracked (`SimulatedMomentsTest`). The development page plays a
+made-up review of each kind.
+
 ## Principles
 
 - **The picture follows the result.** The engine has decided the ball before anything is drawn, as `Strokeplay.place`
@@ -116,6 +123,34 @@ client's rounded copies. A ball with no trajectory (an old save, or a calculator
 made up from its numbers, as its shot already is; if that can't be made to fit the result, it has no script and
 keeps the flourish.
 
+### Reviews
+
+An `Appeal` records what was appealed for (LBW or a catch behind), what the umpire gave, whether the batter really
+was out, how doubtful the side that could review was, and what came of it. It doesn't record why: not where the pad
+was struck, nor where the ball was going, and it has no umpire's call (a review finds the umpire right or wrong, and
+one that finds them right costs the review). So for an LBW, `BallTracking` chooses what wasn't modelled, to tell a
+story that ends in the verdict:
+
+- Where the ball pitched is the saved landing spot, judged by the lines the engine uses (`Line`): outside leg is
+  beyond the leg stump, which is where the engine gives nobody out LBW.
+- The pad is struck near where the saved deviation takes the ball, at a height near the one its length and bounce
+  give, between 0.7 and 2 metres in front of the stumps. The search is over those three, and takes the story that
+  moves the ball least from its saved line (height and the batter's stride cost less, since nothing saved fixes them).
+- From the pad the ball is carried on exactly as it was going, with no bend, to the plane of the stumps.
+- The three judgements are read off that picture, never set apart from it: the impact is in line if the ball's
+  middle is between off and leg stumps, and umpire's call if less than half of it is; the ball is hitting if its
+  middle is within the stumps' width and height, and umpire's call if it only clips them by less than half its width.
+- The verdict follows as the law has it: not out if it pitched outside leg, struck outside the line (the engine's
+  batters always offer a stroke to a ball that's appealed for) or was missing; otherwise the umpire's decision if
+  anything was umpire's call; otherwise out. Only stories that give the engine's verdict are considered.
+- A review that found the umpire right when the side that asked was very sure (a doubt of 70 or more) is shown as
+  umpire's call when a story within reach makes it one, and no other review is. The side still loses its review, as
+  the engine has it.
+- If no story within reach gives the verdict (a ball saved as out that pitched outside leg, or one too wide to
+  have struck a pad), there is no tracking, and the review is shown as a catch behind's is.
+
+A reviewed catch behind, and an LBW without tracking, is looked at again from side on in slow motion.
+
 ### The contract
 
 The script is what the Java and the JavaScript agree on, so its shape is fixed here. The records are client DTOs
@@ -140,8 +175,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   can't or won't play any (no WebGL, the instant replay speed, `prefers-reduced-motion`) sends `OFF`. It's a header
   because it goes with every message whatever its payload. The setting only decides which scripts are sent: every
   moment still comes with its `kind` and `weight`, and the page still checks the weight against the setting itself.
-- **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots)`.** `seed` is the number the page takes
-  its variety from (made from the match, innings, over and ball numbers).
+- **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots, tracking)`.** `seed` is the number the
+  page takes its variety from (made from the match, innings, over and ball numbers). `tracking` is `null` unless the
+  ball was a reviewed appeal for LBW that ball-tracking could be found for.
 - **`ground`** is `MomentGround(boundaryM)` until step 7 adds the stands, the crowd, the colours and the sky. It's one
   radius, because a `Ground` has one `boundaryMetres`; a match outside a career gets a default
   (`MomentBall.DEFAULT_BOUNDARY_M`). The rope is a circle of that radius about the middle of the pitch, and a
@@ -159,10 +195,24 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
   has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
-  `MISS`), `CATCH` and `DROP` have the catcher as their actor, `FINGER` has the umpire.
+  `MISS`), `CATCH` and `DROP` have the catcher as their actor, `FINGER` has the umpire. A reviewed ball also has
+  `REVIEW`, whose actor makes the T-sign (`striker` for the batting side, `bowler` for the fielding side, whose
+  captain isn't known), and `VERDICT`, whose actor is the umpire and whose detail is `OUT` or `NOT_OUT`. Its `FINGER`,
+  if it has one, is the decision on the field, which the review may take back, and its one `CELEBRATE` comes after
+  the verdict.
 - **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
+  A `TRACKING` shot is the ball-tracking picture, in a script that has a `tracking`: its span starts a little before
+  the ball pitches and ends after the last of the projected path.
+- **`tracking`** is `Tracking(pitchedAt, impactAt, projected, pitching, impact, wickets, decision, verdict,
+  umpiresCall)`. `pitchedAt` and `impactAt` are keyframes on the ball's track (`pitchedAt` is `null` for a full
+  toss), and the real path is the ball's track up to `impactAt.t`. `projected` is keyframes from `impactAt` on, one of
+  them exactly in the plane of the stumps (`z = 10.06`), going about 0.7 m past it when the ball is missing; their
+  times are slowed to be watched (240 ms to the stumps), not the ball's speed. `pitching` is `IN_LINE`,
+  `OUTSIDE_OFF`, `OUTSIDE_LEG` or `null` for a full toss; `impact` is one of those or `UMPIRES_CALL`; `wickets` is
+  `HITTING`, `MISSING` or `UMPIRES_CALL`. `decision` (what was given on the field) and `verdict` are `OUT` or
+  `NOT_OUT`, and `umpiresCall` says that the verdict is only the decision left standing.
 
 ### The page
 
@@ -180,7 +230,14 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
   signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
   wicket is filmed from in front of square, looking back at the catchers, and `STUMP` is low and close to the
-  striker's stumps.
+  striker's stumps. In a script with a `VERDICT`, the `CELEBRATE` is the fielding side's if the verdict is `OUT` and
+  the striker's if not, whatever was given on the field; the umpire's finger comes down at the `REVIEW`; and at the
+  `VERDICT` the umpire gives the batter out, crosses their arms to take back an out, or sweeps their hands for a not
+  out that stands, and the verdict is put up over the picture. A `TRACKING` shot hides the figures and the ground
+  and draws the pitch with the strip between the wickets picked out, the real path in red and the projected one in
+  blue, marks where the ball pitched, struck and reached the stumps, and a panel of the three judgements (red where
+  the batter is still out, green where saved, amber for umpire's call), each appearing as the ball gets there. The
+  panel and the verdict are HTML over the canvas, hidden from screen readers as the canvas is.
 - **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window.
   Where the picture starts hidden (narrow screens), it opens over the scoreboard instead.
 - **Replay.** `replay.js` waits a fixed time between balls. It gains a hold: `show` may return a promise, and the

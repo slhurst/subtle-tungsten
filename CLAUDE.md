@@ -33,7 +33,9 @@ ball calculator profiles.
   `MomentDirector.script` scripts a ball for the page to play in 3D: a pure function of a `MomentBall` (the saved
   ball, the field, the boundary and the numbers that seed it) that gives a `MomentScript` (`api.dto.toclient`), whose
   shape is the contract with the page's JavaScript. A new kind of ending is a new `Scene` record, and the compiler
-  then points at `Flight`, `Movement`, `Cues` and `Cameras`. Scripts are never saved and draw from no engine generator.
+  then points at `Flight`, `Movement`, `Cues` and `Cameras`. A reviewed appeal has its review added by `Reviewing`,
+  and an LBW's ball-tracking is chosen by `BallTracking` to give the verdict the engine recorded, since the engine
+  doesn't model why. Scripts are never saved and draw from no engine generator.
 - `static/moments3d.js` is the 3D stage those moments will be shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something

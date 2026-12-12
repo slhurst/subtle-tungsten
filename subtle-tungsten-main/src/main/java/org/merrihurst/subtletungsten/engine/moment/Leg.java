@@ -55,6 +55,24 @@ record Leg(Kind kind, int fromMs, int toMs, Vec from, Vec to, double bendM) {
     }
 
     /**
+     * @return how fast a ball in flight is going as the leg ends, in metres a second each way, which is how it would
+     * carry on if nothing stopped it
+     */
+    Vec velocityAtEnd() {
+        double seconds = (toMs - fromMs) / 1_000.0;
+        return new Vec((to.x() - from.x() + bendM) / seconds,
+                (to.y() - from.y()) / seconds - GRAVITY / 2 * seconds, (to.z() - from.z()) / seconds);
+    }
+
+    /**
+     * @return where a ball going that fast is after that long in the air
+     */
+    static Vec carriedOn(Vec from, Vec velocity, double seconds) {
+        return new Vec(from.x() + velocity.x() * seconds,
+                from.y() + velocity.y() * seconds - GRAVITY / 2 * seconds * seconds, from.z() + velocity.z() * seconds);
+    }
+
+    /**
      * @return how long something takes to fly that far when hit up at that angle, in seconds
      */
     static double hangTime(double metres, double degreesUp) {
