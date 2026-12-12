@@ -49,7 +49,8 @@ public final class MomentDirector {
     }
 
     /**
-     * {@link #script} with how far the ball had to be corrected.
+     * {@link #script} with how far the ball had to be corrected. It's public for the test that counts strained scripts
+     * over simulated matches, which has to live in the simulator's package.
      */
     public static Optional<Staged> stage(MomentBall ball) {
         BallResult result = ball.result();
@@ -84,6 +85,6 @@ public final class MomentDirector {
      */
     private static int seed(MomentBall ball) {
         long numbers = ball.numbers();
-        return (int) (numbers ^ numbers >>> 32) & Integer.MAX_VALUE;
+        return ((int) (numbers ^ (numbers >>> 32))) & Integer.MAX_VALUE;
     }
 }
