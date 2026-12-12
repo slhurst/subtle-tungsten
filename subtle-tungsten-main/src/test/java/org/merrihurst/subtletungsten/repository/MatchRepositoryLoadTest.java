@@ -170,13 +170,25 @@ class MatchRepositoryLoadTest {
                 new StoredMatch(id, 4, null, MatchMapper.FORMAT_VERSION, good.json(), List.of()),
                 new StoredMatch(id, 5, "not a token", MatchMapper.FORMAT_VERSION, row(5, null).json(), List.of()),
                 new StoredMatch(id, 6, null, MatchMapper.FORMAT_VERSION, "null", List.of()),
-                // Left behind in the old format, as it couldn't be moved to the new one
+                // Saved in an older format, which isn't read
                 new StoredMatch(id, 10, null, 1, "{}", List.of()));
 
         assertEquals(Set.of(1L), ids(repository, client));
         // The form whose match can't be read may start another
         assertEquals(11, repository.createMatchOnce(client, form, you, them, MatchType.TEST).id());
         assertEquals(12, nextId(repository));
+    }
+
+    @Test
+    void aMatchSavedInAnOlderFormatIsSkippedButKeepsItsId() {
+        StoredMatch current = row(3, null);
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 1,
+                current.json(), current.inningses());
+
+        MatchRepository repository = load(row(1, null), older);
+
+        assertEquals(Set.of(1L), ids(repository, client));
+        assertEquals(4, nextId(repository));
     }
 
     @Test

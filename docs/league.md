@@ -785,8 +785,7 @@ calculator's generator, and keeps the six-fit-bowlers floor. Someone hurt is in 
 captain's bowler chooser leaves out, the user can't pick from, and each later innings starts with; `Match.injured`
 is everyone hurt so far. `FixtureSimulator.playedOf(setup, match)` gives them as `PlayedFixture.injured`, which
 `OwnFixture.injured` keeps until the week is played and `Injuries.afterFixture` puts them out for a spell, as for a
-simulated fixture. Both are saved (`MatchMapper` version 14); a match saved before brought nothing in and had
-injuries off.
+simulated fixture. Both are saved (`MatchMapper` version 14).
 
 `Match` assumes one side is the user's, and a full match is large to save. So a fixture between two computer clubs keeps
 only a summary:
@@ -813,7 +812,7 @@ matches. It holds:
   a long career.
 - the fixture summaries, which are only ever added to. They're the history (results, statistics, records), and
   they're never replayed to rebuild the world.
-- a format version, with test fixtures of old saves, as `MatchMapper` has.
+- a format version, with test fixtures of old saves.
 
 Careers are loaded and evicted as matches are, by `MatchRepository` and `IdleClientEvictor`, so the same rule applies:
 don't keep a career beyond a request.

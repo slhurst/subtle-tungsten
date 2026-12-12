@@ -113,11 +113,17 @@ public class MatchRepository {
 
     /**
      * Takes in a stored match, unless it can't be read, e.g. because it's damaged or a newer version of the app wrote
-     * it. Such a row is left where it is, and its id isn't given to a new match, which would overwrite it.
+     * it. Such a row is left where it is, and its id isn't given to a new match, which would overwrite it. A match
+     * saved in an older format is skipped the same way, as only the current one is read.
      */
     private static void load(ClientMatches clientMatches, MatchStore.StoredMatch stored) {
         // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
         clientMatches.idCreator.accumulateAndGet(stored.matchId(), Math::max);
+        if (stored.formatVersion() != MatchMapper.FORMAT_VERSION) {
+            logger.warn("Skipping client {}'s saved match {}, which is in format {}, not {}. It's left in the store",
+                    stored.clientId(), stored.matchId(), stored.formatVersion(), MatchMapper.FORMAT_VERSION);
+            return;
+        }
         try {
             UUID formToken = stored.formToken() == null ? null : UUID.fromString(stored.formToken());
             Match match = MatchMapper.decode(stored);
