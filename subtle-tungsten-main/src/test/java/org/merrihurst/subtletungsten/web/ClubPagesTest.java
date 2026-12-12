@@ -101,7 +101,7 @@ class ClubPagesTest {
         assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&slot_1=x").statusCode());
-        assertEquals(404, send(request("/career/squad/pick?fixtureId=1")).statusCode());
+        assertEquals(404, send(request("/career/squad/pick?fixtureId=" + ("1".equals(fixture) ? "2" : "1"))).statusCode());
         assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=clear").body()
                 .contains("selectors would pick"));
         assertTrue(post("/career/play", "fixtureId=" + fixture).statusCode() == 200);

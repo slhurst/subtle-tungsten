@@ -1,0 +1,357 @@
+package org.merrihurst.subtletungsten.simulate;
+
+import org.merrihurst.subtletungsten.model.league.Division;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * What many seasons of computer-managed careers say about the League's money, movement and points, set against the
+ * targets in {@code docs/league.md}, so that tuning can be measured rather than guessed. Playing the seasons is
+ * {@link EconomyRunner}'s job; this only reads what it saw.
+ *
+ * @param careers each career's seasons, in order
+ */
+public record EconomyReport(List<Career> careers) {
+
+    /**
+     * How far apart the first and last thirds of the seasons' mean wage, or fee, may be and still count as level.
+     */
+    static final double INFLATION_TOLERANCE = 0.25;
+    /**
+     * The first seasons, which are left out of the inflation checks because a career opens with clubs short of cash and a
+     * market that hasn't settled, so fees start low and rise to their level.
+     */
+    static final int BURN_IN = 6;
+    /**
+     * The clubs of the four divisions, which are the ones with full-time players.
+     */
+    static final int PROFESSIONAL_CLUBS = 4 * 12;
+    static final double MIN_MONEY_GAP = 5;
+    static final double MAX_MONEY_GAP = 60;
+    /**
+     * The most administrations, as a share of the club-seasons played.
+     */
+    static final double MAX_ADMINISTRATION_RATE = 0.01;
+    static final int MIN_BOUNCERS = 8;
+    /**
+     * Paid transfers in a season, and loans at its end, as a share of the professional clubs.
+     */
+    static final double MIN_TRANSFERS_PER_CLUB = 0.25;
+    static final double MIN_LOANS_PER_CLUB = 0.1;
+    static final double MIN_HEADROOM = 0.6;
+    static final double MAX_TOP_TITLE_SHARE = 0.4;
+    static final double FOUR_DAY_LOW = 0.50;
+    static final double FOUR_DAY_HIGH = 0.60;
+    static final double SHORT_FORMAT_LEAST = 0.15;
+
+    public EconomyReport {
+        careers = List.copyOf(careers);
+    }
+
+    /**
+     * How much of the variation in a division's final points each format explains.
+     */
+    public record Shares(double fourDay, double oneDay, double t20) {
+    }
+
+    /**
+     * One club's points from each format in a season.
+     */
+    public record FormatPoints(double fourDay, double oneDay, double t20) {
+        double total() {
+            return fourDay + oneDay + t20;
+        }
+    }
+
+    /**
+     * One season of one career.
+     *
+     * @param meanWage          the mean annual wage of a professional contract
+     * @param meanFee           the mean transfer fee, or 0 if no club sold anyone
+     * @param transfers         transfers for a fee, in the season
+     * @param loans             players out on loan at the season's end
+     * @param headroom          the share of professional clubs paying wages within their board's budget, which is
+     *                          what lets them sign, borrow and bid
+     * @param income            a club's mean operating income, by division
+     * @param wages             a club's mean wage bill, by division
+     * @param net               a club's mean income less everything it spent, by division
+     * @param shares            the points balance, averaged over the divisions
+     * @param administrations   clubs that went under, by division
+     * @param clubSeasons       the clubs that played
+     * @param champions         each division's champion
+     * @param promoted          the clubs that went up
+     * @param relegated         the clubs that went down
+     */
+    public record Season(int number, double meanWage, double meanFee, int transfers, int loans, double headroom,
+                         Map<Division, Double> income,
+                         Map<Division, Double> wages, Map<Division, Double> net, Shares shares,
+                         Map<Division, Integer> administrations, int clubSeasons,
+                         Map<Division, Integer> champions, Set<Integer> promoted, Set<Integer> relegated) {
+        public Season {
+            income = Map.copyOf(income);
+            wages = Map.copyOf(wages);
+            net = Map.copyOf(net);
+            administrations = Map.copyOf(administrations);
+            champions = Map.copyOf(champions);
+            promoted = Set.copyOf(promoted);
+            relegated = Set.copyOf(relegated);
+        }
+    }
+
+    public record Career(long seed, List<Season> seasons) {
+        public Career {
+            seasons = List.copyOf(seasons);
+        }
+    }
+
+    /**
+     * One line of the report.
+     *
+     * @param figure what was measured, in words
+     */
+    public record Check(String name, String figure, String target, boolean passed) {
+    }
+
+    /**
+     * How much of the variation in points each format explains, as the share of the covariance of its points with the
+     * total over the total's variance, so the three add up to one. A division where nobody differs explains nothing.
+     */
+    public static Shares sharesOf(Collection<FormatPoints> clubs) {
+        int n = clubs.size();
+        if (n < 2) {
+            return new Shares(0, 0, 0);
+        }
+        double meanTotal = clubs.stream().mapToDouble(FormatPoints::total).average().orElse(0);
+        double variance = clubs.stream().mapToDouble(c -> square(c.total() - meanTotal)).sum();
+        if (variance == 0) {
+            return new Shares(0, 0, 0);
+        }
+        return new Shares(covariance(clubs, FormatPoints::fourDay, meanTotal) / variance,
+                covariance(clubs, FormatPoints::oneDay, meanTotal) / variance,
+                covariance(clubs, FormatPoints::t20, meanTotal) / variance);
+    }
+
+    private static double covariance(Collection<FormatPoints> clubs,
+                                     java.util.function.ToDoubleFunction<FormatPoints> format, double meanTotal) {
+        double mean = clubs.stream().mapToDouble(format).average().orElse(0);
+        return clubs.stream().mapToDouble(c -> (format.applyAsDouble(c) - mean) * (c.total() - meanTotal)).sum();
+    }
+
+    private static double square(double x) {
+        return x * x;
+    }
+
+    /**
+     * @return the mean of each division's shares, so that a small division counts as much as a big one
+     */
+    public static Shares average(Collection<Shares> shares) {
+        return new Shares(shares.stream().mapToDouble(Shares::fourDay).average().orElse(0),
+                shares.stream().mapToDouble(Shares::oneDay).average().orElse(0),
+                shares.stream().mapToDouble(Shares::t20).average().orElse(0));
+    }
+
+    // Figures
+
+    private List<Season> everySeason() {
+        return careers.stream().flatMap(c -> c.seasons().stream()).toList();
+    }
+
+    private int seasonsPlayed() {
+        return careers.stream().mapToInt(c -> c.seasons().size()).max().orElse(0);
+    }
+
+    /**
+     * @return the mean, across careers, of a figure in the seasons in a range of the career's years
+     */
+    private OptionalDouble meanOver(java.util.function.ToDoubleFunction<Season> figure, int from, int to) {
+        return careers.stream().flatMap(c -> c.seasons().stream().skip(from).limit(Math.max(0, to - from)))
+                .filter(s -> figure.applyAsDouble(s) > 0).mapToDouble(figure).average();
+    }
+
+    /**
+     * @return the last third's mean over the first third's, or empty if either is missing
+     */
+    private OptionalDouble growth(java.util.function.ToDoubleFunction<Season> figure) {
+        int years = seasonsPlayed();
+        int third = (years - BURN_IN) / 3;
+        if (third <= 0) {
+            return OptionalDouble.empty();
+        }
+        OptionalDouble first = meanOver(figure, BURN_IN, BURN_IN + third);
+        OptionalDouble last = meanOver(figure, years - third, years);
+        return first.isPresent() && last.isPresent() ? OptionalDouble.of(last.getAsDouble() / first.getAsDouble())
+                : OptionalDouble.empty();
+    }
+
+    /**
+     * @return a division's mean of a figure over every season it was played
+     */
+    private double divisionMean(java.util.function.Function<Season, Map<Division, Double>> figure, Division division) {
+        return everySeason().stream().map(figure).map(m -> m.get(division)).filter(java.util.Objects::nonNull)
+                .mapToDouble(Double::doubleValue).average().orElse(0);
+    }
+
+    public double moneyGap() {
+        double bottom = divisionMean(Season::income, Division.FOUR);
+        return bottom == 0 ? 0 : divisionMean(Season::income, Division.ONE) / bottom;
+    }
+
+    public Shares shares() {
+        return average(everySeason().stream().map(Season::shares).toList());
+    }
+
+    public double administrationRate() {
+        int clubSeasons = everySeason().stream().mapToInt(Season::clubSeasons).sum();
+        return clubSeasons == 0 ? 0
+                : everySeason().stream().flatMap(x -> x.administrations().values().stream()).mapToInt(Integer::intValue).sum()
+                        / (double) clubSeasons;
+    }
+
+    /**
+     * @return the clubs that were both promoted and relegated in a career, over all careers
+     */
+    public int bouncers() {
+        int count = 0;
+        for (Career career : careers) {
+            Set<Integer> up = new HashSet<>();
+            Set<Integer> down = new HashSet<>();
+            career.seasons().forEach(s -> {
+                up.addAll(s.promoted());
+                down.addAll(s.relegated());
+            });
+            up.retainAll(down);
+            count += up.size();
+        }
+        return count;
+    }
+
+    /**
+     * @return the largest share of a career's top-division titles won by one club, averaged over careers
+     */
+    public double topTitleShare() {
+        return careers.stream().mapToDouble(c -> {
+            Map<Integer, Long> titles = c.seasons().stream().map(s -> s.champions().get(Division.ONE))
+                    .filter(java.util.Objects::nonNull)
+                    .collect(Collectors.groupingBy(id -> id, Collectors.counting()));
+            long all = titles.values().stream().mapToLong(Long::longValue).sum();
+            return all == 0 ? 0 : titles.values().stream().mapToLong(Long::longValue).max().orElse(0) / (double) all;
+        }).average().orElse(0);
+    }
+
+    /**
+     * @return the checks, in the order the doc lists them
+     */
+    public List<Check> checks() {
+        List<Check> checks = new ArrayList<>();
+        inflation(checks, "Wages", Season::meanWage);
+        inflation(checks, "Transfer fees", Season::meanFee);
+        double gap = moneyGap();
+        checks.add(new Check("Money gap", String.format(Locale.ROOT, "Division One earns %.1f times Division Four", gap),
+                MIN_MONEY_GAP + " to " + MAX_MONEY_GAP + " times", gap >= MIN_MONEY_GAP && gap <= MAX_MONEY_GAP));
+        double rate = administrationRate();
+        checks.add(new Check("Administrations", String.format(Locale.ROOT, "%.2f%% of club-seasons", rate * 100),
+                "at most " + MAX_ADMINISTRATION_RATE * 100 + "%", rate <= MAX_ADMINISTRATION_RATE));
+        int bouncers = bouncers();
+        checks.add(new Check("Movement", bouncers + " clubs went up and down", "at least " + MIN_BOUNCERS,
+                bouncers >= MIN_BOUNCERS));
+        double share = topTitleShare();
+        checks.add(new Check("Titles", String.format(Locale.ROOT,
+                "the most successful club won %.0f%% of Division One's", share * 100),
+                "at most " + (int) (MAX_TOP_TITLE_SHARE * 100) + "%", share <= MAX_TOP_TITLE_SHARE));
+        market(checks);
+        Shares shares = shares();
+        checks.add(new Check("Four-day points", percent(shares.fourDay()),
+                (int) (FOUR_DAY_LOW * 100) + " to " + (int) (FOUR_DAY_HIGH * 100) + "%",
+                shares.fourDay() >= FOUR_DAY_LOW && shares.fourDay() <= FOUR_DAY_HIGH));
+        checks.add(new Check("50-over points", percent(shares.oneDay()),
+                "at least " + (int) (SHORT_FORMAT_LEAST * 100) + "%", shares.oneDay() >= SHORT_FORMAT_LEAST));
+        checks.add(new Check("T20 points", percent(shares.t20()),
+                "at least " + (int) (SHORT_FORMAT_LEAST * 100) + "%", shares.t20() >= SHORT_FORMAT_LEAST));
+        return checks;
+    }
+
+    private void market(List<Check> checks) {
+        List<Season> seasons = everySeason();
+        double clubs = seasons.stream().mapToDouble(s -> s.income().isEmpty() ? 0 : PROFESSIONAL_CLUBS).sum();
+        double transfers = clubs == 0 ? 0 : seasons.stream().mapToInt(Season::transfers).sum() / clubs;
+        double loans = clubs == 0 ? 0 : seasons.stream().mapToInt(Season::loans).sum() / clubs;
+        double headroom = seasons.stream().mapToDouble(Season::headroom).average().orElse(0);
+        checks.add(new Check("Transfers", String.format(Locale.ROOT, "%.2f paid transfers a club a season", transfers),
+                "at least " + MIN_TRANSFERS_PER_CLUB, transfers >= MIN_TRANSFERS_PER_CLUB));
+        checks.add(new Check("Loans", String.format(Locale.ROOT, "%.2f players on loan a club", loans),
+                "at least " + MIN_LOANS_PER_CLUB, loans >= MIN_LOANS_PER_CLUB));
+        checks.add(new Check("Wage headroom", percent(headroom) + " of clubs within their wage budget",
+                "at least " + (int) (MIN_HEADROOM * 100) + "%", headroom >= MIN_HEADROOM));
+    }
+
+    private void inflation(List<Check> checks, String name, java.util.function.ToDoubleFunction<Season> figure) {
+        OptionalDouble growth = growth(figure);
+        String target = "last third within " + (int) (INFLATION_TOLERANCE * 100) + "% of the first";
+        if (growth.isEmpty()) {
+            checks.add(new Check(name, "too few seasons to tell", target, false));
+            return;
+        }
+        double g = growth.getAsDouble();
+        checks.add(new Check(name, String.format(Locale.ROOT, "last third is %+.0f%% on the first", (g - 1) * 100),
+                target, Math.abs(g - 1) <= INFLATION_TOLERANCE));
+    }
+
+    private static String percent(double share) {
+        return String.format(Locale.ROOT, "%.1f%%", share * 100);
+    }
+
+    public boolean passed() {
+        return checks().stream().allMatch(Check::passed);
+    }
+
+    /**
+     * @return the report as text: the checks, then the figures behind them
+     */
+    public String render() {
+        StringBuilder out = new StringBuilder();
+        out.append(String.format(Locale.ROOT, "Economy report: %d careers of up to %d seasons%n", careers.size(),
+                seasonsPlayed()));
+        for (Check check : checks()) {
+            out.append(String.format(Locale.ROOT, "  %-4s %-16s %s (target: %s)%n", check.passed() ? "ok" : "FAIL",
+                    check.name(), check.figure(), check.target()));
+        }
+        out.append("Per division, a club's mean a season (income / wage bill / net):\n");
+        for (Division division : Division.values()) {
+            double income = divisionMean(Season::income, division);
+            if (income > 0) {
+                out.append(String.format(Locale.ROOT, "  %-22s %,12.0f / %,12.0f / %,12.0f  administrations %d%n",
+                        division.label(), income, divisionMean(Season::wages, division),
+                        divisionMean(Season::net, division),
+                        everySeason().stream().mapToInt(x -> x.administrations().getOrDefault(division, 0)).sum()));
+            }
+        }
+        out.append("Mean wage and fee by third of the career:\n");
+        int years = seasonsPlayed();
+        int third = Math.max(1, years / 3);
+        for (int part = 0; part < 3; part++) {
+            int from = part * third;
+            int to = part == 2 ? years : from + third;
+            out.append(String.format(Locale.ROOT, "  seasons %2d-%2d  wage %,10.0f  fee %,10.0f%n", from + 1, to,
+                    meanOver(Season::meanWage, from, to).orElse(0), meanOver(Season::meanFee, from, to).orElse(0)));
+        }
+        Map<Integer, Integer> titleCounts = new HashMap<>();
+        everySeason().forEach(s -> {
+            Integer champion = s.champions().get(Division.ONE);
+            if (champion != null) {
+                titleCounts.merge(champion, 1, Integer::sum);
+            }
+        });
+        out.append(String.format(Locale.ROOT, "Division One titles: %d different winners in %d seasons%n",
+                titleCounts.size(), everySeason().size()));
+        return out.toString();
+    }
+}

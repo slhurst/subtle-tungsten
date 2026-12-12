@@ -22,16 +22,16 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
                             long awayTrip, long cateringPerHead, long boxSeatPrice, long shirtSponsor, long overdraft,
                             long creditLimit) {
 
-    private static final TierEconomics ONE = new TierEconomics(1, 25, 2_500_000, 100_000, 400_000,
-            12_000, 2, 100, 600_000, 1_500_000, 10_000_000);
-    private static final TierEconomics TWO = new TierEconomics(0.65, 20, 800_000, 20_000, 150_000,
-            7_000, 2, 70, 200_000, 600_000, 4_000_000);
-    private static final TierEconomics THREE = new TierEconomics(0.45, 15, 500_000, 8_000, 70_000,
-            4_000, 2, 50, 80_000, 250_000, 1_500_000);
-    private static final TierEconomics FOUR = new TierEconomics(0.3, 12, 450_000, 4_000, 40_000,
-            3_000, 2, 40, 60_000, 150_000, 1_200_000);
-    private static final TierEconomics NATIONAL = new TierEconomics(0.15, 9, 50_000, 1_000, 8_000,
-            800, 2, 25, 15_000, 40_000, 350_000);
+    private static final TierEconomics ONE = new TierEconomics(1, 25, 1_400_000, 100_000, 400_000,
+            12_000, 2, 100, 600_000, 2_500_000, 10_000_000);
+    private static final TierEconomics TWO = new TierEconomics(0.65, 20, 1_700_000, 20_000, 150_000,
+            7_000, 2, 70, 200_000, 1_000_000, 4_000_000);
+    private static final TierEconomics THREE = new TierEconomics(0.45, 15, 1_000_000, 8_000, 70_000,
+            4_000, 2, 50, 80_000, 400_000, 1_500_000);
+    private static final TierEconomics FOUR = new TierEconomics(0.3, 12, 850_000, 4_000, 40_000,
+            3_000, 2, 40, 60_000, 250_000, 1_200_000);
+    private static final TierEconomics NATIONAL = new TierEconomics(0.15, 9, 200_000, 1_000, 8_000,
+            800, 2, 25, 15_000, 100_000, 350_000);
 
     public static TierEconomics of(Division division) {
         return switch (division) {

@@ -34,6 +34,8 @@ class FinanceSerialisationTest {
                 .start(BuildingProject.extendStand("North", 100)));
     }
 
+    // The bounds were widened on purpose when the economy report's tuning raised central money: clubs run a surplus
+    // that building, cups and transfers use up in a career, which the report measures.
     @Test
     void typicalClubsRoughlyBreakEvenAtEveryLevel() {
         for (Division division : Division.values()) {
@@ -41,7 +43,7 @@ class FinanceSerialisationTest {
             long income = finances.ledger().entries().stream().mapToLong(LedgerEntry::amount)
                     .filter(a -> a > 0).sum();
             long costs = income - finances.balance();
-            assertTrue(income > costs * 0.9 && income < costs * 1.3,
+            assertTrue(income > costs * 0.9 && income < costs * (division.professional() ? 1.5 : 1.8),
                     division + " takes " + income + " and spends " + costs);
         }
     }
@@ -50,7 +52,7 @@ class FinanceSerialisationTest {
     void divisionOneTakesManyTimesDivisionFour() {
         long one = income(Division.ONE);
         long four = income(Division.FOUR);
-        assertTrue(one > 8 * four && one < 20 * four, one + " to " + four);
+        assertTrue(one > 5 * four && one < 20 * four, one + " to " + four);
     }
 
     private static long income(Division division) {

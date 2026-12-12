@@ -110,11 +110,14 @@ final class Weekly {
     private final FixtureSimulator simulator;
     private final CupDraw cupDraw = new CupDraw();
     private final Matchmaking.ClubChoicesFor choices;
+    private final MoneyObserver observer;
 
-    Weekly(ClubRepository repository, FixtureSimulator simulator, Matchmaking.ClubChoicesFor choices) {
+    Weekly(ClubRepository repository, FixtureSimulator simulator, Matchmaking.ClubChoicesFor choices,
+           MoneyObserver observer) {
         this.repository = repository;
         this.simulator = simulator;
         this.choices = choices;
+        this.observer = observer;
     }
 
     /**
@@ -309,6 +312,7 @@ final class Weekly {
         for (int i = 0; i < forcedSales.size(); i++) {
             updated = forcedSale(updated, forcedSales.get(i), forcedCounts.get(i), news);
         }
+        observer.weekSettled(season, week, updated.money());
         return updated.withMoney(Treasury.trim(updated.money(), season, updated.userClub()));
     }
 

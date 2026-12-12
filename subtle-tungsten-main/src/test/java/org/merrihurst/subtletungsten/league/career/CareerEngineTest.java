@@ -230,7 +230,11 @@ class CareerEngineTest {
 
     @Test
     void aSeasonEndsWithTheMovementOfClubsAndAFreshSeason() {
-        assertEquals(1, Worlds.windowsInFirstSeason(), "the mid-season window's last week is stopped at");
+        // A bid for a player in the same week is told first, as it ranks the same
+        assertTrue(Worlds.stopsInFirstSeason().stream().anyMatch(stop -> stop.week() == 13
+                        && (stop.decision() instanceof Decision.WindowClosing
+                        || stop.decision() instanceof Decision.BidReceived)),
+                "the mid-season window's last week is stopped at");
         Career next = Worlds.afterFirstSeason();
         assertEquals(FIRST_SEASON + 1, next.season());
         assertEquals(0, next.week());

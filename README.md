@@ -46,6 +46,10 @@ The file is in write-ahead-log mode, so while the app is running, recent saves a
 back it up, stop the app first, or use `sqlite3 matches.db ".backup copy.db"`: copying the files while it runs can give
 an inconsistent copy. Keep it on a local disk, as SQLite can't use the log on a network filesystem.
 
+To check the League's economy and points balance, run `org.merrihurst.subtletungsten.simulate.EconomyRunner` with
+`[seasons [careers]]` (default 20 seasons of 4 careers). It plays computer-managed careers headless, in parallel, and
+prints each check against its target. It is slow (a CPU-hour or more); `docs/league.md` says how to read it.
+
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
 boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.

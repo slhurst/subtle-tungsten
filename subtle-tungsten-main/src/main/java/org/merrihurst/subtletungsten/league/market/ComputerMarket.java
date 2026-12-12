@@ -214,9 +214,11 @@ public final class ComputerMarket {
             double floor = need.isPresent() || own.size() < TARGET_ROSTER
                     ? book.typicalAbility(book.club(clubId).division()) - 8
                     : starterStandard(own) + 6;
+            boolean reserved = book.freeAgents().size() <= FREE_AGENT_RESERVE;
             // Lazily, so that only the best candidates are looked into
             boolean signedOne = book.players().stream()
                     .filter(p -> PlayerValuation.ability(p.player()) >= floor)
+                    .filter(p -> !reserved || book.contract(p.id()).isPresent())
                     .filter(p -> need.map(role -> Role.of(p.player()) == role).orElse(true))
                     .sorted(BEST_FIRST)
                     .filter(p -> available(book, p, clubId, userClubs))
@@ -258,6 +260,17 @@ public final class ComputerMarket {
         return !book.club(clubId).embargoed() && book.hasRoom(clubId) && affordsTerms(book, player.id(), clubId);
     }
 
+    /**
+     * A club pays at most this fraction of its wage bill, a year's, in one fee.
+     */
+    private static final long FEE_SHARE_OF_WAGES = 8;
+
+    /**
+     * Computer clubs leave this many free agents unsigned when they shop, so that the user's market never runs dry and
+     * a larger wage budget can't empty it. Shopping signs one player a pass and counts again each time. A club short of players still fills its squad from the pool in an emergency ({@link #fill}), which this doesn't limit.
+     */
+    private static final int FREE_AGENT_RESERVE = 30;
+
     private static boolean acquire(MarketBook book, int playerId, int clubId) {
         // An earlier candidate's refusal changes nothing, but check again in case the budget has
         if (!affordsTerms(book, playerId, clubId)) {
@@ -274,7 +287,10 @@ public final class ComputerMarket {
         if (response.verdict() == Verdict.REJECT) {
             fee = book.askingPrice(playerId);
         }
-        if (fee > book.club(clubId).cash() * 3 / 4) {
+        // Rich clubs mustn't bid ever higher as their cash piles up, or fees would inflate: a fee is also held to a share
+        // of what the club pays its players in a year
+        long means = Math.min(book.club(clubId).cash() * 3 / 4, book.wageBill(clubId) / FEE_SHARE_OF_WAGES);
+        if (fee > means) {
             return false;
         }
         book.transfer(new Bid(clubId, playerId, fee), terms);

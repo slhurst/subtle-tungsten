@@ -150,7 +150,7 @@ of each format.
 |--------|-----|-----|------|-----------------------|
 | Four-day | 12 | 6 | 4 | 2 |
 | 50 overs | 6 | 3 | — | 3 |
-| T20 | 4 | 2 | — | 2 |
+| T20 | 5 | 3 | — | 2 |
 
 A four-day match washed out without a ball bowled pays 2, half a draw, since a played draw is earned. A match
 abandoned part-way, once play has started, counts as a draw. Limited-overs matches score as no result, unless the
@@ -655,6 +655,40 @@ checks:
 - **A realistic money gap.** Division One's income is many times Division Four's.
 - **Few administrations.** Only rarely does a club go under.
 - **The points balance above.**
+- **A live market.** Paid transfers and loans a club a season, and the share of clubs within their board's wage budget.
+
+### Running it and reading it
+
+`EconomyRunner [seasons [careers]]` (default 20 seasons of 4 careers, each from its own seed, played in parallel) plays
+the careers with `CareerEngine` as a computer manager of Kent everywhere, watching each week's ledgers through a
+`MoneyObserver`, and prints `EconomyReport.render()`. It is the real match engine, so it is slow: about 3 CPU-minutes a
+season, 15 minutes of wall time for the default on 24 cores. It is deterministic whatever order the careers finish in.
+Run it from the build's classes with `java -cp <classes and dependencies> ...simulate.EconomyRunner`, in the background
+with a timeout. Each line is `ok` or `FAIL`, then what was measured and its target. Inflation compares the last third
+of the seasons after a burn-in of six with the first third, on the mean full-time wage and the mean fee.
+`EconomyReportTest` tests the report's arithmetic on made-up seasons, not the careers.
+
+### As tuned
+
+The last run (20 seasons, 4 careers) passes every check:
+
+| Check | Result | Target |
+|-------|--------|--------|
+| Wages | last third +7% on the first | within 25% |
+| Transfer fees | +11% | within 25% |
+| Money gap | Division One earns 8.0 times Division Four | 5 to 60 times |
+| Administrations | 0.30% of club-seasons | at most 1% |
+| Movement | 236 clubs went up and down; 18 different Division One winners in 80 seasons, the best club winning 36% of its career's | at least 8; at most 40% |
+| Transfers | 10.5 paid transfers a club a season | at least 0.25 |
+| Loans | 1.75 players on loan a club | at least 0.1 |
+| Wage headroom | 94% of clubs within their wage budget | at least 60% |
+| Points | four-day 56.6%, 50-over 24.9%, T20 18.5% | 50 to 60%; 15% each |
+
+What the tuning changed, without touching the match engine: central money (Division One 1.4m, Two 1.7m, Three 1.0m, Four
+0.85m, National 0.2m, so the lower divisions are viable), overdrafts and credit, a first-year parachute of 3m and a second
+of 1.5m, T20 win points 4 to 5 and the points for a tie or no result 2 to 3, and a cap on a transfer fee at an eighth of the buying club's wage bill,
+which stopped rich clubs bidding ever higher. The board's wage budget stays at 65% of income, and computer clubs shopping leave 30 free agents unsigned (`ComputerMarket.FREE_AGENT_RESERVE`), because the better-off clubs would otherwise have emptied the free-agent market.
+The unit tests that pinned the old figures (Division Four's central money, T20 points, fixtures' ids) were updated to match.
 
 ## Technical design
 

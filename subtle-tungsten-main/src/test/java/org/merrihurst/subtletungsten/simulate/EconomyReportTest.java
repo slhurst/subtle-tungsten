@@ -1,0 +1,117 @@
+package org.merrihurst.subtletungsten.simulate;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.Division;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class EconomyReportTest {
+
+    private static final EconomyReport.Shares GOOD = new EconomyReport.Shares(0.55, 0.2, 0.25);
+
+    private static EconomyReport.Season season(int number, double wage, double topIncome, EconomyReport.Shares shares,
+                                                int administrations, double headroom, int champion, Set<Integer> up, Set<Integer> down) {
+        return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
+                Map.of(Division.ONE, 1.0), Map.of(Division.ONE, 0.1), shares,
+                administrations == 0 ? Map.of() : Map.of(Division.FOUR, administrations), 60, Map.of(Division.ONE, champion), up, down);
+    }
+
+    private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
+                                        int administrations, boolean sameChampion) {
+        return report(wageGrowth, topIncome, shares, administrations, 0.8, sameChampion);
+    }
+
+    private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
+                                        int administrations, double headroom, boolean sameChampion) {
+        List<EconomyReport.Season> seasons = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            double wage = 100 * (1 + wageGrowth * i / 19);
+            seasons.add(season(i + 1, wage, topIncome, shares, administrations, headroom, sameChampion ? 1 : i % 6,
+                    Set.of(i % 10), Set.of((i + 5) % 10)));
+        }
+        return new EconomyReport(List.of(new EconomyReport.Career(1, seasons)));
+    }
+
+    @Test
+    void sharesAddUpToOneAndFollowTheFormatThatSpreadsTheTable() {
+        List<EconomyReport.FormatPoints> clubs = List.of(new EconomyReport.FormatPoints(60, 10, 8),
+                new EconomyReport.FormatPoints(40, 11, 8), new EconomyReport.FormatPoints(20, 9, 9),
+                new EconomyReport.FormatPoints(0, 10, 7));
+        EconomyReport.Shares shares = EconomyReport.sharesOf(clubs);
+        assertEquals(1, shares.fourDay() + shares.oneDay() + shares.t20(), 1e-9);
+        assertTrue(shares.fourDay() > 0.9);
+    }
+
+    @Test
+    void aLevelTableOrALoneClubExplainsNothing() {
+        assertEquals(new EconomyReport.Shares(0, 0, 0), EconomyReport.sharesOf(List.of()));
+        assertEquals(new EconomyReport.Shares(0, 0, 0), EconomyReport.sharesOf(List.of(
+                new EconomyReport.FormatPoints(1, 2, 3), new EconomyReport.FormatPoints(1, 2, 3))));
+    }
+
+    @Test
+    void divisionsCountEqually() {
+        EconomyReport.Shares mean = EconomyReport.average(List.of(new EconomyReport.Shares(0.4, 0.3, 0.3),
+                new EconomyReport.Shares(0.6, 0.2, 0.2)));
+        assertEquals(0.5, mean.fourDay(), 1e-9);
+        assertEquals(0.25, mean.oneDay(), 1e-9);
+    }
+
+    @Test
+    void aHealthyLeaguePassesEveryCheck() {
+        EconomyReport report = report(0.05, 20, GOOD, 0, false);
+        assertTrue(report.passed(), report.render());
+        assertEquals(20, report.moneyGap(), 1e-9);
+        assertEquals(10, report.bouncers());
+    }
+
+    @Test
+    void wageInflationFails() {
+        EconomyReport report = report(1.0, 20, GOOD, 0, false);
+        assertFalse(report.passed());
+        assertTrue(report.render().contains("FAIL Wages"));
+    }
+
+    @Test
+    void aMoneyGapThatIsTooSmallFails() {
+        assertFalse(report(0, 2, GOOD, 0, false).passed());
+    }
+
+    @Test
+    void aMarketWithNoRoomToSignAnyoneFails() {
+        EconomyReport report = report(0, 20, GOOD, 0, 0.1, false);
+        assertFalse(report.passed());
+        assertTrue(report.render().contains("FAIL Wage headroom"));
+    }
+
+    @Test
+    void administrationsFail() {
+        assertFalse(report(0, 20, GOOD, 3, false).passed());
+    }
+
+    @Test
+    void oneClubWinningEverythingFails() {
+        EconomyReport report = report(0, 20, GOOD, 0, true);
+        assertEquals(1, report.topTitleShare(), 1e-9);
+        assertFalse(report.passed());
+    }
+
+    @Test
+    void anUnbalancedTableFails() {
+        assertFalse(report(0, 20, new EconomyReport.Shares(0.9, 0.05, 0.05), 0, false).passed());
+    }
+
+    @Test
+    void tooFewSeasonsCannotShowInflation() {
+        EconomyReport report = new EconomyReport(List.of(new EconomyReport.Career(1, List.of())));
+        assertFalse(report.passed());
+        assertTrue(report.render().contains("too few seasons"));
+    }
+}

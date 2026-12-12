@@ -27,7 +27,7 @@ class FinanceEngineTest {
         }
         assertEquals(-100_001, finances.ledger().total(1900, LedgerCategory.WAGES));
         assertEquals(-90_000, finances.ledger().total(1900, LedgerCategory.COACHING));
-        assertEquals(450_000, finances.ledger().total(1900, LedgerCategory.CENTRAL));
+        assertEquals(850_000, finances.ledger().total(1900, LedgerCategory.CENTRAL));
         assertEquals(-FinanceEngine.upkeep(GROUND), finances.ledger().total(1900, LedgerCategory.UPKEEP));
         long sum = finances.ledger().entries().stream().mapToLong(LedgerEntry::amount).sum();
         assertEquals(10_000_000 + sum, finances.balance());
@@ -59,7 +59,7 @@ class FinanceEngineTest {
 
     @Test
     void clubThatCannotPayItsWagesGoesIntoAdministrationOnce() {
-        ClubFinances broke = ClubFinances.opening(1, -200_000);
+        ClubFinances broke = ClubFinances.opening(1, -300_000);
         List<SquadAsset> assets = List.of(new SquadAsset(1, 10_000), new SquadAsset(2, 90_000),
                 new SquadAsset(3, 20_000), new SquadAsset(4, 15_000));
         Settlement settled = FinanceEngine.settle(broke, week(3).withAssets(assets));
@@ -73,7 +73,7 @@ class FinanceEngineTest {
 
     @Test
     void offSeasonCollapseCostsNextSeasonsPoints() {
-        Settlement settled = FinanceEngine.settle(ClubFinances.opening(1, -200_000), week(40));
+        Settlement settled = FinanceEngine.settle(ClubFinances.opening(1, -300_000), week(40));
         assertEquals(new FinanceDecision.PointsDeduction(1, 1901, 12), settled.decisions().getFirst());
         assertEquals(2, settled.decisions().size());
     }
@@ -163,7 +163,7 @@ class FinanceEngineTest {
 
     @Test
     void forcedSalesFallShortWhenThereIsLittleToSell() {
-        Settlement settled = FinanceEngine.settle(ClubFinances.opening(1, -200_000),
+        Settlement settled = FinanceEngine.settle(ClubFinances.opening(1, -300_000),
                 week(3).withAssets(List.of(new SquadAsset(7, 1_000))));
         assertEquals(List.of(7), ((FinanceDecision.ForcedSale) settled.decisions().getLast()).playerIds());
     }
