@@ -402,9 +402,9 @@ public final class JobMarket {
          * well above what the job wants and anyone out of work, and the club can pay their old club's compensation.
          * Each vacancy makes one approach, which is taken half the time; the manager's old job then falls vacant.
          *
-         * @param balance the club's bank balance at the start of the week, which must cover the compensation. The
-         *                caller posts the compensation after the week, but a club fills at most one job a week, so
-         *                no balance is counted twice.
+         * @param balance the club's bank balance at the start of the week, which must cover the compensation. It's a
+         *                board's judgement, not a hard limit: the week's wages and deals can still take the club
+         *                below it before the caller posts the compensation, as they can after a transfer.
          * @return the manager, if they come
          */
         private Optional<Manager> headhunt(int clubId, Division division, Optional<Manager> free, int week,
@@ -413,7 +413,8 @@ public final class JobMarket {
                     + HEADHUNT_MARGIN;
             Optional<Appointment> target = appointments.values().stream()
                     .filter(a -> a.managerId() != userId && a.settled() && a.confidence() >= HEADHUNT_CONFIDENCE)
-                    .filter(a -> divisions.get(a.clubId()).tier() > division.tier())
+                    .filter(a -> Objects.requireNonNull(divisions.get(a.clubId()), "No such club").tier()
+                            > division.tier())
                     .filter(a -> managers.get(a.managerId()).reputation() >= bar)
                     .max(Comparator.comparingInt(a -> managers.get(a.managerId()).reputation()));
             if (target.isEmpty()) {

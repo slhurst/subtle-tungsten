@@ -565,9 +565,9 @@ the new club (its board's confidence at 60 and their grace period counting again
 once), the compensation goes through both ledgers (`MANAGER_COMPENSATION_IN` and `_OUT`), the news says who went where
 and for how much, and their old job falls vacant, which the user may be offered as with any vacancy. The user is never
 headhunted this way: they get offers instead. A job left behind can itself headhunt from further down three weeks
-later, so a good manager's move can ripple down the pyramid. Over five seasons of a seeded career (`Worlds.QUICK`)
-there were none in the first season and one to three a season after, and sackings were as without headhunting (48
-against 49 in all).
+later, so a good manager's move can ripple down the pyramid. In one seeded run of five seasons (`Worlds.QUICK`) there
+were none in the first season and one to three a season after, and sackings were as without headhunting (48 against
+49 in all).
 
 The user may resign and take another job. A career continues through any number of clubs.
 
