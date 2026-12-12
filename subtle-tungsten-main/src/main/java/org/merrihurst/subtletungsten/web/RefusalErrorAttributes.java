@@ -22,6 +22,10 @@ public class RefusalErrorAttributes extends DefaultErrorAttributes {
         if (getError(request) instanceof ResponseStatusException refusal && refusal.getReason() != null) {
             attributes.put("reason", refusal.getReason());
         }
+        // A refused career action leaves the user on a page of its own, so it leads back to the career
+        if (attributes.get("path") instanceof String path && (path.equals("/career") || path.startsWith("/career/"))) {
+            attributes.put("career", true);
+        }
         return attributes;
     }
 }

@@ -100,7 +100,7 @@ public class MarketController {
                 .map(r -> new RoleChoice(r.name(), roleLabel(r), r == wanted)).toList());
         UserMarket.Means means = market.means(career);
         model.put("cash", CareerPages.pounds(means.cash()));
-        model.put("wageRoom", CareerPages.pounds(means.wageRoom()));
+        model.put("wageRoomText", wageRoomText(means.wageRoom()));
         model.put("approaches", approaches(career));
         model.put("anyApproaches", !career.squads().desk().approaches().isEmpty());
         model.put("loans", loans(career));
@@ -272,5 +272,14 @@ public class MarketController {
             return new ModelAndView("redirect:/career/squad");
         }
         return playerPage(id, outcome, null, request, response, model);
+    }
+
+    /**
+     * What the board's wage budget leaves a club, said so that being over it doesn't read as a negative amount to add.
+     */
+    static String wageRoomText(long wageRoom) {
+        return wageRoom >= 0 ? "add " + CareerPages.pounds(wageRoom) + " to your wage bill"
+                : "add nothing to your wage bill, which is " + CareerPages.pounds(-wageRoom)
+                + " over the board's budget";
     }
 }

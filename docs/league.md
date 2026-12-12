@@ -754,6 +754,29 @@ Each step is a PR.
 11. **The pre-history.**
 12. **`EconomyReport`, and tuning the money and the points balance.**
 
+## Known issues
+
+Found by playing careers end to end over HTTP (a county club and an unknown National League club, over several seasons,
+with real matches in all three formats and four-day). Most are tuning, which the economy report's PR owns.
+
+- **Boards are harsh.** Every club's wage bill starts above its board's budget (the budget is 65% of an income
+  estimate), and being over costs a point of confidence a week, so a manager is usually sacked in mid-season whatever
+  the results (the user was sacked three times in two seasons, once at 3rd against a target of 2nd). The estimate now
+  counts catering, memberships and sponsors, which moved 17 of 70 clubs to 38 within budget, but the budget fraction
+  and the weekly penalty still want tuning.
+- **A new manager inherits the season's target and the season's matches.** The eight-match grace period counts the
+  club's matches this season, not the manager's, so someone hired in week 16 can be sacked eight weeks later.
+  `Appointment` doesn't record when it began.
+- **Grounds are out of reach.** The cheapest stand extension costs more than a National League club's whole bank
+  loan limit (£150,000), while Division Four asks for 2,500 seats and the club has 900.
+- **Continue can take 5 to 9 seconds** in the busiest weeks (the whole League's matches are played), and about a
+  second in the quiet ones.
+- **Starting divisions aren't where the pre-history leaves clubs.** The club picker shows the division a club
+  starts the pre-history in, so a club listed in League Division One can begin the career in Division Three.
+- **Posting a form shows its page at the form's address** (jobs, release, lend) rather than redirecting, so a refresh
+  asks to send it again.
+- **Mass sackings.** Several boards sack in the same week (seven in week 14 of the first season).
+
 ## Open questions
 
 None at present.

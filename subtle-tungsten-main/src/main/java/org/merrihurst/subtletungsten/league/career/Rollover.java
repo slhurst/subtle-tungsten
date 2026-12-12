@@ -437,9 +437,10 @@ final class Rollover {
                 Streams.of(career.seed(), Purpose.SCHEDULE, season, 0));
         career = career.withCompetition(competition.withFixtures(fixtures)
                 .withNextFixtureId(competition.nextFixtureId() + fixtures.size()));
+        // Sponsors come first so the boards' idea of what a club takes in counts them
+        career = sponsors(career);
         career = targets(career);
         career = shopWindow(career);
-        career = sponsors(career);
         career = buildings(career);
         career = preSeason(career, news);
         career = career.withNews(List.of(new NewsItem(season, 0, "The " + season + " season is about to start")))
@@ -448,7 +449,8 @@ final class Rollover {
     }
 
     /**
-     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set.
+     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set. This runs
+     * after the sponsors are signed, because their fees are part of what a club expects to take in.
      */
     private Career targets(Career career) {
         Clubs clubs = new Clubs(repository, career);
@@ -461,9 +463,13 @@ final class Rollover {
             long price = career.money().ticketPrices().getOrDefault(clubId, tier.ticketPrice());
             long sponsors = career.money().sponsorships().getOrDefault(clubId, List.of()).stream()
                     .filter(s -> s.activeIn(career.season())).mapToLong(Sponsorship::annualFee).sum();
-            long gates = Math.round(clubs.capacity(clubId) * USUAL_FILL * price * HOME_DAYS);
+            long crowds = Math.round(clubs.capacity(clubId) * USUAL_FILL * HOME_DAYS);
+            // Gates alone left out the catering and memberships that come with them, so every board's wage budget
+            // sat far below the wages a club pays and every manager lost confidence for it each week
+            long gates = crowds * (price + tier.cateringPerHead());
+            long members = FinanceEngine.memberships(clubs.support(clubId)).amount();
             outlooks.add(new ClubOutlook(clubId, division, book.wageBill(clubId),
-                    tier.centralMoney() + sponsors + gates, career.money().finances().get(clubId).balance()));
+                    tier.centralMoney() + sponsors + gates + members, career.money().finances().get(clubId).balance()));
         }
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         List<SeasonTargets> targets = Board.setTargets(outlooks);

@@ -411,7 +411,8 @@ public final class MarketBook {
             refuse("They're out on loan");
         }
         if (!canSpare(contract.clubId(), playerId)) {
-            refuse("The club can't spare them");
+            refuse("The club can't spare them: it needs at least " + MarketRules.MIN_ROSTER
+                    + " players, a wicketkeeper and " + MarketRules.MIN_HOME_PLAYERS + " home players");
         }
         remove(playerId);
         return record(new Deal(DealType.RELEASE, playerId, contract.clubId(), 0, 0, 0));

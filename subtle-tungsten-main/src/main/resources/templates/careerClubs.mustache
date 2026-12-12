@@ -13,10 +13,10 @@
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5">{{division}}</h2>
-                <table class="table table-sm mb-0">
+                <div class="table-responsive"><table class="table table-sm mb-0">
                     <thead><tr><th>Club</th><th>Standing</th><th class="text-end">Titles</th><th class="text-end">Cups</th></tr></thead>
                     <tbody>{{#clubs}}<tr><td><a href="/career/clubs/{{id}}">{{name}}</a></td><td>{{reputation}}</td><td class="text-end">{{titles}}</td><td class="text-end">{{cups}}</td></tr>{{/clubs}}</tbody>
-                </table>
+                </table></div>
             </div>
         </section>
         {{/divisions}}

@@ -93,6 +93,14 @@ public class CareerService {
         return careers.get(clientId);
     }
 
+    /**
+     * @return whether the match is one the client's career is playing for them, which its pages lead back to
+     */
+    public boolean playsInCareer(UUID clientId, long matchId) {
+        return career(clientId).stream().flatMap(c -> c.own().stream())
+                .anyMatch(o -> !o.isSimulated() && o.matchId() == matchId);
+    }
+
     public boolean unsaved(UUID clientId) {
         return careers.unsaved(clientId);
     }
