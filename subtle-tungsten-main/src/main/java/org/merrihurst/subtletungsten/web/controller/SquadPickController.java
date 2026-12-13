@@ -199,11 +199,18 @@ public class SquadPickController {
     }
 
     private static String runs(CareerLine figures) {
-        return figures.innings() == 0 ? "-" : figures.runs() + " at " + SquadController.number(figures.battingAverage());
+        if (figures.innings() == 0) {
+            return "-";
+        }
+        return figures.dismissals() == 0 ? figures.runs() + ", never out"
+                : figures.runs() + " at " + SquadController.number(figures.battingAverage());
     }
 
     private static String wickets(CareerLine figures) {
-        return figures.ballsBowled() == 0 ? "-"
+        if (figures.ballsBowled() == 0) {
+            return "-";
+        }
+        return figures.wickets() == 0 ? "0"
                 : figures.wickets() + " at " + SquadController.number(figures.bowlingAverage());
     }
 

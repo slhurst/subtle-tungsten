@@ -40,6 +40,17 @@ class SquadPickCandidacyTest {
     }
 
     @Test
+    void aBatterNeverOutAndABowlerWithoutAWicketHaveNoAverage() {
+        LeaguePlayer player = Worlds.founded().market().players().getFirst();
+        CareerLine figures = new CareerLine(2, 2, 0, 75, 100, 50, 60, 40, 0, 0, 0, 0);
+        SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
+                new Candidate(player, new PlayerCondition(0, 0, 1, 0, 2), true),
+                new Selection(List.of(0), List.of(0), 0), 1, figures);
+        assertEquals("75, never out", candidacy.runs());
+        assertEquals("0", candidacy.wickets());
+    }
+
+    @Test
     void stylesAreInAScorebooksShorthand() {
         assertEquals("LHB, SLA", SquadPickController.style(Players.named("A").batting(50, BattingHand.LEFT)
                 .bowling(50, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN).build()));
