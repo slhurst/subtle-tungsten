@@ -17,12 +17,14 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -52,6 +54,13 @@ public class InningsSimulator {
      */
     static final double PROGRESS = 0.5;
 
+    /**
+     * The shortest and longest boundaries the detailed mode plays at, in whole metres, each as likely as the others:
+     * the range of the grounds in the static data, so that every size a match can be played at is calibrated.
+     */
+    static final int SHORTEST_BOUNDARY_M = 60;
+    static final int LONGEST_BOUNDARY_M = 76;
+
     private final TeamRepository teamRepository;
 
     public InningsSimulator(TeamRepository teamRepository) {
@@ -72,23 +81,24 @@ public class InningsSimulator {
 
     /**
      * Like {@link #massAnalysis(int, MatchType, Team, Team)}, but in detail: every ball is aimed, lands somewhere and is
-     * judged by where it did. Each innings has a pitch of its own, drawn as a match's is.
+     * judged by where it did. Each innings has a pitch of its own, drawn as a match's is, and a ground of its own, with
+     * a round boundary between {@link #SHORTEST_BOUNDARY_M} and {@link #LONGEST_BOUNDARY_M} metres away.
      */
     public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
                                                           Team battingTeam)
             throws ExecutionException, InterruptedException {
-        return analyse(bound, matchType, bowlingTeam, battingTeam, PitchPreparation::draw);
+        return analyse(bound, matchType, bowlingTeam, battingTeam, PitchPreparation::draw, InningsSimulator::ground);
     }
 
     /**
-     * {@link #detailedAnalysis(int, MatchType, Team, Team)} with every innings on the same pitch, to see what that pitch
-     * does.
+     * {@link #detailedAnalysis(int, MatchType, Team, Team)} with every innings on the same pitch at the reference
+     * ground, to see what that pitch does.
      */
     public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
                                                           Team battingTeam, PitchSurface surface)
             throws ExecutionException, InterruptedException {
         Objects.requireNonNull(surface, "surface");
-        return analyse(bound, matchType, bowlingTeam, battingTeam, _ -> surface);
+        return analyse(bound, matchType, bowlingTeam, battingTeam, _ -> surface, _ -> Boundary.REFERENCE);
     }
 
     /**
@@ -100,12 +110,28 @@ public class InningsSimulator {
                 teamRepository.getTeamByName("eng2016"));
     }
 
+    private InningsSimulatorResultWrapper analyse(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam,
+                                                  Function<RandomGenerator, PitchSurface> pitches)
+            throws ExecutionException, InterruptedException {
+        return analyse(bound, matchType, bowlingTeam, battingTeam, pitches, null);
+    }
+
+    /**
+     * @return a round boundary, each whole number of metres from {@link #SHORTEST_BOUNDARY_M} to
+     * {@link #LONGEST_BOUNDARY_M} as likely as the others
+     */
+    static Boundary ground(RandomGenerator random) {
+        return Boundary.round(random.nextInt(SHORTEST_BOUNDARY_M, LONGEST_BOUNDARY_M + 1));
+    }
+
     /**
      * @param pitches draws each innings' pitch if it's to be played in detail, or {@code null} not to model where balls
      *                land
+     * @param grounds draws each innings' boundary in detail, or {@code null} to play at the reference ground
      */
     private InningsSimulatorResultWrapper analyse(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam,
-                                                  Function<RandomGenerator, PitchSurface> pitches)
+                                                  Function<RandomGenerator, PitchSurface> pitches,
+                                                  Function<RandomGenerator, Boundary> grounds)
             throws ExecutionException, InterruptedException {
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
@@ -113,6 +139,7 @@ public class InningsSimulator {
 
         List<Innings> completed = new ArrayList<>(bound);
         List<PitchSurface> surfaces = new ArrayList<>(bound);
+        List<Boundary> boundaries = new ArrayList<>(bound);
 
         int seedForMax = 0;
         int maxRuns = 0;
@@ -122,7 +149,8 @@ public class InningsSimulator {
         List<Future<SimulationResult>> futures = new ArrayList<>(bound);
         try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
             for (int i = 0; i < bound; i++) {
-                futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType, pitches)));
+                futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType,
+                        pitches, grounds)));
             }
         }
         for (Future<SimulationResult> future : futures) {
@@ -132,6 +160,7 @@ public class InningsSimulator {
             Innings innings = simulationResult.innings;
             completed.add(innings);
             surfaces.add(simulationResult.surface);
+            boundaries.add(simulationResult.boundary);
             runs[i] = innings.getRuns();
             overs[i] = innings.getOvers().size();
 
@@ -149,13 +178,14 @@ public class InningsSimulator {
         System.out.printf("Took %dms to run %s innings%n", end - start, bound);
 
         System.out.println("\n===============     MAX    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, pitches,
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, pitches, grounds,
                 getBallCalculator(seedForMax, matchType)).innings, battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
-        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, pitches,
+        analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, pitches, grounds,
                 getBallCalculator(seedForMin, matchType)).innings, battingTeam);
-        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin, CalibrationReport.of(completed, surfaces));
+        return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin,
+                CalibrationReport.of(completed, surfaces, boundaries));
     }
 
     /**
@@ -165,22 +195,24 @@ public class InningsSimulator {
      * they would without form. Fielding and umpiring draw from generators split off the form's once the form is drawn,
      * for the same reason. The computer's captain asks for both sides' reviews.
      * <p>
-     * In detail, the generator that lands the balls, the one that draws the pitch and the one that places the shots
-     * are split off after those, in that order, so they move nothing else. The captain also sets fields in detail, which draws nothing; otherwise the sides have the
+     * In detail, the generator that lands the balls, the one that draws the pitch, the one that places the shots and
+     * the one that draws the ground are split off after those, in that order, so they move nothing else. The captain also sets fields in detail, which draws nothing; otherwise the sides have the
      * standard field throughout.
      */
     private static SimulationResult calculateParticularSeed(Team bowlingXi, Team battingXi, int seed,
                                                             MatchType matchType,
                                                             Function<RandomGenerator, PitchSurface> pitches,
+                                                            Function<RandomGenerator, Boundary> grounds,
                                                             BallCalculator ballCalculator) {
-        Play play = prepare(bowlingXi, battingXi, seed, ballCalculator, pitches);
+        Play play = prepare(bowlingXi, battingXi, seed, ballCalculator, pitches, grounds);
         Team bowlingTeam = play.bowlingTeam();
         Team battingTeam = play.battingTeam();
         OverCalculator overCalculator = play.overCalculator();
         PitchSurface surface = play.surface();
         // Both sides are captained by the same rules
         Captain captain = new RulebookCaptain();
-        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
+        InningsCalculator inningsCalculator = new InningsCalculator(overCalculator)
+                .at(new GroundEffect(play.boundary()));
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
@@ -202,7 +234,7 @@ public class InningsSimulator {
             captain.instructBatters(innings);
             calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
-        return new SimulationResult(seed, innings, surface);
+        return new SimulationResult(seed, innings, surface, play.boundary());
     }
 
     /**
@@ -252,7 +284,8 @@ public class InningsSimulator {
         if (bowlingXi.equals(battingXi)) {
             throw new IllegalArgumentException("A side can't play itself: " + battingXi.name());
         }
-        Play play = prepare(bowlingXi, battingXi, seed, getBallCalculator(seed, matchType), PitchPreparation::draw);
+        Play play = prepare(bowlingXi, battingXi, seed, getBallCalculator(seed, matchType), PitchPreparation::draw,
+                null);
         Team bowlingFirst = play.bowlingTeam();
         Team battingFirst = play.battingTeam();
         OverCalculator overCalculator = play.overCalculator();
@@ -279,7 +312,8 @@ public class InningsSimulator {
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
                 int before = ballsIn(innings);
-                inningsCalculator.on(PitchInPlay.of(match)).settingFields(stage).calculateNextOver(innings, bowler,
+                inningsCalculator.on(PitchInPlay.of(match)).settingFields(stage).at(GroundEffect.of(match.ground()))
+                        .calculateNextOver(innings, bowler,
                         captains, match.pitch(), stage.workload(), match.weatherNow());
                 // Otherwise the match would never end, and the whole analysis would wait on it for ever
                 if (ballsIn(innings) == before && innings.getStatus() != InningsStatus.COMPLETE) {
@@ -300,13 +334,15 @@ public class InningsSimulator {
      * The sides with their form, and an over calculator whose generators are split off the form's, as both
      * {@link #calculateParticularSeed} and {@link #playMatch} need them. Fielding and umpiring are split first, in that
      * order, so that fielding draws what it did before there were umpiring errors. In detail, the generator that lands
-     * the balls, the one that draws the pitch and the one that places the shots follow, in that order, so they move
-     * nothing else.
+     * the balls, the one that draws the pitch, the one that places the shots and the one that draws the ground follow,
+     * in that order, so they move nothing else.
      *
      * @param pitches draws the pitch if it's to be played in detail, or {@code null} not to model where balls land
+     * @param grounds draws the boundary in detail, or {@code null} to play at the reference ground
      */
     private static Play prepare(Team bowlingXi, Team battingXi, int seed, BallCalculator ballCalculator,
-                                Function<RandomGenerator, PitchSurface> pitches) {
+                                Function<RandomGenerator, PitchSurface> pitches,
+                                Function<RandomGenerator, Boundary> grounds) {
         SplittableRandom formRandom = new SplittableRandom(seed);
         Team bowlingTeam = Form.drawFor(bowlingXi, formRandom);
         Team battingTeam = Form.drawFor(battingXi, formRandom);
@@ -314,15 +350,18 @@ public class InningsSimulator {
         Umpiring umpiring = Umpiring.seeded(formRandom.split());
         if (pitches == null) {
             return new Play(bowlingTeam, battingTeam, new OverCalculator(ballCalculator, fielding, umpiring),
-                    PitchSurface.NEUTRAL);
+                    PitchSurface.NEUTRAL, Boundary.REFERENCE);
         }
         Delivering delivering = Delivering.seeded(formRandom.split());
         PitchSurface surface = pitches.apply(formRandom.split());
+        Strokeplay strokeplay = Strokeplay.seeded(formRandom.split());
+        Boundary boundary = grounds == null ? Boundary.REFERENCE : grounds.apply(formRandom.split());
         return new Play(bowlingTeam, battingTeam, new OverCalculator(ballCalculator, fielding, umpiring, delivering,
-                Strokeplay.seeded(formRandom.split())), surface);
+                strokeplay), surface, boundary);
     }
 
-    private record Play(Team bowlingTeam, Team battingTeam, OverCalculator overCalculator, PitchSurface surface) {
+    private record Play(Team bowlingTeam, Team battingTeam, OverCalculator overCalculator, PitchSurface surface,
+                        Boundary boundary) {
     }
 
     private void analyseInnings(Innings innings, Team battingTeam) {
@@ -377,12 +416,13 @@ public class InningsSimulator {
     }
 
     private record InningsCalculatorTask(int seed, Team bowlingTeam, Team battingTeam,
-                                         MatchType matchType, Function<RandomGenerator, PitchSurface> pitches)
+                                         MatchType matchType, Function<RandomGenerator, PitchSurface> pitches,
+                                         Function<RandomGenerator, Boundary> grounds)
             implements Callable<SimulationResult> {
 
         @Override
         public SimulationResult call() {
-            return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches,
+            return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches, grounds,
                     getBallCalculator(seed, matchType));
         }
     }
@@ -391,7 +431,7 @@ public class InningsSimulator {
         return new DesBallCalculator(seed);
     }
 
-    private record SimulationResult(int seed, Innings innings, PitchSurface surface) {
+    private record SimulationResult(int seed, Innings innings, PitchSurface surface, Boundary boundary) {
     }
 
     public record InningsSimulatorResultWrapper(int[] overs, int[] runs, int seedForMax, int seedForMin,

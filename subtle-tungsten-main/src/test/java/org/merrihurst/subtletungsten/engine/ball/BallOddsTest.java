@@ -236,6 +236,49 @@ class BallOddsTest {
         }
     }
 
+    /** A six factor only moves the line between the sixes and the fours, so the boundaries keep their share */
+    @Test
+    void sixFactorMovesOnlyTheSplitBetweenFoursAndSixes() {
+        BallOdds.Approach doubleSixes = new BallOdds.Approach(1, 1, 1, 2);
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(17);
+        int[] counts = new int[7];
+        int scoring = 0;
+        for (int i = 0; i < 400_000; i++) {
+            int runs = BallOdds.of(MatchType.TEST).runs(random, 0, doubleSixes);
+            if (runs > 0) {
+                counts[runs]++;
+                scoring++;
+            }
+        }
+        // TEST: 6s 2, 4s 30, 3s 2, 2s 20, 1s 64 out of 118; doubled sixes make it 4, 28 and the rest the same
+        int[] expected = {0, 64, 20, 2, 28, 0, 4};
+        for (int runs : new int[]{1, 2, 3, 4, 6}) {
+            assertEquals(expected[runs] / 118.0, (double) counts[runs] / scoring, 0.01, runs + "s");
+        }
+    }
+
+    @Test
+    void someBoundariesAreAlwaysFours() {
+        BallOdds.Approach allSixes = new BallOdds.Approach(1, 1, 1, 100);
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(17);
+        int fours = 0;
+        int sixes = 0;
+        for (int i = 0; i < 100_000; i++) {
+            int runs = BallOdds.of(MatchType.TWENTY_OVER).runs(random, 0, allSixes);
+            fours += runs == 4 ? 1 : 0;
+            sixes += runs == 6 ? 1 : 0;
+        }
+        assertEquals(BallOdds.MOST_SIX_SHARE, (double) sixes / (sixes + fours), 0.01);
+    }
+
+    @Test
+    void aFieldScalesTheSixesWithTheRest() {
+        BallOdds.Approach ground = new BallOdds.Approach(1, 1, 1.1, 1.2);
+        BallOdds.Approach scaled = new BallOdds.Approach(2, 1, 1.5, 1.5).withField(ground);
+        assertEquals(new BallOdds.Approach(2, 1, 1.5 * 1.1, 1.5 * 1.2), scaled);
+        assertEquals(scaled.sixFactor(), scaled.withWickets(2).sixFactor());
+    }
+
     @Test
     void gettingSetFadesOverTheFirstThirtyBalls() {
         for (MatchType matchType : MatchType.values()) {

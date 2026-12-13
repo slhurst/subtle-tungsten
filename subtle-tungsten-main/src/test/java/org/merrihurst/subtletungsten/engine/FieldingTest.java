@@ -7,8 +7,10 @@ import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -193,7 +195,7 @@ class FieldingTest {
     private static List<BallResult> toTheField(Team team, WicketType type, int chances) {
         Fielding fielding = Fielding.seeded(new SplittableRandom(11));
         return Stream.generate(() -> fielding.field(chance(type), team, team.players().getFirst(),
-                FieldEffect.of(SLIPS), null, null)).limit(chances).filter(BallResult::wicket).toList();
+                FieldEffect.of(SLIPS), null, null, GroundEffect.NEUTRAL)).limit(chances).filter(BallResult::wicket).toList();
     }
 
     @Test
@@ -252,10 +254,48 @@ class FieldingTest {
                 unplacedQuick + " vs " + unplacedSlow);
     }
 
+    private static long caughtInTheDeep(Team team, GroundEffect ground) {
+        Field defensive = FieldPreset.DEFENSIVE.field(InningsPhase.NONE, BowlingStyle.FAST);
+        FieldPlacement placement = FieldPlacement.of(defensive, team, team.players().getFirst());
+        Fielding fielding = Fielding.seeded(new SplittableRandom(11));
+        return Stream.generate(() -> fielding.field(chance(WicketType.CAUGHT), team, team.players().getFirst(),
+                        FieldEffect.of(defensive), null, null, ground)).limit(20_000).filter(BallResult::wicket)
+                .filter(b -> placement.positionOf(b.fielder()).map(at -> at.depth() == Depth.DEEP).orElse(false))
+                .count();
+    }
+
+    @Test
+    void theFieldersInTheDeepTakeMoreCatchesTheLongerTheBoundary() {
+        Team team = team(70, 70, 70);
+        long reference = caughtInTheDeep(team, GroundEffect.NEUTRAL);
+        long shortGround = caughtInTheDeep(team, new GroundEffect(Boundary.round(62)));
+        long longGround = caughtInTheDeep(team, new GroundEffect(Boundary.round(75)));
+        assertTrue(shortGround < reference && reference < longGround, shortGround + ", " + reference + ", " + longGround);
+        // Their weights fall by the ground's factor, but as their share of the catches was under a whole one, it falls
+        // by less
+        assertTrue(shortGround > 0.79 * reference, shortGround + " vs " + reference);
+    }
+
+    @Test
+    void withNoFieldSetTheGroundDoesNotChangeWhoCatchesIt() {
+        // Without a field nobody is known to be in the deep, so the odds' change to the wickets has no catchers to
+        // move them to, and the same draws pick the same fielders
+        Team team = team(70, 70, 70);
+        Fielding neutral = Fielding.seeded(new SplittableRandom(11));
+        Fielding longGround = Fielding.seeded(new SplittableRandom(11));
+        GroundEffect far = new GroundEffect(Boundary.round(75));
+        for (int i = 0; i < 2_000; i++) {
+            assertEquals(neutral.field(chance(WicketType.CAUGHT), team, team.players().getFirst(),
+                            new FieldEffect.Standard(), null, null, GroundEffect.NEUTRAL),
+                    longGround.field(chance(WicketType.CAUGHT), team, team.players().getFirst(),
+                            new FieldEffect.Standard(), null, null, far));
+        }
+    }
+
     private static List<BallResult> aimedAt(Team team, WicketType type, Zone towards, int chances) {
         Fielding fielding = Fielding.seeded(new SplittableRandom(11));
         return Stream.generate(() -> fielding.field(chance(type), team, team.players().getFirst(),
-                FieldEffect.of(SLIPS), null, towards)).limit(chances).filter(BallResult::wicket).toList();
+                FieldEffect.of(SLIPS), null, towards, GroundEffect.NEUTRAL)).limit(chances).filter(BallResult::wicket).toList();
     }
 
     @Test

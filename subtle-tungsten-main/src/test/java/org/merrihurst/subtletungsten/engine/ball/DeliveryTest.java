@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -30,7 +31,7 @@ class DeliveryTest {
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
                         BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
                         FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null,
-                        Landing.NEUTRAL, FieldEffect.STANDARD, null),
+                        Landing.NEUTRAL, FieldEffect.STANDARD, null, GroundEffect.NEUTRAL),
                 Delivery.of(BOWLER, BATTER, MatchType.TEST));
     }
 
@@ -44,14 +45,15 @@ class DeliveryTest {
                 new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE), PitchAttributes.FRESH);
         FieldEffect field = FieldEffect.of(
                 FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST));
+        GroundEffect ground = new GroundEffect(Boundary.round(62));
         Delivery changed = Delivery.of(BOWLER, BATTER, MatchType.FIFTY_OVER)
                 .withAggression(BattingAggression.ATTACK).withPitch(PitchAttributes.WORN).withBatterState(state)
                 .withBallAge(63).withFatigue(2.5).withKeeping(85).withPressure(pressure).withWeather(weather)
                 .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER).withLanding(landing)
-                .withField(field).withTowards(Zone.COVER);
+                .withField(field).withTowards(Zone.COVER).withGround(ground);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing,
-                field, Zone.COVER),
+                field, Zone.COVER, ground),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }
@@ -68,6 +70,7 @@ class DeliveryTest {
         assertThrows(NullPointerException.class, () -> ball.withPressure(null));
         assertThrows(NullPointerException.class, () -> ball.withWeather(null));
         assertThrows(NullPointerException.class, () -> ball.withPhase(null));
+        assertThrows(NullPointerException.class, () -> ball.withGround(null));
         assertThrows(NullPointerException.class, () -> ball.withLanding(null));
         assertThrows(NullPointerException.class, () -> ball.withField(null));
         assertThrows(NullPointerException.class, () -> FieldEffect.of(null));

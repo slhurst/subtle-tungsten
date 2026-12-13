@@ -82,6 +82,12 @@ final class BallOdds {
     static final int BALLS_SET_AFTER_A_BREAK = 20;
 
     /**
+     * The most of the boundaries' share of a scoring draw that a six factor can give to sixes, so that however short a
+     * ground's boundary, some of its boundaries are still fours.
+     */
+    static final double MOST_SIX_SHARE = 0.75;
+
+    /**
      * How many balls a batter can face before their concentration starts to go.
      */
     static final int CONCENTRATION_LASTS = 150;
@@ -202,7 +208,7 @@ final class BallOdds {
             double wicketFactor = setWicketFactor * (1 + (NEW_BATTER_WICKET_RISK - 1) * unsettled);
             double scoringFactor = setScoringFactor * (1 - (1 - NEW_BATTER_SCORING) * unsettled);
             return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor() * scoringFactor,
-                    approach.boundaryFactor());
+                    approach.boundaryFactor(), approach.sixFactor());
         }
     }
 
@@ -234,7 +240,7 @@ final class BallOdds {
         double wicketFactor = concentration(batter.ballsFaced()) * (1 + (NERVES_WICKET_RISK - 1) * nerves);
         double scoringFactor = 1 - (1 - NERVES_SCORING) * nerves;
         return new Approach(set.wicketFactor() * wicketFactor, set.scoringFactor() * scoringFactor,
-                set.boundaryFactor());
+                set.boundaryFactor(), set.sixFactor());
     }
 
     /**
@@ -302,7 +308,7 @@ final class BallOdds {
             double relief = SETTLED_PARTNERSHIP_RELIEF * Math.min(pressure.partnershipBalls() / (double) settledBalls, 1);
             double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing) * (1 - relief);
             return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor(),
-                    approach.boundaryFactor());
+                    approach.boundaryFactor(), approach.sixFactor());
         }
     }
 
@@ -551,7 +557,7 @@ final class BallOdds {
         // A neutral approach draws exactly as before, so seeded results don't change
         double numberOfRunsDecider = approach.boundaryFactor() == 1 ? random.nextInt(runOdds.outOf())
                 : boundaryWeighted(random, approach.boundaryFactor());
-        if (numberOfRunsDecider < runOdds.sixBelow()) {
+        if (numberOfRunsDecider < sixBelow(approach.sixFactor())) {
             return 6;
         } else if (numberOfRunsDecider < runOdds.fourBelow()) {
             return 4;
@@ -562,6 +568,25 @@ final class BallOdds {
         } else {
             return 1;
         }
+    }
+
+    /**
+     * @return where the line between sixes and fours falls for a ball whose share of sixes among the boundaries is
+     * {@code sixFactor} times the format's. The boundaries keep their share of the draw, so a draw that was a 4 or a 6
+     * still is one, and only which of the two changes. A factor of exactly 1 leaves the format's own line, so seeded
+     * results don't change
+     */
+    private double sixBelow(double sixFactor) {
+        if (sixFactor == 1) {
+            return runOdds.sixBelow();
+        }
+        if (sixFactor < 1) {
+            return runOdds.sixBelow() * sixFactor;
+        }
+        // Never below the format's own line, so that a factor over 1 never gives fewer sixes, even if a format's
+        // share were ever over the cap
+        return Math.max(runOdds.sixBelow(), Math.min(runOdds.sixBelow() * sixFactor,
+                runOdds.fourBelow() * MOST_SIX_SHARE));
     }
 
     /**
@@ -630,25 +655,34 @@ final class BallOdds {
      * @param wicketFactor   multiplies the chance of a wicket
      * @param scoringFactor  multiplies the chance of scoring off a ball
      * @param boundaryFactor multiplies the share of scoring balls that go for 4 or 6
+     * @param sixFactor      multiplies the share of those 4s and 6s that are 6s (see {@link #sixBelow})
      */
-    record Approach(double wicketFactor, double scoringFactor, double boundaryFactor) {
+    record Approach(double wicketFactor, double scoringFactor, double boundaryFactor, double sixFactor) {
         static final Approach NEUTRAL = new Approach(1, 1, 1);
 
         /**
-         * @return the scoring and boundary odds of this approach scaled by {@code field}'s, for the runs off a ball
-         * bowled with that field, or by a batter with that {@link BallOdds#power power}. The wicket factor stays this
-         * one's, as {@link #wicket(RandomGenerator, double, Approach, double)} applies the field's itself.
+         * An approach that leaves the split between 4s and 6s as the format has it.
+         */
+        Approach(double wicketFactor, double scoringFactor, double boundaryFactor) {
+            this(wicketFactor, scoringFactor, boundaryFactor, 1);
+        }
+
+        /**
+         * @return the scoring, boundary and six odds of this approach scaled by {@code field}'s, for the runs off a ball
+         * bowled with that field, at that ground, or by a batter with that {@link BallOdds#power power}. The wicket
+         * factor stays this one's, as {@link #wicket(RandomGenerator, double, Approach, double)} applies the field's
+         * itself.
          */
         Approach withField(Approach field) {
             return new Approach(wicketFactor, scoringFactor * field.scoringFactor(),
-                    boundaryFactor * field.boundaryFactor());
+                    boundaryFactor * field.boundaryFactor(), sixFactor * field.sixFactor());
         }
 
         /**
          * @return this approach with the chance of a wicket multiplied by {@code factor}
          */
         Approach withWickets(double factor) {
-            return new Approach(wicketFactor * factor, scoringFactor, boundaryFactor);
+            return new Approach(wicketFactor * factor, scoringFactor, boundaryFactor, sixFactor);
         }
 
         /**

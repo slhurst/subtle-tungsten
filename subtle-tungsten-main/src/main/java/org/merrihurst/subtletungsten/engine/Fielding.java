@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.CatchingWeights;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -49,16 +51,6 @@ public final class Fielding {
      */
     static final double STUMPING_MISSED = 0.15;
 
-    /**
-     * Who takes a catch when the side has a keeper: they stand behind the edge, so take about a quarter of them.
-     */
-    private static final int KEEPER_CATCHES_ONE_IN = 4;
-
-    /**
-     * With a field set, how often a catch the keeper doesn't take is the bowler's own.
-     */
-    private static final int CAUGHT_AND_BOWLED_ONE_IN = 20;
-
     private final Supplier<RandomGenerator> random;
 
     private Fielding(Supplier<RandomGenerator> random) {
@@ -103,17 +95,19 @@ public final class Fielding {
      * the {@linkplain BallResult#missed() chance missed}
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler) {
-        return field(ball, bowlingTeam, bowler, FieldEffect.STANDARD, null, null);
+        return field(ball, bowlingTeam, bowler, FieldEffect.STANDARD, null, null, GroundEffect.NEUTRAL);
     }
 
     /**
-     * As {@link #field(BallResult, Team, Player)}, to the field the ball was bowled to.
+     * As {@link #field(BallResult, Team, Player)}, to the field the ball was bowled to, at the ground it was played
+     * at. A short boundary leaves the fielders in the deep fewer catches, and a long one more (see
+     * {@link CatchingWeights}), but only with a field set, as otherwise nobody is known to be in the deep.
      *
      * @param trajectory the ball's path, or {@code null} if it wasn't modelled
      * @param towards    the zone the shot was aimed at, or {@code null} if it wasn't modelled
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
-                     Zone towards) {
+                     Zone towards, GroundEffect ground) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -121,7 +115,7 @@ public final class Fielding {
         WicketType type = ball.wicketType();
         Player keeper = bowlingTeam.wicketkeeper();
         boolean keeperTakes = keeper != null
-                && (type == WicketType.STUMPED || (type == WicketType.CAUGHT && random.nextInt(KEEPER_CATCHES_ONE_IN) == 0));
+                && (type == WicketType.STUMPED || (type == WicketType.CAUGHT && random.nextInt(CatchingWeights.KEEPER_CATCHES_ONE_IN) == 0));
         Player fielder;
         int rating;
         if (keeperTakes) {
@@ -130,7 +124,7 @@ public final class Fielding {
             rating = keeper.fielding().keeping();
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
             fielder = inTheField(random, ball, FieldPlacement.of(field, bowlingTeam, bowler), bowlingTeam, bowler,
-                    trajectory, towards);
+                    trajectory, towards, ground.deepCatchFactor());
             rating = fielder.fielding().fielding();
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
@@ -157,7 +151,8 @@ public final class Fielding {
      * @return who takes the catch or makes the run out, with a field set. The keeper's catches are decided already
      */
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
-                                     Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards) {
+                                     Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards,
+                                     double deepCatches) {
         if (ball.wicketType() != WicketType.CAUGHT) {
             // Whoever stands in the ring or the deep where it was hit, as close catchers are left out either way
             List<Player> there = towards == null ? List.of() : Strokeplay.in(placement, towards).stream()
@@ -170,19 +165,14 @@ public final class Fielding {
                     .filter(p -> placement.positionOf(p).map(at -> at.depth() != Depth.CLOSE).orElse(true))
                     .toList(), p -> p.fielding().speed());
         }
-        if (random.nextInt(CAUGHT_AND_BOWLED_ONE_IN) == 0) {
+        if (random.nextInt(CatchingWeights.CAUGHT_AND_BOWLED_ONE_IN) == 0) {
             return bowler;
         }
         int[] shots = ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),
                 bowler.bowlingAttributes().speedInMph());
         List<Position> positions = List.copyOf(placement.players().keySet());
-        double[] weights = positions.stream()
-                .mapToDouble(at -> shots[at.zone().ordinal()] * catchingWeight(at.depth()))
-                .toArray();
         // With nobody but close catchers where it was aimed, it's caught as if it hadn't been aimed
-        if (towards != null && positions.stream().anyMatch(at -> at.depth() != Depth.CLOSE && at.zone() == towards)) {
-            weights = aimed(positions, shots, towards);
-        }
+        double[] weights = CatchingWeights.of(positions, shots, towards, deepCatches);
         double draw = random.nextDouble() * Arrays.stream(weights).sum();
         int i = 0;
         while (i < weights.length - 1 && draw >= weights[i]) {
@@ -190,29 +180,6 @@ public final class Fielding {
             i++;
         }
         return placement.players().get(positions.get(i));
-    }
-
-    /**
-     * The catching weights when the shot was aimed at a zone. The close catchers keep theirs, as edges go where they
-     * go. The zone's other fielders are each weighted by every shot rather than by their zone's share, so that over
-     * the zones a shot is aimed at, each takes about the share of the catches they did without a direction. That's
-     * per fielder, so a zone with two of them takes twice the catches from the close catchers that a zone with one
-     * does, as two fielders there would.
-     */
-    private static double[] aimed(List<Position> positions, int[] shots, Zone towards) {
-        double total = Arrays.stream(shots).sum();
-        return positions.stream()
-                .mapToDouble(at -> at.depth() == Depth.CLOSE ? shots[at.zone().ordinal()] * catchingWeight(at.depth())
-                        : at.zone() == towards ? total : 0)
-                .toArray();
-    }
-
-    /**
-     * How many more catches come to a fielder this close than to one in the same direction further out: edges and
-     * bat-pad chances go to the close catchers.
-     */
-    private static int catchingWeight(Depth depth) {
-        return depth == Depth.CLOSE ? 4 : 1;
     }
 
     /**

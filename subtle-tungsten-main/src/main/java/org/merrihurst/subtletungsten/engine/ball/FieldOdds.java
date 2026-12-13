@@ -72,12 +72,44 @@ final class FieldOdds {
         if (delivery.field() instanceof FieldEffect.Standard) {
             return BallOdds.inPhase(delivery.phase());
         }
-        int[] weights = switch (delivery.landing()) {
+        return of(delivery.field(), delivery.phase(), bowling.style(), weights(delivery), delivery.towards());
+    }
+
+    private static int[] weights(Delivery delivery) {
+        return switch (delivery.landing()) {
             case Landing.Neutral _ -> USUAL;
             case Landing.Pitched pitched -> ShotZones.shots(pitched.trajectory(),
-                    delivery.batter().battingAttributes().hand(), bowling.speedInMph());
+                    delivery.batter().battingAttributes().hand(), delivery.bowler().bowlingAttributes().speedInMph());
         };
-        return of(delivery.field(), delivery.phase(), bowling.style(), weights, delivery.towards());
+    }
+
+    /**
+     * @return the share of the catches off this ball that would be taken in the deep, as {@code Fielding} shares them
+     * out (see {@link CatchingWeights}): none unless a deep fielder stands where the shot goes, judged by its landing
+     * and aim. With no field set, the standard field's fielders count
+     */
+    static double caughtInTheDeep(Delivery delivery) {
+        return caughtInTheDeep(fieldOf(delivery), weights(delivery), delivery.towards());
+    }
+
+    /**
+     * Like {@link #caughtInTheDeep(Delivery)}, against the usual spread of shots, for a calculator that ignores the
+     * landing and the aim.
+     */
+    static double caughtInTheDeepUsually(Delivery delivery) {
+        return caughtInTheDeep(fieldOf(delivery), USUAL, null);
+    }
+
+    private static Field fieldOf(Delivery delivery) {
+        return switch (delivery.field()) {
+            case FieldEffect.Placed(Field field) -> field;
+            case FieldEffect.Standard _ -> FieldPreset.STANDARD.field(delivery.phase(),
+                    delivery.bowler().bowlingAttributes().style());
+        };
+    }
+
+    private static double caughtInTheDeep(Field field, int[] weights, Zone towards) {
+        return CatchingWeights.inTheDeep(field, weights, towards);
     }
 
     /**

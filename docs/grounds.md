@@ -33,6 +33,12 @@ The ground is saved in format 15, and format 14 matches still load, at the neutr
 knows a match, as with a reel watched after its week, the 3D gets the match's own rope (`Occasion.plain`), but not
 its stands, crowd or stakes, because only the career has those.
 
+Step 2 is done. The rope's distance changes the odds in every calculator (`GroundEffect`, `GroundOdds`): at 62 m
+there are about a third more sixes than at 68 m, and at 74 m nearly a third fewer, with catches in the deep about a
+fifth fewer and 13–15% more. `Fielding` does change after all: it shares out catches by the same `CatchingWeights` as
+the odds, so it can scale the deep fielders' weights by the ground, or the catches the odds add would go to anyone.
+The simulator's detailed mode plays at round grounds from 60 m to 76 m.
+
 Step 4 is done. At its own ground a side's bowlers know the pitch's hidden patches from the first ball, a visiting
 captain winning the toss can tell only a green seamer from a balanced pitch, and the minds take a small edge off the
 visitors' bowling and add it to the home side's (`MatchMinds.homeEdge`: 0.6 rating points in a long match, 1.2 in a
@@ -264,7 +270,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    carrying the ground (`Clubs.venue`), and format 15. When the career can't say more, the 3D occasion falls back to
    the match's own rope (`Occasion.plain`), so a reel watched later at least has the right boundary. Nothing plays
    differently yet.
-2. **The boundary's size in the odds.** `GroundEffect`, `Delivery.ground`, `Conditions.ground`, the six factor and
+2. **The boundary's size in the odds (done).** `GroundEffect`, `Delivery.ground`, `Conditions.ground`, the six factor and
    the deep-catch factor in `BallOdds`, and every calculator using them. The simulator's detailed mode plays at a
    spread of grounds, and `CalibrationReport` gains 4s, 6s and catches in the deep per innings by boundary band. Tune
    until the reference ground matches today and the bands look right: roughly a third more sixes at 62 m than at 68 m
