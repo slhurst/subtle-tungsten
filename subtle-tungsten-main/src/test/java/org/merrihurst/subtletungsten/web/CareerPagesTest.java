@@ -169,9 +169,15 @@ class CareerPagesTest {
         assertTrue(end.contains("action=\"/career/afterMatch\"") && !end.contains("New match"), end);
         String week = "Season 2027, week ";
         String after = post("/career/afterMatch", "matchId=" + matchId).body();
+        // The club's other fixture of the week, if it has one, holds the week up until it's simulated too
+        if (after.contains("id=\"simulateFixture\"")) {
+            String other = after.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+            after = post("/career/simulate", "fixtureId=" + other).body();
+        }
+        assertTrue(after.contains("id=\"latestResults\""), after);
         String weekAfter = after.replaceAll("(?s).*" + week + "(\\d+).*", "$1");
-        // The club's other fixture of the week, if it has one, holds the week up; otherwise it's been played
-        assertTrue(after.contains("id=\"simulateFixture\"") || after.contains("id=\"latestResults\""), after);
+        // Once the week is played the match is no longer the career's, so an end page left open can't move it on
+        assertFalse(get("/afterInnings?matchId=" + matchId).contains("action=\"/career/afterMatch\""));
         assertTrue(post("/career/afterMatch", "matchId=" + matchId).body().contains(week + weekAfter + "<"),
                 "asking again doesn't move the career on");
     }
