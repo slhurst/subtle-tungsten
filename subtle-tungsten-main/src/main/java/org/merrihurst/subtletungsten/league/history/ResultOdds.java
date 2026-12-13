@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 
@@ -39,7 +40,7 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
     static final double ONE_DAY_SCALE = 9;
     static final double T20_SCALE = 10;
     static final double THREE_DAY_DRAWS = 1.7;
-    static final double HOME_SHARE = 0.53;
+    static final double HOME_SHARE = MatchMinds.HOME_SHARE;
     private static final double HOME_SHIFT = Math.log(HOME_SHARE / (1 - HOME_SHARE));
     private static final double DRAW_AT_45 = 0.48;
     private static final double DRAW_SLOPE = 0.0068;

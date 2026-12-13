@@ -102,6 +102,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         Pressure sharedPressure = pressure;
         double groundEdge = groundEdge(innings, homeTeamId);
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
+        // The batting side's edge is the opposite of the bowling side's. Nothing reads it while they bat, but it keeps
+        // every mind's view of the ground the same whichever end of the innings it's built from
         SideMinds batting = new SideMinds(innings.getBattingTeam(), battingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge,
                         batters.getOrDefault(p, BatterState.NEW), sharedPressure));
@@ -115,7 +117,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * The bowling rating points a side's bowlers gain at their own ground, and its visitors' bowlers lose there (see
      * {@link PlayerMind#bowlingRatingLost()}), so that a home side wins {@link #HOME_SHARE} of its decided matches.
      * Knowing the pitch's hidden patches and its type at the toss is worth half a point of that share by itself. A
-     * point of edge is worth most in a long match, where it counts for more balls, and least in a 50-over match.
+     * point of edge counts for more balls in a long match, so the edge is smallest there, and largest in a 50-over
+     * match, where a point does least.
      */
     public static double homeEdge(MatchType type) {
         return switch (type) {

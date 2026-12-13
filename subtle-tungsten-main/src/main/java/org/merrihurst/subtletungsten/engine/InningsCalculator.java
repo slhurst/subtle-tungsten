@@ -82,7 +82,8 @@ public class InningsCalculator {
      * the visitors' bowl a little worse (see {@link MatchMinds#homeEdge}). Without it, the ground is neither side's
      */
     public InningsCalculator at(MatchGround ground) {
-        return new InningsCalculator(overCalculator, landingOn, fieldsFor, ground.homeTeamId());
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor,
+                Objects.requireNonNull(ground, "ground").homeTeamId());
     }
 
     /**
