@@ -1,0 +1,279 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
+import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Stand;
+import org.merrihurst.subtletungsten.persistence.CareerStore;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CareerOccasionsTest {
+
+    private static final long MATCH_ID = 7;
+
+    /** A store that keeps nothing, and can be made unreadable. */
+    private static final class Forgetful implements CareerStore {
+        boolean unreadable;
+
+        @Override
+        public Optional<StoredSnapshot> latest(String clientId) {
+            if (unreadable) {
+                throw new CareerStoreException("can't read");
+            }
+            return Optional.empty();
+        }
+
+        @Override
+        public void save(String clientId, StoredSnapshot snapshot, List<StoredResult> toAdd) {
+            // Nothing is kept
+        }
+
+        @Override
+        public List<StoredResult> results(String clientId, int season) {
+            return List.of();
+        }
+
+        @Override
+        public void delete(String clientId) {
+            // There's nothing to delete
+        }
+    }
+
+    private final Forgetful store = new Forgetful();
+    private final CareerRepository careers = new CareerRepository(store);
+    private final CareerOccasions occasions = new CareerOccasions(careers, Worlds.CLUBS);
+    private final UUID client = UUID.randomUUID();
+
+    /** The founded career in its first week, when the user has a fixture to play. */
+    private final Career weekOne = Worlds.ENGINE.advance(Worlds.founded(), _ -> Optional.empty()).career();
+
+    /** The career with the fixture being played in match {@value #MATCH_ID}, and the match. */
+    private record Played(Career career, Fixture fixture, Match match) {
+    }
+
+    private Played play(Career career, Fixture fixture) {
+        CareerEngine.OwnMatch prepared = Worlds.ENGINE.prepareOwn(career, fixture.id());
+        Match match = new Match(MATCH_ID, ImmutableList.of(), prepared.playerTeam(), prepared.opposition(),
+                prepared.type(), null, prepared.weather());
+        return new Played(Worlds.ENGINE.linked(career, prepared, MATCH_ID), fixture, match);
+    }
+
+    private Played playFirst(Career career) {
+        return play(career, Worlds.ENGINE.own(career).getFirst());
+    }
+
+    /** How many the placed stand seats, from its length and rows. */
+    private static double seats(MomentGround ground, MomentStand stand) {
+        return Math.toRadians(stand.toDeg() - stand.fromDeg()) * (ground.boundaryM() + 6) * 2 * stand.rows();
+    }
+
+    @Test
+    void aFixturesMatchIsPlayedAtTheHomeClubsGround() {
+        Played played = playFirst(weekOne);
+        Fixture fixture = played.fixture();
+        Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
+        Ground home = clubs.ground(fixture.homeClubId());
+
+        Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
+        MomentGround ground = occasion.ground();
+
+        assertEquals(home.boundaryMetres(), ground.boundaryM());
+        assertEquals(home.boundaryMetres(), occasion.boundaryM());
+        assertEquals(home.stands().stream().map(Stand::name).toList(),
+                ground.stands().stream().map(MomentStand::name).toList());
+        for (int i = 0; i < home.stands().size(); i++) {
+            MomentStand stand = ground.stands().get(i);
+            assertEquals(StandState.OPEN, stand.state());
+            assertEquals(home.stands().get(i).capacity(), seats(ground, stand), home.stands().get(i).capacity() * 0.03,
+                    stand.name() + " is the size of its capacity");
+        }
+        assertEquals(home.floodlights() ? Floodlights.OFF : Floodlights.NONE, ground.floodlights(),
+                "a four-day or 50-over match is played by day");
+        assertNull(ground.sky(), "the sky is the match's as it goes on");
+        assertNull(ground.light());
+        assertEquals(Stakes.NONE, occasion.stakes(), "nothing rides on the first match of a season");
+    }
+
+    @Test
+    void theCrowdIsTheFixturesInTheClubsColours() {
+        Played played = playFirst(weekOne);
+        Fixture fixture = played.fixture();
+        Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
+        Club home = clubs.club(fixture.homeClubId());
+        Club away = clubs.club(fixture.awayClubId());
+        int capacity = clubs.capacity(fixture.homeClubId());
+        double expected = AttendanceModel.expectedDemand(
+                WeeklyMoney.matchDay(played.career(), clubs, fixture, played.match().weather(), 0, false));
+
+        MomentGround ground = occasions.of(played.career(), played.match()).orElseThrow().ground();
+
+        assertEquals(home.colour(), ground.crowd().home());
+        assertEquals(away.colour(), ground.crowd().away());
+        assertTrue(ground.crowd().homeShare() >= 0.6 && ground.crowd().homeShare() <= 0.9);
+        double fill = Math.min(1, expected / capacity);
+        assertTrue(fill > 0, "somebody comes");
+        for (MomentStand stand : ground.stands()) {
+            assertEquals(fill, stand.fill(), 0.006);
+        }
+    }
+
+    @Test
+    void theUsersSideWearsItsClubsColoursHomeOrAway() {
+        Played played = playFirst(weekOne);
+        Fixture fixture = played.fixture();
+        Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
+        int mine = played.career().userClub().getAsInt();
+        Club own = clubs.club(mine);
+        Club other = clubs.club(fixture.homeClubId() == mine ? fixture.awayClubId() : fixture.homeClubId());
+
+        Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
+
+        assertEquals(new Occasion.Colours(own.colour(), own.trim()), occasion.player());
+        assertEquals(new Occasion.Colours(other.colour(), other.trim()), occasion.opposition());
+
+        // The same fixture seen from the other dressing room
+        Match swapped = new Match(MATCH_ID, ImmutableList.of(), played.match().opposingTeam(),
+                played.match().playerTeam(), played.match().type(), null, played.match().weather());
+        Occasion theirs = occasions.of(played.career(), swapped).orElseThrow();
+        assertEquals(occasion.player(), theirs.opposition());
+        assertEquals(occasion.opposition(), theirs.player());
+    }
+
+    @Test
+    void aStandBeingExtendedIsClosedAndANewOneIsGoingUp() {
+        Played played = playFirst(weekOne);
+        int home = played.fixture().homeClubId();
+        Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
+        Ground ground = clubs.ground(home);
+        String extended = ground.stands().getFirst().name();
+        Stadium building = Stadium.of(ground).start(BuildingProject.extendStand(extended, 500))
+                .start(BuildingProject.newStand("New Stand", 1_200)).start(BuildingProject.hospitality(2));
+        Map<Integer, Stadium> stadiums = new HashMap<>(played.career().money().stadiums());
+        stadiums.put(home, building);
+        Career career = played.career().withMoney(played.career().money().withStadiums(stadiums));
+
+        MomentGround dressed = occasions.of(career, played.match()).orElseThrow().ground();
+
+        assertEquals(ground.stands().size() + 1, dressed.stands().size());
+        MomentStand closed = dressed.stands().getFirst();
+        assertEquals(extended, closed.name());
+        assertEquals(StandState.CLOSED, closed.state());
+        assertEquals(0, closed.fill());
+        MomentStand going = dressed.stands().getLast();
+        assertEquals("New Stand", going.name());
+        assertEquals(StandState.BUILDING, going.state());
+        assertEquals(0, going.fill());
+        // With no room left round the rope it's made deeper, which rounds its rows up
+        assertTrue(seats(dressed, going) > 1_180 && seats(dressed, going) < 1_320, "it's the size it will be");
+        dressed.stands().subList(1, dressed.stands().size() - 1)
+                .forEach(stand -> assertEquals(StandState.OPEN, stand.state()));
+        assertEquals(ground.floodlights() ? Floodlights.OFF : Floodlights.NONE, dressed.floodlights(),
+                "other work changes nothing that's seen");
+    }
+
+    @Test
+    void aT20AtAGroundWithFloodlightsIsPlayedUnderThem() {
+        Played played = playFirst(weekOne);
+        Fixture first = played.fixture();
+        // The same clubs meet in a league T20, at a ground that has had floodlights put up
+        Fixture t20 = new Fixture(first.id(), first.season(), first.week(), CompetitionFormat.T20, first.division(),
+                0, first.homeClubId(), first.awayClubId(), false);
+        List<Fixture> fixtures = new ArrayList<>(played.career().competition().fixtures());
+        fixtures.replaceAll(fixture -> fixture.id() == first.id() ? t20 : fixture);
+        Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
+        Ground ground = clubs.ground(first.homeClubId());
+        Ground lit = new Ground(ground.clubId(), ground.name(), ground.stands(), true, ground.pavilion(),
+                ground.hospitalityBoxes(), ground.pitchLeaning(), ground.boundaryMetres());
+        Map<Integer, Stadium> stadiums = new HashMap<>(played.career().money().stadiums());
+        stadiums.put(first.homeClubId(), Stadium.of(lit));
+        Career career = played.career().withCompetition(played.career().competition().withFixtures(fixtures))
+                .withMoney(played.career().money().withStadiums(stadiums));
+
+        Occasion occasion = occasions.of(career, played.match()).orElseThrow();
+
+        assertTrue(occasion.dayNight());
+        assertEquals(Floodlights.ON, occasion.ground().floodlights());
+
+        stadiums.put(first.homeClubId(), Stadium.of(new Ground(ground.clubId(), ground.name(), ground.stands(),
+                false, ground.pavilion(), ground.hospitalityBoxes(), ground.pitchLeaning(),
+                ground.boundaryMetres())));
+        Occasion unlit = occasions.of(career.withMoney(career.money().withStadiums(stadiums)), played.match())
+                .orElseThrow();
+        assertEquals(false, unlit.dayNight(), "without lights it's played by day");
+        assertEquals(Floodlights.NONE, unlit.ground().floodlights());
+    }
+
+    @Test
+    void aCupFinalIsAtHeadquartersWithBothClubsSupporters() {
+        Played played = playFirst(weekOne);
+        Fixture first = played.fixture();
+        Fixture cupFinal = new Fixture(first.id(), first.season(), first.week(), CompetitionFormat.ONE_DAY, null, 9,
+                first.homeClubId(), first.awayClubId(), true);
+        List<Fixture> fixtures = new ArrayList<>(played.career().competition().fixtures());
+        fixtures.replaceAll(fixture -> fixture.id() == first.id() ? cupFinal : fixture);
+        Career career = played.career().withCompetition(played.career().competition().withFixtures(fixtures));
+        Ground headquarters = Worlds.CLUBS.headquarters();
+
+        Occasion occasion = occasions.of(career, played.match()).orElseThrow();
+
+        assertEquals(headquarters.boundaryMetres(), occasion.ground().boundaryM());
+        assertEquals(headquarters.stands().stream().map(Stand::name).toList(),
+                occasion.ground().stands().stream().map(MomentStand::name).toList());
+        assertEquals(0.5, occasion.ground().crowd().homeShare());
+        assertEquals(FixtureStakes.CUP_FINAL, occasion.stakes());
+    }
+
+    @Test
+    void aMatchThatIsNotOneOfTheCareersFixturesIsPlain() {
+        Played played = playFirst(weekOne);
+        Match another = new Match(MATCH_ID + 1, ImmutableList.of(), played.match().playerTeam(),
+                played.match().opposingTeam(), played.match().type());
+        assertEquals(Optional.empty(), occasions.of(played.career(), another));
+        assertEquals(Optional.empty(), occasions.of(weekOne, played.match()), "nor before the fixture is being played");
+        Career simulated = Worlds.ENGINE.simulateOwn(weekOne, played.fixture().id());
+        assertEquals(Optional.empty(), occasions.of(simulated, played.match()), "nor one played for the user");
+    }
+
+    @Test
+    void aClientsMatchIsDressedFromTheirCareer() {
+        Played played = playFirst(weekOne);
+        assertSame(Occasion.PLAIN, occasions.of(client, played.match()), "a client without a career");
+
+        careers.start(client, played.career());
+
+        Occasion occasion = occasions.of(client, played.match());
+        assertEquals(occasions.of(played.career(), played.match()).orElseThrow(), occasion);
+        assertEquals(played.career(), careers.get(client).orElseThrow(), "reading it changes nothing");
+    }
+
+    @Test
+    void aCareerThatCannotBeReadLeavesTheMatchPlain() {
+        store.unreadable = true;
+        assertSame(Occasion.PLAIN, occasions.of(client, playFirst(weekOne).match()));
+    }
+}

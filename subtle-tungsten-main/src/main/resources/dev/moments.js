@@ -16,7 +16,8 @@
 
 const STUMPS_Z = 10.06;
 const CREASE_Z = STUMPS_Z - 1.22;
-const ROPE = 64;
+// Where the rope is, which is the chosen ground's when one is chosen
+let ROPE = 64;
 const GRAVITY = 9.8;
 
 const MOMENTS = {
@@ -46,6 +47,66 @@ const DIRECTED = {
     winningRuns: "Winning runs", finalWicket: "Final wicket"
 };
 const TITLES = Object.assign({}, MOMENTS, DIRECTED);
+
+// Made-up grounds, as the server would send them for a league fixture (MomentScript.MomentGround), and the kits of
+// the sides playing there. A stand's rows and length give its capacity, at two seats to the metre
+const GROUNDS = {
+    tiny: {
+        boundaryM: 58, floodlights: "NONE", sky: "CLEAR", light: "DAY",
+        crowd: { home: "#2e7d4f", away: "#c9a227", homeShare: .85 },
+        stands: [{ name: "The Bank", fromDeg: -9, toDeg: 9, rows: 6, state: "OPEN", fill: .7 }],
+        batting: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#2e7d4f" },
+        fielding: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#c9a227" }
+    },
+    big: {
+        boundaryM: 74, floodlights: "OFF", sky: "CLEAR", light: "DAY",
+        crowd: { home: "#1b4d8f", away: "#b3202a", homeShare: .8 },
+        stands: [
+            { name: "Pavilion Stand", fromDeg: -38, toDeg: 38, rows: 36, state: "OPEN", fill: 1 },
+            { name: "East Stand", fromDeg: 44, toDeg: 112, rows: 32, state: "OPEN", fill: 1 },
+            { name: "Nursery End", fromDeg: 118, toDeg: 186, rows: 34, state: "OPEN", fill: 1 },
+            { name: "Grand Stand", fromDeg: 192, toDeg: 262, rows: 36, state: "OPEN", fill: 1 },
+            { name: "West Terrace", fromDeg: 268, toDeg: 316, rows: 24, state: "OPEN", fill: 1 }
+        ],
+        batting: { shirt: "#1b4d8f", trousers: "#1b4d8f", cap: "#f2c200" },
+        fielding: { shirt: "#b3202a", trousers: "#b3202a", cap: "#f4f4f4" }
+    },
+    night: {
+        boundaryM: 68, floodlights: "ON", sky: "CLEAR", light: "NIGHT",
+        crowd: { home: "#d4581a", away: "#5b2a86", homeShare: .7 },
+        stands: [
+            { name: "Members Stand", fromDeg: -30, toDeg: 30, rows: 28, state: "OPEN", fill: .95 },
+            { name: "River End", fromDeg: 60, toDeg: 115, rows: 22, state: "OPEN", fill: .95 },
+            { name: "Town End", fromDeg: 150, toDeg: 210, rows: 26, state: "OPEN", fill: .95 },
+            { name: "Popular Side", fromDeg: 245, toDeg: 300, rows: 18, state: "OPEN", fill: .95 }
+        ],
+        batting: { shirt: "#d4581a", trousers: "#d4581a", cap: "#1a1a1a" },
+        fielding: { shirt: "#5b2a86", trousers: "#5b2a86", cap: "#f2c200" }
+    },
+    building: {
+        boundaryM: 66, floodlights: "NONE", sky: "CLOUDY", light: "DAY",
+        crowd: { home: "#7b1e3a", away: "#1f6f6b", homeShare: .85 },
+        stands: [
+            { name: "Members Stand", fromDeg: -25, toDeg: 25, rows: 16, state: "OPEN", fill: .6 },
+            { name: "Church End", fromDeg: 150, toDeg: 195, rows: 22, state: "CLOSED", fill: 0 },
+            { name: "New Stand", fromDeg: 205, toDeg: 255, rows: 20, state: "BUILDING", fill: 0 },
+            { name: "Poplar Terrace", fromDeg: 285, toDeg: 320, rows: 9, state: "OPEN", fill: .6 }
+        ],
+        batting: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#7b1e3a" },
+        fielding: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#1f6f6b" }
+    },
+    overcast: {
+        boundaryM: 70, floodlights: "OFF", sky: "OVERCAST", light: "DAY",
+        crowd: { home: "#1b4d8f", away: "#7b1e3a", homeShare: .9 },
+        stands: [
+            { name: "Long Room Stand", fromDeg: -22, toDeg: 22, rows: 17, state: "OPEN", fill: .3 },
+            { name: "Market End", fromDeg: 160, toDeg: 200, rows: 15, state: "OPEN", fill: .3 },
+            { name: "Poplar Terrace", fromDeg: 250, toDeg: 290, rows: 14, state: "OPEN", fill: .3 }
+        ],
+        batting: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#7b1e3a" },
+        fielding: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#1b4d8f" }
+    }
+};
 
 function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -401,7 +462,7 @@ function scriptOf(kind, options) {
         return a.t - b.t;
     });
     return {
-        seed: Object.keys(MOMENTS).indexOf(kind) * 7919 + 17, durationMs: end, end: 0, ground: { boundaryM: ROPE },
+        seed: Object.keys(MOMENTS).indexOf(kind) * 7919 + 17, durationMs: end, end: "A", ground: { boundaryM: ROPE },
         cast: { strikerLeftHanded: !!options.leftHanded, bowlerLeftArm: !!options.leftArm, bowlerPace: options.pace },
         tracks: tracks, cues: cues, shots: shots, tracking: tracking
     };
@@ -429,6 +490,21 @@ function start(stage, fetched) {
     bowler.value = query.get("bowler") === "spin" ? "SPIN" : query.get("bowler") === "medium" ? "MEDIUM" : "FAST";
     arm.value = query.get("arm") === "left" ? "left" : "right";
     cameraChoice.value = query.get("camera") || "";
+    const groundChoice = document.getElementById("ground");
+    const endChoice = document.getElementById("end");
+    groundChoice.value = GROUNDS.hasOwnProperty(query.get("ground")) ? query.get("ground") : "";
+    endChoice.value = query.get("end") === "B" ? "B" : "A";
+    // The chosen ground and its kits, as a match's setting has them, or null for the plain ground
+    const setting = function () {
+        const chosenGround = GROUNDS[groundChoice.value];
+        if (!chosenGround) {
+            return null;
+        }
+        const ground = Object.assign({}, chosenGround);
+        delete ground.batting;
+        delete ground.fielding;
+        return { ground: ground, batting: chosenGround.batting, fielding: chosenGround.fielding };
+    };
     let chosen = TITLES.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
     // The director's scripts, by what was asked for, so that each is fetched once
     const directed = {};
@@ -453,6 +529,9 @@ function start(stage, fetched) {
         });
     };
     const script = function () {
+        const dressed = setting();
+        // A made-up script is made for the chosen ground's rope; the director's has its own
+        ROPE = dressed ? dressed.ground.boundaryM : 64;
         const made = fetched || (DIRECTED[chosen] ? JSON.parse(JSON.stringify(directed[asked()]))
                 : scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
                     pace: bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") }));
@@ -462,14 +541,27 @@ function start(stage, fetched) {
                 cue.detail = cue.kind === "BAT" ? query.get("stroke") : cue.detail;
             });
         }
+        if (!fetched) {
+            made.end = endChoice.value;
+            // The ground goes in the script itself, unless it's to come as a match's does, beside the script
+            if (dressed && !query.has("setting")) {
+                // The rope stays where the script has it, as everything in the script is placed by it
+                made.ground = DIRECTED[chosen] ? Object.assign({}, dressed.ground, { boundaryM: made.ground.boundaryM })
+                        : dressed.ground;
+                made.cast.batting = dressed.batting;
+                made.cast.fielding = dressed.fielding;
+            }
+        }
         return made;
     };
     const options = function () {
+        // A fetched script is dressed by the chosen ground too, as a match's script is by its setting
+        const dressing = fetched || query.has("setting") ? { setting: setting() } : {};
         if (query.has("from")) {
-            return { camera: { from: numbers(query.get("from"), [6, 2, 0]), at: numbers(query.get("at"), [0, 1, 9]),
-                fov: number(query.get("fov"), 30) } };
+            return Object.assign(dressing, { camera: { from: numbers(query.get("from"), [6, 2, 0]),
+                at: numbers(query.get("at"), [0, 1, 9]), fov: number(query.get("fov"), 30) } });
         }
-        return cameraChoice.value ? { camera: cameraChoice.value } : {};
+        return cameraChoice.value ? Object.assign(dressing, { camera: cameraChoice.value }) : dressing;
     };
     const play = function () {
         document.querySelectorAll("#moments button").forEach(function (button) {
@@ -501,7 +593,7 @@ function start(stage, fetched) {
         });
         document.getElementById("moments").appendChild(button);
     });
-    [hand, bowler, arm, cameraChoice].forEach(function (choice) {
+    [hand, bowler, arm, cameraChoice, groundChoice, endChoice].forEach(function (choice) {
         choice.addEventListener("change", play);
     });
     document.getElementById("skip").addEventListener("click", function () {

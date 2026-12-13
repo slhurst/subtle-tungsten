@@ -37,6 +37,9 @@ ball calculator profiles.
   and an LBW's ball-tracking is chosen by `BallTracking` to give the verdict the engine recorded, since the engine
   doesn't model why. A milestone or a win is a `Party` laid over the scene, from the `Moment.Celebration` that
   `MomentRule` finds and `MomentBall.withMoment` passes on. Scripts are never saved and draw from no engine generator.
+  What a match is beyond its cricket (ground, crowd, kits, stakes) is an `Occasion`, which `MatchService` gets from
+  `Occasions` before it takes any lock: `CareerOccasions` reads the career for it, and the career's lock comes before
+  a match's. It reaches the page once a reply (`MatchState.setting`), not in every script.
 - `static/moments3d.js` is the 3D stage those moments will be shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something

@@ -153,6 +153,55 @@ final class WeeklyMoney implements WeeklyStep {
     }
 
     /**
+     * @return what a ticket for the fixture costs, in pounds: the home club's price, or a set one where nobody is at
+     * home or the home club is an amateur one
+     */
+    static long ticketPrice(Career career, Clubs clubs, Fixture fixture) {
+        int home = fixture.homeClubId();
+        return fixture.neutralVenue() ? TierEconomics.of(Division.ONE).ticketPrice()
+                : clubs.amateur(home) ? TierEconomics.of(Division.NATIONAL_NORTH).ticketPrice() / 2
+                : career.money().ticketPrices().getOrDefault(home, TierEconomics.of(
+                        career.competition().divisions().get(home)).ticketPrice());
+    }
+
+    /**
+     * @return how many can get in to watch the fixture
+     */
+    static int capacity(Clubs clubs, Fixture fixture) {
+        return fixture.neutralVenue() ? clubs.ground(0).capacity() : clubs.capacity(fixture.homeClubId());
+    }
+
+    /**
+     * One day of a fixture, as the public sees it coming, which is what decides its crowd. It's the same whether the
+     * fixture is simulated or the user plays it, so the crowd in the stands of a match being played
+     * ({@link CareerOccasions}) is the one its gate will be worked out from.
+     *
+     * @param forecast  the weather the fixture is played in
+     * @param d         which day of the fixture, from 0
+     * @param washedOut whether rain stops any play at all
+     */
+    static MatchDay matchDay(Career career, Clubs clubs, Fixture fixture, MatchWeather forecast, int d,
+                             boolean washedOut) {
+        int home = fixture.homeClubId();
+        int away = fixture.awayClubId();
+        boolean neutral = fixture.neutralVenue();
+        boolean professional = !fixture.isCup() && fixture.division().professional();
+        var matchDays = SeasonCalendar.matchDays(fixture, professional);
+        boolean lit = clubs.ground(neutral ? 0 : home).floodlights();
+        MatchType type = FixtureSetup.matchType(fixture.format());
+        DayOfWeek day = matchDays.first().plus(d);
+        boolean holiday = SeasonCalendar.holidayWeeks().contains(fixture.week())
+                && day.getValue() >= DayOfWeek.SATURDAY.getValue();
+        MatchDay matchDay = MatchDay.of(fixture.format(), clubs.support(home), clubs.support(away),
+                        ticketPrice(career, clubs, fixture), capacity(clubs, fixture))
+                .withRivalry(clubs.repository().rivalry(home, away).map(r -> r.strength()).orElse(0))
+                .withDay(day, holiday)
+                .withFloodlights(lit && matchDays.evening())
+                .withWeather(forecast.skyOn(d + 1), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
+        return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
+    }
+
+    /**
      * Works out a fixture's crowds, its cup money and its travel, and adds them to the clubs' takings.
      */
     private void gate(Career career, Clubs clubs, Fixture fixture, FixtureResult result, RandomGenerator random,
@@ -160,19 +209,11 @@ final class WeeklyMoney implements WeeklyStep {
         int home = fixture.homeClubId();
         int away = fixture.awayClubId();
         boolean neutral = fixture.neutralVenue();
-        int owner = neutral ? 0 : home;
-        boolean amateurHome = clubs.amateur(home);
-        long price = neutral ? TierEconomics.of(Division.ONE).ticketPrice()
-                : amateurHome ? TierEconomics.of(Division.NATIONAL_NORTH).ticketPrice() / 2
-                : career.money().ticketPrices().getOrDefault(home, TierEconomics.of(
-                        career.competition().divisions().get(home)).ticketPrice());
+        long price = ticketPrice(career, clubs, fixture);
         boolean fourDay = fixture.format() == CompetitionFormat.FOUR_DAY;
         int daysHeld = fourDay ? Math.max(1, result.daysPlayed()) : 1;
         boolean washedOut = result.daysPlayed() == 0;
-        boolean professional = !fixture.isCup() && fixture.division().professional();
-        var matchDays = SeasonCalendar.matchDays(fixture, professional);
-        int capacity = neutral ? clubs.ground(0).capacity() : clubs.capacity(home);
-        boolean lit = clubs.ground(owner).floodlights();
+        int capacity = capacity(clubs, fixture);
         // The weather the fixture is played in, which the forecast the public went on
         MatchType type = FixtureSetup.matchType(fixture.format());
         MatchWeather forecast = simulator.weatherOf(type, FixtureSimulator.seedFor(career.seed(), fixture.id()));
@@ -180,17 +221,7 @@ final class WeeklyMoney implements WeeklyStep {
         double fillTotal = 0;
         long crowdTotal = 0;
         for (int d = 0; d < daysHeld; d++) {
-            DayOfWeek day = matchDays.first().plus(d);
-            boolean holiday = SeasonCalendar.holidayWeeks().contains(fixture.week())
-                    && day.getValue() >= DayOfWeek.SATURDAY.getValue();
-            MatchDay matchDay = MatchDay.of(fixture.format(), clubs.support(home), clubs.support(away), price, capacity)
-                    .withRivalry(repository.rivalry(home, away).map(r -> r.strength()).orElse(0))
-                    .withDay(day, holiday)
-                    .withFloodlights(lit && matchDays.evening())
-                    .withWeather(forecast.skyOn(d + 1), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
-            if (fixture.isCup()) {
-                matchDay = matchDay.asCupTie(neutral);
-            }
+            MatchDay matchDay = matchDay(career, clubs, fixture, forecast, d, washedOut);
             if (fourDay && d == daysHeld - 1) {
                 matchDay = matchDay.asLastDay(result.outcome() == Outcome.HOME_WIN
                         || result.outcome() == Outcome.AWAY_WIN);

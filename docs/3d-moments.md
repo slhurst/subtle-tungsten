@@ -47,6 +47,13 @@ why, and has no umpire's call, so the tracking is chosen to give the verdict (se
 seeded short matches all 11 reviews for LBW could be tracked (`SimulatedMomentsTest`). The development page plays a
 made-up review of each kind.
 
+Step 7 is built. A career's fixture is played at the home club's ground (`CareerOccasions`, `Occasion`, `Stands`):
+its rope, its stands sized and placed from their capacities, a stand being extended closed and a new one going up,
+floodlights, the crowd the fixture draws in the two clubs' colours, the weather's sky and the sides' kits. It's sent
+once with each reply (`MatchState.setting`), not in every script, and the stage builds it, turned for the end the ball
+is bowled towards. A cup tie and a fixture in the run-in that can still decide a title, promotion or relegation lift
+their moments (`FixtureStakes`). The development page plays any moment at a few made-up grounds (`?ground=`).
+
 ## Principles
 
 - **The picture follows the result.** The engine has decided the ball before anything is drawn, as `Strokeplay.place`
@@ -93,10 +100,14 @@ the format because the default threshold has to let through about the same share
 
 The weight rises by 25 while the match is on the line: a chase in its last five overs that needs between four and
 twelve an over, or one with two wickets or fewer in hand and thirty or fewer to get. It rises again by the
-`Stakes` passed in, for a cup tie or a fixture that settles a title, promotion or relegation (from the `Career`, when
-the match is a league fixture); only `Stakes.NONE` is passed until step 7. The user's setting is a
-`MomentThreshold`: off, big moments only (70, the default), or every wicket and six (40). Fours only pass a
-threshold when the match is on the line.
+`Stakes` passed in (from the `Career`, when the match is one of its fixtures, by `FixtureStakes`): 5 for a cup tie,
+10 for a semi-final and 15 for the final; and for a league fixture among a club's last three that can still decide
+something, 15 for Division One's title and 10 for promotion or relegation. "Can still decide" is judged cheaply from
+the table as it stands: the club across the line from one of the two (the last club in the places if it's outside
+them, the first outside if it's in them) is no more points away than that club can still win. So any wicket of a
+cup final is a big moment, and a multi-day fifty in a relegation decider is. Any other match has `Stakes.NONE`.
+The user's setting is a `MomentThreshold`: off, big moments only (70, the default), or every wicket and six (40).
+Fours only pass a threshold when the match is on the line.
 
 `MatchState.Ball` gains `moment`, and `atmosphere.js` takes its flourish and sound from that rather than `ballKind`.
 Every moment gets its flourish whatever it weighs, except a dropped chance and a review that ends not out, which
@@ -180,7 +191,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   bowled from, so the striker's stumps are at `z = +10.06` and the bowler's at `-10.06`; `y` is up; `+x` is a
   right-hander's off side, so a left-hander's off side is `-x`. A `MatchState.Shot` bearing `b` (clockwise from
   straight past the bowler, seen from behind the striker) is the direction `(sin b, 0, -cos b)` from the striker.
-  `end` says which end it was bowled towards, for a ground that isn't the same all the way round.
+  `end` says which end it was bowled towards (`A` or `B`), for a ground that isn't the same all the way round: the
+  page turns the ground half way round for `B`, never the action.
 - **`MatchState.Ball.moment`** is `null` or a `Moment(kind, weight, script)`: `kind` is one of the kinds above,
   `weight` is 0 to 100, and `script` is `null` when the moment has no script and keeps the flourish. That's when it
   can't be scripted, and also when the page wouldn't play it:
@@ -198,13 +210,46 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots, tracking)`.** `seed` is the number the
   page takes its variety from (made from the match, innings, over and ball numbers). `tracking` is `null` unless the
   ball was a reviewed appeal for LBW that ball-tracking could be found for.
-- **`ground`** is `MomentGround(boundaryM)` until step 7 adds the stands, the crowd, the colours and the sky. It's one
-  radius, because a `Ground` has one `boundaryMetres`; a match outside a career gets a default
-  (`MomentBall.DEFAULT_BOUNDARY_M`). The rope is a circle of that radius about the middle of the pitch, and a
-  shot's or a fielder's reach is a percentage of the way to it from the striker's popping crease, so the rope is
-  nearer behind the striker than in front.
-- **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace)`, with `bowlerPace` one of `FAST`,
-  `MEDIUM` or `SPIN`, which sets the run-up. Step 7 adds colours.
+- **`ground`** is `MomentGround(boundaryM, stands, floodlights, crowd, sky, light)`. Only `boundaryM` is always
+  there, and it's all a script from the server says: the rest is the same for every moment of a match, so it's sent
+  once (see the setting, next) and is `null` in the script. A script may carry any of it itself, as the development
+  page's do, and what it carries is used before the setting's. `boundaryM` is one radius, because a `Ground` has one
+  `boundaryMetres`; a match outside a career gets a default (`MomentBall.DEFAULT_BOUNDARY_M`). The rope is a circle
+  of that radius about the middle of the pitch, and a shot's or a fielder's reach is a percentage of the way to it
+  from the striker's popping crease, so the rope is nearer behind the striker than in front.
+  - `stands` is a list of `MomentStand(name, fromDeg, toDeg, rows, state, fill)`, in order round the ground and
+    never overlapping; an empty list is a ground with none, and `null` is a ground that doesn't say, which the page
+    gives its plain stands. A bearing is in degrees round the ground from the middle of the pitch: 0 is straight
+    beyond end `A`, and the direction of bearing `b` is `(sin b, 0, cos b)` when the ball is bowled towards `A`, and
+    the opposite when it's bowled towards `B`. `fromDeg` may be below 0 and `toDeg` above 360. The front row is 6 m
+    behind the rope, and each of the `rows` is 0.8 m further back and 0.45 m higher, with two seats to the metre
+    along it, so a stand's rows and length are its capacity. A `Ground` doesn't say where its stands are or what
+    shape, so `Stands` makes both up the same way every time: about eight times as long as deep (from 3 rows to 36),
+    in the ground's order, the first centred behind end `A`, with equal gaps; and if they don't fit round the rope
+    they're all shortened and deepened to hold as many. `state` is `OPEN`, `CLOSED` (being extended: its seats are
+    there, bare, behind scaffolding) or `BUILDING` (a new stand going up: half its rows, scaffolding and a crane).
+    `fill` is how much of it is filled, 0 to 1, and is 0 unless it's open.
+  - `floodlights` is `NONE`, `OFF` or `ON`. They're on for a league T20 at a ground that has them, which is played
+    into the evening.
+  - `crowd` is `Crowd(home, away, homeShare)`: the two clubs' colours as CSS hex colours, and how much of the crowd
+    is the home club's (half at a neutral ground; otherwise 90%, less 3% for each point of the clubs' rivalry). The
+    page puts about six in ten of the crowd in one colour or the other. The fill is the crowd the fixture's first
+    day is expected to draw (`AttendanceModel`, as the gate will be worked out, without its chance) over the open
+    seats.
+  - `sky` is `CLEAR`, `CLOUDY`, `OVERCAST` or `RAIN` (rain stops play at some time today), from the match's weather;
+    `light` is `DAY`, or in a match under lights `EVENING` in its first innings and `NIGHT` in its second.
+- **The setting.** `MatchState.setting` is `MomentSetting(ground, batting, fielding)`, on every reply that says where
+  the innings has got to: the ground in full, as above, and the two sides' kits. The page keeps the last it was sent
+  and hands it to the stage with each script (`play(script, { setting })`), which is how a script's `null`s are
+  filled. A reply without one (the end of an innings) leaves the last. A match outside a career has a setting too:
+  its rope and its sky, with everything else `null`, which is the plain ground and the page's own colours. The
+  ground is about 100 bytes a stand, so sending it in every script would add a tenth to a fifth to each.
+- **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding)`, with `bowlerPace` one
+  of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up. `batting` and `fielding` are each a
+  `Kit(shirt, trousers, cap)` of CSS hex colours, or `null` to take the setting's, as a script from the server does;
+  with neither, the page's own. A multi-day match is played in whites with the club's colour for a cap (and a
+  batter's helmet); any other in the club's colour with its second colour for a cap, the side that isn't the user's
+  changing to its second colour when the two clubs' are too alike. The umpires never change.
 - **`tracks`** is a list of `Track(actor, keyframes)`, each keyframe a `Keyframe(t, x, y, z)` with `t` in
   milliseconds from the start of the script, in order. The page interpolates linearly, so the ball's track is sampled
   closely enough to be a curve (every 40 ms or less, and exactly at each cue), and a figure's has a keyframe wherever
@@ -303,7 +348,14 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 For a league fixture the ground is the home club's: its boundary size, each stand at its capacity and place, a stand
 under construction shown closed, floodlights if built and lit for a day-night T20, and the crowd filled to the
 fixture's attendance in a mix of both clubs' colours. The weather sets the sky and light. A match outside a career
-plays at a plain ground with a modest crowd.
+plays at a plain ground with a modest crowd. A cup final is at the cup's headquarters, with the crowd split evenly.
+
+`Occasions.of(clientId, match)` says what a match is, and `MatchService` asks it before it takes the innings' lock,
+because `CareerOccasions` takes the career's to read the career, and that lock comes before a match's. It finds the
+fixture by the match's id among the career's own fixtures this week, so nothing about it is saved with the match.
+The stage builds the ground once and again only when what's built changes (the rope, stands, floodlights or crowd);
+the sky, the light, the kits and the end are set for each script. A six that comes down in a stand is ringed, so
+it can be found among the crowd.
 
 ### Season moments
 
