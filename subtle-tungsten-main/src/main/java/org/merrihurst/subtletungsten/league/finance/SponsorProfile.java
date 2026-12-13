@@ -63,7 +63,8 @@ public record SponsorProfile(String name, String trade, String town, String char
         hash = mix(hash);
         String character = CHARACTERS.get(Math.floorMod(hash, CHARACTERS.size()));
         hash = mix(hash);
-        int year = 1820 + Math.floorMod(hash, 150);
+        // From 1890, so that a telephone company or an energy supplier isn't older than its trade
+        int year = 1890 + Math.floorMod(hash, 85);
         return new SponsorProfile(name, trade, town, character.replace("%d", Integer.toString(year)));
     }
 
