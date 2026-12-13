@@ -39,6 +39,17 @@ public final class AttendanceModel {
      */
     static final int TICKETS_PER_MEMBERSHIP = 6;
 
+    /**
+     * How each day of a four-day match draws against the others, before the day of the week: the first day has the
+     * novelty, and the crowd thins as the match wears on. It averages one over the four days.
+     */
+    static final double[] FOUR_DAY_PROFILE = {1.15, 1.05, 0.95, 0.85};
+
+    /**
+     * What's left of a four-day match's last day's crowd when neither side can win, and only a draw is played out.
+     */
+    static final double DEAD_LAST_DAY = 0.5;
+
     private AttendanceModel() {
     }
 
@@ -84,8 +95,7 @@ public final class AttendanceModel {
     public static long fairPrice(MatchDay match) {
         Support priced = match.neutralVenue() && match.away().tier() < match.home().tier()
                 ? match.away() : match.home();
-        long price = priced.division() == null ? 6 : TierEconomics.of(priced.division()).ticketPrice();
-        return match.format() == CompetitionFormat.FOUR_DAY ? Math.round(price * 0.75) : price;
+        return TicketPrices.usual(priced.division()).price(match.format());
     }
 
     /**
@@ -99,8 +109,8 @@ public final class AttendanceModel {
      * @return what a season's membership costs, which a club banks as {@code members * membershipPrice}
      */
     public static long membershipPrice(Support support) {
-        long ticket = support.division() == null ? 6 : TierEconomics.of(support.division()).ticketPrice();
-        return ticket * TICKETS_PER_MEMBERSHIP;
+        // Priced at limited-overs tickets, as a membership always has been
+        return TicketPrices.usual(support.division()).t20() * TICKETS_PER_MEMBERSHIP;
     }
 
     private static double core(Support support) {
@@ -108,15 +118,23 @@ public final class AttendanceModel {
                 * support.popularity().factor() * support.crowdFactor();
     }
 
-    private static double formatFactor(MatchDay match) {
-        return switch (match.format()) {
+    /**
+     * @return how many a format draws against a T20, on an ordinary day of it
+     */
+    public static double formatDraw(CompetitionFormat format) {
+        return switch (format) {
             case T20 -> 1;
             case ONE_DAY -> 0.7;
+            case FOUR_DAY -> 0.25;
+        };
+    }
+
+    private static double formatFactor(MatchDay match) {
+        return switch (match.format()) {
+            case T20, ONE_DAY -> formatDraw(match.format());
             case FOUR_DAY -> {
-                if (!match.lastDay()) {
-                    yield 0.25;
-                }
-                yield match.resultPossible() ? 0.25 : 0.12;
+                double factor = formatDraw(CompetitionFormat.FOUR_DAY) * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
+                yield match.lastDay() && !match.resultPossible() ? factor * DEAD_LAST_DAY : factor;
             }
         };
     }

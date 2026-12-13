@@ -99,7 +99,7 @@ class CareerEngineTest {
             // The user's club has offers waiting for them instead (see UserFinance)
             assertTrue(club == KENT ? !career.money().commerce().offersFor(club).isEmpty()
                     : !career.money().sponsorships().get(club).isEmpty(), club + " has a sponsor");
-            assertTrue(career.money().ticketPrices().get(club) > 0);
+            assertTrue(career.money().ticketPrices().get(club).fourDay() > 0);
             assertTrue(career.management().targetsFor(club).isPresent());
         }
         Set<Integer> ids = new HashSet<>();

@@ -198,8 +198,9 @@ of each of the last ten seasons, so a restart picks up where you were.
 
 The Money tab has four pages for your club's finances. Finances shows the balance, the ledger by category for this
 season and last, the wage bill against the board's budget, a forecast of the season's end, warnings when the club nears
-administration, and bank loans (which can be paid off early). Ticket prices lets you set the price, with an estimate of
-what each price would draw. Sponsors shows your deals and the offers for each vacant slot, which arrive in the
+administration, and bank loans (which can be paid off early). Ticket prices lets you set a price for each format
+(four-day, one-day and T20), with an estimate of what each price would draw; the hub and Finances show the current
+prices too. Sponsors shows your deals and the offers for each vacant slot, which arrive in the
 off-season and whenever a slot falls vacant: accept one, ask for more (a sponsor may raise its fee, hold, or walk away),
 or turn down a slot's offers. Offers left alone are settled by the club's commercial staff when you carry on. Stadium
 lets you build or extend stands, floodlights, hospitality boxes and the pavilion, paid from cash or a bank loan, and

@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.Map;
@@ -14,7 +16,7 @@ import java.util.Optional;
 
 /**
  * Every club's money, by club id, with the things that bring it in: sponsors, the ground, the crowd's liking and the
- * price of a ticket.
+ * price of a ticket in each format.
  *
  * @param fills each club's recent crowds as a share of its ground, newest last, which its ticket prices and building
  *              follow
@@ -23,12 +25,12 @@ import java.util.Optional;
  */
 public record Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Sponsorship>> sponsorships,
                     Map<Integer, Stadium> stadiums, Map<Integer, Popularity> popularity,
-                    Map<Integer, Long> ticketPrices, Map<Integer, StaffBudget> staff,
+                    Map<Integer, TicketPrices> ticketPrices, Map<Integer, StaffBudget> staff,
                     Map<Integer, List<Double>> fills, Commerce commerce) {
 
     public Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Sponsorship>> sponsorships,
                  Map<Integer, Stadium> stadiums, Map<Integer, Popularity> popularity,
-                 Map<Integer, Long> ticketPrices, Map<Integer, StaffBudget> staff,
+                 Map<Integer, TicketPrices> ticketPrices, Map<Integer, StaffBudget> staff,
                  Map<Integer, List<Double>> fills) {
         this(finances, sponsorships, stadiums, popularity, ticketPrices, staff, fills, Commerce.NONE);
     }
@@ -42,6 +44,14 @@ public record Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Spons
         staff = Map.copyOf(staff);
         fills = Map.copyOf(fills);
         commerce = commerce == null ? Commerce.NONE : commerce;
+    }
+
+    /**
+     * @return what the club charges, or what a club at its level usually does if it hasn't set a price yet
+     */
+    public TicketPrices ticketPrices(int clubId, Division division) {
+        TicketPrices prices = ticketPrices.get(clubId);
+        return prices != null ? prices : TicketPrices.usual(division);
     }
 
     public Money withFinances(Map<Integer, ClubFinances> newFinances) {
@@ -60,7 +70,7 @@ public record Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Spons
         return new Money(finances, sponsorships, stadiums, newPopularity, ticketPrices, staff, fills, commerce);
     }
 
-    public Money withTicketPrices(Map<Integer, Long> newPrices) {
+    public Money withTicketPrices(Map<Integer, TicketPrices> newPrices) {
         return new Money(finances, sponsorships, stadiums, popularity, newPrices, staff, fills, commerce);
     }
 

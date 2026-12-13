@@ -31,16 +31,18 @@ public final class ComputerClubPolicy {
     }
 
     /**
-     * Moves the price of a limited-overs ticket a tenth up when crowds are full and down when seats are empty.
+     * Moves the price of every format's ticket a tenth up when crowds are full and down when seats are empty, each kept
+     * within its own format's range.
      *
-     * @param price the price charged until now
-     * @param fills the share of seats filled on each recent home day
+     * @param prices the prices charged until now
+     * @param fills  the share of seats filled on each recent home day
      */
-    public static long ticketPrice(Division division, long price, List<Double> fills) {
-        long usual = TierEconomics.of(division).ticketPrice();
+    public static TicketPrices ticketPrices(Division division, TicketPrices prices, List<Double> fills) {
+        TicketPrices usual = TicketPrices.usual(division);
         double fill = fills.stream().mapToDouble(Double::doubleValue).average().orElse((FULL + EMPTY) / 2);
-        double wanted = fill >= FULL ? price * 1.1 : fill <= EMPTY ? price * 0.9 : price;
-        return Math.round(Math.clamp(wanted, usual * CHEAPEST, usual * DEAREST));
+        double change = fill >= FULL ? 1.1 : fill <= EMPTY ? 0.9 : 1;
+        return prices.map((format, price) -> Math.round(Math.clamp(price * change,
+                usual.price(format) * CHEAPEST, usual.price(format) * DEAREST)));
     }
 
     /**

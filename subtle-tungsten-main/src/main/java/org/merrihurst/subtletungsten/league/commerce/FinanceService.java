@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -11,6 +12,7 @@ import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -21,10 +23,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
@@ -139,10 +143,11 @@ public class FinanceService {
         long steady = (income - costs) * weeks / Ledger.WEEKS;
         long loans = finances.loans().stream().mapToLong(l -> l.repayment() * Math.min(weeks, l.weeksLeft())).sum();
 
-        long price = career.money().ticketPrices().getOrDefault(club, tier.ticketPrice());
-        List<Commerce.Crowd> held = new ArrayList<>();
+        TicketPrices prices = career.money().ticketPrices(club, division);
+        Map<CompetitionFormat, List<Commerce.Crowd>> held = new EnumMap<>(CompetitionFormat.class);
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
-        int homeDays = 0;
+        // Home days still to come in each format, whose crowds and prices differ
+        Map<CompetitionFormat, Integer> homeDays = new EnumMap<>(CompetitionFormat.class);
         int awayDays = 0;
         for (Fixture fixture : career.competition().fixtures()) {
             if (fixture.isCup() || fixture.neutralVenue() || !fixture.involves(club)) {
@@ -151,21 +156,33 @@ public class FinanceService {
             int days = fixture.format() == CompetitionFormat.FOUR_DAY ? 3 : 1;
             if (fixture.week() >= Math.max(1, career.week())) {
                 if (fixture.homeClubId() == club) {
-                    homeDays += days;
+                    homeDays.merge(fixture.format(), days, Integer::sum);
                 } else {
                     awayDays += days;
                 }
             } else if (fixture.homeClubId() == club && crowds.containsKey(fixture.id())) {
-                held.add(crowds.get(fixture.id()));
+                held.computeIfAbsent(fixture.format(), _ -> new ArrayList<>()).add(crowds.get(fixture.id()));
             }
         }
-        double crowd = held.isEmpty() ? stadium.openCapacity() * 0.55
-                : held.stream().mapToInt(Commerce.Crowd::crowd).average().orElse(0);
-        double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
-        long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
-                * tier.boxSeatPrice();
-        long perDay = Math.round(crowd * (price + tier.cateringPerHead())) + box;
-        return finances.balance() + steady - loans + homeDays * perDay - awayDays * tier.awayTrip();
+        // A format's crowds so far; failing those, the other formats' crowds as a T20 would have drawn them, scaled to
+        // what this format draws; or a guess before any
+        OptionalDouble asT20 = held.entrySet().stream().flatMapToDouble(e -> e.getValue().stream()
+                .mapToDouble(c -> c.crowd() / AttendanceModel.formatDraw(e.getKey()))).average();
+        long gates = 0;
+        for (var entry : homeDays.entrySet()) {
+            CompetitionFormat format = entry.getKey();
+            double guess = asT20.isPresent()
+                    ? Math.min(stadium.openCapacity(), asT20.getAsDouble() * AttendanceModel.formatDraw(format))
+                    : stadium.openCapacity() * 0.55;
+            double crowd = held.getOrDefault(format, List.of()).stream().mapToInt(Commerce.Crowd::crowd)
+                    .average().orElse(guess);
+            double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
+            long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
+                    * tier.boxSeatPrice();
+            gates += entry.getValue()
+                    * (Math.round(crowd * (prices.price(entry.getKey()) + tier.cateringPerHead())) + box);
+        }
+        return finances.balance() + steady - loans + gates - awayDays * tier.awayTrip();
     }
 
     /**

@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
-import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.SquadSelector;
@@ -59,10 +59,9 @@ public final class ComputerChoices implements ClubChoices {
     }
 
     @Override
-    public long ticketPrice(Career career, int clubId) {
+    public TicketPrices ticketPrices(Career career, int clubId) {
         Division division = career.competition().divisions().get(clubId);
-        long usual = TierEconomics.of(division).ticketPrice();
-        return ComputerClubPolicy.ticketPrice(division, career.money().ticketPrices().getOrDefault(clubId, usual),
+        return ComputerClubPolicy.ticketPrices(division, career.money().ticketPrices(clubId, division),
                 career.money().fills().getOrDefault(clubId, List.of()));
     }
 

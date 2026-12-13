@@ -16,7 +16,7 @@ import org.merrihurst.subtletungsten.league.finance.HomeDay;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
-import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
@@ -153,15 +153,15 @@ final class WeeklyMoney implements WeeklyStep {
     }
 
     /**
-     * @return what a ticket for the fixture costs, in pounds: the home club's price, or a set one where nobody is at
-     * home or the home club is an amateur one
+     * @return what a ticket for the fixture costs, in pounds: the home club's price for its format, or a set one where
+     * nobody is at home or the home club is an amateur one
      */
     static long ticketPrice(Career career, Clubs clubs, Fixture fixture) {
         int home = fixture.homeClubId();
-        return fixture.neutralVenue() ? TierEconomics.of(Division.ONE).ticketPrice()
-                : clubs.amateur(home) ? TierEconomics.of(Division.NATIONAL_NORTH).ticketPrice() / 2
-                : career.money().ticketPrices().getOrDefault(home, TierEconomics.of(
-                        career.competition().divisions().get(home)).ticketPrice());
+        CompetitionFormat format = fixture.format();
+        return fixture.neutralVenue() ? TicketPrices.usual(Division.ONE).price(format)
+                : clubs.amateur(home) ? TicketPrices.usual(Division.NATIONAL_NORTH).price(format) / 2
+                : career.money().ticketPrices(home, career.competition().divisions().get(home)).price(format);
     }
 
     /**
@@ -196,6 +196,7 @@ final class WeeklyMoney implements WeeklyStep {
                         ticketPrice(career, clubs, fixture), capacity(clubs, fixture))
                 .withRivalry(clubs.repository().rivalry(home, away).map(r -> r.strength()).orElse(0))
                 .withDay(day, holiday)
+                .withDayOfMatch(d)
                 .withFloodlights(lit && matchDays.evening())
                 .withWeather(forecast.skyOn(d + 1), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
         return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
@@ -220,6 +221,7 @@ final class WeeklyMoney implements WeeklyStep {
         long gate = 0;
         double fillTotal = 0;
         long crowdTotal = 0;
+        List<Integer> dayCrowds = new ArrayList<>();
         for (int d = 0; d < daysHeld; d++) {
             MatchDay matchDay = matchDay(career, clubs, fixture, forecast, d, washedOut);
             if (fourDay && d == daysHeld - 1) {
@@ -229,6 +231,7 @@ final class WeeklyMoney implements WeeklyStep {
             Attendance attendance = AttendanceModel.attendance(matchDay, random);
             fillTotal += attendance.fill();
             crowdTotal += attendance.crowd();
+            dayCrowds.add(attendance.crowd());
             gate += attendance.crowd() * price;
             if (!neutral) {
                 takings.computeIfAbsent(home, _ -> new Takings()).homeDays
@@ -238,7 +241,8 @@ final class WeeklyMoney implements WeeklyStep {
         // Only the user's own crowds are read, so only they are kept
         if (!washedOut && career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())) {
             takings.computeIfAbsent(home, _ -> new Takings()).crowds.put(fixture.id(), new Commerce.Crowd(
-                    (int) Math.round((double) crowdTotal / daysHeld), capacity));
+                    (int) Math.round((double) crowdTotal / daysHeld), capacity,
+                    dayCrowds.size() > 1 ? dayCrowds : List.of()));
         }
         int travel = fourDay ? daysHeld : 1;
         takings.computeIfAbsent(away, _ -> new Takings()).travelDays += travel;

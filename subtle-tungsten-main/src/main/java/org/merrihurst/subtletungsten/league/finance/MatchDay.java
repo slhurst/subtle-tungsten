@@ -14,6 +14,7 @@ import java.util.Objects;
  * @param cup            whether it's a cup tie
  * @param neutralVenue   whether neither side is at home
  * @param holiday        whether it falls on a holiday weekend
+ * @param dayOfMatch     which day of a four-day match it is, from 0
  * @param lastDay        whether it's the last day of a four-day match
  * @param resultPossible whether either side can still win, which only matters on the last day
  * @param forecast       what the sky is forecast to do
@@ -23,8 +24,8 @@ import java.util.Objects;
  * @param capacity       the open seats
  */
 public record MatchDay(CompetitionFormat format, Support home, Support away, int rivalry, boolean cup,
-                       boolean neutralVenue, DayOfWeek day, boolean holiday, boolean lastDay, boolean resultPossible,
-                       Weather.Sky forecast, double rainChance, boolean washedOut, long ticketPrice, int capacity,
+                       boolean neutralVenue, DayOfWeek day, boolean holiday, int dayOfMatch, boolean lastDay,
+                       boolean resultPossible, Weather.Sky forecast, double rainChance, boolean washedOut, long ticketPrice, int capacity,
                        boolean floodlights) {
 
     public MatchDay {
@@ -33,6 +34,9 @@ public record MatchDay(CompetitionFormat format, Support home, Support away, int
         Objects.requireNonNull(away, "away");
         Objects.requireNonNull(day, "day");
         Objects.requireNonNull(forecast, "forecast");
+        if (dayOfMatch < 0) {
+            throw new IllegalArgumentException("A match's days count from 0, not " + dayOfMatch);
+        }
     }
 
     /**
@@ -44,42 +48,47 @@ public record MatchDay(CompetitionFormat format, Support home, Support away, int
             case ONE_DAY -> DayOfWeek.SUNDAY;
             case T20 -> DayOfWeek.FRIDAY;
         };
-        return new MatchDay(format, home, away, 0, false, false, usual, false, false, true, Weather.Sky.CLOUDY, 0,
-                false, ticketPrice, capacity, false);
+        return new MatchDay(format, home, away, 0, false, false, usual, false, 0, false, true, Weather.Sky.CLOUDY,
+                0, false, ticketPrice, capacity, false);
     }
 
     public MatchDay withRivalry(int strength) {
-        return new MatchDay(format, home, away, strength, cup, neutralVenue, day, holiday, lastDay, resultPossible,
-                forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
+        return new MatchDay(format, home, away, strength, cup, neutralVenue, day, holiday, dayOfMatch, lastDay,
+                resultPossible, forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
     }
 
     public MatchDay asCupTie(boolean neutral) {
-        return new MatchDay(format, home, away, rivalry, true, neutral, day, holiday, lastDay, resultPossible,
-                forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
+        return new MatchDay(format, home, away, rivalry, true, neutral, day, holiday, dayOfMatch, lastDay,
+                resultPossible, forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
     }
 
     public MatchDay withDay(DayOfWeek newDay, boolean newHoliday) {
-        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, newDay, newHoliday, lastDay,
+        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, newDay, newHoliday, dayOfMatch, lastDay,
+                resultPossible, forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
+    }
+
+    public MatchDay withDayOfMatch(int index) {
+        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, index, lastDay,
                 resultPossible, forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
     }
 
     public MatchDay asLastDay(boolean possible) {
-        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, true, possible, forecast,
-                rainChance, washedOut, ticketPrice, capacity, floodlights);
+        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, dayOfMatch, true, possible,
+                forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
     }
 
     public MatchDay withWeather(Weather.Sky sky, double chance, boolean lost) {
-        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, lastDay, resultPossible,
-                sky, chance, lost, ticketPrice, capacity, floodlights);
+        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, dayOfMatch, lastDay,
+                resultPossible, sky, chance, lost, ticketPrice, capacity, floodlights);
     }
 
     public MatchDay withTicketPrice(long price) {
-        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, lastDay, resultPossible,
-                forecast, rainChance, washedOut, price, capacity, floodlights);
+        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, dayOfMatch, lastDay,
+                resultPossible, forecast, rainChance, washedOut, price, capacity, floodlights);
     }
 
     public MatchDay withFloodlights(boolean lit) {
-        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, lastDay, resultPossible,
-                forecast, rainChance, washedOut, ticketPrice, capacity, lit);
+        return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, dayOfMatch, lastDay,
+                resultPossible, forecast, rainChance, washedOut, ticketPrice, capacity, lit);
     }
 }

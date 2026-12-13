@@ -106,9 +106,15 @@ class CareerMoneyPagesTest {
 
         // Ticket prices
         String tickets = get("/career/tickets");
-        assertTrue(tickets.contains("What a price would draw"), tickets);
-        assertEquals(409, post("/career/tickets", "price=100000").statusCode());
-        assertTrue(post("/career/tickets", "price=31").body().contains("£31"));
+        assertTrue(tickets.contains("T20: what a price would draw") && tickets.contains("id=\"projections-fourDay\""),
+                tickets);
+        assertEquals(409, post("/career/tickets", "fourDay=100000&oneDay=20&t20=20").statusCode());
+        String priced = post("/career/tickets", "fourDay=17&oneDay=24&t20=31").body();
+        assertTrue(priced.contains("id=\"price-fourDay\">£17") && priced.contains("id=\"price-oneDay\">£24")
+                && priced.contains("id=\"price-t20\">£31"), priced);
+        // The prices are shown where the money is managed, and on the hub
+        assertTrue(get("/career/finances").contains("Four-day £17, One-day £24, T20 £31"));
+        assertTrue(get("/career").contains("Four-day £17, One-day £24, T20 £31"));
         assertEquals(200, post("/career/tickets/reset", "").statusCode());
 
         // The stadium

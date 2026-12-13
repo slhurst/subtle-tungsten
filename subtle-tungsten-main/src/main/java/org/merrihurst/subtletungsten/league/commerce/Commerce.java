@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,12 +15,12 @@ import java.util.Map;
  * <p>
  * The offers and prices belong to a club by id, so that a manager who changes club doesn't carry them over.
  *
- * @param chosenPrices the price the user has set for a club's tickets, which the computer's rule no longer moves
+ * @param chosenPrices the prices the user has set for a club's tickets, which the computer's rule no longer moves
  * @param offers       offers the user hasn't answered
  * @param declined     the slots the user turned down, which aren't offered again that season
  * @param crowds       the crowd at each fixture played at a ground, by fixture id, for the current season
  */
-public record Commerce(Map<Integer, Long> chosenPrices, List<OpenOffer> offers, List<Declined> declined,
+public record Commerce(Map<Integer, TicketPrices> chosenPrices, List<OpenOffer> offers, List<Declined> declined,
                        Map<Long, Crowd> crowds) {
 
     public static final Commerce NONE = new Commerce(Map.of(), List.of(), List.of(), Map.of());
@@ -48,8 +49,19 @@ public record Commerce(Map<Integer, Long> chosenPrices, List<OpenOffer> offers, 
 
     /**
      * A day's crowd, averaged over a multi-day match.
+     *
+     * @param days each day's crowd of a multi-day match, in order, or none for a one-day match or a save from before
+     *             they were kept
      */
-    public record Crowd(int crowd, int capacity) {
+    public record Crowd(int crowd, int capacity, List<Integer> days) {
+        public Crowd {
+            days = days == null ? List.of() : List.copyOf(days);
+        }
+
+        public Crowd(int crowd, int capacity) {
+            this(crowd, capacity, List.of());
+        }
+
         public int percentFull() {
             return capacity == 0 ? 0 : (int) Math.round(100.0 * crowd / capacity);
         }
@@ -62,14 +74,14 @@ public record Commerce(Map<Integer, Long> chosenPrices, List<OpenOffer> offers, 
         crowds = Map.copyOf(crowds);
     }
 
-    public Commerce withPrice(int clubId, long price) {
-        Map<Integer, Long> prices = new HashMap<>(chosenPrices);
+    public Commerce withPrices(int clubId, TicketPrices price) {
+        Map<Integer, TicketPrices> prices = new HashMap<>(chosenPrices);
         prices.put(clubId, price);
         return new Commerce(prices, offers, declined, crowds);
     }
 
-    public Commerce withoutPrice(int clubId) {
-        Map<Integer, Long> prices = new HashMap<>(chosenPrices);
+    public Commerce withoutPrices(int clubId) {
+        Map<Integer, TicketPrices> prices = new HashMap<>(chosenPrices);
         prices.remove(clubId);
         return new Commerce(prices, offers, declined, crowds);
     }

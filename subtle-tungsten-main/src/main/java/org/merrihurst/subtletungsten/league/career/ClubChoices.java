@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -29,9 +30,9 @@ public interface ClubChoices {
     Optional<BuildingPlan> building(Career career, int clubId);
 
     /**
-     * @return the price of a ticket in pounds for the season
+     * @return the price of a ticket in each format for the season
      */
-    long ticketPrice(Career career, int clubId);
+    TicketPrices ticketPrices(Career career, int clubId);
 
     /**
      * @param roster everyone the club can pick from for the fixture, with their condition

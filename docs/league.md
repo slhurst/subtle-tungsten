@@ -409,11 +409,13 @@ A match's attendance is:
 - the club's share of its catchment;
 - times its popularity;
 - times a division multiplier;
-- times a format multiplier (a T20 draws the most, then a 50-over match, then a day of four-day cricket, and the last
-  day of a four-day match draws fewer unless there's a result to be had);
+- times a format multiplier (a T20 draws the most, then a 50-over match, then a day of four-day cricket);
+- for a four-day match, thinning day by day from a fuller first day, and on a last day with no result to be had,
+  thinner still, so each day has its own crowd (the fixtures page shows them all);
 - raised for a derby or a rival, and by the opponent's own pull;
 - adjusted for the day of the week and the weather forecast;
-- adjusted for the ticket price, with elasticity;
+- adjusted for the ticket price for that format, with elasticity, against what a club at its level usually charges
+  (a day of four-day cricket usually costs three quarters of a limited-overs ticket);
 - capped at the ground's capacity.
 
 The weather comes from the existing `WeatherForecast` and `RainForecast`. A washed-out day takes the gate with it.
@@ -597,7 +599,8 @@ The user either:
 Computer clubs decide by rule:
 
 - **Team selection.** By `RulebookCaptain`, plus rotation of tired bowlers by workload.
-- **Ticket prices.** Set from the division's average and their own crowds.
+- **Ticket prices.** One for each format, set from the division's usual prices and moved together with their own
+  crowds, each within its format's range.
 - **Sponsorship.** Take the best offer.
 - **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there.
 - **The market.** As above.

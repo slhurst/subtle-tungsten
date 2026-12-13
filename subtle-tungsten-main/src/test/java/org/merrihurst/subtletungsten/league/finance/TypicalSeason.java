@@ -63,16 +63,16 @@ final class TypicalSeason {
             // Seventeen weeks of cricket at home and away: 6 T20s, 5 one-day matches and 5 four-day matches of each
             if (week <= FinanceEngine.SEASON_WEEKS) {
                 if (week % 4 == 0) {
-                    days.add(day(CompetitionFormat.T20, support, ground, random));
+                    days.add(day(CompetitionFormat.T20, 0, support, ground, random));
                     travel++;
                 }
                 if (week % 5 == 0 || week == 3) {
-                    days.add(day(CompetitionFormat.ONE_DAY, support, ground, random));
+                    days.add(day(CompetitionFormat.ONE_DAY, 0, support, ground, random));
                     travel++;
                 }
                 if (week % 5 == 1) {
                     for (int i = 0; i < 4; i++) {
-                        days.add(day(CompetitionFormat.FOUR_DAY, support, ground, random));
+                        days.add(day(CompetitionFormat.FOUR_DAY, i, support, ground, random));
                     }
                     travel += 4;
                 }
@@ -86,9 +86,10 @@ final class TypicalSeason {
         return finances;
     }
 
-    private static HomeDay day(CompetitionFormat format, Support support, Ground ground, RandomGenerator random) {
+    private static HomeDay day(CompetitionFormat format, int dayOfMatch, Support support, Ground ground,
+                               RandomGenerator random) {
         MatchDay match = MatchDay.of(format, support, support, 0, ground.capacity())
-                .withFloodlights(ground.floodlights());
+                .withFloodlights(ground.floodlights()).withDayOfMatch(dayOfMatch);
         match = match.withTicketPrice(AttendanceModel.fairPrice(match));
         return new HomeDay(AttendanceModel.attendance(match, random).crowd(), match.ticketPrice(), false);
     }
