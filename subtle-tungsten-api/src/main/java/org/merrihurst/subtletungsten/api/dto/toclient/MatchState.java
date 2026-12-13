@@ -155,21 +155,44 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param kind   {@code "RESULT"}, {@code "MILESTONE"}, {@code "REVIEW"}, {@code "WICKET"}, {@code "SIX"},
      *               {@code "FOUR"} or {@code "DROPPED"}. A ball that is several of them has the first
      * @param weight from 0 to 100, how much it matters
-     * @param script how to play it in 3D, or {@code null} if it has none and keeps the flourish: because it can't be
-     *               scripted, or because the page wouldn't play it
+     * @param script    how to play it in 3D, or {@code null} if it has none and keeps the flourish: because it can't
+     *                  be scripted, or because the page wouldn't play it
+     * @param scoreline how the batting side stood before the ball and after it, which the picture shows while it plays,
+     *                  as a scoreboard would be out of sight. {@code null} for a moment told without one
      */
-    public record Moment(String kind, int weight, MomentScript script) {
+    public record Moment(String kind, int weight, MomentScript script, Scoreline scoreline) {
 
         /**
          * A moment with no script.
          */
         public Moment(String kind, int weight) {
-            this(kind, weight, null);
+            this(kind, weight, null, null);
+        }
+
+        /**
+         * A moment told without its scoreline.
+         */
+        public Moment(String kind, int weight, MomentScript script) {
+            this(kind, weight, script, null);
         }
 
         public Moment withScript(MomentScript script) {
-            return new Moment(kind, weight, script);
+            return new Moment(kind, weight, script, scoreline);
         }
+
+        public Moment withScoreline(Scoreline scoreline) {
+            return new Moment(kind, weight, script, scoreline);
+        }
+    }
+
+    /**
+     * The batting side's score in a line, as it stood either side of a moment, worded by the server so the page has no
+     * sums of its own, e.g. {@code "Kent 145/3 (17.2 ov), need 32 from 16 balls"}.
+     *
+     * @param before as it stood when the ball was bowled, which gives nothing away while the picture plays
+     * @param after  once the ball was done with, for when the picture has shown what came of it
+     */
+    public record Scoreline(String before, String after) {
     }
 
     /**

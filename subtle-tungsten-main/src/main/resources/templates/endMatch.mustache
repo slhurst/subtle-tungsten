@@ -56,6 +56,31 @@
             <h2 class="h6 mb-0">Highlights</h2>
             <button id="watchHighlights" type="button" class="btn btn-sm btn-primary hidden">Watch the highlights</button>
         </div>
+        {{! Which moments the reel plays. The page comes with the default reel; highlights.js asks the server for
+            another when a choice changes, so these do nothing without it. autocomplete="off" stops a reload restoring
+            a choice the list doesn't show }}
+        <div id="highlightsChoices" class="card-body border-bottom d-flex flex-wrap gap-2 py-2">
+            <label class="visually-hidden" for="highlightsThreshold">How big</label>
+            <select id="highlightsThreshold" class="form-select form-select-sm w-auto" autocomplete="off">
+                {{#thresholds}}
+                <option value="{{value}}"{{#standard}} selected{{/standard}}>{{label}}</option>
+                {{/thresholds}}
+            </select>
+            <label class="visually-hidden" for="highlightsKinds">What kind</label>
+            <select id="highlightsKinds" class="form-select form-select-sm w-auto" autocomplete="off">
+                {{#kinds}}
+                <option value="{{value}}"{{#standard}} selected{{/standard}}>{{label}}</option>
+                {{/kinds}}
+            </select>
+            <label class="visually-hidden" for="highlightsInnings">Which innings</label>
+            <select id="highlightsInnings" class="form-select form-select-sm w-auto" autocomplete="off">
+                <option value="" selected>Every innings</option>
+                {{#innings}}
+                <option value="{{value}}">{{label}}</option>
+                {{/innings}}
+            </select>
+        </div>
+        <p id="highlightsNone" class="card-body small text-body-secondary mb-0 hidden">No moments of that kind.</p>
         <div id="highlightsScreen" class="highlights-screen hidden">
             {{> partials/momentOverlay}}
         </div>
@@ -64,7 +89,8 @@
             <li class="list-group-item highlight" data-innings="{{innings}}" data-over="{{over}}" data-delivery="{{delivery}}"
                 data-scripted="{{scripted}}" data-title="{{title}}" data-innings-name="{{inningsName}}"
                 data-batting-team="{{battingTeam}}" data-ball="{{ball}}" data-bowler="{{bowler}}" data-batter="{{batter}}"
-                data-outcome="{{outcome}}" data-score="{{score}}">
+                data-outcome="{{outcome}}" data-score="{{score}}"
+                data-score-before="{{moment.scoreline.before}}" data-score-after="{{moment.scoreline.after}}">
                 <span class="highlight-text"><span class="badge text-bg-secondary me-1">{{title}}</span> {{caption}}</span>
                 <span class="small text-body-secondary">{{battingTeam}} {{score}}, {{inningsName}}</span>
             </li>

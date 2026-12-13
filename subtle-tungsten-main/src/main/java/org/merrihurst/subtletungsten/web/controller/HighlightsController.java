@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
-import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
+import org.merrihurst.subtletungsten.match.HighlightChoice;
 import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,16 +40,21 @@ public class HighlightsController {
     }
 
     /**
-     * @param moments the user's setting on the innings page, as its {@code moments} header names it. What a browser
-     *                sends is never trusted to be one, so anything else gets the default
+     * @param moments the user's setting on the innings page, as its {@code moments} header names it, or the one they
+     *                chose for the reel
+     * @param kinds   what kind of moments to show, a {@link HighlightChoice.Kinds}' name
+     * @param innings the only innings to show moments from, counting from 1, or nothing for every innings. What a
+     *                browser sends is never trusted, so anything that isn't one of these gets the default
      */
     @GetMapping("/match/highlights")
     public Reel reel(@RequestParam("matchId") long matchId,
                      @RequestParam(name = "moments", required = false) String moments,
+                     @RequestParam(name = "kinds", required = false) String kinds,
+                     @RequestParam(name = "innings", required = false) String innings,
                      HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         return MainController.refusalAsHttpError(() -> new Reel(
-                highlights.reel(clientId, matchId, MomentThreshold.parse(moments)),
+                highlights.reel(clientId, matchId, HighlightChoice.parse(moments, kinds, innings)),
                 highlights.stage(clientId, matchId)));
     }
 

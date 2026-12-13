@@ -168,7 +168,9 @@ class MomentScriptsTest extends MatchFixture {
 
         assertTrue(balls.get(0).get("moment").isNull());
         JsonNode moment = balls.get(1).get("moment");
-        assertEquals(List.of("kind", "weight", "script"), List.copyOf(moment.propertyNames()));
+        assertEquals(List.of("kind", "weight", "script", "scoreline"), List.copyOf(moment.propertyNames()));
+        assertEquals("You 0/0 (0.1 ov)", moment.get("scoreline").get("before").asString());
+        assertEquals("You 0/1 (0.2 ov)", moment.get("scoreline").get("after").asString());
         JsonNode script = moment.get("script");
         assertEquals(List.of("seed", "durationMs", "end", "ground", "cast", "tracks", "cues", "shots", "tracking"),
                 List.copyOf(script.propertyNames()));

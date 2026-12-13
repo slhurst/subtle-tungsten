@@ -318,12 +318,16 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         List<MatchState.Ball> replay = new ArrayList<>();
         int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
         int legalBalls = 0;
+        Scorelines scorelines = Scorelines.of(match, inningsNumber);
         for (int i = 0; i < balls.size(); i++) {
             BallResult ball = balls.get(i);
             int number = legalBalls + 1;
             if (ball.isLegal()) {
                 legalBalls++;
             }
+            int runsBefore = tally.runs;
+            int wicketsBefore = tally.wickets;
+            int ballsBefore = tally.legalBalls;
             tally.add(ball);
             Ends after;
             if (i + 1 < balls.size()) {
@@ -351,7 +355,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             replay.add(described.withLanding(landing(towards, ball.trajectory()))
                     .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(),
                             () -> new MomentBall(ball, bowler, keeper,
-                            placement, towards, boundaryM, matchId, inningsNumber, overNumber, delivery)))
+                            placement, towards, boundaryM, matchId, inningsNumber, overNumber, delivery))
+                            .withScoreline(scorelines.either(runsBefore, wicketsBefore, ballsBefore,
+                                    tally.runs, tally.wickets, tally.legalBalls)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
                             ball.batter().battingAttributes().hand())));

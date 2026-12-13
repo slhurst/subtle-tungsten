@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.merrihurst.subtletungsten.match.HighlightChoice;
 import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.match.MatchService;
@@ -31,6 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -410,16 +412,45 @@ public class MainController {
     }
 
     /**
-     * A finished match's highlights, at the default setting. The page asks again if its user watches more than that
-     * ({@code highlights.js}).
+     * A finished match's highlights, at the default choice, with what else the user may choose to see. The page asks
+     * again if its user watches more than that or chooses otherwise ({@code highlights.js}).
      *
      * @param highlights the moments in the order they happened, each without its script. It's never empty
      * @param setting    the setting they were chosen at, as the innings page names it
+     * @param thresholds how big the moments shown are, but never off, as a reel is only played when it's asked for
+     * @param kinds      what kind of moments are shown
+     * @param innings    which innings they're from, besides every innings, which is the default
      */
-    record HighlightsPanel(List<Highlight> highlights, String setting) {
+    record HighlightsPanel(List<Highlight> highlights, String setting, List<Choice> thresholds, List<Choice> kinds,
+                           List<Choice> innings) {
 
-        static HighlightsPanel of(List<Highlight> highlights) {
-            return highlights.isEmpty() ? null : new HighlightsPanel(highlights, MomentThreshold.DEFAULT.name());
+        /**
+         * One option of a choice of highlights.
+         *
+         * @param value    what the page tells the server
+         * @param label    what the user reads it as
+         * @param standard whether it's the default
+         */
+        record Choice(String value, String label, boolean standard) {
+        }
+
+        static HighlightsPanel of(List<Highlight> highlights, Match match) {
+            if (highlights.isEmpty()) {
+                return null;
+            }
+            HighlightChoice standard = HighlightChoice.DEFAULT;
+            List<Choice> thresholds = InningsPage.MomentChoice.ALL.stream()
+                    .filter(c -> !c.name().equals(MomentThreshold.OFF.name()))
+                    .map(c -> new Choice(c.name(), c.label(), c.name().equals(standard.threshold().name()))).toList();
+            List<Choice> kinds = Arrays.stream(HighlightChoice.Kinds.values())
+                    .map(k -> new Choice(k.name(), k.label(), k == standard.kinds())).toList();
+            List<Choice> innings = new ArrayList<>();
+            for (int i = 0; i < match.inningses().size(); i++) {
+                innings.add(new Choice(Integer.toString(i + 1), match.inningses().get(i).getBattingTeam().name() + ", "
+                        + Highlights.inningsName(i + 1), false));
+            }
+            return new HighlightsPanel(highlights, standard.threshold().name(), thresholds, kinds,
+                    List.copyOf(innings));
         }
     }
 
@@ -467,7 +498,7 @@ public class MainController {
             // A match with a result is over, so its highlights aren't refused
             return PageModel.view("endMatch", new EndMatchPage(scorecards, match.matchId, saveWarning,
                     AfterInningsPage.result(m, result, scorecards), elsewhere,
-                    HighlightsPanel.of(highlights.reel(clientId, matchId, MomentThreshold.DEFAULT))), model);
+                    HighlightsPanel.of(highlights.reel(clientId, matchId, HighlightChoice.DEFAULT), m)), model);
         }
         String summary = m.situation();
         Team next = m.nextBattingTeam();

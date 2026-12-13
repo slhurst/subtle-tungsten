@@ -3,6 +3,7 @@
 // picture: a button for the whole reel and one on each moment, played on the innings page's stage (moments.js), with
 // a card of words before each. A moment's script is fetched as the reel gets to it, so the page starts small.
 // Nothing here plays by itself, so it plays whatever the innings page's setting, and under reduced motion too.
+// The user chooses which moments the reel has (how big, what kind, which innings), and the server picks them.
 
 // How long a moment's title is up before it, and how long one that has no picture is told in words, in ms
 var HIGHLIGHT_TITLE_TIME = 1800;
@@ -15,15 +16,23 @@ $(function () {
         return;
     }
     var matchId = panel.attr("data-match-id");
-    // The reel, in order: the moments the page came with, until the user's own setting asks for others
+    // The reel, in order: the moments the page came with, until the user chooses others. A highlight from the server
+    // has its scoreline on its moment, and one from the page on the list item, so both are put where the page's are
     var items = $("#highlightsList li").map(function () {
         var data = this.dataset;
         return {
             innings: data.innings, over: data.over, delivery: data.delivery, scripted: data.scripted === "true",
             title: data.title, inningsName: data.inningsName, battingTeam: data.battingTeam, ball: data.ball,
-            bowler: data.bowler, batter: data.batter, outcome: data.outcome, score: data.score
+            bowler: data.bowler, batter: data.batter, outcome: data.outcome, score: data.score,
+            scoreBefore: data.scoreBefore, scoreAfter: data.scoreAfter
         };
     }).get();
+
+    function fromServer(highlight) {
+        var scoreline = highlight.moment && highlight.moment.scoreline;
+        return $.extend({}, highlight, { scoreBefore: scoreline ? scoreline.before : "",
+            scoreAfter: scoreline ? scoreline.after : "" });
+    }
     // Whether the picture can't be drawn, when the words are all there is
     var unable = !webgl();
     // Whether a reel, or one moment of it, is being played, and whether the user has stopped it
@@ -75,6 +84,9 @@ $(function () {
 
     function update() {
         $("#watchHighlights").toggleClass("hidden", !playable()).prop("disabled", running);
+        // A reel being watched isn't changed under the user
+        $("#highlightsChoices select").prop("disabled", running);
+        $("#highlightsNone").toggleClass("hidden", items.length > 0);
         $(".highlight-play").toggleClass("hidden", unable).prop("disabled", running);
         $("#highlightsScreen").toggleClass("hidden", !running);
     }
@@ -152,8 +164,10 @@ $(function () {
                 }
                 if (found && !unable) {
                     dress(item);
-                    // The caption says who bowled to whom until the picture has shown what came of it
-                    return moments.show(found, { before: matchup(item), after: caption(item) + " (" + where(item) + ")" },
+                    // The caption says who bowled to whom until the picture has shown what came of it, and the score
+                    // is as it stood before the ball until then
+                    return moments.show(found, { before: matchup(item), after: caption(item),
+                        scoreBefore: item.scoreBefore, scoreAfter: item.scoreAfter },
                             function () {
                             });
                 }
@@ -177,22 +191,28 @@ $(function () {
         });
     }
 
-    // The user's own setting on the innings page, if the browser has remembered one that asks for another reel than
-    // the page came with. Storage can be unavailable, e.g. in a private window, when the page's reel stands
+    // The user's own setting on the innings page, if the browser has remembered one the reel can be chosen at.
+    // Storage can be unavailable, e.g. in a private window, when the page's default stands
     function ownSetting() {
         var choice = null;
         try {
             choice = localStorage.getItem("moments");
         } catch (e) {
-            // The reel the page came with stands
+            // The page's default stands
         }
-        return !choice || choice === "OFF" || choice === panel.attr("data-setting") ? null : choice;
+        return choice && $("#highlightsThreshold option").filter(function () {
+            return this.value === choice;
+        }).length ? choice : null;
     }
 
-    // Asks the server for the reel, once: for where it's played and what the sides wear, which the stage is told
-    // (as the innings page is with each reply), and for the user's own reel if they watch more than the page's.
-    // The promise is kept whatever comes of it, as the reel can be played at a plain ground
-    var asked = null;
+    // Which moments the user has chosen, as the server is asked for them
+    function choice() {
+        return { matchId: matchId, moments: $("#highlightsThreshold").val() || panel.attr("data-setting"),
+            kinds: $("#highlightsKinds").val() || "ALL", innings: $("#highlightsInnings").val() || "" };
+    }
+
+    // The choice the reel shown is for, which at first is the page's own
+    var shown = $.param({ matchId: matchId, moments: panel.attr("data-setting"), kinds: "ALL", innings: "" });
     // Where the reel is played, once the server has said: the setting, and who bats in the kit it calls the batting one
     var stage = null;
 
@@ -207,25 +227,35 @@ $(function () {
                 : { ground: setting.ground, batting: setting.fielding, fielding: setting.batting });
     }
 
+    // Asks the server for the reel the user has chosen, and for where it's played and what the sides wear, which the
+    // stage is told (as the innings page is with each reply). The promise is kept whatever comes of it, as the reel
+    // can be played at a plain ground
+    function load() {
+        var query = $.param(choice());
+        return fetch("/match/highlights?" + query, { credentials: "same-origin" }).then(function (response) {
+            return response.ok ? response.json() : null;
+        }).then(function (reel) {
+            if (!reel) {
+                return;
+            }
+            stage = reel.stage;
+            // The user may have chosen again while this was asked for, when the later answer is the one shown
+            if (query !== shown && query === $.param(choice()) && !running) {
+                shown = query;
+                items = reel.highlights.map(fromServer);
+                render();
+            }
+        }).catch(function () {
+            // The reel shown stands, at a plain ground
+        });
+    }
+
+    // The stage's dress is asked for once, before the first moment is played, unless a choice has asked already
+    var asked = null;
+
     function ask() {
         if (!asked) {
-            var choice = ownSetting();
-            asked = fetch("/match/highlights?" + $.param({ matchId: matchId, moments: choice || panel.attr("data-setting") }),
-                    { credentials: "same-origin" }).then(function (response) {
-                return response.ok ? response.json() : null;
-            }).then(function (reel) {
-                if (!reel) {
-                    return;
-                }
-                stage = reel.stage;
-                // A reel being watched isn't changed under the user
-                if (choice && reel.highlights.length && !running) {
-                    items = reel.highlights;
-                    render();
-                }
-            }).catch(function () {
-                // The reel the page came with stands, at a plain ground
-            });
+            asked = load();
         }
         return asked;
     }
@@ -247,8 +277,17 @@ $(function () {
             moments.leaveFullWindow();
         }
     });
+    var own = ownSetting();
+    if (own) {
+        $("#highlightsThreshold").val(own);
+    }
+    $("#highlightsChoices select").on("change", function () {
+        if (!running) {
+            asked = load();
+        }
+    });
     render();
-    if (ownSetting()) {
+    if (own && own !== panel.attr("data-setting")) {
         ask();
     }
 });

@@ -200,9 +200,12 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   straight past the bowler, seen from behind the striker) is the direction `(sin b, 0, -cos b)` from the striker.
   `end` says which end it was bowled towards (`A` or `B`), for a ground that isn't the same all the way round: the
   page turns the ground half way round for `B`, never the action.
-- **`MatchState.Ball.moment`** is `null` or a `Moment(kind, weight, script)`: `kind` is one of the kinds above,
-  `weight` is 0 to 100, and `script` is `null` when the moment has no script and keeps the flourish. That's when it
-  can't be scripted, and also when the page wouldn't play it:
+- **`MatchState.Ball.moment`** is `null` or a `Moment(kind, weight, script, scoreline)`: `kind` is one of the kinds
+  above, `weight` is 0 to 100, `scoreline` is the batting side's score as it stood before the ball and after it
+  (`Scoreline(before, after)`, worded by `match.Scorelines`, e.g. `"Kent 145/3 (17.2 ov), need 32 runs from 16
+  balls"`, or with the lead in an innings that isn't a chase once the other side has batted), and `script` is `null`
+  when the moment has no script and keeps the flourish. That's when it can't be scripted, and also when the page
+  wouldn't play it:
   - its weight is below the page's threshold (see the `moments` header), or below every threshold, as a four's is
     unless the match is on the line;
   - the page has been sent the ball before. The over's balls are sent again from the first with every reply, but a
@@ -349,7 +352,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **The result isn't given away.** The ball's score, commentary, flourish, sound and announcement to screen readers
   wait until the picture gets to the cue that settles it: a review's `VERDICT`, otherwise the first `STUMPS`,
   `CATCH`, `DROP`, `ROPE`, `FINGER` or `CELEBRATE` (which comes first only for runs that are a milestone or the
-  win), or its end if it has none. Until then the caption over the picture names only the bowler and the batter.
+  win), or its end if it has none. Until then the caption over the picture names only the bowler and the batter,
+  and the score under it is the one before the ball; then the caption tells the outcome and the score is the one
+  after. The score is on the picture because a scoreboard isn't always in sight: not in the full window, not when the
+  picture covers it on a narrow screen, and in the highlights only the end of the match is.
 - **When it can't.** If the stage doesn't load in a few seconds, there's no WebGL, the context is lost or `play`
   is refused, the ball is shown at once with its flourish, and the page doesn't try again until it's reloaded. It
   then tells the server `OFF`, so no more scripts are sent.
@@ -424,17 +430,22 @@ script on the hub page when the news arrives.
 A played match's end page (`endMatch.mustache`) offers its moments again, in order, as a reel. A fixture the user
 has simulated keeps only a summary, so it has none (see the open questions).
 
-- **Which.** `Highlights.reel` takes the moments the user's setting lets through, across every innings. A reel is
-  asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the match's heaviest three
-  instead (of those some setting would show), and it's never more than the heaviest twelve, the earlier of two that
-  weigh the same. They're shown in the order they happened.
+- **Which.** The user chooses (`HighlightChoice`): how big (the innings page's settings but `OFF`, starting at their
+  own if the browser remembers one), what kind (everything; wickets and chances; fours and sixes; milestones and the
+  result, each judged by the ball as well as its moment's kind, so a winning six is a boundary too), and which
+  innings (every one, or one). `Highlights.reel` takes the moments of the kind and innings chosen that are heavy
+  enough. A reel is asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the heaviest
+  three of the kind and innings chosen instead (of those some setting would show), and it's never more than the
+  heaviest twelve, the earlier of two that weigh the same. They're shown in the order they happened. The default,
+  every kind in every innings at `BIG_MOMENTS`, is the reel as it was before there was a choice.
 - **The same moment.** Nothing is kept: a highlight is described by the code that described its over as it was
   bowled (`InningsView.overBalls`, with `InningsView.moments`), so its kind, weight and script are what the innings
   page was sent. Only the match's last ball is its `RESULT`.
 - **Two requests.** A script is 3 to 12 KB, so a list of highlights comes without them. The end page is rendered
   with the reel at the default setting, as a list in words, which is all there is without scripts or WebGL.
-  `GET /match/highlights?matchId=&moments=` gives the reel for a setting as `{ highlights: [Highlight], stage }`
-  (the page asks when a reel is first played, or at once if the browser has remembered another setting), and `GET /match/highlight?matchId=&innings=&over=&delivery=`
+  `GET /match/highlights?matchId=&moments=&kinds=&innings=` gives the reel for a choice as `{ highlights: [Highlight], stage }`
+  (the page asks when a reel is first played, when the user chooses again, or at once if the browser has remembered
+  another setting; anything the server can't read is the default), and `GET /match/highlight?matchId=&innings=&over=&delivery=`
   gives one `Highlight` with its script, by its ball's address (each counting from 1, `delivery` among the over's
   deliveries), when the reel gets to it. Both are refused for a match that isn't the browser's (404) or isn't over
   (409), and the second for a ball with no script (404).
@@ -446,11 +457,11 @@ has simulated keeps only a summary, so it has none (see the open questions).
   weights.
 - **`Highlight`** is `(innings, over, delivery, inningsName, battingTeam, ball, bowler, batter, outcome, score, title,
   scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `score` is the
-  innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment`, whose script is `null` in a
-  list.
+  innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment` (with its
+  scoreline), whose script is `null` in a list.
 - **Playing.** `highlights.js` plays on the innings page's stage through `moments.js` (`explicit`, `host`, `show`
   and `card`), in a screen in the panel or the full window: a card with the kind, the innings and the ball, then the
-  moment, with a caption that keeps the outcome back as it does in play. Next passes to the next moment, Stop ends
+  moment, with a caption that keeps the outcome back as it does in play and the score at the ball under it. Next passes to the next moment, Stop ends
   the reel, and each moment can be played by itself. A moment with no script is told on a card of words. Nothing
   plays until it's asked for, so the reel plays whatever the setting and under `prefers-reduced-motion`; without
   WebGL 2 the buttons aren't offered.
