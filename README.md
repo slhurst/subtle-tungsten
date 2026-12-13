@@ -142,6 +142,14 @@ year after its latest visit, so closing the browser doesn't lose them, and nor d
 The toss page lists both XIs. The page after an innings shows its score and best players, and the target when the chase
 is next; the result page shows each side's scores and the match's best batting and bowling.
 
+### Choosing the ground
+
+A match is played at the neutral ground unless you pick one of the clubs' grounds, or the cup final's, on the form
+where you choose the teams. The list gives each ground's boundary and the sort of pitch it tends to produce: a club's
+ground usually prepares its own sort, and the neutral ground any sort as before. Neither side is at home. The pages
+for picking the XI and the toss name the ground, and the 3D replay shows its rope and stands, half full of a neutral
+crowd. The boundary doesn't yet change how the match plays.
+
 ### Picking your XI
 
 Choose 11 of the squad, including a wicketkeeper, and put them in batting order. With more than one wicketkeeper in the

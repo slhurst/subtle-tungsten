@@ -30,13 +30,23 @@
                         </select>
                     </div>
                 </div>
-                <div class="mb-4">
+                <div class="mb-3">
                     <label for="type" class="form-label">Format</label>
                     <select name="type" id="type" class="form-select">
                         {{#matchTypes}}
                         <option value="{{name}}">{{label}}</option>
                         {{/matchTypes}}
                     </select>
+                </div>
+                <div class="mb-4">
+                    <label for="ground" class="form-label">Ground</label>
+                    <select name="ground" id="ground" class="form-select" aria-describedby="groundHelp">
+                        {{#grounds}}
+                        <option value="{{key}}">{{label}}</option>
+                        {{/grounds}}
+                    </select>
+                    <div id="groundHelp" class="form-text">Each ground has its own boundary and tends to produce one
+                        sort of pitch. At the neutral ground any pitch is as likely as ever.</div>
                 </div>
                 <button type="submit" class="btn btn-primary btn-lg w-100">Pick your XI</button>
             </form>

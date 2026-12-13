@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.List;
@@ -55,10 +56,12 @@ final class TossPage {
     }
 
     private static String describe(Match match) {
+        // The neutral ground is where every match was before grounds were kept, so it goes without saying
+        String at = match.ground().equals(MatchGround.NEUTRAL) ? "" : ", at " + match.ground().name();
         MatchType type = match.type();
         if (type.isMultiDay()) {
-            return "Two innings a side over " + type.getDays() + " days of " + type.getOversPerDay() + " overs";
+            return "Two innings a side over " + type.getDays() + " days of " + type.getOversPerDay() + " overs" + at;
         }
-        return "One innings a side of " + match.oversPerInnings() + " overs";
+        return "One innings a side of " + match.oversPerInnings() + " overs" + at;
     }
 }

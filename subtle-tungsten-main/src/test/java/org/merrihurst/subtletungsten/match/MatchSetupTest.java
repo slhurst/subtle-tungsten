@@ -80,6 +80,70 @@ class MatchSetupTest extends MatchFixture {
         assertEquals(shown.surface(), match.surface());
     }
 
+    private static final Venue ROAD_GROUND = new Venue(new MatchGround("Fenside",
+            org.merrihurst.subtletungsten.model.ground.Boundary.round(66), java.util.OptionalLong.empty()),
+            org.merrihurst.subtletungsten.model.pitch.PitchType.ROAD);
+
+    @Test
+    void aFormAtTheNeutralGroundShowsWhatItShowedBeforeGroundsCouldBeChosen() {
+        UUID form = UUID.randomUUID();
+        assertEquals(setup.conditions(form, MatchType.TEST), setup.conditions(form, MatchType.TEST, Venue.NEUTRAL));
+    }
+
+    @Test
+    void aClubsGroundPreparesThePitchItLeansTo() {
+        long roads = IntStream.range(0, 200)
+                .mapToObj(_ -> setup.conditions(UUID.randomUUID(), MatchType.FOUR_DAY, ROAD_GROUND).surface().type())
+                .filter(type -> type == org.merrihurst.subtletungsten.model.pitch.PitchType.ROAD).count();
+        assertTrue(roads > 90, "most of its pitches are roads, not a quarter: " + roads);
+    }
+
+    @Test
+    void aFormsMatchIsAtTheGroundItChoseWithThePitchItShowed() {
+        UUID form = UUID.randomUUID();
+        MatchSetup.Conditions shown = setup.conditions(form, MatchType.FOUR_DAY, ROAD_GROUND);
+
+        Match match = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY, ROAD_GROUND);
+
+        assertEquals(ROAD_GROUND.ground(), match.ground());
+        assertEquals(shown.surface(), match.surface());
+        assertTrue(MatchSetup.sameFixture(match, you, them, MatchType.FOUR_DAY, ROAD_GROUND));
+        assertFalse(MatchSetup.sameFixture(match, you, them, MatchType.FOUR_DAY, Venue.NEUTRAL));
+    }
+
+    @Test
+    void aFormResubmittedWithAnotherGroundMovesTheMatchThere() {
+        UUID form = UUID.randomUUID();
+        Match first = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY);
+        assertEquals(MatchGround.NEUTRAL, first.ground());
+
+        Match moved = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY, ROAD_GROUND);
+
+        assertEquals(first.id(), moved.id());
+        assertEquals(ROAD_GROUND.ground(), moved.ground());
+        assertEquals(setup.conditions(form, MatchType.FOUR_DAY, ROAD_GROUND).surface(), moved.surface());
+    }
+
+    @Test
+    void aFormResubmittedWithAnotherGroundAfterTheTossKeepsTheFirst() {
+        UUID form = UUID.randomUUID();
+        Match first = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY);
+        setup.toss(client, first.id(), Toss.Coin.HEADS);
+
+        Match kept = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY, ROAD_GROUND);
+
+        assertEquals(MatchGround.NEUTRAL, kept.ground());
+        assertEquals(first.surface(), kept.surface());
+        assertFalse(MatchSetup.sameFixture(kept, you, them, MatchType.FOUR_DAY, ROAD_GROUND), "so the page says so");
+    }
+
+    @Test
+    void aMatchWithoutAFormIsAtTheGroundChosenToo() {
+        assertEquals(ROAD_GROUND.ground(),
+                setup.createMatch(client, null, you, them, MatchType.TWENTY_OVER, ROAD_GROUND).ground());
+        assertEquals(MatchGround.NEUTRAL, setup.createMatch(client, you, them, MatchType.TWENTY_OVER).ground());
+    }
+
     @Test
     void formsShowDifferentConditions() {
         long distinct = IntStream.range(0, 50).mapToObj(_ -> setup.conditions(UUID.randomUUID(), MatchType.TEST))

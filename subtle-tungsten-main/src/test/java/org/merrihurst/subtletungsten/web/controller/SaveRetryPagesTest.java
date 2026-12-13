@@ -65,7 +65,7 @@ class SaveRetryPagesTest {
     private final MatchSetup setup = new MatchSetup(service, matchRepository, new CoinToss());
     private final ClientSession clientSession = new ClientSession();
     private final MainController controller = new MainController(clientSession, null, service, setup, new Highlights(service),
-            new Resumption(org.mockito.Mockito.mock(CareerService.class), service, null), new SingleMatchMode(false));
+            new Resumption(org.mockito.Mockito.mock(CareerService.class), service, null), new SingleMatchMode(false), null);
     private final UUID client = UUID.randomUUID();
     private final MockHttpServletRequest request = browser(client);
 

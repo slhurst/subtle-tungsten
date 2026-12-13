@@ -616,6 +616,25 @@ class MatchFlowIntegrationTest {
         assertTrue(ivy.post("/selectXI", form).body().contains(forecast.group()), "the match has the forecast shown");
     }
 
+    @Test
+    void aMatchCanBePlayedAtAClubsGround() throws Exception {
+        Browser una = new Browser();
+        una.get("/");
+        String teams = una.get("/teams").body();
+        assertTrue(teams.contains("<option value=\"\">Neutral ground (68 m boundary)</option>"), teams);
+        assertTrue(teams.contains("<option value=\"4\">Fenside, "), teams);
+
+        String selection = una.post("/teams", "team1=1&team2=2&type=FOUR_DAY&ground=4").body();
+        assertTrue(selection.contains("id=\"groundReport\">Fenside, with a boundary of 66 m<"), selection);
+        assertTrue(selection.contains("name=\"ground\" value=\"4\""), "the XI form sends the ground on");
+
+        String match = una.post("/selectXI", xiForm("FOUR_DAY", picked(selection)) + "&ground=4" + token(selection))
+                .body();
+        assertTrue(match.contains("Two innings a side over 4 days of 96 overs, at Fenside"), match);
+
+        assertEquals(400, una.post("/teams", "team1=1&team2=2&type=FOUR_DAY&ground=Lords").statusCode());
+    }
+
     private static String first(Pattern pattern, String page) {
         Matcher matcher = pattern.matcher(page);
         assertTrue(matcher.find(), page);
@@ -754,7 +773,7 @@ class MatchFlowIntegrationTest {
         // Once tossed, it keeps the XI it has
         HttpResponse<String> late = liz.post("/selectXI", form);
         assertEquals("matchId=1&kept=true", late.uri().getQuery());
-        assertTrue(late.body().contains("it keeps the XI you confirmed first"));
+        assertTrue(late.body().contains("it keeps the XI, format and ground you confirmed first"));
         assertEquals("matchId=1", liz.post("/selectXI", changedForm).uri().getQuery());
 
         List<String> bowlers = bowlerNames(liz.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").body());
