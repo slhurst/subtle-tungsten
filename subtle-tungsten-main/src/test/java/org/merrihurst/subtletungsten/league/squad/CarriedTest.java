@@ -5,9 +5,11 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -127,6 +129,36 @@ class CarriedTest {
         assertNull(CareerLine.NONE.bowlingAverage());
         assertNull(CareerLine.NONE.economy());
         assertFalse(record.entries().isEmpty());
+    }
+
+    @Test
+    void eachSeasonIsKeptApartAndShownByFormat() {
+        var result = SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2));
+        Fixture league = SquadFixtures.fixture(CompetitionFormat.ONE_DAY);
+        Fixture nextSeason = new Fixture(9, league.season() + 1, 1, CompetitionFormat.ONE_DAY, Division.TWO, 0, 1, 2,
+                false);
+        Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result);
+        careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
+        careers = CareerRecord.after(careers, SquadFixtures.fixture(CompetitionFormat.T20), result);
+        careers = CareerRecord.after(careers, nextSeason, result);
+        CareerRecord moved = careers.get(1).plus(nextSeason, new PlayerPerformance(1, 7, 1, 0, 10, 10, 10, 0, 0, 0,
+                0, 0, 0));
+        CareerRecord old = new CareerRecord(List.of(new CareerRecord.Entry(0, 0, Division.ONE,
+                CompetitionFormat.FOUR_DAY, CareerLine.of(result.performances().getFirst()))));
+        CareerRecord record = new CareerRecord(java.util.stream.Stream.concat(old.entries().stream(),
+                moved.entries().stream()).toList());
+
+        assertEquals(2, record.of(league.season()).stream().filter(e -> e.format() == CompetitionFormat.ONE_DAY)
+                .count(), "the cup and the league apart");
+        List<CareerRecord.SeasonLine> seasons = record.seasons();
+        assertEquals(List.of(league.season() + 1, league.season(), league.season()),
+                seasons.stream().map(CareerRecord.SeasonLine::season).toList(), "latest first, without the old");
+        assertEquals(List.of(1, 7), seasons.getFirst().clubIds(), "moved during the season");
+        assertEquals(50, seasons.getFirst().line().runs());
+        assertEquals(List.of(CompetitionFormat.ONE_DAY, CompetitionFormat.T20),
+                seasons.subList(1, 3).stream().map(CareerRecord.SeasonLine::format).toList());
+        assertEquals(2, seasons.get(1).line().matches(), "league and cup together");
+        assertEquals(6, record.total().matches(), "the old figures still count to the career");
     }
 
     @Test

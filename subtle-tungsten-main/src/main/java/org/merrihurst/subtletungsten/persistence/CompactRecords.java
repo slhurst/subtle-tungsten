@@ -1,0 +1,92 @@
+package org.merrihurst.subtletungsten.persistence;
+
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.module.SimpleModule;
+
+/**
+ * Writes each entry of a player's figures as a bare array of its numbers rather than an object. Every player keeps an
+ * entry for each season, club, competition and format they played in, for good, so over a long career these are the
+ * bulk of a save, and the names of an object's fields would be most of each.
+ * <p>
+ * An entry is read either way, as a save from before entries were arrays has them as objects, without a season or a
+ * club, which read as 0.
+ */
+final class CompactRecords {
+
+    static SimpleModule module() {
+        return new SimpleModule("CompactRecords")
+                .addSerializer(CareerRecord.Entry.class, new EntryWriter())
+                .addDeserializer(CareerRecord.Entry.class, new EntryReader());
+    }
+
+    private CompactRecords() {
+    }
+
+    private static final class EntryWriter extends ValueSerializer<CareerRecord.Entry> {
+        @Override
+        public void serialize(CareerRecord.Entry entry, JsonGenerator out, SerializationContext context) {
+            CareerLine l = entry.line();
+            out.writeStartArray();
+            out.writeNumber(entry.season());
+            out.writeNumber(entry.clubId());
+            if (entry.division() == null) {
+                out.writeNull();
+            } else {
+                out.writeString(entry.division().name());
+            }
+            out.writeString(entry.format().name());
+            for (int n : new int[]{l.matches(), l.innings(), l.dismissals(), l.runs(), l.ballsFaced(), l.highScore(),
+                    l.ballsBowled(), l.runsConceded(), l.wickets(), l.bestWickets(), l.catches(), l.stumpings()}) {
+                out.writeNumber(n);
+            }
+            out.writeEndArray();
+        }
+    }
+
+    private static final class EntryReader extends ValueDeserializer<CareerRecord.Entry> {
+        @Override
+        public CareerRecord.Entry deserialize(JsonParser in, DeserializationContext context) {
+            if (in.currentToken() != JsonToken.START_ARRAY) {
+                return fromObject(context.readTree(in), context);
+            }
+            int season = nextInt(in);
+            int clubId = nextInt(in);
+            Division division = in.nextToken() == JsonToken.VALUE_NULL ? null : Division.valueOf(in.getString());
+            in.nextToken();
+            CompetitionFormat format = CompetitionFormat.valueOf(in.getString());
+            int[] n = new int[12];
+            for (int i = 0; i < n.length; i++) {
+                n[i] = nextInt(in);
+            }
+            if (in.nextToken() != JsonToken.END_ARRAY) {
+                return context.reportInputMismatch(this, "A player's figures have too many numbers");
+            }
+            return new CareerRecord.Entry(season, clubId, division, format,
+                    new CareerLine(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]));
+        }
+
+        private static int nextInt(JsonParser in) {
+            in.nextToken();
+            return in.getIntValue();
+        }
+
+        private static CareerRecord.Entry fromObject(JsonNode node, DeserializationContext context) {
+            JsonNode division = node.path("division");
+            return new CareerRecord.Entry(node.path("season").asInt(0), node.path("clubId").asInt(0),
+                    division.isNull() || division.isMissingNode() ? null : Division.valueOf(division.asString()),
+                    CompetitionFormat.valueOf(node.path("format").asString()),
+                    context.readTreeAsValue(node.path("line"), CareerLine.class));
+        }
+    }
+}

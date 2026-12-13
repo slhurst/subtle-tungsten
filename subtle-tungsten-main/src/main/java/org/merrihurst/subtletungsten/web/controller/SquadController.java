@@ -72,9 +72,17 @@ public class SquadController {
     /**
      * A line of a player's career figures.
      */
-    public record Figures(String label, int matches, int innings, int runs, int highScore, String average,
-                          String strikeRate, int wickets, String bowlingAverage, int bestWickets, String economy,
-                          int catches, int stumpings) {
+    public record Figures(String label, int matches, int innings, int notOuts, int runs, int highScore,
+                          String average, String strikeRate, String overs, int runsConceded, int wickets,
+                          String bowlingAverage, int bestWickets, String economy, int catches, int stumpings) {
+    }
+
+    /**
+     * A line of a player's season-by-season figures: one season in one format.
+     *
+     * @param clubs whom he played for, more than one if he moved during the season
+     */
+    public record SeasonFigures(int season, String clubs, Figures line) {
     }
 
     /**
@@ -175,7 +183,7 @@ public class SquadController {
      * @param terms   what the user can do with him, if he's theirs
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player, List<Figures> figures,
-                      String message, boolean mine, Terms terms) {
+                      List<SeasonFigures> seasons, String message, boolean mine, Terms terms) {
     }
 
     private ModelAndView playerPage(int id, String message, HttpServletRequest request, HttpServletResponse response) {
@@ -191,10 +199,11 @@ public class SquadController {
                 .filter(r -> r.player().id() == id).findFirst().orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No such player in your squad"));
         boolean mine = found.contract().clubId() == me;
+        CareerRecord record = career.squads().records().getOrDefault(id, CareerRecord.NONE);
         return PageModel.view("careerPlayer", new PlayerPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
                 PlayerPages.profile(found.player(), found.ability()),
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
-                figures(career.squads().records().getOrDefault(id, CareerRecord.NONE)), message, mine,
+                figures(record), seasons(record, new Clubs(clubs, career)), message, mine,
                 mine ? terms(career, me, id) : null));
     }
 
@@ -234,14 +243,21 @@ public class SquadController {
         return lines;
     }
 
+    static List<SeasonFigures> seasons(CareerRecord record, Clubs names) {
+        return record.seasons().stream().map(s -> new SeasonFigures(s.season(),
+                String.join(", ", s.clubIds().stream().map(c -> names.club(c).name()).toList()),
+                figures(format(s.format()), s.line()))).toList();
+    }
+
     static String format(CompetitionFormat format) {
         return format.name().replace('_', ' ').toLowerCase();
     }
 
     private static Figures figures(String label, CareerLine l) {
-        return new Figures(label, l.matches(), l.innings(), l.runs(), l.highScore(), number(l.battingAverage()),
-                number(l.strikeRate()), l.wickets(), number(l.bowlingAverage()), l.bestWickets(),
-                number(l.economy()), l.catches(), l.stumpings());
+        return new Figures(label, l.matches(), l.innings(), l.innings() - l.dismissals(), l.runs(), l.highScore(),
+                number(l.battingAverage()), number(l.strikeRate()), l.ballsBowled() / 6 + "." + l.ballsBowled() % 6,
+                l.runsConceded(), l.wickets(), number(l.bowlingAverage()), l.bestWickets(), number(l.economy()),
+                l.catches(), l.stumpings());
     }
 
     static String number(Double value) {

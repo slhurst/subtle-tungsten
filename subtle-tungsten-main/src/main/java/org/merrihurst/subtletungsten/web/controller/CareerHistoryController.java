@@ -62,6 +62,17 @@ public class CareerHistoryController {
     public record AwardView(String title, String player, String club, String figure) {
     }
 
+    /**
+     * @param mine whether they played for the user's club
+     */
+    public record LeaderView(String player, String club, int clubId, boolean mine, int matches, int value,
+                             String average) {
+    }
+
+    public record LeadersView(String competition, List<LeaderView> runs, List<LeaderView> wickets,
+                              List<LeaderView> catches) {
+    }
+
     public record MoveView(String club, int clubId, String from, String to, String reason) {
     }
 
@@ -134,7 +145,8 @@ public class CareerHistoryController {
      * @param yours    how the user's club did, if the user had one that season
      */
     record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
-                      List<TableView> tables, List<MoveView> moves, List<AwardView> awards, String yours) {
+                      List<TableView> tables, List<MoveView> moves, List<AwardView> awards,
+                      List<LeadersView> leaders, String yours) {
     }
 
     @GetMapping("/career/review")
@@ -164,8 +176,19 @@ public class CareerHistoryController {
                 honour.review() == null ? List.of() : honour.review().awards().stream()
                         .map(a -> new AwardView(a.title(), a.player(),
                                 a.clubId() == 0 ? "" : names.club(a.clubId()).name(), a.figure())).toList(),
+                honour.review() == null ? List.of() : honour.review().leaders().stream()
+                        .map(l -> leaders(l, names, mine)).toList(),
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
                         .map(s -> yours(s, names)).orElse(null)));
+    }
+
+    static LeadersView leaders(SeasonReview.Leaders leaders, Clubs names, OptionalInt mine) {
+        java.util.function.Function<List<SeasonReview.Leader>, List<LeaderView>> view = list -> list.stream()
+                .map(l -> new LeaderView(l.player(), l.clubId() == 0 ? null : names.club(l.clubId()).name(),
+                        l.clubId(), mine.isPresent() && mine.getAsInt() == l.clubId(), l.matches(), l.value(),
+                        l.average() == null ? null : SquadController.number(l.average()))).toList();
+        return new LeadersView(leaders.division() == null ? "Challenge Cup" : leaders.division().label(),
+                view.apply(leaders.runs()), view.apply(leaders.wickets()), view.apply(leaders.catches()));
     }
 
     private static OptionalInt userClub(Career career, int year) {
