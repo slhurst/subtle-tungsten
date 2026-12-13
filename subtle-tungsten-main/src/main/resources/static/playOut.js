@@ -14,6 +14,16 @@ $(function () {
         $("#playOutConfirm").text("Playing…");
         document.getElementById("playOutForm").submit();
     });
+    // A page restored by going back to it must be usable again, rather than stuck waiting on the server
+    window.addEventListener("pageshow", function (e) {
+        if (e.persisted) {
+            $("#playOutConfirm, #playOutCancel").prop("disabled", false);
+            $("#playOutConfirm").text("Simulate");
+            if (dialog.open) {
+                dialog.close();
+            }
+        }
+    });
     // While the server plays, the dialog can't be dismissed and its buttons pressed again
     dialog.addEventListener("cancel", function (e) {
         if ($("#playOutConfirm").prop("disabled")) {

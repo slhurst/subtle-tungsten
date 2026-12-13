@@ -248,8 +248,9 @@ public class MatchSetup {
      * Each innings is played holding its lock alone, and each is started as the user would start it, under the
      * match's lock and then the innings', so the locks are taken in their usual order and never together.
      *
-     * @return the match, over, unless it can go no further, which shouldn't happen
-     * @throws RequestRefused if there's no such match, or it hasn't started
+     * @return the match, over
+     * @throws RequestRefused        if there's no such match, or it hasn't started
+     * @throws IllegalStateException if the match can't be brought to its end, which shouldn't happen
      */
     public Match playOut(UUID clientId, long matchId) {
         Match match = matches.match(clientId, matchId);
@@ -264,7 +265,7 @@ public class MatchSetup {
             Progress progress = MatchService.locked(latest, () -> new Progress(now.isComplete(),
                     latest.getStatus() != InningsStatus.COMPLETE, now.nextBattingTeam()));
             if (progress.over()) {
-                break;
+                return now;
             }
             if (progress.inPlay()) {
                 matches.playOut(clientId, matchId);
@@ -276,7 +277,7 @@ public class MatchSetup {
             }
             match = matches.match(clientId, matchId);
         }
-        return match;
+        throw new IllegalStateException("Match " + matchId + " didn't end after " + MAX_STEPS + " steps");
     }
 
     /**
