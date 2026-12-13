@@ -271,6 +271,12 @@ function prepare(script, ground) {
     const taken = cues.CATCH || (cues.STUMPS && cues.STUMPS.actor && cues.STUMPS.actor !== "striker" ? cues.STUMPS
             : null);
     const party = cues.CELEBRATE || null;
+    // A season's moment has the club's side and nobody else (squad1 to squad11, the captain first)
+    const squad = Object.keys(tracks).filter(function (actor) {
+        return /^squad\d+$/.test(actor);
+    }).sort(function (a, b) {
+        return a.slice(5) - b.slice(5);
+    });
     return {
         script: script, tracks: tracks, cues: cues, ball: ball, released: released, cast: cast, variety: variety,
         shots: shots, lasts: lasts, ground: ground, lodged: lodging(ground, ball),
@@ -283,9 +289,10 @@ function prepare(script, ground) {
         // What there is to celebrate beyond the ball: a MILESTONE or a WIN, or nothing
         party: party ? party.detail : null,
         taken: taken,
+        squad: squad,
         fielders: Object.keys(tracks).filter(function (actor) {
             return ["ball", "bowler", "striker", "nonStriker", "keeper", "umpire", "squareLegUmpire"]
-                    .indexOf(actor) < 0;
+                    .indexOf(actor) < 0 && squad.indexOf(actor) < 0;
         })
     };
 }
@@ -493,19 +500,28 @@ function buildSurround(ground) {
     const homeShare = clamp(ground.crowd.homeShare == null ? PLAIN.crowd.homeShare : ground.crowd.homeShare);
     const others = [0xe8e2d0, 0xd9d9d9, 0x3a3a44, 0xcaa24a, 0x9fb7c9, 0xb5533c];
     const colour = new THREE.Color();
-    if (places.length) {
-        const crowd = boxes([SEAT_WIDTH * thin * .86, .8, .45], 0xffffff, places.length, function (at, i) {
-            const place = places[i];
+    // The crowd is three meshes, however many there are, so that it can be on its feet a third at a time
+    // (bounceCrowd). Each is in a mix of the two sides' colours and none
+    surround.userData.crowd = [0, 1, 2].map(function (third) {
+        return places.filter(function (place, i) {
+            return i % 3 === third;
+        });
+    }).filter(function (some) {
+        return some.length > 0;
+    }).map(function (some) {
+        const crowd = boxes([SEAT_WIDTH * thin * .86, .8, .45], 0xffffff, some.length, function (at, i) {
+            const place = some[i];
             at.position.set(place.x, place.y + .4, place.z);
             at.rotation.y = place.angle;
         });
-        places.forEach(function (place, i) {
+        some.forEach(function (place, i) {
             colour.set(place.pick < inColours * homeShare ? home : place.pick < inColours ? away
                     : others[Math.floor(place.pick * 997) % 6]);
             crowd.setColorAt(i, colour);
         });
         surround.add(crowd);
-    }
+        return crowd;
+    });
 
     const beyond = inner + deepest + 6;
     if (ground.floodlights !== "NONE") {
@@ -562,6 +578,14 @@ function buildSurround(ground) {
     });
     surround.add(canopy);
     return surround;
+}
+
+// Has the crowd up and down, a third of it at a time, for so many seconds of a celebration, or sits it down
+function bounceCrowd(surround, seconds) {
+    (surround.userData.crowd || []).forEach(function (crowd, third) {
+        crowd.position.y = seconds > 0 ? .28 * smooth(0, .5, seconds) * Math.abs(Math.sin(seconds * 4.4 + third * 2.1))
+                : 0;
+    });
 }
 
 // Frees what a part of the scene holds on the graphics card
@@ -1605,6 +1629,160 @@ function poseUmpire(figure, playing, actor, t) {
     finish(figure, made);
 }
 
+// ---- A season's moment ----
+
+// A trophy to be held up in both hands, its middle at the origin and its front towards +z: a shield on a wooden
+// back for a league title, and a two-handled cup for the cup. `grip` is how far apart the hands hold it
+function buildTrophy(kind) {
+    const trophy = new THREE.Group();
+    const gold = new THREE.MeshLambertMaterial({ color: 0xffd040, emissive: 0x7a5200 });
+    const silver = new THREE.MeshLambertMaterial({ color: 0xe8ecf0, emissive: 0x30343a });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x5b3418 });
+    if (kind === "LEAGUE") {
+        // A shield is flat across the top and comes round to a point
+        const outline = function (width, height) {
+            const shape = new THREE.Shape();
+            shape.moveTo(-width / 2, height / 2);
+            shape.lineTo(width / 2, height / 2);
+            shape.lineTo(width / 2, height * .05);
+            shape.quadraticCurveTo(width / 2, -height * .3, 0, -height / 2);
+            shape.quadraticCurveTo(-width / 2, -height * .3, -width / 2, height * .05);
+            shape.closePath();
+            return shape;
+        };
+        const back = new THREE.Mesh(new THREE.ExtrudeGeometry(outline(.52, .62), { depth: .03, bevelEnabled: false }),
+                wood);
+        back.position.z = -.03;
+        trophy.add(back);
+        const face = new THREE.Mesh(new THREE.ExtrudeGeometry(outline(.4, .48), { depth: .02, bevelEnabled: false }),
+                silver);
+        face.position.y = .01;
+        trophy.add(face);
+        const boss = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, .02, 20), gold);
+        boss.rotation.x = Math.PI / 2;
+        boss.position.set(0, .05, .03);
+        trophy.add(boss);
+        trophy.userData.grip = .5;
+    } else {
+        // Turned from its foot up: a plinth, a stem, and a bowl that opens out to its lip
+        const profile = [[0, -.3], [.1, -.3], [.1, -.22], [.07, -.2], [.025, -.17], [.022, -.08], [.05, -.04],
+            [.105, .06], [.135, .2], [.15, .3], [.135, .3], [.1, .1], [0, .02]].map(function (point) {
+            return new THREE.Vector2(point[0], point[1]);
+        });
+        const cup = new THREE.Mesh(new THREE.LatheGeometry(profile, 20), gold);
+        cup.material.side = THREE.DoubleSide;
+        trophy.add(cup);
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, .08, 20), wood);
+        plinth.position.y = -.3;
+        trophy.add(plinth);
+        [-1, 1].forEach(function (side) {
+            const handle = new THREE.Mesh(new THREE.TorusGeometry(.085, .014, 6, 14, Math.PI), gold);
+            handle.rotation.z = -side * Math.PI / 2;
+            handle.position.set(side * .125, .14, 0);
+            trophy.add(handle);
+        });
+        trophy.userData.grip = .34;
+    }
+    // It is held by its lower half, so that held up it is clear of the captain's head
+    trophy.children.forEach(function (part) {
+        part.position.y += .1;
+    });
+    trophy.visible = false;
+    return trophy;
+}
+
+const CONFETTI = 420;
+
+// Paper in the club's colours, fired up from either side of whoever is celebrating
+function buildConfetti() {
+    const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(.11, .065),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), CONFETTI);
+    confetti.frustumCulled = false;
+    confetti.visible = false;
+    return confetti;
+}
+
+const paper = new THREE.Object3D();
+
+// Where every piece of paper is so many seconds after it went up. Each piece's flight is made from the script's
+// seed, so it is the same paper every time, at any speed and in any order of frames
+function flyConfetti(confetti, playing, about, seconds) {
+    confetti.visible = seconds > 0;
+    if (seconds <= 0) {
+        return;
+    }
+    const random = seeded((playing.script.seed | 0) + 77);
+    const out = unit3([about.x, 0, about.z], [1, 0, 0]);
+    for (let i = 0; i < CONFETTI; i++) {
+        const side = i % 2 ? 1 : -1;
+        // A cannon each side, six metres along the line of the side
+        const fromX = about.x - out[2] * side * 6;
+        const fromZ = about.z + out[0] * side * 6;
+        const round = random() * Math.PI * 2;
+        const flat = 1 + random() * 4.5;
+        const up = 9 + random() * 8;
+        const since = seconds - random() * .5;
+        const flutter = random() * 6.28;
+        const spin = 3 + random() * 6;
+        if (since <= 0) {
+            paper.position.set(0, -5, 0);
+        } else {
+            // Paper is stopped by the air almost at once, and comes down slowly from where that leaves it
+            const carried = .55 * (1 - Math.exp(-since / .55));
+            const y = Math.max(.03, 1 + up * carried - 1.5 * since);
+            const landed = y <= .03;
+            // Each cannon fires in over the side, and its paper spreads as it goes
+            const inwards = 4.3 * carried * side;
+            const spread = 1.8 * flat * carried;
+            paper.position.set(fromX + out[2] * inwards + Math.cos(round) * spread
+                    + (landed ? 0 : .25 * Math.sin(since * 2.3 + flutter)), y,
+                    fromZ - out[0] * inwards + Math.sin(round) * spread);
+            paper.rotation.set(landed ? Math.PI / 2 : since * spin + flutter, flutter, landed ? 0 : since * spin * .7);
+        }
+        paper.updateMatrix();
+        confetti.setMatrixAt(i, paper.matrix);
+    }
+    confetti.instanceMatrix.needsUpdate = true;
+}
+
+// One of the club's side in a season's moment: they jog as their tracks have them, and stand facing the middle of
+// the ground for the trophy, where the cameras are, or out to the crowd when there's none. The captain carries the
+// trophy and lifts it at its cue; the rest have their arms up from the celebration on, and until then clap over
+// their heads as they go on a lap of honour
+function poseSquad(figure, playing, actor, number, t) {
+    const track = playing.tracks[actor];
+    const here = along(track, t);
+    const out = Math.atan2(here.x, here.z);
+    const lifted = playing.cues.TROPHY;
+    figure.mirror = 1;
+    const motion = place(figure, track, t, lifted ? out + Math.PI : out, .5);
+    const run = smooth(.6, 4.5, motion.speed);
+    let made = mix(STAND, running(motion.gone / 2.3 * 2 * Math.PI, run), smooth(0, .35, run));
+    const party = playing.cues.CELEBRATE;
+    const since = party ? (t - party.t - number * 45) / 1000 : -1;
+    // Everyone jumps in their own time, and goes on jumping
+    const beat = since * (5.2 + (number % 3) * .5) + number * 1.7;
+    const jump = since > 0 ? .2 * Math.abs(Math.sin(beat)) * smooth(0, .3, since) : 0;
+    if (lifted && lifted.actor === actor) {
+        const grip = (playing.trophyGrip || .4) / 2;
+        const carried = pose({ handL: [grip, 1.12, .3], handR: [-grip, 1.12, .3] });
+        const pump = t > lifted.t ? .06 * Math.sin((t - lifted.t) / 1000 * 7) : 0;
+        const aloft = pose({ lean: -.1, handL: [grip, 2.02 + pump, .12], handR: [-grip, 2.02 + pump, .12],
+            lift: jump * .3 });
+        made = mix(Object.assign({}, made, { handL: carried.handL, handR: carried.handR }), aloft,
+                smooth(lifted.t - 150, lifted.t + 380, t));
+    } else if (since > 0) {
+        const reach = .08 * Math.sin(beat * .5);
+        made = mix(made, pose({
+            lean: -.1, handL: [.34, 1.95 + reach, .05], handR: [-.34, 1.95 - reach, .05], lift: jump
+        }), smooth(0, .3, since));
+    } else if (!lifted) {
+        const clap = .05 + .16 * Math.abs(Math.sin(t / 1000 * 6 + number));
+        made = Object.assign({}, made, { handL: [clap, 1.9, .16], handR: [-clap, 1.9, .16] });
+    }
+    finish(figure, made);
+}
+
 // ---- Cameras ----
 
 // Where each kind of shot is filmed from, what it looks at and its lens. Each is worked out from the script, so
@@ -1636,6 +1814,26 @@ const CAMERAS = {
     // Close on whoever is celebrating, from the side the striker faces: one batter, or the bowler and those who
     // have run in
     CELEBRATION: function (view) {
+        if (view.season) {
+            const season = view.season;
+            const who = season.who;
+            if (season.trophy) {
+                // In front of the side and closing in on the captain, with the crowd behind them
+                const back = 11.5 - 3 * season.through;
+                return {
+                    from: [who.x - season.out[0] * back + season.out[1] * 1.6, 1.9,
+                        who.z - season.out[1] * back - season.out[0] * 1.6],
+                    at: [who.x + season.out[0] * .6, 1.5, who.z + season.out[1] * .6], fov: 27
+                };
+            }
+            // Behind the side and to one hand, looking past them to the crowd they are saluting
+            const back = 14 - 2 * season.through;
+            return {
+                from: [who.x - season.out[0] * back + season.out[1] * 5, 3,
+                    who.z - season.out[1] * back - season.out[0] * 5],
+                at: [who.x + season.out[0] * 5, 2.4, who.z + season.out[1] * 5], fov: 33
+            };
+        }
         const who = view.party;
         const back = view.fielding ? 13 : 8.5;
         return {
@@ -1654,6 +1852,16 @@ const CAMERAS = {
         return { from: from, at: [ball.x, ball.y * .55, ball.z], fov: fov };
     },
     WIDE: function (view, ball) {
+        if (view.season) {
+            // From over the middle of the ground, taking in the side and the stand they are in front of
+            const season = view.season;
+            const to = season.ends;
+            return {
+                from: [to.x - season.out[0] * 46 + season.out[1] * 13, 13,
+                    to.z - season.out[1] * 46 - season.out[0] * 13],
+                at: [to.x + season.out[0] * 8, 6, to.z + season.out[1] * 8], fov: 33
+            };
+        }
         return {
             from: [view.striker.x - view.away[0] * 38 - view.away[1] * 16, 26,
                 view.striker.z - view.away[1] * 38 + view.away[0] * 16],
@@ -1714,7 +1922,7 @@ function revealTube(tube, t) {
 }
 
 // What the cameras need to know of a script and a shot of it
-function viewOf(playing, shot) {
+function viewOf(playing, shot, t) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
     const keys = playing.ball ? playing.ball.keys : [];
     const last = keys.length ? keys[keys.length - 1] : { x: 0, z: -1 };
@@ -1728,7 +1936,27 @@ function viewOf(playing, shot) {
     // The end the wicket was broken at, and where whoever is celebrating is as the shot ends
     const stumps = playing.cues.STUMPS && playing.ball ? along(playing.ball, playing.cues.STUMPS.t) : null;
     const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
+    let season = null;
+    if (playing.squad.length) {
+        // A season's moment is filmed about its side: the captain with the trophy, and otherwise the middle of them
+        const trophy = !!playing.cues.TROPHY;
+        const middle = function (when) {
+            const some = trophy ? [playing.squad[0]] : playing.squad;
+            const sum = some.reduce(function (total, actor) {
+                const at = along(playing.tracks[actor], when);
+                return { x: total.x + at.x / some.length, z: total.z + at.z / some.length };
+            }, { x: 0, z: 0 });
+            return sum;
+        };
+        const ends = middle(shot.toMs);
+        const out = unit3([ends.x, 0, ends.z], [1, 0, 0]);
+        season = {
+            trophy: trophy, who: middle(t), ends: ends, out: [out[0], out[2]],
+            through: clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs))
+        };
+    }
     return {
+        season: season,
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
         away: [away[0], away[2]], furthest: furthest, end: stumps && stumps.z < 0 ? -1 : 1,
         fielding: playing.wicket, party: celebrant ? along(celebrant, shot.toMs) : striker
@@ -1889,6 +2117,84 @@ export function createStage(container) {
     const fielders = [];
     for (let i = 0; i < 9; i++) {
         fielders.push(buildFigure(scene, fielderKit));
+    }
+
+    // What only a season's moment has, which is built when the first one is played: the club's side, in the kit the
+    // script gives the batting side but capped as fielders are, the two trophies and the paper
+    let season = null;
+    function seasonal() {
+        if (!season) {
+            const squadKit = Object.assign({}, fielderKit, {
+                shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting
+            });
+            season = { squad: [], trophies: { LEAGUE: buildTrophy("LEAGUE"), CUP: buildTrophy("CUP") },
+                confetti: buildConfetti(), dressed: null };
+            for (let i = 0; i < 11; i++) {
+                season.squad.push(buildFigure(scene, squadKit));
+            }
+            scene.add(season.trophies.LEAGUE);
+            scene.add(season.trophies.CUP);
+            scene.add(season.confetti);
+        }
+        return season;
+    }
+
+    // Puts a season's side where it is at a time, the trophy in its captain's hands and the paper in the air, or
+    // puts them all away for a script that has no side
+    function celebrate(playing, t) {
+        if (!playing.squad.length) {
+            if (season) {
+                season.squad.forEach(function (figure) {
+                    figure.root.visible = false;
+                });
+                season.trophies.LEAGUE.visible = season.trophies.CUP.visible = season.confetti.visible = false;
+            }
+            bounceCrowd(surround, 0);
+            return;
+        }
+        const made = seasonal();
+        const lifted = playing.cues.TROPHY;
+        const trophy = lifted ? made.trophies[lifted.detail] || made.trophies.CUP : null;
+        playing.trophyGrip = trophy ? trophy.userData.grip : 0;
+        made.squad.forEach(function (figure, i) {
+            figure.root.visible = i < playing.squad.length;
+            if (figure.root.visible) {
+                poseSquad(figure, playing, playing.squad[i], i, t);
+            }
+        });
+        Object.keys(made.trophies).forEach(function (kind) {
+            made.trophies[kind].visible = made.trophies[kind] === trophy;
+        });
+        const holder = lifted ? made.squad[playing.squad.indexOf(lifted.actor)] : null;
+        if (trophy && holder) {
+            const hands = fromFigure(holder, lerp3(holder.handL, holder.handR, .5));
+            trophy.position.set(hands.x, hands.y, hands.z);
+            trophy.rotation.y = holder.heading;
+        } else if (trophy) {
+            trophy.visible = false;
+        }
+        const party = playing.cues.CELEBRATE;
+        const since = party ? (t - party.t) / 1000 : -1;
+        if (made.dressed !== playing.script) {
+            // The paper is in the side's colours, with some white and gold
+            const kit = kitsOf(playing.script, null).batting || {};
+            const papers = [colourOf(kit.shirt, "#7b1e3a"), colourOf(kit.cap, "#f4c430"), "#ffffff", "#f4c430"];
+            const colour = new THREE.Color();
+            for (let i = 0; i < CONFETTI; i++) {
+                made.confetti.setColorAt(i, colour.set(papers[(i * 7 + (i >> 3)) % 4]));
+            }
+            made.confetti.instanceColor.needsUpdate = true;
+            made.dressed = playing.script;
+        }
+        const about = along(playing.tracks[playing.squad[0]], party ? party.t : 0);
+        // The sun is behind the cameras, which are on the middle's side of the celebration, so that the side isn't
+        // filmed in its own shade. It's as high as the hour has it
+        const sunFrom = (LIGHTS[playing.ground.light] || LIGHTS.DAY).sunFrom;
+        const away = unit3([about.x, 0, about.z], [1, 0, 0]);
+        const far = Math.hypot(sunFrom[0], sunFrom[2]);
+        sun.position.set(-away[0] * far + away[2] * far * .4, sunFrom[1], -away[2] * far - away[0] * far * .4);
+        flyConfetti(made.confetti, playing, about, since);
+        bounceCrowd(surround, since);
     }
 
     const ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), 0xb3171d);
@@ -2121,6 +2427,7 @@ export function createStage(container) {
         wickets.forEach(function (wicket) {
             poseWicket(wicket, playing, t);
         });
+        celebrate(playing, t);
 
         const filmed = options && options.camera;
         // Ball-tracking is a picture of its own, which the script's tracking shot or a camera asked for shows
@@ -2166,7 +2473,7 @@ export function createStage(container) {
 
         const chosen = options && options.camera;
         const view = chosen && chosen.from ? chosen
-                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot),
+                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot, t),
                         where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 }));
         camera.position.fromArray(view.from);
         // A narrow picture keeps what a wide one shows from side to side, by seeing more above and below

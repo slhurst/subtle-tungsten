@@ -1,64 +1,56 @@
-# Plan: key moments in 3D
+# Key moments in 3D
 
 ## Goal
 
-Today a ball is shown as a line on the ground picture, a dot on the pitch map, a line of commentary and, for a wicket
-or a boundary, a flourish on the scoreboard (`atmosphere.js`). The match is read, never watched.
+A ball is shown as a line on the ground picture, a dot on the pitch map, a line of commentary and, for a wicket
+or a boundary, a flourish on the scoreboard (`atmosphere.js`). Without more, the match is read, never watched.
 
 The balls that matter get a few seconds of 3D: the bowler runs in, the ball swings, pitches where it really pitched,
 and the off stump goes, or the catch is held at second slip, or the ball clears the rope at long on into the stand the
 user built last winter. Everything else stays as quick as it is now.
 
-This assumes `league.md` is finished, so a fixture has a ground with stands, a boundary size, floodlights, a crowd and
-two clubs with colours, and a season has moments of its own (a title, a promotion, a cup final).
+It builds on `league.md`, where a fixture has a ground with stands, a boundary size, floodlights, a crowd and two
+clubs with colours, and a season has moments of its own (a title, a promotion, a cup final).
 
 ## Status
 
-Step 1 is built: `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` and `Stakes`, every
-`MatchState.Ball` carries its `moment` (without a script yet), and the flourish and sound follow it.
+All nine steps are built, and this is how it works rather than a plan. What each step left:
 
-Step 2 is built: `MomentDirector.script(MomentBall)` scripts any ball off the bat, left or missed, and bowled, LBW,
-caught and boundaries, as a `MomentScript`. Over six seeded matches played in detail, about one in twenty-five of the
-dismissals, missed chances and boundaries needed the ball moved more than 15 cm from where its saved movement took
-it (`SimulatedMomentsTest` has the count and the most it allows).
-
-Step 3 is built: the stage (`static/moments3d.js`, `createStage`) plays any script in the contract's shape, with its
-figures, poses, bat and cameras, and the development page (`/dev/moments` under the `dev` profile) plays a made-up
-script of each kind. The pitch's marks aren't drawn yet, because a script doesn't carry them.
-
-Step 4 is built. A moment's script is sent on its ball (`InningsView.replayBalls`), cut down to what the page asking
-will play (`MomentScripts`, and the `moments` header in the contract). The innings page plays it
-(`static/moments.js`), the replay holds for it, and the user chooses how much they're shown. A six that comes down
-in a stand stays there, and the striker's step to the ball is the stroke's stride. Scripted so far are balls off the
-bat, bowled, LBW, caught and boundaries; anything else (step 5) keeps the flourish.
-
-Step 5 is built: run outs (the batters' running, the throw, and the wicket broken at either end), stumpings, hit
-wicket, dropped catches and missed stumpings are scripted, the batters run the runs of any ball, and a milestone or
-a win is celebrated for a couple of seconds longer (`Party`). The director is told the occasion by
-`MomentBall.withMoment`, from the `Moment.Celebration` that `MomentRule` now finds. Wides, byes and leg byes, and
-the dismissals that aren't about the ball (obstructing the field, hit the ball twice, retired out, timed out), still
-have no script and keep the flourish. A reviewed ball ends on its verdict, with no more made of a milestone or a
-win it brings. The development page asks the director itself for these kinds (`/dev/moments/script/{kind}`).
-
-Step 6 is built: a ball whose appeal was reviewed is scripted as the appeal, the decision, the review, the ball
-looked at again and the verdict (`Reviewing`), and an LBW's second look is ball-tracking (`BallTracking`, the
-script's `tracking`, the stage's `TRACKING` shot and panel). The engine records the decision and the truth but not
-why, and has no umpire's call, so the tracking is chosen to give the verdict (see "Reviews" below). Over thirty
-seeded short matches all 11 reviews for LBW could be tracked (`SimulatedMomentsTest`). The development page plays a
-made-up review of each kind.
-A review the user decides is played too: the appeal's ball keeps its script back until the decision is settled, and
-the reply to the decision sends it.
-
-Step 7 is built. A career's fixture is played at the home club's ground (`CareerOccasions`, `Occasion`, `Stands`):
-its rope, its stands sized and placed from their capacities, a stand being extended closed and a new one going up,
-floodlights, the crowd the fixture draws in the two clubs' colours, the weather's sky and the sides' kits. It's sent
-once with each reply (`MatchState.setting`), not in every script, and the stage builds it, turned for the end the ball
-is bowled towards. A cup tie and a fixture in the run-in that can still decide a title, promotion or relegation lift
-their moments (`FixtureStakes`). The development page plays any moment at a few made-up grounds (`?ground=`).
-
-Step 8 is built: a played match's end page lists its moments and plays them again as a reel (`match.Highlights`,
-`/match/highlights`, `static/highlights.js`), each the moment the innings page showed. A simulated fixture still has
-none (open questions 1 and 2).
+- **Moments (1).** `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` and `Stakes`, every
+  `MatchState.Ball` carries its `moment`, and the flourish and sound follow it.
+- **Scripts (2, 5).** `MomentDirector.script(MomentBall)` scripts any ball off the bat, left or missed, bowled, LBW,
+  caught, boundaries, run outs, stumpings, hit wicket, dropped catches and missed stumpings, the batters run the runs
+  of any ball, and a milestone or a win is celebrated for a couple of seconds longer (`Party`). Over six seeded
+  matches played in detail, about one in twenty-five of the dismissals, missed chances and boundaries needed the ball
+  moved more than 15 cm from where its saved movement took it (`SimulatedMomentsTest` has the count and the most it
+  allows). Wides, byes and leg byes, and the dismissals that aren't about the ball (obstructing the field, hit the
+  ball twice, retired out, timed out), have no script and keep the flourish.
+- **The stage (3).** `static/moments3d.js` (`createStage`) plays any script in the contract's shape, and the
+  development page (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds: the
+  simpler ones written out there, the rest the director's own (`/dev/moments/script/{kind}`,
+  `/dev/moments/season/{kind}`). The pitch's marks (rough and cracks) aren't drawn, because a script doesn't carry
+  them.
+- **Playing a moment (4).** A moment's script is sent on its ball (`InningsView.replayBalls`), cut down to what the
+  page asking will play (`MomentScripts`, and the `moments` header in the contract). The innings page plays it
+  (`static/moments.js`), the replay holds for it, and the user chooses how much they're shown.
+- **Reviews (6).** A ball whose appeal was reviewed is scripted as the appeal, the decision, the review, the ball
+  looked at again and the verdict (`Reviewing`), and an LBW's second look is ball-tracking (`BallTracking`). The
+  engine records the decision and the truth but not why, and has no umpire's call, so the tracking is chosen to give
+  the verdict (see "Reviews" below). Over thirty seeded short matches all 11 reviews for LBW could be tracked
+  (`SimulatedMomentsTest`). A reviewed ball ends on its verdict, with no more made of a milestone or a win it brings.
+  A review the user decides is played too: the appeal's ball keeps its script back until the decision is settled,
+  and the reply to the decision sends it.
+- **The League's grounds (7).** A career's fixture is played at the home club's ground (`CareerOccasions`,
+  `Occasion`, `Stands`): its rope, its stands sized and placed from their capacities, a stand being extended closed
+  and a new one going up, floodlights, the crowd the fixture draws in the two clubs' colours, the weather's sky and
+  the sides' kits. It's sent once with each reply (`MatchState.setting`), not in every script. A cup tie and a
+  fixture in the run-in that can still decide a title, promotion or relegation lift their moments (`FixtureStakes`).
+- **Highlights (8).** A played match's end page lists its moments and plays them again as a reel
+  (`match.Highlights`, `/match/highlights`, `static/highlights.js`), each the moment the innings page showed. A
+  simulated fixture has none (open questions 1 and 2).
+- **Season moments (9).** In the pre-season after the user's club won its division, the cup or promotion, the hub
+  plays the celebration once (`SeasonMoments`, `SeasonDirector`, `/career/moment`, `static/seasonMoments.js`), and
+  offers it again beside the news.
 
 ## Principles
 
@@ -270,8 +262,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   it changes speed or direction. A figure's `y` is 0 unless it leaves the ground. An actor before its first keyframe
   is at it, and after its last stays there; the ball is hidden before its first, which is the release. The actors are
   `ball`, `bowler`, `striker`, `nonStriker`, `keeper`, `umpire`, `squareLegUmpire`, and each fielder by the name of
-  its field `Position`, e.g. `SECOND_SLIP`. Which way a figure faces and how its legs go are the page's to work out
-  from how it's moving.
+  its field `Position`, e.g. `SECOND_SLIP`. A season's moment has none of those: its actors are the club's side,
+  `squad1` to `squad11`, of whom `squad1` is the captain, wearing the cast's `batting` kit. Which way a figure faces
+  and how its legs go are the page's to work out from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
   has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
   `MISS`), `CATCH` and `DROP` have the catcher as their actor (for a missed stumping, `keeper`), `FINGER` has the
@@ -284,13 +277,16 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   A reviewed ball also has `REVIEW`, whose actor makes the T-sign (`striker` for the batting side, `bowler` for the
   fielding side, whose captain isn't known), and `VERDICT`, whose actor is the umpire and whose detail is `OUT` or
   `NOT_OUT`. Its `FINGER`, if it has one, is the decision on the field, which the review may take back, and its one
-  `CELEBRATE` comes after the verdict.
+  `CELEBRATE` comes after the verdict. A season's moment has a `CELEBRATE` whose actor is the captain and whose
+  detail is `SEASON`, which is the whole side's, and for a title or a cup a `TROPHY`, whose actor is whoever lifts it
+  at that time, having carried it until then, and whose detail is `LEAGUE` (a shield) or `CUP`.
 - **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
   Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
   `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE` and `CELEBRATION`, which is close on whoever the
-  `CELEBRATE` cue is about. A page that doesn't know a kind films it `WIDE`. A `TRACKING` shot is the ball-tracking
+  `CELEBRATE` cue is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
+  `CELEBRATION` only, and both are filmed about its side, not the pitch. A `TRACKING` shot is the ball-tracking
   picture, in a script that has a `tracking`: its span starts a little before the ball pitches and ends after the
   last of the projected path.
 - **`tracking`** is `Tracking(pitchedAt, impactAt, projected, pitching, impact, wickets, decision, verdict,
@@ -373,9 +369,45 @@ it can be found among the crowd.
 
 ### Season moments
 
-A career has moments that aren't balls: the title, promotion, a cup final won. These reuse the stage with a short
-fixed script (the squad on the outfield, the trophy raised) on the hub page when the news arrives. They come last,
-and only if the match moments have earned it.
+A career has moments that aren't balls: the title, promotion, a cup won. They reuse the stage with a short fixed
+script on the hub page when the news arrives.
+
+- **Which, and when.** `SeasonMoments.current(career)` gives the user's club's, the league's before the cup's: a
+  `LEAGUE` for its division won (which says so if it's promoted too), a `PROMOTION` for going up without the title,
+  and a `CUP`. Relegation and mid-table get nothing. The news arrives with the roll-over, cup included, since the
+  final is in the last week, and it's current for the pre-season that follows (the career's week 0). What happened
+  is read from that season's entry in the user's CV (`ManagementState.seasons`), which is only there if they were
+  the club's manager as it ended, so nothing new is saved, a manager who has joined since celebrates nothing, and
+  nor does a new career whose club the pre-history made champions.
+- **The script.** `SeasonDirector.script(SeasonScene)` is a pure function of the kind, a seed (the season, the club
+  and the kind), the ground and the kit. The side celebrates on the outfield before the middle of the biggest open
+  stand, moved 12 degrees round if that would put a sight screen behind them. For a trophy the ten run in from a few
+  metres off to stand in two rows, the captain walks out to the front with it, and at 2.5 s it goes up (`TROPHY`,
+  `CELEBRATE`). Promotion has no trophy: the side jogs a lap of honour along the rope, strung out behind the
+  captain, and stops before the stand at 3.4 s (`CELEBRATE`). Both are filmed `WIDE` and then `CELEBRATION` from half
+  a second before the celebrating starts, which is held for 4.2 s, so about seven seconds are watched. There's no
+  ball, batter or umpire.
+- **The ground.** `SeasonMoments.script` dresses it as a fixture's is (`CareerOccasions.dressed`): the club's own
+  ground as it stands now, every open stand full and all in the club's colours, or for the cup the cup's
+  headquarters six-tenths full, the beaten side's supporters having gone. The sky is clear or cloudy and, at a
+  ground with floodlights, half are celebrated in the evening under them, by the seed. The script carries its
+  ground and kit itself, as there's no match to send a setting.
+- **What the page makes of it.** The side is drawn capped, in the batting kit. A member standing still faces the
+  middle of the ground when there's a trophy, as for a photograph, and out to the crowd when there isn't; on a lap
+  they clap over their heads. From the `CELEBRATE` everyone has their arms up and jumps in their own time, paper in
+  the club's colours goes up from either side (the same paper every time, from the seed), and the crowd is up and
+  down. The trophy is in the captain's hands, a shield or a two-handled cup, and goes over their head at its cue.
+  `WIDE` is from over the middle of the ground, taking in the side and the stand; `CELEBRATION` is in front of the
+  side and closing in on the captain, or for a lap behind the side looking past them to the crowd; and the sun is
+  put behind the camera.
+- **The hub.** The hub (`careerHub.mustache`) lists what there is to celebrate in words, which is all there is
+  without scripts or WebGL 2. `seasonMoments.js` plays each once, the first time the hub is opened after the news,
+  through `moments.js` (`explicit`, `host`, `show`), in a screen in the card or the full window, with skip. Having
+  been shown is remembered in `localStorage` under `seasonMoment:<career id>:<season>:<kind>`, as it starts. It
+  never plays by itself under `prefers-reduced-motion`, with the innings page's setting at `OFF`, in a hidden tab or
+  where storage can't be had; the button beside each (Watch, or Watch again) plays it whenever asked.
+  `GET /career/moment?kind=` gives the script, asked for only when it's about to be played, and 404 when the club
+  has nothing of that kind to celebrate now.
 
 ### Highlights
 
@@ -413,7 +445,7 @@ has simulated keeps only a summary, so it has none (see the open questions).
   plays until it's asked for, so the reel plays whatever the setting and under `prefers-reduced-motion`; without
   WebGL 2 the buttons aren't offered.
 
-## Steps (one PR each)
+## Steps (one PR each, all merged)
 
 1. **Moments.** `Moment`, `MomentRule` and `MatchState.Ball.moment`, with the flourish and sound following it. The
    page looks the same but for milestones and results getting a flourish.
@@ -429,7 +461,7 @@ has simulated keeps only a summary, so it has none (see the open questions).
    with the verdict `ReviewRule` gave, umpire's call included.
 7. **The League's grounds.** Stands, crowds, colours, floodlights and weather, and the stakes in a moment's weight.
 8. **Highlights.** The reel on the end page.
-9. **Season moments.**
+9. **Season moments.** The title, the cup and promotion, celebrated on the hub.
 
 ## Risks
 

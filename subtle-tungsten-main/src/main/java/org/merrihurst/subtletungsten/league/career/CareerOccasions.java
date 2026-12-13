@@ -104,10 +104,8 @@ public class CareerOccasions implements Occasions {
         Club awayClub = names.club(away);
         int rivalry = clubs.rivalry(home, away).map(Rivalry::strength).orElse(0);
         double homeShare = neutral ? 0.5 : 1 - AWAY_SHARE - AWAY_SHARE_PER_RIVALRY * rivalry;
-        MomentGround dressed = new MomentGround(ground.boundaryMetres(),
-                Stands.around(ground.boundaryMetres(), stands(career, neutral ? 0 : home, ground, fill)),
-                !ground.floodlights() ? Floodlights.NONE : dayNight ? Floodlights.ON : Floodlights.OFF,
-                new Crowd(homeClub.colour(), awayClub.colour(), homeShare), null, null);
+        MomentGround dressed = dressed(career, neutral ? 0 : home, ground, fill, dayNight,
+                new Crowd(homeClub.colour(), awayClub.colour(), homeShare));
 
         // The match has only names. If neither club's is the user's side's, the career's own club says which it is
         String player = match.playerTeam().name();
@@ -117,6 +115,18 @@ public class CareerOccasions implements Occasions {
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim());
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
                 playerAtHome ? awayColours : homeColours, dayNight, FixtureStakes.of(career, fixture));
+    }
+
+    /**
+     * @param owner the club whose ground it is, or 0 for the cup's headquarters
+     * @param fill  how much of each open stand is filled, from 0 to 1
+     * @param lit   whether its floodlights are on, if it has any
+     * @return the ground as the stage draws it this week, without a sky or a time of day
+     */
+    static MomentGround dressed(Career career, int owner, Ground ground, double fill, boolean lit, Crowd crowd) {
+        return new MomentGround(ground.boundaryMetres(),
+                Stands.around(ground.boundaryMetres(), stands(career, owner, ground, fill)),
+                !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null);
     }
 
     /**

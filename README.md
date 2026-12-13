@@ -80,8 +80,9 @@ The batch simulator always uses the attribute-based calculator. The profiles don
 
 ### Key moments in 3D (development)
 
-`docs/3d-moments.md` plans a few seconds of 3D for the balls that matter. Its stage (`static/moments3d.js`) isn't
-used by a match yet. To look at it, run the app with the `dev` profile, which can be combined with a calculator's:
+`docs/3d-moments.md` describes the few seconds of 3D that the balls that matter get, and a career's title, cup or
+promotion. To look at its stage (`static/moments3d.js`) without playing until one turns up, run the app with the
+`dev` profile, which can be combined with a calculator's:
 
 ```sh
 ./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.profiles=dev
@@ -91,14 +92,15 @@ Then open http://localhost:8080/dev/moments. It plays a made-up moment of each k
 four, a six and the reviews) to a right- or left-hander, from a right- or left-arm bowler of pace or spin. The kinds that take
 running, a throw or a celebration (run outs, stumpings, hit wicket, drops, milestones and results) aren't written out
 in the page: it asks the server's director for its script of a made-up ball, at `/dev/moments/script/{kind}`
-(`DevMomentBalls`). The page and its script (`src/main/resources/dev/moments.js`) aren't served without the profile.
+(`DevMomentBalls`). A season's moments are the director's too, at `/dev/moments/season/{kind}`. The page and its script (`src/main/resources/dev/moments.js`) aren't served without the profile.
 
 Query parameters choose what is played and show single frames, which is how the drawing is checked with a headless
 browser:
 
 | Parameter | Meaning |
 |---|---|
-| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or, from the director, `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns` or `finalWicket` |
+| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or, from the director, `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns` or `finalWicket`; or a season's: `seasonLeague`, `seasonCup` or `seasonPromotion` |
+| `seed=1988` | Another of the same season's moment; an even one is in the evening |
 | `hand=left`, `arm=left`, `bowler=spin` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace |
 | `w=3.5` | Shows the one frame that many seconds into watching the moment, as an image |
 | `t=2600` | Shows the frame at that time in the script, in milliseconds, as an image |

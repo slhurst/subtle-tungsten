@@ -158,7 +158,8 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
     /**
      * @param actor     {@code ball}, {@code bowler}, {@code striker}, {@code nonStriker}, {@code keeper},
      *                  {@code umpire}, {@code squareLegUmpire}, or a fielder by the name of its field position, e.g.
-     *                  {@code SECOND_SLIP}
+     *                  {@code SECOND_SLIP}. A season's moment has none of those: its actors are the club's side,
+     *                  {@code squad1} to {@code squad11}, the first of them the captain
      * @param keyframes where the actor is, in time order. The page moves it in straight lines between them; before the
      *                  first it's at the first (the ball is hidden), and after the last it stays there
      */
@@ -195,12 +196,14 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
      *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER} or a {@link CueKind#VERDICT}, whoever
      *               asks for a {@link CueKind#REVIEW}, the thrower of a {@link CueKind#THROW}, whoever broke the
-     *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, and {@code striker} or
+     *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, {@code striker} or
      *               {@code bowler} for a {@link CueKind#CELEBRATE} that is the batting or the fielding side's
-     *               occasion; otherwise {@code null}
+     *               occasion, and the captain for a season's {@link CueKind#CELEBRATE} and for a
+     *               {@link CueKind#TROPHY}; otherwise {@code null}
      * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}, the {@link Verdict}'s for a
-     *               {@link CueKind#VERDICT}, and {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
-     *               of one; otherwise {@code null}
+     *               {@link CueKind#VERDICT}, {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
+     *               of one and {@code SEASON} for a season's, and {@code LEAGUE} or {@code CUP} for a
+     *               {@link CueKind#TROPHY}; otherwise {@code null}
      */
     public record Cue(int t, CueKind kind, String actor, String detail) {
     }
@@ -215,7 +218,9 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         /** A side asks for the umpire's decision to be reviewed, with the T-sign. */
         REVIEW,
         /** The umpire gives the decision the review came to, which may be the one already given. */
-        VERDICT
+        VERDICT,
+        /** In a season's moment, the captain lifts the trophy they have been holding. */
+        TROPHY
     }
 
     /** What the batter did with the bat, for a {@link CueKind#BAT}. */
