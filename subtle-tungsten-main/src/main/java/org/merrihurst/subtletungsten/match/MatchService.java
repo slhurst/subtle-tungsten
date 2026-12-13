@@ -229,8 +229,12 @@ public class MatchService {
             case MatchCommand.State _ -> withSaveWarning(clientId, inInnings(clientId, matchId, position,
                     (match, innings) -> scriptsWanted(match, position, moments,
                             innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match))));
-            case MatchCommand.PlayOn playOn -> play(clientId, matchId, position,
-                    (match, innings) -> scriptsWanted(match, position, moments, playOn(match, innings, playOn)));
+            case MatchCommand.PlayOn playOn -> play(clientId, matchId, position, (match, innings) -> {
+                boolean awaitingReview = awaitingReview(innings);
+                Reply reply = playOn(match, innings, playOn);
+                boolean settled = awaitingReview && !awaitingReview(innings);
+                return scriptsWanted(match, settled ? beforeLastBall(position) : position, moments, reply);
+            });
         });
     }
 
@@ -249,6 +253,24 @@ public class MatchService {
      */
     private static Occasion occasion() {
         return OCCASION.orElse(Occasion.PLAIN);
+    }
+
+    private static boolean awaitingReview(Innings innings) {
+        PartOver partOver = innings.getPartOver();
+        return partOver != null && partOver.awaitingReview();
+    }
+
+    /**
+     * A page showing an appeal that play is waiting on has shown its ball only as the umpire gave it, and without its
+     * moment, which is {@linkplain InningsView#replayBalls held back} until the decision is settled. Once it is, by a
+     * review or by letting the decision stand, the ball is one the page hasn't shown: it may have become a review,
+     * with a verdict the page has yet to play.
+     *
+     * @param shown what a page waiting on an appeal was showing, the appeal's ball being its last
+     * @return what it counts as having shown, now that the appeal is settled
+     */
+    private static Position beforeLastBall(Position shown) {
+        return new Position(shown.innings(), shown.ball() - 1);
     }
 
     /**

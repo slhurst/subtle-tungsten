@@ -46,6 +46,8 @@ script's `tracking`, the stage's `TRACKING` shot and panel). The engine records 
 why, and has no umpire's call, so the tracking is chosen to give the verdict (see "Reviews" below). Over thirty
 seeded short matches all 11 reviews for LBW could be tracked (`SimulatedMomentsTest`). The development page plays a
 made-up review of each kind.
+A review the user decides is played too: the appeal's ball keeps its script back until the decision is settled, and
+the reply to the decision sends it.
 
 Step 7 is built. A career's fixture is played at the home club's ground (`CareerOccasions`, `Occasion`, `Stands`):
 its rope, its stands sized and placed from their capacities, a stand being extended closed and a new one going up,
@@ -185,6 +187,14 @@ story that ends in the verdict:
   have struck a pad), there is no tracking, and the review is shown as a catch behind's is.
 
 A reviewed catch behind, and an LBW without tracking, is looked at again from side on in slow motion.
+
+When play stops for the user to decide on an appeal, its ball is shown as the umpire gave it, with its flourish but
+without a script, even for a batter given out: a review may take the dismissal back, and the picture never shows one
+that didn't stand without the review that undid it. Once the decision is settled, by the user or by their captain,
+the reply carries that ball's script though the page has shown the ball (`MatchService` counts it as not shown): the
+review, or the wicket if the decision was left to stand. The page goes back to that ball and replays from it
+(`settledFrom` in `app.js`), so the verdict and the choice of the next batter follow the picture. A not out left to
+stand is no moment.
 
 ### The contract
 

@@ -344,7 +344,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     ShotDirection.of(matchId, inningsNumber, overNumber, delivery, ball, bowler,
                             keeper, ball.trajectory(), placement));
             replay.add(described.withLanding(landing(towards, ball.trajectory()))
-                    .withMoment(moments.get(i).map(m -> moment(m, () -> new MomentBall(ball, bowler, keeper,
+                    .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(), () -> new MomentBall(ball, bowler, keeper,
                             placement, towards, boundaryM, matchId, inningsNumber, overNumber, delivery)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
@@ -354,13 +354,16 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     }
 
     /**
+     * @param held whether play is waiting on the ball's appeal. Its script waits too, until the appeal is settled: a
+     *             batter given out may yet be reprieved on review, and the picture never shows a dismissal that
+     *             didn't stand without the review that took it back
      * @param ball the ball to script, only built if the moment is worth scripting
      * @return the moment as the page is told it, with its script if it has one. A moment no setting would show, such
      * as a four with the match not on the line, has none: a script is the biggest thing in a reply
      */
-    private static MatchState.Moment moment(Moment moment, Supplier<MomentBall> ball) {
+    private static MatchState.Moment moment(Moment moment, boolean held, Supplier<MomentBall> ball) {
         MatchState.Moment described = new MatchState.Moment(moment.kind().name(), moment.weight());
-        return MomentThreshold.anyLets(moment.weight())
+        return !held && MomentThreshold.anyLets(moment.weight())
                 ? described.withScript(MomentDirector.script(ball.get().withMoment(moment)).orElse(null))
                 : described;
     }

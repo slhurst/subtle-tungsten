@@ -13,11 +13,13 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -319,5 +321,127 @@ class ReviewServiceTest {
         assertTrue(line(bowled, 1).text().endsWith("Given not out, but overturned on review"));
         assertEquals(List.of(CommentaryLine.Kind.WICKET, CommentaryLine.Kind.REVIEW),
                 line(bowled, 1).callouts().stream().map(CommentaryLine.Callout::kind).toList());
+    }
+
+    private static final MomentThreshold EVERY = MomentThreshold.EVERY_WICKET_AND_SIX;
+
+    /** What the page is told of a ball's moment: its kind, and whether it came with a script to play. */
+    private static String moment(InningsView view, int delivery) {
+        MatchState.Moment moment = view.balls().get(delivery - 1).moment();
+        return moment == null ? "none" : moment.kind() + (moment.script() == null ? "" : " scripted");
+    }
+
+    @Test
+    void aBatterGivenOutIsNotPlayedUntilTheAppealIsSettled() {
+        long id = start(you, them);
+        appeals.add(lbw(true, false, 95));
+
+        InningsView waiting = view(service.handle(client, id, at(id), new MatchCommand.NextOver(), EVERY));
+
+        assertNotNull(waiting.reviews().decision());
+        assertEquals("WICKET", moment(waiting, 1), "a review may yet take the dismissal back");
+        assertEquals("WICKET", moment(view(service.handle(client, id, null, new MatchCommand.State(), EVERY)), 1),
+                "even to a page that has shown nothing");
+    }
+
+    @Test
+    void theUsersReviewIsSentToBePlayedThoughItsBallHasBeenShown() {
+        long id = start(you, them);
+        appeals.add(lbw(true, false, 95));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), EVERY);
+        Position shown = at(id);
+
+        InningsView decided = view(service.handle(client, id, shown, new MatchCommand.Review(true), EVERY));
+
+        assertEquals("REVIEW scripted", moment(decided, 1));
+        assertEquals(6, decided.balls().size(), "the over went on, as the batter was reprieved");
+        assertEquals("REVIEW", moment(view(service.handle(client, id, at(id), new MatchCommand.State(), EVERY)), 1),
+                "and it's sent the once");
+    }
+
+    @Test
+    void aReviewIsABigMoment() {
+        long id = start(you, them);
+        appeals.add(lbw(true, true, 20));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), MomentThreshold.BIG_MOMENTS);
+
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.Review(true),
+                MomentThreshold.BIG_MOMENTS));
+
+        assertEquals("REVIEW scripted", moment(decided, 1));
+        assertNotNull(decided.wicket(), "the decision stood, so play waits for the next batter");
+    }
+
+    @Test
+    void aDecisionLeftToStandIsPlayedAsTheWicketItIs() {
+        long id = start(you, them);
+        appeals.add(lbw(true, true, 20));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), EVERY);
+
+        InningsView accepted = view(service.handle(client, id, at(id), new MatchCommand.Review(false), EVERY));
+
+        assertEquals("WICKET scripted", moment(accepted, 1));
+        assertEquals("WICKET", moment(view(service.handle(client, id, at(id), new MatchCommand.NextBatter("You3", null),
+                EVERY)), 1), "the next request finds it shown");
+    }
+
+    @Test
+    void theFieldingUsersReviewIsSentToBePlayed() {
+        long id = start(them, you);
+        appeals.add(behind(false, true, 90));
+        InningsView waiting = view(service.handle(client, id, at(id), new MatchCommand.Bowl("You11"), EVERY));
+        assertEquals("none", moment(waiting, 1), "a not out is no moment until it's reviewed");
+
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.Review(true), EVERY));
+
+        assertEquals("REVIEW scripted", moment(decided, 1));
+    }
+
+    @Test
+    void aNotOutLeftToStandIsStillNoMoment() {
+        long id = start(them, you);
+        appeals.add(behind(false, true, 90));
+        service.handle(client, id, at(id), new MatchCommand.Bowl("You11"), EVERY);
+
+        InningsView accepted = view(service.handle(client, id, at(id), new MatchCommand.Review(false), EVERY));
+
+        assertEquals("none", moment(accepted, 1));
+    }
+
+    @Test
+    void theCaptainsReviewIsSentToBePlayedToo() {
+        long id = start(you, them);
+        appeals.add(behind(true, false, 95));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), EVERY);
+
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.CaptainDecides(), EVERY));
+
+        assertEquals("Review by You: overturned. You1 is not out", decided.reviews().verdict());
+        assertEquals("REVIEW scripted", moment(decided, 1));
+    }
+
+    @Test
+    void aRequestThatSettlesNothingSendsNoScriptAgain() {
+        long id = start(you, them);
+        appeals.add(lbw(true, true, 20));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), EVERY);
+        service.handle(client, id, at(id), new MatchCommand.Review(false), EVERY);
+
+        InningsView same = view(service.handle(client, id, at(id),
+                new MatchCommand.SetAggression("You2", BattingAggression.ATTACK), EVERY));
+
+        assertEquals("WICKET", moment(same, 1), "play is waiting for a batter, not on an appeal");
+    }
+
+    @Test
+    void aPageThatWantsNoMomentsIsSentNoReview() {
+        long id = start(you, them);
+        appeals.add(lbw(true, false, 95));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), MomentThreshold.OFF);
+
+        InningsView decided = view(service.handle(client, id, at(id), new MatchCommand.Review(true),
+                MomentThreshold.OFF));
+
+        assertEquals("REVIEW", moment(decided, 1));
     }
 }

@@ -103,6 +103,9 @@ function receive(newState) {
     }
 
     var from = replay.firstNew(balls);
+    if (!asked) {
+        from = settledFrom(balls, from);
+    }
     var unseen = from < balls.length;
     replay.markSeen(balls);
     // A change of aggression or field bowls nothing, so mustn't bring back a break that play has already resumed from
@@ -125,6 +128,17 @@ function receive(newState) {
         }
         finishReply();
     }
+}
+
+// A ball that play stopped on for a decision about its appeal was shown as the umpire gave it, without its moment.
+// Once the decision is made, by the user or their captain, the server sends that ball's script, though the page has
+// seen the ball: then the replay goes back to it, so the review or the wicket is watched before what follows.
+// from: the index of the first ball the page hasn't seen. It gives the index to replay from
+function settledFrom(balls, from) {
+    var settled = balls.slice(0, from).findIndex(function (ball) {
+        return moments.wants(ball);
+    });
+    return settled < 0 ? from : settled;
 }
 
 // Gets the page ready for the balls from index `from` on, without giving away how they turn out
