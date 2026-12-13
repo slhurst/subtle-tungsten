@@ -242,6 +242,15 @@ class MatchTest {
     }
 
     @Test
+    void beforeTheLatestInningsIsTheMatchWithoutIt() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Match before = match(t, innings(a, b, t, 150, 6));
+        assertEquals(before, before.withInnings(innings(b, a, t, 10, 0).build()).beforeLatestInnings());
+        assertEquals(List.of(), before.beforeLatestInnings().inningses());
+        assertThrows(IllegalStateException.class, () -> before.beforeLatestInnings().beforeLatestInnings());
+    }
+
+    @Test
     void decidedResultIsNotATie() {
         MatchType t = MatchType.TWENTY_OVER;
         assertFalse(match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10)).result().isTie());

@@ -162,6 +162,52 @@ class MatchSetupTest extends MatchFixture {
     }
 
     @Test
+    void aMatchPlayedOutGoesOnToItsResult() {
+        long id = newMatch(MatchType.TWENTY_OVER);
+        setup.startInnings(client, id, you.id(), them.id());
+        // A wicket with the first ball stops the over, as the user chooses who goes in
+        ballCalculator = d -> new BallResult(0, true, d.batter(), WicketType.BOWLED);
+        assertInstanceOf(MatchService.Reply.InPlay.class, service.handle(client, id, at(id), new MatchCommand.NextOver()));
+        assertTrue(matchRepository.getMatch(client, id).getLatestInnings().getPartOver().needsBatter());
+        int[] balls = {0};
+        ballCalculator = d -> ++balls[0] % 9 == 0 ? new BallResult(0, true, d.batter(), WicketType.BOWLED)
+                : new BallResult(1, false, d.batter(), null);
+
+        Match over = setup.playOut(client, id);
+
+        assertTrue(over.isComplete());
+        assertNotNull(over.result());
+        assertEquals(2, over.inningses().size());
+        assertEquals(them, over.getLatestInnings().getBattingTeam());
+        assertEquals(over, service.match(client, id));
+        assertSame(over, setup.playOut(client, id), "a match that's over isn't played on");
+    }
+
+    @Test
+    void aMatchPlayedOutHasTheUsersSideDeclareAndEnforceTheFollowOn() {
+        long id = newMatch(MatchType.TEST);
+        setup.startInnings(client, id, you.id(), them.id());
+        // You can't get out and Them can't score
+        ballCalculator = d -> d.batter().name().startsWith("You") ? new BallResult(6, false, d.batter(), null)
+                : new BallResult(0, true, d.batter(), WicketType.BOWLED);
+
+        Match over = setup.playOut(client, id);
+
+        assertTrue(over.inningses().getFirst().isDeclared(), "your captain declares for you");
+        assertEquals(List.of(you, them, them),
+                over.inningses().stream().map(innings -> innings.getBattingTeam()).toList(),
+                "Them follow on, and lose by an innings");
+        assertEquals(you, over.result().winner());
+    }
+
+    @Test
+    void aMatchCanOnlyBePlayedOutOnceItHasStarted() {
+        long id = newMatch();
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refusedToStart(() -> setup.playOut(client, id)));
+        assertEquals(MatchService.RequestRefused.Reason.NOT_FOUND, refusedToStart(() -> setup.playOut(client, 99)));
+    }
+
+    @Test
     void aMatchThatVanishesWhileStartingAnInningsIsNotFound() {
         // Simulates the match being removed after it was looked up. Matches are never removed today
         MatchRepository vanishing = new MatchRepository(MatchStore.NONE) {

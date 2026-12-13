@@ -822,11 +822,29 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> confirmed = quin.post("/selectXI", xiForm("TWENTY_OVER", picked(picking.body())));
         assertTrue(confirmed.body().contains("send this app"), "the error page should say why");
         for (HttpResponse<String> response : List.of(confirmed, quin.toss(1, "heads"),
-                quin.post("/afterInnings", "matchId=1"),
+                quin.post("/afterInnings", "matchId=1"), quin.post("/playOut", "matchId=1"),
                 quin.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2"))) {
             assertEquals(403, response.statusCode());
             assertEquals(List.of(), response.headers().allValues("Set-Cookie"));
         }
+    }
+
+    @Test
+    void theRestOfAMatchCanBeSimulated() throws Exception {
+        Browser sid = new Browser();
+        Browser tom = new Browser();
+        sid.get("/");
+        sid.startMatch("TWENTY_OVER");
+        sid.toss(1, "heads");
+        sid.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
+        tom.get("/");
+        assertEquals(404, tom.post("/playOut", "matchId=1").statusCode(), "Tom can't play out Sid's match");
+
+        HttpResponse<String> end = sid.post("/playOut", "matchId=1");
+        assertEquals(200, end.statusCode());
+        assertTrue(end.uri().toString().endsWith("/afterInnings?matchId=1"), "a refresh shouldn't post it again");
+        assertTrue(end.body().contains("Match end"), end::body);
+        assertEquals(200, sid.post("/playOut", "matchId=1").statusCode(), "a finished match isn't played on");
     }
 
     @Test
