@@ -41,6 +41,11 @@ public interface CareerStore {
         }
 
         @Override
+        public Optional<StoredResult> result(String clientId, long fixtureId) {
+            return Optional.empty();
+        }
+
+        @Override
         public void delete(String clientId) {
         }
     };
@@ -78,6 +83,11 @@ public interface CareerStore {
      * @return the season's fixtures, in the order they were stored
      */
     List<StoredResult> results(String clientId, int season);
+
+    /**
+     * @return the fixture's result, if it has been stored
+     */
+    Optional<StoredResult> result(String clientId, long fixtureId);
 
     /**
      * Forgets the client's career, which starting another does.

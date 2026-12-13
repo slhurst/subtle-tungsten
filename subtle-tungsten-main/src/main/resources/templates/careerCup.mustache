@@ -14,7 +14,7 @@
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">{{name}} <span class="text-body-secondary fs-6">week {{week}}</span></h2>
                 {{#ties}}
-                <p class="mb-2{{#mine}} fw-semibold{{/mine}}">{{home}} v {{away}}{{#played}}<br><span class="small">{{result}}</span>{{/played}}</p>
+                <p class="mb-2{{#mine}} fw-semibold{{/mine}}">{{home}} v {{away}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>
                 {{/ties}}
             </div>
         </section>

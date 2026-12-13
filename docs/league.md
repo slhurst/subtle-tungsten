@@ -816,7 +816,11 @@ matches. It holds:
   the source of truth. The older ones are for going back after a mistake, and they keep the save's size bounded over
   a long career.
 - the fixture summaries, which are only ever added to. They're the history (results, statistics, records), and
-  they're never replayed to rebuild the world.
+  they're never replayed to rebuild the world. Each `FixtureResult` has every player's figures and each innings
+  (`InningsScore`): its total and its best four batters and three bowlers, by player id and name, which the summary
+  scorecard (`/career/scorecard`) reads back by fixture id. The snapshot's copy is `FixtureResult.slim`: the innings'
+  totals, for the fixture lists' scores (`245 & 180/6`), without the figures. A result saved before inningses were
+  kept reads back with none, and is shown by its sides' totals.
 - a format version, with test fixtures of old saves.
 
 Careers are loaded and evicted as matches are, by `MatchRepository` and `IdleClientEvictor`, so the same rule applies:

@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
@@ -57,6 +58,18 @@ class CareerHubResultsTest {
         assertEquals("Tied", shown.verdict());
         assertEquals("250/7 v 180/10", shown.score());
         assertEquals("Summed up", shown.summary());
+    }
+
+    @Test
+    void aResultWithItsInningsShowsEachSidesScores() {
+        Fixture fixture = own.getFirst();
+        FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW, new SideScore(250, 7, 0),
+                new SideScore(180, 10, 0), List.of(), "Match drawn", 1, List.of(
+                new InningsScore(fixture.homeClubId(), 250, 7, 300, true, List.of(), List.of()),
+                new InningsScore(fixture.awayClubId(), 180, 10, 300, false, List.of(), List.of())));
+        CareerHubController.ResultView shown = latest(withResults(result)).latestResults().getFirst();
+        assertEquals(fixture.id(), shown.id(), "which leads to its scorecard");
+        assertTrue(shown.score().startsWith("250/7 dec") && shown.score().contains(" v 180"), shown.score());
     }
 
     @Test

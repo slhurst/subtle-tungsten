@@ -22,7 +22,6 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Outcome;
-import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.CacheControl;
@@ -125,7 +124,7 @@ public class CareerHubController {
      * @param verdict how it went for the user's club, in a word
      * @param style   the verdict's badge's colour: a win's, a defeat's or another's
      */
-    record ResultView(String fixture, String score, String summary, String verdict, String style) {
+    record ResultView(long id, String fixture, String score, String summary, String verdict, String style) {
     }
 
     /**
@@ -214,13 +213,8 @@ public class CareerHubController {
             case NO_RESULT -> "No result";
             case ABANDONED -> "Abandoned";
         };
-        return new ResultView(names.describe(fixture), score(result.home()) + " v " + score(result.away()),
+        return new ResultView(fixture.id(), names.describe(fixture), FixtureScores.of(fixture, result),
                 result.summary(), verdict, won ? "text-bg-success" : lost ? "text-bg-danger" : "text-bg-secondary");
-    }
-
-    private static String score(SideScore side) {
-        // As the fixtures page has it: a multi-day side's runs and wickets are its innings' together
-        return side.runs() + "/" + side.wickets();
     }
 
     private static Celebrations celebrations(Career career) {

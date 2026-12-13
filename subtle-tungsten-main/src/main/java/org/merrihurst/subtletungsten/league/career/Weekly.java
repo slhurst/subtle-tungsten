@@ -129,8 +129,7 @@ final class Weekly {
         }
 
         List<FixtureResult> slim = new ArrayList<>(career.competition().results());
-        full.values().forEach(r -> slim.add(new FixtureResult(r.fixtureId(), r.outcome(), r.home(), r.away(), List.of(),
-                r.summary(), r.daysPlayed())));
+        full.values().forEach(r -> slim.add(r.slim()));
         Competition competition = career.competition().withResults(slim);
         career = career.withSquads(career.squads().withConditions(conditions).withRecords(records)
                         .withDesk(career.squads().desk().afterPlaying(fixtures)))

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{home}} v {{away}} · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card" aria-labelledby="scorecardTitle">
+            <div class="card-body p-4">
+                <h1 id="scorecardTitle" class="h4 mb-1">{{home}} v {{away}}</h1>
+                <p class="text-body-secondary mb-3">{{competition}}, week {{week}}</p>
+                <p class="mb-1"><strong id="scorecardScore">{{score}}</strong></p>
+                <p id="scorecardSummary" class="mb-0">{{summary}}</p>
+            </div>
+        </section>
+        {{#innings}}
+        <section class="card scorecard-innings">
+            <div class="card-body p-4">
+                <h2 class="h5 d-flex justify-content-between gap-3">
+                    <span>{{heading}}</span><span class="innings-total">{{total}}</span>
+                </h2>
+                <div class="row g-4">
+                    {{#anyBatters}}
+                    <div class="col-md-6">
+                        <h3 class="h6 text-body-secondary">Batting</h3>
+                        <ul class="list-unstyled mb-0">
+                            {{#batters}}<li class="d-flex justify-content-between"><span>{{name}}</span><span>{{figures}}</span></li>{{/batters}}
+                        </ul>
+                    </div>
+                    {{/anyBatters}}
+                    {{#anyBowlers}}
+                    <div class="col-md-6">
+                        <h3 class="h6 text-body-secondary">Bowling</h3>
+                        <ul class="list-unstyled mb-0">
+                            {{#bowlers}}<li class="d-flex justify-content-between"><span>{{name}}</span><span>{{figures}}</span></li>{{/bowlers}}
+                        </ul>
+                    </div>
+                    {{/anyBowlers}}
+                </div>
+            </div>
+        </section>
+        {{/innings}}
+        {{#noFigures}}
+        <p class="text-body-secondary">The batting and bowling of this match weren't kept.</p>
+        {{/noFigures}}
+        {{#noInnings}}
+        <p class="text-body-secondary">This match's scorecard wasn't kept.</p>
+        {{/noInnings}}
+        <p><a href="/career/fixtures?week={{week}}">The week's fixtures</a></p>
+    </div>
+</main>
+</body>
+</html>

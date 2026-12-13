@@ -205,6 +205,22 @@ public class SqliteCareerStore implements CareerStore {
     }
 
     @Override
+    public Optional<StoredResult> result(String clientId, long fixtureId) {
+        try (Connection connection = open(); PreparedStatement statement = connection.prepareStatement("""
+                SELECT fixture_id, season, week, format_version, json FROM career_result
+                WHERE client_id = ? AND fixture_id = ?""")) {
+            statement.setString(1, clientId);
+            statement.setLong(2, fixtureId);
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next() ? Optional.of(new StoredResult(rows.getLong(1), rows.getInt(2), rows.getInt(3),
+                        rows.getInt(4), rows.getString(5))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new CareerStoreException("Can't read the careers database " + file, e);
+        }
+    }
+
+    @Override
     public void delete(String clientId) {
         try (Connection connection = open()) {
             inTransaction(connection, () -> {

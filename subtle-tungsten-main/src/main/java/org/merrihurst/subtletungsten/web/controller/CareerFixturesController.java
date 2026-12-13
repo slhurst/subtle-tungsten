@@ -41,8 +41,10 @@ public class CareerFixturesController {
 
     /**
      * A fixture, and its result if it has one.
+     *
+     * @param id the fixture's, which leads to its scorecard once it's played
      */
-    public record Line(int week, String competition, String format, String home, String away, boolean mine,
+    public record Line(long id, int week, String competition, String format, String home, String away, boolean mine,
                        boolean played, String result) {
     }
 
@@ -82,10 +84,10 @@ public class CareerFixturesController {
         String competition = fixture.isCup()
                 ? org.merrihurst.subtletungsten.league.competition.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
-        return new Line(fixture.week(), competition, fixture.format().name().replace('_', ' ').toLowerCase(),
+        return new Line(fixture.id(), fixture.week(), competition, fixture.format().name().replace('_', ' ').toLowerCase(),
                 names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
                 mine.isPresent() && fixture.involves(mine.getAsInt()), result != null,
-                result == null ? "" : score(result));
+                result == null ? "" : FixtureScores.of(fixture, result) + ". " + result.summary());
     }
 
     /**
@@ -95,13 +97,8 @@ public class CareerFixturesController {
         if (crowd == null || !line.played()) {
             return line;
         }
-        return new Line(line.week(), line.competition(), line.format(), line.home(), line.away(), line.mine(), true,
+        return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(), line.mine(), true,
                 line.result() + " Crowd " + String.format(Locale.UK, "%,d", crowd.crowd()) + " ("
                         + crowd.percentFull() + "% full).");
-    }
-
-    private static String score(FixtureResult result) {
-        return result.home().runs() + "/" + result.home().wickets() + " v " + result.away().runs() + "/"
-                + result.away().wickets() + ". " + result.summary();
     }
 }

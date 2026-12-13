@@ -173,6 +173,27 @@ class MatchTest {
     }
 
     @Test
+    void aLimitedOversChaseCountsTheBallsLeft() {
+        MatchType t = MatchType.TWENTY_OVER;
+        Innings chase = innings(b, a, t, 151, 7).overs(18).build();
+        // The fixture ends an innings that isn't all out after its overs, as if they were all it had
+        chase.setMaxOvers(t.getMaxOvers());
+        MatchResult won = new Match(1, ImmutableList.of(innings(a, b, t, 150, 6).build(), chase), a, b, t).result();
+        assertEquals(12, won.ballsRemaining());
+        assertEquals("B won by 3 wickets (with 12 balls remaining)", won.summary());
+        MatchResult defended = match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10).overs(18)).result();
+        assertEquals(0, defended.ballsRemaining(), "only a chase has balls to spare");
+    }
+
+    @Test
+    void aMultiDayChaseHasNoBallsToCount() {
+        MatchType t = MatchType.TEST;
+        Match match = match(t, innings(a, b, t, 300, 10), innings(b, a, t, 200, 10), innings(a, b, t, 150, 10),
+                innings(b, a, t, 251, 4));
+        assertEquals("B won by 6 wickets", match.result().summary());
+    }
+
+    @Test
     void oneWicketAndOneRunAreSingular() {
         MatchType t = MatchType.TWENTY_OVER;
         assertEquals("by 1 wicket", match(t, innings(a, b, t, 150, 6), innings(b, a, t, 151, 9)).result().margin());

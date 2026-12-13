@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
@@ -99,6 +100,45 @@ class FixtureSimulatorTest {
                     && p.dismissals() <= p.innings() && p.bestWickets() <= p.wickets()));
         }
         assertTrue(result.daysPlayed() >= 1 && result.daysPlayed() <= 4);
+    }
+
+    @Test
+    void eachInningsIsKeptWithItsBestBattingAndBowling() {
+        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
+
+        FixtureSimulator.Simulation simulation = simulator.simulate(setup);
+        FixtureResult result = simulation.played().result();
+
+        List<Innings> played = simulation.match().inningses();
+        assertEquals(played.size(), result.innings().size());
+        Map<String, Integer> ids = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
+                .collect(Collectors.toMap(p -> p.player().name(), LeaguePlayer::id));
+        for (int i = 0; i < played.size(); i++) {
+            Innings innings = played.get(i);
+            InningsScore kept = result.innings().get(i);
+            assertEquals(innings.getBattingTeam().id(), kept.clubId());
+            assertEquals(innings.getRuns(), kept.runs());
+            assertEquals(innings.getWickets(), kept.wickets());
+            assertEquals(innings.isDeclared(), kept.declared());
+            assertEquals(innings.getOvers().stream().mapToInt(Over::legalBalls).sum(), kept.balls());
+            assertTrue(kept.batters().size() <= Scoring.CARD_BATTERS && !kept.batters().isEmpty());
+            assertTrue(kept.bowlers().size() <= Scoring.CARD_BOWLERS && !kept.bowlers().isEmpty());
+            for (int b = 1; b < kept.batters().size(); b++) {
+                assertTrue(kept.batters().get(b - 1).runs() >= kept.batters().get(b).runs(), "best first");
+            }
+            for (int b = 1; b < kept.bowlers().size(); b++) {
+                assertTrue(kept.bowlers().get(b - 1).wickets() >= kept.bowlers().get(b).wickets(), "best first");
+            }
+            kept.batters().forEach(b -> assertEquals(ids.get(b.name()), b.playerId(), b.name()));
+            kept.bowlers().forEach(b -> assertEquals(ids.get(b.name()), b.playerId(), b.name()));
+            assertTrue(kept.batters().stream().filter(InningsScore.Batting::notOut).count() <= 2,
+                    "at most the two still in");
+        }
+        FixtureResult slim = result.slim();
+        assertTrue(slim.performances().isEmpty());
+        assertEquals(result.innings().size(), slim.innings().size());
+        assertTrue(slim.innings().stream().allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty()));
+        assertEquals(result.innings().getFirst().runs(), slim.innings().getFirst().runs());
     }
 
     private static List<PlayerPerformance> performances(FixtureResult result, Predicate<PlayerPerformance> wanted) {
