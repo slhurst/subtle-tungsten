@@ -84,6 +84,32 @@ class UserMarketTest {
     }
 
     @Test
+    void aSearchFindsPlayersByTheirAbilitiesInTheOrderAsked() {
+        List<UserMarket.Listing> batters = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 70, 0, 0,
+                UserMarket.Order.BATTING));
+        assertFalse(batters.isEmpty());
+        assertTrue(batters.stream().allMatch(l -> l.player().player().battingAttributes().overallRating() >= 70));
+        for (int i = 1; i < batters.size(); i++) {
+            assertTrue(batters.get(i - 1).player().player().battingAttributes().overallRating()
+                    >= batters.get(i).player().player().battingAttributes().overallRating(), "the best batter first");
+        }
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 60, 0, null)).stream()
+                .allMatch(l -> l.player().player().bowlingAttributes().overallRating() >= 60));
+        List<UserMarket.Listing> keepers = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 1,
+                UserMarket.Order.KEEPING));
+        assertFalse(keepers.isEmpty());
+        assertTrue(keepers.stream().allMatch(l -> l.player().player().wicketkeeper()),
+                "only a keeper's keeping counts");
+        List<UserMarket.Listing> young = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
+                UserMarket.Order.AGE));
+        assertTrue(young.getFirst().player().age() <= young.getLast().player().age(), "the youngest first");
+        List<UserMarket.Listing> promising = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
+                0, UserMarket.Order.POTENTIAL));
+        assertTrue(promising.getFirst().player().potential() >= promising.getLast().player().potential());
+        assertEquals(UserMarket.Order.ABILITY, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null).order());
+    }
+
+    @Test
     void aLowBidIsRejectedAndAnAdequateOneAccepted() {
         UserMarket.Listing wanted = target(Division.THREE);
         PersonalTerms terms = MARKET.demand(career, wanted.player().id());

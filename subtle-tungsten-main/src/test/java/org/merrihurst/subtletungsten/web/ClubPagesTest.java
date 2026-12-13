@@ -110,11 +110,16 @@ class ClubPagesTest {
         // The market
         String market = get("/career/market");
         assertTrue(market.contains("Transfer market") && market.contains("Free agents"), market);
-        assertTrue(market.contains("title=\"Batting\"") && market.contains("title=\"Potential\""),
+        assertTrue(market.contains("Batting, best first") && market.contains("Potential, best first"),
                 "every ability is listed, not only the overall one");
         String keeper = get(first(get("/career/market?role=KEEPER&search=1"),
                 "href=\"(/career/market/player\\?id=\\d+)\""));
         assertTrue(keeper.matches("(?s).*, keeping \\d+\\).*"), "a keeper's page shows his keeping");
+        String keepers = get("/career/market?minKeeping=60&sort=KEEPING");
+        assertTrue(keepers.contains("Players found") && keepers.contains("value=\"KEEPING\" selected"), keepers);
+        assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),
+                "a column's heading keeps the search as it orders it");
+        assertEquals(400, send(request("/career/market?sort=NOPE")).statusCode());
         assertTrue(get("/career/market?q=a&role=PACE&maxAge=30&search=1").contains("Players found"));
         assertEquals(400, send(request("/career/market?role=NOPE")).statusCode());
         String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");
