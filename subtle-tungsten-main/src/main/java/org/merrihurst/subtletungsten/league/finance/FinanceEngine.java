@@ -58,6 +58,7 @@ public final class FinanceEngine {
         annual(cash, week, LedgerCategory.COACHING, week.staff().coaching(), "Coaching staff");
         annual(cash, week, LedgerCategory.MEDICAL, week.staff().medical(), "Medical staff");
         annual(cash, week, LedgerCategory.YOUTH, week.staff().youth(), "Youth");
+        annual(cash, week, LedgerCategory.GROUNDSPERSON, week.groundsperson(), "Head groundsperson");
         annual(cash, week, LedgerCategory.UPKEEP, upkeep(week.ground()), "Ground upkeep");
         cash.add(new Cash(LedgerCategory.TRAVEL, week.travelDays() * tier.awayTrip(), "Travel"));
 

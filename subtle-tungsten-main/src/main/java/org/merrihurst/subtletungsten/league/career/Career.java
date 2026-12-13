@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 
 import java.util.List;
@@ -24,10 +25,13 @@ import java.util.UUID;
  * @param decided this week's fixtures that were played ahead of the week while the user's waited, with their figures,
  *                which the week takes as they are. Their results are in the competition's already. A career saved
  *                before they were kept reads as none
+ * @param groundstaff the head groundspeople, employed and free. A career saved before there were any reads as none
+ *                    until {@link Groundspeople#found} gives it its own
  */
 public record Career(long seed, int season, int week, String userName, World world, MarketState market,
                      Squads squads, Competition competition, Money money, ManagementState management,
-                     List<NewsItem> news, List<OwnFixture> own, UUID id, List<DecidedFixture> decided) {
+                     List<NewsItem> news, List<OwnFixture> own, UUID id, List<DecidedFixture> decided,
+                     Groundstaff groundstaff) {
 
     /**
      * How many items of news a career keeps.
@@ -38,6 +42,17 @@ public record Career(long seed, int season, int week, String userName, World wor
         news = List.copyOf(news);
         own = List.copyOf(own);
         decided = decided == null ? List.of() : List.copyOf(decided);
+        groundstaff = groundstaff == null ? Groundstaff.NONE : groundstaff;
+    }
+
+    /**
+     * A career without groundspeople.
+     */
+    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
+                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
+                  List<OwnFixture> own, UUID id, List<DecidedFixture> decided) {
+        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
+                decided, Groundstaff.NONE);
     }
 
     /**
@@ -61,7 +76,7 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career withId(UUID newId) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
-                own, newId, decided);
+                own, newId, decided, groundstaff);
     }
 
     /**
@@ -81,27 +96,27 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career at(int newSeason, int newWeek) {
         return new Career(seed, newSeason, newWeek, userName, world, market, squads, competition, money, management,
-                news, own, id, decided);
+                news, own, id, decided, groundstaff);
     }
 
     public Career withMarket(MarketState newMarket) {
         return new Career(seed, season, week, userName, world, newMarket, squads, competition, money, management,
-                news, own, id, decided);
+                news, own, id, decided, groundstaff);
     }
 
     public Career withSquads(Squads newSquads) {
         return new Career(seed, season, week, userName, world, market, newSquads, competition, money, management,
-                news, own, id, decided);
+                news, own, id, decided, groundstaff);
     }
 
     public Career withCompetition(Competition newCompetition) {
         return new Career(seed, season, week, userName, world, market, squads, newCompetition, money, management,
-                news, own, id, decided);
+                news, own, id, decided, groundstaff);
     }
 
     public Career withMoney(Money newMoney) {
         return new Career(seed, season, week, userName, world, market, squads, competition, newMoney, management,
-                news, own, id, decided);
+                news, own, id, decided, groundstaff);
     }
 
     /**
@@ -116,12 +131,12 @@ public record Career(long seed, int season, int week, String userName, World wor
             kept = squads.withDesk(Desk.EMPTY);
         }
         return new Career(seed, season, week, userName, world, market, kept, competition, money, newManagement,
-                news, own, id, decided);
+                news, own, id, decided, groundstaff);
     }
 
     public Career withOwn(List<OwnFixture> newOwn) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, newOwn, id, decided);
+                news, newOwn, id, decided, groundstaff);
     }
 
     /**
@@ -140,7 +155,12 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career withDecided(List<DecidedFixture> newDecided) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, newDecided);
+                news, own, id, newDecided, groundstaff);
+    }
+
+    public Career withGroundstaff(Groundstaff newGroundstaff) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
+                news, own, id, decided, newGroundstaff);
     }
 
     /**
@@ -153,6 +173,6 @@ public record Career(long seed, int season, int week, String userName, World wor
         List<NewsItem> all = new java.util.ArrayList<>(added.reversed());
         all.addAll(news);
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                all.stream().limit(NEWS_KEPT).toList(), own, id, decided);
+                all.stream().limit(NEWS_KEPT).toList(), own, id, decided, groundstaff);
     }
 }

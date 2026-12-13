@@ -37,6 +37,12 @@ Step 5 is done. A match outside a career can be played at any club's ground, cho
 (`StandaloneGrounds`, `Venue`), with the pitch drawn from the ground's leaning. The neutral ground stays the default and
 draws its pitch exactly as before. The 3D gets the ground's rope and stands, half full of a neutral crowd.
 
+Step 6 is done. Every club has a head groundsperson (`Groundsperson`, `Career.groundstaff`), paid on its own ledger
+line, and the user can hire one from the pool on the stadium page in any week, paying the old one's severance. They
+age, retire and are replaced each winter, and the computer fills a vacancy with the best it can afford, preferring a
+specialist in its ground's leaning until standing requests exist. They don't change any pitch yet. Careers saved in
+format 2 are given theirs when they load, as a new career is.
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home
@@ -250,7 +256,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    refitted home term. Re-run `EconomyRunner` for the points balance and movement checks.
 5. **Standalone matches at a club's ground (done).** The ground picker on the match form, the leaning's pitch, and the 3D
    setting.
-6. **Head groundspeople.** `Groundsperson`, generating them, contracts, the pool, hiring and releasing, development and
+6. **Head groundspeople (done).** `Groundsperson`, generating them, contracts, the pool, hiring and releasing, development and
    retirement, the computer's rule, and the stadium page's list. They have no effect yet.
 7. **Asking for a pitch.** `PitchRequest`, `PitchRequestRule`, `PitchPreparation`'s new overload with the
    groundsperson's skill and specialism, the stadium page's standing requests and the fixture list's single ones, and

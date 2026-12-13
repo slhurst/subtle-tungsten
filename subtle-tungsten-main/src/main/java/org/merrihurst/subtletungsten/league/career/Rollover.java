@@ -171,6 +171,7 @@ final class Rollover {
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = winterBuilding(career);
         career = develop(career, clubs, news);
+        career = Groundspeople.winter(career, news);
         career = contracts(career, news);
         career = youth(career, divisions);
 
@@ -228,6 +229,7 @@ final class Rollover {
                                 career.competition().divisions().get(clubId), clubs.ground(clubId))
                         .withContracts(contracts.getOrDefault(clubId, List.of()))
                         .withStaff(career.money().staff().get(clubId))
+                        .withGroundsperson(career.groundstaff().annualWage(clubId))
                         .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()));
                 Settlement settlement = FinanceEngine.settle(finances.get(clubId), accounts);
                 finances.put(clubId, settlement.finances());

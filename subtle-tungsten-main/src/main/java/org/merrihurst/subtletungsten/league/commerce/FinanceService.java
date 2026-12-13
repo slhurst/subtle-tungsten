@@ -139,7 +139,8 @@ public class FinanceService {
         }
         var staff = career.money().staff().get(club);
         long costs = wageBill(career, club) + FinanceEngine.upkeep(stadium.ground())
-                + (staff == null ? 0 : staff.coaching() + staff.medical() + staff.youth());
+                + (staff == null ? 0 : staff.coaching() + staff.medical() + staff.youth())
+                + career.groundstaff().annualWage(club);
         long steady = (income - costs) * weeks / Ledger.WEEKS;
         long loans = finances.loans().stream().mapToLong(l -> l.repayment() * Math.min(weeks, l.weeksLeft())).sum();
 
