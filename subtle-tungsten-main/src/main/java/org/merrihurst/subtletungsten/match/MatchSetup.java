@@ -33,6 +33,11 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @Service
 public class MatchSetup {
+    /**
+     * More steps than playing out any match takes: playing out an innings and starting the next are a step each, and
+     * a match has at most four innings
+     */
+    private static final int MAX_STEPS = 9;
 
     private final MatchService matches;
     private final MatchRepository matchRepository;
@@ -207,6 +212,16 @@ public class MatchSetup {
      * @throws RequestRefused if there's no such match, the coin hasn't been tossed, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+        Match started = start(clientId, matchId, battingTeamId, bowlingTeamId);
+        return matches.view(started).withSaveWarning(matches.saveWarning(clientId, matchId));
+    }
+
+    /**
+     * Starts the next innings, as {@link #startInnings} does, and saves the match.
+     *
+     * @return the match with the innings
+     */
+    private Match start(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
         // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
         // removed in between
         matches.match(clientId, matchId);
@@ -222,7 +237,55 @@ public class MatchSetup {
             throw new RequestRefused(Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
         matches.save(clientId, matchId);
-        return matches.view(started).withSaveWarning(matches.saveWarning(clientId, matchId));
+        return started;
+    }
+
+    /**
+     * Plays the rest of the match out without the user: the innings in progress, then every innings after it, the
+     * computer's captain deciding for the user's side throughout ({@link MatchService#playOut}). Where the user's side
+     * could enforce the follow-on, it does, as the computer's always does.
+     * <p>
+     * Each innings is played holding its lock alone, and each is started as the user would start it, under the
+     * match's lock and then the innings', so the locks are taken in their usual order and never together.
+     *
+     * @return the match, over, unless it can go no further, which shouldn't happen
+     * @throws RequestRefused if there's no such match, or it hasn't started
+     */
+    public Match playOut(UUID clientId, long matchId) {
+        Match match = matches.match(clientId, matchId);
+        if (match.getLatestInnings() == null) {
+            throw new RequestRefused(Reason.CONFLICT, "Match " + matchId + " hasn't started yet");
+        }
+        // No match has more than four innings, so this is only a guard against playing on for ever
+        for (int step = 0; step <= MAX_STEPS; step++) {
+            Match now = match;
+            Innings latest = now.getLatestInnings();
+            // The latest innings may be in play, so what's read of it is read holding its lock
+            Progress progress = MatchService.locked(latest, () -> new Progress(now.isComplete(),
+                    latest.getStatus() != InningsStatus.COMPLETE, now.nextBattingTeam()));
+            if (progress.over()) {
+                break;
+            }
+            if (progress.inPlay()) {
+                matches.playOut(clientId, matchId);
+            } else {
+                // Nobody's due only when the user's side batted first and may make the other follow on
+                Team batting = progress.due() != null ? progress.due() : now.opposingTeam();
+                Team bowling = batting.equals(now.playerTeam()) ? now.opposingTeam() : now.playerTeam();
+                start(clientId, matchId, batting.id(), bowling.id());
+            }
+            match = matches.match(clientId, matchId);
+        }
+        return match;
+    }
+
+    /**
+     * Where a match being played out has got to.
+     *
+     * @param inPlay whether its latest innings is still to finish
+     * @param due    the side due to bat next, if the latest innings is over and the next isn't the user's choice
+     */
+    private record Progress(boolean over, boolean inPlay, Team due) {
     }
 
     /**

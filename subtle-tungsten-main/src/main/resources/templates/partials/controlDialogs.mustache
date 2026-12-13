@@ -59,3 +59,15 @@
         </div>
     </div>
 </dialog>
+<dialog id="playOutDialog" class="st-dialog" aria-labelledby="playOutTitle" aria-describedby="playOutDetail">
+    <form id="playOutForm" action="/playOut" method="post" class="p-4">
+        <input type="hidden" name="matchId" value="{{matchId}}">
+        <h2 id="playOutTitle" class="h4">Simulate the rest of the match?</h2>
+        <p id="playOutDetail" class="mb-3">The match is played to its end without being shown, your captain choosing the bowlers, the batting order, the field, reviews and when to declare. You'll go straight to the result, and can't take charge again.</p>
+        <div class="d-flex justify-content-end gap-2">
+            {{! Focused first, so that pressing Enter by mistake doesn't give the match away }}
+            <button id="playOutCancel" type="button" class="btn btn-outline-secondary" autofocus>Keep playing</button>
+            <button id="playOutConfirm" type="button" class="btn btn-primary">Simulate</button>
+        </div>
+    </form>
+</dialog>

@@ -417,6 +417,21 @@ public class MainController {
         }
     }
 
+    /**
+     * Plays the rest of the match out without showing it, and sends the browser on to its end by address, so that
+     * refreshing the end doesn't post this again. Posting it again would do no harm, as a finished match isn't played
+     * on.
+     */
+    @PostMapping("/playOut")
+    public ModelAndView playOut(@ModelAttribute MatchIdForm form, HttpServletRequest request,
+                                HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
+        refusalAsHttpError(() -> matchSetup.playOut(clientId, form.matchId()));
+        // Emptied so nothing in it is added to the redirect's address
+        model.clear();
+        return new ModelAndView("redirect:/afterInnings?matchId=" + form.matchId());
+    }
+
     @PostMapping("/afterInnings")
     public ModelAndView afterInnings(@ModelAttribute MatchIdForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {

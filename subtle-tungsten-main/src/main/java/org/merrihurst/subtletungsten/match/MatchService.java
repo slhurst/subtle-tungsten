@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten.match;
 
+import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
@@ -24,6 +26,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
@@ -38,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -578,11 +582,78 @@ public class MatchService {
     }
 
     /**
+     * Plays the latest innings of the client's match to its end without stopping, the computer's captain deciding
+     * everything for both sides that the user would otherwise decide: who bowls, how the batters play, who goes in, the
+     * field, reviews and whether to declare. It's for the user who would rather see how the match ends than play it.
+     * <p>
+     * The user's own decisions are only ever asked of the computer's captain here, which works from the scorecard
+     * alone, so the balls are drawn just as they would have been had the user chosen the same. Nothing that holds the
+     * innings' lock updates the match, so the next innings is left to {@link MatchSetup}. The match is saved once the
+     * lock is released.
+     *
+     * @throws RequestRefused if there's no such match or no innings has started
+     */
+    void playOut(UUID clientId, long matchId) {
+        Match match = match(clientId, matchId);
+        Innings innings = match.getLatestInnings();
+        if (innings == null) {
+            throw new RequestRefused(RequestRefused.Reason.CONFLICT, "No innings has started in match " + matchId);
+        }
+        locked(innings, () -> {
+            InningsCalculator.Captains both = InningsCalculator.Captains.both(captain);
+            // The user's side was given a captain who never declares, as the user declares when they choose. The
+            // computer's side has its captain's rule already
+            Function<ImmutableList<Over>, Boolean> userDeclares = isPlayerBatting(match, innings)
+                    ? declarationFor(match, innings.getBattingTeam()) : null;
+            while (innings.getStatus() != InningsStatus.COMPLETE) {
+                OverOutcome outcome;
+                if (innings.getPartOver() != null) {
+                    outcome = bowl(match, innings, () -> calculator(match).captainDecides(innings, both, captain,
+                            match.pitch(), Workload.of(match), match.weatherNow()));
+                } else if (userDeclares != null && innings.canDeclare() && userDeclares.apply(innings.getOvers())) {
+                    outcome = inningsCalculator.declare(innings);
+                } else {
+                    captain.instructBatters(innings);
+                    MatchStage stage = MatchStage.of(match);
+                    Player bowler = captain.chooseBowler(innings, stage);
+                    outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,
+                            match.pitch(), stage.workload(), match.weatherNow()));
+                }
+                // The computer's captain never asks the user, so only a mistake can stop play here
+                if (outcome instanceof OverOutcome.Rejected(String reason)) {
+                    throw new IllegalStateException("Playing out match " + matchId + ": " + reason);
+                }
+            }
+            return null;
+        });
+        save(clientId, matchId);
+    }
+
+    /**
+     * @return when the computer's captain would have had the side declare in the latest innings, had it been theirs.
+     * The rule is worked out from the match as it stood before that innings began, as it is for the computer's side
+     */
+    private static Function<ImmutableList<Over>, Boolean> declarationFor(Match match, Team battingTeam) {
+        ImmutableList<Innings> before = match.inningses().subList(0, match.inningses().size() - 1);
+        return DeclarationRule.forNextInnings(new Match(match.id(), before, match.playerTeam(), match.opposingTeam(),
+                match.type(), match.toss(), match.weather(), match.surface(), match.fitness()), battingTeam);
+    }
+
+    /**
+     * Bowls, as {@link #bowl} does, and replies.
+     */
+    private Reply bowled(Match match, Innings innings, Supplier<OverOutcome> bowling) {
+        return reply(match, innings, bowl(match, innings, bowling));
+    }
+
+    /**
      * Bowls, and then, if that finished an over, sees whether it hurt the bowler, as a simulated league fixture does
      * ({@code FixtureSimulator}). The chance is the match's ({@link Match#fitness()}), drawn from
      * {@link ThreadLocalRandom}, not the ball calculator's generator. Call it while holding the innings' lock.
+     *
+     * @return what came of it, which is that the innings is complete if the weather has since ended it
      */
-    private Reply bowled(Match match, Innings innings, Supplier<OverOutcome> bowling) {
+    private OverOutcome bowl(Match match, Innings innings, Supplier<OverOutcome> bowling) {
         int before = innings.getOvers().size();
         OverOutcome outcome = bowling.get();
         if (innings.getOvers().size() > before) {
@@ -597,14 +668,14 @@ public class MatchService {
                 innings.injure(bowler);
             }
         }
-        return reply(match, innings, outcome);
+        return afterTimeLost(match, innings, outcome);
     }
 
     /**
      * @return the reply to a request that bowled, or tried to. Call it while holding the innings' lock
      */
     private Reply reply(Match match, Innings innings, OverOutcome outcome) {
-        return switch (afterTimeLost(match, innings, outcome)) {
+        return switch (outcome) {
             case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(), Commentator.annotate(
                     InningsView.replayBalls(match, occasion()),
                     Commentator.commentary(match)));
