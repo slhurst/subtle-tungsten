@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.career.Purpose;
 import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.Declined;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.OpenOffer;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
@@ -161,9 +160,9 @@ public final class UserFinance {
             return after;
         }
         Career career = after;
-        // A season's rollover takes in the season's last week and the winter's, so work with that long left can finish
-        // in it
-        int weeksPassed = before.season() != after.season() ? 1 + Ledger.WEEKS - SeasonCalendar.WEEKS : 1;
+        // A season's rollover takes in the winter's weeks, and the season's last week too unless a tick before played
+        // it, so work with that long left can finish in it
+        int weeksPassed = before.season() != after.season() ? 1 + Ledger.WEEKS - before.week() : 1;
         for (BuildingWork work : then.works()) {
             boolean stillGoing = now.works().stream().anyMatch(w -> w.project().equals(work.project()));
             if (!stillGoing && work.weeksLeft() <= weeksPassed) {
@@ -191,7 +190,9 @@ public final class UserFinance {
                 int weeks = paid ? 0 : next.weeksLeft();
                 long owed = paid ? 0 : next.outstanding();
                 arrivals.add(new Decision.LoanDue(club, owed, weeks));
-                career = career.withNews(List.of(new NewsItem(after.season(), before.week(), paid
+                // A loan that runs out over the winter is told of in the pre-season
+                int week = before.season() != after.season() ? 0 : before.week();
+                career = career.withNews(List.of(new NewsItem(after.season(), week, paid
                         ? "The bank loan of " + pounds(loan.principal()) + " is paid off"
                         : "The bank loan of " + pounds(loan.principal()) + " has " + weeks + " weeks to run")));
             }

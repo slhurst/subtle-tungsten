@@ -95,7 +95,7 @@ public final class Worlds {
                 }
             }
             CAREER = career;
-            HELD = held;
+            HELD = java.util.Objects.requireNonNull(held, "the user's club didn't play in the season's last week");
             WINDOWS = windows;
         }
     }

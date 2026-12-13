@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
@@ -290,13 +291,11 @@ public final class CareerEngine {
         Weekly.Played week = weekly.play(career);
         List<Decision> arrivals = new ArrayList<>(week.arrivals());
         Career next = week.career();
-        if (seasonPlayed(next)) {
-            if (!holdSeasonEnd) {
-                Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(next);
-                arrivals.addAll(rolled.arrivals());
-                next = rolled.career();
-            }
-        } else {
+        if (seasonPlayed(next) && !holdSeasonEnd) {
+            Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(next);
+            arrivals.addAll(rolled.arrivals());
+            next = rolled.career();
+        } else if (!seasonPlayed(next)) {
             next = weekly.drawCup(next);
             if (next.week() == 13) {
                 arrivals.add(new Decision.WindowClosing(13));
@@ -316,7 +315,7 @@ public final class CareerEngine {
      * @return whether the career has played its season's last week, and waits for the season to end
      */
     public static boolean seasonPlayed(Career career) {
-        return career.week() > org.merrihurst.subtletungsten.league.competition.SeasonCalendar.WEEKS;
+        return career.week() > SeasonCalendar.WEEKS;
     }
 
     // The user's own fixtures

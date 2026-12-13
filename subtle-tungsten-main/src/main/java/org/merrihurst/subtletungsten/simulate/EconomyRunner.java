@@ -285,7 +285,7 @@ public final class EconomyRunner {
                 boolean free = old == null || old.expirySeason() < season && old.clubId() != contract.clubId();
                 if (free && known.contains(contract.playerId()) && !after.userClubs().contains(contract.clubId())) {
                     signings.merge(after.season(), 1, Integer::sum);
-                    if (before.week() == SeasonCalendar.WEEKS) {
+                    if (before.season() != after.season()) {
                         // The turn of the year, whose pre-season business is done before the user sees the market
                         beforeLooking.merge(after.season(), 1, Integer::sum);
                     }
