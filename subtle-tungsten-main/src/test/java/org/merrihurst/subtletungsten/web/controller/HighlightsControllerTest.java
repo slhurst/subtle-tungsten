@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.CoinToss;
@@ -17,6 +18,7 @@ import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -41,6 +43,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -67,11 +70,19 @@ class HighlightsControllerTest {
                         : new BallResult(ball == 0 || !yours ? 6 : 0, false, d.batter(), null);
             })),
             new RulebookCaptain(), new MatchSaver(MatchStore.NONE, 1, Runnable::run));
-    /** The coin lands as the user calls it, so they bat first. */
+    /**
+     * The coin lands as the user calls it, so they bat first, and it never rains, as a shortened match would change
+     * the balls a chase is told it has left.
+     */
     private final MatchSetup setup = new MatchSetup(service, matchRepository, new CoinToss() {
         @Override
         public Toss.Coin flip() {
             return Toss.Coin.HEADS;
+        }
+    }, new RainForecast() {
+        @Override
+        public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+            return weather;
         }
     });
     private final Highlights highlights = new Highlights(service);
