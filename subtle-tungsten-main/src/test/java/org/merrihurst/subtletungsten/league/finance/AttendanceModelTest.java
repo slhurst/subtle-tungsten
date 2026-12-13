@@ -61,6 +61,7 @@ class AttendanceModelTest {
         MatchDay second = MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000).withDayOfMatch(1);
         assertEquals(demand(second), demand(second.asLastDay(true)), 0.001, "a result on the second day");
         assertEquals(demand(second) * AttendanceModel.DEAD_LAST_DAY, demand(second.asLastDay(false)), 0.001);
+        assertThrows(IllegalArgumentException.class, () -> second.withDayOfMatch(-1));
     }
 
     @Test

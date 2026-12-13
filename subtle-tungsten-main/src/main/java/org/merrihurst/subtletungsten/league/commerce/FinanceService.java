@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -27,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
@@ -162,13 +164,18 @@ public class FinanceService {
                 held.computeIfAbsent(fixture.format(), _ -> new ArrayList<>()).add(crowds.get(fixture.id()));
             }
         }
-        // A format's crowds so far, or failing those all the crowds so far, or a guess before any
-        double anyCrowd = held.values().stream().flatMap(List::stream).mapToInt(Commerce.Crowd::crowd).average()
-                .orElse(stadium.openCapacity() * 0.55);
+        // A format's crowds so far; failing those, the other formats' crowds as a T20 would have drawn them, scaled to
+        // what this format draws; or a guess before any
+        OptionalDouble asT20 = held.entrySet().stream().flatMapToDouble(e -> e.getValue().stream()
+                .mapToDouble(c -> c.crowd() / AttendanceModel.formatDraw(e.getKey()))).average();
         long gates = 0;
         for (var entry : homeDays.entrySet()) {
-            double crowd = held.getOrDefault(entry.getKey(), List.of()).stream().mapToInt(Commerce.Crowd::crowd)
-                    .average().orElse(anyCrowd);
+            CompetitionFormat format = entry.getKey();
+            double guess = asT20.isPresent()
+                    ? Math.min(stadium.openCapacity(), asT20.getAsDouble() * AttendanceModel.formatDraw(format))
+                    : stadium.openCapacity() * 0.55;
+            double crowd = held.getOrDefault(format, List.of()).stream().mapToInt(Commerce.Crowd::crowd)
+                    .average().orElse(guess);
             double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
             long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
                     * tier.boxSeatPrice();

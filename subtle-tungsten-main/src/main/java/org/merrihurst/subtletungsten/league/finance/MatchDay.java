@@ -34,6 +34,9 @@ public record MatchDay(CompetitionFormat format, Support home, Support away, int
         Objects.requireNonNull(away, "away");
         Objects.requireNonNull(day, "day");
         Objects.requireNonNull(forecast, "forecast");
+        if (dayOfMatch < 0) {
+            throw new IllegalArgumentException("A match's days count from 0, not " + dayOfMatch);
+        }
     }
 
     /**

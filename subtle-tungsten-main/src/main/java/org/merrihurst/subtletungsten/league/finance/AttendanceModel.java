@@ -118,12 +118,22 @@ public final class AttendanceModel {
                 * support.popularity().factor() * support.crowdFactor();
     }
 
-    private static double formatFactor(MatchDay match) {
-        return switch (match.format()) {
+    /**
+     * @return how many a format draws against a T20, on an ordinary day of it
+     */
+    public static double formatDraw(CompetitionFormat format) {
+        return switch (format) {
             case T20 -> 1;
             case ONE_DAY -> 0.7;
+            case FOUR_DAY -> 0.25;
+        };
+    }
+
+    private static double formatFactor(MatchDay match) {
+        return switch (match.format()) {
+            case T20, ONE_DAY -> formatDraw(match.format());
             case FOUR_DAY -> {
-                double factor = 0.25 * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
+                double factor = formatDraw(CompetitionFormat.FOUR_DAY) * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
                 yield match.lastDay() && !match.resultPossible() ? factor * DEAD_LAST_DAY : factor;
             }
         };

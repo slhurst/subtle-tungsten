@@ -8,7 +8,6 @@ import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
-
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
