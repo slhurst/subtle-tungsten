@@ -28,6 +28,8 @@ import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
+import org.merrihurst.subtletungsten.web.controller.SingleMatchMode;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -76,6 +78,8 @@ import static org.merrihurst.subtletungsten.jooq.Tables.PLAYER;
  * then bowling overs as STOMP messages over a WebSocket that sends the same cookies.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Single matches are only offered under their profile
+@ActiveProfiles(SingleMatchMode.PROFILE)
 class MatchFlowIntegrationTest {
 
     /**

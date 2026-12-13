@@ -31,6 +31,8 @@
                 <a id="career" class="btn btn-primary btn-lg px-4" href="/career/menu">Career</a>
             </div>
         </section>
+        {{! Single matches are only offered under their profile (SingleMatchMode) }}
+        {{#singleMatch}}
         <section class="card" aria-labelledby="newMatchTitle">
             <div class="card-body p-4 text-center">
                 <div class="display-6 mb-2" aria-hidden="true">&#127951;</div>
@@ -39,6 +41,8 @@
                 <a id="newMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>
             </div>
         </section>
+        {{/singleMatch}}
+        {{#listMatches}}
         <section class="card" aria-labelledby="continueTitle">
             <div class="card-body p-4 text-center">
                 <div class="display-6 mb-2" aria-hidden="true">&#128203;</div>
@@ -75,6 +79,7 @@
                 {{/anyMatches}}
             </div>
         </section>
+        {{/listMatches}}
     </div>
 </main>
 <script src="/home.js"></script>

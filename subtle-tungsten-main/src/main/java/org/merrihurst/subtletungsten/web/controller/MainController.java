@@ -52,27 +52,32 @@ public class MainController {
     private final MatchSetup matchSetup;
     private final Highlights highlights;
     private final Resumption resumption;
+    private final SingleMatchMode singleMatches;
 
     public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
-                          MatchSetup matchSetup, Highlights highlights, Resumption resumption) {
+                          MatchSetup matchSetup, Highlights highlights, Resumption resumption,
+                          SingleMatchMode singleMatches) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
         this.matchSetup = matchSetup;
         this.highlights = highlights;
         this.resumption = resumption;
+        this.singleMatches = singleMatches;
     }
 
     /**
      * The main menu: what Resume carries on with, the client's matches, newest first, and those that aren't being
      * saved.
      *
-     * @param resume where Resume goes, if there's anything in progress
-     * @param home   whether the page is the main menu, which the header doesn't then link back to
+     * @param resume      where Resume goes, if there's anything in progress
+     * @param listMatches whether to list the matches, which is only worth doing without single matches if there are
+     *                    some, a career's included, to look back at
+     * @param home        whether the page is the main menu, which the header doesn't then link back to
      */
     record HomePage(Resumption.Target resume, List<MatchDto> inProgress, List<MatchDto> finished,
-                    boolean anyInProgress, boolean anyFinished, boolean anyMatches, List<Unsaved> unsaved,
-                    boolean home) {
+                    boolean anyInProgress, boolean anyFinished, boolean anyMatches, boolean listMatches,
+                    List<Unsaved> unsaved, boolean home) {
     }
 
     @GetMapping("/")
@@ -88,11 +93,12 @@ public class MainController {
                 .map(m -> unsaved(m, matchService.saveWarning(clientId, m.matchId)))
                 .filter(Objects::nonNull)
                 .toList();
+        boolean anyMatches = !matches.get(false).isEmpty() || !matches.get(true).isEmpty();
         // The header offers a way back here from every other page
         return PageModel.view("index", new HomePage(resumption.of(clientId).orElse(null),
                 matches.get(false), matches.get(true),
                 !matches.get(false).isEmpty(), !matches.get(true).isEmpty(),
-                !matches.get(false).isEmpty() || !matches.get(true).isEmpty(), unsaved, true), model);
+                anyMatches, anyMatches || singleMatches.enabled(), unsaved, true), model);
     }
 
     /**
@@ -125,6 +131,7 @@ public class MainController {
 
     @GetMapping("/teams")
     public ModelAndView getTeams(HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
+        singleMatches.require();
         // Nothing here depends on who's asking, but the forms that follow need the browser to have an id
         clientSession.clientId(request, response);
         return PageModel.view("teams", new TeamsPage(teamRepository.getAllSquads(), MatchType.values()), model);
@@ -136,6 +143,7 @@ public class MainController {
     @PostMapping("/teams")
     public ModelAndView chooseXi(@ModelAttribute TeamsForm body, HttpServletRequest request,
                                  HttpServletResponse response, Map<String, Object> model) {
+        singleMatches.require();
         clientSession.renew(request, response);
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
@@ -152,6 +160,7 @@ public class MainController {
                                    @RequestParam(name = "token", required = false) UUID token,
                                    HttpServletRequest request, HttpServletResponse response,
                                    Map<String, Object> model) {
+        singleMatches.require();
         Fixture fixture = getFixture(body);
         Squad playerSquad = fixture.player();
         Squad oppositionSquad = fixture.opposition();
