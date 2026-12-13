@@ -174,6 +174,7 @@ public final class EconomyRunner {
                 career = engine.simulateOwn(career, own.fixture().id());
             }
             freeAgents.signed(before, career);
+            // A tick from the last week that didn't stop for the user's fixture is the one that played it
             if (!(advance.decision() instanceof Decision.OwnFixture) && before.week() == SeasonCalendar.WEEKS) {
                 lastWeek = advance.played().stream().map(Advance.Result::result).toList();
                 beforeLastWeek = before;

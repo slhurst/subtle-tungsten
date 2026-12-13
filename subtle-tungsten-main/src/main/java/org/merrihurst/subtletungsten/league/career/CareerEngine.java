@@ -285,14 +285,14 @@ public final class CareerEngine {
         }
         if (seasonPlayed(career)) {
             // The last week was played at the tick before, which held the season's end for the hub
-            Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(career);
+            Rollover.Rolled rolled = roll(career, weekly, choices);
             return new Ticked(rolled.career(), List.of(), rolled.arrivals());
         }
         Weekly.Played week = weekly.play(career);
         List<Decision> arrivals = new ArrayList<>(week.arrivals());
         Career next = week.career();
         if (seasonPlayed(next) && !holdSeasonEnd) {
-            Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(next);
+            Rollover.Rolled rolled = roll(next, weekly, choices);
             arrivals.addAll(rolled.arrivals());
             next = rolled.career();
         } else if (!seasonPlayed(next)) {
@@ -309,6 +309,10 @@ public final class CareerEngine {
         }
         return new Ticked(next, week.played().stream()
                 .map(r -> new Advance.Result(career.season(), career.week(), r)).toList(), arrivals);
+    }
+
+    private Rollover.Rolled roll(Career career, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
+        return new Rollover(repository, players, weekly, choices).roll(career);
     }
 
     /**

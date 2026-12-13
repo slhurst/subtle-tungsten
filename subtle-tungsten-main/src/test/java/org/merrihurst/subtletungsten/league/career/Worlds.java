@@ -64,7 +64,8 @@ public final class Worlds {
      * The first season once its last week has been played, held for the hub before the season ends.
      */
     public static Career endOfFirstSeason() {
-        return FirstSeason.HELD;
+        return java.util.Objects.requireNonNull(FirstSeason.HELD,
+                "the user's club didn't play in the season's last week, so the season wasn't held");
     }
 
     public static java.util.List<Stop> stopsInFirstSeason() {
@@ -95,7 +96,7 @@ public final class Worlds {
                 }
             }
             CAREER = career;
-            HELD = java.util.Objects.requireNonNull(held, "the user's club didn't play in the season's last week");
+            HELD = held;
             WINDOWS = windows;
         }
     }
