@@ -1223,9 +1223,15 @@ function poseStriker(figure, playing, t) {
     const motion = place(figure, track, t, side + (Math.PI - side) * asking * figure.mirror, 2);
     // The step a script has the striker take to the ball, forward or back, is the stroke's own stride, which the
     // pose makes with the legs. So the figure isn't slid along by it as well, which would stride twice. Further
-    // than a stride is running, and follows the track
+    // than a stride is running, and follows the track, as does every step of a striker who goes further at any time:
+    // one who runs comes back past where they stood, and one stumped is only just out of their ground
+    if (track.furthest === undefined) {
+        track.furthest = Math.max.apply(null, track.keys.map(function (key) {
+            return Math.hypot(key.x - track.keys[0].x, key.z - track.keys[0].z);
+        }));
+    }
     const stepped = Math.hypot(motion.where.x - track.keys[0].x, motion.where.z - track.keys[0].z);
-    const striding = 1 - smooth(.7, 1.4, stepped);
+    const striding = track.furthest > .7 ? 0 : 1 - smooth(.7, 1.4, stepped);
     figure.root.position.x = lerp(motion.where.x, track.keys[0].x, striding);
     figure.root.position.z = lerp(motion.where.z, track.keys[0].z, striding);
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));

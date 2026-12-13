@@ -284,7 +284,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   match is watched before the result page.
 - **The result isn't given away.** The ball's score, commentary, flourish, sound and announcement to screen readers
   wait until the picture gets to the cue that settles it: a review's `VERDICT`, otherwise the first `STUMPS`,
-  `CATCH`, `DROP`, `ROPE` or `FINGER`, or its end if it has none. Until then the caption over the picture names only the bowler and the batter.
+  `CATCH`, `DROP`, `ROPE`, `FINGER` or `CELEBRATE` (which comes first only for runs that are a milestone or the
+  win), or its end if it has none. Until then the caption over the picture names only the bowler and the batter.
 - **When it can't.** If the stage doesn't load in a few seconds, there's no WebGL, the context is lost or `play`
   is refused, the ball is shown at once with its flourish, and the page doesn't try again until it's reloaded. It
   then tells the server `OFF`, so no more scripts are sent.
