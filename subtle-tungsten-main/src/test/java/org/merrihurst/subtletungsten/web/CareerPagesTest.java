@@ -48,6 +48,11 @@ class CareerPagesTest {
     void aCareerIsStartedLookedAtAndCarriedOn() throws Exception {
         String menu = get("/");
         assertTrue(menu.contains("href=\"/career/menu\""), "the menu links to careers");
+        assertFalse(menu.contains("href=\"/teams\""), "single matches are only offered under their profile");
+        assertFalse(menu.contains("Continue a match"), "there are no matches to list");
+        assertEquals(404, send(request("/teams")).statusCode());
+        assertEquals(404, post("/teams", "team1=1&team2=2&type=TWENTY_OVER").statusCode());
+        assertEquals(404, post("/selectXI", "team1=1&team2=2&type=TWENTY_OVER").statusCode());
 
         // Without a career, every page sends the browser to start one
         for (String page : new String[]{"/career/menu", "/career", "/career/tables", "/career/fixtures", "/career/cup"}) {
@@ -129,7 +134,9 @@ class CareerPagesTest {
                 "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);
-        assertTrue(get("/").contains("Your match: "), "the menu says Resume goes to the career's match");
+        String menu = get("/");
+        assertTrue(menu.contains("Your match: "), "the menu says Resume goes to the career's match");
+        assertTrue(menu.contains("Continue a match"), "a career's matches are listed without single matches");
         HttpResponse<String> resumed = send(request("/resume"));
         assertTrue(resumed.uri().toString().contains("/match?matchId="), "Resume goes to the match the career awaits");
         assertTrue(post("/career/continue", "").body().contains("Back to the match"));

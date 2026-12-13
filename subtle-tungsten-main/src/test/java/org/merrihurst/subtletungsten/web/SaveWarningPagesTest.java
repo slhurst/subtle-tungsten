@@ -17,6 +17,8 @@ import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.persistence.SqliteMatchStore;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.controller.MainController;
+import org.merrihurst.subtletungsten.web.controller.SingleMatchMode;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -55,6 +57,8 @@ import static org.mockito.Mockito.when;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "subtletungsten.save-failure-alert-threshold=1")
+// Single matches are only offered under their profile
+@ActiveProfiles(SingleMatchMode.PROFILE)
 class SaveWarningPagesTest {
 
     // The warning as it appears in a page, where the apostrophe is escaped

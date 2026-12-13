@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.CareerService;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
 import org.merrihurst.subtletungsten.match.Highlights;
@@ -65,7 +65,7 @@ class SaveRetryPagesTest {
     private final MatchSetup setup = new MatchSetup(service, matchRepository, new CoinToss());
     private final ClientSession clientSession = new ClientSession();
     private final MainController controller = new MainController(clientSession, null, service, setup, new Highlights(service),
-            new Resumption(org.mockito.Mockito.mock(CareerService.class), service, null));
+            new Resumption(org.mockito.Mockito.mock(CareerService.class), service, null), new SingleMatchMode(false));
     private final UUID client = UUID.randomUUID();
     private final MockHttpServletRequest request = browser(client);
 

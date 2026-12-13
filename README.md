@@ -78,6 +78,18 @@ For example: `./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.
 
 The batch simulator always uses the attribute-based calculator. The profiles don't apply to it.
 
+### Single matches
+
+By default the app is about careers. A single match between two of the international teams, outside a career, is only
+offered with the `singleMatch` profile, which can be combined with the others:
+
+```sh
+./mvnw -pl subtle-tungsten-main spring-boot:run -Dspring-boot.run.profiles=singleMatch
+```
+
+The main menu then has New match, and its pages (`/teams` and `/selectXI`) are served; without the profile they're
+404s. A match already started, in a career or before the profile was turned off, is played and listed as before.
+
 ### Key moments in 3D (development)
 
 `docs/3d-moments.md` describes the few seconds of 3D that the balls that matter get, and a career's title, cup or
