@@ -52,8 +52,9 @@ final class WeeklyPitches implements WeeklyStep {
                         + week.clubs().club(fixture.awayClubId()).name()));
             }
         }
-        return career.withGroundstaff(staff.withRequests(staff.requests().without(played)))
-                .withCompetition(career.competition().withDeductions(deductions));
+        Career recorded = career.withGroundstaff(staff.withRequests(staff.requests().without(played)));
+        return deductions.size() == career.competition().deductions().size() ? recorded
+                : recorded.withCompetition(career.competition().withDeductions(deductions));
     }
 
     private static Groundsperson recorded(Groundsperson person, Pitches.Order order, PitchType prepared) {
