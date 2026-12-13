@@ -67,7 +67,8 @@ All nine steps are built, and this is how it works rather than a plan. What each
   old saves do, so a moment looks the same every time it's replayed. `InningsSimulatorDeterminismTest` isn't touched.
 - **Nothing is saved.** Scripts are rebuilt from the scorecard on each request, as minds are.
 - **Rare, short and skippable.** A moment is three to five seconds, and most overs have none. The skip key skips it,
-  the instant replay speed and `prefers-reduced-motion` never show one, and the user can turn them down or off.
+  `prefers-reduced-motion` never shows one, and the user can turn them down or off. The replay speed doesn't
+  decide whether one is shown: the instant speed shows an over at once but for a ball whose moment is played.
 - **The page works without it.** No WebGL, a lost context or a failed load falls back to today's flourish. The canvas
   is hidden from screen readers, who are told the result by `app.js` already.
 - **No build step, no assets.** The page's scripts are plain files and stay so. Figures and stands are built from
@@ -210,7 +211,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **The `moments` header.** The page says which moments its user wants in a STOMP header on every message it sends
   (beside `content-type` in `app.js`'s `send`): `moments`, one of `OFF`, `BIG_MOMENTS` or `EVERY_WICKET_AND_SIX`
   (`MomentThreshold`). Without it, or with anything else, the server takes the default, `BIG_MOMENTS`. A page that
-  can't or won't play any (no WebGL, the instant replay speed, `prefers-reduced-motion`) sends `OFF`. It's a header
+  can't or won't play any (no WebGL, `prefers-reduced-motion`) sends `OFF`. It's a header
   because it goes with every message whatever its payload. The setting only decides which scripts are sent: every
   moment still comes with its `kind` and `weight`, and the page still checks the weight against the setting itself.
 - **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots, tracking)`.** `seed` is the number the
@@ -332,9 +333,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   (Escape leaves it). Where the picture is hidden, as it starts on a narrow screen, it opens over the scoreboard
   instead. `moments.js` (`createMoments`) puts it there, and fetches the stage on the first moment.
 - **Replay.** `replay.js` waits a fixed time between balls. It has a hold: `show` may return a promise, and the
-  next ball waits for it. Skip ends the moment, which keeps the promise. Changing speed to instant ends it too, and
-  shows the rest of the over. Only a ball shown in its turn is played: the instant speed, a skipped replay and
-  `prefers-reduced-motion` never show one. Everything that follows a replay (the next over of auto-play, the choice
+  next ball waits for it. Skip ends the moment, which keeps the promise. Changing speed doesn't end it. Only a ball shown in its turn is
+  played: a skipped replay and `prefers-reduced-motion` never show one. The instant speed shows the balls before a
+  moment's ball at once, then plays the moment (`createReplay`'s `holds`), then shows the rest. Everything that follows a replay (the next over of auto-play, the choice
   of a batter or a review, the page moving on at the end of an innings) follows the hold, so the last ball of a
   match is watched before the result page.
 - **The result isn't given away.** The ball's score, commentary, flourish, sound and announcement to screen readers

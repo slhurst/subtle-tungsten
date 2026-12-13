@@ -11,8 +11,7 @@ var TELLING_CUES = ["STUMPS", "CATCH", "DROP", "ROPE", "FINGER", "CELEBRATE"];
 // How long to give the stage to arrive before going on without it, in ms
 var MOMENT_LOAD_TIME = 8000;
 
-// options.instant() says whether the replay is at its instant speed, which never shows a moment; options.changed() is
-// called when a moment starts or ends.
+// options.changed() is called when a moment starts or ends.
 // A page that plays moments only when its user asks for them (the end page's reel, highlights.js) sets
 // options.explicit, so neither the innings page's setting nor reduced motion stops one; gives options.host(), the
 // element the picture covers; and may give options.failed(), called once if the picture can't be drawn
@@ -235,7 +234,7 @@ function createMoments(options) {
         // Whether to play this ball's moment: it has a script, and weighs enough for what the user has asked for.
         // Nobody is watching a hidden tab, where a moment would wait to be seen and hold up auto-play with it
         wants: function (ball) {
-            return !unable() && !options.instant() && !document.hidden && Boolean(ball.moment && ball.moment.script)
+            return !unable() && !document.hidden && Boolean(ball.moment && ball.moment.script)
                     && ball.moment.weight >= threshold();
         },
 
@@ -275,7 +274,7 @@ function createMoments(options) {
         // What the server is told with each request (the `moments` header), so it sends only the scripts that will be
         // played: the name of the user's choice, or OFF when nothing can be
         header: function () {
-            return unable() || options.instant() ? "OFF" : setting().val();
+            return unable() ? "OFF" : setting().val();
         },
 
         // Leaves the full window, if the picture is filling it. It says whether it was

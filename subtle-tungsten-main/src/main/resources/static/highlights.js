@@ -43,9 +43,6 @@ $(function () {
 
     var moments = createMoments({
         explicit: true,
-        instant: function () {
-            return false;
-        },
         host: function () {
             return document.getElementById("highlightsScreen");
         },
