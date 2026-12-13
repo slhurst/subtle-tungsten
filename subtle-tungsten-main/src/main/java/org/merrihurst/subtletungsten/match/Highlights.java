@@ -175,8 +175,10 @@ public class Highlights {
     }
 
     /**
-     * @return each ball of the match by innings, over and delivery, as {@link #moments} lists their moments. Each
-     * innings is read under its own lock
+     * @return each ball of the match by innings, over and delivery, as {@link #moments} lists their moments: the
+     * finished overs, then the over in progress, as {@code MomentRule} reads them. Each innings is read under its own
+     * lock, at another time than its moments are, which is safe only because nothing changes in a match that's over,
+     * so the two lists always line up
      */
     private static List<List<List<BallResult>>> balls(Match match) {
         return match.inningses().stream().map(innings -> MatchService.locked(innings, () -> {

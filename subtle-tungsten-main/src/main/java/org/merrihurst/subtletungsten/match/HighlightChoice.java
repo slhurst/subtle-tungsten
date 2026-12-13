@@ -55,7 +55,9 @@ public record HighlightChoice(MomentThreshold threshold, Kinds kinds, Integer in
         }
 
         /**
-         * @param ball the ball that was the moment
+         * @param moment the moment the ball was, whose kind settles a review, a milestone or the result
+         * @param ball   the ball, which settles a wicket, a chance or a boundary whatever its moment's kind. Runs
+         *               all run off the bat count as a boundary, as {@code MomentRule} counts them as a four
          */
         public boolean takes(Moment moment, BallResult ball) {
             return switch (this) {
