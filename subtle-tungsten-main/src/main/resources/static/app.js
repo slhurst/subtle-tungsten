@@ -513,7 +513,8 @@ function renderScorecard(sc) {
 
 $(function () {
     position = { innings: Number(document.body.dataset.innings), ball: Number(document.body.dataset.ball) };
-    $("form").on("submit", function (e) {
+    // A dialog's own form is left alone, as submitting it is how its button closes the dialog
+    $("form").not("[method=dialog]").on("submit", function (e) {
         e.preventDefault();
     });
     bowlerPicker.start();
