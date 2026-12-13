@@ -72,8 +72,8 @@ final class FixtureStakes {
     private static Stakes of(LeagueTable table, int club, int toPlayFor) {
         Division division = table.division();
         int size = table.standings().size();
-        // The County Championship's leaders play for the title; every other division's for promotion, the National League's
-        // regions sending up only their champions
+        // The County Championship's leaders play for the title; every other division's for promotion, the National
+        // League's regions sending up only their champions
         if (division == Division.ONE && inReach(table, club, 1, toPlayFor)) {
             return TITLE;
         }

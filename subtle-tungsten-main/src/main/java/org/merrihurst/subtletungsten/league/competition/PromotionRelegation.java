@@ -10,8 +10,8 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * Promotion and relegation between the divisions: two up and two down within the League, and the champions of each
- * National League region swapping with Division Three's bottom two. A club whose ground doesn't grade stays down and the
- * next one up takes its place; if too few grade, as few come down as go up.
+ * National League region swapping with Division Three's bottom two. A club whose ground doesn't grade stays down and
+ * the next one up takes its place; if too few grade, as few come down as go up.
  */
 public class PromotionRelegation {
     private static final int PLACES = 2;
