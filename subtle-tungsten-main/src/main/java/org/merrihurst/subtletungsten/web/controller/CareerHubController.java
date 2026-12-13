@@ -16,12 +16,12 @@ import org.merrihurst.subtletungsten.league.career.SeasonMoments;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.CacheControl;
@@ -121,8 +121,9 @@ public class CareerHubController {
      * One of the user's club's results.
      *
      * @param verdict how it went for the user's club, in a word
+     * @param style   the verdict's badge's colour: a win's, a defeat's or another's
      */
-    record ResultView(String fixture, String score, String summary, String verdict, boolean won) {
+    record ResultView(String fixture, String score, String summary, String verdict, String style) {
     }
 
     /**
@@ -132,7 +133,8 @@ public class CareerHubController {
      * @param latestResults those of the latest week the club played in, never empty
      * @param latestWeek    that week
      * @param latestHeading what the section is called, as there may be one result or more
-     * @param anyResults    always true, for the template to show the section by
+     * @param anyResults    always true, for the template to show the section by. The list can't be the section, as the
+     *                      heading and week would then be repeated for each result
      */
     record LatestResults(List<ResultView> latestResults, int latestWeek, String latestHeading, boolean anyResults)
             implements PageModel.Part {
@@ -202,6 +204,7 @@ public class CareerHubController {
     private static ResultView result(Fixture fixture, FixtureResult result, Clubs names, int club) {
         boolean home = fixture.homeClubId() == club;
         boolean won = result.outcome() == (home ? Outcome.HOME_WIN : Outcome.AWAY_WIN);
+        boolean lost = result.outcome() == (home ? Outcome.AWAY_WIN : Outcome.HOME_WIN);
         String verdict = switch (result.outcome()) {
             case HOME_WIN, AWAY_WIN -> won ? "Won" : "Lost";
             case TIE -> "Tied";
@@ -210,7 +213,7 @@ public class CareerHubController {
             case ABANDONED -> "Abandoned";
         };
         return new ResultView(names.describe(fixture), score(result.home()) + " v " + score(result.away()),
-                result.summary(), verdict, won);
+                result.summary(), verdict, won ? "text-bg-success" : lost ? "text-bg-danger" : "text-bg-secondary");
     }
 
     private static String score(SideScore side) {

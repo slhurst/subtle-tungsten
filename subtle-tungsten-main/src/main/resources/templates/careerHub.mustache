@@ -64,7 +64,7 @@
             <div class="card-body p-4">
                 <h2 id="latestTitle" class="h5">{{latestHeading}} <span class="small text-body-secondary">(week {{latestWeek}})</span></h2>
                 {{#latestResults}}
-                <p class="mb-2 latest-result"><span class="badge {{#won}}text-bg-success{{/won}}{{^won}}text-bg-secondary{{/won}} me-1">{{verdict}}</span>
+                <p class="mb-2 latest-result"><span class="badge {{style}} me-1">{{verdict}}</span>
                     {{fixture}}: <strong>{{score}}</strong>. {{summary}}</p>
                 {{/latestResults}}
                 <a class="small" href="/career/tables">The tables</a>

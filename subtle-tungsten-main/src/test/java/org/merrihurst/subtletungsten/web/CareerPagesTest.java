@@ -98,6 +98,7 @@ class CareerPagesTest {
         String simulated = post("/career/simulate", "fixtureId=" + id).body();
         assertTrue(simulated.contains("Continue") || simulated.contains("Your fixture"), simulated);
         // The club may have another fixture the same week, which holds the week up until it's decided too
+        // Every fixtureId on the hub is the one fixture's, so it doesn't matter which the pattern finds
         for (int more = 0; !simulated.contains("id=\"latestResults\"") && more < 3; more++) {
             String another = simulated.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
             simulated = post("/career/simulate", "fixtureId=" + another).body();
