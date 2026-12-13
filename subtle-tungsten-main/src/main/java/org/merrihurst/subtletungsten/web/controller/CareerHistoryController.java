@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
 
 /**
  * The League's history: its honours, a review of each season, and a page for each club.
@@ -183,7 +184,7 @@ public class CareerHistoryController {
     }
 
     static LeadersView leaders(SeasonReview.Leaders leaders, Clubs names, OptionalInt mine) {
-        java.util.function.Function<List<SeasonReview.Leader>, List<LeaderView>> view = list -> list.stream()
+        Function<List<SeasonReview.Leader>, List<LeaderView>> view = list -> list.stream()
                 .map(l -> new LeaderView(l.player(), l.clubId() == 0 ? null : names.club(l.clubId()).name(),
                         l.clubId(), mine.isPresent() && mine.getAsInt() == l.clubId(), l.matches(), l.value(),
                         l.average() == null ? null : SquadController.number(l.average()))).toList();

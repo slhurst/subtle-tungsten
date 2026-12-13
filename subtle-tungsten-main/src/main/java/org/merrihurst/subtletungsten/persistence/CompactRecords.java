@@ -19,6 +19,10 @@ import tools.jackson.databind.module.SimpleModule;
  * entry for each season, club, competition and format they played in, for good, so over a long career these are the
  * bulk of a save, and the names of an object's fields would be most of each.
  * <p>
+ * The order of an entry's numbers (season, club, division, format, then {@link CareerLine}'s components in their
+ * order) is the saved format, so a change to it, or a new component of the line, needs a step in
+ * {@link CareerMapper#decode} and a new format version, like any change old saves can't be read as.
+ * <p>
  * An entry is read either way, as a save from before entries were arrays has them as objects, without a season or a
  * club, which read as 0.
  */
@@ -81,11 +85,15 @@ final class CompactRecords {
             return in.getIntValue();
         }
 
-        private static CareerRecord.Entry fromObject(JsonNode node, DeserializationContext context) {
+        private CareerRecord.Entry fromObject(JsonNode node, DeserializationContext context) {
             JsonNode division = node.path("division");
+            JsonNode format = node.path("format");
+            if (!format.isString()) {
+                return context.reportInputMismatch(this, "A player's figures have no format");
+            }
             return new CareerRecord.Entry(node.path("season").asInt(0), node.path("clubId").asInt(0),
                     division.isNull() || division.isMissingNode() ? null : Division.valueOf(division.asString()),
-                    CompetitionFormat.valueOf(node.path("format").asString()),
+                    CompetitionFormat.valueOf(format.asString()),
                     context.readTreeAsValue(node.path("line"), CareerLine.class));
         }
     }

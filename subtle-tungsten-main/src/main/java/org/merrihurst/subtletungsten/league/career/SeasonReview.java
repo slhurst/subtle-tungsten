@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 /**
@@ -75,7 +77,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         if (tables != null) {
             tables.forEach((division, rows) -> copy.put(division, List.copyOf(rows)));
         }
-        tables = java.util.Collections.unmodifiableMap(copy);
+        tables = Collections.unmodifiableMap(copy);
         awards = awards == null ? List.of() : List.copyOf(awards);
         leaders = leaders == null ? List.of() : List.copyOf(leaders);
     }
@@ -195,7 +197,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
     }
 
     private static List<Leader> top(List<Tally> tallies, Comparator<Tally> order, ToIntFunction<CareerLine> figure,
-                                    java.util.function.Function<CareerLine, Double> average,
+                                    Function<CareerLine, Double> average,
                                     Map<Integer, String> names) {
         return tallies.stream().filter(t -> figure.applyAsInt(t.line()) > 0).sorted(order).limit(LEADERS)
                 .map(t -> new Leader(t.playerId(), name(t.playerId(), names), t.clubId(), t.line().matches(),

@@ -85,9 +85,14 @@ class CareerMapperTest {
     void figuresWithTooManyNumbersAreRefused() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
                 new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
-        String json = json(CareerMapper.encode(career)).replace("3,2,1,1]", "3,2,1,1,9]");
-        assertThrows(CareerStoreException.class,
-                () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true, 1, gzip(json))));
+        String json = json(CareerMapper.encode(career));
+        for (String damaged : new String[]{json.replace("3,2,1,1]", "3,2,1,1,9]"), json.replace("3,2,1,1]", "3,2,1]"),
+                json.replace("[2027,4,null,\"T20\",3", "[2027,4,null,\"T20\",\"x\""),
+                json.replace("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]", "{\"division\":null}")}) {
+            assertNotEquals(json, damaged);
+            assertThrows(CareerStoreException.class,
+                    () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true, 1, gzip(damaged))), damaged);
+        }
     }
 
     private static String json(StoredSnapshot snapshot) throws Exception {
