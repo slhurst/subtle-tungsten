@@ -1,11 +1,14 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.ByteArrayInputStream;
@@ -14,6 +17,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -27,7 +32,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 1;
+    public static final int FORMAT_VERSION = 2;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -53,9 +58,42 @@ public final class CareerMapper {
                     + ", which this version of the app can't read");
         }
         try {
-            return JSON.readValue(decompress(snapshot.data()), Career.class);
+            JsonNode json = JSON.readTree(decompress(snapshot.data()));
+            if (snapshot.formatVersion() < 2) {
+                pricesByFormat(json);
+            }
+            return JSON.treeToValue(json, Career.class);
         } catch (RuntimeException e) {
             throw new CareerStoreException("The saved career can't be read", e);
+        }
+    }
+
+    /**
+     * Brings a version 1 career up to version 2, in which a ticket has a price for each format. A price the user chose
+     * becomes their price for all three, as they set it. One a club's rule set was for limited-overs cricket, and had
+     * been charged for four-day cricket too, so its four-day price becomes the usual share of it.
+     */
+    static void pricesByFormat(JsonNode career) {
+        JsonNode money = career.get("money");
+        if (money == null) {
+            return;
+        }
+        JsonNode commerce = money.get("commerce");
+        JsonNode chosen = commerce == null ? null : commerce.get("chosenPrices");
+        Set<String> chosenBy = chosen instanceof ObjectNode clubs ? Set.copyOf(clubs.propertyNames()) : Set.of();
+        byFormat(money.get("ticketPrices"), chosenBy);
+        byFormat(chosen, chosenBy);
+    }
+
+    private static void byFormat(JsonNode prices, Set<String> chosen) {
+        if (!(prices instanceof ObjectNode clubs)) {
+            return;
+        }
+        List<String> priced = clubs.propertyNames().stream().filter(club -> clubs.get(club).isNumber()).toList();
+        for (String club : priced) {
+            long price = clubs.get(club).asLong();
+            long fourDay = chosen.contains(club) ? price : Math.round(price * TicketPrices.FOUR_DAY_SHARE);
+            clubs.set(club, JSON.createObjectNode().put("fourDay", fourDay).put("oneDay", price).put("t20", price));
         }
     }
 

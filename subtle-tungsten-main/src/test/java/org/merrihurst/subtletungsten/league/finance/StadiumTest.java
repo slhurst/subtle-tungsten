@@ -91,11 +91,19 @@ class StadiumTest {
 
     @Test
     void computerClubsPriceToTheirCrowds() {
-        assertEquals(22, ComputerClubPolicy.ticketPrice(Division.TWO, 20, List.of(1.0, 0.95)));
-        assertEquals(18, ComputerClubPolicy.ticketPrice(Division.TWO, 20, List.of(0.2)));
-        assertEquals(20, ComputerClubPolicy.ticketPrice(Division.TWO, 20, List.of()));
-        assertEquals(30, ComputerClubPolicy.ticketPrice(Division.TWO, 30, List.of(1.0)));
-        assertEquals(14, ComputerClubPolicy.ticketPrice(Division.TWO, 14, List.of(0.1)));
+        // Division Two's tickets usually cost 15 for a day of four-day cricket and 20 for limited overs
+        TicketPrices usual = TicketPrices.usual(Division.TWO);
+        assertEquals(new TicketPrices(15, 20, 20), usual);
+        assertEquals(new TicketPrices(17, 22, 22), ComputerClubPolicy.ticketPrices(Division.TWO, usual,
+                List.of(1.0, 0.95)));
+        assertEquals(new TicketPrices(14, 18, 18), ComputerClubPolicy.ticketPrices(Division.TWO, usual,
+                List.of(0.2)));
+        assertEquals(usual, ComputerClubPolicy.ticketPrices(Division.TWO, usual, List.of()));
+        // Each format is kept within its own range
+        assertEquals(new TicketPrices(23, 30, 30), ComputerClubPolicy.ticketPrices(Division.TWO,
+                new TicketPrices(30, 30, 30), List.of(1.0)));
+        assertEquals(new TicketPrices(11, 14, 14), ComputerClubPolicy.ticketPrices(Division.TWO,
+                new TicketPrices(10, 14, 14), List.of(0.1)));
     }
 
     @Test

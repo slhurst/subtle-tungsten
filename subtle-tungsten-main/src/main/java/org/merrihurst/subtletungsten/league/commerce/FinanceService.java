@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -139,10 +140,11 @@ public class FinanceService {
         long steady = (income - costs) * weeks / Ledger.WEEKS;
         long loans = finances.loans().stream().mapToLong(l -> l.repayment() * Math.min(weeks, l.weeksLeft())).sum();
 
-        long price = career.money().ticketPrices().getOrDefault(club, tier.ticketPrice());
+        TicketPrices prices = career.money().ticketPrices(club, division);
         List<Commerce.Crowd> held = new ArrayList<>();
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
-        int homeDays = 0;
+        // Home days still to come, by the price of their tickets
+        Map<Long, Integer> homeDays = new HashMap<>();
         int awayDays = 0;
         for (Fixture fixture : career.competition().fixtures()) {
             if (fixture.isCup() || fixture.neutralVenue() || !fixture.involves(club)) {
@@ -151,7 +153,7 @@ public class FinanceService {
             int days = fixture.format() == CompetitionFormat.FOUR_DAY ? 3 : 1;
             if (fixture.week() >= Math.max(1, career.week())) {
                 if (fixture.homeClubId() == club) {
-                    homeDays += days;
+                    homeDays.merge(prices.price(fixture.format()), days, Integer::sum);
                 } else {
                     awayDays += days;
                 }
@@ -164,8 +166,9 @@ public class FinanceService {
         double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
         long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
                 * tier.boxSeatPrice();
-        long perDay = Math.round(crowd * (price + tier.cateringPerHead())) + box;
-        return finances.balance() + steady - loans + homeDays * perDay - awayDays * tier.awayTrip();
+        long gates = homeDays.entrySet().stream().mapToLong(e -> e.getValue()
+                * (Math.round(crowd * (e.getKey() + tier.cateringPerHead())) + box)).sum();
+        return finances.balance() + steady - loans + gates - awayDays * tier.awayTrip();
     }
 
     /**

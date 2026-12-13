@@ -1,12 +1,16 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * What the money pages share: their second menu, the way a refused change is answered and how amounts are written.
@@ -56,6 +60,16 @@ final class CareerMoney {
 
     static String pounds(long amount) {
         return CareerPages.pounds(amount);
+    }
+
+    /**
+     * @return what the club charges for a ticket in each format, in a line
+     */
+    static String ticketPrices(Career career, int club) {
+        TicketPrices prices = career.money().ticketPrices(club, career.competition().divisions().get(club));
+        return Arrays.stream(CompetitionFormat.values())
+                .map(f -> TicketService.label(f) + " " + pounds(prices.price(f)))
+                .collect(Collectors.joining(", "));
     }
 
     /**

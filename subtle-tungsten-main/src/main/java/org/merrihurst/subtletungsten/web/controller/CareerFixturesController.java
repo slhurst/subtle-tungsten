@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 
 /**
  * Fixtures and results: the user's own for the season, and every fixture of a week.
@@ -91,15 +92,22 @@ public class CareerFixturesController {
     }
 
     /**
-     * The line with the crowd at the ground added to its result, if the fixture has one.
+     * The line with the crowd at the ground added to its result, if the fixture has one, and each day's of a
+     * multi-day match.
      */
     static Line crowded(Line line, Commerce.Crowd crowd) {
         if (crowd == null || !line.played()) {
             return line;
         }
+        String said = crowd.days().isEmpty()
+                ? " Crowd " + count(crowd.crowd()) + " (" + crowd.percentFull() + "% full)."
+                : " Crowds " + crowd.days().stream().map(CareerFixturesController::count)
+                        .collect(Collectors.joining(", ")) + " (" + crowd.percentFull() + "% full on average).";
         return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(),
-                line.mine(), true,
-                line.result() + " Crowd " + String.format(Locale.UK, "%,d", crowd.crowd()) + " ("
-                        + crowd.percentFull() + "% full).");
+                line.mine(), true, line.result() + said);
+    }
+
+    private static String count(int crowd) {
+        return String.format(Locale.UK, "%,d", crowd);
     }
 }

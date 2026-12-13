@@ -29,6 +29,7 @@ import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
 import org.merrihurst.subtletungsten.league.market.Bid;
@@ -478,7 +479,8 @@ final class Rollover {
             int clubId = entry.getKey();
             Division division = entry.getValue();
             TierEconomics tier = TierEconomics.of(division);
-            long price = career.money().ticketPrices().getOrDefault(clubId, tier.ticketPrice());
+            // Priced at a limited-overs ticket, as the boards have always reckoned their gates
+            long price = career.money().ticketPrices(clubId, division).t20();
             long sponsors = career.money().sponsorships().getOrDefault(clubId, List.of()).stream()
                     .filter(s -> s.activeIn(career.season())).mapToLong(Sponsorship::annualFee).sum();
             long crowds = Math.round(clubs.capacity(clubId) * USUAL_FILL * HOME_DAYS);
@@ -499,10 +501,10 @@ final class Rollover {
      */
     private Career shopWindow(Career career) {
         Clubs clubs = new Clubs(repository, career);
-        Map<Integer, Long> prices = new HashMap<>(career.money().ticketPrices());
+        Map<Integer, TicketPrices> prices = new HashMap<>(career.money().ticketPrices());
         Money money = career.money();
         for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
-            prices.put(clubId, choices.of(clubId).ticketPrice(career, clubId));
+            prices.put(clubId, choices.of(clubId).ticketPrices(career, clubId));
             money = Treasury.post(money, clubId, career.season(), 0,
                     List.of(FinanceEngine.memberships(clubs.support(clubId))));
         }

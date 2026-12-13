@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -40,10 +41,10 @@ public final class UserClubChoices implements ClubChoices {
     }
 
     @Override
-    public long ticketPrice(Career career, int clubId) {
-        Long chosen = career.money().commerce().chosenPrices().get(clubId);
+    public TicketPrices ticketPrices(Career career, int clubId) {
+        TicketPrices chosen = career.money().commerce().chosenPrices().get(clubId);
         // The division may have changed since they chose, and with it what a ticket usually costs
-        return chosen != null ? TicketService.clamped(career, clubId, chosen) : computer.ticketPrice(career, clubId);
+        return chosen != null ? TicketService.clamped(career, clubId, chosen) : computer.ticketPrices(career, clubId);
     }
 
     @Override

@@ -10,6 +10,8 @@ import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 
 import java.util.HashMap;
@@ -112,34 +114,51 @@ class UserFinanceTest {
     }
 
     @Test
-    void ticketPricesAreSetWithinRangeAndSurviveTheSeason() {
+    void ticketPricesAreSetForEachFormatWithinRange() {
         var report = new TicketService(null, Worlds.CLUBS).report(START);
         assertFalse(report.chosen());
-        Career set = TicketService.set(START, report.usual() * 2);
-        assertEquals(report.usual() * 2, set.money().ticketPrices().get(CLUB));
-        assertEquals(report.usual() * 2, set.money().commerce().chosenPrices().get(CLUB));
+        TicketPrices usual = TicketPrices.usual(START.competition().divisions().get(CLUB));
+        assertEquals(usual, report.prices());
+        assertTrue(usual.fourDay() < usual.t20(), "a day of four-day cricket costs less");
+        TicketPrices doubled = usual.map((_, price) -> price * 2);
+        Career set = TicketService.set(START, doubled);
+        assertEquals(doubled, set.money().ticketPrices().get(CLUB));
+        assertEquals(doubled, set.money().commerce().chosenPrices().get(CLUB));
         assertTrue(new TicketService(null, Worlds.CLUBS).report(set).chosen());
-        assertThrows(IllegalArgumentException.class, () -> TicketService.set(START, report.usual() * 10));
-        assertThrows(IllegalArgumentException.class, () -> TicketService.set(START, 0));
-        assertTrue(report.projections().stream().anyMatch(TicketService.Projection::current));
-        var crowds = report.projections().stream().map(TicketService.Projection::crowd).toList();
-        assertTrue(crowds.getFirst() >= crowds.getLast(), "dearer tickets draw fewer: " + crowds);
+        assertThrows(IllegalArgumentException.class,
+                () -> TicketService.set(START, usual.with(CompetitionFormat.ONE_DAY, usual.oneDay() * 10)));
+        assertThrows(IllegalArgumentException.class,
+                () -> TicketService.set(START, usual.with(CompetitionFormat.FOUR_DAY, 0)));
+        assertEquals(List.of(CompetitionFormat.values()),
+                report.formats().stream().map(TicketService.FormatReport::format).toList());
+        for (TicketService.FormatReport format : report.formats()) {
+            assertEquals(usual.price(format.format()), format.price());
+            assertTrue(format.projections().stream().anyMatch(TicketService.Projection::current));
+            var crowds = format.projections().stream().map(TicketService.Projection::crowd).toList();
+            assertTrue(crowds.getFirst() >= crowds.getLast(), "dearer tickets draw fewer: " + crowds);
+        }
+        int t20 = report.formats().getLast().projections().getLast().crowd();
+        int fourDay = report.formats().getFirst().projections().getLast().crowd();
+        assertTrue(fourDay < t20, "a four-day match draws fewer than a T20: " + fourDay + " against " + t20);
     }
 
     @Test
     void aChosenTicketPriceIsKeptWithinWhatTheDivisionAllows() {
-        long usual = new TicketService(null, Worlds.CLUBS).report(START).usual();
-        Career set = TicketService.set(START, usual * 3);
+        TicketPrices dearest = TicketPrices.usual(START.competition().divisions().get(CLUB))
+                .map((_, price) -> price * 3);
+        Career set = TicketService.set(START, dearest);
         Map<Integer, org.merrihurst.subtletungsten.model.league.Division> divisions = new HashMap<>(
                 set.competition().divisions());
         divisions.put(CLUB, org.merrihurst.subtletungsten.model.league.Division.NATIONAL_NORTH);
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
-        assertTrue(TicketService.clamped(relegated, CLUB, usual * 3) < usual * 3);
-        assertEquals(usual * 3, new org.merrihurst.subtletungsten.league.career.UserClubChoices(
-                new org.merrihurst.subtletungsten.league.career.ComputerChoices()).ticketPrice(set, CLUB));
-        assertTrue(new org.merrihurst.subtletungsten.league.career.UserClubChoices(
-                new org.merrihurst.subtletungsten.league.career.ComputerChoices()).ticketPrice(relegated, CLUB)
-                < usual * 3);
+        assertTrue(TicketService.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
+        var choices = new org.merrihurst.subtletungsten.league.career.UserClubChoices(
+                new org.merrihurst.subtletungsten.league.career.ComputerChoices());
+        assertEquals(dearest, choices.ticketPrices(set, CLUB));
+        TicketPrices kept = choices.ticketPrices(relegated, CLUB);
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            assertTrue(kept.price(format) < dearest.price(format), format.name());
+        }
     }
 
     @Test
@@ -265,7 +284,7 @@ class UserFinanceTest {
 
     @Test
     void whatTheUserChoseSurvivesASave() {
-        Career set = TicketService.set(START, 30);
+        Career set = TicketService.set(START, new TicketPrices(15, 30, 30));
         Career decoded = CareerMapper.decode(CareerMapper.encode(set));
         assertEquals(set.money().commerce(), decoded.money().commerce());
     }

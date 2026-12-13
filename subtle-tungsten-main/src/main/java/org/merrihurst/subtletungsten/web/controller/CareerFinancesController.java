@@ -58,7 +58,7 @@ public class CareerFinancesController {
      * @param budget the board's wage budget, if it has set one
      */
     record FinancesPage(CareerMoney.Menu menu, String balance, String overdraft, String forecast, boolean forecastNegative,
-                String wageBill, Budget budget, String borrowing, String debt, int seasonNow, int seasonBefore,
+                String wageBill, Budget budget, String ticketPrices, String borrowing, String debt, int seasonNow, int seasonBefore,
                 boolean administration, boolean danger, boolean overdrawn, List<LineView> income,
                 List<LineView> costs, boolean anyIncome, boolean anyCosts, List<LoanView> loans, boolean anyLoans) {
     }
@@ -86,6 +86,7 @@ public class CareerFinancesController {
                 CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.overdraft()),
                 CareerMoney.pounds(report.forecast()), report.forecast() < 0, CareerMoney.pounds(report.wageBill()),
                 report.wageBudget().map(b -> new Budget(CareerMoney.pounds(b), report.wageBill() > b)).orElse(null),
+                CareerMoney.ticketPrices(career, career.userClub().getAsInt()),
                 CareerMoney.pounds(report.borrowing()), CareerMoney.pounds(report.debt()), report.season(),
                 report.season() - 1, report.standing() == FinanceService.Standing.ADMINISTRATION,
                 report.standing() == FinanceService.Standing.DANGER,

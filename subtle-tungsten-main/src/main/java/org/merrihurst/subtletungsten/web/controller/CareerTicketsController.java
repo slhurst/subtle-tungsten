@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +18,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The price of a ticket, with what each price would draw.
+ * The price of a ticket in each format, with what each price would draw.
  */
 @Controller
 public class CareerTicketsController {
@@ -38,12 +40,21 @@ public class CareerTicketsController {
     }
 
     /**
+     * One format's price, with what each price would draw.
+     *
+     * @param field  the name the form sends its price by
+     * @param sample the day its projections are for
+     */
+    public record FormatView(String label, String field, long price, String priceText, String usual, long cheapest,
+                             long dearest, String sample, List<ProjectionView> projections) {
+    }
+
+    /**
      * The ticket page.
      *
      * @param recentFill the share of the ground filled lately, as a percentage, if there have been crowds
      */
-    record TicketsPage(CareerMoney.Menu menu, long price, String priceText, String usual, long cheapest, long dearest,
-                boolean chosen, Long recentFill, List<ProjectionView> projections) {
+    record TicketsPage(CareerMoney.Menu menu, List<FormatView> formats, boolean chosen, Long recentFill) {
     }
 
     @GetMapping("/career/tickets")
@@ -57,20 +68,40 @@ public class CareerTicketsController {
             return new ModelAndView("redirect:/career");
         }
         TicketService.Report report = tickets.report(career);
-        List<ProjectionView> projections = report.projections().stream()
+        List<FormatView> formats = report.formats().stream().map(CareerTicketsController::format).toList();
+        return PageModel.view("careerTickets", new TicketsPage(CareerMoney.menu(CareerMoney.Tab.TICKETS, career),
+                formats, report.chosen(),
+                report.recentFill() >= 0 ? Math.round(report.recentFill() * 100) : null));
+    }
+
+    private static FormatView format(TicketService.FormatReport format) {
+        List<ProjectionView> projections = format.projections().stream()
                 .map(p -> new ProjectionView(CareerMoney.pounds(p.price()), p.crowd(), p.fillPercent(),
                         CareerMoney.pounds(p.gate()), p.current())).toList();
-        return PageModel.view("careerTickets", new TicketsPage(CareerMoney.menu(CareerMoney.Tab.TICKETS, career),
-                report.price(), CareerMoney.pounds(report.price()), CareerMoney.pounds(report.usual()),
-                report.cheapest(), report.dearest(), report.chosen(),
-                report.recentFill() >= 0 ? Math.round(report.recentFill() * 100) : null, projections));
+        String sample = switch (format.format()) {
+            case FOUR_DAY -> "the first day of a four-day match in midweek";
+            case ONE_DAY -> "a Sunday one-day match";
+            case T20 -> "a Saturday T20";
+        };
+        return new FormatView(TicketService.label(format.format()), field(format.format()), format.price(),
+                CareerMoney.pounds(format.price()), CareerMoney.pounds(format.usual()), format.cheapest(),
+                format.dearest(), sample, projections);
+    }
+
+    private static String field(CompetitionFormat format) {
+        return switch (format) {
+            case FOUR_DAY -> "fourDay";
+            case ONE_DAY -> "oneDay";
+            case T20 -> "t20";
+        };
     }
 
     @PostMapping("/career/tickets")
-    public ModelAndView set(@RequestParam("price") long price, HttpServletRequest request,
+    public ModelAndView set(@RequestParam("fourDay") long fourDay, @RequestParam("oneDay") long oneDay,
+                            @RequestParam("t20") long t20, HttpServletRequest request,
                             HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        CareerMoney.change(() -> tickets.set(clientId, price));
+        CareerMoney.change(() -> tickets.set(clientId, new TicketPrices(fourDay, oneDay, t20)));
         return new ModelAndView("redirect:/career/tickets");
     }
 

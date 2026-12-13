@@ -41,6 +41,22 @@ class AttendanceModelTest {
     }
 
     @Test
+    void aFourDayMatchsCrowdThinsAsItWearsOn() {
+        MatchDay day = MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000);
+        double total = 0;
+        for (int d = 0; d < 4; d++) {
+            total += demand(day.withDayOfMatch(d));
+            if (d > 0) {
+                assertTrue(demand(day.withDayOfMatch(d)) < demand(day.withDayOfMatch(d - 1)), "day " + (d + 1));
+            }
+        }
+        assertEquals(4 * demand(day) / AttendanceModel.FOUR_DAY_PROFILE[0], total, 0.001,
+                "over four days it draws as many as four ordinary days");
+        assertTrue(demand(day.withDay(DayOfWeek.SATURDAY, false)) > demand(day), "a weekend day draws more");
+        assertEquals(demand(day.withDayOfMatch(3)), demand(day.withDayOfMatch(7)), 0.001);
+    }
+
+    @Test
     void derbiesHolidaysCupTiesAndLightsRaiseTheCrowd() {
         double plain = demand(t20());
         assertTrue(demand(t20().withRivalry(8)) > plain);

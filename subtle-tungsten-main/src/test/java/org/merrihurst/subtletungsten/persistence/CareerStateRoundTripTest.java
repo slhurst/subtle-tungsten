@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
@@ -53,9 +54,9 @@ class CareerStateRoundTripTest {
                 new BankLoan(1, 1_000_000, 10_000, 40, 900_000), new BankLoan(2, 1_000_000, 10_000, 40, 900_000))));
         SponsorOffer offer = new SponsorOffer(new SponsorSlot(SlotType.STAND_NAME, "Pavilion End"), "Acme", 3,
                 50_000, 5_000, 2_000, 10, true);
-        Commerce commerce = new Commerce(Map.of(club, 25L), List.of(new Commerce.OpenOffer(club, season.season(), 3,
-                offer, true)), List.of(new Commerce.Declined(club, season.season(), offer.slot())),
-                Map.of(9L, new Commerce.Crowd(800, 1_000)));
+        Commerce commerce = new Commerce(Map.of(club, new TicketPrices(19, 25, 25)), List.of(
+                new Commerce.OpenOffer(club, season.season(), 3, offer, true)), List.of(new Commerce.Declined(club, season.season(), offer.slot())),
+                Map.of(9L, new Commerce.Crowd(800, 1_000, List.of(900, 700))));
         return season.withSquads(season.squads().withDesk(desk))
                 .withMoney(season.money().withFinances(finances).withCommerce(commerce));
     }
@@ -114,6 +115,35 @@ class CareerStateRoundTripTest {
         assertEquals(List.of(1, 2), loans.stream().map(BankLoan::id).toList(),
                 "loans saved without ids are numbered when they're read");
         assertEquals(career.market(), read.market());
+    }
+
+    @Test
+    void aSaveFromBeforeTicketPricesHadFormatsPricesEachFormat() throws Exception {
+        Career career = busy();
+        int club = career.userClub().orElseThrow();
+        StoredSnapshot saved = CareerMapper.encode(career);
+        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
+        ObjectNode money = (ObjectNode) root.get("money");
+        ObjectNode prices = (ObjectNode) money.get("ticketPrices");
+        for (String id : List.copyOf(prices.propertyNames())) {
+            prices.put(id, prices.get(id).get("oneDay").asLong());
+        }
+        ((ObjectNode) money.get("commerce")).set("chosenPrices", JSON.createObjectNode().put(String.valueOf(club), 25));
+        ObjectNode crowd = (ObjectNode) money.get("commerce").get("crowds").get("9");
+        crowd.remove("days");
+        StoredSnapshot old = new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 1,
+                deflate(JSON.writeValueAsString(root)));
+
+        Career read = CareerMapper.decode(old);
+
+        assertEquals(TicketPrices.uniform(25), read.money().commerce().chosenPrices().get(club),
+                "the price the user chose stands for every format");
+        int other = career.money().ticketPrices().keySet().stream().filter(id -> id != club).findFirst()
+                .orElseThrow();
+        long limitedOvers = career.money().ticketPrices().get(other).oneDay();
+        assertEquals(new TicketPrices(Math.round(limitedOvers * 0.75), limitedOvers, limitedOvers),
+                read.money().ticketPrices().get(other), "a club's rule charges less for four-day cricket");
+        assertEquals(List.of(), read.money().commerce().crowds().get(9L).days());
     }
 
     @Test
