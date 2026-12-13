@@ -924,6 +924,7 @@ class MatchFlowIntegrationTest {
             container.setDefaultMaxTextMessageBufferSize(1 << 20);
             WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient(container));
             client.setMessageConverter(new JacksonJsonMessageConverter());
+            client.setInboundMessageSizeLimit(1 << 20);
 
             WebSocketHttpHeaders handshakeHeaders = new WebSocketHttpHeaders();
             handshakeHeaders.add("Cookie", cookies.getCookieStore().getCookies().stream()
