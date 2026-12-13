@@ -11,11 +11,11 @@ import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 
@@ -251,11 +251,16 @@ public final class GroundspersonMarket {
     /**
      * What a winter did.
      *
-     * @param retired those who retired, with the club they left, or 0 if they were free
+     * @param retired those who retired, in the order they came into the career
      * @param renewed the contracts that had ended and were renewed
      */
-    public record Winter(Groundstaff staff, Map<Groundsperson, Integer> retired,
-                         List<GroundspersonContract> renewed) {
+    public record Winter(Groundstaff staff, List<Retirement> retired, List<GroundspersonContract> renewed) {
+    }
+
+    /**
+     * @param clubId the club they left, or empty if they were free
+     */
+    public record Retirement(Groundsperson person, OptionalInt clubId) {
     }
 
     /**
@@ -269,7 +274,7 @@ public final class GroundspersonMarket {
     public static Winter winter(Groundstaff staff, Map<Integer, Division> divisions, int season, Set<String> taken,
                                 RandomGenerator random) {
         List<Groundsperson> people = new ArrayList<>();
-        Map<Groundsperson, Integer> retired = new LinkedHashMap<>();
+        List<Retirement> retired = new ArrayList<>();
         Set<Integer> gone = new HashSet<>();
         for (Groundsperson person : staff.people().stream().sorted(Comparator.comparingInt(Groundsperson::id))
                 .toList()) {
@@ -280,7 +285,8 @@ public final class GroundspersonMarket {
                     && random.nextDouble() < (older.age() - RETIRING_AGE + 1) * RETIRING_PER_YEAR;
             if (retires) {
                 gone.add(person.id());
-                retired.put(older, staff.contractOf(person.id()).map(GroundspersonContract::clubId).orElse(0));
+                retired.add(new Retirement(older, staff.contractOf(person.id())
+                        .map(c -> OptionalInt.of(c.clubId())).orElseGet(OptionalInt::empty)));
             } else {
                 people.add(older);
             }

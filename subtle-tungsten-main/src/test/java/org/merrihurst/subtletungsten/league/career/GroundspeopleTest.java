@@ -60,7 +60,7 @@ class GroundspeopleTest {
         Groundsperson free = career.groundstaff().pool().getFirst();
         long balance = career.money().finances().get(club).balance();
         Career broke = career.withMoney(Treasury.post(career.money(), club, career.season(), 0,
-                List.of(new Cash(LedgerCategory.BUILDING, balance, "Everything"))));
+                List.of(new Cash(LedgerCategory.BUILDING, balance + 1, "More than everything"))));
         IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
                 () -> Groundspeople.hire(broke, club, free.id(), 1_000_000, 1));
         assertTrue(refusal.getMessage().contains("severance"), refusal.getMessage());

@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.SplittableRandom;
 import java.util.stream.IntStream;
 
@@ -187,7 +188,7 @@ class GroundspersonMarketTest {
         assertFalse(winter.retired().isEmpty());
         assertTrue(winter.retired().size() < 50);
         assertEquals(50 - winter.retired().size() + GroundspersonMarket.NEWCOMERS, winter.staff().people().size());
-        winter.retired().values().forEach(club -> assertEquals(0, club));
+        winter.retired().forEach(r -> assertTrue(r.clubId().isEmpty()));
 
         Groundstaff last = new Groundstaff(List.of(person(1, GroundspersonMarket.LAST_AGE, 50, null)), List.of());
         assertTrue(GroundspersonMarket.winter(last, Map.of(), SEASON, new HashSet<>(), new SplittableRandom(5))
@@ -219,7 +220,7 @@ class GroundspersonMarketTest {
                 List.of(new GroundspersonContract(1, 7, 1_000, SEASON + 2)));
         GroundspersonMarket.Winter winter = GroundspersonMarket.winter(staff, Map.of(7, Division.ONE), SEASON,
                 new HashSet<>(), new SplittableRandom(5));
-        assertEquals(List.of(7), List.copyOf(winter.retired().values()));
+        assertEquals(List.of(OptionalInt.of(7)), winter.retired().stream().map(GroundspersonMarket.Retirement::clubId).toList());
         assertTrue(winter.staff().contract(7).isEmpty());
     }
 }

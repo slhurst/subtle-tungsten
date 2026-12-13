@@ -31,7 +31,7 @@ public final class Groundspeople {
      * The week of the founding draw. The winter's is the season's last week, so the two never share a generator.
      */
     private static final int FOUNDING_WEEK = 0;
-    private static final int WINTER_WEEK = 24;
+    private static final int WINTER_WEEK = Weekly.SEASON_WEEKS;
 
     private Groundspeople() {
     }
@@ -65,12 +65,9 @@ public final class Groundspeople {
         OptionalInt user = career.userClub();
         if (user.isPresent()) {
             int club = user.getAsInt();
-            winter.retired().forEach((person, from) -> {
-                if (from == club) {
-                    news.add(new NewsItem(season, WINTER_WEEK, person.name()
-                            + " has retired as your head groundsperson"));
-                }
-            });
+            winter.retired().stream().filter(r -> r.clubId().equals(OptionalInt.of(club))).forEach(r ->
+                    news.add(new NewsItem(season, WINTER_WEEK, r.person().name()
+                            + " has retired as your head groundsperson")));
             winter.renewed().stream().filter(c -> c.clubId() == club).forEach(c -> news.add(new NewsItem(season,
                     WINTER_WEEK, name(filled.staff(), c) + " has signed a new contract as head groundsperson, at "
                     + Transfers.pounds(c.annualWage()) + " a year until " + c.expirySeason())));

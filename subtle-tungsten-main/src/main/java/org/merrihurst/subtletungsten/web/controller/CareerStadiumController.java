@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.StadiumService;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
+import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -72,7 +73,7 @@ public class CareerStadiumController {
                 boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
                 boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String balance,
                 String borrowing, boolean embargoed, HeadView head, boolean hasHead,
-                List<CandidateView> groundspeople, int mostSeasons) {
+                List<CandidateView> groundspeople, int mostSeasons, int severanceShare) {
     }
 
     @GetMapping("/career/stadium")
@@ -110,7 +111,8 @@ public class CareerStadiumController {
                 report.options().stream().map(o -> new OptionView(o.key(), o.label(), CareerMoney.pounds(o.cost()),
                         o.weeks())).toList(),
                 CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
-                report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS));
+                report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS,
+                MarketRules.SEVERANCE_SHARE));
     }
 
     private static String specialism(Groundsperson person) {
