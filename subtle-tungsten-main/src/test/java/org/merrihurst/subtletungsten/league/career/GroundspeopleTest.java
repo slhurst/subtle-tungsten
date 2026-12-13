@@ -7,10 +7,14 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.groundspeople.PitchRequests;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,5 +89,16 @@ class GroundspeopleTest {
         Groundsperson before = founded.groundstaff().people().getFirst();
         career.groundstaff().person(before.id()).ifPresent(p -> assertEquals(before.age() + 1, p.age()));
         assertNotEquals(founded.groundstaff().people().size(), career.groundstaff().people().size());
+    }
+
+    @Test
+    void aSingleRequestLapsesAtTheWinterAndAStandingOneStays() {
+        Career founded = Worlds.founded();
+        PitchRequests requests = PitchRequests.NONE.withStanding(1, CompetitionFormat.T20, PitchType.ROAD)
+                .withSingle(7L, PitchType.DUSTBOWL);
+        Career asked = founded.withGroundstaff(founded.groundstaff().withRequests(requests));
+        PitchRequests after = Groundspeople.winter(asked, new ArrayList<>()).groundstaff().requests();
+        assertEquals(Map.of(), after.single());
+        assertEquals(requests.standing(), after.standing());
     }
 }

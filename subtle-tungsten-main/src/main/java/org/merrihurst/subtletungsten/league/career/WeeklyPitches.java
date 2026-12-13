@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -24,7 +25,8 @@ final class WeeklyPitches implements WeeklyStep {
                 continue;
             }
             played.add(fixture.id());
-            Pitches.Order order = week.pitches().get(fixture.id());
+            Pitches.Order order = Objects.requireNonNull(week.pitches().get(fixture.id()),
+                    () -> "no pitch order for fixture " + fixture.id());
             if (order.groundsperson() == null) {
                 continue;
             }

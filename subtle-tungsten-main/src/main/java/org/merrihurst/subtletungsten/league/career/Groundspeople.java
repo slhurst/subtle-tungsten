@@ -53,7 +53,8 @@ public final class Groundspeople {
 
     /**
      * The winter: groundspeople age, some retire and newcomers arrive, contracts that end are renewed, and every club
-     * left without one fills the vacancy at once. Its divisions must be next season's already.
+     * left without one fills the vacancy at once. Single requests for fixtures never played lapse. Its divisions must
+     * be next season's already.
      */
     static Career winter(Career career, List<NewsItem> news) {
         int season = career.season();
@@ -77,7 +78,8 @@ public final class Groundspeople {
                     WINTER_WEEK, name(filled.staff(), c) + " has been taken on as head groundsperson, at "
                     + Transfers.pounds(c.annualWage()) + " a year. You can hire someone else from the stadium page")));
         }
-        return career.withGroundstaff(filled.staff());
+        Groundstaff staff = filled.staff();
+        return career.withGroundstaff(staff.withRequests(staff.requests().standingOnly()));
     }
 
     /**

@@ -23,9 +23,8 @@ import java.util.function.Supplier;
 
 /**
  * How a fixture's pitch comes to be prepared: the ground's leaning and keeping, what its club asked for and who was
- * asked. The
- * user's club asks what the user has asked; any other asks by {@link PitchRequestRule}. A neutral venue, or a ground
- * with no head groundsperson, takes its pitch as it comes.
+ * asked. The user's club asks what the user has asked; any other asks by {@link PitchRequestRule}. A neutral venue, or
+ * a ground with no head groundsperson, takes its pitch as it comes.
  * <p>
  * It draws nothing, so the pitch is known before the sides are picked, and is the same each time it's worked out.
  */

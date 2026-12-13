@@ -6,11 +6,14 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,6 +55,23 @@ class FixtureFidelityTest {
             }
         }
         assertTrue(changed, "a ground kept unusually well or badly sometimes prepares a different pitch");
+    }
+
+    @Test
+    void aRequestedPitchIsTheSameInBoth() {
+        Groundsperson groundsperson = new Groundsperson(1, "Groundsperson", 40, 80, Optional.empty(),
+                Groundsperson.PitchRecord.NONE);
+        PitchRequest request = PitchRequest.of(PitchType.ROAD);
+        boolean changed = false;
+        for (int seed = 1; seed <= 6; seed++) {
+            FixtureSetup setup = LeagueFixtures.setup(seed, CompetitionFormat.T20, PitchType.DUSTBOWL, 0)
+                    .withPitchRequest(request, groundsperson);
+            Match match = simulator.simulate(setup).match();
+            assertEquals(match.surface(), FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, Groundkeeping.STANDARD,
+                    request, groundsperson, setup.seed()), "seed " + seed);
+            changed |= match.surface().type() == PitchType.ROAD;
+        }
+        assertTrue(changed, "a good groundsperson sometimes prepares the road asked for");
     }
 
     @Test

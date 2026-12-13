@@ -40,4 +40,14 @@ class PitchRequestsTest {
         assertSame(requests, requests.without(Set.of(5L)));
         assertEquals(PitchRequests.NONE, new PitchRequests(null, null));
     }
+
+    @Test
+    void aSeasonsEndKeepsOnlyTheStandingRequests() {
+        PitchRequests requests = PitchRequests.NONE.withStanding(1, CompetitionFormat.T20, PitchType.ROAD)
+                .withSingle(7L, PitchType.DUSTBOWL);
+        PitchRequests ended = requests.standingOnly();
+        assertEquals(PitchRequest.AS_IT_COMES, ended.of(1, 7L, CompetitionFormat.FOUR_DAY));
+        assertEquals(PitchRequest.of(PitchType.ROAD), ended.of(1, 7L, CompetitionFormat.T20));
+        assertSame(ended, ended.standingOnly());
+    }
 }

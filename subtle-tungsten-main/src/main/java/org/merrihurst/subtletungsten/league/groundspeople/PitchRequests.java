@@ -83,4 +83,12 @@ public record PitchRequests(Map<Integer, Map<CompetitionFormat, PitchType>> stan
         played.forEach(left::remove);
         return new PitchRequests(standing, left);
     }
+
+    /**
+     * @return with only the standing requests, as at a season's end, when a single request for a fixture that was
+     * never played has nothing left to ask for
+     */
+    public PitchRequests standingOnly() {
+        return single.isEmpty() ? this : new PitchRequests(standing, Map.of());
+    }
 }
