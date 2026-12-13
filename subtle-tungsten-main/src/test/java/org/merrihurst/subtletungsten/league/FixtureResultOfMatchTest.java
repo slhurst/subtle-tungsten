@@ -140,7 +140,8 @@ class FixtureResultOfMatchTest {
     void theMatchMustBeBetweenTheFixturesSides() {
         FixtureSide surrey = LeagueFixtures.side(LeagueFixtures.ESSEX, "Surrey");
         FixtureSetup other = new FixtureSetup(oneDay.fixture(), oneDay.home(), surrey, PitchType.BALANCED, 1,
-                Influences.ALL, java.util.Map.of(), Injuries.OFF, MatchGround.NEUTRAL);
+                Influences.ALL, java.util.Map.of(), Injuries.OFF, MatchGround.NEUTRAL,
+                org.merrihurst.subtletungsten.engine.Groundkeeping.STANDARD);
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
                 innings(essex, MatchType.FIFTY_OVER, 150, 10, 50));
 

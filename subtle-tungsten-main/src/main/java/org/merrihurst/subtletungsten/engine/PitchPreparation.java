@@ -40,16 +40,29 @@ public final class PitchPreparation {
      * Draws the pitch for a match at a ground that tends to produce one sort.
      */
     public static PitchSurface draw(PitchType leaning, RandomGenerator random) {
+        return draw(leaning, Groundkeeping.STANDARD, random);
+    }
+
+    /**
+     * Draws the pitch for a match at a ground that tends to produce one sort, kept as well as its club pays for. The
+     * type is drawn as {@link #draw(PitchType, RandomGenerator)} draws it, then how many features it gets (see
+     * {@link Groundkeeping#features}), then the features.
+     */
+    public static PitchSurface draw(PitchType leaning, Groundkeeping keeping, RandomGenerator random) {
         PitchType type = random.nextDouble() < TRUE_TO_LEANING ? leaning : type(random.nextDouble());
-        return prepare(type, random);
+        return prepare(type, keeping.features(type, random), random);
     }
 
     private static PitchSurface prepare(PitchType type, RandomGenerator random) {
+        return prepare(type, Groundkeeping.STANDARD.features(type, random), random);
+    }
+
+    private static PitchSurface prepare(PitchType type, Groundkeeping.Features counts, RandomGenerator random) {
         List<PitchFeature> features = new ArrayList<>();
         // Cracks are long and narrow; patches are shorter and wider
-        add(features, type.cracks(), PitchFeature.Crack::new, 0.5, 2, 3, 8, random);
-        add(features, type.lowPatches(), PitchFeature.LowPatch::new, 0.5, 1.5, 20, 40, random);
-        add(features, type.highSpots(), PitchFeature.HighSpot::new, 0.5, 1.5, 20, 40, random);
+        add(features, counts.cracks(), PitchFeature.Crack::new, 0.5, 2, 3, 8, random);
+        add(features, counts.lowPatches(), PitchFeature.LowPatch::new, 0.5, 1.5, 20, 40, random);
+        add(features, counts.highSpots(), PitchFeature.HighSpot::new, 0.5, 1.5, 20, 40, random);
         return new PitchSurface(type, features);
     }
 

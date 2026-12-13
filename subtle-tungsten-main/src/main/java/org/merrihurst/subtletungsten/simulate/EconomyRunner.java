@@ -62,7 +62,7 @@ public final class EconomyRunner {
      * What a club's ledger counts as earned, as opposed to borrowed or got by selling a player.
      */
     private static final Set<LedgerCategory> OPERATING_INCOME = EnumSet.of(LedgerCategory.GATE,
-            LedgerCategory.MEMBERSHIP, LedgerCategory.CENTRAL, LedgerCategory.MERIT, LedgerCategory.PARACHUTE,
+            LedgerCategory.MEMBERSHIP, LedgerCategory.CENTRAL, LedgerCategory.GROUNDS_GRANT, LedgerCategory.MERIT, LedgerCategory.PARACHUTE,
             LedgerCategory.SPONSORSHIP, LedgerCategory.SPONSOR_BONUS, LedgerCategory.HOSPITALITY,
             LedgerCategory.CATERING, LedgerCategory.CUP_PRIZE, LedgerCategory.CUP_GATE);
 

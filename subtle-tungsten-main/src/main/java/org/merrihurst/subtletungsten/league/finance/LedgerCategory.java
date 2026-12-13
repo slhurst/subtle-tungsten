@@ -7,6 +7,8 @@ public enum LedgerCategory {
     GATE(true),
     MEMBERSHIP(true),
     CENTRAL(true),
+    /** What the League pays towards a club's groundstaff, at its division's standard spending. */
+    GROUNDS_GRANT(true),
     MERIT(true),
     PARACHUTE(true),
     SPONSORSHIP(true),
@@ -30,6 +32,7 @@ public enum LedgerCategory {
     YOUTH(false),
     /** A club's head groundsperson's wage. */
     GROUNDSPERSON(false),
+    GROUND_STAFF(false),
     UPKEEP(false),
     TRAVEL(false),
     LOAN_REPAYMENT(false),

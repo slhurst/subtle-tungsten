@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -26,10 +27,12 @@ import java.util.stream.Stream;
  *                     the older, the likelier. An injured player bats on if they can but bowls no more in the match.
  *                     {@link Injuries#OFF} draws nothing
  * @param ground       where it's played, which the match keeps. It changes nothing about how the fixture plays yet
+ * @param groundkeeping how well the ground is kept, which shapes its pitch and how long rain holds play up.
+ *                     {@link Groundkeeping#STANDARD} draws as before groundstaff were counted
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
                            Influences influences, Map<Integer, Double> tiredness, Injuries injuries,
-                           MatchGround ground) {
+                           MatchGround ground, Groundkeeping groundkeeping) {
     public FixtureSetup {
         Objects.requireNonNull(fixture, "fixture");
         Objects.requireNonNull(home, "home");
@@ -39,6 +42,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         tiredness = Map.copyOf(tiredness);
         Objects.requireNonNull(injuries, "injuries");
         Objects.requireNonNull(ground, "ground");
+        Objects.requireNonNull(groundkeeping, "groundkeeping");
         // A fixture's teams take their clubs' ids (FixtureSide.team), so the match's home team is the home club
         if (ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != fixture.homeClubId()) {
             throw new IllegalArgumentException("The ground isn't the home club's");
@@ -57,28 +61,38 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
     }
 
     /**
-     * A fixture with every influence, everyone fresh and no injuries, at {@link MatchGround#NEUTRAL}.
+     * A fixture with every influence, everyone fresh and no injuries, at {@link MatchGround#NEUTRAL}, kept as
+     * usual.
      */
     public static FixtureSetup of(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning,
                                   int seed) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF,
-                MatchGround.NEUTRAL);
+                MatchGround.NEUTRAL, Groundkeeping.STANDARD);
     }
 
     public FixtureSetup withInfluences(Influences influences) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping);
     }
 
     public FixtureSetup withInjuries(Injuries injuries) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping);
     }
 
     public FixtureSetup withGround(MatchGround ground) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping);
+    }
+
+    public FixtureSetup withGroundkeeping(Groundkeeping groundkeeping) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping);
     }
 
     /**

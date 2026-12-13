@@ -41,6 +41,7 @@ public final class FinanceEngine {
         List<Cash> cash = new ArrayList<>(week.other());
         gameDays(cash, week, tier);
         annual(cash, week, LedgerCategory.CENTRAL, tier.centralMoney(), "Central money");
+        annual(cash, week, LedgerCategory.GROUNDS_GRANT, StaffBudget.groundsGrant(week.division()), "Grounds grant");
         if (finances.parachute() != null) {
             annual(cash, week, LedgerCategory.PARACHUTE,
                     finances.parachute().annual(week.season(), week.division()), "Parachute payment");
@@ -59,6 +60,7 @@ public final class FinanceEngine {
         annual(cash, week, LedgerCategory.MEDICAL, week.staff().medical(), "Medical staff");
         annual(cash, week, LedgerCategory.YOUTH, week.staff().youth(), "Youth");
         annual(cash, week, LedgerCategory.GROUNDSPERSON, week.groundsperson(), "Head groundsperson");
+        annual(cash, week, LedgerCategory.GROUND_STAFF, week.staff().groundStaff(), "Ground staff");
         annual(cash, week, LedgerCategory.UPKEEP, upkeep(week.ground()), "Ground upkeep");
         cash.add(new Cash(LedgerCategory.TRAVEL, week.travelDays() * tier.awayTrip(), "Travel"));
 

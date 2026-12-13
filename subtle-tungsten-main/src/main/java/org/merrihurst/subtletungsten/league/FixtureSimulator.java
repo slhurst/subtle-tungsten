@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
@@ -115,8 +116,15 @@ public class FixtureSimulator {
      * tie)
      */
     public MatchWeather weatherOf(MatchType type, int seed) {
+        return weatherOf(type, Groundkeeping.STANDARD, seed);
+    }
+
+    /**
+     * @return the weather of a fixture of this format and seed at a ground kept this well, as {@link #play} has it
+     */
+    public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, int seed) {
         SplittableRandom weather = Splits.of(seed).weather();
-        return rainForecast.addTo(WeatherForecast.draw(type, weather), type, weather);
+        return keeping.weather(rainForecast.addTo(WeatherForecast.draw(type, weather), type, weather));
     }
 
     /**
@@ -130,7 +138,15 @@ public class FixtureSimulator {
      * @return the pitch a ground of this leaning prepares for a fixture of this seed, as {@link #play} draws it
      */
     public static PitchSurface surfaceOf(PitchType leaning, int seed) {
-        return PitchPreparation.draw(leaning, Splits.of(seed).ground());
+        return surfaceOf(leaning, Groundkeeping.STANDARD, seed);
+    }
+
+    /**
+     * @return the pitch a ground of this leaning, kept this well, prepares for a fixture of this seed, as
+     * {@link #play} draws it
+     */
+    public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, int seed) {
+        return PitchPreparation.draw(leaning, keeping, Splits.of(seed).ground());
     }
 
     /**
@@ -318,7 +334,7 @@ public class FixtureSimulator {
             this.injuryRandom = formRandom.split();
             this.tieRandom = formRandom.split();
             this.surface = setup.influences().pitch()
-                    ? PitchPreparation.draw(setup.pitchLeaning(), groundRandom)
+                    ? PitchPreparation.draw(setup.pitchLeaning(), setup.groundkeeping(), groundRandom)
                     : PitchPreparation.draw(pitchRandom);
             for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
                 Double carried = setup.tiredness().get(player.id());
@@ -335,7 +351,8 @@ public class FixtureSimulator {
         private Match play() {
             boolean weatherCounts = setup.influences().weather();
             MatchWeather weather = weatherCounts
-                    ? rainForecast.addTo(WeatherForecast.draw(type, weatherRandom), type, weatherRandom)
+                    ? setup.groundkeeping().weather(
+                            rainForecast.addTo(WeatherForecast.draw(type, weatherRandom), type, weatherRandom))
                     : MatchWeather.NEUTRAL;
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground());

@@ -107,6 +107,16 @@ class CareerMapperTest {
         assertFalse(read.groundstaff().people().isEmpty());
     }
 
+    @Test
+    void staffBudgetsSavedBeforeGroundstaffSpendTheStandardOnThem() throws Exception {
+        Career career = Worlds.founded();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replaceAll(",\"groundStaff\":\\d+", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 3, gzip(old)));
+        assertEquals(career.money().staff(), read.money().staff());
+    }
+
     private static String json(StoredSnapshot snapshot) throws Exception {
         try (var in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(
                 java.util.Base64.getDecoder().decode(snapshot.data())))) {

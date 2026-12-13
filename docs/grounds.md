@@ -43,6 +43,13 @@ age, retire and are replaced each winter, and the computer fills a vacancy with 
 specialist in its ground's leaning until standing requests exist. They don't change any pitch yet. Careers saved in
 format 2 are given theirs when they load, as a new career is.
 
+Step 9 is done. Each club spends on groundstaff (`StaffBudget.groundStaff`, the `GROUND_STAFF` ledger line), and the
+League pays every club its division's standard as a grounds grant (`GROUNDS_GRANT`), so the standard costs nothing
+more than before. `Groundkeeping` is the spending against the standard: away from it, one draw settles whether a
+pitch gains a crack or patch (below) or loses a feature (above) before any are drawn, and rain stoppages are 30%
+shorter at twice the standard (longer below it), with nothing drawn. The pitch's wear has no randomness to tighten,
+so its reliability comes through those features. Saved careers are format 4, and older careers spend the standard.
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home
@@ -263,7 +270,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    saving.
 8. **Pitch inspections.** The inspector, deductions, news, and the computer's caution. A test checks that a season of
    requested dustbowls costs points.
-9. **Groundstaff budget.** `StaffBudget.groundStaff`, reliability of features and wear, shorter rain stoppages, and the
+9. **Groundstaff budget (done).** `StaffBudget.groundStaff`, reliability of features and wear, shorter rain stoppages, and the
    ledger line. Re-run `EconomyRunner`, with the groundspeople's wages in it too.
 10. **The staff page.** The user sets the four staff lines, and the computer's rule for groundstaff.
 

@@ -1,8 +1,10 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.finance.Catchments;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Support;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -84,6 +86,17 @@ public final class Clubs {
         Ground ground = ground(groundOwner(fixture));
         return new MatchGround(ground.name(), Boundary.round(ground.boundaryMetres()),
                 fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(fixture.homeClubId()));
+    }
+
+    /**
+     * @return how well the ground a fixture is played at is kept, by what its club spends on groundstaff against its
+     * division's standard. Headquarters and an amateur club's ground are kept as usual, as they have no budget
+     */
+    public Groundkeeping groundkeeping(Fixture fixture) {
+        int owner = groundOwner(fixture);
+        StaffBudget staff = career.money().staff().get(owner);
+        Division division = career.competition().divisions().get(owner);
+        return staff == null || division == null ? Groundkeeping.STANDARD : staff.groundkeeping(division);
     }
 
     /**
