@@ -55,8 +55,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param toss the toss, or {@code null} until the coin has been tossed
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
-                           SavedWeather weather, SavedPitch pitch, SavedFitness fitness) {
+                           SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground) {
         public MatchRow {
+            Objects.requireNonNull(ground, "ground");
             Objects.requireNonNull(fitness, "fitness");
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(playerTeam, "playerTeam");
@@ -86,6 +87,19 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         public SavedPitch {
             Objects.requireNonNull(type, "type");
             features = List.copyOf(Objects.requireNonNull(features, "features"));
+        }
+    }
+
+    /**
+     * Where the match is played, as {@code MatchGround}.
+     *
+     * @param boundaryM  the rope's distance on each of its bearings, in metres, as {@code Boundary} has them
+     * @param homeTeamId {@code null} at a ground that is neither side's
+     */
+    public record SavedGround(String name, List<Double> boundaryM, Long homeTeamId) {
+        public SavedGround {
+            Objects.requireNonNull(name, "name");
+            boundaryM = List.copyOf(Objects.requireNonNull(boundaryM, "boundaryM"));
         }
     }
 

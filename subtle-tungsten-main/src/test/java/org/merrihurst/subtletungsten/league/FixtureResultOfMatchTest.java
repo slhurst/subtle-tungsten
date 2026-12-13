@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -139,7 +140,7 @@ class FixtureResultOfMatchTest {
     void theMatchMustBeBetweenTheFixturesSides() {
         FixtureSide surrey = LeagueFixtures.side(LeagueFixtures.ESSEX, "Surrey");
         FixtureSetup other = new FixtureSetup(oneDay.fixture(), oneDay.home(), surrey, PitchType.BALANCED, 1,
-                Influences.ALL, java.util.Map.of(), Injuries.OFF);
+                Influences.ALL, java.util.Map.of(), Injuries.OFF, MatchGround.NEUTRAL);
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
                 innings(essex, MatchType.FIFTY_OVER, 150, 10, 50));
 

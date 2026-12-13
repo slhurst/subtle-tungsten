@@ -113,7 +113,7 @@ final class Matchmaking {
         int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
         PitchType leaning = clubs.ground(groundOwner).pitchLeaning();
         return FixtureSetup.of(fixture, homeSide, awaySide, leaning, FixtureSimulator.seedFor(career.seed(), fixture.id()))
-                .withTiredness(tiredness).withInjuries(Injuries.ON);
+                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture));
     }
 
     /**

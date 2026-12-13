@@ -4,8 +4,11 @@ import org.merrihurst.subtletungsten.league.finance.Catchments;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.Support;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
@@ -14,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 /**
  * The clubs of a career as they stand in one week: the pyramid's from the static data and the cup's amateurs from the
@@ -65,6 +69,17 @@ public final class Clubs {
     }
 
     /**
+     * @return the ground a fixture is played at, as its match keeps it: the home club's, or the cup's headquarters,
+     * which belongs to neither side, for a fixture at a neutral venue
+     */
+    public MatchGround venue(Fixture fixture) {
+        int owner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        Ground ground = ground(owner);
+        return new MatchGround(ground.name(), Boundary.round(ground.boundaryMetres()),
+                fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(fixture.homeClubId()));
+    }
+
+    /**
      * @return how many can get in: a stand being built closes
      */
     public int capacity(int clubId) {
@@ -81,7 +96,7 @@ public final class Clubs {
     /**
      * @return the fixture as the pages name it: its competition and its clubs
      */
-    public String describe(org.merrihurst.subtletungsten.model.league.Fixture fixture) {
+    public String describe(Fixture fixture) {
         String competition = fixture.isCup()
                 ? org.merrihurst.subtletungsten.league.competition.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();

@@ -76,9 +76,10 @@ public class CareerOccasions implements Occasions {
         } catch (CareerStore.CareerStoreException e) {
             // The match can be played without its ground, and whatever next needs the career will say it can't be read
             logger.warn("Couldn't read the career of {} to dress match {}", clientId, match.id(), e);
-            return Occasion.PLAIN;
+            return Occasion.plain(match);
         }
-        return career.flatMap(c -> of(c, match)).orElse(Occasion.PLAIN);
+        // Once the fixture's week has been played the career no longer knows the match, but the match keeps its rope
+        return career.flatMap(c -> of(c, match)).orElseGet(() -> Occasion.plain(match));
     }
 
     /**

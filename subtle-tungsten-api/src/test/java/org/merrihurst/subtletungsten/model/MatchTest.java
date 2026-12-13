@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -18,6 +20,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -766,5 +769,31 @@ class MatchTest {
         assertEquals(PitchType.DUSTBOWL.at(0, 5), match.pitch());
         assertEquals(match.pitch(), match.pitchAt(End.B, spot));
         assertEquals(surface.at(End.A, spot, 0, 5), match.pitchAt(End.A, spot));
+    }
+
+    @Test
+    void aMatchIsAtTheNeutralGroundUnlessItSaysOtherwise() {
+        assertEquals(MatchGround.NEUTRAL, new Match(1, ImmutableList.of(), a, b, MatchType.TEST).ground());
+    }
+
+    @Test
+    void theGroundStaysWithTheMatchAsItIsPlayed() {
+        MatchGround ground = new MatchGround("Fenside", Boundary.round(66), OptionalLong.of(b.id()));
+        Match match = new Match(1, ImmutableList.of(), a, b, MatchType.TWENTY_OVER).withGround(ground)
+                .withToss(new Toss(Toss.Coin.HEADS, a, a));
+
+        Match played = match.withInnings(innings(a, b, MatchType.TWENTY_OVER, 150, 6).build());
+
+        assertEquals(ground, played.ground());
+        assertEquals(ground, played.beforeLatestInnings().ground());
+        assertEquals(ground, played.withFitness(MatchFitness.NONE).ground());
+    }
+
+    @Test
+    void aGroundsHomeSideIsOneOfTheTwoPlaying() {
+        Match match = new Match(1, ImmutableList.of(), a, b, MatchType.TEST);
+        MatchGround elsewhere = new MatchGround("Fenside", Boundary.round(66), OptionalLong.of(3));
+
+        assertThrows(IllegalArgumentException.class, () -> match.withGround(elsewhere));
     }
 }

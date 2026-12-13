@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -402,9 +403,9 @@ class MatchSetupTest extends MatchFixture {
         UUID token = UUID.randomUUID();
 
         Match made = setup.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL);
         Match again = setup.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL);
 
         assertEquals(made.id(), again.id());
         assertEquals(Toss.Coin.HEADS, setup.toss(client, made.id(), Toss.Coin.HEADS).toss().landed());

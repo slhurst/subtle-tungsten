@@ -337,7 +337,8 @@ public class FixtureSimulator {
             MatchWeather weather = weatherCounts
                     ? rainForecast.addTo(WeatherForecast.draw(type, weatherRandom), type, weatherRandom)
                     : MatchWeather.NEUTRAL;
-            Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface);
+            Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
+                    .withGround(setup.ground());
             Team battingFirst = home;
             if (setup.influences().toss()) {
                 Toss.Coin landed = tossRandom.nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;

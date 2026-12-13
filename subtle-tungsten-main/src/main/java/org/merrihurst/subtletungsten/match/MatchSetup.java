@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -108,7 +109,7 @@ public class MatchSetup {
                 current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather, surface));
+                        weather, surface, current.fitness(), current.ground()));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -145,9 +146,10 @@ public class MatchSetup {
      * @param fitness the players' carried tiredness and chances of injury
      */
     public Match createLeagueMatch(UUID clientId, UUID token, Team playerTeam, Team oppositionTeam, MatchType type,
-                                   MatchWeather weather, PitchSurface surface, Toss.Coin coin, MatchFitness fitness) {
+                                   MatchWeather weather, PitchSurface surface, Toss.Coin coin, MatchFitness fitness,
+                                   MatchGround ground) {
         Match match = matchRepository.createMatchOnce(clientId, token, playerTeam, oppositionTeam, type, weather,
-                surface, fitness);
+                surface, fitness, ground);
         matchRepository.fixCoin(clientId, match.id(), coin);
         matches.save(clientId, match.id());
         return match;
