@@ -115,6 +115,8 @@ class CareerPagesTest {
         String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
         HttpResponse<String> played = post("/career/play", "fixtureId=" + id);
         assertEquals(200, played.statusCode(), played.body());
+        assertTrue(played.body().contains("id=\"careerHub\" class=\"btn btn-sm theme-toggle main-menu ms-auto me-2\" href=\"/career\""),
+                "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);
         assertTrue(post("/career/continue", "").body().contains("Back to the match"));

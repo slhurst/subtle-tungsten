@@ -318,6 +318,7 @@ class MatchFlowIntegrationTest {
         assertFalse(menu.contains(">Main menu</a>"), "the main menu needn't link to itself");
         String reopened = alice.get("/match?matchId=1").body();
         assertTrue(reopened.contains("Match end") && reopened.contains(">Main menu</a>"));
+        assertFalse(reopened.contains("Career hub"), "a friendly has no career to go back to");
         assertTrue(result.body().indexOf("New match") < result.body().indexOf("<details"),
                 "the result should come before the scorecards");
         assertTrue(afterInnings.body().contains("Batter") && afterInnings.body().contains("Bowler"), "scorecard should be shown");
