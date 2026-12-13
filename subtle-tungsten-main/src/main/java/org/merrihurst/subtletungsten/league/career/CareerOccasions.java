@@ -34,6 +34,10 @@ import java.util.UUID;
  * Dresses a match that is one of the user's fixtures as the league has it ({@code docs/3d-moments.md}): the home
  * club's ground with its stands as they are this week, the crowd the fixture draws in the two clubs' colours, and what
  * rides on the result. Nothing of it is saved: it's worked out from the career each time it's asked for.
+ * <p>
+ * That's once for every request about the match, which is cheap enough not to keep: the career's lock is held only to
+ * read the career, and the rest is a look through this week's fixtures, some arithmetic for the crowd and the stands,
+ * and, in a club's last few fixtures only, its division's table.
  */
 @Component
 public class CareerOccasions implements Occasions {
@@ -107,8 +111,8 @@ public class CareerOccasions implements Occasions {
 
         // The match has only names. If neither club's is the user's side's, the career's own club says which it is
         String player = match.playerTeam().name();
-        boolean playerAtHome = player.equals(homeClub.name()) || !player.equals(awayClub.name())
-                && career.userClub().isPresent() && career.userClub().getAsInt() == home;
+        boolean usersClubAtHome = career.userClub().isPresent() && career.userClub().getAsInt() == home;
+        boolean playerAtHome = player.equals(homeClub.name()) || (!player.equals(awayClub.name()) && usersClubAtHome);
         Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim());
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim());
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
