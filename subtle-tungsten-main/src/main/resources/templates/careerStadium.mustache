@@ -6,7 +6,7 @@
 </head>
 <body>
 {{> partials/header}}
-<main class="container st-container">
+<main class="container st-container st-career">
     {{> partials/careerNav}}
     {{> partials/moneyNav}}
     <div class="vstack gap-4">
@@ -20,7 +20,7 @@
                     <dt class="col-6 col-sm-3">Hospitality boxes</dt><dd class="col-6 col-sm-9">{{boxes}}</dd>
                 </dl>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle" id="stands">
+                    <table class="table table-sm align-middle st-fit" id="stands">
                         <thead><tr><th>Stand</th><th class="text-end">Seats</th></tr></thead>
                         <tbody>{{#stands}}<tr><td>{{name}}{{#closed}} <span class="badge text-bg-warning">closed for building</span>{{/closed}}</td><td class="text-end">{{seats}}</td></tr>{{/stands}}</tbody>
                     </table>
@@ -32,7 +32,7 @@
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Ground grading</h2>
                 <p class="text-body-secondary small">What {{target}} asks of a club's ground.</p>
-                <div class="table-responsive"><table class="table table-sm align-middle" id="grading">
+                <div class="table-responsive"><table class="table table-sm align-middle st-fit" id="grading">
                     <thead><tr><th>&nbsp;</th><th>Yours</th><th>Needed</th><th>&nbsp;</th></tr></thead>
                     <tbody>{{#needs}}<tr><td>{{what}}</td><td>{{have}}</td><td>{{need}}</td><td>{{#met}}<span class="text-success">Met</span>{{/met}}{{^met}}<span class="text-danger">Short</span>{{/met}}</td></tr>{{/needs}}</tbody>
                 </table></div>

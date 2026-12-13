@@ -43,6 +43,48 @@ body {
     max-width: 1280px;
 }
 
+/* A career's pages hold wide tables (the market, picking a side, the squad, a player's figures), and the row of
+   pages above them, so they take most of a laptop screen rather than wrapping or scrolling sideways */
+.st-container.st-career {
+    max-width: 1280px;
+}
+
+/* A career page's facts (a club's division, a ground's capacity) keep their labels close to them on the wide page:
+   a quarter of it would leave a wide gap, so the label column stops at about its longest label, and the facts take
+   the rest */
+.st-career dl.row > dt {
+    max-width: 14rem;
+}
+
+.st-career dl.row > dt + dd {
+    flex: 1 0 auto;
+}
+
+/* Figures in a column line up digit under digit, and a header stays on one line over its column, so a short
+   figure's column isn't made to wrap its name. Bootstrap already lines a header up with the bottom of its row */
+.table td.text-end,
+.table th.text-end {
+    font-variant-numeric: tabular-nums;
+}
+
+.table > thead th {
+    white-space: nowrap;
+}
+
+/* A right-aligned figure would run into the words of a left-aligned column after it (the market's bowling rating
+   and type, say), so that column keeps a wider gap */
+.st-career .table td.text-end + td:not(.text-end),
+.st-career .table th.text-end + th:not(.text-end) {
+    padding-left: .75rem;
+}
+
+/* A table of a few short columns, such as a ground's stands or the ledger, is as wide as what's in it rather than
+   spreading its figures across a wide page, far from their labels */
+.table.st-fit {
+    width: auto;
+    min-width: min(100%, 20rem);
+}
+
 /* On a phone the controls stay at the bottom of the screen, so they don't move as the scoreboard changes */
 @media (max-width: 991.98px) {
     .action-card {
