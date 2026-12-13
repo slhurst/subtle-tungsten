@@ -75,10 +75,21 @@ class CareerMoneyPagesTest {
 
         // Sponsors: offers wait at the start, and the hub points to them
         assertTrue(get("/career").contains("/career/sponsors"));
+        // The main shirt's sponsor, with its badge, is on the hub once signed
+        Matcher shirt = Pattern.compile("name=\"offer\" value=\"(SHIRT\\|\\|([^\"]+))\"")
+                .matcher(get("/career/sponsors"));
+        assertTrue(shirt.find(), "the main shirt is offered at the start");
+        assertFalse(get("/career").contains("Shirt sponsor"));
+        assertEquals(200, post("/career/sponsors/accept", "offer=" + enc(shirt.group(1).replace("&#39;", "'")))
+                .statusCode());
+        String sponsored = get("/career");
+        assertTrue(sponsored.contains("Shirt sponsor") && sponsored.contains(shirt.group(2))
+                && sponsored.contains("st-sponsor-badge"), sponsored);
         String sponsors = get("/career/sponsors");
         String offer = first(sponsors, "name=\"offer\" value=\"([^\"]+)\"").replace("&#39;", "'");
         String sponsor = offer.substring(offer.lastIndexOf('|') + 1);
         assertTrue(sponsors.contains((SponsorProfile.of(sponsor).description() + ".").replace("'", "&#39;")), sponsors);
+        assertTrue(sponsors.contains("class=\"st-sponsor-badge"), sponsors);
         assertEquals(409, post("/career/sponsors/accept", "offer=nonsense").statusCode());
         assertEquals(200, post("/career/sponsors/negotiate", "offer=" + enc(offer)).statusCode());
         assertEquals(409, post("/career/sponsors/negotiate", "offer=" + enc(offer)).statusCode());

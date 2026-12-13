@@ -39,17 +39,27 @@ public class CareerSponsorsController {
     }
 
     /**
+     * A sponsor as a page names it: its name, who it is in a line, and its badge.
+     */
+    public record SponsorView(String name, String about, SponsorProfile.Badge badge) {
+        public static SponsorView of(String name) {
+            SponsorProfile profile = SponsorProfile.of(name);
+            return new SponsorView(name, profile.description(), profile.badge());
+        }
+    }
+
+    /**
      * A deal in force or to come.
      */
-    public record DealView(String slot, String sponsor, String about, String fee, String seasons, String bonuses,
+    public record DealView(String slot, SponsorView sponsor, String fee, String seasons, String bonuses,
                            String clauses) {
     }
 
     /**
      * An offer awaiting an answer.
      */
-    public record OfferView(String key, String sponsor, String about, String fee, int seasons, String bonuses,
-                            String clauses, boolean canNegotiate) {
+    public record OfferView(String key, SponsorView sponsor, String fee, int seasons, String bonuses, String clauses,
+                            boolean canNegotiate) {
     }
 
     /**
@@ -76,8 +86,7 @@ public class CareerSponsorsController {
             return new ModelAndView("redirect:/career");
         }
         SponsorService.Report report = SponsorService.report(career);
-        List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), d.sponsor(),
-                SponsorProfile.of(d.sponsor()).description(),
+        List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), SponsorView.of(d.sponsor()),
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
                         : "Seasons " + d.firstSeason() + " to " + d.lastSeason(),
@@ -86,9 +95,9 @@ public class CareerSponsorsController {
         report.offers().forEach(open -> {
             SponsorOffer offer = open.offer();
             bySlot.computeIfAbsent(Labels.slot(offer.slot()), slot -> new SlotView(slot, new ArrayList<>()))
-                    .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()), offer.sponsor(),
-                            SponsorProfile.of(offer.sponsor()).description(), CareerMoney.pounds(offer.annualFee()),
-                            offer.seasons(), bonuses(offer), clauses(offer),
+                    .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()),
+                            SponsorView.of(offer.sponsor()), CareerMoney.pounds(offer.annualFee()), offer.seasons(),
+                            bonuses(offer), clauses(offer),
                             !open.negotiated()));
         });
         List<String> vacant = report.vacant().stream().map(Labels::slot).toList();
