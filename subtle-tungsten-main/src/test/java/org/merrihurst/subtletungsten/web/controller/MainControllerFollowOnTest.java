@@ -47,7 +47,7 @@ class MainControllerFollowOnTest {
             d -> new BallResult(0, false, d.batter(), null))),
             new RulebookCaptain(), new MatchSaver(MatchStore.NONE, 1, Runnable::run));
     private final MainController controller = new MainController(new ClientSession(), null, service,
-            new MatchSetup(service, matchRepository, new CoinToss()), new Highlights(service));
+            new MatchSetup(service, matchRepository, new CoinToss()), new Highlights(service), null);
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();

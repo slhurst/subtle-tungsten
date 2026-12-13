@@ -51,23 +51,28 @@ public class MainController {
     private final MatchService matchService;
     private final MatchSetup matchSetup;
     private final Highlights highlights;
+    private final Resumption resumption;
 
     public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
-                          MatchSetup matchSetup, Highlights highlights) {
+                          MatchSetup matchSetup, Highlights highlights, Resumption resumption) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
         this.matchSetup = matchSetup;
         this.highlights = highlights;
+        this.resumption = resumption;
     }
 
     /**
-     * The main menu: the client's matches, newest first, and those that aren't being saved.
+     * The main menu: what Resume carries on with, the client's matches, newest first, and those that aren't being
+     * saved.
      *
-     * @param home whether the page is the main menu, which the header doesn't then link back to
+     * @param resume where Resume goes, if there's anything in progress
+     * @param home   whether the page is the main menu, which the header doesn't then link back to
      */
-    record HomePage(List<MatchDto> inProgress, List<MatchDto> finished, boolean anyInProgress, boolean anyFinished,
-                    boolean anyMatches, List<Unsaved> unsaved, boolean home) {
+    record HomePage(Resumption.Target resume, List<MatchDto> inProgress, List<MatchDto> finished,
+                    boolean anyInProgress, boolean anyFinished, boolean anyMatches, List<Unsaved> unsaved,
+                    boolean home) {
     }
 
     @GetMapping("/")
@@ -84,9 +89,21 @@ public class MainController {
                 .filter(Objects::nonNull)
                 .toList();
         // The header offers a way back here from every other page
-        return PageModel.view("index", new HomePage(matches.get(false), matches.get(true),
+        return PageModel.view("index", new HomePage(resumption.of(clientId).orElse(null),
+                matches.get(false), matches.get(true),
                 !matches.get(false).isEmpty(), !matches.get(true).isEmpty(),
                 !matches.get(false).isEmpty() || !matches.get(true).isEmpty(), unsaved, true), model);
+    }
+
+    /**
+     * Carries on with the career, or its match if it's waiting on one ({@link Resumption}). Where to go is decided
+     * when Resume is pressed rather than when the menu was shown, as the career may have moved on in another tab.
+     * With nothing in progress it's the main menu again.
+     */
+    @GetMapping("/resume")
+    public ModelAndView resume(HttpServletRequest request, HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        return new ModelAndView("redirect:" + resumption.of(clientId).map(Resumption.Target::href).orElse("/"));
     }
 
     /**
