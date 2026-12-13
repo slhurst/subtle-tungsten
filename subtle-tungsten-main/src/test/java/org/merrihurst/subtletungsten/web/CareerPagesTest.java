@@ -94,8 +94,18 @@ class CareerPagesTest {
         assertEquals(409, post("/career/job", "action=accept&clubId=1").statusCode());
         assertEquals(409, post("/career/job", "action=apply&clubId=999").statusCode());
 
+        assertFalse(next.contains("id=\"latestResults\""), "nothing has been played yet");
         String simulated = post("/career/simulate", "fixtureId=" + id).body();
         assertTrue(simulated.contains("Continue") || simulated.contains("Your fixture"), simulated);
+        // The club may have another fixture the same week, which holds the week up until it's decided too
+        for (int more = 0; !simulated.contains("id=\"latestResults\"") && more < 3; more++) {
+            String another = simulated.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+            simulated = post("/career/simulate", "fixtureId=" + another).body();
+        }
+        // Then the week is played at once, and the hub says how the club's matches went
+        assertTrue(simulated.contains("id=\"latestResults\"") && simulated.contains("(week 1)"), simulated);
+        assertTrue(simulated.matches("(?s).*class=\"badge [^\"]+ me-1\">(Won|Lost|Tied|Drawn|No result|Abandoned)</span>.*"),
+                simulated);
         assertTrue(get("/career/fixtures").contains("Your season"));
         assertTrue(get("/career/cup").contains("Round") || get("/career/cup").contains("hasn't"));
     }
