@@ -4,6 +4,13 @@
     <title>Result · Subtle Tungsten</title>
     {{> partials/head}}
     <link href="/between.css" rel="stylesheet">
+    {{#reel}}
+    {{! The reel's picture is the innings page's, so it's styled there. Without scripts the list is still there to read }}
+    <link href="/atmosphere.css" rel="stylesheet">
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="/moments.js"></script>
+    <script src="/highlights.js"></script>
+    {{/reel}}
 </head>
 <body>
 {{> partials/header}}
@@ -14,7 +21,7 @@
     <div class="card text-center mb-4">
         <div class="card-body p-4">
             <div class="display-6 mb-2" aria-hidden="true">{{#won}}&#127942;{{/won}}{{^won}}&#129309;{{/won}}</div>
-            <h2 class="h3">{{headline}}</h2>
+            <h2 id="resultHeadline" class="h3">{{headline}}</h2>
             <p class="text-body-secondary mb-4">{{detail}}</p>
             <ul class="list-group list-group-flush text-start mb-4">
                 {{#teamScores}}
@@ -31,6 +38,30 @@
             </div>
         </div>
     </div>
+    {{#reel}}
+    {{! The match's moments again (docs/3d-moments.md, "Highlights"). The list is the reel in words, and all there is
+        without scripts or WebGL; highlights.js shows the button and a Play on each moment that has a picture }}
+    <section id="highlights" class="card mb-4" data-match-id="{{matchId}}" data-setting="{{setting}}">
+        <div class="card-header bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 class="h6 mb-0">Highlights</h2>
+            <button id="watchHighlights" type="button" class="btn btn-sm btn-primary hidden">Watch the highlights</button>
+        </div>
+        <div id="highlightsScreen" class="highlights-screen hidden">
+            {{> partials/momentOverlay}}
+        </div>
+        <ol id="highlightsList" class="list-group list-group-flush list-unstyled mb-0">
+            {{#highlights}}
+            <li class="list-group-item highlight" data-innings="{{innings}}" data-over="{{over}}" data-delivery="{{delivery}}"
+                data-scripted="{{scripted}}" data-title="{{title}}" data-innings-name="{{inningsName}}"
+                data-batting-team="{{battingTeam}}" data-ball="{{ball}}" data-bowler="{{bowler}}" data-batter="{{batter}}"
+                data-outcome="{{outcome}}" data-score="{{score}}">
+                <span class="highlight-text"><span class="badge text-bg-secondary me-1">{{title}}</span> {{caption}}</span>
+                <span class="small text-body-secondary">{{battingTeam}} {{score}}, {{inningsName}}</span>
+            </li>
+            {{/highlights}}
+        </ol>
+    </section>
+    {{/reel}}
     {{> partials/topPerformers}}
     <h2 class="h5 mb-3">Scorecards</h2>
     {{> partials/inningsSummary}}

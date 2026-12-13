@@ -54,6 +54,10 @@ once with each reply (`MatchState.setting`), not in every script, and the stage 
 is bowled towards. A cup tie and a fixture in the run-in that can still decide a title, promotion or relegation lift
 their moments (`FixtureStakes`). The development page plays any moment at a few made-up grounds (`?ground=`).
 
+Step 8 is built: a played match's end page lists its moments and plays them again as a reel (`match.Highlights`,
+`/match/highlights`, `static/highlights.js`), each the moment the innings page showed. A simulated fixture still has
+none (open questions 1 and 2).
+
 ## Principles
 
 - **The picture follows the result.** The engine has decided the ball before anything is drawn, as `Strokeplay.place`
@@ -368,6 +372,31 @@ and only if the match moments have earned it.
 A played match's end page (`endMatch.mustache`) offers its moments again, in order, as a reel. A fixture the user
 has simulated keeps only a summary, so it has none (see the open questions).
 
+- **Which.** `Highlights.reel` takes the moments the user's setting lets through, across every innings. A reel is
+  asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the match's heaviest three
+  instead (of those some setting would show), and it's never more than the heaviest twelve, the earlier of two that
+  weigh the same. They're shown in the order they happened.
+- **The same moment.** Nothing is kept: a highlight is described by the code that described its over as it was
+  bowled (`InningsView.overBalls`, with `InningsView.moments`), so its kind, weight and script are what the innings
+  page was sent. Only the match's last ball is its `RESULT`.
+- **Two requests.** A script is 3 to 12 KB, so a list of highlights comes without them. The end page is rendered
+  with the reel at the default setting, as a list in words, which is all there is without scripts or WebGL.
+  `GET /match/highlights?matchId=&moments=` gives the reel for another setting (the page asks if the browser has
+  remembered one), as `{ highlights: [Highlight] }`, and `GET /match/highlight?matchId=&innings=&over=&delivery=`
+  gives one `Highlight` with its script, by its ball's address (each counting from 1, `delivery` among the over's
+  deliveries), when the reel gets to it. Both are refused for a match that isn't the browser's (404) or isn't over
+  (409), and the second for a ball with no script (404).
+- **`Highlight`** is `(innings, over, delivery, inningsName, battingTeam, ball, bowler, batter, outcome, score, title,
+  scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `score` is the
+  innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment`, whose script is `null` in a
+  list.
+- **Playing.** `highlights.js` plays on the innings page's stage through `moments.js` (`explicit`, `host`, `show`
+  and `card`), in a screen in the panel or the full window: a card with the kind, the innings and the ball, then the
+  moment, with a caption that keeps the outcome back as it does in play. Next passes to the next moment, Stop ends
+  the reel, and each moment can be played by itself. A moment with no script is told on a card of words. Nothing
+  plays until it's asked for, so the reel plays whatever the setting and under `prefers-reduced-motion`; without
+  WebGL 2 the buttons aren't offered.
+
 ## Steps (one PR each)
 
 1. **Moments.** `Moment`, `MomentRule` and `MatchState.Ball.moment`, with the flourish and sound following it. The
@@ -407,5 +436,7 @@ has simulated keeps only a summary, so it has none (see the open questions).
    means `FixtureSimulator` keeping the trajectory, shot and field of perhaps a dozen balls. Suggested: yes, after
    step 8, for the user's fixtures only.
 2. Should computer fixtures that decide a title or a cup final get highlights on the same terms?
+   Both are still open now that step 8 is built: the reel only reads a match that was played, which is saved ball
+   by ball.
 3. Full-window by default on a phone, where the panel is small?
 4. Should the user be able to replay the last moment on demand, and from other angles?

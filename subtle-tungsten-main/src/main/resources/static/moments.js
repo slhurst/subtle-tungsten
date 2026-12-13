@@ -12,7 +12,10 @@ var TELLING_CUES = ["STUMPS", "CATCH", "DROP", "ROPE", "FINGER", "CELEBRATE"];
 var MOMENT_LOAD_TIME = 8000;
 
 // options.instant() says whether the replay is at its instant speed, which never shows a moment; options.changed() is
-// called when a moment starts or ends
+// called when a moment starts or ends.
+// A page that plays moments only when its user asks for them (the end page's reel, highlights.js) sets
+// options.explicit, so neither the innings page's setting nor reduced motion stops one; gives options.host(), the
+// element the picture covers; and may give options.failed(), called once if the picture can't be drawn
 function createMoments(options) {
     // Whether the stage couldn't be loaded or couldn't draw. It isn't tried again on this page
     var failed = false;
@@ -44,7 +47,7 @@ function createMoments(options) {
     }
 
     function unable() {
-        return failed || reducedMotion() || setting().length === 0;
+        return failed || (!options.explicit && (reducedMotion() || setting().length === 0));
     }
 
     // Where the picture goes: over the ground's, or over the scoreboard when that is out of sight, as it starts on a
@@ -52,6 +55,9 @@ function createMoments(options) {
     function host() {
         if (full) {
             return document.body;
+        }
+        if (options.host) {
+            return options.host();
         }
         return $("#groundPicture").is(":visible") ? $(".ground-card").get(0) : $(".scoreboard").get(0);
     }
@@ -82,6 +88,9 @@ function createMoments(options) {
             console.warn("Key moments can't be played in 3D, so they keep the flourish.", error);
             setting().prop("disabled", true).attr("title", "This browser couldn't draw the 3D picture");
             $("#momentAgain").addClass("hidden");
+            if (options.failed) {
+                options.failed();
+            }
         }
     }
 
@@ -123,10 +132,11 @@ function createMoments(options) {
             return;
         }
         current = null;
+        clearTimeout(playing.timer);
         if (stage) {
             stage.skip();
         }
-        $("#momentOverlay").addClass("hidden");
+        $("#momentOverlay, #momentCard").addClass("hidden");
         try {
             if (telling) {
                 tell(playing);
@@ -185,6 +195,26 @@ function createMoments(options) {
         });
     }
 
+    // Puts a card of words up where the picture goes, for a time in ms or until it's skipped. The promise is kept
+    // when it comes down
+    function card(title, detail, time) {
+        end(true);
+        return new Promise(function (resolve) {
+            var playing = { captions: { after: "" }, reveal: null, told: true, done: resolve };
+            current = playing;
+            options.changed();
+            $("#momentCardTitle").text(title);
+            $("#momentCardDetail").text(detail);
+            $("#momentCard").removeClass("hidden");
+            open("");
+            playing.timer = setTimeout(function () {
+                if (current === playing) {
+                    end(true);
+                }
+            }, time);
+        });
+    }
+
     function describe(ball) {
         return { before: (ball.over - 1) + "." + ball.ball + " " + ball.bowler + " to " + ball.batter,
             after: describeBall(ball) };
@@ -214,6 +244,13 @@ function createMoments(options) {
         play: function (ball, reveal) {
             return start(ball, describe(ball), reveal);
         },
+
+        // Plays a script that didn't come on a ball of this page's, as play does a ball's
+        show: function (script, captions, reveal) {
+            return start({ moment: { script: script } }, captions, reveal);
+        },
+
+        card: card,
 
         playing: function () {
             return current !== null;

@@ -47,6 +47,9 @@ ball calculator profiles.
   page, `/dev/moments` (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
   made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
+- A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
+  `static/highlights.js`). A highlight is rebuilt by `InningsView.overBalls`, which also describes the over being
+  played, so whatever changes how a ball or its moment is described changes both alike.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and

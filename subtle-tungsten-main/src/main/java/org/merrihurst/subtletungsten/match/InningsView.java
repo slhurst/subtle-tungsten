@@ -265,20 +265,45 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @param occasion its ground, whose rope the scripts are made for, and its stakes, which lift every moment
      */
     static List<MatchState.Ball> replayBalls(Match match, Occasion occasion) {
-        long matchId = match.id();
-        int inningsNumber = match.inningses().size();
         Innings innings = match.getLatestInnings();
+        List<List<Optional<Moment>>> moments = moments(match, innings, occasion);
+        return moments.isEmpty() ? List.of()
+                : overBalls(match, match.inningses().size(), moments.size() - 1, moments.getLast(), occasion);
+    }
+
+    /**
+     * Call it while holding the innings' lock.
+     *
+     * @param occasion the match's, whose stakes lift every moment
+     * @return the moment each ball of the innings is, if it's one, as {@link MomentRule#of(Match, Innings, Stakes)}
+     * lists them. Everything that shows a moment asks here, so a ball weighs the same wherever it's shown
+     */
+    static List<List<Optional<Moment>>> moments(Match match, Innings innings, Occasion occasion) {
+        return MomentRule.of(match, innings, occasion.stakes());
+    }
+
+    /**
+     * Describes each delivery of one over of any innings of the match, as {@link #replayBalls} does for the latest, so
+     * a ball shown again later (the highlights) is the ball that was shown as it was bowled. Call it while holding the
+     * innings' lock.
+     *
+     * @param inningsNumber which innings of the match, counting from 1
+     * @param overIndex     which of its overs, counting from 0. The over in progress comes after the finished ones
+     * @param moments       the moment each of the over's deliveries is, from {@link #moments}
+     * @param occasion      the match's, whose rope the scripts are made for
+     */
+    static List<MatchState.Ball> overBalls(Match match, int inningsNumber, int overIndex,
+                                           List<Optional<Moment>> moments, Occasion occasion) {
+        long matchId = match.id();
+        Innings innings = match.inningses().get(inningsNumber - 1);
         List<Over> overs = innings.getOvers();
-        PartOver partOver = innings.getPartOver();
-        if (partOver == null && overs.isEmpty()) {
-            return List.of();
-        }
-        Over last = partOver == null ? overs.getLast() : null;
-        List<Over> earlier = partOver == null ? overs.subList(0, overs.size() - 1) : overs;
+        // Only the over in progress comes after the finished ones
+        PartOver partOver = overIndex == overs.size() ? innings.getPartOver() : null;
+        Over last = partOver == null ? overs.get(overIndex) : null;
+        List<Over> earlier = overs.subList(0, overIndex);
         List<BallResult> balls = partOver == null ? last.ballResults() : partOver.balls();
         Player bowler = partOver == null ? last.bowler() : partOver.bowler();
 
-        List<Optional<Moment>> moments = MomentRule.of(match, innings, occasion.stakes()).getLast();
         int boundaryM = occasion.boundaryM();
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();

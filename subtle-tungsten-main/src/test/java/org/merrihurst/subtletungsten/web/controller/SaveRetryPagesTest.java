@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
+import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -62,7 +63,7 @@ class SaveRetryPagesTest {
             new RulebookCaptain(), new MatchSaver(store, 1, Runnable::run));
     private final MatchSetup setup = new MatchSetup(service, matchRepository, new CoinToss());
     private final ClientSession clientSession = new ClientSession();
-    private final MainController controller = new MainController(clientSession, null, service, setup);
+    private final MainController controller = new MainController(clientSession, null, service, setup, new Highlights(service));
     private final UUID client = UUID.randomUUID();
     private final MockHttpServletRequest request = browser(client);
 
