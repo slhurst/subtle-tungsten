@@ -15,6 +15,7 @@ each, as getting set and fielding did, so totals stay realistic.
   towards some types and features (`pitch-model.md`). Drawn with the form like `PitchPreparation`, never from the ball
   calculator's stream.
 - **Groundsmen.** A club hires a groundsman, and a better one is more likely to produce the preparation asked for.
+  Staff are already a cost in `league.md` ("Finances"), so this would give that money something to buy.
 
 ## Captaincy and tactics
 
@@ -29,7 +30,8 @@ each, as getting set and fielding did, so totals stay realistic.
 - **More detailed attributes.** A player is little more than batting, bowling, keeping and potential. Finer ones
   (against pace and spin, temperament, running between the wickets, fielding positions) would give the market, the
   team sheet and the ball calculators more to work with. It touches every calculator and the calibrations.
-- **Coaches.** A career club hires coaches, and better ones lift form and help players reach their potential.
+- **Coaches.** A career club hires coaches, and better ones lift form and help players reach their potential. Coaching
+  is already a staff cost in `league.md` ("Finances"), with nothing yet for it to buy.
 
 ## Longer arcs
 
