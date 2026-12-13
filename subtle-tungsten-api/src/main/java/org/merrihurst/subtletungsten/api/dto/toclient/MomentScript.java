@@ -51,19 +51,37 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param crowd       whose colours the crowd is in
      * @param sky         what the weather is doing
      * @param light       the time of day
+     * @param boards      the sponsors on the boards round the rope, which take turns along it; empty for a ground
+     *                    with none
      */
     public record MomentGround(int boundaryM, List<MomentStand> stands, Floodlights floodlights, Crowd crowd,
-                               Sky sky, Light light) {
+                               Sky sky, Light light, List<Brand> boards) {
 
         public MomentGround {
             stands = stands == null ? null : List.copyOf(stands);
+            boards = boards == null ? null : List.copyOf(boards);
+        }
+
+        /**
+         * A ground with no sponsors' boards said about it.
+         */
+        public MomentGround(int boundaryM, List<MomentStand> stands, Floodlights floodlights, Crowd crowd, Sky sky,
+                            Light light) {
+            this(boundaryM, stands, floodlights, crowd, sky, light, null);
         }
 
         /**
          * A ground that only says where its rope is.
          */
         public MomentGround(int boundaryM) {
-            this(boundaryM, null, null, null, null, null);
+            this(boundaryM, null, null, null, null, null, null);
+        }
+
+        /**
+         * @return the same ground under another sky and in another light
+         */
+        public MomentGround under(Sky newSky, Light newLight) {
+            return new MomentGround(boundaryM, stands, floodlights, crowd, newSky, newLight, boards);
         }
     }
 
@@ -135,9 +153,27 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * What a side wears, each a CSS hex colour: whites with the club's cap in a multi-day match, and the club's
      * colours otherwise.
      *
-     * @param cap the cap's colour, and a batter's helmet's
+     * @param cap     the cap's colour, and a batter's helmet's
+     * @param sponsor whose name is on the shirt's front, or {@code null} for none
      */
-    public record Kit(String shirt, String trousers, String cap) {
+    public record Kit(String shirt, String trousers, String cap, Brand sponsor) {
+
+        /**
+         * A kit with no sponsor on it.
+         */
+        public Kit(String shirt, String trousers, String cap) {
+            this(shirt, trousers, cap, null);
+        }
+    }
+
+    /**
+     * A sponsor as the stage shows it, on a shirt or a board.
+     *
+     * @param name   what's written
+     * @param colour the ground it's written on, a CSS hex colour
+     * @param trim   what it's written in
+     */
+    public record Brand(String name, String colour, String trim) {
     }
 
     /**

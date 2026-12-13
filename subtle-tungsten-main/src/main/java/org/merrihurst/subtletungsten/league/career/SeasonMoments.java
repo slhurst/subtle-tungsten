@@ -87,9 +87,9 @@ public final class SeasonMoments {
         boolean evening = ground.floodlights() && seed % 2 == 0;
         MomentGround dressed = CareerOccasions.dressed(career, owner, ground, neutral ? NEUTRAL_FILL : 1, evening,
                 new Crowd(club.colour(), club.trim(), 1));
-        MomentGround lit = new MomentGround(dressed.boundaryM(), dressed.stands(), dressed.floodlights(),
-                dressed.crowd(), seed % 3 == 0 ? Sky.CLOUDY : Sky.CLEAR, evening ? Light.EVENING : Light.DAY);
+        MomentGround lit = dressed.under(seed % 3 == 0 ? Sky.CLOUDY : Sky.CLEAR, evening ? Light.EVENING : Light.DAY);
         return SeasonDirector.script(new SeasonScene(moment.kind(), seed, lit,
-                new Kit(club.colour(), club.colour(), club.trim())));
+                new Kit(club.colour(), club.colour(), club.trim(),
+                        CareerOccasions.shirtSponsor(career, moment.clubId(), false))));
     }
 }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -39,13 +40,21 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
     /**
      * A club's colours, each a CSS hex colour such as {@code #1b4d8f}.
      *
-     * @param colour its main colour
-     * @param trim   its second colour
+     * @param colour  its main colour
+     * @param trim    its second colour
+     * @param sponsor whose name is on its shirts, or {@code null} for none
      */
-    public record Colours(String colour, String trim) {
+    public record Colours(String colour, String trim, Brand sponsor) {
         public Colours {
             Objects.requireNonNull(colour, "colour");
             Objects.requireNonNull(trim, "trim");
+        }
+
+        /**
+         * A club's colours with no sponsor on its shirts.
+         */
+        public Colours(String colour, String trim) {
+            this(colour, trim, null);
         }
     }
 
@@ -76,7 +85,7 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         // visitors, but which of them it is doesn't matter so long as it's always the same one
         Kit theirs = kit(opposition, player, match.type(), true);
         MomentGround now = new MomentGround(boundaryM(), ground.stands(), ground.floodlights(), ground.crowd(),
-                sky(match), light(match));
+                sky(match), light(match), ground.boards());
         return new MomentSetting(now, playerBatting ? mine : theirs, playerBatting ? theirs : mine);
     }
 
@@ -116,10 +125,11 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
             return null;
         }
         if (type.isMultiDay()) {
-            return new Kit(WHITES, WHITES, own.colour());
+            return new Kit(WHITES, WHITES, own.colour(), own.sponsor());
         }
         boolean clash = changes && other != null && apart(own.colour(), other.colour()) < CLASH;
-        return clash ? new Kit(own.trim(), own.trim(), own.colour()) : new Kit(own.colour(), own.colour(), own.trim());
+        return clash ? new Kit(own.trim(), own.trim(), own.colour(), own.sponsor())
+                : new Kit(own.colour(), own.colour(), own.trim(), own.sponsor());
     }
 
     /**

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
@@ -190,6 +191,23 @@ class OccasionTest {
     }
 
     @Test
+    void aSidesShirtSponsorIsOnWhateverItWears() {
+        Brand brewery = new Brand("Quillgate Brewery", "#1d1d1b", "#e5b13a");
+        Brand cider = new Brand("Amberholt Cider", "#f2c400", "#1d1d1b");
+        Occasion.Colours blue = new Occasion.Colours(BLUE.colour(), BLUE.trim(), brewery);
+        Occasion.Colours navy = new Occasion.Colours(NAVY.colour(), NAVY.trim(), cider);
+        for (MatchType type : List.of(MatchType.TWENTY_OVER, MatchType.FOUR_DAY)) {
+            // Navy changes its shirt beside blue in a T20, and both are in whites for four days, sponsors and all
+            MomentSetting setting = league(blue, navy, false)
+                    .setting(match(type, MatchWeather.NEUTRAL, innings(you, type)));
+            assertEquals(brewery, setting.batting().sponsor(), type.name());
+            assertEquals(cider, setting.fielding().sponsor(), type.name());
+        }
+        assertNull(league(BLUE, NAVY, false).setting(match(MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
+                innings(you, MatchType.TWENTY_OVER))).batting().sponsor());
+    }
+
+    @Test
     void theSettingIsWrittenInTheContractsShape() {
         MatchType type = MatchType.TWENTY_OVER;
         MomentSetting setting = league(BLUE, MAROON, true)
@@ -197,7 +215,7 @@ class OccasionTest {
         JsonNode json = JsonMapper.builder().build().valueToTree(setting);
         assertEquals(List.of("ground", "batting", "fielding"), List.copyOf(json.propertyNames()));
         JsonNode ground = json.get("ground");
-        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light"),
+        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards"),
                 List.copyOf(ground.propertyNames()));
         assertEquals(List.of("name", "fromDeg", "toDeg", "rows", "state", "fill"),
                 List.copyOf(ground.get("stands").get(0).propertyNames()));
@@ -206,7 +224,7 @@ class OccasionTest {
         assertEquals(List.of("home", "away", "homeShare"), List.copyOf(ground.get("crowd").propertyNames()));
         assertEquals("CLOUDY", ground.get("sky").asString());
         assertEquals("EVENING", ground.get("light").asString());
-        assertEquals(List.of("shirt", "trousers", "cap"), List.copyOf(json.get("batting").propertyNames()));
+        assertEquals(List.of("shirt", "trousers", "cap", "sponsor"), List.copyOf(json.get("batting").propertyNames()));
         assertEquals("#1b4d8f", json.get("batting").get("shirt").asString());
     }
 }

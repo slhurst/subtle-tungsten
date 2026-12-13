@@ -74,8 +74,15 @@ const GROUNDS = {
             { name: "Grand Stand", fromDeg: 192, toDeg: 262, rows: 36, state: "OPEN", fill: 1 },
             { name: "West Terrace", fromDeg: 268, toDeg: 316, rows: 24, state: "OPEN", fill: 1 }
         ],
-        batting: { shirt: "#1b4d8f", trousers: "#1b4d8f", cap: "#f2c200" },
-        fielding: { shirt: "#b3202a", trousers: "#b3202a", cap: "#f4f4f4" }
+        boards: [
+            { name: "Quillgate Brewery", colour: "#1d1d1b", trim: "#e5b13a" },
+            { name: "Heronfold Insurance", colour: "#0b3d91", trim: "#ffffff" },
+            { name: "Wrenmere Motors", colour: "#c8102e", trim: "#ffffff" }
+        ],
+        batting: { shirt: "#1b4d8f", trousers: "#1b4d8f", cap: "#f2c200",
+            sponsor: { name: "Heronfold Insurance", colour: "#0b3d91", trim: "#ffffff" } },
+        fielding: { shirt: "#b3202a", trousers: "#b3202a", cap: "#f4f4f4",
+            sponsor: { name: "Amberholt Cider", colour: "#f2c400", trim: "#1d1d1b" } }
     },
     night: {
         boundaryM: 68, floodlights: "ON", sky: "CLEAR", light: "NIGHT",
@@ -86,7 +93,9 @@ const GROUNDS = {
             { name: "Town End", fromDeg: 150, toDeg: 210, rows: 26, state: "OPEN", fill: .95 },
             { name: "Popular Side", fromDeg: 245, toDeg: 300, rows: 18, state: "OPEN", fill: .95 }
         ],
-        batting: { shirt: "#d4581a", trousers: "#d4581a", cap: "#1a1a1a" },
+        boards: [{ name: "Plovershaw Energy", colour: "#00857c", trim: "#ffffff" }],
+        batting: { shirt: "#d4581a", trousers: "#d4581a", cap: "#1a1a1a",
+            sponsor: { name: "Plovershaw Energy", colour: "#00857c", trim: "#ffffff" } },
         fielding: { shirt: "#5b2a86", trousers: "#5b2a86", cap: "#f2c200" }
     },
     building: {
@@ -109,7 +118,8 @@ const GROUNDS = {
             { name: "Market End", fromDeg: 160, toDeg: 200, rows: 15, state: "OPEN", fill: .3 },
             { name: "Poplar Terrace", fromDeg: 250, toDeg: 290, rows: 14, state: "OPEN", fill: .3 }
         ],
-        batting: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#7b1e3a" },
+        batting: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#7b1e3a",
+            sponsor: { name: "Larchbank Dairies", colour: "#7a1f2b", trim: "#f3e5c0" } },
         fielding: { shirt: "#f3efe2", trousers: "#f3efe2", cap: "#1b4d8f" }
     }
 };
