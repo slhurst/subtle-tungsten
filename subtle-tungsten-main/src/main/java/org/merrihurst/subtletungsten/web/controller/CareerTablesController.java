@@ -7,7 +7,9 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
 
@@ -51,9 +54,18 @@ public class CareerTablesController {
     }
 
     /**
+     * What each result is worth in a format, from the points the tables are worked out with.
+     *
+     * @param draw only shown where the format can be drawn
+     */
+    public record Scoring(String format, int win, int tie, boolean drawable, int draw, int washedOut) {
+    }
+
+    /**
      * A division's table.
      */
-    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions) {
+    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions,
+                      List<Scoring> scoring) {
     }
 
     @GetMapping("/career/tables")
@@ -71,7 +83,15 @@ public class CareerTablesController {
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine)).toList();
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, career),
                 shown.label(), rows, List.of(Division.values()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList()));
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS)));
+    }
+
+    static List<Scoring> scoring(PointsSystem points) {
+        return Arrays.stream(CompetitionFormat.values()).map(format -> {
+            PointsSystem.FormatPoints worth = points.of(format);
+            return new Scoring(SquadController.format(format), worth.win(), worth.tie(),
+                    LeagueTable.canBeDrawn(format), worth.draw(), worth.washedOut());
+        }).toList();
     }
 
     private static Division division(Career career, String asked) {
