@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.model.league.Contract;
 
 import java.util.Comparator;
 import java.util.List;
@@ -34,12 +33,12 @@ final class ClubPages {
     /**
      * What the user's club has waiting on it: bids to answer, contracts running out and the transfer window.
      *
-     * @param expiringContracts how many contracts run out at the end of the season, if any do and the season has
-     *                          begun
+     * @param expiringContracts what's said of the contracts that run out at the end of the season, if any do and the
+     *                          season has begun
      * @param expiringPlayers   whose they are, by name
      * @param windowText        what the transfer window allows, if it's open
      */
-    record Business(List<String> bids, Integer expiringContracts, List<Expiring> expiringPlayers, String windowText,
+    record Business(List<String> bids, String expiringContracts, List<Expiring> expiringPlayers, String windowText,
                     boolean anyBusiness) implements PageModel.Part {
     }
 
@@ -51,7 +50,9 @@ final class ClubPages {
         List<Expiring> expiring = career.week() >= 1 ? expiring(career) : List.of();
         boolean expiringShown = !expiring.isEmpty();
         boolean window = UserMarket.window(career).isPresent();
-        return new Business(bids, expiringShown ? expiring.size() : null, expiring,
+        String said = expiring.size() == 1 ? "One of your players' contracts runs"
+                : expiring.size() + " of your players' contracts run";
+        return new Business(bids, expiringShown ? said : null, expiring,
                 window ? MarketController.windowText(career) : null, window || expiringShown || !bids.isEmpty());
     }
 
@@ -60,16 +61,9 @@ final class ClubPages {
      * counts.
      */
     static List<Expiring> expiring(Career career) {
-        if (career.userClub().isEmpty()) {
-            return List.of();
-        }
-        int club = career.userClub().getAsInt();
         Map<Integer, String> players = career.market().names();
-        return career.market().contracts().stream()
-                .filter(c -> c.clubId() == club && c.expirySeason() <= career.season())
-                .map(Contract::playerId)
-                .filter(players::containsKey)
-                .map(id -> new Expiring(players.get(id), "/career/squad/player?id=" + id))
+        return UserMarket.expiringPlayers(career).stream()
+                .map(id -> new Expiring(players.getOrDefault(id, "A player"), "/career/squad/player?id=" + id))
                 .sorted(Comparator.comparing(Expiring::name))
                 .toList();
     }

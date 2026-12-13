@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -18,10 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ContractRemindersTest {
 
-    /**
-     * The founded career with exactly two of the user's players' contracts ending this season, in the given week.
-     */
     private static Career twoExpiring(int week) {
+        return expiring(2, week);
+    }
+
+    /**
+     * The founded career with exactly so many of the user's players' contracts ending this season, in the given week.
+     */
+    private static Career expiring(int count, int week) {
         Career founded = Worlds.founded();
         int club = founded.userClub().orElseThrow();
         int season = founded.season();
@@ -30,7 +35,7 @@ class ContractRemindersTest {
             if (c.clubId() != club) {
                 return c;
             }
-            int expiry = mine[0]++ < 2 ? season : season + 2;
+            int expiry = mine[0]++ < count ? season : season + 2;
             return new Contract(c.playerId(), c.clubId(), c.annualWage(), expiry, c.fullTime());
         }).toList();
         MarketState market = founded.market();
@@ -42,7 +47,8 @@ class ContractRemindersTest {
     void businessNamesThePlayersWithALinkToEach() {
         Career career = twoExpiring(5);
         ClubPages.Business business = ClubPages.business(career, new Clubs(Worlds.CLUBS, career));
-        assertEquals(2, business.expiringContracts());
+        assertEquals("2 of your players' contracts run", business.expiringContracts());
+        assertEquals(UserMarket.expiring(career), business.expiringPlayers().size());
         assertEquals(2, business.expiringPlayers().size());
         assertTrue(business.expiringPlayers().stream().allMatch(p -> p.href().startsWith("/career/squad/player?id=")
                 && !p.name().isBlank()), business.expiringPlayers().toString());
@@ -64,5 +70,14 @@ class ContractRemindersTest {
         assertEquals("/career/squad", alert.href());
         assertTrue(alert.text().startsWith("2 players' contracts run out"), alert.text());
         assertTrue(MoneyAlerts.alerts(twoExpiring(24)).contains(alert));
+    }
+
+    @Test
+    void oneContractIsSpokenOfAsOne() {
+        Career career = expiring(1, 22);
+        assertEquals("One of your players' contracts runs",
+                ClubPages.business(career, new Clubs(Worlds.CLUBS, career)).expiringContracts());
+        assertEquals("1 player's contract runs out at the end of the season, and he leaves unless you renew it.",
+                ClubPages.contractAlert(career).orElseThrow().text());
     }
 }
