@@ -59,7 +59,8 @@ $(function () {
     function update() {
         items.each(function () {
             // One that hasn't been played, as under reduced motion, isn't there to be watched "again"
-            $(this).find(".season-moment-watch").text(stored(this.dataset.key) ? "Watch again" : "Watch");
+            var label = stored(this.dataset.key) ? "Watch again" : "Watch";
+            $(this).find(".season-moment-watch").text(label).attr("aria-label", label + ": " + this.dataset.title);
         });
         $(".season-moment-watch").toggleClass("hidden", unable).prop("disabled", running);
         $("#seasonMomentScreen").toggleClass("hidden", !running);

@@ -89,10 +89,12 @@ promotion. To look at its stage (`static/moments3d.js`) without playing until on
 ```
 
 Then open http://localhost:8080/dev/moments. It plays a made-up moment of each kind (bowled, LBW, three catches, a
-four, a six and the reviews) to a right- or left-hander, from a right- or left-arm bowler of pace or spin. The kinds that take
-running, a throw or a celebration (run outs, stumpings, hit wicket, drops, milestones and results) aren't written out
-in the page: it asks the server's director for its script of a made-up ball, at `/dev/moments/script/{kind}`
-(`DevMomentBalls`). A season's moments are the director's too, at `/dev/moments/season/{kind}`. The page and its script (`src/main/resources/dev/moments.js`) aren't served without the profile.
+four, a six and the reviews) to a right- or left-hander, from a right- or left-arm bowler of pace or spin. The kinds
+that take running, a throw or a celebration (run outs, stumpings, hit wicket, drops, milestones and results) aren't
+written out in the page: it asks the server's director for its script of a made-up ball, at
+`/dev/moments/script/{kind}` (`DevMomentBalls`). A season's moments are the director's too, at
+`/dev/moments/season/{kind}`. The page and its script (`src/main/resources/dev/moments.js`) aren't served without the
+profile.
 
 Query parameters choose what is played and show single frames, which is how the drawing is checked with a headless
 browser:
