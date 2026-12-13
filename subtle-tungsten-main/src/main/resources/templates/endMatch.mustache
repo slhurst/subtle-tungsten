@@ -32,12 +32,18 @@
                 {{/teamScores}}
             </ul>
             <div class="d-flex flex-wrap justify-content-center gap-2">
-                {{! A career's match leads only back to the career, where its next fixture is; a friendly's to another
-                    friendly or the menu. The header has the main menu either way }}
-                {{#careerMatch}}<a id="backToCareer" class="btn btn-primary btn-lg px-4" href="/career">Back to the career hub</a>{{/careerMatch}}
+                {{! A career's match leads only back to the career, where its next fixture is, playing the rest of the
+                    match's week on the way so that the hub has the result and the tables. Any other match leads to
+                    another, where single matches are offered, or the menu. The header has the main menu either way }}
+                {{#careerMatch}}
+                <form action="/career/afterMatch" method="post">
+                    <input type="hidden" name="matchId" value="{{matchId}}">
+                    <button type="submit" id="backToCareer" class="btn btn-primary btn-lg px-4">Back to the career hub</button>
+                </form>
+                {{/careerMatch}}
                 {{^careerMatch}}
-                <a id="endMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>
-                <a class="btn btn-outline-primary btn-lg px-4" href="/">Back to main menu</a>
+                {{#singleMatch}}<a id="endMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>{{/singleMatch}}
+                <a class="btn {{#singleMatch}}btn-outline-primary{{/singleMatch}}{{^singleMatch}}btn-primary{{/singleMatch}} btn-lg px-4" href="/">Back to main menu</a>
                 {{/careerMatch}}
             </div>
         </div>

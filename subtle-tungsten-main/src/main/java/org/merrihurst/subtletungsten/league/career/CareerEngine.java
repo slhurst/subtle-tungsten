@@ -196,11 +196,18 @@ public final class CareerEngine {
             if (blocked.decision() != null) {
                 return new Advance(career, blocked.decision(), played);
             }
+            boolean ownWeek = !own(career).isEmpty();
+            int week = career.week();
+            int season = career.season();
             Ticked ticked = tick(career);
             career = ticked.career();
             played.addAll(ticked.played());
             if (!ticked.arrivals().isEmpty()) {
                 return new Advance(career, first(ticked.arrivals()), played);
+            }
+            // The hub shows the user's results between one match and the next, rather than Continue passing them by
+            if (ownWeek) {
+                return new Advance(career, new Decision.OwnWeekPlayed(season, week), played);
             }
         }
         return new Advance(career, new Decision.Paused(career.season(), career.week()), played);

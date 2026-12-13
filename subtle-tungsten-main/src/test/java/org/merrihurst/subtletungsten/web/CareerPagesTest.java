@@ -145,6 +145,11 @@ class CareerPagesTest {
                 "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);
+        // Leaving a match for the hub plays the rest of its week only once it's over, and never for another match
+        String matchId = played.uri().toString().replaceAll(".*matchId=(\\d+).*", "$1");
+        assertTrue(post("/career/afterMatch", "matchId=" + matchId).body().contains("Back to the match"));
+        HttpResponse<String> stranger = post("/career/afterMatch", "matchId=999999");
+        assertTrue(stranger.uri().getPath().endsWith("/career") && stranger.body().contains("Back to the match"));
         String menu = get("/");
         assertTrue(menu.contains("Your match: "), "the menu says Resume goes to the career's match");
         assertTrue(menu.contains("Continue a match"), "a career's matches are listed without single matches");

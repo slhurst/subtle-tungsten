@@ -173,13 +173,13 @@ public class CareerService {
      * for a later Continue to pass over.
      *
      * @return why the world stopped: one of the user's fixtures if another this week needs them, otherwise what the
-     * week brought, which is {@link Decision.Paused} if it brought nothing to tell
+     * week brought, which is {@link Decision.OwnWeekPlayed} if it brought nothing else to tell
      */
     public Decision simulateOwn(UUID clientId, long fixtureId) {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), matchId -> match(clientId, matchId),
-                    1);
+            // Continue stops once the week is played
+            Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), matchId -> match(clientId, matchId));
             return new Change<>(advance.career(), advance.played(), advance.decision());
         });
     }
