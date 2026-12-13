@@ -17,17 +17,6 @@ public final class TossChooser {
     }
 
     /**
-     * The pitch wears through a match, so batting last is the hardest, and the side batting first gets the best of
-     * it. A T20 is the exception: it's short enough that knowing the target, and so how hard to go, is worth more. An
-     * overcast first day is worth bowling in.
-     * <p>
-     * A green seamer is worth bowling on while it's fresh, whatever the format, and dew will make the ball hard to grip
-     * for whoever bowls second. A dustbowl is worth batting on before it turns and a road has little in it for a cloudy
-     * sky to help, so on either the sky doesn't matter.
-     *
-     * @return whether to bat first
-     */
-    /**
      * How the side that won the toss reads the pitch's type before a ball is bowled. At its own ground, or at one
      * that's neither side's, it reads it right, as every captain did before grounds had home sides. A visitor can see
      * the grass on a green seamer, but a pitch that will turn, or one that will stay flat, looks at the start much like
@@ -39,6 +28,17 @@ public final class TossChooser {
         return visiting && pitch != PitchType.GREEN_SEAMER ? PitchType.BALANCED : pitch;
     }
 
+    /**
+     * The pitch wears through a match, so batting last is the hardest, and the side batting first gets the best of
+     * it. A T20 is the exception: it's short enough that knowing the target, and so how hard to go, is worth more. An
+     * overcast first day is worth bowling in.
+     * <p>
+     * A green seamer is worth bowling on while it's fresh, whatever the format, and dew will make the ball hard to grip
+     * for whoever bowls second. A dustbowl is worth batting on before it turns and a road has little in it for a cloudy
+     * sky to help, so on either the sky doesn't matter.
+     *
+     * @return whether to bat first
+     */
     public static boolean batsFirst(MatchType type, PitchType pitch, MatchWeather weather) {
         if (pitch == PitchType.GREEN_SEAMER || weather.dew()) {
             return false;

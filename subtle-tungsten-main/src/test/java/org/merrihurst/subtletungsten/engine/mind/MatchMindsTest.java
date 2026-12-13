@@ -411,5 +411,8 @@ class MatchMindsTest {
 
         assertEquals(neutral.fatigue(), neutral.bowlingRatingLost());
         assertEquals(neutral.fatigue(), elsewhere.bowlingRatingLost());
+        PlayerMind batter = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.of(99)).mind(batter(1));
+        assertEquals(0, batter.bowlingRatingLost(), "nor the side batting");
     }
 }
