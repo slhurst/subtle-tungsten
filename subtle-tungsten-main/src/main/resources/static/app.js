@@ -55,12 +55,11 @@ function updateControls() {
     $("#skipReplay").prop("disabled", !replay.active()).toggleClass("invisible", !replay.active());
 }
 
-var replay = createReplay(showBalls);
-// Plays the balls that matter in 3D (see moments.js), which holds the replay up while one is watched
+// Plays the balls that matter in 3D (see moments.js), which holds the replay up while one is watched, at any speed
+var replay = createReplay(showBalls, function (ball) {
+    return moments.wants(ball);
+});
 var moments = createMoments({
-    instant: function () {
-        return replay.speed() === "instant";
-    },
     changed: updateControls
 });
 // The reply that will be shown once the replay in progress ends
@@ -556,11 +555,6 @@ $(function () {
         }
     });
     $("#replaySpeed").val(replay.speed()).on("change", function () {
-        var speed = $(this).val();
-        // The instant speed never shows a moment, so it ends one being played before showing the rest of the over
-        if (speed === "instant") {
-            moments.skip();
-        }
-        replay.setSpeed(speed);
+        replay.setSpeed($(this).val());
     });
 });

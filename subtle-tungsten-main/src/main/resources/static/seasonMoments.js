@@ -42,9 +42,6 @@ $(function () {
     var moments = createMoments({
         // The setting, reduced motion and having been seen are all asked about here, before one is played by itself
         explicit: true,
-        instant: function () {
-            return false;
-        },
         host: function () {
             return document.getElementById("seasonMomentScreen");
         },

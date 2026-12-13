@@ -275,8 +275,8 @@ crowd and stumps noises, synthesised in the browser. The browser remembers it.
 The balls that matter are played in 3D for a few seconds, over the picture of the ground (or over the scoreboard when
 the picture is hidden), before their result is shown. "3D moments" beside the Sound switch chooses how many: off, big
 moments (the default), or every wicket and six. Skip, or the S key, ends one, and its own buttons make it fill the
-window. None is played at the instant replay speed, when the system asks for reduced motion, or in a browser without
-WebGL, where the page plays as it did before. `docs/3d-moments.md` has the plan.
+window. They're played at every replay speed: at instant, the rest of the over is shown at once around them. None is
+played when the system asks for reduced motion, or in a browser without WebGL, where the page plays as it did before. `docs/3d-moments.md` has the plan.
 
 ### Batting aggression
 

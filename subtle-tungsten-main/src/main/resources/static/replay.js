@@ -11,8 +11,10 @@ var REPLAY_SPEEDS = {
 // show(balls, from, to, watched) is called to show an over up to index `to`, of which the balls from `from` are new.
 // watched says the ball is being shown on its own, in its turn, rather than with the rest of the over at once. Then
 // show may hold the replay up, e.g. while a ball's moment is played in 3D, by returning a promise: the next ball waits
-// until it's kept, and then the usual time. A broken promise holds nothing up
-function createReplay(show) {
+// until it's kept, and then the usual time. A broken promise holds nothing up.
+// holds(ball) says whether show would hold the replay up on that ball if it were watched. The instant speed shows an
+// over at once but for those balls, which it shows in their turn, so a key moment is played at every speed
+function createReplay(show, holds) {
     // Storage can be unavailable, e.g. in a private window, in which case the choice lasts for the page only
     var speed = null;
     try {
@@ -78,10 +80,28 @@ function createReplay(show) {
             return;
         }
         if (speed === "instant") {
-            showUpTo(current.balls.length, false);
+            var held = nextHeld();
+            if (held < 0) {
+                showUpTo(current.balls.length, false);
+            } else if (held > current.next) {
+                // The balls before it at once, and then, as the wait is nothing, the ball itself in its turn
+                showUpTo(held, false);
+            } else {
+                showUpTo(held + 1, true);
+            }
         } else {
             showUpTo(current.next + 1, true);
         }
+    }
+
+    // The index of the next ball to be shown that would hold the replay up, or -1 if none would
+    function nextHeld() {
+        for (var i = current.next; i < current.balls.length; i++) {
+            if (holds(current.balls[i])) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     // Waits before the next ball. The last needs no pause after it, unless the page is about to move on
@@ -150,8 +170,7 @@ function createReplay(show) {
             return speed;
         },
 
-        // Takes effect straight away on a replay in progress, except that a ball being held on to is seen out. Instant
-        // doesn't wait for that either
+        // Takes effect straight away on a replay in progress, except that a ball being held on to is seen out
         setSpeed: function (choice) {
             speed = choice;
             try {
@@ -159,8 +178,7 @@ function createReplay(show) {
             } catch (e) {
                 // The choice isn't remembered, but still applies to this page
             }
-            if (current && (choice === "instant" || !current.hold)) {
-                current.hold = null;
+            if (current && !current.hold) {
                 wait();
             }
         }
