@@ -71,6 +71,13 @@ class StandaloneGroundsTest {
     }
 
     @Test
+    void noTwoGroundsShareANameAndARopeSoAMatchsStandsAreItsOwn() {
+        List<Venue> venues = grounds.choices().stream().map(c -> grounds.venue(c.key()).orElseThrow()).toList();
+        assertEquals(venues.size(), venues.stream()
+                .map(v -> v.ground().name() + "@" + v.ground().boundary()).distinct().count());
+    }
+
+    @Test
     void aMatchAtNoClubsGroundIsntDressed() {
         assertEquals(Optional.empty(), grounds.occasion(at(MatchGround.NEUTRAL)));
         assertEquals(Optional.empty(), grounds.occasion(at(new MatchGround("Fenside", Boundary.round(70),
