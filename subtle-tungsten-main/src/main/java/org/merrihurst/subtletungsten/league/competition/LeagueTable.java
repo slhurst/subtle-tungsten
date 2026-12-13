@@ -7,7 +7,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * A division's table. Clubs level on points are separated by wins in all formats, then four-day wins, then the points
- * they took off each other, then net run rate (if all of those still level have one), then lots.
+ * they took off each other, then net run rate (if all of those still level have one), then lots. The tables page
+ * ({@code careerTables.mustache}) explains this order, so change it there too.
  *
  * @param standings from the top down
  */
@@ -93,6 +94,14 @@ public record LeagueTable(Division division, List<Standing> standings) {
                 .orElseThrow(() -> new IllegalArgumentException(clubId + " isn't in " + division.inSentence()));
     }
 
+    /**
+     * Whether a match in the format can be drawn. A multi-day match that isn't finished is a draw, and a limited-overs
+     * one is a no result instead.
+     */
+    public static boolean canBeDrawn(CompetitionFormat format) {
+        return format == CompetitionFormat.FOUR_DAY;
+    }
+
     /** Sorts, then splits into the runs that the comparator can't separate. */
     private static List<List<Tally>> grouped(Collection<Tally> tallies, Comparator<Tally> order) {
         List<List<Tally>> groups = new ArrayList<>();
@@ -147,7 +156,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
                          PointsSystem system) {
             PointsSystem.FormatPoints worth = system.of(format);
             boolean fourDay = format == CompetitionFormat.FOUR_DAY;
-            if (outcome == (fourDay ? Outcome.NO_RESULT : Outcome.DRAW)) {
+            if (outcome == (canBeDrawn(format) ? Outcome.NO_RESULT : Outcome.DRAW)) {
                 throw new IllegalArgumentException("A " + format + " match can't end in " + outcome);
             }
             played++;

@@ -77,6 +77,7 @@ class CareerPagesTest {
 
         String tables = get("/career/tables");
         assertTrue(tables.contains("County Championship"), tables);
+        assertTrue(tables.contains("Scoring system") && tables.contains("Can't be drawn"), tables);
         assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
         assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
         assertTrue(get("/career/fixtures").contains("Week 1"));

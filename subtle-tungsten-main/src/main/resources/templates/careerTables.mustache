@@ -26,6 +26,22 @@
                     </tbody>
                 </table>
             </div>
+            <details id="scoring">
+                <summary class="btn btn-sm btn-outline-secondary">Scoring system</summary>
+                <div class="table-responsive mt-3">
+                    <table class="table table-sm align-middle w-auto">
+                        <thead>
+                        <tr><th>Format</th><th class="text-end">Win</th><th class="text-end">Tie</th><th class="text-end">Draw</th><th class="text-end">No result or abandoned</th><th class="text-end">Loss</th></tr>
+                        </thead>
+                        <tbody>
+                        {{#scoring}}
+                        <tr><td class="text-capitalize">{{format}}</td><td class="text-end">{{win}}</td><td class="text-end">{{tie}}</td><td class="text-end">{{#drawable}}{{draw}}{{/drawable}}{{^drawable}}<span class="text-body-secondary" title="Can't be drawn">–</span>{{/drawable}}</td><td class="text-end">{{washedOut}}</td><td class="text-end">0</td></tr>
+                        {{/scoring}}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-body-secondary mb-0">Clubs level on points are separated by wins in all formats, then four-day wins, then the points they took off each other, then net run rate in the limited-overs matches, then by drawing lots.</p>
+            </details>
         </div>
     </div>
 </main>

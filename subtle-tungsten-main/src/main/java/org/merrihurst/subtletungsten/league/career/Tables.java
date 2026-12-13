@@ -14,6 +14,11 @@ import java.util.Map;
  */
 public final class Tables {
 
+    /**
+     * What each result is worth in a career's tables, which the tables page shows too.
+     */
+    public static final PointsSystem POINTS = PointsSystem.STANDARD;
+
     private Tables() {
     }
 
@@ -25,7 +30,7 @@ public final class Tables {
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
         return LeagueTable.of(division, competition.members().get(division), competition.fixtures(),
-                competition.results(), deductions, PointsSystem.STANDARD,
+                competition.results(), deductions, POINTS,
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 
