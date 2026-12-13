@@ -24,16 +24,26 @@ final class PlayerPages {
 
     /**
      * Who a player is and how good, as the squad and market pages describe them.
+     *
+     * @param keeping how well he keeps wicket, or {@code null} if he isn't a wicketkeeper, since everyone has a
+     *                keeping rating but only a keeper's means anything to a club
      */
     record Profile(String name, int age, String nationality, boolean overseas, int ability, int batting, int bowling,
-                   String bowlingType, boolean keeper, int potential) implements PageModel.Part {
+                   String bowlingType, boolean keeper, Integer keeping, int potential) implements PageModel.Part {
     }
 
     static Profile profile(LeaguePlayer league, int ability) {
         Player player = league.player();
         return new Profile(player.name(), league.age(), league.nationality(), league.overseas(), ability,
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
-                player.bowlingAttributes().bowlingType(), player.wicketkeeper(), league.potential());
+                player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential());
+    }
+
+    /**
+     * @return how well the player keeps wicket, if he's a wicketkeeper
+     */
+    static Integer keeping(Player player) {
+        return player.wicketkeeper() ? player.fielding().keeping() : null;
     }
 
     /**
