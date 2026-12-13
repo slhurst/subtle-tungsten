@@ -9,11 +9,12 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The hub's latest results, which tell the user how a match they had simulated, or played, went.
@@ -62,13 +63,17 @@ class CareerHubResultsTest {
     void eachOutcomeIsSaidAsItWentForTheUsersClub() {
         Fixture fixture = own.getFirst();
         boolean home = fixture.homeClubId() == club;
-        List<String> verdicts = Arrays.stream(Outcome.values())
-                .map(outcome -> latest(withResults(result(fixture, outcome))).latestResults().getFirst())
-                .map(view -> view.verdict() + " " + view.style()).toList();
         String win = "Won text-bg-success";
         String loss = "Lost text-bg-danger";
-        assertEquals(List.of(home ? win : loss, home ? loss : win, "Tied text-bg-secondary",
-                "Drawn text-bg-secondary", "No result text-bg-secondary", "Abandoned text-bg-secondary"), verdicts);
+        Map<Outcome, String> expected = Map.of(Outcome.HOME_WIN, home ? win : loss, Outcome.AWAY_WIN, home ? loss : win,
+                Outcome.TIE, "Tied text-bg-secondary", Outcome.DRAW, "Drawn text-bg-secondary",
+                Outcome.NO_RESULT, "No result text-bg-secondary", Outcome.ABANDONED, "Abandoned text-bg-secondary");
+        assertEquals(Outcome.values().length, expected.size());
+        expected.forEach((outcome, said) -> {
+            CareerHubController.ResultView view = latest(withResults(result(fixture, outcome))).latestResults()
+                    .getFirst();
+            assertEquals(said, view.verdict() + " " + view.style(), outcome.name());
+        });
     }
 
     @Test
@@ -76,9 +81,7 @@ class CareerHubResultsTest {
         Fixture first = own.getFirst();
         Fixture second = own.stream().filter(f -> f.week() == first.week() && f.id() != first.id()).findFirst()
                 .orElse(null);
-        if (second == null) {
-            return;
-        }
+        assumeTrue(second != null, "the club has a week of two matches");
         CareerHubController.LatestResults latest = latest(withResults(result(second, Outcome.DRAW),
                 result(first, Outcome.DRAW)));
         assertEquals(2, latest.latestResults().size());
