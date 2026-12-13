@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.TransferWindow;
 
+import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 
 /**
@@ -25,11 +27,6 @@ public final class Scouting {
      * How willing a player has to seem before a scout calls him keen, rather than one who might listen.
      */
     static final double KEEN = 6;
-
-    /**
-     * The week from which a scout's impressions are of the mid-season window rather than the pre-season one.
-     */
-    private static final int MID_SEASON_REPORTS = 12;
 
     private Scouting() {
     }
@@ -58,9 +55,10 @@ public final class Scouting {
      * @return what the user's scouts think of the player's interest in joining the club, this window
      */
     public static Interest impression(Career career, MarketBook book, int playerId, int clubId) {
-        int window = career.week() >= MID_SEASON_REPORTS ? 1 : 0;
-        RandomGenerator scout = Streams.of(career.seed(), Purpose.SCOUTING, career.season(), window,
-                playerId * 1_000 + clubId);
+        long window = Streams.of(career.seed(), Purpose.SCOUTING, career.season(),
+                TransferWindow.latest(career.week()).ordinal()).nextLong();
+        // Each player and club has a generator of their own, which the window's seed and both ids tell apart
+        RandomGenerator scout = new SplittableRandom(window ^ ((long) playerId << 32 | clubId & 0xFFFF_FFFFL));
         // The sum of two draws errs by a little more often than by a lot
         double misread = (scout.nextDouble() + scout.nextDouble() - 1) * MOST_MISREAD;
         double seeming = book.willingness(playerId, clubId) + misread;

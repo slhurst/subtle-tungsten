@@ -45,6 +45,7 @@ class ScoutingTest {
                 wrong++;
             }
         }
+        // The bound is what this world's players give, rather than a law of the scouting
         assertTrue(wrong > 0, "a scout is wrong now and then");
         assertTrue(right > 9 * wrong, right + " right against " + wrong + " wrong");
     }
