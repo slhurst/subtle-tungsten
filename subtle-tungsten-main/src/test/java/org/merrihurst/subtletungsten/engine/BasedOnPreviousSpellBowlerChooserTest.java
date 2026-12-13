@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
@@ -178,21 +180,57 @@ class BasedOnPreviousSpellBowlerChooserTest {
         assertEquals("Seamer", unlimited(side, ImmutableList.of(), afterLunch(0)).name());
     }
 
+    /**
+     * Twenty overs by two of the side's part-timers, so the ball is no longer new and nobody worth bowling is tired.
+     */
+    private static ImmutableList<Over> oldBall(Team side) {
+        List<Player> rest = side.players().subList(side.players().size() - 2, side.players().size());
+        return IntStream.range(0, 20).mapToObj(i -> new Over(rest.get(i % 2), ImmutableList.of(), rest.get(0),
+                rest.get(1))).collect(ImmutableList.toImmutableList());
+    }
+
     @Test
     void spinnerIsPreferredLateInTheMatchAheadOfABetterSeamer() {
         Team side = seamerAndSpinner(70, 65);
-        assertEquals("Spinner", unlimited(side, ImmutableList.of(), afterLunch(1)).name());
+        assertEquals("Spinner", unlimited(side, oldBall(side), afterLunch(1)).name());
     }
 
     @Test
     void halfwayThroughTheBetterRatedBowlerIsPreferred() {
-        assertEquals("Spinner", unlimited(seamerAndSpinner(69, 70), ImmutableList.of(), afterLunch(0.5)).name());
+        Team side = seamerAndSpinner(69, 70);
+        assertEquals("Spinner", unlimited(side, oldBall(side), afterLunch(0.5)).name());
         assertEquals("Seamer", unlimited(seamerAndSpinner(70, 69), ImmutableList.of(), MatchStage.NO_MATCH).name());
     }
 
     @Test
     void aMuchBetterSpinnerStillOpensOnAFreshPitch() {
-        assertEquals("Spinner", unlimited(seamerAndSpinner(60, 85), ImmutableList.of(), afterLunch(0)).name());
+        assertEquals("Spinner", unlimited(seamerAndSpinner(40, 85), ImmutableList.of(), afterLunch(0)).name());
+    }
+
+    @Test
+    void seamersOpenLateInAFourDayMatchAheadOfABetterSpinner() {
+        Team side = seamerAndSpinner(65, 75);
+        MatchStage thirdInnings = afterLunch(0.8).withMatchType(MatchType.FOUR_DAY);
+        assertEquals("Seamer", unlimited(side, ImmutableList.of(), thirdInnings).name(), "the new ball");
+        Player other = side.players().getLast();
+        ImmutableList<Over> one = ImmutableList.of(new Over(other, ImmutableList.of(), batter, batter));
+        assertEquals("Seamer", unlimited(side, one, thirdInnings).name(), "the other end");
+        assertEquals("Spinner", unlimited(side, oldBall(side), thirdInnings).name(), "once it's old");
+    }
+
+    @Test
+    void aSpinnerOpensOnADustbowl() {
+        Team side = seamerAndSpinner(65, 75);
+        MatchStage dustbowl = afterLunch(0.8).withMatchType(MatchType.FOUR_DAY)
+                .withPitch(new PitchSurface(PitchType.DUSTBOWL, List.of()));
+        assertEquals("Spinner", unlimited(side, ImmutableList.of(), dustbowl).name());
+    }
+
+    @Test
+    void outsideAMatchTheNewBallGoesByRating() {
+        assertEquals("Spinner", unlimited(seamerAndSpinner(65, 75), ImmutableList.of(), MatchStage.NO_MATCH).name());
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.newBallPreference(
+                seamerAndSpinner(65, 75).players().getFirst().bowlingAttributes(), MatchStage.NO_MATCH, 0));
     }
 
     @Test
@@ -207,14 +245,14 @@ class BasedOnPreviousSpellBowlerChooserTest {
     @Test
     void seamerIsPreferredFirstThingInTheMorningIfNearlyAsGood() {
         Team side = seamerAndSpinner(66, 70);
-        assertEquals("Seamer", unlimited(side, ImmutableList.of(), new MatchStage(0.5, true)).name());
-        assertEquals("Spinner", unlimited(side, ImmutableList.of(), afterLunch(0.5)).name());
+        assertEquals("Seamer", unlimited(side, oldBall(side), new MatchStage(0.5, true)).name());
+        assertEquals("Spinner", unlimited(side, oldBall(side), afterLunch(0.5)).name());
     }
 
     @Test
     void theMorningDoesNotOutweighAWornPitch() {
         Team side = seamerAndSpinner(68, 65);
-        assertEquals("Spinner", unlimited(side, ImmutableList.of(), new MatchStage(1, true)).name());
+        assertEquals("Spinner", unlimited(side, oldBall(side), new MatchStage(1, true)).name());
     }
 
     @Test

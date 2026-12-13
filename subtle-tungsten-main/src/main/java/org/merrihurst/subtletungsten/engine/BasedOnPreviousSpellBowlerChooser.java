@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -44,6 +45,9 @@ import java.util.stream.Collectors;
  * <p>
  * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
  * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
+ * <p>
+ * In a match the new ball goes to the seamers, as it does in almost every innings of real cricket, unless the pitch is
+ * a dustbowl (see {@link #NEW_BALL_SEAM_PREFERENCE}). Like the rest, that only counts when a new bowler comes on.
  * <p>
  * It's told the {@link MatchStage}, which any captain can see, but never how the pitch is actually playing:
  * like a real captain, it has to judge the conditions from what's commonly known about how pitches wear. An innings
@@ -113,6 +117,25 @@ public final class BasedOnPreviousSpellBowlerChooser {
     static final double MIDDLE_OVERS_SPIN_PREFERENCE = 30;
 
     /**
+     * Rating points the chooser credits a seamer with for the first overs of a new ball in a match, which settles who
+     * opens the bowling (and who takes a second new ball). Captains open with seam almost whatever the state of the
+     * match, and the rest of the chooser's judgement didn't make them: in four-day fixtures between generated county
+     * sides, a spinner bowled one of the first two overs of over half the second innings and of most of the third and
+     * fourth, where the worn pitch credits spin. With 20 it was still nearly a third of the third innings, as the
+     * other conditions can take much of the credit back from a seamer who isn't suited to them (see
+     * {@link BowlerStrengths}).
+     * With this, a spinner opens only when far better than every seamer: in five of those innings in 230 away from
+     * dustbowls. It doesn't count on a dustbowl, which everyone can see will turn from the start. An innings outside a
+     * match is left to the ratings, as before.
+     */
+    static final double NEW_BALL_SEAM_PREFERENCE = 30;
+
+    /**
+     * How many overs old a new ball is while {@link #NEW_BALL_SEAM_PREFERENCE} counts: the opening pair's first overs.
+     */
+    static final int OPENING_OVERS = 2;
+
+    /**
      * The share of an over's balls each batter at the crease is expected to face, so how much of a weakness of theirs
      * the chooser counts.
      */
@@ -164,7 +187,10 @@ public final class BasedOnPreviousSpellBowlerChooser {
             return lastBowlerThisEnd;
         }
         // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell
-        ToDoubleFunction<Player> strengths = BowlerStrengths.preference(stage, previousOvers);
+        ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers);
+        int ballAge = NewBallRule.ballFor(stage.matchType(), previousOvers).age();
+        ToDoubleFunction<Player> strengths = p -> conditions.applyAsDouble(p)
+                + newBallPreference(p.bowlingAttributes(), stage, ballAge);
         double rough = roughPreference(stage, End.of(size).opposite(), batters);
         List<Player> available = sortByBowling(eligible, stage, batters, tiredness,
                 p -> strengths.applyAsDouble(p)
@@ -200,6 +226,20 @@ public final class BasedOnPreviousSpellBowlerChooser {
             case DEATH_OVERS -> -MIDDLE_OVERS_SPIN_PREFERENCE;
             case POWERPLAY, NONE -> 0;
         };
+    }
+
+    /**
+     * What a bowler is credited with for taking a new ball: {@link #NEW_BALL_SEAM_PREFERENCE} for a seamer in its first
+     * {@link #OPENING_OVERS} overs in a match not played on a dustbowl, and nothing otherwise.
+     *
+     * @param ballAge how many overs old the ball is
+     */
+    static double newBallPreference(BowlingAttributes bowling, MatchStage stage, int ballAge) {
+        if (!stage.inMatch() || bowling.style().isSpin() || ballAge >= OPENING_OVERS
+                || stage.pitch().type() == PitchType.DUSTBOWL) {
+            return 0;
+        }
+        return NEW_BALL_SEAM_PREFERENCE;
     }
 
     private static long oversBowled(Player bowler, ImmutableList<Over> previousOvers) {
