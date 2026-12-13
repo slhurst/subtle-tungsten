@@ -130,7 +130,7 @@ class HighlightsControllerTest {
         long id = played();
         HighlightsController.Reel whole = controller.reel(id, "EVERY_WICKET_AND_SIX", browser(client),
                 new MockHttpServletResponse());
-        assertEquals(68, whole.setting().ground().boundaryM(), "a match outside a career is at a plain ground");
+        assertEquals(68, whole.stage().setting().ground().boundaryM(), "a match outside a career is at a plain ground");
         List<Highlight> reel = whole.highlights();
         assertEquals(List.of("SIX", "WICKET", "SIX", "WICKET", "RESULT"), reel.stream().map(h -> h.moment().kind()).toList());
         assertTrue(reel.stream().allMatch(h -> h.moment().script() == null));

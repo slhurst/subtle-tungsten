@@ -381,14 +381,15 @@ has simulated keeps only a summary, so it has none (see the open questions).
   page was sent. Only the match's last ball is its `RESULT`.
 - **Two requests.** A script is 3 to 12 KB, so a list of highlights comes without them. The end page is rendered
   with the reel at the default setting, as a list in words, which is all there is without scripts or WebGL.
-  `GET /match/highlights?matchId=&moments=` gives the reel for a setting as `{ highlights: [Highlight], setting }`
+  `GET /match/highlights?matchId=&moments=` gives the reel for a setting as `{ highlights: [Highlight], stage }`
   (the page asks when a reel is first played, or at once if the browser has remembered another setting), and `GET /match/highlight?matchId=&innings=&over=&delivery=`
   gives one `Highlight` with its script, by its ball's address (each counting from 1, `delivery` among the over's
   deliveries), when the reel gets to it. Both are refused for a match that isn't the browser's (404) or isn't over
   (409), and the second for a ball with no script (404).
 - **The occasion.** `Highlights` asks `Occasions` for the match's, as play does, so a fixture's moments keep the
-  weight its stakes gave them and are scripted for its rope, and the reel's `setting` (the ground as the match ended,
-  and the kits) is sent once with the list for the stage, as `MatchState.setting` is in play. A career's fixture is
+  weight its stakes gave them and are scripted for its rope, and the reel's `stage` is sent once with the list: the `setting` as `MatchState.setting`
+  has it at the end of the match, and `battingTeam`, who batted last, so the page can swap the kits for an innings
+  the other side batted in. The sky and light are the match's last. A career's fixture is
   only known as one until its week has been played, so a reel watched later is at a plain ground with unlifted
   weights.
 - **`Highlight`** is `(innings, over, delivery, inningsName, battingTeam, ball, bowler, batter, outcome, score, title,

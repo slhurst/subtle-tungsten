@@ -152,9 +152,10 @@ class HighlightsTest extends MatchFixture {
                 "every six and the wicket are big moments with a cup riding on them");
         assertEquals(55 + 30, dressed.reel(client, id, MomentThreshold.BIG_MOMENTS).get(2).moment().weight());
         assertEquals(55 + 30, dressed.one(client, id, 1, 3, 3).moment().weight());
-        assertEquals(55, dressed.setting(client, id).ground().boundaryM());
-        assertEquals(Occasion.PLAIN.boundaryM(), highlights.setting(client, id).ground().boundaryM());
-        assertEquals(RequestRefused.Reason.NOT_FOUND, refused(() -> dressed.setting(UUID.randomUUID(), id)));
+        assertEquals(55, dressed.stage(client, id).setting().ground().boundaryM());
+        assertEquals(Occasion.PLAIN.boundaryM(), highlights.stage(client, id).setting().ground().boundaryM());
+        assertEquals("Them", dressed.stage(client, id).battingTeam(), "who batted last, whose kit is the batting one");
+        assertEquals(RequestRefused.Reason.NOT_FOUND, refused(() -> dressed.stage(UUID.randomUUID(), id)));
     }
 
     @Test

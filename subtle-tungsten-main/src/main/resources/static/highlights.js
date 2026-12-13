@@ -154,6 +154,7 @@ $(function () {
                     return null;
                 }
                 if (found && !unable) {
+                    dress(item);
                     // The caption says who bowled to whom until the picture has shown what came of it
                     return moments.show(found, { before: matchup(item), after: caption(item) + " (" + where(item) + ")" },
                             function () {
@@ -195,6 +196,19 @@ $(function () {
     // (as the innings page is with each reply), and for the user's own reel if they watch more than the page's.
     // The promise is kept whatever comes of it, as the reel can be played at a plain ground
     var asked = null;
+    // Where the reel is played, once the server has said: the setting, and who bats in the kit it calls the batting one
+    var stage = null;
+
+    // Dresses the stage for a moment. The server's setting is for the match's last innings, so in an innings the
+    // other side batted in, the kits change places
+    function dress(item) {
+        if (!stage || !stage.setting) {
+            return;
+        }
+        var setting = stage.setting;
+        moments.dress(item.battingTeam === stage.battingTeam ? setting
+                : { ground: setting.ground, batting: setting.fielding, fielding: setting.batting });
+    }
 
     function ask() {
         if (!asked) {
@@ -206,7 +220,7 @@ $(function () {
                 if (!reel) {
                     return;
                 }
-                moments.dress(reel.setting);
+                stage = reel.stage;
                 // A reel being watched isn't changed under the user
                 if (choice && reel.highlights.length && !running) {
                     items = reel.highlights;

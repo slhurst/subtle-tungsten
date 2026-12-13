@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -120,16 +121,27 @@ public class Highlights {
     }
 
     /**
-     * Where the reel is played and what the sides wear, which the page is told once for all its moments, as the
-     * innings page is with each reply. It's the ground as the match ended. A career's fixture is only known as one
-     * until its week has been played, so a reel watched after that is at a plain ground, with its moments unlifted.
+     * Where a reel is played and what the sides wear, which the page is told once for all its moments, as the innings
+     * page is with each reply.
+     *
+     * @param setting     the ground as the match ended, and the kits of the sides batting and fielding in its last
+     *                    innings
+     * @param battingTeam who batted in that innings, so the page can tell which kit is whose in an earlier one
+     */
+    public record Stage(MomentSetting setting, String battingTeam) {
+    }
+
+    /**
+     * A career's fixture is only known as one until its week has been played, so a reel watched after that is at a
+     * plain ground, with its moments unlifted.
      *
      * @throws RequestRefused if this client has no such match, or it isn't over
      */
-    public MomentSetting setting(UUID clientId, long matchId) {
+    public Stage stage(UUID clientId, long matchId) {
         Match match = finished(clientId, matchId);
         Occasion occasion = occasions.of(clientId, match);
-        return MatchService.locked(match.getLatestInnings(), () -> occasion.setting(match));
+        Innings last = match.getLatestInnings();
+        return MatchService.locked(last, () -> new Stage(occasion.setting(match), last.getBattingTeam().name()));
     }
 
     private Match finished(UUID clientId, long matchId) {

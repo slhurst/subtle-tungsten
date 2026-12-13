@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
-import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentSetting;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -34,10 +33,10 @@ public class HighlightsController {
      * The match's reel.
      *
      * @param highlights each highlight without its script
-     * @param setting    where they're played and what the sides wear, for the stage, as {@code MatchState.setting}
+     * @param stage      where they're played and what the sides wear, for the stage, as {@code MatchState.setting}
      *                   is in play
      */
-    public record Reel(List<Highlight> highlights, MomentSetting setting) {
+    public record Reel(List<Highlight> highlights, Highlights.Stage stage) {
     }
 
     /**
@@ -51,7 +50,7 @@ public class HighlightsController {
         UUID clientId = clientSession.clientId(request, response);
         return MainController.refusalAsHttpError(() -> new Reel(
                 highlights.reel(clientId, matchId, MomentThreshold.parse(moments)),
-                highlights.setting(clientId, matchId)));
+                highlights.stage(clientId, matchId)));
     }
 
     /**
