@@ -13,6 +13,16 @@
     <div class="alert alert-warning" role="alert"><strong>{{matchId}}. {{teams}}:</strong> {{warning}}</div>
     {{/unsaved}}
     <div class="vstack gap-4">
+        {{#resume}}
+        <section class="card" aria-labelledby="resumeTitle">
+            <div class="card-body p-4 text-center">
+                <div class="display-6 mb-2" aria-hidden="true">&#9654;&#65039;</div>
+                <h2 id="resumeTitle" class="h4">Pick up where you left off</h2>
+                <p class="text-body-secondary mb-4">{{what}}</p>
+                <a id="resume" class="btn btn-primary btn-lg px-4" href="/resume">Resume</a>
+            </div>
+        </section>
+        {{/resume}}
         <section class="card" aria-labelledby="careerTitle">
             <div class="card-body p-4 text-center">
                 <div class="display-6 mb-2" aria-hidden="true">&#127942;</div>

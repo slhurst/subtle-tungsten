@@ -171,6 +171,7 @@ class MatchFlowIntegrationTest {
         Browser bob = new Browser();
 
         assertEquals(200, alice.get("/").statusCode());
+        assertFalse(alice.get("/").body().contains("href=\"/resume\""), "there's nothing yet to resume");
         assertTrue(alice.get("/teams").body().contains("<option value=\"1\">"), "teams page should list teams");
 
         HttpResponse<String> newMatch = alice.startMatch("TWENTY_OVER");
@@ -182,6 +183,9 @@ class MatchFlowIntegrationTest {
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
         assertTrue(home.contains("T20 · Toss to come"), "home page should say what format match 1 is and how far it's got");
+        assertTrue(home.contains("href=\"/resume\""), home);
+        assertEquals("matchId=1", alice.get("/resume").uri().getQuery(),
+                "without a career, Resume carries on with the match in progress");
         assertEquals(409, alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode(),
                 "the coin must be tossed first");
 

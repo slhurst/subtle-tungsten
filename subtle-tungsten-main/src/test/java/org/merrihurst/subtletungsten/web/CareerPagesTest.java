@@ -59,8 +59,14 @@ class CareerPagesTest {
         assertEquals(400, post("/career/new", "name=Sam&club=999&seed=1").statusCode());
         assertEquals(400, post("/career/new", "name=Sam&club=abc&seed=1").statusCode());
 
+        assertFalse(menu.contains("href=\"/resume\""), "there's nothing yet to resume");
+        assertEquals(URI.create("http://localhost:" + port + "/"), send(request("/resume")).uri());
+
         HttpResponse<String> started = post("/career/new", "name=Sam&club=18&seed=42");
         assertEquals(200, started.statusCode(), started.body());
+        String withCareer = get("/");
+        assertTrue(withCareer.contains("href=\"/resume\"") && withCareer.contains("Kent · Pre-season"), withCareer);
+        assertTrue(get("/resume").contains("You are the new manager of"), "Resume carries on with the career");
         assertTrue(started.body().contains("Continue"), started.body());
         assertTrue(started.body().contains("You are the new manager of"));
 
@@ -123,6 +129,9 @@ class CareerPagesTest {
                 "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);
+        assertTrue(get("/").contains("Your match: "), "the menu says Resume goes to the career's match");
+        HttpResponse<String> resumed = send(request("/resume"));
+        assertTrue(resumed.uri().toString().contains("/match?matchId="), "Resume goes to the match the career awaits");
         assertTrue(post("/career/continue", "").body().contains("Back to the match"));
     }
 }
