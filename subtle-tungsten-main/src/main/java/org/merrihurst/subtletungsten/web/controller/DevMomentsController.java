@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
@@ -38,6 +39,9 @@ import java.util.Optional;
 @Controller
 @Profile("dev")
 public class DevMomentsController {
+
+    /** The made-up club's shirt sponsor, who has some of the boards too. */
+    private static final Brand SPONSOR = new Brand("Quillgate Brewery", "#1d1d1b", "#e5b13a");
 
     @GetMapping("/dev/moments")
     public ModelAndView page() {
@@ -97,9 +101,10 @@ public class DevMomentsController {
                 new Stands.Sized("Railway Stand", 3_200, StandState.OPEN, 1),
                 new Stands.Sized("Family Stand", 1_800, StandState.OPEN, 1))),
                 evening ? Floodlights.ON : Floodlights.OFF, new Crowd("#7b1e3a", "#e8c15a", 1), Sky.CLEAR,
-                evening ? Light.EVENING : Light.DAY);
+                evening ? Light.EVENING : Light.DAY, List.of(SPONSOR, new Brand("Copperwick Freight", "#2e5e8c",
+                "#f2c400")));
         return asked.map(one -> SeasonDirector.script(
-                        new SeasonScene(one, seed, ground, new Kit("#7b1e3a", "#7b1e3a", "#e8c15a"))))
+                        new SeasonScene(one, seed, ground, new Kit("#7b1e3a", "#7b1e3a", "#e8c15a", SPONSOR))))
                 .map(script -> ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(script))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

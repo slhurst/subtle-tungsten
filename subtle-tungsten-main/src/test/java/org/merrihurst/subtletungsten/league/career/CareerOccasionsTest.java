@@ -2,14 +2,21 @@ package org.merrihurst.subtletungsten.league.career;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentSetting;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.subtletungsten.league.finance.SlotType;
+import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
+import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
+import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
+import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -154,8 +161,10 @@ class CareerOccasionsTest {
 
         Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
 
-        assertEquals(new Occasion.Colours(own.colour(), own.trim()), occasion.player());
-        assertEquals(new Occasion.Colours(other.colour(), other.trim()), occasion.opposition());
+        assertEquals(own.colour(), occasion.player().colour());
+        assertEquals(own.trim(), occasion.player().trim());
+        assertEquals(other.colour(), occasion.opposition().colour());
+        assertEquals(other.trim(), occasion.opposition().trim());
 
         // The same fixture seen from the other dressing room
         Match swapped = new Match(MATCH_ID, ImmutableList.of(), played.match().opposingTeam(),
@@ -163,6 +172,44 @@ class CareerOccasionsTest {
         Occasion theirs = occasions.of(played.career(), swapped).orElseThrow();
         assertEquals(occasion.player(), theirs.opposition());
         assertEquals(occasion.opposition(), theirs.player());
+    }
+
+    @Test
+    void eachSideWearsItsShirtSponsorAndTheHomeClubsSponsorsAreOnTheBoards() {
+        Fixture fixture = Worlds.ENGINE.own(weekOne).getFirst();
+        int home = fixture.homeClubId();
+        int away = fixture.awayClubId();
+        int season = weekOne.season();
+        Map<Integer, List<Sponsorship>> deals = new HashMap<>(weekOne.money().sponsorships());
+        deals.put(home, List.of(deal(SlotType.SHIRT, "Quillgate Brewery", season),
+                deal(SlotType.T20_SHIRT, "Wrenmere Motors", season),
+                deal(SlotType.BOUNDARY_BOARDS, "Heronfold Insurance", season)));
+        deals.put(away, List.of(deal(SlotType.SHIRT, "Amberholt Cider", season)));
+        Career sponsored = weekOne.withMoney(weekOne.money().withSponsorships(deals));
+        boolean t20 = fixture.format() == CompetitionFormat.T20;
+        Played played = play(sponsored, fixture);
+
+        Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
+
+        boolean userAtHome = played.career().userClub().getAsInt() == home;
+        Brand homeShirt = (userAtHome ? occasion.player() : occasion.opposition()).sponsor();
+        Brand awayShirt = (userAtHome ? occasion.opposition() : occasion.player()).sponsor();
+        assertEquals(t20 ? "Wrenmere Motors" : "Quillgate Brewery", homeShirt.name());
+        assertEquals("Amberholt Cider", awayShirt.name());
+        SponsorProfile.Badge badge = SponsorProfile.of("Amberholt Cider").badge();
+        assertEquals(new Brand("Amberholt Cider", badge.colour(), badge.trim()), awayShirt);
+        assertEquals(List.of("Heronfold Insurance", "Quillgate Brewery", "Wrenmere Motors"),
+                occasion.ground().boards().stream().map(Brand::name).toList(), "the boards' own sponsor first");
+        // The boards and the shirts reach the page with the setting
+        MomentSetting setting = occasion.setting(played.match());
+        assertEquals(occasion.ground().boards(), setting.ground().boards());
+        assertEquals(occasion.player().sponsor(),
+                (played.match().getLatestInnings() == null ? setting.batting() : setting.fielding()).sponsor());
+    }
+
+    private static Sponsorship deal(SlotType type, String sponsor, int season) {
+        return Sponsorship.of(new SponsorOffer(new SponsorSlot(type, null), sponsor, 1, 1_000, 0, 0, 0, false),
+                season);
     }
 
     @Test

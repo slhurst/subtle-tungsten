@@ -217,7 +217,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots, tracking)`.** `seed` is the number the
   page takes its variety from (made from the match, innings, over and ball numbers). `tracking` is `null` unless the
   ball was a reviewed appeal for LBW that ball-tracking could be found for.
-- **`ground`** is `MomentGround(boundaryM, stands, floodlights, crowd, sky, light)`. Only `boundaryM` is always
+- **`ground`** is `MomentGround(boundaryM, stands, floodlights, crowd, sky, light, boards)`. Only `boundaryM` is always
   there, and it's all a script from the server says: the rest is the same for every moment of a match, so it's sent
   once (see the setting, next) and is `null` in the script. A script may carry any of it itself, as the development
   page's do, and what it carries is used before the setting's. `boundaryM` is one radius, because a `Ground` has one
@@ -245,6 +245,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
     seats.
   - `sky` is `CLEAR`, `CLOUDY`, `OVERCAST` or `RAIN` (rain stops play at some time today), from the match's weather;
     `light` is `DAY`, or in a match under lights `EVENING` in its first innings and `NIGHT` in its second.
+  - `boards` is a list of `Brand(name, colour, trim)`: the sponsors on the boards 1.6 m behind the rope, each a name
+    to write in `trim` on `colour` (CSS hex colours). The page lays boards 5 m long all round, the sponsors taking
+    turns, with gaps in front of the sight screens. An empty list or `null` is a ground with none. For a league
+    fixture they're the home club's sponsors this season: whoever has its boundary boards first, then its shirt,
+    ground name, T20 shirt and kit, each once; the cup's headquarters has none.
 - **The setting.** `MatchState.setting` is `MomentSetting(ground, batting, fielding)`, on every reply that says where
   the innings has got to: the ground in full, as above, and the two sides' kits. The page keeps the last it was sent
   and hands it to the stage with each script (`play(script, { setting })`), which is how a script's `null`s are
@@ -253,10 +258,13 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   ground is about 100 bytes a stand, so sending it in every script would add a tenth to a fifth to each.
 - **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding)`, with `bowlerPace` one
   of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up. `batting` and `fielding` are each a
-  `Kit(shirt, trousers, cap)` of CSS hex colours, or `null` to take the setting's, as a script from the server does;
-  with neither, the page's own. A multi-day match is played in whites with the club's colour for a cap (and a
-  batter's helmet); any other in the club's colour with its second colour for a cap, the side that isn't the user's
-  changing to its second colour when the two clubs' are too alike. The umpires never change.
+  `Kit(shirt, trousers, cap, sponsor)` of CSS hex colours, or `null` to take the setting's, as a script from the
+  server does; with neither, the page's own. A multi-day match is played in whites with the club's colour for a cap
+  (and a batter's helmet); any other in the club's colour with its second colour for a cap, the side that isn't the
+  user's changing to its second colour when the two clubs' are too alike. `sponsor` is a `Brand`, as on the boards,
+  written across the shirt's front whatever the shirt, or `null` for none: a club's main shirt sponsor this season,
+  or in a T20 its T20 shirt's if it has sold that. A sponsor's colours are its badge's (`SponsorProfile`). The umpires
+  never change.
 - **`tracks`** is a list of `Track(actor, keyframes)`, each keyframe a `Keyframe(t, x, y, z)` with `t` in
   milliseconds from the start of the script, in order. The page interpolates linearly, so the ball's track is sampled
   closely enough to be a curve (every 40 ms or less, and exactly at each cue), and a figure's has a keyframe wherever
@@ -364,7 +372,8 @@ plays at a plain ground with a modest crowd. A cup final is at the cup's headqua
 `Occasions.of(clientId, match)` says what a match is, and `MatchService` asks it before it takes the innings' lock,
 because `CareerOccasions` takes the career's to read the career, and that lock comes before a match's. It finds the
 fixture by the match's id among the career's own fixtures this week, so nothing about it is saved with the match.
-The stage builds the ground once and again only when what's built changes (the rope, stands, floodlights or crowd);
+The stage builds the ground once and again only when what's built changes (the rope, stands, floodlights, crowd or
+boards);
 the sky, the light, the kits and the end are set for each script. A six that comes down in a stand is ringed, so
 it can be found among the crowd.
 

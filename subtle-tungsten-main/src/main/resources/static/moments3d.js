@@ -169,7 +169,7 @@ function groundOf(script, setting) {
     return {
         boundaryM: pick("boundaryM", PLAIN.boundaryM), stands: pick("stands", PLAIN.stands),
         floodlights: pick("floodlights", "NONE"), crowd: pick("crowd", PLAIN.crowd), sky: pick("sky", "CLOUDY"),
-        light: pick("light", "DAY"),
+        light: pick("light", "DAY"), boards: pick("boards", []),
         // A ground isn't the same all the way round, so it matters which end the ball is bowled towards. The script
         // always bowls it towards +z, so it is the ground that turns
         turned: script.end === "B"
@@ -402,6 +402,68 @@ function buildCrane(surround, angle, radius, height) {
     surround.add(crane);
 }
 
+// A sponsor's name in its colours, drawn on a canvas of the given size as large as it will go
+function brandTexture(brand, width, height, canvas) {
+    const drawn = canvas || document.createElement("canvas");
+    drawn.width = width;
+    drawn.height = height;
+    const context = drawn.getContext("2d");
+    context.fillStyle = colourOf(brand.colour, "#ffffff");
+    context.fillRect(0, 0, width, height);
+    const name = String(brand.name || "").toUpperCase();
+    let size = height * .62;
+    context.font = "bold " + size + "px sans-serif";
+    const room = width * .92;
+    const measured = context.measureText(name).width;
+    if (measured > room) {
+        size *= room / measured;
+        context.font = "bold " + size + "px sans-serif";
+    }
+    context.fillStyle = colourOf(brand.trim, "#000000");
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(name, width / 2, height / 2 + size * .05);
+    const texture = new THREE.CanvasTexture(drawn);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    return texture;
+}
+
+// The sponsors' boards just beyond the rope, each sponsor's taking its turn along it, with gaps behind the sight
+// screens. Which sponsors they are is the server's to say (MomentGround.boards); the page only lays them out
+const BOARD = { width: 5, height: .8, depth: .12, gap: .3, behindRope: 1.6 };
+
+function buildBoards(surround, boards, rope) {
+    if (!boards.length) {
+        return;
+    }
+    const radius = rope + BOARD.behindRope;
+    const step = (BOARD.width + BOARD.gap) / radius;
+    // Nothing in front of the sight screens, which the batter must see the ball against
+    const screen = Math.atan2(6 + BOARD.width / 2, rope + 3.5);
+    const faces = boards.map(function (brand) {
+        const front = new THREE.MeshLambertMaterial({ map: brandTexture(brand, 512, 80) });
+        const plain = new THREE.MeshLambertMaterial({ color: colourOf(brand.colour, "#ffffff") });
+        return [plain, plain, plain, plain, front, plain];
+    });
+    const geometry = new THREE.BoxGeometry(BOARD.width, BOARD.height, BOARD.depth);
+    const count = Math.floor(2 * Math.PI / step);
+    let placed = 0;
+    for (let i = 0; i < count; i++) {
+        const angle = i * step;
+        const fromEnd = Math.min(angle, Math.abs(angle - Math.PI), 2 * Math.PI - angle);
+        if (fromEnd < screen) {
+            continue;
+        }
+        const board = new THREE.Mesh(geometry, faces[placed % faces.length]);
+        placed++;
+        board.position.set(radius * Math.sin(angle), BOARD.height / 2, radius * Math.cos(angle));
+        // Its front, +z, faces the middle
+        board.rotation.y = angle + Math.PI;
+        surround.add(board);
+    }
+}
+
 // Everything that depends on the ground: the outfield out to the stands, the rope at the boundary, the sight screens,
 // the stands with their crowd, the floodlights, and the trees beyond. It is built with bearing 0 towards +z, and
 // the stage turns it for a ball bowled towards the other end
@@ -436,6 +498,7 @@ function buildSurround(ground) {
         screen.position.set(0, 3, end * (rope + 3.5));
         surround.add(screen);
     });
+    buildBoards(surround, ground.boards || [], rope);
 
     const random = seeded(7);
     const people = ground.stands.reduce(function (sum, stand) {
@@ -795,6 +858,14 @@ function buildFigure(scene, kit) {
     chest.position.y = .29;
     chest.scale.z = .78;
     body.add(chest);
+    if (kit.sponsor) {
+        // The sponsor's name across the front of the shirt, bent a little round the chest
+        const front = new THREE.Mesh(new THREE.CylinderGeometry(.168, .168, .1, 12, 1, true, -.85, 1.7),
+                kit.sponsor);
+        front.position.y = .36;
+        front.scale.z = .8;
+        body.add(front);
+    }
     const head = new THREE.Group();
     head.position.y = BODY.head;
     body.add(head);
@@ -2088,6 +2159,8 @@ export function createStage(container) {
         batting: new THREE.MeshLambertMaterial({ color: PLAIN.batting }),
         fielding: new THREE.MeshLambertMaterial({ color: PLAIN.fielding }),
         battingShirt: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
+        battingSponsor: new THREE.MeshLambertMaterial({ visible: false }),
+        fieldingSponsor: new THREE.MeshLambertMaterial({ visible: false }),
         battingLegs: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
         fieldingShirt: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
         fieldingLegs: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
@@ -2097,14 +2170,15 @@ export function createStage(container) {
     };
     const fielderKit = {
         shirt: colours.fieldingShirt, legs: colours.fieldingLegs, skin: colours.skin, boots: colours.boots,
-        cap: colours.fielding, dark: colours.dark
+        cap: colours.fielding, dark: colours.dark, sponsor: colours.fieldingSponsor
     };
     const batterKit = Object.assign({}, fielderKit, {
-        shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
+        shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting, sponsor: colours.battingSponsor, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
         sticker: PLAIN.batting, sleeves: true
     });
     const umpireKit = Object.assign({}, fielderKit, {
-        shirt: colours.coat, legs: colours.dark, cap: colours.hat, hat: "wide", boots: colours.dark, sleeves: true
+        shirt: colours.coat, legs: colours.dark, cap: colours.hat, hat: "wide", boots: colours.dark, sleeves: true,
+        sponsor: null
     });
     const figures = {
         bowler: buildFigure(scene, fielderKit),
@@ -2125,7 +2199,8 @@ export function createStage(container) {
     function seasonal() {
         if (!season) {
             const squadKit = Object.assign({}, fielderKit, {
-                shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting
+                shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting,
+                sponsor: colours.battingSponsor
             });
             season = { squad: [], trophies: { LEAGUE: buildTrophy("LEAGUE"), CUP: buildTrophy("CUP") },
                 confetti: buildConfetti(), dressed: null };
@@ -2357,7 +2432,8 @@ export function createStage(container) {
         const setting = options && options.setting || null;
         const ground = groundOf(script, setting);
         // The sky, the light and the end change during a match, and none of them changes what is built
-        const built = JSON.stringify([ground.boundaryM, ground.stands, ground.floodlights, ground.crowd]);
+        const built = JSON.stringify([ground.boundaryM, ground.stands, ground.floodlights, ground.crowd,
+            ground.boards]);
         if (built !== surroundOf) {
             if (surround) {
                 scene.remove(surround);
@@ -2391,8 +2467,28 @@ export function createStage(container) {
             colours[side + "Shirt"].color.set(colourOf(kit.shirt, PLAIN.whites));
             colours[side + "Legs"].color.set(colourOf(kit.trousers, PLAIN.whites));
             colours[side].color.set(colourOf(kit.cap, PLAIN[side]));
+            dressSponsor(colours[side + "Sponsor"], kit.sponsor);
         });
         return ground;
+    }
+
+    // Writes a side's sponsor on its shirts, or takes it off when it has none. The name is only drawn again when it
+    // changes, which is once a match
+    function dressSponsor(material, sponsor) {
+        const said = sponsor && sponsor.name ? JSON.stringify(sponsor) : "";
+        if (material.userData.said === said) {
+            return;
+        }
+        material.userData.said = said;
+        if (material.map) {
+            material.map.dispose();
+            material.map = null;
+        }
+        if (said) {
+            material.map = brandTexture(sponsor, 288, 96);
+        }
+        material.visible = !!said;
+        material.needsUpdate = true;
     }
 
     // Puts everything where it is at a time in the script, and films it

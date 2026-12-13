@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -10,10 +11,13 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
+import org.merrihurst.subtletungsten.league.finance.SlotType;
+import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
@@ -47,6 +51,10 @@ public class CareerOccasions implements Occasions {
     /** How much of a crowd is the visitors' when the clubs aren't rivals, and how much more for each point of rivalry. */
     private static final double AWAY_SHARE = 0.1;
     private static final double AWAY_SHARE_PER_RIVALRY = 0.03;
+
+    /** The slots whose sponsors a club puts on its boards, the one that pays for the boards first. */
+    private static final List<SlotType> ON_BOARDS = List.of(SlotType.BOUNDARY_BOARDS, SlotType.SHIRT,
+            SlotType.GROUND_NAME, SlotType.T20_SHIRT, SlotType.KIT);
 
     private final CareerRepository careers;
     private final ClubRepository clubs;
@@ -111,8 +119,11 @@ public class CareerOccasions implements Occasions {
         String player = match.playerTeam().name();
         boolean usersClubAtHome = career.userClub().isPresent() && career.userClub().getAsInt() == home;
         boolean playerAtHome = player.equals(homeClub.name()) || (!player.equals(awayClub.name()) && usersClubAtHome);
-        Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim());
-        Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim());
+        boolean t20 = fixture.format() == CompetitionFormat.T20;
+        Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim(),
+                shirtSponsor(career, home, t20));
+        Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim(),
+                shirtSponsor(career, away, t20));
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
                 playerAtHome ? awayColours : homeColours, dayNight, FixtureStakes.of(career, fixture));
     }
@@ -126,7 +137,33 @@ public class CareerOccasions implements Occasions {
     static MomentGround dressed(Career career, int owner, Ground ground, double fill, boolean lit, Crowd crowd) {
         return new MomentGround(ground.boundaryMetres(),
                 Stands.around(ground.boundaryMetres(), stands(career, owner, ground, fill)),
-                !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null);
+                !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null,
+                boards(career, owner));
+    }
+
+    /**
+     * @param owner the club whose ground it is, or 0 for the cup's headquarters, which has no sponsors
+     * @return the sponsors round its rope this season
+     */
+    static List<Brand> boards(Career career, int owner) {
+        return ON_BOARDS.stream().map(type -> career.money().sponsor(owner, type, career.season()))
+                .flatMap(Optional::stream).distinct().map(CareerOccasions::brand).toList();
+    }
+
+    /**
+     * @param t20 whether it's a T20, which a club plays in a shirt of its own when it has sold that shirt's front
+     * @return whose name is on a club's shirts this season, or {@code null} if nobody's is
+     */
+    static Brand shirtSponsor(Career career, int clubId, boolean t20) {
+        Optional<String> shirt = career.money().sponsor(clubId, SlotType.SHIRT, career.season());
+        Optional<String> sponsor = t20
+                ? career.money().sponsor(clubId, SlotType.T20_SHIRT, career.season()).or(() -> shirt) : shirt;
+        return sponsor.map(CareerOccasions::brand).orElse(null);
+    }
+
+    private static Brand brand(String sponsor) {
+        SponsorProfile.Badge badge = SponsorProfile.of(sponsor).badge();
+        return new Brand(sponsor, badge.colour(), badge.trim());
     }
 
     /**
