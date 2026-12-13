@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.repository.ClubRepository;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -91,12 +92,13 @@ final class Weekly {
             prepared.put(o.fixtureId(), o.result());
             preparedHurt.put(o.fixtureId(), o.injured());
         });
+        career.decided().forEach(d -> {
+            prepared.put(d.result().fixtureId(), d.result());
+            preparedHurt.put(d.result().fixtureId(), d.injured());
+        });
 
-        Map<Integer, LeaguePlayer> everyone = new HashMap<>();
-        career.market().players().forEach(p -> everyone.put(p.id(), p));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
-        Map<Integer, Long> medical = new HashMap<>();
-        career.money().staff().forEach((club, staff) -> medical.put(club, staff.medical()));
+        Map<Integer, LeaguePlayer> everyone = everyone(career);
+        Map<Integer, Long> medical = medical(career);
 
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
@@ -128,20 +130,100 @@ final class Weekly {
             }
         }
 
-        List<FixtureResult> slim = new ArrayList<>(career.competition().results());
+        // Those decided ahead are taken out and put back with the rest, so the results are in the order they'd have
+        // been in had the whole week been played now
+        List<FixtureResult> slim = new ArrayList<>(career.withoutDecided().competition().results());
         full.values().forEach(r -> slim.add(r.slim()));
         Competition competition = career.competition().withResults(slim);
         career = career.withSquads(career.squads().withConditions(conditions).withRecords(records)
                         .withDesk(career.squads().desk().afterPlaying(fixtures)))
                 .withCompetition(competition)
                 .withOwn(career.own().stream().filter(o -> fixtures.stream().noneMatch(f -> f.id() == o.fixtureId()))
-                        .toList());
+                        .toList())
+                .withDecided(List.of());
 
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals);
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
+    }
+
+    /**
+     * Plays what of the career's week doesn't wait on the given fixtures, which are the user's, so that the other
+     * clubs' results are known while the user plays theirs. What's played is exactly what {@link #play} would play
+     * later, which then takes it as it is: so a fixture is left to wait too if a club in it has played earlier in the
+     * week in one that waits, or has had its injuries drawn after one that waits on the same day, as the injuries of a
+     * day are drawn from one generator in fixture order. Either would change the players the club comes to it with.
+     * <p>
+     * The week's business is done first, as {@link #play} does it, so that clubs pick from the players they'll have,
+     * but it's only looked at: {@link #play} does it again, and tells of it. It draws from the career's own generators,
+     * so it comes out the same both times, and it costs little beside the cricket.
+     *
+     * @param waiting the ids of the fixtures whose results aren't known yet
+     * @return the fixtures decided, in the order they're played
+     */
+    List<DecidedFixture> decideAhead(Career start, Set<Long> waiting) {
+        int season = start.season();
+        int week = start.week();
+        Career career = WeeklyMarket.business(start, week, new ArrayList<>(), new ArrayList<>());
+        MarketBook book = MarketBook.open(career.market(), week);
+        Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, choices::of);
+        Map<Integer, LeaguePlayer> everyone = everyone(career);
+        Map<Integer, Long> medical = medical(career);
+        Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
+
+        // The clubs whose players' conditions can't be known until what waits has been played
+        Set<Integer> unsettled = new HashSet<>();
+        List<DecidedFixture> decided = new ArrayList<>();
+        Map<Integer, List<Fixture>> days = new TreeMap<>(career.competition().fixtures().stream()
+                .filter(f -> f.week() == week).sorted(Comparator.comparingLong(Fixture::id))
+                .collect(Collectors.groupingBy(SeasonDays::start)));
+        for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
+            List<Fixture> todo = day.getValue().stream().filter(f -> !waiting.contains(f.id())
+                    && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
+            List<PlayedFixture> played = simulator.playAll(todo.stream()
+                    .map(f -> matchmaking.setup(f, conditions)).toList());
+            Map<Long, PlayedFixture> byId = new HashMap<>();
+            for (int i = 0; i < todo.size(); i++) {
+                byId.put(todo.get(i).id(), played.get(i));
+            }
+            RandomGenerator injuries = Streams.of(career.seed(), Purpose.INJURIES, season, week, day.getKey());
+            boolean inOrder = true;
+            for (Fixture fixture : day.getValue()) {
+                PlayedFixture playedFixture = byId.get(fixture.id());
+                if (playedFixture != null) {
+                    // Its result is settled even after one that waits, as the day's injuries are drawn after play;
+                    // only those, which play draws again in order, can't be known yet
+                    decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
+                }
+                if (playedFixture == null || !inOrder) {
+                    inOrder = false;
+                    unsettled.add(fixture.homeClubId());
+                    unsettled.add(fixture.awayClubId());
+                    continue;
+                }
+                FixtureResult result = playedFixture.result();
+                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result);
+                conditions.clear();
+                conditions.putAll(after);
+                injure(conditions, everyone, result, playedFixture.injured(), medical, injuries);
+            }
+        }
+        return decided;
+    }
+
+    private static Map<Integer, LeaguePlayer> everyone(Career career) {
+        Map<Integer, LeaguePlayer> everyone = new HashMap<>();
+        career.market().players().forEach(p -> everyone.put(p.id(), p));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
+        return everyone;
+    }
+
+    private static Map<Integer, Long> medical(Career career) {
+        Map<Integer, Long> medical = new HashMap<>();
+        career.money().staff().forEach((club, staff) -> medical.put(club, staff.medical()));
+        return medical;
     }
 
     /**

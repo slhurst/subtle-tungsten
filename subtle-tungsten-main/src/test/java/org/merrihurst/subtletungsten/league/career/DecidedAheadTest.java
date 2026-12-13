@@ -1,0 +1,97 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * The other clubs' fixtures of the user's week, which are played as soon as the week stops for the user's, so that
+ * their results are known while the user plays.
+ */
+class DecidedAheadTest {
+
+    private static Career atFirstFixture() {
+        Advance advance = Worlds.QUICK.advance(Worlds.founded(), _ -> Optional.empty());
+        assertInstanceOf(Decision.OwnFixture.class, advance.decision());
+        return advance.career();
+    }
+
+    private static Map<Long, Fixture> fixtures(Career career) {
+        return career.competition().fixtures().stream().collect(Collectors.toMap(Fixture::id, Function.identity()));
+    }
+
+    @Test
+    void theOtherClubsResultsAreInTheTablesWhileTheUsersFixtureWaits() {
+        Career waiting = atFirstFixture();
+        int club = waiting.userClub().orElseThrow();
+        Map<Long, Fixture> fixtures = fixtures(waiting);
+        assertFalse(waiting.decided().isEmpty());
+        Set<Long> results = waiting.competition().results().stream().map(FixtureResult::fixtureId)
+                .collect(Collectors.toSet());
+        for (DecidedFixture decided : waiting.decided()) {
+            Fixture fixture = fixtures.get(decided.result().fixtureId());
+            assertEquals(waiting.week(), fixture.week());
+            assertFalse(fixture.involves(club), "the user's own fixture waits for them");
+            assertTrue(results.contains(fixture.id()), "its result is shown");
+        }
+        Fixture decided = fixtures.get(waiting.decided().getFirst().result().fixtureId());
+        Standing standing = Tables.of(waiting, decided.division()).standingOf(decided.homeClubId());
+        assertTrue(standing.played() >= 1, "the tables count it");
+    }
+
+    @Test
+    void continuingWhileTheUserWaitsDecidesNothingAgain() {
+        Career waiting = atFirstFixture();
+        Advance again = Worlds.QUICK.advance(waiting, _ -> Optional.empty());
+        assertEquals(waiting, again.career());
+    }
+
+    @Test
+    void theWeekPlaysAsItWouldHaveWithoutDecidingAhead() {
+        Career career = Worlds.founded();
+        boolean someWaitedOnAnother = false;
+        for (int stop = 0; stop < 40 && career.week() <= 10; stop++) {
+            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            career = advance.career();
+            if (!(advance.decision() instanceof Decision.OwnFixture own)) {
+                continue;
+            }
+            Career ahead = career;
+            int club = ahead.userClub().orElseThrow();
+            long others = ahead.competition().fixtures().stream()
+                    .filter(f -> f.week() == ahead.week() && !f.involves(club)).count();
+            someWaitedOnAnother |= ahead.decided().size() < others;
+
+            Advance decided = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead, own.fixture().id()),
+                    _ -> Optional.empty());
+            Advance afresh = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead.withoutDecided(), own.fixture().id()),
+                    _ -> Optional.empty());
+            assertEquals(afresh.played(), decided.played(), "week " + ahead.week());
+            assertEquals(afresh.career().competition(), decided.career().competition(), "week " + ahead.week());
+            assertEquals(afresh.career().squads(), decided.career().squads(), "week " + ahead.week());
+            // Another fixture of the user's may hold the week up still
+            assertEquals(decided.decision() instanceof Decision.OwnFixture, !decided.career().decided().isEmpty(),
+                    "the week takes them in once it's played");
+            career = Worlds.QUICK.simulateOwn(ahead, own.fixture().id());
+        }
+        assertTrue(someWaitedOnAnother, "a club that plays the user's opponents' later fixtures waits too");
+    }
+
+    @Test
+    void takingAnotherJobTakesBackWhatWasDecided() {
+        Career waiting = atFirstFixture();
+        Career resigned = Worlds.QUICK.resign(waiting);
+        assertTrue(resigned.decided().isEmpty());
+        Set<Long> ahead = waiting.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
+        assertTrue(resigned.competition().results().stream().noneMatch(r -> ahead.contains(r.fixtureId())));
+    }
+}

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.DecidedFixture;
 import org.merrihurst.subtletungsten.league.career.Desk;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
@@ -14,6 +15,10 @@ import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -58,8 +63,12 @@ class CareerStateRoundTripTest {
         Commerce commerce = new Commerce(Map.of(club, new TicketPrices(19, 25, 25)), List.of(
                 new Commerce.OpenOffer(club, season.season(), 3, offer, true)), List.of(new Commerce.Declined(club, season.season(), offer.slot())),
                 Map.of(9L, new Commerce.Crowd(800, 1_000, List.of(900, 700))));
+        FixtureResult ahead = new FixtureResult(9, Outcome.HOME_WIN, new SideScore(200, 4, 120),
+                new SideScore(150, 10, 120), List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0)),
+                "Kent won by 50 runs", 1);
         return season.withSquads(season.squads().withDesk(desk))
-                .withMoney(season.money().withFinances(finances).withCommerce(commerce));
+                .withMoney(season.money().withFinances(finances).withCommerce(commerce))
+                .withDecided(List.of(new DecidedFixture(ahead, java.util.Set.of(1))));
     }
 
     @Test
@@ -92,6 +101,7 @@ class CareerStateRoundTripTest {
         ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
         ((ObjectNode) root.get("management")).remove(List.of("jobs", "seasons"));
         ((ObjectNode) root.get("squads")).remove("desk");
+        root.remove("decided");
         ((ObjectNode) root.get("money")).remove("commerce");
         for (JsonNode honour : root.get("competition").get("honours")) {
             ((ObjectNode) honour).remove("review");
@@ -110,6 +120,7 @@ class CareerStateRoundTripTest {
         assertTrue(read.management().seasons().isEmpty());
         assertEquals(Desk.EMPTY, read.squads().desk());
         assertEquals(Commerce.NONE, read.money().commerce());
+        assertTrue(read.decided().isEmpty());
         assertTrue(read.competition().honours().stream().allMatch(h -> h.review() == null));
         assertEquals(career.competition().honours().size(), read.competition().honours().size());
         List<BankLoan> loans = read.money().finances().get(career.userClub().orElseThrow()).loans();

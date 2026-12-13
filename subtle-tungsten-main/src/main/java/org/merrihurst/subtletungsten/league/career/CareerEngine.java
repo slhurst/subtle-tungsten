@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.OptionalInt;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -195,7 +196,7 @@ public final class CareerEngine {
             Blocked blocked = blocked(career, matches);
             career = blocked.career();
             if (blocked.decision() != null) {
-                return new Advance(career, blocked.decision(), played);
+                return new Advance(decidedAhead(career), blocked.decision(), played);
             }
             // Read after blocked, which has taken in the result of a match of the user's that's over
             boolean ownWeek = !own(career).isEmpty();
@@ -365,6 +366,25 @@ public final class CareerEngine {
     }
 
     /**
+     * Plays as much of the week as doesn't wait on the user's fixtures, once, so that the other clubs' results are in
+     * the tables and on the fixtures page while the user plays theirs, rather than only once the week is over. The
+     * week takes them as they are, so they're what it would have played anyway, unless the user does business with
+     * one of those clubs before the week is played: the fixtures have been played by then, as one of the user's own
+     * would have been, and stand.
+     */
+    private Career decidedAhead(Career career) {
+        if (!career.decided().isEmpty()) {
+            return career;
+        }
+        Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
+        List<DecidedFixture> decided = new Weekly(repository, simulator, choicesFor(career), observer)
+                .decideAhead(career, waiting);
+        List<FixtureResult> results = new ArrayList<>(career.competition().results());
+        decided.forEach(d -> results.add(d.result().slim()));
+        return career.withCompetition(career.competition().withResults(results)).withDecided(decided);
+    }
+
+    /**
      * @return the fixtures this week involving the user's club, in the order they're played
      */
     List<Fixture> own(Career career) {
@@ -490,7 +510,7 @@ public final class CareerEngine {
 
     public Career accept(Career career, int clubId) {
         Set<Long> played = career.competition().results().stream().map(FixtureResult::fixtureId)
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(Collectors.toSet());
         int leagueMatches = (int) career.competition().fixtures().stream()
                 .filter(f -> !f.isCup() && f.involves(clubId) && played.contains(f.id())).count();
         return jobs(career, JobMarket.accept(career.management(), clubId, career.week(), leagueMatches));
@@ -504,6 +524,7 @@ public final class CareerEngine {
         List<NewsItem> news = new ArrayList<>();
         WeeklyBoards.jobNews(career, new Clubs(repository, career), update.events(), career.week(), news,
                 new ArrayList<>());
-        return career.withManagement(update.state()).withNews(news).withOwn(List.of());
+        // What was played ahead waited on fixtures that may no longer be the user's, so it's taken back
+        return career.withoutDecided().withManagement(update.state()).withNews(news).withOwn(List.of());
     }
 }
