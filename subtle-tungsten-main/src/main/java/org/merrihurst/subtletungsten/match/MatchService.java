@@ -264,7 +264,7 @@ public class MatchService {
 
     /**
      * A page showing an appeal that play is waiting on has shown its ball only as the umpire gave it, and without its
-     * moment, which is {@linkplain InningsView#replayBalls held back} until the decision is settled. Once it is, by a
+     * moment, which is {@linkplain InningsView#overBalls held back} until the decision is settled. Once it is, by a
      * review or by letting the decision stand, the ball is one the page hasn't shown: it may have become a review,
      * with a verdict the page has yet to play.
      *
