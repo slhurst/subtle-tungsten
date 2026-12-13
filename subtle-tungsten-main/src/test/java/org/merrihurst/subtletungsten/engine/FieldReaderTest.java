@@ -100,5 +100,6 @@ class FieldReaderTest {
                 () -> FieldReader.read(standard, null, MatchType.TEST, NEUTRAL, NEW));
         assertThrows(NullPointerException.class,
                 () -> FieldReader.read(standard, standard, MatchType.TEST, null, NEW));
+        assertThrows(NullPointerException.class, () -> FieldReader.read(standard, standard, null, NEUTRAL, NEW));
     }
 }

@@ -716,7 +716,8 @@ final class BallOdds {
          * something up for what it gains, and the better the batter at what it asks of them, the more it gains:
          * running for working the singles, aggression for hitting over the top, and defence for soft hands.
          * <p>
-         * Working the singles scores off more balls and gets out less, but sends fewer to the rope. Hitting over the
+         * Working the singles scores off more balls but sends fewer to the rope, and is out no more often than
+         * usual: the wickets it saves come from aiming away from the ring's catchers. Hitting over the
          * top finds more boundaries and is caught more often. Soft hands get out less and score less. Where the batter
          * aims (see {@code Strokeplay}) adds to the singles and the boundaries when the ball lands, as the gaps they
          * aim at have nobody to stop it.

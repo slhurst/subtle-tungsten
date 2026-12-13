@@ -41,6 +41,7 @@ public final class FieldReader {
                                     int ballsFaced) {
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(standard, "standard");
+        Objects.requireNonNull(matchType, "matchType");
         Objects.requireNonNull(instruction, "instruction");
         int catchers = count(field, Depth.CLOSE) - count(standard, Depth.CLOSE);
         int outfield = count(field, Depth.DEEP) - count(standard, Depth.DEEP);

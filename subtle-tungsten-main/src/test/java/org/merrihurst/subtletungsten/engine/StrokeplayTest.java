@@ -104,6 +104,20 @@ class StrokeplayTest {
     }
 
     @Test
+    void aZoneNoShotGoesToStaysEmptyHoweverOpen() {
+        int[] weights = new int[Zone.values().length];
+        weights[Zone.COVER.ordinal()] = 5;
+        for (FieldReading reading : FieldReading.values()) {
+            int[] aimed = Strokeplay.gaps(weights, FIELD, reading);
+            for (Zone zone : Zone.values()) {
+                if (zone != Zone.COVER) {
+                    assertEquals(0, aimed[zone.ordinal()], reading + " " + zone);
+                }
+            }
+        }
+    }
+
+    @Test
     void otherReadingsAimWhereTheLineAndLengthSend() {
         int[] weights = ShotZones.shots(null, BattingHand.RIGHT, 80);
         assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.NONE));
