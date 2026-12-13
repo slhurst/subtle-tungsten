@@ -219,10 +219,10 @@ public class MainController {
     /**
      * The XI selection page.
      *
-     * @param token   identifies the form, so that submitting it twice starts one match
+     * @param token     identifies the form, so that submitting it twice starts one match
      * @param groundKey the key of the ground chosen, which the form sends on
-     * @param outlook the ground, pitch and weather the match will start in, which the ground and token decide
-     * @param error   why the XI submitted was refused, if it was
+     * @param outlook   the ground, pitch and weather the match will start in, which the ground and token decide
+     * @param error     why the XI submitted was refused, if it was
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
                         List<Player> oppositionXi, MatchType type, String groundKey, Outlook outlook,

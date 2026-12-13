@@ -773,7 +773,7 @@ class MatchFlowIntegrationTest {
         // Once tossed, it keeps the XI it has
         HttpResponse<String> late = liz.post("/selectXI", form);
         assertEquals("matchId=1&kept=true", late.uri().getQuery());
-        assertTrue(late.body().contains("it keeps the XI you confirmed first"));
+        assertTrue(late.body().contains("it keeps the XI, format and ground you confirmed first"));
         assertEquals("matchId=1", liz.post("/selectXI", changedForm).uri().getQuery());
 
         List<String> bowlers = bowlerNames(liz.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").body());

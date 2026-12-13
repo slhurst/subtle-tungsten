@@ -88,7 +88,7 @@ public class StandaloneGrounds {
             return Optional.empty();
         }
         // By its rope as well as its name, so that a ground that has changed since, such as in a career, isn't taken
-        // for the one the static data has
+        // for the one the static data has. No two grounds share both, and if two ever did, the first's stands would do
         return grounds().filter(g -> g.name().equals(ground.name())
                 && Boundary.round(g.boundaryMetres()).equals(ground.boundary())).findFirst().map(g -> {
             int rope = Math.max(MomentBall.MIN_BOUNDARY_M, (int) Math.round(ground.boundary().meanM()));

@@ -125,6 +125,19 @@ class MatchSetupTest extends MatchFixture {
     }
 
     @Test
+    void aFormResubmittedWithAnotherGroundAfterTheTossKeepsTheFirst() {
+        UUID form = UUID.randomUUID();
+        Match first = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY);
+        setup.toss(client, first.id(), Toss.Coin.HEADS);
+
+        Match kept = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY, ROAD_GROUND);
+
+        assertEquals(MatchGround.NEUTRAL, kept.ground());
+        assertEquals(first.surface(), kept.surface());
+        assertFalse(MatchSetup.sameFixture(kept, you, them, MatchType.FOUR_DAY, ROAD_GROUND), "so the page says so");
+    }
+
+    @Test
     void aMatchWithoutAFormIsAtTheGroundChosenToo() {
         assertEquals(ROAD_GROUND.ground(),
                 setup.createMatch(client, null, you, them, MatchType.TWENTY_OVER, ROAD_GROUND).ground());
