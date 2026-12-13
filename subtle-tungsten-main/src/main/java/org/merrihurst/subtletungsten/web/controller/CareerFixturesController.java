@@ -6,13 +6,16 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
+import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -22,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -33,11 +37,20 @@ public class CareerFixturesController {
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubRepository clubs;
+    private final GroundstaffService groundstaff;
 
-    public CareerFixturesController(ClientSession clientSession, CareerService careers, ClubRepository clubs) {
+    public CareerFixturesController(ClientSession clientSession, CareerService careers, ClubRepository clubs,
+                                    GroundstaffService groundstaff) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.clubs = clubs;
+        this.groundstaff = groundstaff;
+    }
+
+    /**
+     * One of the user's fixtures, with the pitch they could ask for if it's at their ground and still to be prepared.
+     */
+    public record OwnLine(Line line, boolean askable, List<CareerStadiumController.ChoiceView> choices) {
     }
 
     /**
@@ -53,7 +66,7 @@ public class CareerFixturesController {
      * A week's fixtures, with the way to the weeks either side, and the user's own for the season.
      */
     record FixturesPage(CareerPages.Menu menu, int shownWeek, int previousWeek, int nextWeek, boolean hasPrevious,
-                boolean hasNext, List<Line> weekLines, List<Line> ownLines, boolean anyOwn) {
+                boolean hasNext, List<Line> weekLines, List<OwnLine> ownLines, boolean anyOwn) {
     }
 
     @GetMapping("/career/fixtures")
@@ -74,10 +87,33 @@ public class CareerFixturesController {
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
         List<Line> weekLines = all.stream().filter(f -> f.week() == shown)
                 .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
-        List<Line> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
-                .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
+        List<OwnLine> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
+                .map(f -> own(career, f, crowded(line(f, names, results, mine), crowds.get(f.id())))).toList();
         return PageModel.view("careerFixtures", new FixturesPage(CareerPages.menu(CareerPages.Page.FIXTURES, career), shown,
                 shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines, own, !own.isEmpty()));
+    }
+
+    private static OwnLine own(Career career, Fixture fixture, Line line) {
+        int club = career.userClub().orElseThrow();
+        boolean askable = fixture.homeClubId() == club && Clubs.groundOwner(fixture) == club && !line.played()
+                && fixture.week() >= career.week() && career.own().stream().noneMatch(o -> o.fixtureId() == fixture.id());
+        if (!askable) {
+            return new OwnLine(line, false, List.of());
+        }
+        PitchType standing = career.groundstaff().requests().standing(club, fixture.format());
+        PitchType single = career.groundstaff().requests().single().get(fixture.id());
+        String none = standing == null ? "As it comes" : "As you usually ask (" + CareerStadiumController.pitch(standing)
+                .toLowerCase(Locale.UK) + ")";
+        return new OwnLine(line, true, CareerStadiumController.choices(single, none));
+    }
+
+    @PostMapping("/career/fixtures/pitch")
+    public ModelAndView askFor(@RequestParam("fixtureId") long fixtureId, @RequestParam("type") String type,
+                               HttpServletRequest request, HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        PitchType asked = CareerStadiumController.pitchType(type);
+        CareerMoney.change(() -> groundstaff.askFor(clientId, fixtureId, asked));
+        return new ModelAndView("redirect:/career/fixtures");
     }
 
     static Line line(Fixture fixture, Clubs names, Map<Long, FixtureResult> results, OptionalInt mine) {

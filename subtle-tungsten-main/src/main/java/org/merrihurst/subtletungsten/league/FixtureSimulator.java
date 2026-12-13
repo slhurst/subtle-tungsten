@@ -26,9 +26,11 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -147,6 +149,16 @@ public class FixtureSimulator {
      */
     public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, int seed) {
         return PitchPreparation.draw(leaning, keeping, Splits.of(seed).ground());
+    }
+
+    /**
+     * @return the pitch a groundsperson prepares at a ground of this leaning when asked for one, as {@link #play}
+     * draws it
+     * @param groundsperson who prepares it, or {@code null} for no one
+     */
+    public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, PitchRequest request,
+                                         Groundsperson groundsperson, int seed) {
+        return PitchPreparation.draw(leaning, request, groundsperson, keeping, Splits.of(seed).ground());
     }
 
     /**
@@ -334,7 +346,8 @@ public class FixtureSimulator {
             this.injuryRandom = formRandom.split();
             this.tieRandom = formRandom.split();
             this.surface = setup.influences().pitch()
-                    ? PitchPreparation.draw(setup.pitchLeaning(), setup.groundkeeping(), groundRandom)
+                    ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),
+                            setup.groundkeeping(), groundRandom)
                     : PitchPreparation.draw(pitchRandom);
             for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
                 Double carried = setup.tiredness().get(player.id());

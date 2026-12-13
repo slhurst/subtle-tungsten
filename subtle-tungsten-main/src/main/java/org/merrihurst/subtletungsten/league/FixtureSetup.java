@@ -6,7 +6,9 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.HashSet;
@@ -29,11 +31,16 @@ import java.util.stream.Stream;
  * @param ground       where it's played, which the match keeps. It changes nothing about how the fixture plays yet
  * @param groundkeeping how well the ground is kept, which shapes its pitch and how long rain holds play up.
  *                     {@link Groundkeeping#STANDARD} draws as before groundstaff were counted
+ * @param pitchRequest what the home club asked its groundsperson for
+ * @param groundsperson the head groundsperson who prepares the pitch, or {@code null} if the ground has none, as a
+ *                      neutral one hasn't
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
                            Influences influences, Map<Integer, Double> tiredness, Injuries injuries,
-                           MatchGround ground, Groundkeeping groundkeeping) {
+                           MatchGround ground, Groundkeeping groundkeeping, PitchRequest pitchRequest,
+                           Groundsperson groundsperson) {
     public FixtureSetup {
+        pitchRequest = pitchRequest == null ? PitchRequest.AS_IT_COMES : pitchRequest;
         Objects.requireNonNull(fixture, "fixture");
         Objects.requireNonNull(home, "home");
         Objects.requireNonNull(away, "away");
@@ -67,32 +74,51 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
     public static FixtureSetup of(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning,
                                   int seed) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF,
-                MatchGround.NEUTRAL, Groundkeeping.STANDARD);
+                MatchGround.NEUTRAL, Groundkeeping.STANDARD, PitchRequest.AS_IT_COMES, null);
+    }
+
+    /**
+     * A fixture whose pitch is prepared as it comes.
+     */
+    public FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
+                        Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
+                        Groundkeeping groundkeeping) {
+        this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
+                PitchRequest.AS_IT_COMES, null);
     }
 
     public FixtureSetup withInfluences(Influences influences) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping);
+                groundkeeping, pitchRequest, groundsperson);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping);
+                groundkeeping, pitchRequest, groundsperson);
     }
 
     public FixtureSetup withInjuries(Injuries injuries) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping);
+                groundkeeping, pitchRequest, groundsperson);
     }
 
     public FixtureSetup withGround(MatchGround ground) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping);
+                groundkeeping, pitchRequest, groundsperson);
     }
 
     public FixtureSetup withGroundkeeping(Groundkeeping groundkeeping) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping);
+                groundkeeping, pitchRequest, groundsperson);
+    }
+
+    /**
+     * @param newRequest       what the home club asks for
+     * @param newGroundsperson who prepares the pitch, or {@code null} for no one
+     */
+    public FixtureSetup withPitchRequest(PitchRequest newRequest, Groundsperson newGroundsperson) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping, newRequest, newGroundsperson);
     }
 
     /**

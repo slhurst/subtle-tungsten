@@ -6,7 +6,9 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -116,6 +118,36 @@ public final class Groundspeople {
     public static long severance(Career career, int clubId) {
         return career.groundstaff().contract(clubId)
                 .map(c -> GroundspersonMarket.severance(c, career.season(), career.week())).orElse(0L);
+    }
+
+    /**
+     * Sets what the user's club asks for in a format, unless a fixture's own request says otherwise.
+     *
+     * @param type the type to ask for, or {@code null} to take the pitch as it comes
+     */
+    public static Career askStanding(Career career, int clubId, CompetitionFormat format, PitchType type) {
+        Groundstaff staff = career.groundstaff();
+        return career.withGroundstaff(staff.withRequests(staff.requests().withStanding(clubId, format, type)));
+    }
+
+    /**
+     * Sets what the user's club asks for at one of its home fixtures still to be played.
+     *
+     * @param type the type to ask for, or {@code null} to go back to the standing request
+     * @throws IllegalArgumentException if it isn't such a fixture, or its match has been made and the pitch with it
+     */
+    public static Career askFor(Career career, int clubId, long fixtureId, PitchType type) {
+        Fixture fixture = career.competition().fixtures().stream().filter(f -> f.id() == fixtureId).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("There's no such fixture this season"));
+        if (fixture.homeClubId() != clubId || Clubs.groundOwner(fixture) != clubId) {
+            throw new IllegalArgumentException("That fixture isn't at your ground");
+        }
+        if (fixture.week() < career.week() || career.own().stream().anyMatch(o -> o.fixtureId() == fixtureId)
+                || career.competition().results().stream().anyMatch(r -> r.fixtureId() == fixtureId)) {
+            throw new IllegalArgumentException("The pitch for that fixture has been prepared");
+        }
+        Groundstaff staff = career.groundstaff();
+        return career.withGroundstaff(staff.withRequests(staff.requests().withSingle(fixtureId, type)));
     }
 
     private static String name(Groundstaff staff, GroundspersonContract contract) {

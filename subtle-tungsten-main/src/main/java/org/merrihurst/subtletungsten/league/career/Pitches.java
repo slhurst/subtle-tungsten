@@ -1,0 +1,126 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.groundspeople.PitchRequestRule;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
+import java.util.function.Supplier;
+
+/**
+ * How a fixture's pitch comes to be prepared: the ground's leaning and keeping, what its club asked for and who was
+ * asked. The
+ * user's club asks what the user has asked; any other asks by {@link PitchRequestRule}. A neutral venue, or a ground
+ * with no head groundsperson, takes its pitch as it comes.
+ * <p>
+ * It draws nothing, so the pitch is known before the sides are picked, and is the same each time it's worked out.
+ */
+public final class Pitches {
+
+    private Pitches() {
+    }
+
+    /**
+     * @param keeping       how well the ground is kept
+     * @param groundsperson who prepares it, or {@code null} for no one
+     */
+    public record Order(PitchType leaning, Groundkeeping keeping, PitchRequest request, Groundsperson groundsperson) {
+
+        /**
+         * @return the pitch prepared for a fixture of this seed
+         */
+        public PitchSurface surface(int seed) {
+            return FixtureSimulator.surfaceOf(leaning, keeping, request, groundsperson, seed);
+        }
+
+        /**
+         * @return the setup with this order's request and groundsperson
+         */
+        public FixtureSetup onto(FixtureSetup setup) {
+            return setup.withGroundkeeping(keeping).withPitchRequest(request, groundsperson);
+        }
+    }
+
+    public static Order of(Career career, Clubs clubs, Fixture fixture) {
+        return of(career, clubs, fixture, () -> squads(career));
+    }
+
+    /**
+     * @param squads every club's players, which are worked out only if the computer's rule needs them
+     */
+    private static Order of(Career career, Clubs clubs, Fixture fixture, Supplier<Map<Integer, List<Player>>> squads) {
+        int owner = Clubs.groundOwner(fixture);
+        PitchType leaning = clubs.ground(owner).pitchLeaning();
+        Groundkeeping keeping = clubs.groundkeeping(fixture);
+        boolean neutral = owner != fixture.homeClubId();
+        Groundsperson groundsperson = neutral ? null : career.groundstaff().employedBy(owner).orElse(null);
+        if (groundsperson == null) {
+            return new Order(leaning, keeping, PitchRequest.AS_IT_COMES, null);
+        }
+        return new Order(leaning, keeping, request(career, fixture, owner, squads), groundsperson);
+    }
+
+    private static PitchRequest request(Career career, Fixture fixture, int club,
+                                        Supplier<Map<Integer, List<Player>>> squads) {
+        OptionalInt user = career.userClub();
+        if (user.isPresent() && user.getAsInt() == club) {
+            return career.groundstaff().requests().of(club, fixture.id(), fixture.format());
+        }
+        Map<Integer, List<Player>> all = squads.get();
+        return PitchRequestRule.request(fixture.format(), squad(career, all, club),
+                squad(career, all, fixture.awayClubId()), recentFill(career, club));
+    }
+
+    private static List<Player> squad(Career career, Map<Integer, List<Player>> squads, int club) {
+        return career.world().amateurRoster(club)
+                .map(r -> r.players().stream().map(LeaguePlayer::player).toList())
+                .orElseGet(() -> squads.getOrDefault(club, List.of()));
+    }
+
+    /**
+     * @return every contracted player, by club
+     */
+    private static Map<Integer, List<Player>> squads(Career career) {
+        Map<Integer, Integer> clubOf = new HashMap<>();
+        for (Contract contract : career.market().contracts()) {
+            clubOf.put(contract.playerId(), contract.clubId());
+        }
+        Map<Integer, List<Player>> squads = new HashMap<>();
+        for (LeaguePlayer player : career.market().players()) {
+            Integer club = clubOf.get(player.id());
+            if (club != null) {
+                squads.computeIfAbsent(club, _ -> new ArrayList<>()).add(player.player());
+            }
+        }
+        return squads;
+    }
+
+    private static OptionalDouble recentFill(Career career, int club) {
+        return career.money().fills().getOrDefault(club, List.of()).stream().mapToDouble(Double::doubleValue)
+                .average();
+    }
+
+    /**
+     * @return the orders for every one of the fixtures, by fixture id
+     */
+    static Map<Long, Order> of(Career career, Clubs clubs, List<Fixture> fixtures) {
+        Map<Integer, List<Player>> squads = squads(career);
+        Map<Long, Order> orders = new HashMap<>();
+        fixtures.forEach(f -> orders.put(f.id(), of(career, clubs, f, () -> squads)));
+        return orders;
+    }
+}

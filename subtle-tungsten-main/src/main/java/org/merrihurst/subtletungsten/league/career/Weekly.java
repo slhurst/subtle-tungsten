@@ -68,7 +68,8 @@ final class Weekly {
         this.simulator = simulator;
         this.choices = choices;
         this.money = new WeeklyMoney(repository, simulator, observer);
-        this.steps = List.of(new ResultsNews(), money, cup, new WeeklyBoards(), new WeeklyStadiums());
+        this.steps = List.of(new WeeklyPitches(), new ResultsNews(), money, cup, new WeeklyBoards(),
+                new WeeklyStadiums());
     }
 
     /**
@@ -103,6 +104,12 @@ final class Weekly {
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, choices::of);
+        // Ordered from the same career the fixtures are set up from, so the step that keeps the groundspeople's records
+        // sees the orders the pitches were prepared to, whatever the week changes afterwards
+        Map<Long, Pitches.Order> pitches = new HashMap<>(Pitches.of(career, clubs, fixtures));
+        // The user's own were prepared before the week's business, as the pick page showed them
+        pitches.putAll(Pitches.of(start, new Clubs(repository, start), fixtures.stream()
+                .filter(f -> start.own().stream().anyMatch(o -> o.fixtureId() == f.id())).toList()));
         Map<Long, FixtureResult> full = new TreeMap<>();
 
         Map<Integer, List<Fixture>> days = new TreeMap<>(fixtures.stream()
@@ -142,7 +149,8 @@ final class Weekly {
                         .toList())
                 .withDecided(List.of());
 
-        WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals);
+        WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
+                pitches);
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
