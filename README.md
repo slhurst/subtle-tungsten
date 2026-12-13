@@ -254,6 +254,12 @@ shows the picture, which starts hidden on a narrow screen. Wickets, fours and si
 movement if the system asks for reduced motion. The Sound switch by the picture, off until you turn it on, adds bat,
 crowd and stumps noises, synthesised in the browser. The browser remembers it.
 
+The balls that matter are played in 3D for a few seconds, over the picture of the ground (or over the scoreboard when
+the picture is hidden), before their result is shown. "3D moments" beside the Sound switch chooses how many: off, big
+moments (the default), or every wicket and six. Skip, or the S key, ends one, and its own buttons make it fill the
+window. None is played at the instant replay speed, when the system asks for reduced motion, or in a browser without
+WebGL, where the page plays as it did before. `docs/3d-moments.md` has the plan.
+
 ### Batting aggression
 
 When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter

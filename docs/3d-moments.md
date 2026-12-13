@@ -25,11 +25,13 @@ of 596 dismissals and boundaries needed the ball moved more than 15 cm from wher
 
 Step 3 is built: the stage (`static/moments3d.js`, `createStage`) plays any script in the contract's shape, with its
 figures, poses, bat and cameras, and the development page (`/dev/moments` under the `dev` profile) plays a made-up
-script of each kind. The pitch's marks aren't drawn yet, because a script doesn't carry them, and nothing in a match
-plays a moment until the rest of step 4.
+script of each kind. The pitch's marks aren't drawn yet, because a script doesn't carry them.
 
-The server half of step 4 is built: a moment's script is sent on its ball (`InningsView.replayBalls`), cut down to
-what the page asking will play (`MomentScripts`, and the `moments` header in the contract). Nothing plays one yet.
+Step 4 is built. A moment's script is sent on its ball (`InningsView.replayBalls`), cut down to what the page asking
+will play (`MomentScripts`, and the `moments` header in the contract). The innings page plays it
+(`static/moments.js`), the replay holds for it, and the user chooses how much they're shown. A six that comes down
+in a stand stays there, and the striker's step to the ball is the stroke's stride. Scripted so far are balls off the
+bat, bowled, LBW, caught and boundaries; anything else (step 5) keeps the flourish.
 
 Step 6 is built: a ball whose appeal was reviewed is scripted as the appeal, the decision, the review, the ball
 looked at again and the verdict (`Reviewing`), and an LBW's second look is ball-tracking (`BallTracking`, the
@@ -224,7 +226,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   pixel ratio is capped, the crowd is instanced, and rendering stops when no moment is playing or the tab is hidden.
   `createStage(element)` gives `play(script, options)`, a promise kept with `{ skipped }` when the moment has been
   watched or skipped and broken when it can't be drawn, `skip()`, `frame(script, options)` for one frame,
-  `dispose()` and `supported`. A moment waits while its tab is hidden.
+  `dispose()` and `supported`. A moment waits while its tab is hidden. `options.onCue(cue)` is called the first
+  time the picture gets to each cue.
 - **What the page makes of a script.** A `CELEBRATE` with no actor is the fielding side's when the script has a
   `STUMPS`, `CATCH` or `FINGER` cue, and otherwise the striker's, who raises the bat. After a `CATCH` the ball is
   drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
@@ -238,14 +241,29 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   blue, marks where the ball pitched, struck and reached the stumps, and a panel of the three judgements (red where
   the batter is still out, green where saved, amber for umpire's call), each appearing as the ball gets there. The
   panel and the verdict are HTML over the canvas, hidden from screen readers as the canvas is.
-- **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window.
-  Where the picture starts hidden (narrow screens), it opens over the scoreboard instead.
-- **Replay.** `replay.js` waits a fixed time between balls. It gains a hold: `show` may return a promise, and the
-  next ball waits for it. Skip resolves it. Changing speed to instant cancels it.
+- **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window
+  (Escape leaves it). Where the picture is hidden, as it starts on a narrow screen, it opens over the scoreboard
+  instead. `moments.js` (`createMoments`) puts it there, and fetches the stage on the first moment.
+- **Replay.** `replay.js` waits a fixed time between balls. It has a hold: `show` may return a promise, and the
+  next ball waits for it. Skip ends the moment, which keeps the promise. Changing speed to instant ends it too, and
+  shows the rest of the over. Only a ball shown in its turn is played: the instant speed, a skipped replay and
+  `prefers-reduced-motion` never show one. Everything that follows a replay (the next over of auto-play, the choice
+  of a batter or a review, the page moving on at the end of an innings) follows the hold, so the last ball of a
+  match is watched before the result page.
+- **The result isn't given away.** The ball's score, commentary, flourish, sound and announcement to screen readers
+  wait until the picture gets to the cue that settles it: a review's `VERDICT`, otherwise the first `STUMPS`,
+  `CATCH`, `DROP`, `ROPE` or `FINGER`, or its end if it has none. Until then the caption over the picture names only the bowler and the batter.
+- **When it can't.** If the stage doesn't load in a few seconds, there's no WebGL, the context is lost or `play`
+  is refused, the ball is shown at once with its flourish, and the page doesn't try again until it's reloaded. It
+  then tells the server `OFF`, so no more scripts are sent.
+- **Again.** Under the ground picture, a button plays the last moment that came with a script again. It's the same
+  cameras; other angles are still open (question 4).
 - **Figures.** Jointed capsule figures in the club's colours (whites with a coloured cap in the four-day format),
   with a handful of keyed poses blended between: run-up, delivery stride, forward and back strokes, a pull, a leave,
   a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand.
-- **Settings.** Beside the sound toggle, remembered in `localStorage` as the replay speed is.
+- **Settings.** Beside the sound toggle, remembered in `localStorage` as the replay speed is. The choices and their
+  weights are rendered into the page from `MomentThreshold` (`InningsPage.MomentChoice`), so the JavaScript has no
+  numbers of its own.
 
 ### Dressed by the League
 

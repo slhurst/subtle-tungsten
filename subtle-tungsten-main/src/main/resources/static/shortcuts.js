@@ -66,8 +66,11 @@ function setUpShortcuts(overs) {
         p: function () {
             press("#playOvers");
         },
+        // A moment watched again has only its own button, as no replay is in progress then
         s: function () {
-            press("#skipReplay");
+            if (!press("#skipReplay")) {
+                press("#momentSkip");
+            }
         },
         d: function () {
             press("#declare");

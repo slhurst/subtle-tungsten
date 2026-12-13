@@ -46,6 +46,21 @@ class MomentsStagePagesTest {
     }
 
     @Test
+    void theInningsPageFetchesTheStageOnlyWhenAMomentIsPlayed() throws IOException {
+        assertTrue(read("templates/innings.mustache").contains("<script src=\"/moments.js\"></script>"));
+        String moments = read("static/moments.js");
+        assertTrue(moments.contains("import(\"/moments3d.js\")"));
+        assertFalse(moments.contains("import * as"), "a plain script can't import with the page");
+    }
+
+    @Test
+    void thePageTellsTheServerWhichMomentsItPlays() throws IOException {
+        // MatchStateController reads the header by this name
+        assertTrue(read("static/app.js").contains("moments: moments.header()"));
+        assertTrue(read("static/moments.js").contains("\"OFF\""));
+    }
+
+    @Test
     void theDevelopmentPageIsNotAmongTheStaticFiles() {
         assertFalse(new ClassPathResource("static/moments3dDemo.html").exists());
         assertFalse(new ClassPathResource("static/dev/moments.js").exists());
