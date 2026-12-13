@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
@@ -88,13 +89,59 @@ public final class UserMarket {
     }
 
     /**
+     * What a search's results are put in order of. Each puts the best first, the best at it or the youngest, with the
+     * better player overall first among equals.
+     */
+    public enum Order {
+        ABILITY, BATTING, BOWLING, KEEPING, POTENTIAL, AGE;
+
+        /**
+         * @return how far up the list the player goes: the more the higher
+         */
+        int rank(LeaguePlayer player) {
+            Player p = player.player();
+            return switch (this) {
+                case ABILITY -> PlayerValuation.ability(p);
+                case BATTING -> p.battingAttributes().overallRating();
+                case BOWLING -> p.bowlingAttributes().overallRating();
+                // Everyone has a keeping rating, but only a wicketkeeper's means anything to a club
+                case KEEPING -> p.wicketkeeper() ? p.fielding().keeping() : -1;
+                case POTENTIAL -> player.potential();
+                case AGE -> -player.age();
+            };
+        }
+    }
+
+    /**
      * What a search is for. Everything is optional.
      *
-     * @param name     part of the player's name
-     * @param maxAge   the oldest wanted, or 0 for any
-     * @param freeOnly whether only players without a club are wanted
+     * @param name       part of the player's name
+     * @param maxAge     the oldest wanted, or 0 for any
+     * @param freeOnly   whether only players without a club are wanted
+     * @param minBatting the lowest batting rating wanted, or 0 for any
+     * @param minBowling the lowest bowling rating wanted, or 0 for any
+     * @param minKeeping the lowest keeping rating wanted, or 0 for any; above 0 only wicketkeepers are found
+     * @param order      what the results are put in order of
      */
-    public record Search(String name, Role role, int maxAge, boolean freeOnly) {
+    public record Search(String name, Role role, int maxAge, boolean freeOnly, int minBatting, int minBowling,
+                         int minKeeping, Order order) {
+
+        public Search {
+            order = order == null ? Order.ABILITY : order;
+        }
+
+        /**
+         * A search with no minimum ratings, the best players first.
+         */
+        public Search(String name, Role role, int maxAge, boolean freeOnly) {
+            this(name, role, maxAge, freeOnly, 0, 0, 0, Order.ABILITY);
+        }
+
+        boolean wants(Player player) {
+            return player.battingAttributes().overallRating() >= minBatting
+                    && player.bowlingAttributes().overallRating() >= minBowling
+                    && (minKeeping <= 0 || player.wicketkeeper() && player.fielding().keeping() >= minKeeping);
+        }
     }
 
     /**
@@ -148,7 +195,7 @@ public final class UserMarket {
     }
 
     /**
-     * @return the players who match, the best first, as the user's club would find them
+     * @return the players who match, in the search's order, as the user's club would find them
      */
     public List<Listing> search(Career career, Search search) {
         return search(career, search, MOST_LISTED);
@@ -161,7 +208,7 @@ public final class UserMarket {
         int me = club(career);
         MarketBook book = open(career);
         String name = search.name() == null ? "" : search.name().trim().toLowerCase();
-        record Candidate(LeaguePlayer player, int ability) {
+        record Candidate(LeaguePlayer player, int rank, int ability) {
         }
         List<Candidate> found = new ArrayList<>();
         for (LeaguePlayer player : book.state().players()) {
@@ -170,13 +217,15 @@ public final class UserMarket {
                     || search.freeOnly() && contract.isPresent()
                     || search.maxAge() > 0 && player.age() > search.maxAge()
                     || !name.isEmpty() && !player.player().name().toLowerCase().contains(name)
-                    || search.role() != null && Role.of(player.player()) != search.role()) {
+                    || search.role() != null && Role.of(player.player()) != search.role()
+                    || !search.wants(player.player())) {
                 continue;
             }
-            found.add(new Candidate(player, PlayerValuation.ability(player.player())));
+            found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(player.player())));
         }
         // What a listing costs to work out (values, asking prices, terms) is spent on those shown only
-        return found.stream().sorted(Comparator.comparingInt(Candidate::ability).reversed()
+        return found.stream().sorted(Comparator.comparingInt(Candidate::rank).reversed()
+                        .thenComparing(Comparator.comparingInt(Candidate::ability).reversed())
                         .thenComparingInt(c -> c.player().id())).limit(limit)
                 .map(c -> listing(book, c.player(), me)).toList();
     }
