@@ -3,6 +3,10 @@ package org.merrihurst.subtletungsten.persistence;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.Outcome;
@@ -13,6 +17,7 @@ import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,6 +38,76 @@ class CareerMapperTest {
     void aSavedCareerIsSmallEnoughToWriteEveryWeek() {
         // A whole world compresses to well under a few megabytes
         assertTrue(CareerMapper.encode(Worlds.founded()).data().length() < 3_000_000);
+    }
+
+    private static Career withRecords(Map<Integer, CareerRecord> records) {
+        Career career = Worlds.founded();
+        return career.withSquads(career.squads().withRecords(records));
+    }
+
+    private static final CareerLine LINE = new CareerLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1);
+
+    @Test
+    void playersFiguresReadBackAsTheyWere() {
+        Career career = withRecords(Map.of(7, new CareerRecord(List.of(
+                new CareerRecord.Entry(2027, 4, Division.TWO, CompetitionFormat.T20, LINE),
+                new CareerRecord.Entry(2028, 5, null, CompetitionFormat.FOUR_DAY, LINE)))));
+        assertEquals(career.squads().records(), CareerMapper.decode(CareerMapper.encode(career)).squads().records());
+    }
+
+    @Test
+    void playersFiguresAreSavedAsBareNumbers() throws Exception {
+        Career career = withRecords(Map.of(7, new CareerRecord(List.of(
+                new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
+        String json = json(CareerMapper.encode(career));
+        assertTrue(json.contains("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]"), "an entry is an array");
+    }
+
+    @Test
+    void figuresSavedBeforeSeasonsWereKeptReadAsOfNoSeason() throws Exception {
+        Career career = withRecords(Map.of(7, new CareerRecord(List.of(
+                new CareerRecord.Entry(2027, 4, Division.ONE, CompetitionFormat.T20, LINE)))));
+        String json = json(CareerMapper.encode(career));
+        String old = json.replace("[2027,4,\"ONE\",\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]",
+                "{\"division\":\"ONE\",\"format\":\"T20\",\"line\":{\"matches\":3,\"innings\":4,"
+                        + "\"dismissals\":2,\"runs\":120,\"ballsFaced\":150,\"highScore\":70,\"ballsBowled\":60,"
+                        + "\"runsConceded\":45,\"wickets\":3,\"bestWickets\":2,\"catches\":1,\"stumpings\":1}},"
+                        + "{\"division\":null,\"format\":\"ONE_DAY\",\"line\":{\"matches\":1}}");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(2027, 0, true, 1, gzip(old)));
+        assertEquals(List.of(new CareerRecord.Entry(0, 0, Division.ONE, CompetitionFormat.T20, LINE),
+                        new CareerRecord.Entry(0, 0, null, CompetitionFormat.ONE_DAY,
+                                new CareerLine(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))),
+                read.squads().records().get(7).entries());
+    }
+
+    @Test
+    void figuresWithTooManyNumbersAreRefused() throws Exception {
+        Career career = withRecords(Map.of(7, new CareerRecord(List.of(
+                new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
+        String json = json(CareerMapper.encode(career));
+        for (String damaged : new String[]{json.replace("3,2,1,1]", "3,2,1,1,9]"), json.replace("3,2,1,1]", "3,2,1]"),
+                json.replace("[2027,4,null,\"T20\",3", "[2027,4,null,\"T20\",\"x\""),
+                json.replace("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]", "{\"division\":null}")}) {
+            assertNotEquals(json, damaged);
+            assertThrows(CareerStoreException.class,
+                    () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true, 1, gzip(damaged))), damaged);
+        }
+    }
+
+    private static String json(StoredSnapshot snapshot) throws Exception {
+        try (var in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(
+                java.util.Base64.getDecoder().decode(snapshot.data())))) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    private static String gzip(String json) throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.util.zip.GZIPOutputStream(bytes)) {
+            out.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
     }
 
     @Test

@@ -2,7 +2,10 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
@@ -28,8 +31,20 @@ class SeasonReviewTest {
                 List.of(performances), "won", 1);
     }
 
+    private static Fixture fixture(long id, Division division) {
+        return new Fixture(id, CAREER.season(), 1, CompetitionFormat.ONE_DAY, division, division == null ? 1 : 0, 1,
+                2, false);
+    }
+
+    /**
+     * The career with the results added to its players' figures, each in the top division.
+     */
     private static Career playing(FixtureResult... results) {
-        return CAREER.withCompetition(CAREER.competition().withResults(List.of(results)));
+        Map<Integer, CareerRecord> records = CAREER.squads().records();
+        for (FixtureResult result : results) {
+            records = CareerRecord.after(records, fixture(result.fixtureId(), Division.ONE), result);
+        }
+        return CAREER.withSquads(CAREER.squads().withRecords(records));
     }
 
     private static String name(int playerId) {
@@ -113,8 +128,75 @@ class SeasonReviewTest {
 
     @Test
     void anOldReviewReadsWithoutTablesOrAwards() {
-        SeasonReview review = new SeasonReview(null, null);
+        SeasonReview review = new SeasonReview(null, null, null);
         assertTrue(review.tables().isEmpty());
         assertTrue(review.awards().isEmpty());
+        assertTrue(review.leaders().isEmpty());
+    }
+
+    @Test
+    void anotherSeasonsFiguresDoNotCount() {
+        int a = player(0);
+        FixtureResult result = result(1, performance(a, 1, 40, 40, 0, 0));
+        Fixture earlier = new Fixture(1, CAREER.season() - 1, 1, CompetitionFormat.ONE_DAY, Division.ONE, 0, 1, 2,
+                false);
+        Career career = CAREER.withSquads(CAREER.squads().withRecords(CareerRecord.after(Map.of(), earlier, result)));
+        SeasonReview review = SeasonReview.of(career, Map.of());
+        assertTrue(review.awards().isEmpty());
+        assertTrue(review.leaders().isEmpty());
+    }
+
+    @Test
+    void eachCompetitionHasItsLeadersAndTheCupComesLast() {
+        int a = player(0);
+        int b = player(1);
+        int c = player(2);
+        PlayerPerformance catcher = new PlayerPerformance(c, 3, 1, 1, 5, 10, 5, 0, 0, 0, 0, 4, 0);
+        Map<Integer, CareerRecord> records = CareerRecord.after(Map.of(), fixture(1, Division.TWO),
+                result(1, performance(a, 1, 80, 80, 0, 0), performance(b, 2, 20, 20, 4, 30), catcher));
+        records = CareerRecord.after(records, fixture(2, Division.ONE),
+                result(2, performance(b, 2, 10, 10, 2, 40)));
+        records = CareerRecord.after(records, fixture(3, null), result(3, performance(a, 1, 30, 30, 1, 10)));
+        SeasonReview review = SeasonReview.of(CAREER.withSquads(CAREER.squads().withRecords(records)), Map.of());
+
+        assertEquals(java.util.Arrays.asList(Division.ONE, Division.TWO, null),
+                review.leaders().stream().map(SeasonReview.Leaders::division).toList());
+        SeasonReview.Leaders two = review.leaders().get(1);
+        assertEquals(List.of(a, b, c), two.runs().stream().map(SeasonReview.Leader::playerId).toList());
+        assertEquals(80, two.runs().getFirst().value());
+        assertNull(two.runs().getFirst().average(), "never out");
+        assertEquals(List.of(b), two.wickets().stream().map(SeasonReview.Leader::playerId).toList());
+        assertEquals(7.5, two.wickets().getFirst().average());
+        assertEquals(2, two.wickets().getFirst().clubId());
+        assertEquals(List.of(c), two.catches().stream().map(SeasonReview.Leader::playerId).toList());
+        assertEquals(4, two.catches().getFirst().value());
+        assertEquals(5.0, two.runs().get(2).average());
+        assertEquals(name(c), two.catches().getFirst().player());
+        assertEquals(List.of(a), review.leaders().getLast().runs().stream().map(SeasonReview.Leader::playerId)
+                .toList());
+        assertEquals("110 runs", review.awards().getFirst().figure());
+    }
+
+    @Test
+    void aListNamesOnlySoMany() {
+        PlayerPerformance[] many = new PlayerPerformance[SeasonReview.LEADERS + 3];
+        for (int i = 0; i < many.length; i++) {
+            many[i] = performance(player(i), 1, 10 + i, 10 + i, 0, 0);
+        }
+        SeasonReview review = SeasonReview.of(playing(result(1, many)), Map.of());
+        List<SeasonReview.Leader> runs = review.leaders().getFirst().runs();
+        assertEquals(SeasonReview.LEADERS, runs.size());
+        assertEquals(player(many.length - 1), runs.getFirst().playerId());
+    }
+
+    @Test
+    void aPlayerIsShownWithTheClubHePlayedMostFor() {
+        int a = player(0);
+        Career career = playing(result(1, performance(a, 1, 10, 10, 0, 0)), result(2, performance(a, 2, 10, 10, 0, 0)),
+                result(3, performance(a, 2, 10, 10, 0, 0)));
+        SeasonReview review = SeasonReview.of(career, Map.of());
+        assertEquals(2, review.leaders().getFirst().runs().getFirst().clubId());
+        assertEquals(3, review.leaders().getFirst().runs().getFirst().matches());
+        assertEquals(2, review.awards().getFirst().clubId());
     }
 }

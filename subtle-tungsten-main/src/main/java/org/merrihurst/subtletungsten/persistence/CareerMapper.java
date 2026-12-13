@@ -34,6 +34,7 @@ public final class CareerMapper {
             // A record component missing from an older save reads as null, which for a primitive would be refused; reading it
             // as 0 or false lets the record's constructor fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+            .addModule(CompactRecords.module())
             .build();
 
     private CareerMapper() {

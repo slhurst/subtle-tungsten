@@ -293,7 +293,12 @@ At most two overseas players play in an XI.
   falls back towards zero. `Form.draw` still gives the starting value and the small random part each match.
 - **Workload** carries between matches. `Workload` already has a `carried` map. A league keeps its tiredness from one
   match to the next and lets it recover over rest days. This makes quick bowlers worth resting and rotating.
-- **Career statistics** are kept per player, per competition and per format.
+- **Career statistics** are kept per player, for each season, club, competition and format (`CareerRecord`), so they
+  add up to a career's figures, a season-by-season record on the player's page, and each season's leading
+  run-scorers, wicket-takers and catchers in each competition, which `SeasonReview` keeps with the season's honours.
+  Figures from a save made before seasons were kept apart have no season (0): they count to the career, not to any
+  season. They're kept for good, so the save writes each entry as a bare array of numbers (`CompactRecords`), which
+  costs a long career about 80 KB of compressed snapshot a season.
 
 `league.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in four days. It is
 handed to a match as each player's starting tiredness (`Workload.of(match, atStart)`). A fixture's day of the week

@@ -24,6 +24,22 @@
                 {{#awards}}{{#-first}}<h2 class="h5">Awards</h2><ul>{{/-first}}<li><strong>{{title}}:</strong> {{player}}{{#club}} ({{club}}){{/club}}, {{figure}}</li>{{#-last}}</ul>{{/-last}}{{/awards}}
             </div>
         </section>
+        {{#leaders}}{{#-first}}
+        <section class="card" aria-labelledby="leadersTitle" id="leaders">
+            <div class="card-body p-4">
+                <h2 class="h5" id="leadersTitle">Leading players</h2>
+                <p class="small text-body-secondary">All formats together. Your club's players are in bold.</p>
+        {{/-first}}
+                <h3 class="h6 mt-3">{{competition}}</h3>
+                <div class="row g-3">
+                    <div class="col-md-4"><h4 class="small text-body-secondary mb-1">Runs</h4><ol class="small mb-0">{{#runs}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}{{#average}}, avg {{average}}{{/average}}</li>{{/runs}}</ol>{{^runs}}<p class="small mb-0">None.</p>{{/runs}}</div>
+                    <div class="col-md-4"><h4 class="small text-body-secondary mb-1">Wickets</h4><ol class="small mb-0">{{#wickets}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}{{#average}}, avg {{average}}{{/average}}</li>{{/wickets}}</ol>{{^wickets}}<p class="small mb-0">None.</p>{{/wickets}}</div>
+                    <div class="col-md-4"><h4 class="small text-body-secondary mb-1">Catches</h4><ol class="small mb-0">{{#catches}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}</li>{{/catches}}</ol>{{^catches}}<p class="small mb-0">None.</p>{{/catches}}</div>
+                </div>
+        {{#-last}}
+            </div>
+        </section>
+        {{/-last}}{{/leaders}}
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5">Movement</h2>

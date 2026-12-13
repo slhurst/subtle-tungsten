@@ -174,11 +174,12 @@ from a lower division, paying their old club compensation (see `docs/league.md`)
 The manager's pages: Board (targets, wage budget, the board's confidence and what is moving it, your reputation), Jobs
 (offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
 stops Continue on a page that explains it and leads to the jobs. History pages: Season review (final tables, movement,
-the cup and the top run-scorer and wicket-taker, shown when a season ends), Honours (champions and cup winners by
+the cup, the top run-scorer and wicket-taker, and each competition's leading run-scorers, wicket-takers and
+catchers, shown when a season ends), Honours (champions and cup winners by
 season, back through the pre-history), and Clubs (each club's honours, records, past greats and ground).
 
 The Squad page lists your players with their contracts, form, tiredness, injury-risk rating and whether a part-timer
-can get the day off, with each player's career figures and the means to renew, release (paying half the wages left on
+can get the day off, with each player's career figures, season by season, and the means to renew, release (paying half the wages left on
 the contract in severance, shown before you confirm), lend and recall. Before a
 fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
 free (at most two overseas players), starting from the selectors' choice; the side you pick is the one your match is
