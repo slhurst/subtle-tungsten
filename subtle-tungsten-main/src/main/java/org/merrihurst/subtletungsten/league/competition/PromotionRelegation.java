@@ -33,7 +33,7 @@ public class PromotionRelegation {
                                  Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
         Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
         for (Division division : Division.values()) {
-            LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.label());
+            LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.inSentence());
             divisions.put(division, new ArrayList<>(table.clubIds()));
         }
         List<ClubMove> moves = new ArrayList<>();

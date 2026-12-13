@@ -90,7 +90,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
         return standings.stream()
                 .filter(standing -> standing.clubId() == clubId)
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(clubId + " isn't in " + division.label()));
+                .orElseThrow(() -> new IllegalArgumentException(clubId + " isn't in " + division.inSentence()));
     }
 
     /** Sorts, then splits into the runs that the comparator can't separate. */
