@@ -105,8 +105,8 @@ public class MarketController {
      */
     record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
                       List<RoleChoice> roles, String minBatting, String minBowling, String minKeeping,
-                      List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash, String wageRoomText, List<Approach> approaches,
-                      boolean anyApproaches, List<LoanLine> loans, boolean anyLoans, List<Found> results,
+                      List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash,
+                      String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans, boolean anyLoans, List<Found> results,
                       boolean anyResults, String resultsTitle) {
     }
 
@@ -203,6 +203,7 @@ public class MarketController {
         return switch (interest) {
             case KEEN -> "Keen";
             case MIGHT_LISTEN -> "Might listen, or keen";
+            // Unlikely or keener is everyone, which the page offers as its own "Any" rather than as a choice
             case UNLIKELY -> "Any";
         };
     }

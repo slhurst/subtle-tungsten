@@ -32,7 +32,7 @@ public final class Scouting {
     }
 
     /**
-     * What a scout reports of a player's interest in joining.
+     * What a scout reports of a player's interest in joining, declared keenest first, which {@link #atLeast} relies on.
      */
     public enum Interest {
         KEEN("Keen"), MIGHT_LISTEN("Might listen"), UNLIKELY("Unlikely");
