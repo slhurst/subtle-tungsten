@@ -422,6 +422,24 @@ public final class CareerEngine {
     }
 
     /**
+     * The weather and pitch a fixture starts in.
+     */
+    public record Conditions(MatchType type, MatchWeather weather, PitchSurface surface) {
+    }
+
+    /**
+     * @return the weather and pitch the fixture will start in, whether the user plays it or it's simulated: they come
+     * from the fixture's seed alone, so they're known before the sides are picked and don't depend on who's picked
+     */
+    public Conditions conditionsOf(Career career, Fixture fixture) {
+        int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
+        MatchType type = FixtureSetup.matchType(fixture.format());
+        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        return new Conditions(type, simulator.weatherOf(type, seed), FixtureSimulator.surfaceOf(
+                new Clubs(repository, career).ground(groundOwner).pitchLeaning(), seed));
+    }
+
+    /**
      * Picks the sides for the user's fixture, so that it can be played as a {@link Match}. Nothing is changed until
      * {@link #linked} says what match was made.
      */
@@ -447,13 +465,11 @@ public final class CareerEngine {
         List<Team> formed = FixtureSimulator.formed(homeTeam, awayTeam, seed);
         boolean userHome = fixture.homeClubId() == mine;
         MatchType type = FixtureSetup.matchType(fixture.format());
-        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
         OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
                 away.selection().xi(), away.selection().keeperId(), null);
+        Conditions conditions = conditionsOf(career, fixture);
         return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
-                simulator.weatherOf(type, seed),
-                FixtureSimulator.surfaceOf(clubs.ground(groundOwner).pitchLeaning(), seed),
-                FixtureSimulator.coinOf(seed), link,
+                conditions.weather(), conditions.surface(), FixtureSimulator.coinOf(seed), link,
                 FixtureSimulator.fitnessOf(matchmaking.setup(fixture, home, away, career.squads().conditions())));
     }
 

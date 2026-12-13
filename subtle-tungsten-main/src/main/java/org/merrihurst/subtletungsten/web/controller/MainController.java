@@ -147,7 +147,8 @@ public class MainController {
         clientSession.renew(request, response);
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
-        return selectXi(squad, fixture.opposition(), fixture.type(), squad.defaultTeam().players().stream().map(Player::name).toList(), null, null, model);
+        return selectXi(squad, fixture.opposition(), fixture.type(), UUID.randomUUID(),
+                squad.defaultTeam().players().stream().map(Player::name).toList(), null, null, model);
     }
 
     /**
@@ -170,7 +171,9 @@ public class MainController {
         try {
             playerTeam = playerSquad.pick(picked, keeper);
         } catch (IllegalArgumentException e) {
-            return selectXi(playerSquad, oppositionSquad, type, picked, keeper, e.getMessage(), model);
+            // The same form again, so that it shows, and starts, the match with the conditions it showed before
+            return selectXi(playerSquad, oppositionSquad, type, token == null ? UUID.randomUUID() : token, picked,
+                    keeper, e.getMessage(), model);
         }
         UUID clientId = clientSession.clientId(request, response);
         Team oppositionTeam = oppositionSquad.defaultTeam();
@@ -209,15 +212,16 @@ public class MainController {
     /**
      * The XI selection page.
      *
-     * @param token identifies the form, so that submitting it twice starts one match
-     * @param error why the XI submitted was refused, if it was
+     * @param token   identifies the form, so that submitting it twice starts one match
+     * @param outlook the pitch and weather the match will start in, which the token decides
+     * @param error   why the XI submitted was refused, if it was
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
-                        List<Player> oppositionXi, MatchType type, String error) {
+                        List<Player> oppositionXi, MatchType type, Outlook outlook, String error) {
     }
 
-    private static ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, List<String> selected,
-                                         String keeper, String error, Map<String, Object> model) {
+    private ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, UUID token, List<String> selected,
+                                  String keeper, String error, Map<String, Object> model) {
         // The picked players come first, in batting order, then the rest of the squad
         Map<String, Player> byName = squad.players().stream().collect(Collectors.toMap(Player::name, p -> p, (a, b) -> a));
         List<Player> xi = selected.stream().distinct().map(byName::get).filter(Objects::nonNull).toList();
@@ -228,8 +232,10 @@ public class MainController {
                 .map(p -> new SquadPlayer(p, true, p.name().equals(keeping))).toList());
         squad.players().stream().filter(p -> !selected.contains(p.name()))
                 .forEach(p -> rows.add(new SquadPlayer(p, false, false)));
-        return PageModel.view("selectXI", new SelectXiPage(squad, UUID.randomUUID(), rows, opposition,
-                opposition.defaultTeam().players(), type, error), model);
+        MatchSetup.Conditions conditions = matchSetup.conditions(token, type);
+        return PageModel.view("selectXI", new SelectXiPage(squad, token, rows, opposition,
+                opposition.defaultTeam().players(), type, Outlook.of(type, conditions.weather(), conditions.surface()),
+                error), model);
     }
 
     private Fixture getFixture(TeamsForm form) {

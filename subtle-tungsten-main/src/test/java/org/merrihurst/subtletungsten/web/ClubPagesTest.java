@@ -98,6 +98,8 @@ class ClubPagesTest {
         String fixture = first(next, "pick\\?fixtureId=(\\d+)");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
         assertTrue(pick.contains("selectors would pick"), pick);
+        assertTrue(pick.contains("id=\"pitchReport\">A ") && pick.contains("id=\"weatherReport\">Forecast: "),
+                "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
         assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body()

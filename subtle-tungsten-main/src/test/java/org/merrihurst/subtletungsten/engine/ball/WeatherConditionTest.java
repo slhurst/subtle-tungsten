@@ -63,4 +63,22 @@ class WeatherConditionTest {
         assertEquals("Forecast: day 1 overcast, day 2 clear, day 3 cloudy.", WeatherCondition.forecast(
                 new MatchWeather(List.of(Weather.Sky.OVERCAST, Weather.Sky.CLEAR, Weather.Sky.CLOUDY), false)));
     }
+
+    @Test
+    void theOutlookSaysWhatTheSkiesMeanForTheSeamers() {
+        assertEquals("Forecast: overcast. Cloud cover should help the ball swing, which suits the seamers.",
+                WeatherCondition.outlook(new MatchWeather(List.of(Weather.Sky.OVERCAST), false)));
+        assertEquals("Forecast: day 1 overcast, day 2 clear. Cloud cover on the overcast days should help the ball"
+                        + " swing, which suits the seamers.",
+                WeatherCondition.outlook(new MatchWeather(List.of(Weather.Sky.OVERCAST, Weather.Sky.CLEAR), false)));
+        assertEquals("Forecast: clear. Clear skies mean little swing, so the seamers will have to work for their"
+                + " wickets.", WeatherCondition.outlook(new MatchWeather(List.of(Weather.Sky.CLEAR), false)));
+        assertEquals("Forecast: cloudy.", WeatherCondition.outlook(MatchWeather.NEUTRAL));
+    }
+
+    @Test
+    void theOutlookWarnsOfDew() {
+        assertTrue(WeatherCondition.outlook(new MatchWeather(List.of(Weather.Sky.CLOUDY), true))
+                .endsWith(" Dew will make the ball hard to grip for the side bowling second, the spinners most."));
+    }
 }

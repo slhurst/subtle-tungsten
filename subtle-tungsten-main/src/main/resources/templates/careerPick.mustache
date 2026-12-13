@@ -14,6 +14,7 @@
             <div class="card-body p-4">
                 <h1 class="h4 mb-1">Pick your side</h1>
                 <p class="text-body-secondary">Week {{week}}: {{fixture}}</p>
+                <div class="mb-3">{{> partials/outlook}}</div>
                 <p class="small">Choose eleven, in batting order, with a wicketkeeper, and any reserves. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked. {{#picked}}This is your pick.{{/picked}}{{^picked}}This is what the selectors would pick, which you can change.{{/picked}}</p>
                 <form action="/career/squad/pick" method="post" id="pickForm">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">

@@ -20,6 +20,7 @@
                 <h1 class="h3 mb-1">Pick your XI</h1>
                 <p class="text-body-secondary mb-0">{{squad.name}} <span class="vs mx-1">vs</span> {{opposition.name}}.
                     The top 11 players, above the line, are your XI and bat in the order listed. Drag players, or use the arrows, to change the order or swap someone in. With more than one wicketkeeper in the XI, choose who keeps.</p>
+                <div class="mt-3">{{> partials/outlook}}</div>
                 {{#error}}<div id="xiError" class="alert alert-danger mt-3 mb-0">{{error}}</div>{{/error}}
             </div>
             <div class="table-responsive">

@@ -248,6 +248,23 @@ class CareerEngineTest {
     }
 
     @Test
+    void aFixturesConditionsAreKnownBeforeTheSideIsPickedAndAreTheOnesItIsPlayedIn() {
+        Career career = carryOn(Worlds.founded()).career();
+        Fixture fixture = ENGINE.own(career).getFirst();
+        CareerEngine.Conditions conditions = ENGINE.conditionsOf(career, fixture);
+
+        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+        assertEquals(prepared.type(), conditions.type());
+        assertEquals(prepared.weather(), conditions.weather(), "as played by the user");
+        assertEquals(prepared.surface(), conditions.surface());
+        Career linked = ENGINE.linked(career, prepared, 7);
+        Match simulated = new FixtureSimulator(new RainForecast())
+                .simulate(ENGINE.setup(linked, fixture, linked.own().getFirst())).match();
+        assertEquals(simulated.surface(), conditions.surface(), "as simulated");
+        assertEquals(simulated.weather().skies(), conditions.weather().skies());
+    }
+
+    @Test
     void aUsersMatchIsPlayedWithTheFixturesTirednessAndInjuryChances() {
         Career career = carryOn(Worlds.founded()).career();
         Fixture fixture = ENGINE.own(career).getFirst();

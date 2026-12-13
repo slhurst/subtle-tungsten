@@ -593,6 +593,35 @@ class MatchFlowIntegrationTest {
                 .collect(Collectors.joining());
     }
 
+    private static final Pattern FORECAST = Pattern.compile("Forecast: [^.]*\\.");
+
+    @Test
+    void theXiIsPickedKnowingThePitchAndWeatherTheMatchStartsIn() throws Exception {
+        Browser ivy = new Browser();
+        ivy.get("/");
+        String selection = ivy.post("/teams", "team1=1&team2=2&type=FOUR_DAY").body();
+        assertTrue(selection.contains("id=\"pitchReport\">A ") && selection.contains("Expect "), selection);
+        Matcher forecast = FORECAST.matcher(selection);
+        assertTrue(forecast.find(), selection);
+        assertTrue(forecast.group().contains("day 4 "), "a four-day match has a forecast for each day");
+        String token = token(selection);
+        String pitch = first(Pattern.compile("id=\"pitchReport\">([^<]+)<"), selection);
+
+        String form = xiForm("FOUR_DAY", picked(selection)) + token;
+        String refused = ivy.post("/selectXI", form.replace("&players=JM+Bairstow", "")).body();
+        assertTrue(refused.contains("Pick 11 players"), refused);
+        assertEquals(token, token(refused), "a refused XI is picked again on the same form");
+        assertTrue(refused.contains(pitch) && refused.contains(forecast.group()), "in the same conditions");
+
+        assertTrue(ivy.post("/selectXI", form).body().contains(forecast.group()), "the match has the forecast shown");
+    }
+
+    private static String first(Pattern pattern, String page) {
+        Matcher matcher = pattern.matcher(page);
+        assertTrue(matcher.find(), page);
+        return matcher.group(1);
+    }
+
     @Test
     void picksAnXiFromTheSquad() throws Exception {
         Browser frank = new Browser();

@@ -20,8 +20,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 
 /**
  * Sets the user's matches up: creates them, tosses the coin and starts each innings. Once an innings is under way,
@@ -77,7 +79,8 @@ public class MatchSetup {
     /**
      * Creates a match for a form that can only start one, so that submitting it again, e.g. with a double click, or
      * after going back to it, doesn't start a second. If the form is resubmitted with different teams before the toss,
-     * the match it started takes them instead. Once the coin has been tossed the match stays as it is.
+     * the match it started takes them instead. Once the coin has been tossed the match stays as it is. Its weather and
+     * pitch are those {@link #conditions} showed on the form.
      * <p>
      * It also stays as it is if the squads named aren't the match's. A form only offers one pair of squads, but refers
      * to them by id, and ids follow the order the squads are loaded in. So a form left open while the app restarted with
@@ -93,13 +96,14 @@ public class MatchSetup {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Team formedPlayer = Form.drawFor(playerTeam, random);
         Team formedOpposition = Form.drawFor(oppositionTeam, random);
-        MatchWeather weather = drawWeather(type, random);
-        PitchSurface surface = PitchPreparation.draw(random);
+        Conditions conditions = conditions(formToken, type);
+        MatchWeather weather = conditions.weather();
+        PitchSurface surface = conditions.surface();
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
                 weather, surface);
         // A match this call has just created already has these teams. One the form started earlier is changed here,
         // in one atomic step, so that it can't change once a toss has got in first. Like the form, its weather and
-        // pitch are drawn afresh, as the format may have changed
+        // pitch are taken afresh, as the format may have changed
         Match updated = matchRepository.update(clientId, match.id(),
                 current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
@@ -107,6 +111,29 @@ public class MatchSetup {
                         weather, surface));
         matches.save(clientId, updated.id());
         return updated;
+    }
+
+    /**
+     * The weather and pitch a match will be played in.
+     */
+    public record Conditions(MatchWeather weather, PitchSurface surface) {
+    }
+
+    /**
+     * The weather and pitch for the match a form will start, which the form shows so that the user can pick a side
+     * to suit them. They're drawn from the form's token, so the match the form starts gets the very ones it showed,
+     * with nothing kept in between, even across a restart. Like the form, they come from their own generator rather
+     * than the ball calculator's.
+     *
+     * @param formToken identifies the form
+     */
+    public Conditions conditions(UUID formToken, MatchType type) {
+        // Mixed, so that tokens that differ little still draw differently
+        SplittableRandom random = new SplittableRandom(new SplittableRandom(formToken.getMostSignificantBits())
+                .nextLong() ^ formToken.getLeastSignificantBits());
+        // Each from its own generator, so that drawing more of the weather doesn't change the pitch
+        SplittableRandom pitch = random.split();
+        return new Conditions(drawWeather(type, random.split()), PitchPreparation.draw(pitch));
     }
 
     /**
@@ -126,7 +153,7 @@ public class MatchSetup {
         return match;
     }
 
-    private MatchWeather drawWeather(MatchType type, ThreadLocalRandom random) {
+    private MatchWeather drawWeather(MatchType type, RandomGenerator random) {
         return rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
     }
 

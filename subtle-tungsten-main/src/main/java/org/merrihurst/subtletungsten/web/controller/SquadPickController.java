@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
@@ -60,14 +61,16 @@ public class SquadPickController {
     private final ClubService club;
     private final SquadDesk squad;
     private final ClubRepository clubs;
+    private final CareerEngine engine;
 
     public SquadPickController(ClientSession clientSession, CareerService careers, ClubService club, SquadDesk squad,
-                               ClubRepository clubs) {
+                               ClubRepository clubs, CareerEngine engine) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.club = club;
         this.squad = squad;
         this.clubs = clubs;
+        this.engine = engine;
     }
 
     /**
@@ -106,10 +109,11 @@ public class SquadPickController {
      * @param week    the fixture's
      * @param format  the fixture's format, which the candidates' figures are for
      * @param picked  whether the user has picked a team, rather than being shown the suggestion
+     * @param outlook the pitch and weather the fixture will start in
      * @param message why the user's last pick was refused, if it was
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
-                    List<Candidacy> candidates, boolean picked, int maxOverseas, String message) {
+                    List<Candidacy> candidates, boolean picked, int maxOverseas, Outlook outlook, String message) {
     }
 
     private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
@@ -125,6 +129,7 @@ public class SquadPickController {
         Optional<Selection> picked = squad.picked(career, fixture);
         Selection shown = picked.orElseGet(() -> squad.suggest(career, fixture));
         int day = SeasonDays.start(fixture);
+        CareerEngine.Conditions conditions = engine.conditionsOf(career, fixture);
         Map<Integer, CareerRecord> records = career.squads().records();
         List<Candidacy> candidates = roster.stream()
                 .map(c -> candidacy(c, shown, day, records.getOrDefault(c.player().id(), CareerRecord.NONE)
@@ -134,7 +139,8 @@ public class SquadPickController {
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
                 candidates, picked.isPresent(),
-                SquadSelector.MAX_OVERSEAS, message));
+                SquadSelector.MAX_OVERSEAS, Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
+                message));
     }
 
     private static int position(Selection selection, int id) {

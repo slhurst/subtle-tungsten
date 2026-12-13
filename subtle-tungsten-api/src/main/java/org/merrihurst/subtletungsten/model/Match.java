@@ -464,7 +464,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return how many days the pitch's wear is spread over, as {@link PitchSurface#at} wants it
      */
     public int pitchDays() {
-        return type.isMultiDay() ? type.getDays() : 1;
+        return type.pitchDays();
     }
 
     /**

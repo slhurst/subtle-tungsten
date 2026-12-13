@@ -56,6 +56,28 @@ public record WeatherCondition(String name, String detail) {
         return "Forecast: " + sky + (weather.dew() ? ", with dew under the lights in the second innings" : "") + ".";
     }
 
+    /**
+     * The forecast with what it means for picking a side, as a captain reads it before choosing the XI.
+     *
+     * @return e.g. {@code "Forecast: overcast. Cloud cover should help the ball swing, which suits the seamers."}
+     */
+    public static String outlook(MatchWeather weather) {
+        List<Weather.Sky> skies = weather.skies();
+        List<String> notes = new ArrayList<>();
+        if (skies.contains(Weather.Sky.OVERCAST)) {
+            notes.add(skies.stream().allMatch(Weather.Sky.OVERCAST::equals)
+                    ? "Cloud cover should help the ball swing, which suits the seamers."
+                    : "Cloud cover on the overcast days should help the ball swing, which suits the seamers.");
+        } else if (skies.stream().allMatch(Weather.Sky.CLEAR::equals)) {
+            notes.add("Clear skies mean little swing, so the seamers will have to work for their wickets.");
+        }
+        if (weather.dew()) {
+            notes.add("Dew will make the ball hard to grip for the side bowling second, the spinners most.");
+        }
+        notes.addFirst(forecast(weather));
+        return String.join(" ", notes);
+    }
+
     private static String lowerCase(Weather.Sky sky) {
         return sky.label().toLowerCase(Locale.ROOT);
     }
