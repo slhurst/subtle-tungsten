@@ -20,12 +20,15 @@ import java.util.List;
  * @param requiredRunRate empty rather than missing when there's no target, so the template can always show it
  * @param elsewhere       whether the page was sent here because the match was played on without it
  * @param moments         the choices of which balls are played in 3D, from which the page takes its numbers
+ * @param battingXi       what the page shows of each batting player's abilities when the user asks
+ * @param bowlingXi       the same for the side bowling
  */
 record InningsPage(long matchId, String saveWarning, Position position, String battingTeam, Striker striker,
                    NonStriker nonStriker, Scorecard scorecard, List<CommentaryLine> commentary, String bowlingTeam,
                    Batting batting, List<PlayControls.BowlerOption> bowlers, int runs, int wickets, String overs,
                    String runsPerOver, String requiredRunRate, String summary, String format, boolean multiDay,
-                   int day, String nextBreak, boolean elsewhere, List<MomentChoice> moments) {
+                   int day, String nextBreak, boolean elsewhere, List<MomentChoice> moments,
+                   List<PlayerCard> battingXi, List<PlayerCard> bowlingXi) {
 
     /**
      * One choice of how much the user is shown in 3D. The page has it from here so that the weights stay
@@ -95,7 +98,7 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                 scorecard.overs(), scorecard.runsPerOver(),
                 view.requiredRunRate() == null ? "" : view.requiredRunRate(), view.summary(),
                 view.format().getLabel(), view.multiDay(), view.day(), view.nextBreak(), elsewhere,
-                MomentChoice.ALL);
+                MomentChoice.ALL, PlayerCard.of(view.battingXi()), PlayerCard.of(view.bowlingXi()));
     }
 
     private static String name(InningsView.Batter batter) {

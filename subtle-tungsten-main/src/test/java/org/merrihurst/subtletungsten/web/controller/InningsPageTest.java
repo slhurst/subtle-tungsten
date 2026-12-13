@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -20,6 +21,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -109,5 +111,30 @@ class InningsPageTest {
                 new BallResult(0, true, second, WicketType.BOWLED)), null, first));
         InningsPage.Striker striker = page(innings).striker();
         assertEquals(new InningsPage.Striker("New batter", "", "", ""), striker);
+    }
+
+    @Test
+    void bothSidesAreDescribedPlayerByPlayerInBattingOrder() {
+        InningsPage page = page(new Innings(them, you, overs -> false, MatchType.TEST));
+        assertEquals(you.players().stream().map(Player::name).toList(),
+                page.battingXi().stream().map(PlayerCard::name).toList());
+        assertEquals(them.players().stream().map(Player::name).toList(),
+                page.bowlingXi().stream().map(PlayerCard::name).toList());
+        PlayerCard keeper = page.battingXi().getFirst();
+        assertTrue(keeper.keeper());
+        assertEquals("You", keeper.team());
+        assertEquals("+0", keeper.form(), "form is signed, as it adds to or takes from the player's ratings");
+    }
+
+    @Test
+    void aCardShowsThePlayersAbilities() {
+        Player player = Players.named("JM Anderson").batting(30).bowling(85).accuracy(90).build().withForm(-2);
+        PlayerCard card = PlayerCard.of(player, them);
+        assertEquals(30, card.batting());
+        assertEquals(85, card.bowling());
+        assertEquals(90, card.accuracy());
+        assertEquals("-2", card.form());
+        assertEquals(player.bowlingAttributes().bowlingType(), card.bowlingType());
+        assertFalse(card.keeper());
     }
 }

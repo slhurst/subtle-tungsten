@@ -1,0 +1,24 @@
+{{! Both XIs, each name opening its player's card. The cards themselves are written out once, hidden, and playerCards.js
+    shows a copy of one in the dialog, so a name anywhere on the page (the scorecard, the crease) can open it too. }}
+<div id="sides" class="card mb-4">
+    <div class="card-header bg-transparent small text-body-secondary">The sides: choose a player to see how good they are</div>
+    <div class="card-body row g-3">
+        <div class="col-sm-6">
+            <h2 class="h6">{{battingTeam}}</h2>
+            <ol class="list-unstyled mb-0 small">
+                {{#battingXi}}<li><button type="button" class="player-link" data-player="{{name}}">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/battingXi}}
+            </ol>
+        </div>
+        <div class="col-sm-6">
+            <h2 class="h6">{{bowlingTeam}}</h2>
+            <ol class="list-unstyled mb-0 small">
+                {{#bowlingXi}}<li><button type="button" class="player-link" data-player="{{name}}">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/bowlingXi}}
+            </ol>
+        </div>
+    </div>
+</div>
+
+<div id="playerCards" hidden>
+    {{#battingXi}}{{> partials/playerCard}}{{/battingXi}}
+    {{#bowlingXi}}{{> partials/playerCard}}{{/bowlingXi}}
+</div>

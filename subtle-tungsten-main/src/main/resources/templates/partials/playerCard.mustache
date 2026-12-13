@@ -1,0 +1,27 @@
+<section class="player-card" data-player="{{name}}">
+    <h2 class="h4 mb-1 player-card-title">{{name}}</h2>
+    <p class="text-body-secondary">{{team}} · {{hand}}{{#keeper}} · wicketkeeper{{/keeper}} · form today {{form}}</p>
+    <h3 class="h6">Batting {{batting}}</h3>
+    <dl class="row small mb-3">
+        <dt class="col-6">Against seam</dt><dd class="col-6 mb-1">{{seam}}</dd>
+        <dt class="col-6">Against spin</dt><dd class="col-6 mb-1">{{spin}}</dd>
+        <dt class="col-6">Attacking</dt><dd class="col-6 mb-1">{{attacking}}</dd>
+        <dt class="col-6">Defending</dt><dd class="col-6 mb-1">{{defending}}</dd>
+        <dt class="col-6">Running</dt><dd class="col-6 mb-1">{{running}}</dd>
+        <dt class="col-6">Power</dt><dd class="col-6 mb-1">{{power}}</dd>
+        <dt class="col-6">Against the short ball</dt><dd class="col-6 mb-1">{{shortBall}}</dd>
+    </dl>
+    <h3 class="h6">Bowling {{bowling}}</h3>
+    <dl class="row small mb-3">
+        <dt class="col-6">Type</dt><dd class="col-6 mb-1">{{bowlingType}}, {{speed}} mph</dd>
+        <dt class="col-6">Accuracy</dt><dd class="col-6 mb-1">{{accuracy}}</dd>
+        <dt class="col-6">Movement</dt><dd class="col-6 mb-1">{{movement}}</dd>
+    </dl>
+    <h3 class="h6">Fielding</h3>
+    <dl class="row small mb-0">
+        <dt class="col-6">Catching</dt><dd class="col-6 mb-1">{{fielding}}</dd>
+        {{! Only the wicketkeeper's keeping counts, so anyone else's means nothing }}
+        {{#keeper}}<dt class="col-6">Keeping</dt><dd class="col-6 mb-1">{{keeping}}</dd>{{/keeper}}
+        <dt class="col-6">Speed</dt><dd class="col-6 mb-1">{{quickness}}</dd>
+    </dl>
+</section>
