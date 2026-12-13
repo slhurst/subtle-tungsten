@@ -14,6 +14,8 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
@@ -44,6 +46,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFitness;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFielding;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedGround;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedInnings;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedOver;
@@ -59,11 +62,13 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -76,10 +81,16 @@ import java.util.stream.Collectors;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It's the only version read: a match
-     * saved in any other is refused, as are the rows of an older version under a match row of this one.
+     * The version of the format that's written, to be stored alongside the JSON. It and {@link #WITHOUT_GROUND} are
+     * the only versions read: a match saved in any other is refused.
      */
-    public static final int FORMAT_VERSION = 14;
+    public static final int FORMAT_VERSION = 15;
+
+    /**
+     * The version before the ground was saved, whose matches are read as played at {@link MatchGround#NEUTRAL}, where
+     * every match then was. Its innings and over rows are the same as the current version's.
+     */
+    static final int WITHOUT_GROUND = 14;
 
     /**
      * Not the web layer's mapper, so that configuring that can't change the saved format. It's strict, so that JSON
@@ -126,10 +137,11 @@ public final class MatchMapper {
      * @throws tools.jackson.core.JacksonException if the JSON can't be read as that version of the format
      */
     public static Match decode(StoredMatch stored) {
-        if (stored.formatVersion() != FORMAT_VERSION) {
-            throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
-        }
-        MatchRow match = JSON.readValue(stored.json(), MatchRow.class);
+        MatchRow match = switch (stored.formatVersion()) {
+            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_GROUND -> withNeutralGround(stored.json());
+            default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
+        };
         List<SavedInnings> inningses = new ArrayList<>();
         for (StoredInnings storedInnings : stored.inningses()) {
             checkIndex("Innings", storedInnings.index(), inningses.size());
@@ -148,7 +160,22 @@ public final class MatchMapper {
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
-                fitness(match.fitness()));
+                fitness(match.fitness()), ground(match.ground()));
+    }
+
+    /**
+     * @return whether a match saved in this version of the format can be read
+     */
+    public static boolean reads(int formatVersion) {
+        return formatVersion == FORMAT_VERSION || formatVersion == WITHOUT_GROUND;
+    }
+
+    private static MatchRow withNeutralGround(String json) {
+        if (!(JSON.readTree(json) instanceof ObjectNode row)) {
+            throw new IllegalArgumentException("A match row is a JSON object");
+        }
+        row.set("ground", JSON.valueToTree(saved(MatchGround.NEUTRAL)));
+        return JSON.treeToValue(row, MatchRow.class);
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -169,12 +196,14 @@ public final class MatchMapper {
      * @param weather the match's weather, which {@link SavedMatch} doesn't hold
      * @param surface its pitch, likewise
      * @param fitness what its players brought into it, likewise
+     * @param ground  where it's played, likewise
      * @return the match, with each innings ready to be played on
      * @throws IllegalArgumentException if it refers to a team or player that isn't there, names a player twice in a
      *                                  side, has a side bowl to itself, or holds values the domain doesn't allow. It
      *                                  isn't checked that the inningses could have been played in that order
      */
-    private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
+    private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness,
+                                   MatchGround ground) {
         Side player = Side.of(saved.playerTeam());
         Side opposition = Side.of(saved.opposingTeam());
         Function<Long, Side> sides = id -> {
@@ -190,7 +219,7 @@ public final class MatchMapper {
         Toss toss = savedToss == null ? null : new Toss(savedToss.landed(), sides.apply(savedToss.winnerTeamId()).team(),
                 savedToss.battingFirstTeamId() == null ? null : sides.apply(savedToss.battingFirstTeamId()).team());
         Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
-                weather, surface, fitness);
+                weather, surface, fitness, ground);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -202,7 +231,17 @@ public final class MatchMapper {
     private static MatchRow row(Match match) {
         return new MatchRow(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
                 saved(match.opposingTeam()), saved(match.weather()),
-                saved(match.surface()), saved(match.fitness()));
+                saved(match.surface()), saved(match.fitness()), saved(match.ground()));
+    }
+
+    private static SavedGround saved(MatchGround ground) {
+        return new SavedGround(ground.name(), ground.boundary().radiiM(),
+                ground.homeTeamId().isPresent() ? ground.homeTeamId().getAsLong() : null);
+    }
+
+    private static MatchGround ground(SavedGround saved) {
+        return new MatchGround(saved.name(), new Boundary(saved.boundaryM()),
+                saved.homeTeamId() == null ? OptionalLong.empty() : OptionalLong.of(saved.homeTeamId()));
     }
 
     private static SavedFitness saved(MatchFitness fitness) {

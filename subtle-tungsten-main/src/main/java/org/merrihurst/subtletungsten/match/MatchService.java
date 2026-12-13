@@ -169,7 +169,7 @@ public class MatchService {
         Match match = match(clientId, matchId);
         Innings latest = match.getLatestInnings();
         // Before the innings' lock, as it may take the career's
-        Occasion occasion = latest == null ? Occasion.PLAIN : occasions.of(clientId, match);
+        Occasion occasion = latest == null ? Occasion.plain(match) : occasions.of(clientId, match);
         InningsView view = latest == null ? null : locked(latest,
                 () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, captain, occasion));
         if (view == null) {

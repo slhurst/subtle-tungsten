@@ -64,6 +64,18 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
     }
 
     /**
+     * A match with nobody to say more about it, such as one outside a career, or a career's fixture once its week has
+     * been played: only its rope is known, which the match keeps.
+     *
+     * @return {@link #PLAIN}, but with the match's own rope
+     */
+    public static Occasion plain(Match match) {
+        int rope = (int) Math.round(match.ground().boundary().meanM());
+        return rope == PLAIN.ground().boundaryM() ? PLAIN
+                : new Occasion(new MomentGround(rope), null, null, false, Stakes.NONE);
+    }
+
+    /**
      * @return how far the rope is from the middle of the pitch, in metres, which is never less than a script can be
      * made for
      */

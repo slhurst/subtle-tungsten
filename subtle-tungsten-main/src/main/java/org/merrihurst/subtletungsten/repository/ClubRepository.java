@@ -32,7 +32,8 @@ import static org.merrihurst.subtletungsten.jooq.Tables.STAND;
 @Component
 public final class ClubRepository {
 
-    private static final int HEADQUARTERS = 0;
+    /** The club id of the cup's headquarters ground, which belongs to no club. */
+    public static final int HEADQUARTERS = 0;
     private static final double NORTHERN = 53.5;
     private static final double SOUTHERN = 51.3;
 

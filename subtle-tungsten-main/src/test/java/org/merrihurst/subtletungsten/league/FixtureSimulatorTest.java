@@ -5,6 +5,8 @@ import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
@@ -21,6 +23,7 @@ import org.merrihurst.subtletungsten.model.players.Players;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -66,6 +69,32 @@ class FixtureSimulatorTest {
         List<PlayedFixture> together = simulator.playAll(setups);
 
         assertEquals(setups.stream().map(simulator::play).toList(), together);
+    }
+
+    @Test
+    void theMatchIsAtTheSetupsGroundWhichChangesNothingYet() {
+        FixtureSetup neutral = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        MatchGround home = new MatchGround("Kent's ground", Boundary.round(62),
+                OptionalLong.of(LeagueFixtures.KENT));
+
+        FixtureSimulator.Simulation atHome = simulator.simulate(neutral.withGround(home));
+        FixtureSimulator.Simulation atNeutral = simulator.simulate(neutral);
+
+        assertEquals(home, atHome.match().ground());
+        assertEquals(MatchGround.NEUTRAL, atNeutral.match().ground());
+        assertEquals(atNeutral.played(), atHome.played());
+        assertEquals(atNeutral.match().inningses().toString(), atHome.match().inningses().toString());
+    }
+
+    @Test
+    void aFixturesGroundIsTheHomeClubsOrNeitherSides() {
+        FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        MatchGround visitors = new MatchGround("Essex's ground", Boundary.round(70),
+                OptionalLong.of(LeagueFixtures.ESSEX));
+
+        assertThrows(IllegalArgumentException.class, () -> setup.withGround(visitors));
+        assertDoesNotThrow(() -> setup.withGround(new MatchGround("Headquarters", Boundary.round(75),
+                OptionalLong.empty())));
     }
 
     @Test
@@ -178,7 +207,7 @@ class FixtureSimulatorTest {
         FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
         FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),
                 new FixtureSide(LeagueFixtures.ESSEX, "Essex", rabbits, null), PitchType.BALANCED, base.seed(),
-                new Influences(false, false, false, true), Map.of(), Injuries.OFF);
+                new Influences(false, false, false, true), Map.of(), Injuries.OFF, MatchGround.NEUTRAL);
 
         List<Innings> followedOn = simulator.simulate(setup).match().inningses();
         List<Innings> inTurn = simulator.simulate(setup.withInfluences(Influences.NONE)).match().inningses();
@@ -268,7 +297,7 @@ class FixtureSimulatorTest {
 
     private static FixtureSetup withSeed(FixtureSetup setup, int seed) {
         return new FixtureSetup(setup.fixture(), setup.home(), setup.away(), setup.pitchLeaning(), seed,
-                setup.influences(), setup.tiredness(), setup.injuries());
+                setup.influences(), setup.tiredness(), setup.injuries(), setup.ground());
     }
 
     private static Map<Integer, Double> tiredBowlers() {

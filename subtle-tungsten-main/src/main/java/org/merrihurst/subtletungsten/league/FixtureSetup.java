@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league;
 
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -24,9 +25,11 @@ import java.util.stream.Stream;
  * @param injuries     whether bowling can injure a player, as {@link Injuries#injuredBowling} says: the more tired and
  *                     the older, the likelier. An injured player bats on if they can but bowls no more in the match.
  *                     {@link Injuries#OFF} draws nothing
+ * @param ground       where it's played, which the match keeps. It changes nothing about how the fixture plays yet
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
-                           Influences influences, Map<Integer, Double> tiredness, Injuries injuries) {
+                           Influences influences, Map<Integer, Double> tiredness, Injuries injuries,
+                           MatchGround ground) {
     public FixtureSetup {
         Objects.requireNonNull(fixture, "fixture");
         Objects.requireNonNull(home, "home");
@@ -35,6 +38,11 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         Objects.requireNonNull(influences, "influences");
         tiredness = Map.copyOf(tiredness);
         Objects.requireNonNull(injuries, "injuries");
+        Objects.requireNonNull(ground, "ground");
+        // A fixture's teams take their clubs' ids (FixtureSide.team), so the match's home team is the home club
+        if (ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != fixture.homeClubId()) {
+            throw new IllegalArgumentException("The ground isn't the home club's");
+        }
         if (home.clubId() != fixture.homeClubId() || away.clubId() != fixture.awayClubId()) {
             throw new IllegalArgumentException("The sides aren't the fixture's clubs");
         }
@@ -49,23 +57,28 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
     }
 
     /**
-     * A fixture with every influence, everyone fresh and no injuries.
+     * A fixture with every influence, everyone fresh and no injuries, at {@link MatchGround#NEUTRAL}.
      */
     public static FixtureSetup of(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning,
                                   int seed) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF,
+                MatchGround.NEUTRAL);
     }
 
     public FixtureSetup withInfluences(Influences influences) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
     }
 
     public FixtureSetup withInjuries(Injuries injuries) {
-        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries);
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
+    }
+
+    public FixtureSetup withGround(MatchGround ground) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground);
     }
 
     /**

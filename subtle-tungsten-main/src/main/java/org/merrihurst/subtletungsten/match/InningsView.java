@@ -118,7 +118,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      *                suggests one when it's bowling, and says which ball is in use
      */
     public static InningsView of(Match match, Captain captain) {
-        return of(match, captain, Occasion.PLAIN);
+        return of(match, captain, Occasion.plain(match));
     }
 
     /**
@@ -261,7 +261,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * the page asking will play
      */
     static List<MatchState.Ball> replayBalls(Match match) {
-        return replayBalls(match, Occasion.PLAIN);
+        return replayBalls(match, Occasion.plain(match));
     }
 
     /**

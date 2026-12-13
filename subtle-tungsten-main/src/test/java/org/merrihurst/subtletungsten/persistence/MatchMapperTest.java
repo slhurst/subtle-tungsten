@@ -27,6 +27,8 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -61,6 +63,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
@@ -358,8 +361,69 @@ class MatchMapperTest {
         assertEquals(Extra.NO_BALL, latest.getPartOver().balls().get(1).extra());
         assertTrue(latest.getPartOver().balls().getLast().nonStrikerOut());
         assertEquals(BattingAggression.ATTACK, latest.getAggression(latest.nextNonStriker()));
+        assertEquals("Kennet Park", match.ground().name());
+        assertEquals(65.5, match.ground().boundary().distanceTowards(22.5));
+        assertEquals(OptionalLong.of(1), match.ground().homeTeamId());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
+    }
+
+    /**
+     * Matches saved before the ground was are still read, as being at the neutral ground, where they were all played.
+     * Don't edit the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeTheGroundWasIsAtTheNeutralGround() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_GROUND);
+        Match match = MatchMapper.decode(stored);
+
+        assertEquals(MatchGround.NEUTRAL, match.ground());
+        assertEquals(4, match.inningses().size());
+        assertEquals(8, match.getLatestInnings().getRuns());
+        // It's saved again in the current format, ground and all
+        StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
+        assertEquals(MatchMapper.FORMAT_VERSION, again.formatVersion());
+        assertEquals(MatchGround.NEUTRAL, MatchMapper.decode(again).ground());
+    }
+
+    @Test
+    void aDamagedRowOfTheFormatBeforeTheGroundIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_GROUND);
+        StoredMatch damaged = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), "[]", stored.inningses());
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(damaged));
+    }
+
+    @Test
+    void aGroundWhoseHomeSideIsntPlayingIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
+        StoredMatch damaged = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json().replace("\"homeTeamId\":1}", "\"homeTeamId\":9}"),
+                stored.inningses());
+        assertNotEquals(stored.json(), damaged.json());
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(damaged));
+    }
+
+    @Test
+    void theGroundIsSaved() {
+        MatchGround ground = new MatchGround("Ouse Meadow", Boundary.round(62), OptionalLong.of(them.id()));
+
+        Match saved = roundTrip(new Match(12, ImmutableList.of(), you, them, MatchType.TEST, null,
+                MatchWeather.NEUTRAL, PitchSurface.NEUTRAL, MatchFitness.NONE, ground));
+
+        assertEquals(ground, saved.ground());
+    }
+
+    @Test
+    void aGroundThatIsNeitherSidesIsSaved() {
+        MatchGround ground = new MatchGround("Headquarters", Boundary.round(75), OptionalLong.empty());
+
+        Match saved = roundTrip(new Match(13, ImmutableList.of(), you, them, MatchType.TEST, null,
+                MatchWeather.NEUTRAL, PitchSurface.NEUTRAL, MatchFitness.NONE, ground));
+
+        assertEquals(ground, saved.ground());
     }
 
     private static StoredMatch sampleOfVersion(int version) throws IOException {
@@ -606,7 +670,7 @@ class MatchMapperTest {
     void anyOtherFormatVersionIsRefused() throws IOException {
         StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
 
-        for (int version : List.of(1, MatchMapper.FORMAT_VERSION - 1, MatchMapper.FORMAT_VERSION + 1)) {
+        for (int version : List.of(1, MatchMapper.WITHOUT_GROUND - 1, MatchMapper.FORMAT_VERSION + 1)) {
             StoredMatch other = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(), version,
                     stored.json(), stored.inningses());
             assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(other), "version " + version);

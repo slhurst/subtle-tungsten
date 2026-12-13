@@ -6,6 +6,8 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Conditions
 
+The four ideas below are now planned in `grounds.md`.
+
 - **Grounds.** Each match draws its own `PitchType`. A ground could have a type of its own, and its boundary size could
   shift the share of 4s and 6s. A home side could get a small edge.
 - **Non-round grounds.** `Ground` has only `boundaryMetres`, so the rope is a circle (`3d-moments.md`). A boundary per

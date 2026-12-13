@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -114,14 +115,15 @@ public class MatchRepository {
     /**
      * Takes in a stored match, unless it can't be read, e.g. because it's damaged or a newer version of the app wrote
      * it. Such a row is left where it is, and its id isn't given to a new match, which would overwrite it. A match
-     * saved in an older format is skipped the same way, as only the current one is read.
+     * saved in a format too old to read is skipped the same way (see {@link MatchMapper#reads}).
      */
     private static void load(ClientMatches clientMatches, MatchStore.StoredMatch stored) {
         // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
         clientMatches.idCreator.accumulateAndGet(stored.matchId(), Math::max);
-        if (stored.formatVersion() != MatchMapper.FORMAT_VERSION) {
-            logger.warn("Skipping client {}'s saved match {}, which is in format {}, not {}. It's left in the store",
-                    stored.clientId(), stored.matchId(), stored.formatVersion(), MatchMapper.FORMAT_VERSION);
+        if (!MatchMapper.reads(stored.formatVersion())) {
+            logger.warn("Skipping client {}'s saved match {}, which is in format {}, which can't be read (the newest is {}). "
+                    + "It's left in the store", stored.clientId(), stored.matchId(), stored.formatVersion(),
+                    MatchMapper.FORMAT_VERSION);
             return;
         }
         try {
@@ -192,15 +194,21 @@ public class MatchRepository {
         return createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, MatchFitness.NONE);
     }
 
-    /**
-     * @param fitness what the players bring into the match, as a league's do
-     */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type,
                              MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
+        return createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, fitness, MatchGround.NEUTRAL);
+    }
+
+    /**
+     * @param fitness what the players bring into the match, as a league's do
+     * @param ground  where it's played
+     */
+    public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type,
+                             MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground) {
         ClientMatches clientMatches = forClient(clientId);
         long id = clientMatches.idCreator.incrementAndGet();
         Match match = new Match(id, ImmutableList.of(), playerTeam, oppositionTeam, type, null, weather, surface,
-                fitness);
+                fitness, ground);
         clientMatches.matchesById.put(id, match);
         logger.info("Created new match {}", match);
         return match;
@@ -228,16 +236,25 @@ public class MatchRepository {
                 MatchFitness.NONE);
     }
 
-    /**
-     * @param fitness what the players bring into the match, likewise
-     */
     public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
                                  MatchWeather weather, PitchSurface surface, MatchFitness fitness) {
+        return createMatchOnce(clientId, formToken, playerTeam, oppositionTeam, type, weather, surface, fitness,
+                MatchGround.NEUTRAL);
+    }
+
+    /**
+     * @param fitness what the players bring into the match, likewise
+     * @param ground  where it's played, likewise
+     */
+    public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
+                                 MatchWeather weather, PitchSurface surface, MatchFitness fitness,
+                                 MatchGround ground) {
         ClientMatches clientMatches = forClient(clientId);
         // The new match can be seen before its form is recorded here, so a save made by another request in between would
         // leave the token out. The caller saves the match once this has returned, which puts it in
         long id = clientMatches.idsByForm.computeIfAbsent(formToken, token -> {
-            long created = createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, fitness).id();
+            long created = createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, fitness, ground)
+                    .id();
             clientMatches.formsById.put(created, token);
             return created;
         });

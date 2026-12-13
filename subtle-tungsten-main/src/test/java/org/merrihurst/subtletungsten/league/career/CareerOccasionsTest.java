@@ -21,6 +21,8 @@ import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
@@ -33,11 +35,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CareerOccasionsTest {
@@ -92,7 +94,7 @@ class CareerOccasionsTest {
     private Played play(Career career, Fixture fixture) {
         CareerEngine.OwnMatch prepared = Worlds.ENGINE.prepareOwn(career, fixture.id());
         Match match = new Match(MATCH_ID, ImmutableList.of(), prepared.playerTeam(), prepared.opposition(),
-                prepared.type(), null, prepared.weather());
+                prepared.type(), null, prepared.weather()).withGround(prepared.ground());
         return new Played(Worlds.ENGINE.linked(career, prepared, MATCH_ID), fixture, match);
     }
 
@@ -130,6 +132,32 @@ class CareerOccasionsTest {
         assertNull(ground.sky(), "the sky is the match's as it goes on");
         assertNull(ground.light());
         assertEquals(Stakes.NONE, occasion.stakes(), "nothing rides on the first match of a season");
+    }
+
+    @Test
+    void theMatchKeepsTheHomeClubsGround() {
+        Played played = playFirst(weekOne);
+        Ground home = new Clubs(Worlds.CLUBS, played.career()).ground(played.fixture().homeClubId());
+
+        MatchGround ground = played.match().ground();
+
+        assertEquals(home.name(), ground.name());
+        assertEquals(Boundary.round(home.boundaryMetres()), ground.boundary());
+        assertEquals(OptionalLong.of(played.fixture().homeClubId()), ground.homeTeamId());
+    }
+
+    @Test
+    void aMatchTheCareerNoLongerKnowsKeepsItsOwnRope() {
+        Played played = playFirst(weekOne);
+        Match atSixtyOne = played.match().withGround(new MatchGround("Tamar Field", Boundary.round(61),
+                played.match().ground().homeTeamId()));
+        careers.start(client, weekOne);
+
+        Occasion occasion = occasions.of(client, atSixtyOne);
+
+        assertEquals(61, occasion.boundaryM());
+        assertNull(occasion.ground().stands(), "what's built is only known while the fixture is being played");
+        assertEquals(Stakes.NONE, occasion.stakes());
     }
 
     @Test
@@ -325,6 +353,9 @@ class CareerOccasionsTest {
                 occasion.ground().stands().stream().map(MomentStand::name).toList());
         assertEquals(0.5, occasion.ground().crowd().homeShare());
         assertEquals(FixtureStakes.CUP_FINAL, occasion.stakes());
+        MatchGround venue = new Clubs(Worlds.CLUBS, career).venue(cupFinal);
+        assertEquals(headquarters.name(), venue.name());
+        assertEquals(OptionalLong.empty(), venue.homeTeamId(), "headquarters is neither side's ground");
     }
 
     @Test
@@ -341,7 +372,7 @@ class CareerOccasionsTest {
     @Test
     void aClientsMatchIsDressedFromTheirCareer() {
         Played played = playFirst(weekOne);
-        assertSame(Occasion.PLAIN, occasions.of(client, played.match()), "a client without a career");
+        assertEquals(Occasion.plain(played.match()), occasions.of(client, played.match()), "a client without a career");
 
         careers.start(client, played.career());
 
@@ -353,6 +384,7 @@ class CareerOccasionsTest {
     @Test
     void aCareerThatCannotBeReadLeavesTheMatchPlain() {
         store.unreadable = true;
-        assertSame(Occasion.PLAIN, occasions.of(client, playFirst(weekOne).match()));
+        Match match = playFirst(weekOne).match();
+        assertEquals(Occasion.plain(match), occasions.of(client, match));
     }
 }

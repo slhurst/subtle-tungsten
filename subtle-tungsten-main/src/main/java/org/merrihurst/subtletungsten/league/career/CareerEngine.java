@@ -29,6 +29,7 @@ import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -416,9 +417,11 @@ public final class CareerEngine {
      * @param surface    the pitch the ground prepares for it
      * @param coin       which way the coin lands, if the user tosses it
      * @param fitness    the players' carried tiredness and chances of injury, as a simulation would have them
+     * @param ground     where it's played
      */
     public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
-                           PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness) {
+                           PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness,
+                           MatchGround ground) {
     }
 
     /**
@@ -434,7 +437,7 @@ public final class CareerEngine {
     public Conditions conditionsOf(Career career, Fixture fixture) {
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
         MatchType type = FixtureSetup.matchType(fixture.format());
-        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        int groundOwner = Clubs.groundOwner(fixture);
         return new Conditions(type, simulator.weatherOf(type, seed), FixtureSimulator.surfaceOf(
                 new Clubs(repository, career).ground(groundOwner).pitchLeaning(), seed));
     }
@@ -470,7 +473,8 @@ public final class CareerEngine {
         Conditions conditions = conditionsOf(career, fixture);
         return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
                 conditions.weather(), conditions.surface(), FixtureSimulator.coinOf(seed), link,
-                FixtureSimulator.fitnessOf(matchmaking.setup(fixture, home, away, career.squads().conditions())));
+                FixtureSimulator.fitnessOf(matchmaking.setup(fixture, home, away, career.squads().conditions())),
+                clubs.venue(fixture));
     }
 
     /**
@@ -500,9 +504,9 @@ public final class CareerEngine {
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
         FixtureSide home = side(clubs, fixture.homeClubId(), own.homeXi(), own.homeKeeper(), everyone);
         FixtureSide away = side(clubs, fixture.awayClubId(), own.awayXi(), own.awayKeeper(), everyone);
-        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        int groundOwner = Clubs.groundOwner(fixture);
         return FixtureSetup.of(fixture, home, away, clubs.ground(groundOwner).pitchLeaning(),
-                FixtureSimulator.seedFor(career.seed(), fixture.id()));
+                FixtureSimulator.seedFor(career.seed(), fixture.id())).withGround(clubs.venue(fixture));
     }
 
     private static FixtureSide side(Clubs clubs, int clubId, List<Integer> xi, int keeper,

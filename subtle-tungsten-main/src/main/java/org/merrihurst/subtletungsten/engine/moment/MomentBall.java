@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -27,8 +28,8 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
                          int boundaryM, long matchId, int innings, int over, int delivery,
                          Moment.Celebration celebration) {
 
-    /** The rope of a match that isn't at a career's ground, which is about the middle of those. */
-    public static final int DEFAULT_BOUNDARY_M = 68;
+    /** The rope of a match played at no particular ground, which is about the middle of the grounds' sizes. */
+    public static final int DEFAULT_BOUNDARY_M = Boundary.REFERENCE_M;
 
     /** No ground is smaller: the ring's fielders and a fast bowler's run-up have to fit inside the rope. */
     public static final int MIN_BOUNDARY_M = 40;
