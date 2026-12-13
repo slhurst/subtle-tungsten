@@ -42,8 +42,8 @@ final class Cues {
                 cues.add(cue(event + 500, CueKind.CELEBRATE));
             }
             case Scene.Boundary _ -> cues.add(cue(event, CueKind.ROPE));
-            case Scene.Played _ -> {
-                // Nothing happens that the page has to mark
+            case Scene.Played _, Scene.Pad _ -> {
+                // Nothing happens that the page has to mark, or what does is the review's to add
             }
         }
         return cues;

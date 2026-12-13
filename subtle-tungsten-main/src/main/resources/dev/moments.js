@@ -17,7 +17,22 @@ const GRAVITY = 9.8;
 
 const MOMENTS = {
     bowled: "Bowled", lbw: "LBW", caughtSlip: "Caught at slip", caughtDeep: "Caught in the deep",
-    caughtBehind: "Caught behind", four: "Four", six: "Six"
+    caughtBehind: "Caught behind", four: "Four", six: "Six", reviewOut: "Review: out",
+    reviewOverturned: "Review: out after all", reviewLeg: "Review: pitched outside leg",
+    reviewOff: "Review: struck outside off", reviewMissing: "Review: missing", reviewCall: "Review: umpire\u2019s call",
+    reviewCatch: "Review: catch behind"
+};
+
+// The reviews: what the umpire gave, what the review came to, and for an LBW what ball-tracking makes of the ball
+// the script bowls, which has to be true of where that ball pitches, strikes the pad and would have gone
+const REVIEWS = {
+    reviewOut: { given: true, out: true, judged: ["OUTSIDE_OFF", "IN_LINE", "HITTING"] },
+    reviewOverturned: { given: false, out: true, judged: ["IN_LINE", "IN_LINE", "HITTING"] },
+    reviewLeg: { given: true, out: false, judged: ["OUTSIDE_LEG", "IN_LINE", "HITTING"] },
+    reviewOff: { given: true, out: false, judged: ["OUTSIDE_OFF", "OUTSIDE_OFF", "HITTING"] },
+    reviewMissing: { given: true, out: false, judged: ["IN_LINE", "IN_LINE", "MISSING"] },
+    reviewCall: { given: false, out: false, call: true, judged: ["IN_LINE", "IN_LINE", "UMPIRES_CALL"] },
+    reviewCatch: { given: false, out: true }
 };
 
 function lerp(a, b, t) {
@@ -92,7 +107,15 @@ function scriptOf(kind, options) {
         caughtBehind: { land: [.36, spin ? 6 : 4.4], swing: .15, meet: [.4, .9, CREASE_Z - .5], pop: .2 },
         caughtDeep: { land: [.02, 6.8], swing: 0, meet: [.02, .7, CREASE_Z - .8], pop: .1 },
         four: { land: [.55, 5.6], swing: .1, meet: [.6, .6, CREASE_Z - .3], pop: .1 },
-        six: { land: [.05, 6.6], swing: .1, meet: [.05, .75, CREASE_Z - .7], pop: .1 }
+        six: { land: [.05, 6.6], swing: .1, meet: [.05, .75, CREASE_Z - .7], pop: .1 },
+        // The reviewed balls go straight on from where they pitch, so that where they were going can be seen
+        reviewOut: { land: [.25, 5.6], swing: spin ? 0 : -.2, meet: [.05, .3, STUMPS_Z - .95], pop: 0 },
+        reviewOverturned: { land: [.02, 5.6], swing: 0, meet: [0, .3, STUMPS_Z - .95], pop: 0 },
+        reviewLeg: { land: [-.2, 5.6], swing: 0, meet: [-.05, .3, STUMPS_Z - .95], pop: 0 },
+        reviewOff: { land: [.6, 5.6], swing: 0, meet: [.2, .3, STUMPS_Z - .95], pop: 0 },
+        reviewMissing: { land: [.03, 3.6], swing: 0, meet: [.02, .8, STUMPS_Z - .95], pop: 0 },
+        reviewCall: { land: [.05, 5.6], swing: 0, meet: [.03, .58, STUMPS_Z - .95], pop: 0 },
+        reviewCatch: { land: [.36, spin ? 6 : 4.4], swing: .15, meet: [.4, .9, CREASE_Z - .5], pop: .2 }
     };
     const bowled = balls[kind];
     const hand = [.47 * arm, 2.08, -9.05];
@@ -120,6 +143,24 @@ function scriptOf(kind, options) {
         cues.push({ t: t, kind: cueKind, actor: actor || null, detail: detail || null });
     };
     let end;
+    let tracking = null;
+    const review = REVIEWS[kind];
+
+    // What a review adds once the ball has done what it did: the appeal, what the umpire gives, the side that
+    // lost out asking for the review, the ball looked at again, and the verdict
+    const reviewed = function (event, replay) {
+        const back = event + 2700;
+        cue(event + 150, "APPEAL");
+        if (review.given) {
+            cue(event + 1100, "FINGER", "umpire");
+        }
+        cue(event + 1800, "REVIEW", review.given ? "striker" : "bowler");
+        cue(back + 350, "VERDICT", "umpire", review.out ? "OUT" : "NOT_OUT");
+        cue(back + 800, "CELEBRATE");
+        end = back + 2600;
+        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: back, rate: 1, replay: false }, replay,
+                { kind: "BEHIND_ARM", fromMs: back, toMs: end, rate: 1, replay: false });
+    };
 
     // A ball that flies from one place to another in a time, under gravity, with the height it starts and ends at
     const lofted = function (from, to, seconds) {
@@ -152,6 +193,30 @@ function scriptOf(kind, options) {
         end = met + 1700;
         shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 1100, rate: 1, replay: false },
                 { kind: "STUMP", fromMs: pitched - 100, toMs: met + 400, rate: .3, replay: true });
+    } else if (review && review.judged) {
+        ball.leg(pitched, met, offThePitch);
+        // It drops off the pad
+        ball.leg(met, met + 500, function (u) {
+            return [meet[0] + .25 * off * u, meet[1] * (1 - u) * (1 - u), meet[2] - .9 * u];
+        });
+        cue(met, "BAT", null, "MISS");
+        // Had the pad not been there it would have gone on as it was going, and one that misses is followed past
+        const projected = [];
+        const steps = review.judged[2] === "MISSING" ? 12 : 8;
+        for (let i = 0; i <= steps; i++) {
+            const on = i <= 8 ? (STUMPS_Z - meet[2]) * i / 8 : STUMPS_Z - meet[2] + .7 * (i - 8) / 4;
+            const there = offThePitch(1 + on / (meet[2] - land[2]));
+            projected.push({ t: Math.round(met + 240 * on / (STUMPS_Z - meet[2])), x: round(there[0]),
+                y: round(there[1]), z: round(there[2]) });
+        }
+        tracking = {
+            pitchedAt: { t: pitched, x: round(land[0]), y: 0, z: round(land[2]) }, impactAt: projected[0],
+            projected: projected, pitching: review.judged[0], impact: review.judged[1], wickets: review.judged[2],
+            decision: review.given ? "OUT" : "NOT_OUT", verdict: review.out ? "OUT" : "NOT_OUT",
+            umpiresCall: !!review.call
+        };
+        reviewed(met, { kind: "TRACKING", fromMs: Math.max(released, pitched - 350),
+            toMs: projected[steps].t + 500, rate: .3, replay: true });
     } else if (kind === "lbw") {
         ball.leg(pitched, met, offThePitch);
         // It drops off the pad
@@ -165,7 +230,7 @@ function scriptOf(kind, options) {
         end = met + 3600;
         shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + 2900, rate: 1, replay: false },
                 { kind: "SIDE_ON", fromMs: pitched - 100, toMs: met + 400, rate: .3, replay: true });
-    } else if (kind === "caughtSlip" || kind === "caughtBehind") {
+    } else if (kind === "caughtSlip" || kind === "caughtBehind" || kind === "reviewCatch") {
         ball.leg(pitched, met, offThePitch);
         const catcher = kind === "caughtSlip" ? "SECOND_SLIP" : "keeper";
         const stood = catcher === "keeper" ? keeper : field[catcher];
@@ -182,10 +247,16 @@ function scriptOf(kind, options) {
         });
         cue(met, "BAT", null, "FORWARD");
         cue(met + carry, "CATCH", catcher);
-        cue(met + carry + 500, "CELEBRATE");
-        end = met + carry + 2300;
-        shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + carry + 1200, rate: 1, replay: false },
-                { kind: "SIDE_ON", fromMs: pitched - 100, toMs: met + carry + 300, rate: .3, replay: true });
+        const replay = { kind: "SIDE_ON", fromMs: pitched - 100, toMs: met + carry + 300, rate: .3, replay: true };
+        if (review) {
+            // The edge the umpire didn't hear is looked at again from side on
+            reviewed(met + carry, replay);
+        } else {
+            cue(met + carry + 500, "CELEBRATE");
+            end = met + carry + 2300;
+            shots.push({ kind: "BEHIND_ARM", fromMs: opens, toMs: met + carry + 1200, rate: 1, replay: false },
+                    replay);
+        }
     } else if (kind === "caughtDeep") {
         ball.leg(pitched, met, offThePitch);
         const stood = field.DEEP_MIDWICKET;
@@ -320,7 +391,7 @@ function scriptOf(kind, options) {
     return {
         seed: Object.keys(MOMENTS).indexOf(kind) * 7919 + 17, durationMs: end, end: 0, ground: { boundaryM: ROPE },
         cast: { strikerLeftHanded: !!options.leftHanded, bowlerLeftArm: !!options.leftArm, bowlerPace: options.pace },
-        tracks: tracks, cues: cues, shots: shots
+        tracks: tracks, cues: cues, shots: shots, tracking: tracking
     };
 }
 
@@ -414,11 +485,13 @@ function start(stage, fetched) {
             one.watchedMs = number(query.get("w"), 0) * 1000;
         }
         const picture = new Image();
-        picture.src = stage.frame(script(), one).toDataURL();
+        const drawn = stage.frame(script(), one);
+        picture.src = drawn.toDataURL();
         picture.alt = "";
         picture.style.cssText = "display:block;width:100%;height:100%";
-        document.getElementById("stage").replaceChildren(picture);
-        // Nothing over the picture, which is what is being looked at
+        // The picture takes the canvas's place, under whatever the stage has put over it
+        drawn.replaceWith(picture);
+        // Nothing of the page's over the picture, which is what is being looked at
         document.getElementById("controls").remove();
         status.remove();
     } else if (query.has("played")) {

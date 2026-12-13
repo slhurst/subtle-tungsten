@@ -51,7 +51,7 @@ final class Movement {
                     action.followedThrough());
         }
         switch (scene) {
-            case Scene.Bowled _, Scene.Lbw _ -> {
+            case Scene.Bowled _, Scene.Lbw _, Scene.Pad _ -> {
                 // Nobody has anywhere to go
             }
             case Scene.Caught caught -> {

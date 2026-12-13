@@ -21,7 +21,7 @@ final class Strokes {
     static Stroke of(Scene scene, Shot shot, Length length, boolean spin) {
         boolean shortBall = length == Length.SHORT || length == Length.BACK_OF_LENGTH;
         return switch (scene) {
-            case Scene.Bowled _, Scene.Lbw _ -> Stroke.MISS;
+            case Scene.Bowled _, Scene.Lbw _, Scene.Pad _ -> Stroke.MISS;
             case Scene.Caught caught when caught.edge() -> shortBall ? Stroke.BACK : Stroke.FORWARD;
             case Scene.Caught _, Scene.Boundary _, Scene.Played _ -> hit(shot, shortBall, spin);
         };

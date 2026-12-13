@@ -43,6 +43,15 @@ sealed interface Scene {
     record Boundary(boolean six) implements Scene {
     }
 
+    /**
+     * The ball hits the pad where a review's ball-tracking has it, whatever the umpire and the review made of it.
+     *
+     * @param impact where it struck
+     * @param offM   how far that is towards the striker's off side of middle
+     */
+    record Pad(Vec impact, double offM) implements Scene {
+    }
+
     /** The ball itself and whatever the batter did with it: left, missed, or played for less than a boundary. */
     record Played() implements Scene {
     }

@@ -171,8 +171,9 @@ function prepare(script) {
     return {
         script: script, tracks: tracks, cues: cues, ball: ball, released: released, cast: cast, variety: variety,
         shots: shots, lasts: lasts,
-        // Whose moment it is: a wicket is the fielding side's, and anything else the batters'
-        wicket: !!(cues.STUMPS || cues.CATCH || cues.FINGER),
+        // Whose moment it is: a wicket is the fielding side's, and anything else the batters'. A review's is
+        // whoever its verdict is for, whatever was given on the field
+        wicket: cues.VERDICT ? cues.VERDICT.detail === "OUT" : !!(cues.STUMPS || cues.CATCH || cues.FINGER),
         taken: taken,
         fielders: Object.keys(tracks).filter(function (actor) {
             return ["ball", "bowler", "striker", "nonStriker", "keeper", "umpire", "squareLegUmpire"]
@@ -640,8 +641,8 @@ function strike(figure, pose) {
         handL = bat.grip;
         handR = lerp3(pose.handR, add3(bat.grip, dir, BAT.hands), clamp(bat.hands - 1));
     }
-    figure.handL = bend(figure.armL, onBody(pose, BODY.halfShoulders, BODY.shoulder), handL, [.5, -.5, -.7]);
-    figure.handR = bend(figure.armR, onBody(pose, -BODY.halfShoulders, BODY.shoulder), handR, [-.5, -.5, -.7]);
+    figure.handL = bend(figure.armL, onBody(pose, BODY.halfShoulders, BODY.shoulder), handL, pose.elbowL);
+    figure.handR = bend(figure.armR, onBody(pose, -BODY.halfShoulders, BODY.shoulder), handR, pose.elbowR);
     bend(figure.legL, onBody(pose, BODY.halfHips, 0), pose.footL, [.15, .2, 1]);
     bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, [-.15, .2, 1]);
 }
@@ -674,6 +675,8 @@ function fromFigure(figure, place) {
 const STAND = {
     hip: [0, BODY.hip, 0], lean: 0, twist: 0, roll: 0, look: 0, lift: 0,
     handL: [.25, .86, .04], handR: [-.25, .86, .04], footL: [.11, BODY.ankle, 0], footR: [-.11, BODY.ankle, 0],
+    // The way each elbow points, which only a pose that needs its forearms somewhere in particular changes
+    elbowL: [.5, -.5, -.7], elbowR: [-.5, -.5, -.7],
     bat: null
 };
 
@@ -703,7 +706,8 @@ function mix(a, b, t) {
         hip: lerp3(a.hip, b.hip, t), lean: lerp(a.lean, b.lean, t), twist: lerp(a.twist, b.twist, t),
         roll: lerp(a.roll, b.roll, t), look: lerp(a.look, b.look, t), lift: lerp(a.lift, b.lift, t),
         handL: lerp3(a.handL, b.handL, t), handR: lerp3(a.handR, b.handR, t), footL: lerp3(a.footL, b.footL, t),
-        footR: lerp3(a.footR, b.footR, t), bat: mixBat(a.bat, b.bat, t)
+        footR: lerp3(a.footR, b.footR, t), elbowL: lerp3(a.elbowL, b.elbowL, t),
+        elbowR: lerp3(a.elbowR, b.elbowR, t), bat: mixBat(a.bat, b.bat, t)
     };
 }
 
@@ -750,6 +754,30 @@ const APPEALING = pose({
     hip: [0, .86, 0], lean: -.2, handL: [.42, 1.9, .1], handR: [-.42, 1.9, .1], footL: [.24, BODY.ankle, .05],
     footR: [-.24, BODY.ankle, -.05]
 });
+
+// Asking for a review: one forearm upright and the other laid flat across the top of it, in a T
+const T_SIGN = pose({
+    handL: [.1, 1.38, .21], handR: [.12, 1.47, .23], elbowL: [0, -1, .3], elbowR: [-.7, .2, .7]
+});
+// A batter makes it with the bat: held upright by the handle, with the other glove flat on top of it
+const T_SIGN_WITH_BAT = pose({
+    handR: [.05, 1.31, .34], elbowR: [-1, .15, .1],
+    bat: { grip: [.05, 1.22, .34], dir: [0, -1, 0], face: [0, 0, 1], hands: 1 }
+});
+const FINGER_UP = pose({ handL: [.07, .86, .17], handR: [-.2, 1.98, .2] });
+// An umpire who changes a decision first crosses their arms to touch each shoulder with the other hand
+const ARMS_CROSSED = pose({
+    handL: [-.17, 1.36, .15], handR: [.17, 1.36, .15], elbowL: [.3, -1, .3], elbowR: [-.3, -1, .3]
+});
+
+// How much an actor is asking for the review the script gives them, which they do for a second or so
+function reviewing(playing, actor, t) {
+    const cue = playing.cues.REVIEW;
+    if (!cue || cue.actor !== actor) {
+        return 0;
+    }
+    return smooth(cue.t, cue.t + 300, t) * (1 - smooth(cue.t + 1150, cue.t + 1500, t));
+}
 
 // Arms up and a jump or two, so long after it starts
 function cheering(since) {
@@ -968,10 +996,11 @@ function poseBowler(figure, playing, t) {
     const track = playing.tracks.bowler;
     figure.mirror = playing.cast.bowlerLeftArm ? -1 : 1;
     const appeal = appealing(playing, t);
+    const asking = reviewing(playing, "bowler", t);
     const umpire = playing.tracks.umpire ? along(playing.tracks.umpire, t) : { x: 0, z: -STUMPS_Z - 2 };
     const here = along(track, t);
-    // An appeal is made to the umpire, who is behind the bowler
-    const rest = turn(0, Math.atan2(umpire.x - here.x, umpire.z - here.z)) * appeal;
+    // An appeal is made to the umpire, who is behind the bowler, and so is a review asked for
+    const rest = turn(0, Math.atan2(umpire.x - here.x, umpire.z - here.z)) * Math.max(appeal, asking);
     const motion = place(figure, track, t, rest, .8);
     const run = smooth(.5, 4.5, motion.speed);
     let made = mix(STAND, running(motion.gone / strideOf(playing) * 2 * Math.PI, run), smooth(0, .3, run));
@@ -1015,7 +1044,7 @@ function poseBowler(figure, playing, t) {
     if (cue) {
         made = reaching(figure, playing, cue, made, t);
     }
-    finish(figure, cheered(playing, mix(made, APPEALING, appeal), t, motion.where, cue));
+    finish(figure, cheered(playing, mix(mix(made, APPEALING, appeal), T_SIGN, asking), t, motion.where, cue));
 }
 
 function keyedNumber(keys, t) {
@@ -1042,7 +1071,10 @@ function carried(made) {
 function poseStriker(figure, playing, t) {
     const left = !!playing.cast.strikerLeftHanded;
     figure.mirror = left ? -1 : 1;
-    const motion = place(figure, playing.tracks.striker, t, left ? -Math.PI / 2 : Math.PI / 2, 2);
+    const asking = reviewing(playing, "striker", t);
+    const side = left ? -Math.PI / 2 : Math.PI / 2;
+    // A batter who asks for a review turns to the umpire at the bowler's end to do it
+    const motion = place(figure, playing.tracks.striker, t, side + (Math.PI - side) * asking * figure.mirror, 2);
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
     const cue = playing.cues.BAT;
     if (cue && playing.ball) {
@@ -1057,6 +1089,7 @@ function poseStriker(figure, playing, t) {
     if (run > 0) {
         made = mix(made, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), run);
     }
+    made = mix(made, T_SIGN_WITH_BAT, asking);
     const cheer = celebrating(playing, t, motion.where, false);
     if (cheer > 0) {
         made = mix(made, SALUTING, smooth(0, 450, cheer));
@@ -1130,8 +1163,25 @@ function poseUmpire(figure, playing, actor, t) {
     let made = OFFICIATING;
     const finger = playing.cues.FINGER;
     if (finger && (finger.actor || "umpire") === actor) {
-        made = mix(made, pose({ handL: OFFICIATING.handL, handR: [-.2, 1.98, .2] }),
-                smooth(finger.t, finger.t + 380, t));
+        // The finger comes down when the decision is sent to be looked at again
+        const review = playing.cues.REVIEW;
+        made = mix(made, FINGER_UP, smooth(finger.t, finger.t + 380, t)
+                * (review ? 1 - smooth(review.t, review.t + 400, t) : 1));
+    }
+    const verdict = playing.cues.VERDICT;
+    if (verdict && (verdict.actor || "umpire") === actor) {
+        const since = t - verdict.t;
+        if (verdict.detail === "OUT") {
+            made = mix(made, FINGER_UP, smooth(0, 380, since));
+        } else if (finger) {
+            // Out on the field and not out now: the decision is taken back
+            made = mix(made, ARMS_CROSSED, smooth(0, 350, since));
+        } else if (since > 0) {
+            // Still not out: both hands swept apart, low in front, twice
+            const apart = .12 + .3 * Math.abs(Math.sin(Math.min(since, 1250) / 1250 * 2 * Math.PI));
+            made = mix(made, pose({ handL: [apart, .95, .32], handR: [-apart, .95, .32] }), smooth(0, 250, since)
+                    * (1 - smooth(1250, 1600, since)));
+        }
     }
     const rope = playing.cues.ROPE;
     if (rope && actor === "umpire" && playing.ball) {
@@ -1185,8 +1235,59 @@ const CAMERAS = {
                 view.striker.z - view.away[1] * 38 + view.away[0] * 16],
             at: [ball.x * .75, 0, ball.z * .75], fov: 34
         };
+    },
+    // The ball-tracking picture: from high behind the bowler's stumps as the ball sets off, coming down and round
+    // to beside the pitch as it gets to the striker, so that both its line and its height at the stumps can be seen
+    TRACKING: function (view, ball) {
+        const gone = smooth(-6, STUMPS_Z - 1.5, ball.z);
+        return {
+            from: lerp3([view.off * .8, 7, -21], [view.off * 2.1, 2.4, .6], gone),
+            at: lerp3([0, 0, 3.5], [0, .3, STUMPS_Z - 1.7], gone), fov: lerp(21, 17, gone)
+        };
     }
 };
+
+// ---- Ball-tracking ----
+
+const TRACKED = { real: 0xe2382d, projected: 0x52b6ff, out: "#d93a2f", notOut: "#2e9e55", call: "#e89b1c" };
+const JUDGED = {
+    IN_LINE: "In line", OUTSIDE_OFF: "Outside off", OUTSIDE_LEG: "Outside leg", HITTING: "Hitting",
+    MISSING: "Missing", UMPIRES_CALL: "Umpire\u2019s call"
+};
+
+// The colour of one of ball-tracking's three judgements, as television has them: red for one that leaves the
+// batter out, green for one that saves them, and amber where the umpire's decision stands. Pitching outside off
+// saves nobody, but being struck there does
+function judgedColour(judgement, struck) {
+    return judgement === "UMPIRES_CALL" ? TRACKED.call
+            : judgement === "OUTSIDE_LEG" || judgement === "MISSING" || struck && judgement === "OUTSIDE_OFF"
+                    ? TRACKED.notOut : TRACKED.out;
+}
+
+// A stretch of the ball's path as a tube as wide as the ball, which can be shown up to any time along it
+function buildTube(keys, colour) {
+    const lengths = [0];
+    for (let i = 1; i < keys.length; i++) {
+        lengths.push(lengths[i - 1] + Math.hypot(keys[i].x - keys[i - 1].x, keys[i].y - keys[i - 1].y,
+                keys[i].z - keys[i - 1].z));
+    }
+    const curve = new THREE.CatmullRomCurve3(keys.map(function (key) {
+        return new THREE.Vector3(key.x, Math.max(key.y, BALL_RADIUS), key.z);
+    }));
+    const segments = Math.max(8, keys.length * 3);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, BALL_RADIUS, 10, false),
+            new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: .9 }));
+    tube.frustumCulled = false;
+    return { mesh: tube, track: { keys: keys, gone: lengths }, segments: segments };
+}
+
+// Shows a tube as far as the ball has got at a time
+function revealTube(tube, t) {
+    const lengths = tube.track.gone;
+    const share = along(tube.track, t).gone / (lengths[lengths.length - 1] || 1);
+    tube.mesh.geometry.setDrawRange(0, Math.round(share * tube.segments) * 60);
+    tube.mesh.visible = t > tube.track.keys[0].t;
+}
 
 // What the cameras need to know of a script and a shot of it
 function viewOf(playing, shot) {
@@ -1256,8 +1357,45 @@ export function createStage(container) {
     tag.setAttribute("aria-hidden", "true");
     tag.style.cssText = "position:absolute;right:12px;top:12px;padding:4px 10px;border-radius:4px;color:#fff;"
             + "background:#c22;font:700 .85rem system-ui,sans-serif;letter-spacing:.1em;display:none";
+    // What ball-tracking found and what the review came to, over the picture. Like the canvas it is hidden from
+    // screen readers, who are told the result by the page
+    const overlay = document.createElement("div");
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.style.cssText = "position:absolute;inset:0;pointer-events:none;font-family:system-ui,sans-serif;"
+            + "color:#fff;container-type:size";
+    const panel = document.createElement("div");
+    panel.style.cssText = "position:absolute;left:3%;bottom:12%;display:none;min-width:15em;"
+            + "font-size:clamp(.7rem,3.2cqh,1.15rem);border-radius:.4em;overflow:hidden;"
+            + "box-shadow:0 2px 10px rgba(0,0,0,.45)";
+    const rows = ["Pitching", "Impact", "Wickets"].map(function (name) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;margin-top:2px;transition:opacity .2s";
+        const label = document.createElement("span");
+        label.textContent = name.toUpperCase();
+        label.style.cssText = "flex:0 0 7.6em;box-sizing:border-box;padding:.4em .7em;"
+                + "background:rgba(8,16,32,.9);font-weight:600;letter-spacing:.06em";
+        const judged = document.createElement("span");
+        judged.style.cssText = "flex:1;padding:.4em .8em;font-weight:700;white-space:nowrap";
+        row.appendChild(label);
+        row.appendChild(judged);
+        panel.appendChild(row);
+        return { row: row, judged: judged };
+    });
+    const banner = document.createElement("div");
+    banner.style.cssText = "position:absolute;right:3%;bottom:12%;display:none;"
+            + "text-align:center;font-size:clamp(.8rem,3.6cqh,1.3rem);border-radius:.4em;overflow:hidden;"
+            + "box-shadow:0 2px 10px rgba(0,0,0,.45);min-width:9em";
+    const bannerVerdict = document.createElement("div");
+    bannerVerdict.style.cssText = "padding:.25em 1em;font-weight:800;font-size:1.7em;letter-spacing:.08em";
+    const bannerWhy = document.createElement("div");
+    bannerWhy.style.cssText = "padding:.3em 1em;background:rgba(8,16,32,.9);font-weight:600;white-space:nowrap";
+    banner.appendChild(bannerVerdict);
+    banner.appendChild(bannerWhy);
+    overlay.appendChild(panel);
+    overlay.appendChild(banner);
     frameElement.appendChild(canvas);
     frameElement.appendChild(tag);
+    frameElement.appendChild(overlay);
     container.appendChild(frameElement);
     // Sharp enough on a dense screen without drawing four times the pixels
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1269,7 +1407,8 @@ export function createStage(container) {
     sun.position.set(40, 80, -30);
     scene.add(sun);
     const camera = new THREE.PerspectiveCamera(30, 1, .3, 700);
-    scene.add(buildMiddle());
+    const middle = buildMiddle();
+    scene.add(middle);
     const wickets = [buildStumps(scene, STUMPS_Z), buildStumps(scene, -STUMPS_Z)];
     let surround = null;
     let surroundOf = null;
@@ -1322,6 +1461,135 @@ export function createStage(container) {
     trail.frustumCulled = false;
     scene.add(trail);
 
+    // The ball-tracking picture's own ground: the pitch alone, with the strip between the two wickets picked out,
+    // and marks for where the ball pitched, where it struck the pad and where it was when it got to the stumps
+    const tracker = new THREE.Group();
+    tracker.visible = false;
+    scene.add(tracker);
+    const trackerPitch = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 2 * STUMPS_Z + 2.6),
+            new THREE.MeshBasicMaterial({ color: 0x1b3352 }));
+    trackerPitch.rotation.x = -Math.PI / 2;
+    trackerPitch.position.y = .004;
+    tracker.add(trackerPitch);
+    const corridor = new THREE.Mesh(new THREE.PlaneGeometry(.2286, 2 * STUMPS_Z),
+            new THREE.MeshBasicMaterial({ color: 0x3f74b5 }));
+    corridor.rotation.x = -Math.PI / 2;
+    corridor.position.y = .008;
+    tracker.add(corridor);
+    [-CREASE_Z, CREASE_Z, -STUMPS_Z, STUMPS_Z].forEach(function (z) {
+        const crease = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(z) === STUMPS_Z ? 2.64 : 3.05, .05),
+                new THREE.MeshBasicMaterial({ color: 0xdfe8f5 }));
+        crease.rotation.x = -Math.PI / 2;
+        crease.position.set(0, .012, z);
+        tracker.add(crease);
+    });
+    const marker = function (geometry) {
+        const made = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ transparent: true, opacity: .85 }));
+        tracker.add(made);
+        return made;
+    };
+    const pitchedMark = marker(new THREE.CircleGeometry(.075, 24));
+    pitchedMark.rotation.x = -Math.PI / 2;
+    const impactMark = marker(new THREE.SphereGeometry(BALL_RADIUS * 1.5, 16, 12));
+    const stumpsMark = marker(new THREE.SphereGeometry(BALL_RADIUS * 1.25, 16, 12));
+    const sky = scene.background;
+    const trackerSky = new THREE.Color(0x0a1424);
+    let tubes = [];
+    let tubesOf = null;
+
+    // Draws the ball-tracking picture of a script at a time, or puts the ground back as it was when there is none
+    // to draw. It gives back where the tracked ball is, which once it has struck the pad is on the projected path
+    function track(playing, tracking, t) {
+        tracker.visible = !!tracking;
+        middle.visible = !tracking;
+        if (surround) {
+            surround.visible = !tracking;
+        }
+        scene.background = tracking ? trackerSky : sky;
+        panel.style.display = tracking ? "block" : "none";
+        if (!tracking) {
+            return null;
+        }
+        if (tubesOf !== playing.script) {
+            tubes.forEach(function (tube) {
+                tracker.remove(tube.mesh);
+                discard(tube.mesh);
+            });
+            const struck = tracking.impactAt.t;
+            const pitched = tracking.pitchedAt ? tracking.pitchedAt.t : struck;
+            const real = playing.ball ? playing.ball.keys : [];
+            // The real path has a corner where it pitched, so it's two tubes there
+            tubes = [real.filter(function (key) {
+                return key.t <= pitched;
+            }), real.filter(function (key) {
+                return key.t >= pitched && key.t <= struck;
+            })].filter(function (keys) {
+                return keys.length > 1;
+            }).map(function (keys) {
+                return buildTube(keys, TRACKED.real);
+            });
+            if (tracking.projected.length > 1) {
+                tubes.push(buildTube(tracking.projected, TRACKED.projected));
+            }
+            tubes.forEach(function (tube) {
+                tracker.add(tube.mesh);
+            });
+            tubesOf = playing.script;
+        }
+        tubes.forEach(function (tube) {
+            revealTube(tube, t);
+        });
+        const projected = tracking.projected;
+        const last = projected[projected.length - 1];
+        // The one in the plane of the stumps, which a ball that misses goes on past
+        const atStumps = projected.reduce(function (nearest, key) {
+            return Math.abs(key.z - STUMPS_Z) < Math.abs(nearest.z - STUMPS_Z) ? key : nearest;
+        }, last);
+        const marks = [
+            [pitchedMark, tracking.pitchedAt, tracking.pitching, rows[0]],
+            [impactMark, tracking.impactAt, tracking.impact, rows[1]],
+            [stumpsMark, atStumps, tracking.wickets, rows[2]]
+        ];
+        marks.forEach(function (mark, i) {
+            const at = mark[1];
+            const shown = at ? t >= at.t : t >= tracking.impactAt.t;
+            mark[0].visible = !!at && shown;
+            if (at) {
+                mark[0].position.set(at.x, i ? Math.max(at.y, BALL_RADIUS) : .016, at.z);
+                mark[0].material.color.set(judgedColour(mark[2], i === 1));
+            }
+            mark[3].row.style.opacity = shown ? "1" : ".35";
+            mark[3].judged.textContent = shown ? at ? JUDGED[mark[2]] : "Full toss" : "";
+            mark[3].judged.style.background = shown ? at ? judgedColour(mark[2], i === 1) : "#5b6676"
+                    : "rgba(8,16,32,.75)";
+        });
+        if (t <= tracking.impactAt.t) {
+            return ballAt(playing, t);
+        }
+        return along({ keys: projected, gone: projected.map(function () {
+            return 0;
+        }) }, t);
+    }
+
+    // Puts the verdict up, once a review has one: over the ball-tracking when the ball has got to the stumps, and
+    // otherwise as the umpire gives it
+    function announce(playing, tracking, t) {
+        const cue = playing.cues.VERDICT;
+        const reviewed = playing.script.tracking;
+        const projected = tracking ? tracking.projected : [];
+        const out = tracking ? tracking.verdict === "OUT" : cue && cue.detail === "OUT";
+        const shown = tracking ? t >= projected[projected.length - 1].t + 60 : cue && t >= cue.t;
+        banner.style.display = shown ? "block" : "none";
+        if (!shown) {
+            return;
+        }
+        const given = reviewed ? reviewed.decision === "OUT" : !!playing.cues.FINGER;
+        bannerVerdict.textContent = out ? "OUT" : "NOT OUT";
+        bannerVerdict.style.background = out ? TRACKED.out : TRACKED.notOut;
+        bannerWhy.textContent = reviewed && reviewed.umpiresCall ? "Umpire\u2019s call" : given === out ? "Decision stands"
+                : "Decision overturned";
+    }
+
     // Builds the ground the script is played at, unless the last one was played there too
     function dress(script) {
         const ground = JSON.stringify(script.ground);
@@ -1369,7 +1637,23 @@ export function createStage(container) {
             poseWicket(wicket, playing, t);
         });
 
-        let where = trackBall;
+        const filmed = options && options.camera;
+        // Ball-tracking is a picture of its own, which the script's tracking shot or a camera asked for shows
+        const tracking = playing.script.tracking && (filmed ? filmed === "TRACKING" : shot.kind === "TRACKING")
+                ? playing.script.tracking : null;
+        const tracked = track(playing, tracking, t);
+        announce(playing, tracking, t);
+        if (tracking) {
+            // Only the ball, its path and the stumps
+            Object.keys(figures).forEach(function (actor) {
+                figures[actor].root.visible = false;
+            });
+            fielders.forEach(function (figure) {
+                figure.root.visible = false;
+            });
+        }
+
+        let where = tracking ? tracked : trackBall;
         const taken = playing.taken;
         const catcher = taken ? figures[taken.actor] || fielders[playing.fielders.indexOf(taken.actor)] : null;
         if (where && catcher && t > taken.t) {
@@ -1379,6 +1663,9 @@ export function createStage(container) {
             where = { x: lerp(where.x, hand.x, held), y: lerp(where.y, hand.y, held), z: lerp(where.z, hand.z, held) };
         }
         ball.visible = ballShadow.visible = trail.visible = where !== null;
+        if (tracking) {
+            ballShadow.visible = trail.visible = false;
+        }
         if (where) {
             ball.position.set(where.x, Math.max(where.y, BALL_RADIUS), where.z);
             ballShadow.position.set(where.x, .03, where.z);
@@ -1403,7 +1690,7 @@ export function createStage(container) {
         camera.lookAt(view.at[0], view.at[1], view.at[2]);
         camera.updateProjectionMatrix();
         // Drawn bigger the further off it is, or it would be lost against the crowd, as television picks it out
-        ball.scale.setScalar(Math.max(1, camera.position.distanceTo(ball.position)
+        ball.scale.setScalar(tracking ? 1 : Math.max(1, camera.position.distanceTo(ball.position)
                 * Math.tan(camera.fov * Math.PI / 360) / 2.9));
         tag.style.display = shot.replay && !chosen ? "block" : "none";
         renderer.render(scene, camera);
@@ -1446,6 +1733,7 @@ export function createStage(container) {
         cancelAnimationFrame(request);
         request = 0;
         tag.style.display = "none";
+        panel.style.display = banner.style.display = "none";
         if (was) {
             if (error) {
                 was.reject(error);

@@ -23,7 +23,8 @@ import java.util.Optional;
  * ground, so it's the same every time and is never saved. It draws from none of the engine's generators.
  * <p>
  * The work is shared out: {@link Scene} says what kind of ending the ball had, {@link Flight} works out the ball's
- * path and timing, {@link Movement} the figures', {@link Cues} the events and {@link Cameras} how it's filmed.
+ * path and timing, {@link Movement} the figures', {@link Cues} the events and {@link Cameras} how it's filmed. A
+ * ball whose appeal was reviewed has the review added by {@link Reviewing}, with its {@link BallTracking}.
  */
 public final class MomentDirector {
 
@@ -65,17 +66,26 @@ public final class MomentDirector {
         Outfield outfield = new Outfield(ball.boundaryM(), hand);
         BowlingAction action = BowlingAction.of(bowling, trajectory.angle());
         Cast cast = Cast.of(ball.placement().field(), outfield, action);
-        return Scene.of(ball, shot, cast, outfield).map(scene -> {
+        Optional<Reviewing> review = Reviewing.of(ball, shot, trajectory, action);
+        // A review's ball-tracking says where the ball struck the pad; any other ball is shown as its result has it
+        Optional<Scene> staged = review.flatMap(reviewing -> reviewing.scene(outfield.offSign()))
+                .or(() -> Scene.of(ball, shot, cast, outfield));
+        return staged.map(scene -> {
             Flight flight = Flight.of(trajectory, bowling.speedInMph(), result.appeal() != null, action, scene, shot,
                     outfield, cast);
-            List<Cue> cues = Cues.of(scene, flight.timeline(), flight.stroke());
+            List<Cue> live = Cues.of(scene, flight.timeline(), flight.stroke());
+            Optional<Reviewing.Staged> reviewed = review.map(reviewing -> reviewing.stage(flight.timeline(), live));
+            List<Cue> cues = reviewed.map(Reviewing.Staged::cues).orElse(live);
             List<Track> tracks = new ArrayList<>();
             tracks.add(new Track(Cast.BALL, flight.path().keyframes(cues.stream().map(Cue::t).toList())));
             tracks.addAll(Movement.tracks(cast, action, scene, flight, shot));
-            MomentScript script = new MomentScript(seed(ball), flight.timeline().endMs(), ball.end(),
+            MomentScript script = new MomentScript(seed(ball),
+                    reviewed.map(Reviewing.Staged::endMs).orElse(flight.timeline().endMs()), ball.end(),
                     new MomentGround(ball.boundaryM()),
                     new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace()),
-                    tracks, cues, Cameras.shots(scene, flight.timeline(), !shot.nowhere()));
+                    tracks, cues, reviewed.map(Reviewing.Staged::shots)
+                    .orElseGet(() -> Cameras.shots(scene, flight.timeline(), !shot.nowhere())),
+                    reviewed.map(Reviewing.Staged::tracking).orElse(null));
             return new Staged(script, flight.correctionCm());
         });
     }

@@ -39,13 +39,13 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         }
     }
 
-    private static final double MPH_TO_METRES_A_SECOND = 0.44704;
+    static final double MPH_TO_METRES_A_SECOND = 0.44704;
 
     /** How much of its speed a ball keeps off the pitch. */
-    private static final double KEPT_OFF_PITCH = 0.85;
+    static final double KEPT_OFF_PITCH = 0.85;
 
     /** A ball landing nearer than this to where it's met hasn't room to bounce, so it's met on the full. */
-    private static final double ROOM_TO_BOUNCE_M = 0.3;
+    static final double ROOM_TO_BOUNCE_M = 0.3;
 
     /** How far either side of middle a ball passing the stumps has to be for a leave or a miss not to bowl the batter. */
     private static final double CLEAR_OF_STUMPS_M = 0.22;
@@ -132,7 +132,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                         new Vec(met.x() + side * 0.25, Vec.BALL_RADIUS, Vec.STUMPS_Z + 2.2)));
                 tailMs = 1_500;
             }
-            case Scene.Lbw _ -> {
+            case Scene.Lbw _, Scene.Pad _ -> {
                 // Off the pad it drops in front of the batter
                 legs.add(Leg.flight(arriveMs, arriveMs + 450, met,
                         new Vec(met.x() + off * 0.35, Vec.BALL_RADIUS, met.z() - 0.5)));
@@ -213,6 +213,9 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         return switch (scene) {
             case Scene.Bowled _ -> new Window(Vec.STUMPS_Z, -0.09, 0.09, 0.1, 0.62, false);
             case Scene.Lbw _ -> new Window(Vec.STUMPS_Z - 0.95, -0.09, 0.09, 0.12, 0.5, false);
+            // Exactly where the ball-tracking has it, which was chosen to give the review's verdict
+            case Scene.Pad pad -> new Window(pad.impact().z(), pad.offM(), pad.offM(), pad.impact().y(),
+                    pad.impact().y(), false);
             // Past the outside edge, or for a catch on the leg side the inside one
             case Scene.Caught caught when caught.edge() -> shot.angle() >= 0
                     ? new Window(Vec.CREASE_Z - 0.1, 0.12, 0.5, 0.35, 1.3, false)
@@ -228,7 +231,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
      * @return how far the ball climbs for each metre it travels off the pitch: more for a quick bowler, whose lengths
      * are shorter for it
      */
-    private static double rise(int speedInMph, Bounce bounce) {
+    static double rise(int speedInMph, Bounce bounce) {
         double pace = Math.clamp((speedInMph - 50) / 35.0, 0, 1);
         double trueRise = 0.07 + 0.04 * pace;
         return switch (bounce) {
@@ -242,7 +245,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
      * @return how high a ball that doesn't bounce first is when it gets to {@code z}, on its way to where it would
      * have landed
      */
-    private static double onTheFull(Vec release, Vec landing, double z, double speed) {
+    static double onTheFull(Vec release, Vec landing, double z, double speed) {
         int flightMs = ms((landing.z() - release.z()) / speed);
         double gone = Math.clamp((z - release.z()) / (landing.z() - release.z()), 0, 1);
         return Leg.flight(0, flightMs, release, landing).at((int) Math.round(flightMs * gone)).y();
@@ -271,7 +274,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a);
     }
 
-    private static int ms(double seconds) {
+    static int ms(double seconds) {
         return Math.max(1, (int) Math.round(seconds * 1_000));
     }
 }
