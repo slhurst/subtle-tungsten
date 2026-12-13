@@ -24,8 +24,8 @@ import java.util.Objects;
  * @param capacity       the open seats
  */
 public record MatchDay(CompetitionFormat format, Support home, Support away, int rivalry, boolean cup,
-                       boolean neutralVenue, DayOfWeek day, boolean holiday, int dayOfMatch, boolean lastDay, boolean resultPossible,
-                       Weather.Sky forecast, double rainChance, boolean washedOut, long ticketPrice, int capacity,
+                       boolean neutralVenue, DayOfWeek day, boolean holiday, int dayOfMatch, boolean lastDay,
+                       boolean resultPossible, Weather.Sky forecast, double rainChance, boolean washedOut, long ticketPrice, int capacity,
                        boolean floodlights) {
 
     public MatchDay {

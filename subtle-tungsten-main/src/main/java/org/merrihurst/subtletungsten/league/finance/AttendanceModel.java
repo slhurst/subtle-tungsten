@@ -109,6 +109,7 @@ public final class AttendanceModel {
      * @return what a season's membership costs, which a club banks as {@code members * membershipPrice}
      */
     public static long membershipPrice(Support support) {
+        // Priced at limited-overs tickets, as a membership always has been
         return TicketPrices.usual(support.division()).t20() * TICKETS_PER_MEMBERSHIP;
     }
 

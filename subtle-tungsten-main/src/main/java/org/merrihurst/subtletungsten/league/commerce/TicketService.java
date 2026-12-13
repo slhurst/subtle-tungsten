@@ -115,7 +115,14 @@ public class TicketService {
      * @return the prices kept within what the club's division allows
      */
     public static TicketPrices clamped(Career career, int club, TicketPrices prices) {
-        TicketPrices usual = TicketPrices.usual(career.competition().divisions().get(club));
+        return clamped(career.competition().divisions().get(club), prices);
+    }
+
+    /**
+     * @return the prices kept within what a club in the division may charge
+     */
+    public static TicketPrices clamped(Division division, TicketPrices prices) {
+        TicketPrices usual = TicketPrices.usual(division);
         return prices.map((format, price) -> Math.clamp(price, cheapest(usual.price(format)),
                 dearest(usual.price(format))));
     }

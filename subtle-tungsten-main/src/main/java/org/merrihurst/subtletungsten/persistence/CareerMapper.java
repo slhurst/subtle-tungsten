@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
@@ -81,19 +83,31 @@ public final class CareerMapper {
         JsonNode commerce = money.get("commerce");
         JsonNode chosen = commerce == null ? null : commerce.get("chosenPrices");
         Set<String> chosenBy = chosen instanceof ObjectNode clubs ? Set.copyOf(clubs.propertyNames()) : Set.of();
-        byFormat(money.get("ticketPrices"), chosenBy);
-        byFormat(chosen, chosenBy);
+        JsonNode competition = career.get("competition");
+        JsonNode divisions = competition == null ? null : competition.get("divisions");
+        byFormat(money.get("ticketPrices"), chosenBy, divisions);
+        byFormat(chosen, chosenBy, divisions);
     }
 
-    private static void byFormat(JsonNode prices, Set<String> chosen) {
+    /**
+     * @param divisions each club's division, by which a chosen price that's now beyond its format's range is brought
+     *                  back within it
+     */
+    private static void byFormat(JsonNode prices, Set<String> chosen, JsonNode divisions) {
         if (!(prices instanceof ObjectNode clubs)) {
             return;
         }
         List<String> priced = clubs.propertyNames().stream().filter(club -> clubs.get(club).isNumber()).toList();
         for (String club : priced) {
             long price = clubs.get(club).asLong();
-            long fourDay = chosen.contains(club) ? price : Math.round(price * TicketPrices.FOUR_DAY_SHARE);
-            clubs.set(club, JSON.createObjectNode().put("fourDay", fourDay).put("oneDay", price).put("t20", price));
+            TicketPrices migrated = chosen.contains(club) ? TicketPrices.uniform(price)
+                    : new TicketPrices(Math.round(price * TicketPrices.FOUR_DAY_SHARE), price, price);
+            JsonNode division = divisions == null ? null : divisions.get(club);
+            if (chosen.contains(club) && division != null && division.isString()) {
+                migrated = TicketService.clamped(Division.valueOf(division.asString()), migrated);
+            }
+            clubs.set(club, JSON.createObjectNode().put("fourDay", migrated.fourDay())
+                    .put("oneDay", migrated.oneDay()).put("t20", migrated.t20()));
         }
     }
 

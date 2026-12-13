@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Desk;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
+import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
@@ -128,7 +129,10 @@ class CareerStateRoundTripTest {
         for (String id : List.copyOf(prices.propertyNames())) {
             prices.put(id, prices.get(id).get("oneDay").asLong());
         }
-        ((ObjectNode) money.get("commerce")).set("chosenPrices", JSON.createObjectNode().put(String.valueOf(club), 25));
+        // The dearest a ticket could cost before, which is dearer than a four-day ticket may cost now
+        long dearest = 3 * TicketPrices.usual(career.competition().divisions().get(club)).t20();
+        ((ObjectNode) money.get("commerce")).set("chosenPrices",
+                JSON.createObjectNode().put(String.valueOf(club), dearest));
         ObjectNode crowd = (ObjectNode) money.get("commerce").get("crowds").get("9");
         crowd.remove("days");
         StoredSnapshot old = new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 1,
@@ -136,8 +140,11 @@ class CareerStateRoundTripTest {
 
         Career read = CareerMapper.decode(old);
 
-        assertEquals(TicketPrices.uniform(25), read.money().commerce().chosenPrices().get(club),
-                "the price the user chose stands for every format");
+        TicketPrices chosen = read.money().commerce().chosenPrices().get(club);
+        assertEquals(dearest, chosen.oneDay(), "the price the user chose stands");
+        assertEquals(dearest, chosen.t20());
+        assertTrue(chosen.fourDay() < dearest, "but no dearer than a four-day ticket may now be");
+        assertEquals(chosen.fourDay(), TicketService.clamped(career, club, chosen).fourDay());
         int other = career.money().ticketPrices().keySet().stream().filter(id -> id != club).findFirst()
                 .orElseThrow();
         long limitedOvers = career.money().ticketPrices().get(other).oneDay();

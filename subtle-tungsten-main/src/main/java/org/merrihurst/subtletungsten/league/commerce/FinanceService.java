@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -141,10 +142,10 @@ public class FinanceService {
         long loans = finances.loans().stream().mapToLong(l -> l.repayment() * Math.min(weeks, l.weeksLeft())).sum();
 
         TicketPrices prices = career.money().ticketPrices(club, division);
-        List<Commerce.Crowd> held = new ArrayList<>();
+        Map<CompetitionFormat, List<Commerce.Crowd>> held = new EnumMap<>(CompetitionFormat.class);
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
-        // Home days still to come, by the price of their tickets
-        Map<Long, Integer> homeDays = new HashMap<>();
+        // Home days still to come in each format, whose crowds and prices differ
+        Map<CompetitionFormat, Integer> homeDays = new EnumMap<>(CompetitionFormat.class);
         int awayDays = 0;
         for (Fixture fixture : career.competition().fixtures()) {
             if (fixture.isCup() || fixture.neutralVenue() || !fixture.involves(club)) {
@@ -153,21 +154,27 @@ public class FinanceService {
             int days = fixture.format() == CompetitionFormat.FOUR_DAY ? 3 : 1;
             if (fixture.week() >= Math.max(1, career.week())) {
                 if (fixture.homeClubId() == club) {
-                    homeDays.merge(prices.price(fixture.format()), days, Integer::sum);
+                    homeDays.merge(fixture.format(), days, Integer::sum);
                 } else {
                     awayDays += days;
                 }
             } else if (fixture.homeClubId() == club && crowds.containsKey(fixture.id())) {
-                held.add(crowds.get(fixture.id()));
+                held.computeIfAbsent(fixture.format(), _ -> new ArrayList<>()).add(crowds.get(fixture.id()));
             }
         }
-        double crowd = held.isEmpty() ? stadium.openCapacity() * 0.55
-                : held.stream().mapToInt(Commerce.Crowd::crowd).average().orElse(0);
-        double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
-        long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
-                * tier.boxSeatPrice();
-        long gates = homeDays.entrySet().stream().mapToLong(e -> e.getValue()
-                * (Math.round(crowd * (e.getKey() + tier.cateringPerHead())) + box)).sum();
+        // A format's crowds so far, or failing those all the crowds so far, or a guess before any
+        double anyCrowd = held.values().stream().flatMap(List::stream).mapToInt(Commerce.Crowd::crowd).average()
+                .orElse(stadium.openCapacity() * 0.55);
+        long gates = 0;
+        for (var entry : homeDays.entrySet()) {
+            double crowd = held.getOrDefault(entry.getKey(), List.of()).stream().mapToInt(Commerce.Crowd::crowd)
+                    .average().orElse(anyCrowd);
+            double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
+            long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
+                    * tier.boxSeatPrice();
+            gates += entry.getValue()
+                    * (Math.round(crowd * (prices.price(entry.getKey()) + tier.cateringPerHead())) + box);
+        }
         return finances.balance() + steady - loans + gates - awayDays * tier.awayTrip();
     }
 

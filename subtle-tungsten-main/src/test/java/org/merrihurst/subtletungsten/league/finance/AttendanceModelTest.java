@@ -57,6 +57,13 @@ class AttendanceModelTest {
     }
 
     @Test
+    void aMatchOverEarlyEndsOnItsOwnLastDay() {
+        MatchDay second = MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000).withDayOfMatch(1);
+        assertEquals(demand(second), demand(second.asLastDay(true)), 0.001, "a result on the second day");
+        assertEquals(demand(second) * AttendanceModel.DEAD_LAST_DAY, demand(second.asLastDay(false)), 0.001);
+    }
+
+    @Test
     void derbiesHolidaysCupTiesAndLightsRaiseTheCrowd() {
         double plain = demand(t20());
         assertTrue(demand(t20().withRivalry(8)) > plain);
