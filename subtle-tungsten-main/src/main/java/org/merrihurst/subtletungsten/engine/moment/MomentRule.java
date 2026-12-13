@@ -97,7 +97,8 @@ public final class MomentRule {
     public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes) {
         List<Over> overs = innings.getOvers();
         PartOver partOver = innings.getPartOver();
-        boolean ended = partOver == null && endedWith(match, innings);
+        Optional<Moment.Celebration> ended = partOver == null ? endedWith(match, innings)
+                : Optional.empty();
         Tally tally = new Tally(innings, stakes);
         List<List<Optional<Moment>>> moments = new ArrayList<>();
         for (int o = 0; o < overs.size(); o++) {
@@ -105,27 +106,35 @@ public final class MomentRule {
             List<BallResult> balls = over.ballResults();
             List<Optional<Moment>> inOver = new ArrayList<>();
             for (int b = 0; b < balls.size(); b++) {
-                boolean last = ended && o == overs.size() - 1 && b == balls.size() - 1;
-                inOver.add(tally.next(over.bowler(), balls.get(b), last));
+                boolean last = o == overs.size() - 1 && b == balls.size() - 1;
+                inOver.add(tally.next(over.bowler(), balls.get(b), last ? ended : Optional.empty()));
             }
             moments.add(List.copyOf(inOver));
         }
         if (partOver != null) {
-            moments.add(partOver.balls().stream().map(b -> tally.next(partOver.bowler(), b, false)).toList());
+            moments.add(partOver.balls().stream().map(b -> tally.next(partOver.bowler(), b, Optional.empty()))
+                    .toList());
         }
         return List.copyOf(moments);
     }
 
     /**
-     * @return whether the match was won, lost or tied by the last ball of this innings. A match that ran out of time
-     * wasn't, and nor was one that a declaration ended
+     * @return who won by the last ball of this innings, which is nobody if that tied the match, or empty if the match
+     * wasn't won, lost or tied by it. A match that ran out of time wasn't, and nor was one that a declaration ended
      */
-    private static boolean endedWith(Match match, Innings innings) {
+    private static Optional<Moment.Celebration> endedWith(Match match, Innings innings) {
         if (match.inningses().isEmpty() || match.getLatestInnings() != innings || innings.isDeclared()) {
-            return false;
+            return Optional.empty();
         }
         MatchResult result = match.result();
-        return result != null && !result.drawn();
+        if (result == null || result.drawn()) {
+            return Optional.empty();
+        }
+        if (result.isTie()) {
+            return Optional.of(Moment.Celebration.NONE);
+        }
+        return Optional.of(result.winner().equals(innings.getBattingTeam()) ? Moment.Celebration.BATTING_WIN
+                : Moment.Celebration.FIELDING_WIN);
     }
 
     /**
@@ -148,9 +157,9 @@ public final class MomentRule {
         }
 
         /**
-         * @param endedMatch whether this is the ball the match ended on
+         * @param endedMatch who won the match on this ball, if it's the one the match ended on
          */
-        Optional<Moment> next(Player bowler, BallResult ball, boolean endedMatch) {
+        Optional<Moment> next(Player bowler, BallResult ball, Optional<Moment.Celebration> endedMatch) {
             // How things stood as the ball was bowled is what made it matter
             boolean onTheLine = onTheLine();
             int scoreBefore = scores.getOrDefault(ball.batter(), 0);
@@ -171,16 +180,20 @@ public final class MomentRule {
             streaks.put(bowler, streak);
 
             Pick pick = new Pick();
-            if (winningRuns || endedMatch) {
-                pick.offer(Moment.Kind.RESULT, RESULT);
-            }
             if (score / 100 > scoreBefore / 100) {
-                pick.offer(Moment.Kind.MILESTONE, HUNDRED);
+                pick.offer(Moment.Kind.MILESTONE, HUNDRED, Moment.Celebration.BATTING_MILESTONE);
             } else if (scoreBefore < 50 && score >= 50) {
-                pick.offer(Moment.Kind.MILESTONE, innings.getMatchType().isMultiDay() ? MULTI_DAY_FIFTY : FIFTY);
+                pick.offer(Moment.Kind.MILESTONE, innings.getMatchType().isMultiDay() ? MULTI_DAY_FIFTY : FIFTY,
+                        Moment.Celebration.BATTING_MILESTONE);
             }
             if (credited && taken == 5) {
-                pick.offer(Moment.Kind.MILESTONE, FIVE_WICKETS);
+                pick.offer(Moment.Kind.MILESTONE, FIVE_WICKETS, Moment.Celebration.BOWLING_MILESTONE);
+            }
+            // The win comes last, so that it's what a ball that is also a milestone celebrates
+            if (winningRuns) {
+                pick.offer(Moment.Kind.RESULT, RESULT, Moment.Celebration.BATTING_WIN);
+            } else if (endedMatch.isPresent()) {
+                pick.offer(Moment.Kind.RESULT, RESULT, endedMatch.get());
             }
             if (reviewed(ball)) {
                 pick.offer(Moment.Kind.REVIEW, REVIEW);
@@ -246,6 +259,7 @@ public final class MomentRule {
     private static final class Pick {
         private Moment.Kind kind;
         private int weight;
+        private Moment.Celebration celebration = Moment.Celebration.NONE;
 
         void offer(Moment.Kind kind, int weight) {
             if (this.kind == null || kind.compareTo(this.kind) < 0) {
@@ -254,9 +268,17 @@ public final class MomentRule {
             this.weight = Math.max(this.weight, weight);
         }
 
+        /**
+         * @param celebration what the ball is the occasion for, which replaces any offered before
+         */
+        void offer(Moment.Kind kind, int weight, Moment.Celebration celebration) {
+            offer(kind, weight);
+            this.celebration = celebration;
+        }
+
         Optional<Moment> moment(int lift) {
             return kind == null ? Optional.empty()
-                    : Optional.of(new Moment(kind, Math.min(Moment.MAX_WEIGHT, weight + lift)));
+                    : Optional.of(new Moment(kind, Math.min(Moment.MAX_WEIGHT, weight + lift), celebration));
         }
     }
 }

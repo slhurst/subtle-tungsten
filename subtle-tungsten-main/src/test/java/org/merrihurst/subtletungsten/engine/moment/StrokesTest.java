@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StrokesTest {
 
-    private static final Scene PLAYED = new Scene.Played();
+    private static final Scene PLAYED = new Scene.Played(0);
 
     private static Stroke stroke(int angle, int reach, boolean aerial, Length length, boolean spin) {
         return Strokes.of(PLAYED, new Shot(angle, reach, aerial, null), length, spin);

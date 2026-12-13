@@ -95,17 +95,23 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param t      milliseconds from the start of the script
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
      *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER} or a {@link CueKind#VERDICT}, whoever
-     *               asks for a {@link CueKind#REVIEW}; otherwise {@code null}
+     *               asks for a {@link CueKind#REVIEW}, the thrower of a {@link CueKind#THROW}, whoever broke the
+     *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, and {@code striker} or
+     *               {@code bowler} for a {@link CueKind#CELEBRATE} that is the batting or the fielding side's
+     *               occasion; otherwise {@code null}
      * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}, the {@link Verdict}'s for a
-     *               {@link CueKind#VERDICT}; otherwise {@code null}
+     *               {@link CueKind#VERDICT}, and {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
+     *               of one; otherwise {@code null}
      */
     public record Cue(int t, CueKind kind, String actor, String detail) {
     }
 
     public enum CueKind {
         RELEASE, PITCH, BAT, STUMPS, CATCH,
-        /** A catch put down, which nothing sends yet. */
+        /** A catch or a stumping put down. */
         DROP,
+        /** A fielder who has gathered the ball lets it go at the stumps. */
+        THROW,
         ROPE, APPEAL, FINGER, CELEBRATE,
         /** A side asks for the umpire's decision to be reviewed, with the T-sign. */
         REVIEW,
@@ -130,6 +136,8 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
     public enum CameraKind {
         BEHIND_ARM, SIDE_ON, STUMP, FOLLOW_BALL, WIDE,
+        /** Close on whoever the {@link CueKind#CELEBRATE} is about. */
+        CELEBRATION,
         /**
          * The ball-tracking picture of a script that has a {@link Tracking}: the ball's path alone, then where it was
          * going. Its span runs from the release to after the last of the projected path.

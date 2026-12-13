@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -42,8 +43,8 @@ public final class MomentDirector {
     }
 
     /**
-     * @return the ball's script, or empty if it can't be scripted: it's of a kind that has none yet, or where it went
-     * can't be squared with what happened
+     * @return the ball's script, or empty if it can't be scripted: it's of a kind that has none (a wide, a bye or a
+     * leg bye, or a dismissal that isn't about the ball), or where it went can't be squared with what happened
      */
     public static Optional<MomentScript> script(MomentBall ball) {
         return stage(ball).map(Staged::script);
@@ -65,7 +66,10 @@ public final class MomentDirector {
 
         Outfield outfield = new Outfield(ball.boundaryM(), hand);
         BowlingAction action = BowlingAction.of(bowling, trajectory.angle());
-        Cast cast = Cast.of(ball.placement().field(), outfield, action);
+        // A keeper who stumps the striker, or misses the chance to, was up at the stumps whoever was bowling
+        boolean standingUp = result.wicketType() == WicketType.STUMPED
+                || (result.missed() != null && result.missed().type() == WicketType.STUMPED);
+        Cast cast = Cast.of(ball.placement().field(), outfield, action, standingUp);
         Optional<Reviewing> review = Reviewing.of(ball, shot, trajectory, action);
         // A review's ball-tracking says where the ball struck the pad; any other ball is shown as its result has it
         Optional<Scene> staged = review.flatMap(reviewing -> reviewing.scene(outfield.offSign()))
@@ -73,18 +77,22 @@ public final class MomentDirector {
         return staged.map(scene -> {
             Flight flight = Flight.of(trajectory, bowling.speedInMph(), result.appeal() != null, action, scene, shot,
                     outfield, cast);
-            List<Cue> live = Cues.of(scene, flight.timeline(), flight.stroke());
+            // A review ends on its verdict, which is occasion enough: nothing more is made of a milestone it brings
+            Optional<Party> party = review.isPresent() ? Optional.empty()
+                    : Party.of(ball.celebration(), flight, Cues.wicketCelebratedMs(scene, flight.timeline()));
+            List<Cue> live = Cues.of(scene, flight, party);
             Optional<Reviewing.Staged> reviewed = review.map(reviewing -> reviewing.stage(flight.timeline(), live));
             List<Cue> cues = reviewed.map(Reviewing.Staged::cues).orElse(live);
+            int endMs = reviewed.map(Reviewing.Staged::endMs)
+                    .orElse(party.map(Party::endMs).orElse(flight.timeline().endMs()));
             List<Track> tracks = new ArrayList<>();
             tracks.add(new Track(Cast.BALL, flight.path().keyframes(cues.stream().map(Cue::t).toList())));
-            tracks.addAll(Movement.tracks(cast, action, scene, flight, shot));
-            MomentScript script = new MomentScript(seed(ball),
-                    reviewed.map(Reviewing.Staged::endMs).orElse(flight.timeline().endMs()), ball.end(),
+            tracks.addAll(Movement.tracks(cast, action, scene, flight, shot, party));
+            MomentScript script = new MomentScript(seed(ball), endMs, ball.end(),
                     new MomentGround(ball.boundaryM()),
                     new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace()),
                     tracks, cues, reviewed.map(Reviewing.Staged::shots)
-                    .orElseGet(() -> Cameras.shots(scene, flight.timeline(), !shot.nowhere())),
+                    .orElseGet(() -> Cameras.shots(scene, flight, !shot.nowhere(), party)),
                     reviewed.map(Reviewing.Staged::tracking).orElse(null));
             return new Staged(script, flight.correctionCm());
         });

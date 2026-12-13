@@ -27,8 +27,12 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -37,9 +41,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The risk {@code docs/3d-moments.md} names: a script fits what the engine didn't model to the result, which can strain
- * against what it did. This takes every dismissal and boundary of some seeded matches played in detail, as the app
- * plays them, and checks each can be scripted, that the script shows the result, and that few need the ball moved far
- * from where its saved swing and deviation took it.
+ * against what it did. This takes every dismissal, missed chance and boundary of some seeded matches played in detail,
+ * as the app plays them, and checks each can be scripted, that the script shows the result, and that few need the ball
+ * moved far from where its saved swing and deviation took it. The only dismissals without a script are those on
+ * {@link #UNSCRIPTED}.
  * <p>
  * It's in this package to reach {@link InningsSimulator#playMatch}.
  */
@@ -48,10 +53,18 @@ class SimulatedMomentsTest {
     /** A ball moved further across than this, to arrive where its result needs it, counts as strained. */
     private static final double SET_CORRECTION_CM = 15;
 
-    /** How many of the scripted balls may be strained. When this was written, 22 of 596 were. */
+    /** How many of the scripted balls may be strained. When this was written, 23 of 613 were. */
     private static final double MOST_STRAINED = 0.1;
 
     private static final double MILLIMETRE = 0.0011;
+    private static final double CREASE_Z = PitchSpot.PITCH_LENGTH_M / 2 - 1.22;
+
+    /** The dismissals that aren't about the ball, which keep the flourish. */
+    private static final Set<WicketType> UNSCRIPTED = EnumSet.of(WicketType.OBSTRUCTING_THE_FIELD,
+            WicketType.HIT_THE_BALL_TWICE, WicketType.RETIRED_OUT, WicketType.TIMED_OUT);
+
+    private final Map<WicketType, Integer> dismissals = new EnumMap<>(WicketType.class);
+    private int chances;
 
     /** How many short matches are played for their reviews. When this was written they had 31, 11 of them for LBW. */
     private static final int REVIEWED_MATCHES = 30;
@@ -71,7 +84,7 @@ class SimulatedMomentsTest {
     private int tracked;
 
     @Test
-    void everyDismissalAndBoundaryOfSimulatedMatchesCanBeScripted() {
+    void everyDismissalChanceAndBoundaryOfSimulatedMatchesCanBeScripted() {
         for (MatchType matchType : List.of(MatchType.TWENTY_OVER, MatchType.FIFTY_OVER, MatchType.TEST)) {
             for (int seed = 1; seed <= 2; seed++) {
                 List<Innings> match = InningsSimulator.playMatch(InningsSimulatorDeterminismTest.SOUTH_AFRICA,
@@ -82,7 +95,13 @@ class SimulatedMomentsTest {
             }
         }
         assertTrue(wickets > 100 && boundaries > 300, wickets + " wickets and " + boundaries + " boundaries");
-        assertTrue(strained <= scripted * MOST_STRAINED, strained + " of " + scripted + " scripts were strained");
+        // The matches have to have had the kinds this is here to check
+        for (WicketType type : List.of(WicketType.BOWLED, WicketType.LBW, WicketType.CAUGHT, WicketType.RUN_OUT,
+                WicketType.STUMPED)) {
+            assertTrue(dismissals.getOrDefault(type, 0) > 0, "no " + type + " among " + dismissals);
+        }
+        assertTrue(chances > 0, "no chance went down");
+        assertTrue(strained <= scripted * MOST_STRAINED, strained + " of " + scripted + " scripts were strained; " + dismissals + ", " + chances + " chances");
     }
 
     /**
@@ -120,8 +139,11 @@ class SimulatedMomentsTest {
                         FieldPlacement.of(field, innings.getBowlingTeam(), bowler), End.of(over).opposite(),
                         MomentBall.DEFAULT_BOUNDARY_M, matchId, inningsNumber, over + 1, i + 1);
                 Optional<MomentDirector.Staged> staged = MomentDirector.stage(moment);
-                boolean wicket = ball.wicket() && (ball.wicketType() == WicketType.BOWLED
-                        || ball.wicketType() == WicketType.LBW || ball.wicketType() == WicketType.CAUGHT);
+                boolean wicket = ball.wicket() && !UNSCRIPTED.contains(ball.wicketType());
+                if (ball.wicket() && !wicket) {
+                    assertTrue(staged.isEmpty(), ball.wicketType() + " has no script");
+                }
+                boolean chance = ball.missed() != null;
                 boolean offTheBat = ball.extra() == null || ball.extra() == Extra.NO_BALL;
                 boolean boundary = !ball.wicket() && offTheBat && (ball.batterRuns() == 4 || ball.batterRuns() == 6);
                 Appeal appeal = ball.appeal();
@@ -130,10 +152,15 @@ class SimulatedMomentsTest {
                     assertTrue(staged.isPresent(), "no script for a review");
                     checkReview(ball, staged.get().script());
                 }
-                if (wicket || boundary) {
-                    assertTrue(staged.isPresent(), "no script for a ball of " + ball.runs() + " runs, " + ball.wicketType() + ", going " + ball.shot());
+                if (wicket || chance || boundary) {
+                    assertTrue(staged.isPresent(), "no script for a ball of " + ball.runs() + " runs, "
+                            + ball.wicketType() + ", " + ball.missed() + ", going " + ball.shot());
                     check(ball, staged.get().script());
                     wickets += wicket ? 1 : 0;
+                    chances += chance ? 1 : 0;
+                    if (wicket) {
+                        dismissals.merge(ball.wicketType(), 1, Integer::sum);
+                    }
                     boundaries += boundary ? 1 : 0;
                     scripted++;
                     strained += staged.get().correctionCm() > SET_CORRECTION_CM ? 1 : 0;
@@ -191,18 +218,42 @@ class SimulatedMomentsTest {
                             at.orElseThrow().z(), MILLIMETRE);
                 }
                 case STUMPS -> {
-                    assertEquals(WicketType.BOWLED, ball.wicketType());
-                    assertTrue(Math.abs(at.orElseThrow().x()) <= PitchSpot.HALF_STUMPS_CM / 100);
-                    assertTrue(at.orElseThrow().y() < 0.711);
+                    Set<WicketType> atTheStumps = EnumSet.of(WicketType.BOWLED, WicketType.STUMPED,
+                            WicketType.RUN_OUT, WicketType.HIT_WICKET);
+                    assertTrue(atTheStumps.contains(ball.wicketType()), "the stumps broken for " + ball.wicketType());
+                    // Only the ball has to be on the stumps: a batter who treads on them isn't where the ball is
+                    if (ball.wicketType() != WicketType.HIT_WICKET) {
+                        assertTrue(Math.abs(at.orElseThrow().x()) <= PitchSpot.HALF_STUMPS_CM / 100);
+                        assertTrue(at.orElseThrow().y() < 0.711);
+                        assertEquals(PitchSpot.PITCH_LENGTH_M / 2, Math.abs(at.orElseThrow().z()), 0.05);
+                    }
+                    if (ball.wicketType() == WicketType.RUN_OUT) {
+                        checkRunOut(ball, script, cue);
+                    } else {
+                        // Only the ball that bowls a batter breaks the wicket by itself
+                        assertEquals(ball.wicketType() == WicketType.BOWLED, cue.actor() == null);
+                    }
+                    if (ball.wicketType() == WicketType.STUMPED) {
+                        assertTrue(placeAt(script, "striker", cue.t()).z() < CREASE_Z, "the striker is out of the crease");
+                    }
                 }
-                case CATCH -> {
-                    assertEquals(WicketType.CAUGHT, ball.wicketType());
+                case CATCH, DROP -> {
+                    boolean dropped = cue.kind() == CueKind.DROP;
+                    assertEquals(dropped, ball.missed() != null);
+                    if (dropped && ball.missed().type() == WicketType.STUMPED) {
+                        assertEquals("keeper", cue.actor());
+                        break;
+                    }
+                    assertEquals(WicketType.CAUGHT, dropped ? ball.missed().type() : ball.wicketType());
                     Keyframe hands = script.tracks().stream().filter(t -> t.actor().equals(cue.actor())).findFirst()
                             .orElseThrow().keyframes().getLast();
                     assertEquals(cue.t(), hands.t());
                     assertEquals(hands.x(), at.orElseThrow().x(), MILLIMETRE);
                     assertEquals(hands.z(), at.orElseThrow().z(), MILLIMETRE);
                     assertTrue(at.orElseThrow().y() >= 0.2 && at.orElseThrow().y() <= 2.3);
+                    // A catch stays caught, and a chance put down ends on the grass
+                    assertEquals(dropped, path.getLast().t() > cue.t());
+                    assertTrue(!dropped || path.getLast().y() < 0.04);
                 }
                 case ROPE -> {
                     assertEquals(MomentBall.DEFAULT_BOUNDARY_M,
@@ -210,8 +261,9 @@ class SimulatedMomentsTest {
                     double ends = Math.hypot(path.getLast().x(), path.getLast().z());
                     assertTrue(ends > MomentBall.DEFAULT_BOUNDARY_M + (ball.batterRuns() == 6 ? 5 : 1));
                 }
-                case FINGER -> assertTrue(ball.wicketType() == WicketType.LBW
-                        || ball.appeal() != null && ball.appeal().givenOut());
+                case FINGER -> assertTrue(EnumSet.of(WicketType.LBW, WicketType.STUMPED, WicketType.RUN_OUT)
+                        .contains(ball.wicketType()) || ball.appeal() != null && ball.appeal().givenOut());
+                case CELEBRATE -> assertTrue(ball.wicket(), "nothing to celebrate");
                 default -> {
                     // The rest are the same for every ball, and MomentDirectorTest checks them
                 }
@@ -221,5 +273,37 @@ class SimulatedMomentsTest {
             assertTrue(path.get(i).t() - path.get(i - 1).t() <= 40);
         }
         assertTrue(script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.BAT));
+        if (ball.wicket()) {
+            assertTrue(script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.CELEBRATE));
+        }
+    }
+
+    /** The wicket broken is the one the batter out was running to, and they're short of its crease. */
+    private static void checkRunOut(BallResult ball, MomentScript script, Cue stumps) {
+        boolean strikersEnd = (ball.runs() % 2 == 1) != ball.nonStrikerOut();
+        int end = strikersEnd ? 1 : -1;
+        Keyframe broken = script.tracks().getFirst().keyframes().stream().filter(k -> k.t() == stumps.t())
+                .findFirst().orElseThrow();
+        assertEquals(end, (int) Math.signum(broken.z()));
+        Keyframe out = placeAt(script, ball.nonStrikerOut() ? "nonStriker" : "striker", stumps.t());
+        assertTrue(out.z() * end < CREASE_Z - 0.5 && out.z() * end > CREASE_Z - 2.5, "short of the crease at "
+                + out.z());
+        assertTrue(script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.THROW && cue.t() < stumps.t()));
+    }
+
+    /** Where an actor is at a time, between its keyframes as the page has it. */
+    private static Keyframe placeAt(MomentScript script, String actor, int t) {
+        List<Keyframe> keyframes = script.tracks().stream().filter(track -> track.actor().equals(actor)).findFirst()
+                .orElseThrow().keyframes();
+        Keyframe before = keyframes.getFirst();
+        for (Keyframe after : keyframes) {
+            if (after.t() >= t && after.t() > before.t()) {
+                double u = Math.clamp((t - before.t()) / (double) (after.t() - before.t()), 0, 1);
+                return new Keyframe(t, before.x() + (after.x() - before.x()) * u, 0,
+                        before.z() + (after.z() - before.z()) * u);
+            }
+            before = after;
+        }
+        return before;
     }
 }

@@ -1,17 +1,22 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DevMomentsControllerTest {
@@ -44,5 +49,41 @@ class DevMomentsControllerTest {
         assertNotNull(body);
         // It loads the stage the way the match page will: only when there's a moment to play
         assertTrue(body.getContentAsString(StandardCharsets.UTF_8).contains("import(\"/moments3d.js\")"));
+    }
+
+    @Test
+    void theDirectorScriptsAMadeUpBallOfEachOfItsKinds() {
+        DevMomentsController controller = new DevMomentsController();
+        assertEquals(13, DevMomentBalls.names().size());
+        for (String kind : DevMomentBalls.names()) {
+            for (String bowler : List.of("FAST", "medium", "spin")) {
+                for (String side : List.of("right", "left")) {
+                    ResponseEntity<MomentScript> script = controller.directed(kind, side, side, bowler);
+                    assertEquals(HttpStatus.OK, script.getStatusCode(), kind);
+                    assertNotNull(script.getBody());
+                    assertEquals(side.equals("left"), script.getBody().cast().strikerLeftHanded());
+                    assertEquals(side.equals("left"), script.getBody().cast().bowlerLeftArm());
+                    assertEquals(bowler.toUpperCase(Locale.ROOT), script.getBody().cast().bowlerPace().name());
+                }
+            }
+        }
+        assertEquals(HttpStatus.NOT_FOUND, controller.directed("googly", "right", "right", "FAST").getStatusCode());
+    }
+
+    @Test
+    void aMadeUpRunOutIsADirectHitOnlyWhenItsAskedToBe() {
+        DevMomentsController controller = new DevMomentsController();
+        assertEquals("bowler", stumps(controller.directed("runOut", "right", "right", "FAST")).actor());
+        assertNull(stumps(controller.directed("runOutDirect", "right", "right", "FAST")).actor());
+        assertEquals("keeper", stumps(controller.directed("runOutSecond", "right", "right", "FAST")).actor());
+        MomentScript fifty = controller.directed("fifty", "right", "right", "FAST").getBody();
+        assertNotNull(fifty);
+        assertEquals(MomentScript.CameraKind.CELEBRATION, fifty.shots().getLast().kind());
+    }
+
+    private static MomentScript.Cue stumps(ResponseEntity<MomentScript> script) {
+        assertNotNull(script.getBody());
+        return script.getBody().cues().stream().filter(cue -> cue.kind() == MomentScript.CueKind.STUMPS).findFirst()
+                .orElseThrow();
     }
 }

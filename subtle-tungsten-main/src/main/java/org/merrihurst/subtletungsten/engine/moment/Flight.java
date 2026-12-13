@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleToIntFunction;
 
 /**
  * The ball's path through a moment, and when each thing happens to it. What the engine modelled is kept: where it
@@ -20,8 +21,59 @@ import java.util.List;
  * @param correctionCm how far across the ball had to be moved from where its saved movement took it, for it to arrive
  *                     where the result needs it; 0 if it would have anyway
  * @param ends         where on the ground the ball ends up, or leaves the field
+ * @param running      the batters' running, or {@code null} if they stay where they are
+ * @param relay        the fielding of a ball thrown in at the stumps, or {@code null} if it isn't
  */
-record Flight(BallPath path, Timeline timeline, Stroke stroke, double correctionCm, Vec ends) {
+record Flight(BallPath path, Timeline timeline, Stroke stroke, double correctionCm, Vec ends, Running running,
+              Relay relay) {
+
+    /**
+     * The batters' running between the wickets. They set off together and turn together, so one of these says where
+     * both are.
+     *
+     * @param startMs   when they set off
+     * @param runMs     how long each run takes them
+     * @param completed how many runs they finish
+     * @param shortM    how far short of the crease they are when the wicket is broken on a run they don't finish, or
+     *                  negative if they finish every run they start
+     */
+    record Running(int startMs, double runMs, int completed, double shortM) {
+
+        /** How far from the middle a batter turns: with the body short of the crease and the bat grounded over it. */
+        static final double TURN_Z = Vec.CREASE_Z - 0.3;
+
+        /** How far a batter runs for one run. */
+        static final double RUN_M = 2 * TURN_Z;
+
+        boolean cutShort() {
+            return shortM >= 0;
+        }
+
+        /**
+         * @return when they finish that many runs
+         */
+        int turnMs(int runs) {
+            return startMs + (int) Math.round(runs * runMs);
+        }
+
+        int doneMs() {
+            return turnMs(completed);
+        }
+
+        /**
+         * @return how much of a run's time has gone when a batter is that far short of the crease
+         */
+        static double partOf(double shortM) {
+            return (Vec.CREASE_Z + TURN_Z - shortM) / RUN_M;
+        }
+    }
+
+    /**
+     * @param gatherMs when the fielder picks the ball up
+     * @param throwMs  when they let it go
+     */
+    record Relay(int gatherMs, int throwMs) {
+    }
 
     /**
      * When things happen, in milliseconds from the start of the script.
@@ -53,6 +105,33 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
 
     /** The fastest a fielder can cover the ground to a catch. */
     private static final double SPRINT_METRES_A_SECOND = 7;
+
+    /** How fast a fielder gets to a ball on the ground, and how long they take to see where it's going. */
+    private static final double CHASE_METRES_A_SECOND = 6.5;
+    private static final int REACTION_MS = 250;
+
+    /** How long the batters take to set off once the ball is hit. */
+    private static final int RUN_STARTS_MS = 150;
+
+    /** How long a run takes batters who aren't being hurried. */
+    private static final int RUN_MS = 3_000;
+
+    /** The quickest and the slowest that batters can be shown to run one. */
+    private static final int QUICKEST_RUN_MS = 2_700;
+    private static final int SLOWEST_RUN_MS = 3_400;
+
+    /** A throw's speed, how long the ball takes to get from the grass to the hand, and from a hand to the bails. */
+    private static final double THROW_METRES_A_SECOND = 26;
+    private static final int PICK_UP_MS = 350;
+    static final int BREAK_MS = 200;
+
+    /** As far as a ball that's fielded can have gone, which is short of the rope. */
+    private static final int FIELDED_REACH = 96;
+
+    private static final double BAILS_M = 0.7;
+
+    /** How far down the pitch from the crease a batter who is stumped has come to meet the ball. */
+    static final double DOWN_THE_PITCH_M = 0.9;
 
     /**
      * Where the ball has to be as it reaches the batter.
@@ -88,8 +167,10 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 Vec.STUMPS_Z - trajectory.landed().fromStumpsM());
         double swing = -trajectory.swingCm() / 100;
         Length length = Length.of(trajectory.landed(), speedInMph);
-        boolean through = scene instanceof Scene.Played && shot.nowhere();
-        Stroke hit = through ? null : Strokes.of(scene, shot, length, action.pace() == Pace.SPIN);
+        boolean unplayed = scene instanceof Scene.Played && shot.nowhere();
+        // A ball the bat doesn't touch goes through to the keeper
+        boolean through = unplayed || scene instanceof Scene.Stumped || scene instanceof Scene.HitWicket;
+        Stroke hit = unplayed ? null : Strokes.of(scene, shot, length, action.pace() == Pace.SPIN);
         Window window = window(scene, shot, hit);
 
         boolean bounced = trajectory.landed().fromStumpsM() > 0 && landing.z() < window.z() - ROOM_TO_BOUNCE_M;
@@ -123,7 +204,14 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         int eventMs = arriveMs;
         Stroke stroke = hit;
         Vec ends = arrives;
+        Running running = null;
+        Relay relay = null;
         int tailMs;
+        // When a ball that goes through passes a place down the pitch
+        int legFromMs = bounced ? pitchMs : releaseMs;
+        int legMs = arriveMs - legFromMs;
+        DoubleToIntFunction passes = z -> legFromMs
+                + (int) Math.round(legMs * Math.clamp((z - from.z()) / (arrives.z() - from.z()), 0, 1));
         switch (scene) {
             case Scene.Bowled _ -> {
                 // Off the stumps it drops behind them
@@ -140,16 +228,103 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
             }
             case Scene.Caught caught -> {
                 Vec hands = caught.hands();
-                double carry = met.groundDistanceTo(hands);
-                Vec catcherFrom = caught.catcher().equals(Cast.BOWLER) ? action.crease()
-                        : cast.place(caught.catcher());
-                // An edge flies flat and fast, and anything else is hit up; either way the catcher has to get there
-                double seconds = Math.max(caught.edge() ? carry / (speed * 0.7) : Leg.hangTime(carry, 35),
-                        catcherFrom.groundDistanceTo(hands) / SPRINT_METRES_A_SECOND);
-                eventMs = arriveMs + Math.max(250, ms(seconds));
+                eventMs = arriveMs + carryMs(met, hands, caught.edge(), caught.catcher(), speed, action, cast);
                 legs.add(Leg.flight(arriveMs, eventMs, met, hands));
                 ends = hands;
                 tailMs = 1_500;
+            }
+            case Scene.Dropped dropped -> {
+                Vec hands = dropped.hands();
+                eventMs = arriveMs + carryMs(met, hands, dropped.edge(), dropped.catcher(), speed, action, cast);
+                legs.add(Leg.flight(arriveMs, eventMs, met, hands));
+                // Out of the hands and on to the grass, a little further the way it was going
+                double carry = Math.max(0.1, met.groundDistanceTo(hands));
+                Vec down = met.towards(hands, 1 + 0.5 / carry).atHeight(Vec.BALL_RADIUS);
+                legs.add(Leg.flight(eventMs, eventMs + 450, hands, down));
+                legs.add(Leg.roll(eventMs + 450, eventMs + 1_100, down,
+                        met.towards(hands, 1 + 1.3 / carry).atHeight(Vec.BALL_RADIUS)));
+                ends = down.atHeight(0);
+                tailMs = 1_500;
+            }
+            case Scene.Stumped stumped -> {
+                batMs = passes.applyAsInt(met.z());
+                if (stumped.taken()) {
+                    // The gloves take it to the bails
+                    Vec bails = new Vec(Math.clamp(arrives.x() * 0.3, -0.1, 0.1), BAILS_M, Vec.STUMPS_Z + 0.04);
+                    eventMs = arriveMs + BREAK_MS;
+                    legs.add(Leg.flight(arriveMs, eventMs, arrives, bails));
+                    ends = bails;
+                    tailMs = 2_300;
+                } else {
+                    // It bursts through the gloves and drops behind the keeper
+                    double side = arrives.x() < 0 ? -1 : 1;
+                    legs.add(Leg.flight(arriveMs, arriveMs + 420, arrives,
+                            new Vec(arrives.x() + side * 0.4, Vec.BALL_RADIUS, arrives.z() + 0.6)));
+                    tailMs = 2_100;
+                }
+            }
+            case Scene.HitWicket _ -> {
+                // The batter is back on the stumps as it passes them
+                batMs = passes.applyAsInt(Vec.STUMPS_Z - 0.35);
+                eventMs = Math.min(batMs + 60, arriveMs);
+                tailMs = 1_700;
+            }
+            case Scene.RunOut runOut -> {
+                Vec stops = outfield.spot(shot.angle(), Math.min(shot.reach(), FIELDED_REACH))
+                        .atHeight(Vec.BALL_RADIUS);
+                double metres = met.groundDistanceTo(stops);
+                int ballMs = shot.aerial() ? Math.max(250, ms(Leg.hangTime(metres, 25)))
+                        : Math.max(400, ms(metres / 14));
+                int fielderMs = REACTION_MS
+                        + ms(cast.place(runOut.fielder()).groundDistanceTo(stops) / CHASE_METRES_A_SECOND);
+                boolean direct = runOut.breaker() == null;
+                int end = runOut.endSign();
+                Vec hand = stops.atHeight(1.3);
+                Vec bails = new Vec(0, direct ? 0.45 : BAILS_M, end * (Vec.STUMPS_Z + (direct ? 0 : 0.04)));
+                // Whoever is at the stumps takes it just behind them
+                Vec taken = new Vec(0.2, 1, end * (Vec.STUMPS_Z + 0.5));
+                Vec target = direct ? bails : taken;
+                int throwMs = Math.max(250, ms(hand.groundDistanceTo(target) / THROW_METRES_A_SECOND));
+                int handlingMs = PICK_UP_MS + throwMs + (direct ? 0 : BREAK_MS);
+                int startMs = arriveMs + RUN_STARTS_MS;
+                int gatherMs = arriveMs + Math.max(ballMs, fielderMs);
+                // The batters are that far short when the wicket is broken, so how fast they ran follows from how
+                // long the fielding took
+                double runs = runOut.completed() + Running.partOf(runOut.shortM());
+                double runMs = (gatherMs + handlingMs - startMs) / runs;
+                if (runMs > SLOWEST_RUN_MS) {
+                    // Nobody runs that slowly: they hesitated before setting off
+                    runMs = SLOWEST_RUN_MS;
+                    startMs = gatherMs + handlingMs - (int) Math.round(runs * runMs);
+                } else if (runMs < QUICKEST_RUN_MS) {
+                    // Nor that fast: the ball wasn't hit so hard, and the fielder was slower to it
+                    runMs = QUICKEST_RUN_MS;
+                    int spareMs = startMs + (int) Math.round(runs * runMs) - handlingMs - gatherMs;
+                    gatherMs += spareMs;
+                    ballMs = shot.aerial() ? ballMs : Math.min(ballMs * 2, ballMs + spareMs);
+                }
+                int stopsMs = arriveMs + ballMs;
+                legs.add(shot.aerial() ? Leg.flight(arriveMs, stopsMs, met, stops)
+                        : Leg.roll(arriveMs, stopsMs, met, stops));
+                if (stopsMs < gatherMs) {
+                    legs.add(Leg.roll(stopsMs, gatherMs, stops, stops));
+                }
+                int thrownMs = gatherMs + PICK_UP_MS;
+                legs.add(Leg.flight(gatherMs, thrownMs, stops, hand));
+                eventMs = thrownMs + throwMs;
+                legs.add(Leg.flight(thrownMs, eventMs, hand, target));
+                if (direct) {
+                    // Off the stumps it runs on a little
+                    legs.add(Leg.flight(eventMs, eventMs + 450, bails,
+                            hand.towards(bails, 1 + 1.2 / hand.groundDistanceTo(bails)).atHeight(Vec.BALL_RADIUS)));
+                } else {
+                    legs.add(Leg.flight(eventMs, eventMs + BREAK_MS, taken, bails));
+                    eventMs += BREAK_MS;
+                }
+                running = new Running(startMs, runMs, runOut.completed(), runOut.shortM());
+                relay = new Relay(gatherMs, thrownMs);
+                ends = bails.atHeight(0);
+                tailMs = 1_600;
             }
             case Scene.Boundary boundary when boundary.six() -> {
                 Vec lands = outfield.spot(shot.angle(), shot.reach()).atHeight(Vec.BALL_RADIUS);
@@ -184,13 +359,14 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
             }
             case Scene.Played _ when through -> {
                 // The batter plays, or doesn't, as it passes the crease
-                double passes = (Vec.CREASE_Z - from.z()) / (arrives.z() - from.z());
-                int legFromMs = bounced ? pitchMs : releaseMs;
-                batMs = legFromMs + (int) Math.round((arriveMs - legFromMs) * Math.clamp(passes, 0, 1));
+                batMs = passes.applyAsInt(Vec.CREASE_Z);
                 stroke = appealed || met.x() * off <= 0.25 ? Stroke.MISS : Stroke.LEAVE;
                 tailMs = 500;
             }
-            case Scene.Played _ -> {
+            case Scene.Played played -> {
+                if (played.runs() > 0) {
+                    running = new Running(arriveMs + RUN_STARTS_MS, RUN_MS, played.runs(), -1);
+                }
                 Vec stops = outfield.spot(shot.angle(), shot.reach()).atHeight(Vec.BALL_RADIUS);
                 double metres = met.groundDistanceTo(stops);
                 if (shot.aerial()) {
@@ -206,7 +382,24 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
         }
         BallPath path = new BallPath(legs);
         int endMs = Math.max(path.toMs() + 300, eventMs + tailMs);
-        return new Flight(path, new Timeline(releaseMs, pitchMs, batMs, eventMs, endMs), stroke, correctionCm, ends);
+        if (running != null && !running.cutShort()) {
+            endMs = Math.max(endMs, running.doneMs() + 400);
+        }
+        return new Flight(path, new Timeline(releaseMs, pitchMs, batMs, eventMs, endMs), stroke, correctionCm, ends,
+                running, relay);
+    }
+
+    /**
+     * @return how long the ball takes from the bat to the hands. An edge flies flat and fast, and anything else is
+     * hit up; either way the catcher has to get there
+     */
+    private static int carryMs(Vec met, Vec hands, boolean edge, String catcher, double speed, BowlingAction action,
+                               Cast cast) {
+        double carry = met.groundDistanceTo(hands);
+        Vec catcherFrom = catcher.equals(Cast.BOWLER) ? action.crease() : cast.place(catcher);
+        double seconds = Math.max(edge ? carry / (speed * 0.7) : Leg.hangTime(carry, 35),
+                catcherFrom.groundDistanceTo(hands) / SPRINT_METRES_A_SECOND);
+        return Math.max(250, ms(seconds));
     }
 
     private static Window window(Scene scene, Shot shot, Stroke hit) {
@@ -216,15 +409,24 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
             // Exactly where the ball-tracking has it, which was chosen to give the review's verdict
             case Scene.Pad pad -> new Window(pad.impact().z(), pad.offM(), pad.offM(), pad.impact().y(),
                     pad.impact().y(), false);
-            // Past the outside edge, or for a catch on the leg side the inside one
-            case Scene.Caught caught when caught.edge() -> shot.angle() >= 0
-                    ? new Window(Vec.CREASE_Z - 0.1, 0.12, 0.5, 0.35, 1.3, false)
-                    : new Window(Vec.CREASE_Z - 0.1, -0.3, -0.05, 0.35, 1.3, false);
+            case Scene.Caught caught when caught.edge() -> edged(shot);
+            case Scene.Dropped dropped when dropped.edge() -> edged(shot);
             case Scene.Played _ when hit == null -> new Window(Vec.STUMPS_Z, 0, 0, 0.15, 1.8, true);
+            case Scene.HitWicket _ -> new Window(Vec.STUMPS_Z, 0, 0, 0.15, 1.8, true);
+            // Past the outside edge of a batter who has come down the pitch, and wide enough to miss the stumps too
+            case Scene.Stumped _ -> new Window(Vec.CREASE_Z - DOWN_THE_PITCH_M, 0.2, 0.45, 0.25, 0.9, false);
             // Within the batter's reach, in front of the crease or back in it
-            case Scene.Caught _, Scene.Boundary _, Scene.Played _ ->
+            case Scene.Caught _, Scene.Dropped _, Scene.Boundary _, Scene.Played _, Scene.RunOut _ ->
                     new Window(Vec.CREASE_Z + (Strokes.forward(hit) ? -0.45 : 0.45), -0.5, 0.9, 0.2, 1.5, false);
         };
+    }
+
+    /**
+     * @return where an edge is found: past the outside edge, or for a catch on the leg side the inside one
+     */
+    private static Window edged(Shot shot) {
+        return shot.angle() >= 0 ? new Window(Vec.CREASE_Z - 0.1, 0.12, 0.5, 0.35, 1.3, false)
+                : new Window(Vec.CREASE_Z - 0.1, -0.3, -0.05, 0.35, 1.3, false);
     }
 
     /**

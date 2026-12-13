@@ -31,17 +31,18 @@ final class Cast {
     private final Map<String, Vec> places = new LinkedHashMap<>();
     private final List<String> fielders;
 
-    private Cast(Field field, Outfield outfield, BowlingAction action) {
+    private Cast(Field field, Outfield outfield, BowlingAction action, boolean standingUp) {
         int off = outfield.offSign();
         places.put(BOWLER, action.mark());
         // The striker stands on the leg side of the line of the stumps, just inside the crease
         places.put(STRIKER, Vec.onGround(-0.25 * off, Vec.CREASE_Z + 0.2));
         // The non-striker keeps out of the bowler's way, on the other side of the stumps
         places.put(NON_STRIKER, Vec.onGround(-Math.signum(action.bodyX()) * 1.2, -Vec.CREASE_Z - 0.3));
-        places.put(KEEPER, switch (action.pace()) {
+        Vec up = Vec.onGround(0.2 * off, Vec.STUMPS_Z + 0.9);
+        places.put(KEEPER, standingUp ? up : switch (action.pace()) {
             case FAST -> back(outfield, BACK_TO_FAST);
             case MEDIUM -> back(outfield, BACK_TO_MEDIUM);
-            case SPIN -> Vec.onGround(0.2 * off, Vec.STUMPS_Z + 0.9);
+            case SPIN -> up;
         });
         places.put(UMPIRE, Vec.onGround(0, -Vec.STUMPS_Z - 2));
         places.put(SQUARE_LEG_UMPIRE, Vec.onGround(-20.0 * off, Vec.CREASE_Z));
@@ -49,8 +50,12 @@ final class Cast {
         field.positions().forEach(position -> places.put(position.name(), outfield.place(position)));
     }
 
-    static Cast of(Field field, Outfield outfield, BowlingAction action) {
-        return new Cast(field, outfield, action);
+    /**
+     * @param standingUp whether the keeper is up at the stumps whoever is bowling, as one who stumps the striker must
+     *                   have been
+     */
+    static Cast of(Field field, Outfield outfield, BowlingAction action, boolean standingUp) {
+        return new Cast(field, outfield, action, standingUp);
     }
 
     private static Vec back(Outfield outfield, int reach) {

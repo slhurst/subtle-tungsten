@@ -413,6 +413,16 @@ class ReviewTrackingTest {
     }
 
     @Test
+    void reviewThatBringsAMilestoneEndsOnItsVerdictLikeAnyOther() {
+        BallResult out = lbw(true, true, 50, STRAIGHT);
+        MomentScript plain = script(out, QUICK);
+        MomentScript fifth = MomentDirector.script(MomentDirectorTest.ball(out, QUICK)
+                .withMoment(new Moment(Moment.Kind.MILESTONE, 100, Moment.Celebration.BOWLING_MILESTONE))).orElseThrow();
+        assertTrue(has(plain, CueKind.VERDICT));
+        assertEquals(plain, fifth);
+    }
+
+    @Test
     void trackingIsWrittenWithTheContractsNames() {
         MomentScript script = script(lbw(true, true, 90, STRAIGHT), QUICK);
         JsonNode json = JsonMapper.builder().build().valueToTree(script).get("tracking");

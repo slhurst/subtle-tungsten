@@ -101,11 +101,19 @@ class MomentScriptsTest extends MatchFixture {
 
     @Test
     void aMomentThatCannotBeScriptedKeepsTheFlourish() {
+        // Obstructing the field isn't about the ball, so there's nothing to show of it
+        MatchState.Ball obstructed = replayed(dot(),
+                new BallResult(0, true, first, WicketType.OBSTRUCTING_THE_FIELD).withNonStriker(second)).getLast();
+        assertEquals("WICKET", obstructed.moment().kind());
+        assertNull(obstructed.moment().script());
+    }
+
+    @Test
+    void aRunOutIsScriptedWithItsThrow() {
         MatchState.Ball runOut = replayed(dot(), BallResult.runOut(1, first, true).withNonStriker(second)
                 .withFielder(them.players().get(3))).getLast();
         assertEquals("WICKET", runOut.moment().kind());
-        // Run outs are scripted in step 5 of docs/3d-moments.md, when this needs another kind nothing scripts
-        assertNull(runOut.moment().script());
+        assertTrue(runOut.moment().script().cues().stream().anyMatch(cue -> cue.kind() == CueKind.THROW));
     }
 
     @Test

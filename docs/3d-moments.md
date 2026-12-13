@@ -18,10 +18,9 @@ Step 1 is built: `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` a
 `MatchState.Ball` carries its `moment` (without a script yet), and the flourish and sound follow it.
 
 Step 2 is built: `MomentDirector.script(MomentBall)` scripts any ball off the bat, left or missed, and bowled, LBW,
-caught and boundaries, as a `MomentScript`. Run outs,
-stumpings, dropped catches, wides and byes have no script until step 5. Over six seeded matches played in detail, 22
-of 596 dismissals and boundaries needed the ball moved more than 15 cm from where its saved movement took it
-(`SimulatedMomentsTest`).
+caught and boundaries, as a `MomentScript`. Over six seeded matches played in detail, about one in twenty-five of the
+dismissals, missed chances and boundaries needed the ball moved more than 15 cm from where its saved movement took
+it (`SimulatedMomentsTest` has the count and the most it allows).
 
 Step 3 is built: the stage (`static/moments3d.js`, `createStage`) plays any script in the contract's shape, with its
 figures, poses, bat and cameras, and the development page (`/dev/moments` under the `dev` profile) plays a made-up
@@ -32,6 +31,14 @@ will play (`MomentScripts`, and the `moments` header in the contract). The innin
 (`static/moments.js`), the replay holds for it, and the user chooses how much they're shown. A six that comes down
 in a stand stays there, and the striker's step to the ball is the stroke's stride. Scripted so far are balls off the
 bat, bowled, LBW, caught and boundaries; anything else (step 5) keeps the flourish.
+
+Step 5 is built: run outs (the batters' running, the throw, and the wicket broken at either end), stumpings, hit
+wicket, dropped catches and missed stumpings are scripted, the batters run the runs of any ball, and a milestone or
+a win is celebrated for a couple of seconds longer (`Party`). The director is told the occasion by
+`MomentBall.withMoment`, from the `Moment.Celebration` that `MomentRule` now finds. Wides, byes and leg byes, and
+the dismissals that aren't about the ball (obstructing the field, hit the ball twice, retired out, timed out), still
+have no script and keep the flourish. A reviewed ball ends on its verdict, with no more made of a milestone or a
+win it brings. The development page asks the director itself for these kinds (`/dev/moments/script/{kind}`).
 
 Step 6 is built: a ball whose appeal was reviewed is scripted as the appeal, the decision, the review, the ball
 looked at again and the verdict (`Reviewing`), and an LBW's second look is ball-tracking (`BallTracking`, the
@@ -105,9 +112,10 @@ boundary and the numbers it's seeded from) and returns a `MomentScript`, sent on
 - `tracks`: a list of `Track(actor, keyframes)`, each keyframe a time in milliseconds and a place (x, y, z in metres
   from the middle of the pitch). The actors are the ball, the bowler, both batters, the keeper, the nine fielders and
   both umpires.
-- `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `ROPE`, `APPEAL`, `FINGER`,
-  `CELEBRATE`. The page hangs poses, sounds and the stumps' flight off them.
-- `shots`: the cameras, each a kind and a span: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`.
+- `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `DROP`, `THROW`, `ROPE`,
+  `APPEAL`, `FINGER`, `CELEBRATE`. The page hangs poses, sounds and the stumps' flight off them.
+- `shots`: the cameras, each a kind and a span: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`,
+  `CELEBRATION`.
 
 The ball's path is in three legs, each a simple ballistic curve:
 
@@ -120,10 +128,20 @@ The ball's path is in three legs, each a simple ballistic curve:
    the rope, or the stand. A `Shot.NOWHERE` ball has no third leg.
 
 Fielders stand where the `Field` puts them, and the one the shot went to moves to meet it. A run out adds the
-batters' running and the throw. The director is given the ball's saved `Trajectory`, `Shot` and field, not the
-client's rounded copies. A ball with no trajectory (an old save, or a calculator that doesn't land balls) gets one
-made up from its numbers, as its shot already is; if that can't be made to fit the result, it has no script and
-keeps the flourish.
+batters' running and the throw: the ball goes where its `Shot` says, the fielder gathers it and throws to the end the
+batter out was running to (which follows from the runs completed and `nonStrikerOut`), and how fast the batters ran
+is solved from how long that took, so that the one out is a stride or three short as the wicket is broken. Batters
+who would have had to dawdle hesitated first, and for ones who would have had to sprint the ball was hit softer and
+gathered later. Whether the throw hits or is taken at the stumps comes from the ball's numbers, unless the scorecard
+gives the run out to the keeper or the bowler.
+
+A ball that is the occasion for more (`Moment.Celebration`: a batting or bowling milestone, or a win for either
+side) is scripted as what it is, and then held for a couple of seconds more: the cue says whose it is, the fielding
+side runs in to the bowler or the batters to each other, and the last camera shot is the celebration's.
+
+The director is given the ball's saved `Trajectory`, `Shot` and field, not the client's rounded copies. A ball with
+no trajectory (an old save, or a calculator that doesn't land balls) gets one made up from its numbers, as its shot
+already is; if that can't be made to fit the result, it has no script and keeps the flourish.
 
 ### Reviews
 
@@ -197,16 +215,25 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
   has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
-  `MISS`), `CATCH` and `DROP` have the catcher as their actor, `FINGER` has the umpire. A reviewed ball also has
-  `REVIEW`, whose actor makes the T-sign (`striker` for the batting side, `bowler` for the fielding side, whose
-  captain isn't known), and `VERDICT`, whose actor is the umpire and whose detail is `OUT` or `NOT_OUT`. Its `FINGER`,
-  if it has one, is the decision on the field, which the review may take back, and its one `CELEBRATE` comes after
-  the verdict.
+  `MISS`), `CATCH` and `DROP` have the catcher as their actor (for a missed stumping, `keeper`), `FINGER` has the
+  umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
+  actor when the ball breaks the wicket by itself (bowled, or a direct hit), and otherwise whoever broke it: `keeper`
+  or `bowler` with the ball in hand (a stumping, or a run out from a throw they took), or `striker` (hit wicket).
+  The wicket broken is the one at the end the ball is at (the sign of its `z`) at the cue. `CELEBRATE` has no actor
+  or detail for a wicket's ordinary celebration; for an occasion its actor is `striker` (the batting side's) or
+  `bowler` (the fielding side's) and its detail `MILESTONE` or `WIN`. A script has at most one of each kind of cue.
+  A reviewed ball also has `REVIEW`, whose actor makes the T-sign (`striker` for the batting side, `bowler` for the
+  fielding side, whose captain isn't known), and `VERDICT`, whose actor is the umpire and whose detail is `OUT` or
+  `NOT_OUT`. Its `FINGER`, if it has one, is the decision on the field, which the review may take back, and its one
+  `CELEBRATE` comes after the verdict.
 - **`shots`** is a list of `CameraShot(kind, fromMs, toMs, rate, replay)`, shown in order. Each plays the script from
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
-  A `TRACKING` shot is the ball-tracking picture, in a script that has a `tracking`: its span starts a little before
-  the ball pitches and ends after the last of the projected path.
+  Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
+  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE` and `CELEBRATION`, which is close on whoever the
+  `CELEBRATE` cue is about. A page that doesn't know a kind films it `WIDE`. A `TRACKING` shot is the ball-tracking
+  picture, in a script that has a `tracking`: its span starts a little before the ball pitches and ends after the
+  last of the projected path.
 - **`tracking`** is `Tracking(pitchedAt, impactAt, projected, pitching, impact, wickets, decision, verdict,
   umpiresCall)`. `pitchedAt` and `impactAt` are keyframes on the ball's track (`pitchedAt` is `null` for a full
   toss), and the real path is the ball's track up to `impactAt.t`. `projected` is keyframes from `impactAt` on, one of
@@ -229,7 +256,12 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `dispose()` and `supported`. A moment waits while its tab is hidden. `options.onCue(cue)` is called the first
   time the picture gets to each cue.
 - **What the page makes of a script.** A `CELEBRATE` with no actor is the fielding side's when the script has a
-  `STUMPS`, `CATCH` or `FINGER` cue, and otherwise the striker's, who raises the bat. After a `CATCH` the ball is
+  `STUMPS`, `CATCH` or `FINGER` cue, and otherwise the striker's, who raises the bat. For a `MILESTONE` the striker
+  also takes the helmet off, or the bowler holds the ball up; for a `WIN` both batters, or all the fielders, have
+  their arms up. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that hand.
+  The thrower of a `THROW` goes down to the ball as it reaches them and throws at the cue; a catcher who drops it
+  puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
+  `SIDE_ON` is square of whichever end the wicket was broken at. After a `CATCH` the ball is
   drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
   signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
   wicket is filmed from in front of square, looking back at the catchers, and `STUMP` is low and close to the
@@ -294,7 +326,7 @@ has simulated keeps only a summary, so it has none (see the open questions).
    plays a canned script of each kind, which is how the drawing gets checked.
 4. **Playing a moment.** The ball, the figures and poses, the cameras, the hold in `replay.js`, skip, and the
    setting. This is the first step a user sees in a match.
-5. **The rest of the kinds.** Run outs, stumpings, drops, milestones and results.
+5. **The rest of the kinds.** Run outs, stumpings, hit wicket, drops, milestones and results.
 6. **Reviews.** Ball-tracking for an LBW review: where it pitched, where it struck, and a projected path that agrees
    with the verdict `ReviewRule` gave, umpire's call included.
 7. **The League's grounds.** Stands, crowds, colours, floodlights and weather, and the stakes in a moment's weight.

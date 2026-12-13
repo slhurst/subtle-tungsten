@@ -9,6 +9,10 @@
 // reach=1.6 has the slip catch taken that far from where the catcher stands, which is a dive. played=1 plays the
 // moment through and then shows its last frame and how it ended, salute=1 has the striker raise the bat after a six,
 // and script=/some.json plays a script fetched from there instead of a made-up one.
+//
+// The kinds in DIRECTED aren't written out here: run outs, stumpings, drops, milestones and results take the batters'
+// running, a throw and a celebration, which the server's director works out. The page asks it for its script of a
+// made-up ball (/dev/moments/script/runOut), so what is shown is what a match would send.
 
 const STUMPS_Z = 10.06;
 const CREASE_Z = STUMPS_Z - 1.22;
@@ -34,6 +38,14 @@ const REVIEWS = {
     reviewCall: { given: false, out: false, call: true, judged: ["IN_LINE", "IN_LINE", "UMPIRES_CALL"] },
     reviewCatch: { given: false, out: true }
 };
+
+const DIRECTED = {
+    stumped: "Stumped", missedStumping: "Missed stumping", runOut: "Run out", runOutDirect: "Run out, direct hit",
+    runOutSecond: "Run out going for two", dropped: "Dropped", droppedSlip: "Dropped at slip",
+    hitWicket: "Hit wicket", fifty: "Fifty", hundred: "Hundred with a four", fiveFor: "Five wickets",
+    winningRuns: "Winning runs", finalWicket: "Final wicket"
+};
+const TITLES = Object.assign({}, MOMENTS, DIRECTED);
 
 function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -417,14 +429,33 @@ function start(stage, fetched) {
     bowler.value = query.get("bowler") === "spin" ? "SPIN" : query.get("bowler") === "medium" ? "MEDIUM" : "FAST";
     arm.value = query.get("arm") === "left" ? "left" : "right";
     cameraChoice.value = query.get("camera") || "";
-    let chosen = MOMENTS.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
+    let chosen = TITLES.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
+    // The director's scripts, by what was asked for, so that each is fetched once
+    const directed = {};
 
     const title = function () {
-        return fetched ? "A fetched script" : MOMENTS[chosen];
+        return fetched ? "A fetched script" : TITLES[chosen];
+    };
+    const asked = function () {
+        return "/dev/moments/script/" + chosen + "?hand=" + hand.value + "&arm=" + arm.value + "&bowler="
+                + bowler.value;
+    };
+    // Fetches the director's script of the chosen kind, if it is one of those and hasn't been fetched yet
+    const ready = function () {
+        const from = asked();
+        if (fetched || !DIRECTED[chosen] || directed[from]) {
+            return Promise.resolve();
+        }
+        return fetch(from).then(function (response) {
+            return response.json();
+        }).then(function (script) {
+            directed[from] = script;
+        });
     };
     const script = function () {
-        const made = fetched || scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
-            pace: bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") });
+        const made = fetched || (DIRECTED[chosen] ? JSON.parse(JSON.stringify(directed[asked()]))
+                : scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
+                    pace: bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") }));
         if (query.has("stroke")) {
             // Any stroke can be looked at, whether or not it suits the ball
             made.cues.forEach(function (cue) {
@@ -445,8 +476,11 @@ function start(stage, fetched) {
             button.classList.toggle("active", button.dataset.moment === chosen);
         });
         status.textContent = title();
-        const began = performance.now();
-        return stage.play(script(), options()).then(function (outcome) {
+        let began;
+        return ready().then(function () {
+            began = performance.now();
+            return stage.play(script(), options());
+        }).then(function (outcome) {
             if (!outcome.skipped) {
                 status.textContent = title() + ": finished after "
                         + ((performance.now() - began) / 1000).toFixed(1) + " seconds";
@@ -456,11 +490,11 @@ function start(stage, fetched) {
         });
     };
 
-    Object.keys(MOMENTS).forEach(function (kind) {
+    Object.keys(TITLES).forEach(function (kind) {
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.moment = kind;
-        button.textContent = MOMENTS[kind];
+        button.textContent = TITLES[kind];
         button.addEventListener("click", function () {
             chosen = kind;
             play();
@@ -484,21 +518,32 @@ function start(stage, fetched) {
         } else {
             one.watchedMs = number(query.get("w"), 0) * 1000;
         }
-        const picture = new Image();
-        const drawn = stage.frame(script(), one);
-        picture.src = drawn.toDataURL();
-        picture.alt = "";
-        picture.style.cssText = "display:block;width:100%;height:100%";
-        // The picture takes the canvas's place, under whatever the stage has put over it
-        drawn.replaceWith(picture);
-        // Nothing of the page's over the picture, which is what is being looked at
-        document.getElementById("controls").remove();
-        status.remove();
+        // The page isn't finished, and so isn't photographed, until a script that has to be fetched has been drawn
+        const loaded = holdLoading();
+        ready().then(function () {
+            const picture = new Image();
+            const drawn = stage.frame(script(), one);
+            picture.src = drawn.toDataURL();
+            picture.alt = "";
+            picture.style.cssText = "display:block;width:100%;height:100%";
+            // The picture takes the canvas's place, under whatever the stage has put over it
+            drawn.replaceWith(picture);
+            // Nothing of the page's over the picture, which is what is being looked at
+            document.getElementById("controls").remove();
+            status.remove();
+        }).catch(function (error) {
+            failed(error.message);
+        }).finally(loaded);
     } else if (query.has("played")) {
         // Played through before the page has finished loading, so that a headless browser's screenshot shows
         // whether playing a moment works: its last frame, and how it ended
         const loaded = holdLoading();
         play().then(function () {
+            if (DIRECTED[chosen] && !fetched && !directed[asked()]) {
+                // Its script couldn't be fetched, which play has said
+                loaded();
+                return;
+            }
             const picture = new Image();
             picture.src = stage.frame(script(), Object.assign(options(), { watchedMs: 1e9 })).toDataURL();
             picture.alt = "";

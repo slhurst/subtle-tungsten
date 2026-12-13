@@ -20,9 +20,12 @@ import java.util.Objects;
  * @param innings   which innings of the match it was, counting from 1
  * @param over      which over of the innings it was, counting from 1
  * @param delivery  its place among the over's deliveries, wides and no-balls included, counting from 1
+ * @param celebration what the ball is the occasion for, as {@link MomentRule} found: a milestone or a win, which
+ *                    the script goes on to show
  */
 public record MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
-                         int boundaryM, long matchId, int innings, int over, int delivery) {
+                         int boundaryM, long matchId, int innings, int over, int delivery,
+                         Moment.Celebration celebration) {
 
     /** The rope of a match that isn't at a career's ground, which is about the middle of those. */
     public static final int DEFAULT_BOUNDARY_M = 68;
@@ -30,14 +33,32 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
     /** No ground is smaller: the ring's fielders and a fast bowler's run-up have to fit inside the rope. */
     public static final int MIN_BOUNDARY_M = 40;
 
+    /**
+     * A ball that is the occasion for nothing but itself.
+     */
+    public MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
+                      int boundaryM, long matchId, int innings, int over, int delivery) {
+        this(result, bowler, keeper, placement, end, boundaryM, matchId, innings, over, delivery,
+                Moment.Celebration.NONE);
+    }
+
     public MomentBall {
         Objects.requireNonNull(result, "result");
+        Objects.requireNonNull(celebration, "celebration");
         Objects.requireNonNull(bowler, "bowler");
         Objects.requireNonNull(placement, "placement");
         Objects.requireNonNull(end, "end");
         if (boundaryM < MIN_BOUNDARY_M) {
             throw new IllegalArgumentException("A boundary is at least " + MIN_BOUNDARY_M + " metres, not " + boundaryM);
         }
+    }
+
+    /**
+     * @return the ball as the occasion the moment found for it, so that its script shows the celebration
+     */
+    public MomentBall withMoment(Moment moment) {
+        return new MomentBall(result, bowler, keeper, placement, end, boundaryM, matchId, innings, over, delivery,
+                moment.celebration());
     }
 
     /**
