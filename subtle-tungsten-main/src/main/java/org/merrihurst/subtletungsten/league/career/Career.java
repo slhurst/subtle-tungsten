@@ -124,6 +124,20 @@ public record Career(long seed, int season, int week, String userName, World wor
                 news, newOwn, id, decided);
     }
 
+    /**
+     * @return the career as it was before anything of its week was played ahead, with those results taken out of the
+     * competition's too
+     */
+    public Career withoutDecided() {
+        if (decided.isEmpty()) {
+            return this;
+        }
+        java.util.Set<Long> ahead = decided.stream().map(d -> d.result().fixtureId())
+                .collect(java.util.stream.Collectors.toSet());
+        return withCompetition(competition.withResults(competition.results().stream()
+                .filter(r -> !ahead.contains(r.fixtureId())).toList())).withDecided(List.of());
+    }
+
     public Career withDecided(List<DecidedFixture> newDecided) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
                 news, own, id, newDecided);

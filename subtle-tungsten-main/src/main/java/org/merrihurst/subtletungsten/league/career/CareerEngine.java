@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.OptionalInt;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -367,31 +368,20 @@ public final class CareerEngine {
     /**
      * Plays as much of the week as doesn't wait on the user's fixtures, once, so that the other clubs' results are in
      * the tables and on the fixtures page while the user plays theirs, rather than only once the week is over. The
-     * week takes them as they are, so they're what it would have played anyway.
+     * week takes them as they are, so they're what it would have played anyway, unless the user does business with
+     * one of those clubs before the week is played: the fixtures have been played by then, as one of the user's own
+     * would have been, and stand.
      */
     private Career decidedAhead(Career career) {
         if (!career.decided().isEmpty()) {
             return career;
         }
-        Set<Long> waiting = own(career).stream().map(Fixture::id).collect(java.util.stream.Collectors.toSet());
+        Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
         List<DecidedFixture> decided = new Weekly(repository, simulator, choicesFor(career), observer)
                 .decideAhead(career, waiting);
         List<FixtureResult> results = new ArrayList<>(career.competition().results());
         decided.forEach(d -> results.add(d.result().slim()));
         return career.withCompetition(career.competition().withResults(results)).withDecided(decided);
-    }
-
-    /**
-     * Takes back what was played ahead of the week, which waited on fixtures that may no longer be the user's.
-     */
-    private static Career undecided(Career career) {
-        if (career.decided().isEmpty()) {
-            return career;
-        }
-        Set<Long> ahead = career.decided().stream().map(d -> d.result().fixtureId())
-                .collect(java.util.stream.Collectors.toSet());
-        return career.withCompetition(career.competition().withResults(career.competition().results().stream()
-                .filter(r -> !ahead.contains(r.fixtureId())).toList())).withDecided(List.of());
     }
 
     /**
@@ -520,7 +510,7 @@ public final class CareerEngine {
 
     public Career accept(Career career, int clubId) {
         Set<Long> played = career.competition().results().stream().map(FixtureResult::fixtureId)
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(Collectors.toSet());
         int leagueMatches = (int) career.competition().fixtures().stream()
                 .filter(f -> !f.isCup() && f.involves(clubId) && played.contains(f.id())).count();
         return jobs(career, JobMarket.accept(career.management(), clubId, career.week(), leagueMatches));
@@ -534,6 +524,7 @@ public final class CareerEngine {
         List<NewsItem> news = new ArrayList<>();
         WeeklyBoards.jobNews(career, new Clubs(repository, career), update.events(), career.week(), news,
                 new ArrayList<>());
-        return undecided(career).withManagement(update.state()).withNews(news).withOwn(List.of());
+        // What was played ahead waited on fixtures that may no longer be the user's, so it's taken back
+        return career.withoutDecided().withManagement(update.state()).withNews(news).withOwn(List.of());
     }
 }

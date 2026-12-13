@@ -5,7 +5,6 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -28,15 +27,6 @@ class DecidedAheadTest {
 
     private static Map<Long, Fixture> fixtures(Career career) {
         return career.competition().fixtures().stream().collect(Collectors.toMap(Fixture::id, Function.identity()));
-    }
-
-    /**
-     * @return the career as it was before anything was played ahead of its week
-     */
-    private static Career withoutDecided(Career career) {
-        Set<Long> ahead = career.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
-        return career.withCompetition(career.competition().withResults(career.competition().results().stream()
-                .filter(r -> !ahead.contains(r.fixtureId())).toList())).withDecided(List.of());
     }
 
     @Test
@@ -83,7 +73,7 @@ class DecidedAheadTest {
 
             Advance decided = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead, own.fixture().id()),
                     _ -> Optional.empty());
-            Advance afresh = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(withoutDecided(ahead), own.fixture().id()),
+            Advance afresh = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead.withoutDecided(), own.fixture().id()),
                     _ -> Optional.empty());
             assertEquals(afresh.played(), decided.played(), "week " + ahead.week());
             assertEquals(afresh.career().competition(), decided.career().competition(), "week " + ahead.week());

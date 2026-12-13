@@ -132,9 +132,7 @@ final class Weekly {
 
         // Those decided ahead are taken out and put back with the rest, so the results are in the order they'd have
         // been in had the whole week been played now
-        Set<Long> ahead = career.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
-        List<FixtureResult> slim = new ArrayList<>(career.competition().results().stream()
-                .filter(r -> !ahead.contains(r.fixtureId())).toList());
+        List<FixtureResult> slim = new ArrayList<>(career.withoutDecided().competition().results());
         full.values().forEach(r -> slim.add(r.slim()));
         Competition competition = career.competition().withResults(slim);
         career = career.withSquads(career.squads().withConditions(conditions).withRecords(records)
@@ -159,7 +157,8 @@ final class Weekly {
      * day are drawn from one generator in fixture order. Either would change the players the club comes to it with.
      * <p>
      * The week's business is done first, as {@link #play} does it, so that clubs pick from the players they'll have,
-     * but it's only looked at: {@link #play} does it again, and tells of it.
+     * but it's only looked at: {@link #play} does it again, and tells of it. It draws from the career's own generators,
+     * so it comes out the same both times, and it costs little beside the cricket.
      *
      * @param waiting the ids of the fixtures whose results aren't known yet
      * @return the fixtures decided, in the order they're played
@@ -194,6 +193,8 @@ final class Weekly {
             for (Fixture fixture : day.getValue()) {
                 PlayedFixture playedFixture = byId.get(fixture.id());
                 if (playedFixture != null) {
+                    // Its result is settled even after one that waits, as the day's injuries are drawn after play;
+                    // only those, which play draws again in order, can't be known yet
                     decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
                 }
                 if (playedFixture == null || !inOrder) {
