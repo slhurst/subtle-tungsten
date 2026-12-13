@@ -87,7 +87,8 @@ public class CareerSponsorsController {
             SponsorOffer offer = open.offer();
             bySlot.computeIfAbsent(Labels.slot(offer.slot()), slot -> new SlotView(slot, new ArrayList<>()))
                     .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()), offer.sponsor(),
-                            SponsorProfile.of(offer.sponsor()).description(), CareerMoney.pounds(offer.annualFee()), offer.seasons(), bonuses(offer), clauses(offer),
+                            SponsorProfile.of(offer.sponsor()).description(), CareerMoney.pounds(offer.annualFee()),
+                            offer.seasons(), bonuses(offer), clauses(offer),
                             !open.negotiated()));
         });
         List<String> vacant = report.vacant().stream().map(Labels::slot).toList();

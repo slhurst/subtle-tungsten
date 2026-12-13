@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -19,6 +18,9 @@ import java.util.Objects;
  * @param character a line about it, e.g. {@code family firm since 1882}
  */
 public record SponsorProfile(String name, String trade, String town, String character) {
+
+    // Changing these lists, even their order, changes who every sponsor is. Nothing is saved from them, but news
+    // already written would then disagree with the sponsors page, so add to their ends rather than reorder them
 
     /** What each of {@link SponsorNames}' trades is called in a sentence. */
     private static final Map<String, String> TRADES = Map.ofEntries(Map.entry("Brewery", "brewery"),
@@ -62,7 +64,7 @@ public record SponsorProfile(String name, String trade, String town, String char
         String character = CHARACTERS.get(Math.floorMod(hash, CHARACTERS.size()));
         hash = mix(hash);
         int year = 1820 + Math.floorMod(hash, 150);
-        return new SponsorProfile(name, trade, town, String.format(Locale.ROOT, character, year));
+        return new SponsorProfile(name, trade, town, character.replace("%d", Integer.toString(year)));
     }
 
     /**

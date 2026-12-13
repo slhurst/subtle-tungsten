@@ -23,6 +23,13 @@ class SponsorProfileTest {
     }
 
     @Test
+    void everyTradeASponsorCanHaveIsNamed() {
+        for (String trade : SponsorNames.TRADES) {
+            assertNotEquals("firm", SponsorProfile.of("Quillgate " + trade).trade(), trade);
+        }
+    }
+
+    @Test
     void describesItselfInALine() {
         SponsorProfile profile = SponsorProfile.of("Quillgate Brewery");
         String description = profile.description();

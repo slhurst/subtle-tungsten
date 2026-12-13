@@ -13,7 +13,7 @@ final class SponsorNames {
             "Flint", "Osier", "Pippin", "Curlew");
     private static final List<String> TAILS = List.of("gate", "fold", "mere", "croft", "shaw", "wick", "holt",
             "ridge", "combe", "stead", "hurst", "bank");
-    private static final List<String> TRADES = List.of("Brewery", "Insurance", "Engineering", "Building Society",
+    static final List<String> TRADES = List.of("Brewery", "Insurance", "Engineering", "Building Society",
             "Motors", "Foods", "Freight", "Energy", "Mills", "Telecom", "Homes", "Tools", "Dairies", "Press",
             "Sportswear", "Cider");
 
