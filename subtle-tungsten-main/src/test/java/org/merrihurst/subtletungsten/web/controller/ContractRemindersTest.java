@@ -11,6 +11,8 @@ import org.merrihurst.subtletungsten.model.league.Contract;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -79,5 +81,24 @@ class ContractRemindersTest {
                 ClubPages.business(career, new Clubs(Worlds.CLUBS, career)).expiringContracts());
         assertEquals("1 player's contract runs out at the end of the season, and he leaves unless you renew it.",
                 ClubPages.contractAlert(career).orElseThrow().text());
+    }
+
+    @Test
+    void theAlertIsDismissedForTheSeasonUntilAnotherContractJoinsIt() {
+        Career career = twoExpiring(22);
+        MoneyAlerts.Alert alert = ClubPages.contractAlert(career).orElseThrow();
+        assertTrue(alert.dismissible());
+        assertEquals("dismissed:contracts:" + career.id() + ":" + career.season(), alert.dismissKey());
+        assertEquals(UserMarket.expiringPlayers(career).stream().sorted().map(String::valueOf).toList(),
+                List.of(alert.dismissItems().split(" ")));
+        assertEquals(alert.dismissKey(), ClubPages.contractAlert(twoExpiring(24)).orElseThrow().dismissKey(),
+                "it's the same alert all through the season's last weeks");
+        assertNotEquals(alert.dismissItems(), ClubPages.contractAlert(expiring(3, 22)).orElseThrow().dismissItems(),
+                "another contract running out brings it back");
+    }
+
+    @Test
+    void otherAlertsCantBeDismissed() {
+        assertFalse(new MoneyAlerts.Alert("The club is in administration.", "/career/finances", true).dismissible());
     }
 }

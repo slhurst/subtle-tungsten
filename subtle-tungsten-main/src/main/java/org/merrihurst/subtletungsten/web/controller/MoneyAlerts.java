@@ -16,8 +16,21 @@ final class MoneyAlerts {
 
     /**
      * A line on the hub that links to a page.
+     *
+     * @param dismissKey   where the browser remembers that the user has dismissed it, or {@code null} if it can't be
+     *                     dismissed
+     * @param dismissItems what it's about, separated by spaces. Once dismissed it stays hidden until it's about
+     *                     something it wasn't when it was dismissed.
      */
-    record Alert(String text, String href, boolean serious) {
+    record Alert(String text, String href, boolean serious, String dismissKey, String dismissItems) {
+
+        Alert(String text, String href, boolean serious) {
+            this(text, href, serious, null, null);
+        }
+
+        public boolean dismissible() {
+            return dismissKey != null;
+        }
     }
 
     private MoneyAlerts() {

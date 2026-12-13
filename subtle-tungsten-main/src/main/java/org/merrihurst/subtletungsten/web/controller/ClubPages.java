@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * What the hub says about the user's squad and market business, which the squad and market pages deal with.
@@ -75,12 +76,17 @@ final class ClubPages {
         if (career.week() <= SeasonCalendar.WEEKS - CONTRACT_ALERT_WEEKS) {
             return Optional.empty();
         }
-        int count = expiring(career).size();
+        List<Integer> players = UserMarket.expiringPlayers(career);
+        int count = players.size();
         if (count == 0) {
             return Optional.empty();
         }
+        // Dismissed, it stays away for the rest of the season unless another player's contract joins the list: renewing
+        // one of them doesn't bring it back, and next season's contracts are new news
         return Optional.of(new MoneyAlerts.Alert(count + (count == 1 ? " player's contract runs" : " players' contracts run")
                 + " out at the end of the season, and " + (count == 1 ? "he leaves" : "they leave")
-                + " unless you renew " + (count == 1 ? "it" : "them") + ".", "/career/squad", true));
+                + " unless you renew " + (count == 1 ? "it" : "them") + ".", "/career/squad", true,
+                "dismissed:contracts:" + career.id() + ":" + career.season(),
+                players.stream().sorted().map(String::valueOf).collect(Collectors.joining(" "))));
     }
 }
