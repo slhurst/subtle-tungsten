@@ -128,7 +128,7 @@ class HighlightsControllerTest {
     @Test
     void theReelComesWithoutScriptsAndEachIsAskedForByItsBall() {
         long id = played();
-        HighlightsController.Reel whole = controller.reel(id, "EVERY_WICKET_AND_SIX", browser(client),
+        HighlightsController.Reel whole = controller.reel(id, "EVERY_WICKET_AND_SIX", null, null, browser(client),
                 new MockHttpServletResponse());
         assertEquals(68, whole.stage().setting().ground().boundaryM(), "a match outside a career is at a plain ground");
         List<Highlight> reel = whole.highlights();
@@ -145,11 +145,11 @@ class HighlightsControllerTest {
     @Test
     void aSettingTheServerDoesNotKnowGetsTheDefaultReel() {
         long id = played();
-        List<Highlight> standard = controller.reel(id, null, browser(client), new MockHttpServletResponse())
+        List<Highlight> standard = controller.reel(id, null, null, null, browser(client), new MockHttpServletResponse())
                 .highlights();
-        assertEquals(standard, controller.reel(id, "BIG_MOMENTS", browser(client), new MockHttpServletResponse())
+        assertEquals(standard, controller.reel(id, "BIG_MOMENTS", null, null, browser(client), new MockHttpServletResponse())
                 .highlights());
-        assertEquals(standard, controller.reel(id, "everything", browser(client), new MockHttpServletResponse())
+        assertEquals(standard, controller.reel(id, "everything", null, null, browser(client), new MockHttpServletResponse())
                 .highlights());
         assertEquals(Highlights.FEWEST, standard.size(), "only the result is big, so the heaviest few are shown");
     }
@@ -158,18 +158,18 @@ class HighlightsControllerTest {
     void anotherBrowsersMatchIsNotFound() {
         long id = played();
         MockHttpServletRequest stranger = browser(UUID.randomUUID());
-        assertEquals(HttpStatus.NOT_FOUND, refused(() -> controller.reel(id, null, stranger,
+        assertEquals(HttpStatus.NOT_FOUND, refused(() -> controller.reel(id, null, null, null, stranger,
                 new MockHttpServletResponse())));
         assertEquals(HttpStatus.NOT_FOUND, refused(() -> controller.one(id, 2, 1, 1, stranger,
                 new MockHttpServletResponse())));
-        assertEquals(HttpStatus.NOT_FOUND, refused(() -> controller.reel(id + 1, null, browser(client),
+        assertEquals(HttpStatus.NOT_FOUND, refused(() -> controller.reel(id + 1, null, null, null, browser(client),
                 new MockHttpServletResponse())));
     }
 
     @Test
     void aMatchStillBeingPlayedHasNoHighlights() {
         long id = tossed();
-        assertEquals(HttpStatus.CONFLICT, refused(() -> controller.reel(id, null, browser(client),
+        assertEquals(HttpStatus.CONFLICT, refused(() -> controller.reel(id, null, null, null, browser(client),
                 new MockHttpServletResponse())));
         assertEquals(HttpStatus.CONFLICT, refused(() -> controller.one(id, 1, 1, 1, browser(client),
                 new MockHttpServletResponse())));
@@ -194,11 +194,43 @@ class HighlightsControllerTest {
         assertTrue(page.contains("data-innings=\"2\" data-over=\"1\" data-delivery=\"2\""));
         assertTrue(page.contains("data-scripted=\"true\""));
         assertTrue(page.contains("Them 6/1, 2nd innings"));
+        assertTrue(page.contains("data-score-before=\"Them 6/1 (0.2 ov), need 1 run from 118 balls\""),
+                "the score at the winning ball is told as it stood before it");
+        assertTrue(page.contains("data-score-after=\"Them 12/1 (0.3 ov)\""));
+    }
+
+    @Test
+    void theEndPageOffersAChoiceOfHighlights() {
+        String page = endPage(played());
+        assertTrue(page.contains("<option value=\"BIG_MOMENTS\" selected>Big moments</option>"));
+        assertTrue(page.contains("<option value=\"EVERY_WICKET_AND_SIX\">Every wicket and six</option>"));
+        assertFalse(page.contains("value=\"OFF\""), "a reel is only played when it's asked for");
+        assertTrue(page.contains("<option value=\"ALL\" selected>Everything</option>"));
+        assertTrue(page.contains("<option value=\"WICKETS\">Wickets and chances</option>"));
+        assertTrue(page.contains("<option value=\"\" selected>Every innings</option>"));
+        assertTrue(page.contains("<option value=\"1\">You, 1st innings</option>"));
+        assertTrue(page.contains("<option value=\"2\">Them, 2nd innings</option>"));
+    }
+
+    @Test
+    void theReelIsWhatTheUserChose() {
+        long id = played();
+        List<Highlight> wickets = controller.reel(id, "EVERY_WICKET_AND_SIX", "WICKETS", null, browser(client),
+                new MockHttpServletResponse()).highlights();
+        assertEquals(List.of("1:0.2", "2:0.2"), wickets.stream().map(h -> h.innings() + ":" + h.ball()).toList(),
+                "only the wickets, though there are fewer of them than a reel would otherwise be padded to");
+        List<Highlight> theirs = controller.reel(id, "EVERY_WICKET_AND_SIX", null, "2", browser(client),
+                new MockHttpServletResponse()).highlights();
+        assertTrue(theirs.stream().allMatch(h -> h.innings() == 2));
+        assertEquals(List.of("SIX", "WICKET", "RESULT"), theirs.stream().map(h -> h.moment().kind()).toList());
+        assertEquals(controller.reel(id, null, null, null, browser(client), new MockHttpServletResponse())
+                .highlights(), controller.reel(id, null, "nonsense", "x", browser(client),
+                new MockHttpServletResponse()).highlights(), "a choice the server can't read is the default");
     }
 
     @Test
     void theEndPageOfAMatchWithoutMomentsHasNoPanel() {
-        assertNull(MainController.HighlightsPanel.of(List.of()));
+        assertNull(MainController.HighlightsPanel.of(List.of(), null));
         Map<String, Object> model = new HashMap<>();
         pages.showAfterInnings(played(), false, browser(client), new MockHttpServletResponse(), model);
         model.remove("reel");

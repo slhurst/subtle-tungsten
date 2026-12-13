@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,18 +74,29 @@ public class Highlights {
     /**
      * @param setting which moments the user watches as they play. {@link MomentThreshold#OFF} is taken as the
      *                default, as a reel is only played when it's asked for
-     * @return the match's highlights in the order they happened, without their scripts: the moments the setting lets
-     * through, or the heaviest {@value #FEWEST} if it lets through fewer than that, and never more than the heaviest
-     * {@value #MOST}. A fixture that was simulated has no balls to show, so has none
-     * @throws RequestRefused if this client has no such match, or it isn't over
+     * @return the reel {@link #reel(UUID, long, HighlightChoice)} gives for every kind of moment in every innings
      */
     public List<Highlight> reel(UUID clientId, long matchId, MomentThreshold setting) {
+        return reel(clientId, matchId, new HighlightChoice(setting, HighlightChoice.Kinds.ALL, null));
+    }
+
+    /**
+     * @param choice which moments the user wants to see
+     * @return the match's highlights in the order they happened, without their scripts: of the moments of the kind
+     * and innings chosen, those heavy enough, or the heaviest {@value #FEWEST} if fewer than that are, and never more
+     * than the heaviest {@value #MOST}. It's empty if the match has no moment of the kind and innings chosen, and a
+     * fixture that was simulated has no balls to show, so has none
+     * @throws RequestRefused if this client has no such match, or it isn't over
+     */
+    public List<Highlight> reel(UUID clientId, long matchId, HighlightChoice choice) {
         Match match = finished(clientId, matchId);
         // Looked up before any innings is locked, as it may take the career's lock
         Occasion occasion = occasions.of(clientId, match);
-        MomentThreshold threshold = setting == MomentThreshold.OFF ? MomentThreshold.DEFAULT : setting;
+        MomentThreshold threshold = choice.threshold();
         List<List<List<Optional<Moment>>>> moments = moments(match, occasion);
-        List<Pick> all = picks(moments);
+        List<List<List<BallResult>>> balls = balls(match);
+        List<Pick> all = picks(moments).stream().filter(p -> choice.takes(p.innings() + 1, p.moment(),
+                balls.get(p.innings()).get(p.over()).get(p.delivery()))).toList();
         List<Pick> let = all.stream().filter(p -> threshold.lets(p.moment())).toList();
         List<Pick> chosen = heaviest(let.size() < FEWEST ? heaviest(all, FEWEST) : let, MOST);
         // Two picks of one over are described together, as an over is described whole
@@ -163,6 +175,21 @@ public class Highlights {
     }
 
     /**
+     * @return each ball of the match by innings, over and delivery, as {@link #moments} lists their moments. Each
+     * innings is read under its own lock
+     */
+    private static List<List<List<BallResult>>> balls(Match match) {
+        return match.inningses().stream().map(innings -> MatchService.locked(innings, () -> {
+            List<List<BallResult>> overs = new ArrayList<>();
+            innings.getOvers().forEach(over -> overs.add(List.copyOf(over.ballResults())));
+            if (innings.getPartOver() != null) {
+                overs.add(List.copyOf(innings.getPartOver().balls()));
+            }
+            return List.copyOf(overs);
+        })).toList();
+    }
+
+    /**
      * @return every moment of the match that some setting would show, in the order they happened. Nothing lighter is
      * ever scripted, such as a four with the match not on the line
      */
@@ -215,7 +242,11 @@ public class Highlights {
                 title(Moment.Kind.valueOf(moment.kind())), moment.script() != null, moment);
     }
 
-    static String inningsName(int number) {
+    /**
+     * @param number which innings of the match, counting from 1
+     * @return the innings in words, e.g. {@code "2nd innings"}
+     */
+    public static String inningsName(int number) {
         return switch (number) {
             case 1 -> "1st innings";
             case 2 -> "2nd innings";

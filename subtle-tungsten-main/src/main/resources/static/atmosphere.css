@@ -202,18 +202,33 @@
     inset: 0;
 }
 
-.moment-caption {
+/* The caption and the score under it, top left */
+.moment-captions {
     position: absolute;
     left: .6rem;
     top: .6rem;
     /* Clear of the stage's REPLAY tag in the other corner */
     max-width: calc(100% - 7rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .3rem;
+}
+
+.moment-caption {
     padding: .2rem .6rem;
     border-radius: .35rem;
     background: rgba(10, 20, 40, .78);
     color: #fff;
     font-size: .875rem;
     text-align: left;
+}
+
+/* Like a television's score in the corner: smaller, and set apart from the caption */
+.moment-score {
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+    border-left: 3px solid var(--st-green, #2e7d32);
 }
 
 /* Nothing to say, e.g. while a card is up */

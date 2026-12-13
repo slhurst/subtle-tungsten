@@ -108,6 +108,41 @@ class HighlightsTest extends MatchFixture {
     }
 
     @Test
+    void aHighlightHasTheScoreEitherSideOfIt() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        List<Highlight> reel = highlights.reel(client, id, MomentThreshold.EVERY_WICKET_AND_SIX);
+        assertEquals(new MatchState.Scoreline("You 12/0 (2.2 ov)", "You 12/1 (2.3 ov)"), reel.get(2).moment().scoreline(),
+                "nobody is chasing in the first innings");
+        assertEquals(new MatchState.Scoreline("Them 6/0 (1.1 ov), need 13 runs from 113 balls",
+                "Them 12/0 (1.2 ov), need 7 runs from 112 balls"), reel.get(5).moment().scoreline());
+        assertEquals(new MatchState.Scoreline("Them 18/0 (3.2 ov), need 1 run from 100 balls", "Them 19/0 (3.3 ov)"),
+                reel.getLast().moment().scoreline(), "once it's won there's nothing left to need");
+    }
+
+    @Test
+    void theReelHasOnlyTheKindOfMomentChosen() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        assertEquals(List.of("1:2.3 WICKET"), told(highlights.reel(client, id,
+                new HighlightChoice(MomentThreshold.BIG_MOMENTS, HighlightChoice.Kinds.WICKETS, null))),
+                "a reel isn't padded with moments of other kinds");
+        assertEquals(List.of("1:0.1 SIX", "1:1.2 SIX", "1:19.6 SIX", "2:0.1 SIX", "2:1.2 SIX", "2:2.2 SIX"),
+                told(highlights.reel(client, id, new HighlightChoice(MomentThreshold.EVERY_WICKET_AND_SIX,
+                        HighlightChoice.Kinds.BOUNDARIES, null))));
+        assertEquals(List.of("2:3.3 RESULT"), told(highlights.reel(client, id,
+                new HighlightChoice(MomentThreshold.BIG_MOMENTS, HighlightChoice.Kinds.MILESTONES, null))));
+    }
+
+    @Test
+    void theReelHasOnlyTheInningsChosen() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        assertEquals(List.of("2:0.1 SIX", "2:1.2 SIX", "2:2.2 SIX", "2:3.3 RESULT"), told(highlights.reel(client, id,
+                new HighlightChoice(MomentThreshold.EVERY_WICKET_AND_SIX, HighlightChoice.Kinds.ALL, 2))));
+        assertEquals(List.of(), highlights.reel(client, id,
+                new HighlightChoice(MomentThreshold.BIG_MOMENTS, HighlightChoice.Kinds.ALL, 3)),
+                "a match has no moments in an innings it didn't have");
+    }
+
+    @Test
     void aMatchWithFewBigMomentsShowsItsHeaviestFew() {
         long id = quietMatch(MomentThreshold.OFF).id();
         List<String> heaviest = List.of("1:0.1 SIX", "1:2.3 WICKET", "2:3.3 RESULT");

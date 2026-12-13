@@ -71,9 +71,15 @@ function createMoments(options) {
         $("#momentFull").text(full ? "Exit full window" : "Full window").attr("aria-pressed", String(full));
     }
 
-    function open(caption) {
+    // The score goes with the caption: the score before the ball until the result is shown, and after it from then
+    function caption(captions, told) {
+        $("#momentCaption").text(told ? captions.after : captions.before);
+        $("#momentScore").text((told ? captions.scoreAfter : captions.scoreBefore) || "");
+    }
+
+    function open(captions, told) {
         place();
-        $("#momentCaption").text(caption);
+        caption(captions, told);
         $("#momentOverlay").removeClass("hidden");
         if (!full) {
             // The user may have scrolled away from where it plays, and the replay waits for it either way
@@ -116,7 +122,7 @@ function createMoments(options) {
     function tell(playing) {
         if (!playing.told) {
             playing.told = true;
-            $("#momentCaption").text(playing.captions.after);
+            caption(playing.captions, true);
             if (playing.reveal) {
                 playing.reveal();
             }
@@ -157,7 +163,8 @@ function createMoments(options) {
         });
     }
 
-    // captions.before is shown until the result is, and captions.after from then. reveal shows the result on the
+    // captions.before is shown until the result is, and captions.after from then, each with the score as it stood
+    // (captions.scoreBefore and captions.scoreAfter), if there is one. reveal shows the result on the
     // page, or is null when it's there already. The promise is kept when the moment is over, however it ended
     function start(ball, captions, reveal) {
         end(true);
@@ -172,7 +179,7 @@ function createMoments(options) {
                     return null;
                 }
                 // Only now, so a browser that can't draw it never has the picture's place put up empty
-                open(playing.told ? captions.after : captions.before);
+                open(captions, playing.told);
                 return loaded.play(script, {
                     setting: matchSetting,
                     onCue: function (cue) {
@@ -205,7 +212,7 @@ function createMoments(options) {
             $("#momentCardTitle").text(title);
             $("#momentCardDetail").text(detail);
             $("#momentCard").removeClass("hidden");
-            open("");
+            open({ after: "" }, true);
             playing.timer = setTimeout(function () {
                 if (current === playing) {
                     end(true);
@@ -214,9 +221,12 @@ function createMoments(options) {
         });
     }
 
+    // The scoreline is the server's, so the page does no sums of its own (MatchState.Scoreline)
     function describe(ball) {
+        var scoreline = ball.moment && ball.moment.scoreline;
         return { before: (ball.over - 1) + "." + ball.ball + " " + ball.bowler + " to " + ball.batter,
-            after: describeBall(ball) };
+            after: describeBall(ball), scoreBefore: scoreline && scoreline.before,
+            scoreAfter: scoreline && scoreline.after };
     }
 
     function remember(ball) {
