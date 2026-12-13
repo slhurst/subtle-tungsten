@@ -29,8 +29,7 @@ public final class YouthIntake {
      */
     public static List<LeaguePlayer> intake(int clubId, long youthSpending, int catchment, int rosterSize,
                                             YoungPlayerGenerator generator, RandomGenerator random) {
-        int size = 1 + (youthSpending >= 50_000 ? 1 : 0) + (youthSpending >= 150_000 ? 1 : 0)
-                + (catchment >= 1_000_000 ? 1 : 0);
+        int size = 1 + places(youthSpending) + (catchment >= 1_000_000 ? 1 : 0);
         size = Math.max(MIN_ROSTER - rosterSize, Math.min(size, MAX_ROSTER - rosterSize));
         List<LeaguePlayer> intake = new ArrayList<>();
         for (int i = 0; i < size; i++) {
@@ -42,6 +41,21 @@ public final class YouthIntake {
                     Math.min(ability, potential), potential), random));
         }
         return List.copyOf(intake);
+    }
+
+    /**
+     * @return how many youngsters a winter's intake has for this spending, beyond the one every club takes
+     */
+    public static int places(long youthSpending) {
+        return (youthSpending >= 50_000 ? 1 : 0) + (youthSpending >= 150_000 ? 1 : 0);
+    }
+
+    /**
+     * @return how much higher a typical youngster's potential is for spending {@code to} rather than {@code from},
+     * which is the same whatever the club's catchment
+     */
+    public static double potentialGain(long from, long to) {
+        return potential(to, 500_000) - potential(from, 500_000);
     }
 
     /**

@@ -54,6 +54,21 @@ public record StaffBudget(long coaching, long medical, long youth, long groundSt
         return Groundkeeping.of((double) groundStaff / standard(division).groundStaff());
     }
 
+    /**
+     * @return this budget for a club that has moved between divisions: each line keeps its share of the standard, so
+     * a club spending the standard spends the new one
+     */
+    public StaffBudget movedTo(Division from, Division to) {
+        StaffBudget was = standard(from);
+        StaffBudget now = standard(to);
+        return new StaffBudget(scaled(coaching, was.coaching, now.coaching), scaled(medical, was.medical, now.medical),
+                scaled(youth, was.youth, now.youth), scaled(groundStaff, was.groundStaff, now.groundStaff));
+    }
+
+    private static long scaled(long spending, long was, long now) {
+        return Math.round((double) spending * now / was);
+    }
+
     public StaffBudget withGroundStaff(long groundStaff) {
         return new StaffBudget(coaching, medical, youth, groundStaff);
     }

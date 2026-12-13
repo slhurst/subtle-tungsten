@@ -62,7 +62,7 @@ class CareerMoneyPagesTest {
     @Test
     void theMoneyPagesAreReadAndTheUsersChoicesMade() throws Exception {
         get("/");
-        for (String page : new String[]{"/career/finances", "/career/tickets", "/career/sponsors",
+        for (String page : new String[]{"/career/finances", "/career/tickets", "/career/staff", "/career/sponsors",
                 "/career/stadium"}) {
             assertTrue(get(page).contains("Start a career"), page);
         }
@@ -72,6 +72,20 @@ class CareerMoneyPagesTest {
         assertTrue(finances.contains("Bank balance") && finances.contains("Forecast"), finances);
         
         assertEquals(409, post("/career/finances/repay", "loan=5&owing=1").statusCode());
+
+        // Staff: each line with what it does, set within the board's budget
+        String staff = get("/career/staff");
+        assertTrue(staff.contains("id=\"groundStaff\"") && staff.contains("effects-medical"), staff);
+        long ground = Long.parseLong(first(staff, "id=\"groundStaff\" name=\"groundStaff\"[^>]*value=\"(\\d+)\""));
+        long coaching = Long.parseLong(first(staff, "id=\"coaching\" name=\"coaching\"[^>]*value=\"(\\d+)\""));
+        long medical = Long.parseLong(first(staff, "id=\"medical\" name=\"medical\"[^>]*value=\"(\\d+)\""));
+        long youth = Long.parseLong(first(staff, "id=\"youth\" name=\"youth\"[^>]*value=\"(\\d+)\""));
+        HttpResponse<String> setStaff = post("/career/staff", "coaching=" + (coaching / 2) + "&medical=" + medical
+                + "&youth=" + youth + "&groundStaff=" + (ground * 3 / 2));
+        assertEquals(200, setStaff.statusCode(), setStaff::body);
+        assertTrue(setStaff.body().contains("value=\"" + (coaching / 2) + "\""), setStaff.body());
+        assertEquals(409, post("/career/staff", "coaching=" + (coaching * 3) + "&medical=" + medical
+                + "&youth=" + youth + "&groundStaff=" + ground).statusCode());
 
         // Sponsors: offers wait at the start, and the hub points to them
         assertTrue(get("/career").contains("/career/sponsors"));

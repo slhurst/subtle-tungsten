@@ -304,11 +304,19 @@ final class Rollover {
                 case REGION_TRANSFER -> {
                 }
             }
-            staff.put(club, StaffBudget.standard(move.to()));
+            StaffBudget spending = staff.get(club);
+            staff.put(club, spending == null ? StaffBudget.standard(move.to()) : spending.movedTo(move.from(), move.to()));
             if (move.reason() != ClubMove.Reason.REGION_TRANSFER) {
                 news.add(new NewsItem(season, 24, clubs.club(club).name()
                         + (move.reason() == ClubMove.Reason.PROMOTED ? " are promoted to " : " are relegated to ")
                         + move.to().label()));
+            }
+        }
+        // The computer keeps the standard, so a club the user has left goes back to it
+        Set<Integer> userClubs = career.userClubs();
+        for (var entry : divisions.entrySet()) {
+            if (!userClubs.contains(entry.getKey()) && staff.containsKey(entry.getKey())) {
+                staff.put(entry.getKey(), StaffBudget.standard(entry.getValue()));
             }
         }
         return career.withMoney(money.withPopularity(popularity).withStaff(staff).withFinances(finances));

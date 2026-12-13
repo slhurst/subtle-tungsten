@@ -52,7 +52,7 @@ public record Groundkeeping(double reliability) {
      * How long rain keeps the players off, against the standard: shorter with better covers and drainage, and longer
      * with worse. Bad light is the sky's, and no groundstaff can shorten it.
      */
-    double rainFactor() {
+    public double rainFactor() {
         return 1 - RAIN_PER_RELIABILITY * (reliability - 1);
     }
 
