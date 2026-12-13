@@ -53,8 +53,9 @@ public record Boundary(List<Double> radiiM) {
      * @param squareM   how far it is square of the pitch, on average between the two sides
      * @param offsetM   how much nearer the rope is square on the side of bearing 90 than on the side of bearing 270, as
      *                  the pitch isn't in the middle of the ground; 0 for one that is
-     * @return the rope's distance on each bearing: an ellipse through the straight and square distances, moved by half
-     * the offset towards bearing 90, so that one square boundary is {@code offsetM} shorter than the other. With the
+     * @return the rope's distance on each bearing: an ellipse through the straight and square distances, with half
+     * the offset taken off towards bearing 90 and added towards 270 in proportion to how square the bearing is (near
+     * enough the ellipse moved sideways, though not exactly), so that one square boundary is {@code offsetM} shorter than the other. With the
      * straight and square distances equal and no offset, it's {@link #round}
      */
     public static Boundary shaped(double straightM, double squareM, double offsetM) {
@@ -81,7 +82,8 @@ public record Boundary(List<Double> radiiM) {
      */
     public boolean circular() {
         // Exact, as a round rope's radii are copies of one distance (see round and shaped)
-        return radiiM.stream().distinct().count() == 1;
+        double first = radiiM.getFirst();
+        return radiiM.stream().allMatch(radius -> radius == first);
     }
 
     /**

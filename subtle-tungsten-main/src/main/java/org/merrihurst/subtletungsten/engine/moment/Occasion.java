@@ -90,7 +90,8 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
      * @return where the rope is all round, as the ground says, or {@link #boundaryM} away all round if it doesn't
      */
     public Boundary boundary() {
-        return ground.boundary() != null && ground.boundaryM() >= MomentBall.MIN_BOUNDARY_M
+        // As MomentBall checks it: no part of the rope may be nearer than a script can be made for
+        return ground.boundary() != null && ground.boundary().stream().allMatch(r -> r >= MomentBall.MIN_BOUNDARY_M)
                 ? new Boundary(ground.boundary()) : Boundary.round(boundaryM());
     }
 
