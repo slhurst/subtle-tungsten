@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.finance.BuildingWork;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
+import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
@@ -92,7 +93,8 @@ public final class UserFinance {
                 .filter(o -> !(o.clubId() == clubId && o.slot().equals(offer.slot()))).toList();
         return career.withMoney(career.money().withSponsorships(all).withCommerce(commerce.withOffers(rest)))
                 .withNews(List.of(new NewsItem(career.season(), career.week(), lead + " a "
-                        + offer.seasons() + "-season deal with " + offer.sponsor() + " for the "
+                        + offer.seasons() + "-season deal with " + offer.sponsor() + ", "
+                        + SponsorProfile.of(offer.sponsor()).kind() + ", for the "
                         + Labels.slot(offer.slot()).toLowerCase(Locale.ROOT) + ", worth "
                         + pounds(offer.annualFee()) + " a year")));
     }

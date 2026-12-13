@@ -20,6 +20,7 @@
                 {{#offers}}
                 <div class="border rounded p-3 mb-2">
                     <p class="mb-1"><strong>{{sponsor}}</strong>: {{fee}} a year, a {{seasons}}-season deal</p>
+                    <p class="small fst-italic mb-1">{{about}}.</p>
                     <p class="small text-body-secondary mb-2">Bonuses: {{bonuses}}. Clauses: {{clauses}}.</p>
                     <div class="d-flex gap-2 flex-wrap">
                         <form action="/career/sponsors/accept" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
@@ -40,7 +41,7 @@
                     <table class="table table-sm align-middle" id="deals">
                         <thead><tr><th>For</th><th>Sponsor</th><th class="text-end">A year</th><th>Runs</th><th>Bonuses</th><th>Clauses</th></tr></thead>
                         <tbody>
-                        {{#deals}}<tr><td>{{slot}}</td><td>{{sponsor}}</td><td class="text-end">{{fee}}</td><td>{{seasons}}</td><td>{{bonuses}}</td><td>{{clauses}}</td></tr>{{/deals}}
+                        {{#deals}}<tr><td>{{slot}}</td><td>{{sponsor}}<div class="small text-body-secondary fst-italic">{{about}}</div></td><td class="text-end">{{fee}}</td><td>{{seasons}}</td><td>{{bonuses}}</td><td>{{clauses}}</td></tr>{{/deals}}
                         </tbody>
                     </table>
                 </div>
