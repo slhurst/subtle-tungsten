@@ -39,6 +39,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         tiredness = Map.copyOf(tiredness);
         Objects.requireNonNull(injuries, "injuries");
         Objects.requireNonNull(ground, "ground");
+        // A fixture's teams take their clubs' ids (FixtureSide.team), so the match's home team is the home club
         if (ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != fixture.homeClubId()) {
             throw new IllegalArgumentException("The ground isn't the home club's");
         }

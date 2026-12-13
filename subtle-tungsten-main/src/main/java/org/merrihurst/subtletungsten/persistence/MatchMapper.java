@@ -45,8 +45,8 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFitness;
-import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedGround;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFielding;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedGround;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedInnings;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedOver;
@@ -171,7 +171,9 @@ public final class MatchMapper {
     }
 
     private static MatchRow withNeutralGround(String json) {
-        ObjectNode row = (ObjectNode) JSON.readTree(json);
+        if (!(JSON.readTree(json) instanceof ObjectNode row)) {
+            throw new IllegalArgumentException("A match row is a JSON object");
+        }
         row.set("ground", JSON.valueToTree(saved(MatchGround.NEUTRAL)));
         return JSON.treeToValue(row, MatchRow.class);
     }

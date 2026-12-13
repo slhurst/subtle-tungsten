@@ -387,6 +387,26 @@ class MatchMapperTest {
     }
 
     @Test
+    void aDamagedRowOfTheFormatBeforeTheGroundIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_GROUND);
+        StoredMatch damaged = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), "[]", stored.inningses());
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(damaged));
+    }
+
+    @Test
+    void aGroundWhoseHomeSideIsntPlayingIsRefused() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
+        StoredMatch damaged = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
+                stored.formatVersion(), stored.json().replace("\"homeTeamId\":1}", "\"homeTeamId\":9}"),
+                stored.inningses());
+        assertNotEquals(stored.json(), damaged.json());
+
+        assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(damaged));
+    }
+
+    @Test
     void theGroundIsSaved() {
         MatchGround ground = new MatchGround("Ouse Meadow", Boundary.round(62), OptionalLong.of(them.id()));
 
