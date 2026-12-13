@@ -112,8 +112,11 @@ public final class CareerMapper {
         JsonNode divisions = competition == null ? null : competition.get("divisions");
         for (String club : List.copyOf(clubs.propertyNames())) {
             JsonNode division = divisions == null ? null : divisions.get(club);
-            if (clubs.get(club) instanceof ObjectNode budget && !budget.has("groundStaff")
-                    && division != null && division.isString()) {
+            if (clubs.get(club) instanceof ObjectNode budget && !budget.has("groundStaff")) {
+                // Read as nothing, it would neglect the ground, so a budget whose club has no division is refused
+                if (division == null || !division.isString()) {
+                    throw new IllegalArgumentException("Club " + club + " has a staff budget but no division");
+                }
                 budget.put("groundStaff", StaffBudget.standard(Division.valueOf(division.asString())).groundStaff());
             }
         }

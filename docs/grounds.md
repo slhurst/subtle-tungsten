@@ -47,7 +47,8 @@ Step 9 is done. Each club spends on groundstaff (`StaffBudget.groundStaff`, the 
 League pays every club its division's standard as a grounds grant (`GROUNDS_GRANT`), so the standard costs nothing
 more than before. `Groundkeeping` is the spending against the standard: away from it, one draw settles whether a
 pitch gains a crack or patch (below) or loses a feature (above) before any are drawn, and rain stoppages are 30%
-shorter at twice the standard (longer below it), with nothing drawn. The pitch's wear has no randomness to tighten,
+shorter at twice the standard (longer below it), with nothing drawn. A smoothed-away feature is a crack if there is
+one, then a low patch, and a high spot only on a pitch with nothing else. The pitch's wear has no randomness to tighten,
 so its reliability comes through those features. Saved careers are format 4, and older careers spend the standard.
 
 ## Principles
@@ -270,8 +271,8 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    saving.
 8. **Pitch inspections.** The inspector, deductions, news, and the computer's caution. A test checks that a season of
    requested dustbowls costs points.
-9. **Groundstaff budget (done).** `StaffBudget.groundStaff`, reliability of features and wear, shorter rain stoppages, and the
-   ledger line. Re-run `EconomyRunner`, with the groundspeople's wages in it too.
+9. **Groundstaff budget (done).** `StaffBudget.groundStaff`, reliability of features and wear, shorter rain stoppages,
+   and the ledger line. Re-run `EconomyRunner`, with the groundspeople's wages in it too.
 10. **The staff page.** The user sets the four staff lines, and the computer's rule for groundstaff.
 
 Step 5 depends only on step 1. Steps 6 to 10 depend on step 1 and come in that order, so they can go in parallel with

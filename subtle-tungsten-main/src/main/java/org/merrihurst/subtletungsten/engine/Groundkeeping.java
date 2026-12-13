@@ -97,6 +97,7 @@ public record Groundkeeping(double reliability) {
         }
         double draw = random.nextDouble();
         if (reliability < 1) {
+            // The one draw decides both whether a feature comes and which: a crack in the lower half of the chance
             double chance = 1 - reliability;
             if (draw >= chance) {
                 return usual;
@@ -107,6 +108,7 @@ public record Groundkeeping(double reliability) {
         if (draw >= reliability - 1) {
             return usual;
         }
+        // Cracks go first, as the groundstaff can roll and water them out; a high spot only when there's nothing else
         if (usual.cracks() > 0) {
             return usual.withCracks(usual.cracks() - 1);
         }

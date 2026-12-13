@@ -12,6 +12,7 @@ class StaffBudgetTest {
     void theStandardKeepsAGroundAsUsualAtEveryLevel() {
         for (Division division : Division.values()) {
             StaffBudget standard = StaffBudget.standard(division);
+            assertTrue(standard.groundStaff() > 0, division.name());
             assertSame(Groundkeeping.STANDARD, standard.groundkeeping(division));
             assertEquals(StaffBudget.groundsGrant(division), standard.groundStaff());
         }
