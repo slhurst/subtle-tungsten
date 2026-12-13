@@ -25,7 +25,7 @@ class CareerArrivalsTest {
                 new Decision.NewSeason(2028), new Decision.WindowClosing(13), new Decision.BidReceived(1, 2, 3),
                 new Decision.ContractsExpiring(2), new Decision.Sacked(4), new Decision.JobOffered(4),
                 new Decision.SponsorOffers(4, 2), new Decision.BuildingFinished(4, "a stand"),
-                new Decision.LoanDue(4, 5, 6), new Decision.Paused(2027, 3));
+                new Decision.LoanDue(4, 5, 6), new Decision.OwnWeekPlayed(2027, 3), new Decision.Paused(2027, 3));
         assertEquals(Decision.class.getPermittedSubclasses().length, all.size());
         for (Decision decision : all) {
             assertTrue(CareerArrivals.destination(decision).matches("redirect:/career(/[a-z]+(\\?[a-zA-Z]+=\\d+)?)?"),
@@ -45,5 +45,6 @@ class CareerArrivalsTest {
         assertEquals("redirect:/career", CareerArrivals.destination(new Decision.OwnFixture(FIXTURE)));
         assertEquals("redirect:/career", CareerArrivals.destination(new Decision.BidReceived(1, 2, 3)));
         assertEquals("redirect:/career", CareerArrivals.destination(new Decision.LoanDue(4, 5, 6)));
+        assertEquals("redirect:/career", CareerArrivals.destination(new Decision.OwnWeekPlayed(2027, 3)));
     }
 }

@@ -129,6 +129,20 @@ public sealed interface Decision {
     }
 
     /**
+     * The user's club has played this week, so Continue stops for the hub to show how before it goes on to the next
+     * match.
+     *
+     * @param season the season of the week played
+     * @param week   the week played
+     */
+    record OwnWeekPlayed(int season, int week) implements Decision {
+        @Override
+        public boolean blocking() {
+            return false;
+        }
+    }
+
+    /**
      * Nothing needs the user: the world has played as far as one call goes without something to say. Another call
      * carries on.
      */

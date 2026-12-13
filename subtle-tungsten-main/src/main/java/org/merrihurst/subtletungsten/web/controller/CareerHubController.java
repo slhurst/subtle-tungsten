@@ -329,6 +329,22 @@ public class CareerHubController {
         }
     }
 
+    /**
+     * Leaves a finished match for the hub, playing the rest of its week first, as Continue would, so that the hub shows
+     * how it went and where the club now stands, before the next match. A match whose week has already been played,
+     * e.g. from an end page left open, just goes to the hub, so that it can't move the world on further.
+     */
+    @PostMapping("/career/afterMatch")
+    public ModelAndView afterMatch(@RequestParam("matchId") long matchId, HttpServletRequest request,
+                                   HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        if (!careers.playsInCareer(clientId, matchId)) {
+            return new ModelAndView("redirect:/career");
+        }
+        // A match that isn't over still holds the world up, so carrying on then only shows the hub
+        return carryOn(request, response);
+    }
+
     @PostMapping("/career/simulate")
     public ModelAndView simulate(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
                                  HttpServletResponse response) {

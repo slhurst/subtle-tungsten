@@ -60,6 +60,18 @@ class DecisionStopsTest {
     }
 
     @Test
+    void continueStopsOnceTheUsersWeekIsPlayedBeforeGoingOnToTheNextMatch() {
+        Career cleared = clearOwn(atFirstFixture());
+        int week = cleared.week();
+        Advance advance = Worlds.QUICK.advance(cleared, _ -> Optional.empty());
+        assertEquals(new Decision.OwnWeekPlayed(cleared.season(), week), advance.decision());
+        assertEquals(week + 1, advance.career().week(), "only the user's week is played");
+        int club = cleared.userClub().orElseThrow();
+        assertTrue(advance.played().stream().anyMatch(r -> cleared.competition().fixtures().stream()
+                .anyMatch(f -> f.id() == r.result().fixtureId() && f.involves(club))), "the user's matches were played");
+    }
+
+    @Test
     void anUnfinishedMatchBlocksUntilTheFixtureIsGivenUp() {
         Career start = atFirstFixture();
         Fixture fixture = ((Decision.OwnFixture) Worlds.QUICK.pending(start, _ -> Optional.empty()).orElseThrow())
@@ -82,7 +94,7 @@ class DecisionStopsTest {
 
     @Test
     void aNewKindOfStopNeedsAnArrivalAndATestHere() {
-        assertEquals(12, Decision.class.getPermittedSubclasses().length,
+        assertEquals(13, Decision.class.getPermittedSubclasses().length,
                 "add the new decision to CareerArrivalsTest too");
     }
 }

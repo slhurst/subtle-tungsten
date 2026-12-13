@@ -145,11 +145,40 @@ class CareerPagesTest {
                 "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);
+        // Leaving a match for the hub plays the rest of its week only once it's over, and never for another match
+        String matchId = played.uri().toString().replaceAll(".*matchId=(\\d+).*", "$1");
+        assertTrue(post("/career/afterMatch", "matchId=" + matchId).body().contains("Back to the match"));
+        HttpResponse<String> stranger = post("/career/afterMatch", "matchId=999999");
+        assertTrue(stranger.uri().getPath().endsWith("/career") && stranger.body().contains("Back to the match"));
         String menu = get("/");
         assertTrue(menu.contains("Your match: "), "the menu says Resume goes to the career's match");
         assertTrue(menu.contains("Continue a match"), "a career's matches are listed without single matches");
         HttpResponse<String> resumed = send(request("/resume"));
         assertTrue(resumed.uri().toString().contains("/match?matchId="), "Resume goes to the match the career awaits");
         assertTrue(post("/career/continue", "").body().contains("Back to the match"));
+
+        // Played out, the match's end leads to the hub, which plays the rest of its week once, however often it's asked
+        String toss = post("/toss", "matchId=" + matchId + "&call=heads").body();
+        // The coin falls as the career's seed has it, and for this one the opposition chooses
+        assertTrue(toss.contains("\"won\":false"), toss);
+        String batting = toss.replaceAll(".*\"battingTeamId\":(\\d+).*", "$1");
+        String bowling = toss.replaceAll(".*\"bowlingTeamId\":(\\d+).*", "$1");
+        assertEquals(200, post("/startInnings", "matchId=" + matchId + "&battingTeamId=" + batting
+                + "&bowlingTeamId=" + bowling).statusCode());
+        String end = post("/playOut", "matchId=" + matchId).body();
+        assertTrue(end.contains("action=\"/career/afterMatch\"") && !end.contains("New match"), end);
+        String week = "Season 2027, week ";
+        String after = post("/career/afterMatch", "matchId=" + matchId).body();
+        // The club's other fixture of the week, if it has one, holds the week up until it's simulated too
+        if (after.contains("id=\"simulateFixture\"")) {
+            String other = after.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+            after = post("/career/simulate", "fixtureId=" + other).body();
+        }
+        assertTrue(after.contains("id=\"latestResults\""), after);
+        String weekAfter = after.replaceAll("(?s).*" + week + "(\\d+).*", "$1");
+        // Once the week is played the match is no longer the career's, so an end page left open can't move it on
+        assertFalse(get("/afterInnings?matchId=" + matchId).contains("action=\"/career/afterMatch\""));
+        assertTrue(post("/career/afterMatch", "matchId=" + matchId).body().contains(week + weekAfter + "<"),
+                "asking again doesn't move the career on");
     }
 }

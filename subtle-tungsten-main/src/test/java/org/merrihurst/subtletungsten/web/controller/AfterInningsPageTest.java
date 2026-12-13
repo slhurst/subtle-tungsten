@@ -60,12 +60,14 @@ class AfterInningsPageTest {
      * @return the result page as it renders, which it must do without the values only a win has
      */
     private static String render(Match match) {
-        return render(match, false);
+        return render(match, false, true);
     }
 
-    private static String render(Match match, boolean careerMatch) {
+    private static String render(Match match, boolean careerMatch, boolean singleMatch) {
         Map<String, Object> model = resultPage(match);
         model.put("careerMatch", careerMatch);
+        model.put("singleMatch", singleMatch);
+        model.put("matchId", 1L);
         model.put("innings", MainController.scorecardsWithLeads(match.inningses(), false));
         Mustache.Compiler compiler = Mustache.compiler().withLoader(AfterInningsPageTest::template);
         return compiler.loadTemplate("endMatch").execute(model);
@@ -90,8 +92,8 @@ class AfterInningsPageTest {
     @Test
     void aCareerMatchEndsWithOnlyTheWayBackToTheHub() {
         String page = render(match(MatchType.TWENTY_OVER, twenty(you, them, 159, 6), twenty(them, you, 100, 10)),
-                true);
-        assertTrue(page.contains("id=\"backToCareer\""), page);
+                true, true);
+        assertTrue(page.contains("id=\"backToCareer\"") && page.contains("action=\"/career/afterMatch\""), page);
         assertFalse(page.contains("New match"), "a career's next match is its next fixture");
         assertFalse(page.contains("Back to main menu"));
     }
@@ -101,6 +103,14 @@ class AfterInningsPageTest {
         String page = render(match(MatchType.TWENTY_OVER, twenty(you, them, 159, 6), twenty(them, you, 100, 10)));
         assertTrue(page.contains("New match") && page.contains("Back to main menu"), page);
         assertFalse(page.contains("backToCareer"));
+    }
+
+    @Test
+    void withoutSingleMatchesAnotherIsNotOffered() {
+        String page = render(match(MatchType.TWENTY_OVER, twenty(you, them, 159, 6), twenty(them, you, 100, 10)),
+                false, false);
+        assertFalse(page.contains("id=\"endMatch\""), "there's no page to start one on");
+        assertTrue(page.contains("btn btn-primary btn-lg px-4\" href=\"/\">Back to main menu"), page);
     }
 
     @Test
