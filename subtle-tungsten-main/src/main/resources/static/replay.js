@@ -15,6 +15,9 @@ var REPLAY_SPEEDS = {
 // holds(ball) says whether show would hold the replay up on that ball if it were watched. The instant speed shows an
 // over at once but for those balls, which it shows in their turn, so a key moment is played at every speed
 function createReplay(show, holds) {
+    holds = holds || function () {
+        return false;
+    };
     // Storage can be unavailable, e.g. in a private window, in which case the choice lasts for the page only
     var speed = null;
     try {

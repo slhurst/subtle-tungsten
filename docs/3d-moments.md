@@ -335,8 +335,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **Replay.** `replay.js` waits a fixed time between balls. It has a hold: `show` may return a promise, and the
   next ball waits for it. Skip ends the moment, which keeps the promise. Changing speed doesn't end it. Only a ball shown in its turn is
   played: a skipped replay and `prefers-reduced-motion` never show one. The instant speed shows the balls before a
-  moment's ball at once, then plays the moment (`createReplay`'s `holds`), then shows the rest; it once showed no
-  moment at all, which left a user who had chosen it before 3D moments existed with none and no sign why. Everything that follows a replay (the next over of auto-play, the choice
+  moment's ball at once, then plays the moment (`createReplay`'s `holds`), then shows the rest. Everything that follows a replay (the next over of auto-play, the choice
   of a batter or a review, the page moving on at the end of an innings) follows the hold, so the last ball of a
   match is watched before the result page.
 - **The result isn't given away.** The ball's score, commentary, flourish, sound and announcement to screen readers
