@@ -196,9 +196,9 @@ a loan is nearly paid off, and the fixtures page shows the crowd at each home ma
 ### The League
 
 A career plays in an alternate-history county pyramid of 70 clubs: four League divisions of twelve (the County
-Championship at the top, then Divisions Two to Four, with four-day and limited-overs fixtures each week) under two
+Championship at the top, then Divisions One to Three, with four-day and limited-overs fixtures each week) under two
 National League regions. Each season the top two of a division go up and the bottom two come down, and the National
-League champions swap with Division Four's bottom two; a club whose ground doesn't meet the grading of the division above stays where it is. The world has a history before
+League champions swap with Division Three's bottom two; a club whose ground doesn't meet the grading of the division above stays where it is. The world has a history before
 you arrive, so the clubs start with grounds, followings and bank balances that history gave them, and the biggest
 grounds already meet the grading of the division above. Everyone also plays the Challenge Cup. Clubs have finances (gate
 money, sponsors, wages, loans and building work), squads that tire, get injured, develop and retire, a transfer market

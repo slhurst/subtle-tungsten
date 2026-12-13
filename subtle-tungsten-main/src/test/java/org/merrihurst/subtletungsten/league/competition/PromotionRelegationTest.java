@@ -131,7 +131,7 @@ class PromotionRelegationTest {
 
     @Test
     void aClubGoingUpIsNotAlsoRelegated() {
-        // Only the bottom two of Division Four can go up.
+        // Only the bottom two of Division Three can go up.
         for (int id : Leagues.ids(37, 46)) {
             grounds.put(id, ground(id, 100, false, 1));
         }

@@ -4,13 +4,14 @@ package org.merrihurst.subtletungsten.model.league;
  * The pyramid's divisions, from the top. The two National League regions share a tier.
  * <p>
  * This is the one place a division is named. The constants' names are saved in careers, so a division is renamed by
- * changing its label here, never its constant.
+ * changing its label here, never its constant. They no longer match: below the County Championship ({@link #ONE})
+ * the divisions are numbered from one again, so {@link #TWO} is shown as Division One.
  */
 public enum Division {
     ONE("County Championship", "County Championship", true, 1),
-    TWO("League Division Two", "Division Two", false, 2),
-    THREE("League Division Three", "Division Three", false, 3),
-    FOUR("League Division Four", "Division Four", false, 4),
+    TWO("League Division One", "Division One", false, 2),
+    THREE("League Division Two", "Division Two", false, 3),
+    FOUR("League Division Three", "Division Three", false, 4),
     NATIONAL_NORTH("National League North", "National North", false, 5),
     NATIONAL_SOUTH("National League South", "National South", false, 5);
 
@@ -34,7 +35,7 @@ public enum Division {
     }
 
     /**
-     * @return its name where space is short, e.g. {@code Division Two}
+     * @return its name where space is short, e.g. {@code Division One}
      */
     public String shortLabel() {
         return shortLabel;
@@ -42,7 +43,7 @@ public enum Division {
 
     /**
      * @return its name in the middle of a sentence, which for a championship needs "the", as in "promoted to the
-     *         County Championship" against "promoted to League Division Two"
+     *         County Championship" against "promoted to League Division One"
      */
     public String inSentence() {
         return takesArticle ? "the " + label : label;

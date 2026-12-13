@@ -19,12 +19,12 @@ class LeagueTypesTest {
     }
 
     @Test
-    void topDivisionIsTheCountyChampionship() {
+    void topDivisionIsTheCountyChampionshipAndTheRestAreNumberedBelowIt() {
         assertEquals("County Championship", Division.ONE.label());
         assertEquals("County Championship", Division.ONE.shortLabel());
         assertEquals("the County Championship", Division.ONE.inSentence());
-        assertEquals("League Division Two", Division.TWO.inSentence());
-        assertEquals("Division Two", Division.TWO.shortLabel());
+        assertEquals("League Division One", Division.TWO.inSentence());
+        assertEquals("Division One", Division.TWO.shortLabel());
         assertEquals("National North", Division.NATIONAL_NORTH.shortLabel());
     }
 
