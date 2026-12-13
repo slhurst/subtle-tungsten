@@ -38,14 +38,12 @@ body {
     max-width: 720px;
 }
 
-/* Mid-innings uses the width of a laptop screen: scoreboard on the left, controls and scorecard on the right */
-.st-container.st-wide {
-    max-width: 1280px;
-}
-
-/* A career's pages hold wide tables (the market, picking a side, the squad, a player's figures), and the row of
-   pages above them, so they take most of a laptop screen rather than wrapping or scrolling sideways */
-.st-container.st-career {
+/* Mid-innings uses the width of a laptop screen: scoreboard on the left, controls and scorecard on the right. A
+   career's pages do too: they hold wide tables (the market, picking a side, the squad, a player's figures), and the
+   row of pages above them, which would otherwise wrap or scroll sideways. The header widens with the page below it */
+.st-container.st-wide,
+.st-container.st-career,
+body:has(> main.st-wide, > main.st-career) .st-navbar > .st-container {
     max-width: 1280px;
 }
 
@@ -60,14 +58,15 @@ body {
     flex: 1 0 auto;
 }
 
-/* Figures in a column line up digit under digit, and a header stays on one line over its column, so a short
-   figure's column isn't made to wrap its name. Bootstrap already lines a header up with the bottom of its row */
+/* Figures in a column line up digit under digit, and on a career page a header stays on one line over its column,
+   so a short figure's column isn't made to wrap its name. Bootstrap already lines a header up with the bottom of its
+   row */
 .table td.text-end,
 .table th.text-end {
     font-variant-numeric: tabular-nums;
 }
 
-.table > thead th {
+.st-career .table > thead th {
     white-space: nowrap;
 }
 
