@@ -51,8 +51,10 @@ public final class SeasonDirector {
     /** How near a sight screen a lap of honour ends, in degrees, for it to be run towards the screen and not past it. */
     private static final double SCREEN_NEAR_DEG = 40;
 
-    /** When the trophy goes up, and when the side has stopped its lap, which is when the celebrating starts. */
+    /** When the trophy goes up, which is when the celebrating starts. */
     static final int LIFT_MS = 2_500;
+
+    /** When the side has stopped its lap of honour, which is when its celebrating starts. */
     static final int LAP_ENDS_MS = 3_400;
 
     /** How long the celebrating is watched for. */
@@ -96,6 +98,7 @@ public final class SeasonDirector {
         MomentGround played = new MomentGround(rope, ground.stands(), ground.floodlights(), ground.crowd(),
                 ground.sky(), ground.light());
         // The ground is drawn as it's listed, with bearing 0 towards +z, which is a ball bowled towards end A
+        // Nobody bats or bowls, so the cast's hands and pace are only there because a script has them
         return new MomentScript(scene.seed(), endMs, End.A, played,
                 new MomentCast(false, false, Pace.MEDIUM, scene.kit(), scene.kit()), tracks, cues, shots);
     }
