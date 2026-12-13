@@ -25,6 +25,9 @@ function createMoments(options) {
     var last = null;
     // Whether the user has made the picture fill the window. It stays so for the moments that follow
     var full = false;
+    // Where the match's moments are played and what the sides wear, as the server last said (MatchState.setting).
+    // A script leaves it out, as it is the same for every moment of a match
+    var matchSetting = null;
 
     function setting() {
         return $("#momentsSetting");
@@ -162,6 +165,7 @@ function createMoments(options) {
                 // Only now, so a browser that can't draw it never has the picture's place put up empty
                 open(playing.told ? captions.after : captions.before);
                 return loaded.play(script, {
+                    setting: matchSetting,
                     onCue: function (cue) {
                         if (current === playing && cue === telling) {
                             tell(playing);
@@ -213,6 +217,12 @@ function createMoments(options) {
 
         playing: function () {
             return current !== null;
+        },
+
+        // Takes the setting from a reply, if it has one. A reply without one, such as the end of an innings, leaves
+        // the last
+        dress: function (setting) {
+            matchSetting = setting || matchSetting;
         },
 
         // Ends the moment being played, showing its result

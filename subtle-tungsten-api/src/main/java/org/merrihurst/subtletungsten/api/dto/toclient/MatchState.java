@@ -58,6 +58,8 @@ import java.util.List;
  * @param pitch                what can be seen on the pitch
  * @param fieldControls        what the user can set the field to, or {@code null} while their side is batting
  * @param field                where the fielders stand for the next ball
+ * @param setting              where the match's moments are played and what the sides wear, which the scripts
+ *                             on its balls leave out because it's the same for all of them
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -71,7 +73,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String breakDetail,
                          MatchInsight insight, PlayControls controls,
                          boolean movedOn, Position position, String saveWarning, ReviewState reviews,
-                         PitchMap pitch, FieldControls fieldControls, FieldView field) {
+                         PitchMap pitch, FieldControls fieldControls, FieldView field,
+                         MomentScript.MomentSetting setting) {
 
     /**
      * One delivery, and how things stood straight after it.
@@ -299,6 +302,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private PitchMap pitch;
         private FieldControls fieldControls;
         private FieldView field;
+        private MomentScript.MomentSetting setting;
 
         private Builder() {
         }
@@ -508,13 +512,19 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder setting(MomentScript.MomentSetting setting) {
+            this.setting = setting;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
-                    insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls, field);
+                    insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls, field,
+                    setting);
         }
     }
 }

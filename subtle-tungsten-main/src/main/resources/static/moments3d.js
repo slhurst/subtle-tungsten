@@ -19,21 +19,46 @@ const CREASE_Z = STUMPS_Z - 1.22;
 const BALL_RADIUS = .036;
 const GRAVITY = 9.8;
 
-// What a ground and its sides look like until the League dresses them (step 7 of the plan), which it will do by
-// sending these in the script's ground and cast
+// What a ground and its sides look like when nothing says otherwise: a match outside a career, or a script that
+// carries no more than its rope and comes with no setting. A league fixture's are in the reply's setting, which the
+// page hands on with the script (docs/3d-moments.md, "The contract")
 const PLAIN = {
-    sky: 0x9ccbf0,
+    boundaryM: 68,
     standsFrom: 6,
-    standsDepth: 22,
     stands: [
-        { from: 0, to: 58, height: 15 }, { from: 62, to: 118, height: 8 }, { from: 122, to: 178, height: 12 },
-        { from: 182, to: 238, height: 17 }, { from: 242, to: 298, height: 7 }, { from: 302, to: 358, height: 11 }
-    ],
-    crowd: 1500,
+        { fromDeg: 0, toDeg: 58, rows: 31 }, { fromDeg: 62, toDeg: 118, rows: 15 },
+        { fromDeg: 122, toDeg: 178, rows: 24 }, { fromDeg: 182, toDeg: 238, rows: 35 },
+        { fromDeg: 242, toDeg: 298, rows: 13 }, { fromDeg: 302, toDeg: 358, rows: 22 }
+    ].map(function (stand) {
+        return Object.assign(stand, { state: "OPEN", fill: .45 });
+    }),
+    crowd: { home: "#7b1e3a", away: "#1f4e8c", homeShare: .75 },
     batting: 0x7b1e3a,
     fielding: 0x1f4e8c,
     whites: 0xf3efe2
 };
+
+// How a stand is built from its rows: each a step back and a step up, with two seats to the metre along it, which is
+// how the server sizes a stand for its capacity (Stands.java)
+const ROW_DEPTH = .8;
+const ROW_RISE = .45;
+const SEAT_WIDTH = .5;
+// The most spectators drawn. A bigger crowd is drawn as fewer, wider figures, which from across a ground look the same
+const CROWD_MOST = 20000;
+
+// What the sky and the light do to the picture. The sun's place is where its light comes from
+const SKIES = {
+    CLEAR: { sky: 0x6fb2ee, above: 0xdcecff, below: 0x4a6b3c, ambient: 1.5, sun: 2.1 },
+    CLOUDY: { sky: 0x9ccbf0, above: 0xdcecff, below: 0x4a6b3c, ambient: 1.5, sun: 1.8 },
+    OVERCAST: { sky: 0xb4bcc4, above: 0xe6eaee, below: 0x556b4c, ambient: 1.9, sun: .55 },
+    RAIN: { sky: 0x7c858e, above: 0xcfd6dd, below: 0x4a5d44, ambient: 1.55, sun: .3 }
+};
+const LIGHTS = {
+    DAY: { dusk: 0, ambient: 1, sun: 1, sunColour: 0xfff2d8, sunFrom: [40, 80, -30], floods: 0 },
+    EVENING: { dusk: .6, ambient: .8, sun: .75, sunColour: 0xffb070, sunFrom: [-80, 22, 30], floods: .5 },
+    NIGHT: { dusk: 1, ambient: .2, sun: 0, sunColour: 0xfff2d8, sunFrom: [40, 80, -30], floods: 1.15 }
+};
+const DUSK = { EVENING: 0xf0b888, NIGHT: 0x0a1226 };
 
 // ---- Sums ----
 
@@ -132,8 +157,43 @@ function moving(track, t) {
     return { x: x, z: z, speed: Math.hypot(x, z) };
 }
 
-// How high the stand is at a place, or 0 where there's none: between stands, or short of them. It is the slope
-// buildSurround gives each stand
+// What is known of where a script is played: what the script says of its ground, then what the match's setting
+// says, then the plain ground. A script from the server says only where its rope is, and the rest comes with the
+// reply, once for all its scripts; one that carries its own ground (the development page's) needs no setting
+function groundOf(script, setting) {
+    const said = script.ground || {};
+    const sent = setting && setting.ground || {};
+    const pick = function (name, otherwise) {
+        return said[name] != null ? said[name] : sent[name] != null ? sent[name] : otherwise;
+    };
+    return {
+        boundaryM: pick("boundaryM", PLAIN.boundaryM), stands: pick("stands", PLAIN.stands),
+        floodlights: pick("floodlights", "NONE"), crowd: pick("crowd", PLAIN.crowd), sky: pick("sky", "CLOUDY"),
+        light: pick("light", "DAY"),
+        // A ground isn't the same all the way round, so it matters which end the ball is bowled towards. The script
+        // always bowls it towards +z, so it is the ground that turns
+        turned: script.end === "B"
+    };
+}
+
+// What the two sides wear: the script's cast's, or the setting's, or null for the page's own colours
+function kitsOf(script, setting) {
+    const cast = script.cast || {};
+    const sent = setting || {};
+    return { batting: cast.batting || sent.batting || null, fielding: cast.fielding || sent.fielding || null };
+}
+
+// How a stand is drawn: how many of its rows are there to sit or land on, how deep and how high they go
+function shapeOf(stand) {
+    const rows = Math.max(1, stand.rows || 1);
+    // A stand going up has its lower half
+    const built = stand.state === "BUILDING" ? Math.ceil(rows / 2) : rows;
+    return { rows: rows, built: built, depth: built * ROW_DEPTH, rise: built * ROW_RISE, full: rows * ROW_DEPTH,
+        top: STAND_WALL + rows * ROW_RISE };
+}
+
+// How high the stand is at a place, or 0 where there's none: between stands, short of them or behind them. It is the
+// slope buildSurround gives each stand
 const STAND_WALL = 1.2;
 const CROWD_HEIGHT = .9;
 
@@ -143,23 +203,27 @@ function standAt(ground, x, z) {
     if (r < inner) {
         return 0;
     }
-    const bearing = (Math.atan2(x, z) * 180 / Math.PI + 360) % 360;
-    const stand = (ground.stands || PLAIN.stands).find(function (one) {
-        return bearing >= one.from && bearing <= one.to;
+    const turn = ground.turned ? -1 : 1;
+    const bearing = Math.atan2(turn * x, turn * z) * 180 / Math.PI;
+    const stand = ground.stands.find(function (one) {
+        return ((bearing - one.fromDeg) % 360 + 360) % 360 <= one.toDeg - one.fromDeg;
     });
-    return stand ? STAND_WALL + clamp((r - inner) / PLAIN.standsDepth) * (stand.height - STAND_WALL) : 0;
+    if (!stand) {
+        return 0;
+    }
+    const shape = shapeOf(stand);
+    return r > inner + shape.depth + .5 ? 0 : STAND_WALL + clamp((r - inner) / shape.depth) * shape.rise;
 }
 
 // Where and when a script's ball comes down into a stand, or null if it never does. The script's ball flies on to
-// the ground behind the rope, as it knows nothing of stands until the League sends them, and would pass out of sight
-// inside one
-function lodging(script, ball) {
-    if (!ball || !script.ground) {
+// the ground behind the rope, as the server scripts it without the stands, and would pass out of sight inside one
+function lodging(ground, ball) {
+    if (!ball) {
         return null;
     }
     for (let i = 0; i < ball.keys.length; i++) {
         const key = ball.keys[i];
-        const height = standAt(script.ground, key.x, key.z);
+        const height = standAt(ground, key.x, key.z);
         // It stops at the height of the crowd's heads, where it can still be seen among them
         if (height > 0 && key.y < height + CROWD_HEIGHT) {
             return { t: key.t, x: key.x, y: height + CROWD_HEIGHT, z: key.z };
@@ -169,7 +233,7 @@ function lodging(script, ball) {
 }
 
 // Reads a script into what playing it needs: its tracks and cues by name, and the variety its seed gives
-function prepare(script) {
+function prepare(script, ground) {
     const tracks = {};
     (script.tracks || []).forEach(function (track) {
         if (!track.keyframes || !track.keyframes.length) {
@@ -209,7 +273,7 @@ function prepare(script) {
     const party = cues.CELEBRATE || null;
     return {
         script: script, tracks: tracks, cues: cues, ball: ball, released: released, cast: cast, variety: variety,
-        shots: shots, lasts: lasts, lodged: lodging(script, ball),
+        shots: shots, lasts: lasts, ground: ground, lodged: lodging(ground, ball),
         // Whose moment it is: a review's is whoever its verdict is for, whatever was given on the field. Otherwise
         // it's the side the script says is celebrating, or when it doesn't say, a wicket is the fielding side's
         // and anything else the batters'
@@ -269,14 +333,75 @@ function buildMiddle() {
     return middle;
 }
 
-// Everything that depends on the ground: the outfield out to the stands, the rope at the boundary, the sight screens
-// and the stands with their crowd. A ground that says nothing of its stands gets the plain ones
+// A colour the script or the setting names, or the one given when it names none that can be read
+function colourOf(named, otherwise) {
+    return typeof named === "string" && /^#[0-9a-f]{6}$/i.test(named) ? named : otherwise;
+}
+
+// A band round the ground between two bearings, in radians, whose cross-section is the given [radius, height] points
+function band(points, from, sweep, colour) {
+    const profile = points.map(function (point) {
+        return new THREE.Vector2(point[0], point[1]);
+    });
+    return mesh(new THREE.LatheGeometry(profile, Math.max(3, Math.ceil(sweep * 180 / Math.PI / 4)), from, sweep),
+            colour, { side: THREE.DoubleSide });
+}
+
+// Many of one box, each put where and how `each` says by setting up the Object3D it is given
+function boxes(size, colour, count, each) {
+    const made = new THREE.InstancedMesh(new THREE.BoxGeometry(size[0], size[1], size[2]),
+            new THREE.MeshLambertMaterial({ color: colour }), count);
+    const at = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+        at.position.set(0, 0, 0);
+        at.rotation.set(0, 0, 0);
+        at.scale.set(1, 1, 1);
+        each(at, i);
+        at.updateMatrix();
+        made.setMatrixAt(i, at.matrix);
+    }
+    return made;
+}
+
+// The scaffolding round a stand that is being built or extended: poles behind it and at its ends, tied by rails
+function buildScaffold(surround, from, sweep, radius, height) {
+    const poles = Math.max(2, Math.round(sweep * radius / 3.5) + 1);
+    surround.add(boxes([.14, height, .14], 0x6f7780, poles, function (at, i) {
+        const angle = from + sweep * i / (poles - 1);
+        at.position.set(radius * Math.sin(angle), height / 2, radius * Math.cos(angle));
+        at.rotation.y = angle;
+    }));
+    for (let h = 2; h < height; h += 2.4) {
+        surround.add(band([[radius - .06, h], [radius + .06, h], [radius + .06, h + .12], [radius - .06, h + .12],
+            [radius - .06, h]], from, sweep, 0x6f7780));
+    }
+}
+
+// A tower crane behind the middle of a stand that is going up, its jib over the work
+function buildCrane(surround, angle, radius, height) {
+    const crane = new THREE.Group();
+    const mast = mesh(new THREE.BoxGeometry(1.1, height, 1.1), 0xe0a81c);
+    mast.position.y = height / 2;
+    crane.add(mast);
+    const jib = mesh(new THREE.BoxGeometry(.8, .8, 34), 0xe0a81c);
+    jib.position.set(0, height - 1, -9);
+    crane.add(jib);
+    const weight = mesh(new THREE.BoxGeometry(1.6, 1.8, 3), 0x555a61);
+    weight.position.set(0, height - 1.6, 7);
+    crane.add(weight);
+    crane.position.set(radius * Math.sin(angle), 0, radius * Math.cos(angle));
+    // The jib points in towards the middle and a little along the stand
+    crane.rotation.y = angle + .35;
+    surround.add(crane);
+}
+
+// Everything that depends on the ground: the outfield out to the stands, the rope at the boundary, the sight screens,
+// the stands with their crowd, the floodlights, and the trees beyond. It is built with bearing 0 towards +z, and
+// the stage turns it for a ball bowled towards the other end
 function buildSurround(ground) {
     const rope = ground.boundaryM;
     const inner = rope + PLAIN.standsFrom;
-    const outer = inner + PLAIN.standsDepth;
     const wall = STAND_WALL;
-    const stands = ground.stands || PLAIN.stands;
     const surround = new THREE.Group();
 
     surround.add(flat(new THREE.CircleGeometry(400, 48), 0x3d5a3a, -.02));
@@ -306,41 +431,136 @@ function buildSurround(ground) {
     });
 
     const random = seeded(7);
+    const people = ground.stands.reduce(function (sum, stand) {
+        const length = (stand.toDeg - stand.fromDeg) * Math.PI / 180 * (inner + shapeOf(stand).depth / 2);
+        return sum + (stand.state === "OPEN" ? (stand.fill || 0) * stand.rows * length / SEAT_WIDTH : 0);
+    }, 0);
+    const thin = Math.max(1, people / CROWD_MOST);
     const places = [];
-    stands.forEach(function (stand) {
-        const profile = [new THREE.Vector2(inner, 0), new THREE.Vector2(inner, wall),
-            new THREE.Vector2(outer, stand.height), new THREE.Vector2(outer + .5, stand.height + 3),
-            new THREE.Vector2(outer + .5, 0)];
-        const from = stand.from * Math.PI / 180;
-        const sweep = (stand.to - stand.from) * Math.PI / 180;
-        surround.add(mesh(new THREE.LatheGeometry(profile, 24, from, sweep), 0x8d9299, { side: THREE.DoubleSide }));
-        for (let i = 0; i < PLAIN.crowd; i++) {
-            // Fuller at the front, as grounds are
-            const back = Math.pow(random(), 1.3);
-            const angle = from + random() * sweep;
-            const r = inner + .8 + back * (outer - inner - 1.6);
-            places.push({
-                x: r * Math.sin(angle), z: r * Math.cos(angle), angle: angle, pick: random(),
-                y: wall + (r - inner) / (outer - inner) * (stand.height - wall)
-            });
+    let deepest = 0;
+    ground.stands.forEach(function (stand) {
+        const shape = shapeOf(stand);
+        const open = stand.state === "OPEN";
+        const outer = inner + shape.depth;
+        const top = wall + shape.rise;
+        const from = stand.fromDeg * Math.PI / 180;
+        const sweep = (stand.toDeg - stand.fromDeg) * Math.PI / 180;
+        deepest = Math.max(deepest, shape.full);
+        // Seats that nobody may sit in are bare concrete
+        surround.add(band([[inner, 0], [inner, wall], [outer, top], [outer + .5, top + (open ? 2.2 : .6)],
+            [outer + .5, 0]], from, sweep, open ? 0x8d9299 : 0xb9b3a4));
+        if (stand.state !== "BUILDING" && shape.rows >= 20) {
+            // A big stand has a roof over its back rows
+            surround.add(band([[outer + .5, top + 5.2], [outer - shape.depth * .45, top + 6.6]], from, sweep,
+                    0xdfe3e6));
+            const posts = Math.max(2, Math.round(sweep * outer / 12) + 1);
+            surround.add(boxes([.3, 5.2, .3], 0x8d9299, posts, function (at, i) {
+                const angle = from + sweep * i / (posts - 1);
+                at.position.set((outer + .3) * Math.sin(angle), top + 2.6, (outer + .3) * Math.cos(angle));
+                at.rotation.y = angle;
+            }));
+        }
+        if (!open) {
+            const behind = inner + shape.full + 1.2;
+            buildScaffold(surround, from, sweep, behind, shape.top + 4);
+            buildScaffold(surround, from, sweep, outer + .2, top + 3);
+            if (stand.state === "BUILDING") {
+                buildCrane(surround, from + sweep / 2, behind + 5, shape.top + 22);
+            }
+            return;
+        }
+        const fill = clamp(stand.fill || 0);
+        for (let row = 0; row < shape.rows; row++) {
+            const back = (row + .5) / shape.rows;
+            const r = inner + .45 + row * ROW_DEPTH;
+            const seats = Math.floor(sweep * r / (SEAT_WIDTH * thin));
+            // Fuller at the front, as grounds are, unless it's full
+            const taken = fill + (1 - fill) * fill * (.5 - back) * 1.2;
+            for (let seat = 0; seat < seats; seat++) {
+                const pick = random();
+                if (random() < taken) {
+                    const angle = from + (seat + .5) / seats * sweep;
+                    places.push({ x: r * Math.sin(angle), z: r * Math.cos(angle), angle: angle, pick: pick,
+                        y: wall + back * shape.rise });
+                }
+            }
         }
     });
-    // One mesh for the whole crowd, however many there are
-    const crowd = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .8, .45), new THREE.MeshLambertMaterial(),
-            places.length);
-    const at = new THREE.Object3D();
-    const colour = new THREE.Color();
+    // One mesh for the whole crowd, however many there are, in a mix of the two sides' colours and none
+    const home = colourOf(ground.crowd.home, PLAIN.crowd.home);
+    const away = colourOf(ground.crowd.away, PLAIN.crowd.away);
+    const inColours = .6;
+    const homeShare = clamp(ground.crowd.homeShare == null ? PLAIN.crowd.homeShare : ground.crowd.homeShare);
     const others = [0xe8e2d0, 0xd9d9d9, 0x3a3a44, 0xcaa24a, 0x9fb7c9, 0xb5533c];
-    places.forEach(function (place, i) {
-        at.position.set(place.x, place.y + .4, place.z);
-        at.rotation.y = place.angle;
+    const colour = new THREE.Color();
+    if (places.length) {
+        const crowd = boxes([SEAT_WIDTH * thin * .86, .8, .45], 0xffffff, places.length, function (at, i) {
+            const place = places[i];
+            at.position.set(place.x, place.y + .4, place.z);
+            at.rotation.y = place.angle;
+        });
+        places.forEach(function (place, i) {
+            colour.set(place.pick < inColours * homeShare ? home : place.pick < inColours ? away
+                    : others[Math.floor(place.pick * 997) % 6]);
+            crowd.setColorAt(i, colour);
+        });
+        surround.add(crowd);
+    }
+
+    const beyond = inner + deepest + 6;
+    if (ground.floodlights !== "NONE") {
+        const lit = ground.floodlights === "ON";
+        [45, 135, 225, 315].forEach(function (bearing) {
+            const angle = bearing * Math.PI / 180;
+            const pylon = new THREE.Group();
+            const mast = mesh(new THREE.CylinderGeometry(.45, .8, 44, 8), 0x8a9098);
+            mast.position.y = 22;
+            pylon.add(mast);
+            const head = mesh(new THREE.BoxGeometry(9, 6, .8), 0x3b4047);
+            head.position.y = 46;
+            pylon.add(head);
+            // The lamps shine whatever the light, so they are drawn unlit
+            const lamps = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 5.2),
+                    new THREE.MeshBasicMaterial({ color: lit ? 0xfffbe0 : 0x70757c }));
+            lamps.position.set(0, 46, -.42);
+            lamps.rotation.y = Math.PI;
+            pylon.add(lamps);
+            if (lit) {
+                const glow = new THREE.Mesh(new THREE.CircleGeometry(9, 24), new THREE.MeshBasicMaterial({
+                    color: 0xfff6c8, transparent: true, opacity: .28, depthWrite: false
+                }));
+                glow.position.set(0, 46, -.5);
+                glow.rotation.y = Math.PI;
+                pylon.add(glow);
+            }
+            pylon.position.set(beyond * Math.sin(angle), 0, beyond * Math.cos(angle));
+            // Its lamps face the middle
+            pylon.rotation.y = angle;
+            surround.add(pylon);
+        });
+    }
+
+    // Trees beyond the ground, so that a ground with little round it isn't on a bare plain
+    const trees = [];
+    for (let i = 0; i < 170; i++) {
+        trees.push({ angle: random() * Math.PI * 2, r: beyond + 16 + random() * 80, size: 3.2 + random() * 3.2 });
+    }
+    surround.add(boxes([.7, 1, .7], 0x4a3a2a, trees.length, function (at, i) {
+        const tree = trees[i];
+        at.position.set(tree.r * Math.sin(tree.angle), tree.size * .6, tree.r * Math.cos(tree.angle));
+        at.scale.y = tree.size * 1.2;
+    }));
+    const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
+            new THREE.MeshLambertMaterial({ color: 0x2f6a36, flatShading: true }), trees.length);
+    const at = new THREE.Object3D();
+    trees.forEach(function (tree, i) {
+        at.position.set(tree.r * Math.sin(tree.angle), tree.size * 1.9, tree.r * Math.cos(tree.angle));
+        at.scale.set(tree.size, tree.size * 1.15, tree.size);
+        at.rotation.y = tree.angle * 7;
         at.updateMatrix();
-        crowd.setMatrixAt(i, at.matrix);
-        colour.set(place.pick < .45 ? PLAIN.batting : place.pick < .6 ? PLAIN.fielding
-                : others[Math.floor(place.pick * 997) % 6]);
-        crowd.setColorAt(i, colour);
+        canopy.setMatrixAt(i, at.matrix);
     });
-    surround.add(crowd);
+    surround.add(canopy);
     return surround;
 }
 
@@ -1509,7 +1729,7 @@ function viewOf(playing, shot) {
     const stumps = playing.cues.STUMPS && playing.ball ? along(playing.ball, playing.cues.STUMPS.t) : null;
     const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
     return {
-        rope: playing.script.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
+        rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
         away: [away[0], away[2]], furthest: furthest, end: stumps && stumps.z < 0 ? -1 : 1,
         fielding: playing.wicket, party: celebrant ? along(celebrant, shot.toMs) : striker
     };
@@ -1610,11 +1830,19 @@ export function createStage(container) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(PLAIN.sky);
-    scene.add(new THREE.HemisphereLight(0xdcecff, 0x4a6b3c, 1.5));
+    scene.background = new THREE.Color(SKIES.CLOUDY.sky);
+    const ambient = new THREE.HemisphereLight(0xdcecff, 0x4a6b3c, 1.5);
+    scene.add(ambient);
     const sun = new THREE.DirectionalLight(0xfff2d8, 1.8);
     sun.position.set(40, 80, -30);
     scene.add(sun);
+    // The floodlights' light, from the pylons at two opposite corners, which is only there when they are on
+    const floods = [[1, 1], [-1, -1]].map(function (corner) {
+        const flood = new THREE.DirectionalLight(0xf2f6ff, 0);
+        flood.position.set(corner[0] * 70, 50, corner[1] * 70);
+        scene.add(flood);
+        return flood;
+    });
     const camera = new THREE.PerspectiveCamera(30, 1, .3, 700);
     const middle = buildMiddle();
     scene.add(middle);
@@ -1631,16 +1859,20 @@ export function createStage(container) {
         dark: new THREE.MeshLambertMaterial({ color: 0x22262e }),
         batting: new THREE.MeshLambertMaterial({ color: PLAIN.batting }),
         fielding: new THREE.MeshLambertMaterial({ color: PLAIN.fielding }),
+        battingShirt: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
+        battingLegs: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
+        fieldingShirt: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
+        fieldingLegs: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
         gloves: new THREE.MeshLambertMaterial({ color: 0xc9762f }),
         coat: new THREE.MeshLambertMaterial({ color: 0xf6f6f2 }),
         hat: new THREE.MeshLambertMaterial({ color: 0xf1ead6 })
     };
     const fielderKit = {
-        shirt: colours.whites, legs: colours.whites, skin: colours.skin, boots: colours.boots, cap: colours.fielding,
-        dark: colours.dark
+        shirt: colours.fieldingShirt, legs: colours.fieldingLegs, skin: colours.skin, boots: colours.boots,
+        cap: colours.fielding, dark: colours.dark
     };
     const batterKit = Object.assign({}, fielderKit, {
-        cap: colours.batting, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
+        shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
         sticker: PLAIN.batting, sleeves: true
     });
     const umpireKit = Object.assign({}, fielderKit, {
@@ -1669,6 +1901,14 @@ export function createStage(container) {
             new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55 }));
     trail.frustumCulled = false;
     scene.add(trail);
+    // A ring round a six that has come down in a stand, where a small ball among the crowd is hard to find. It is
+    // drawn over whatever is in front of it
+    const lodgedMark = new THREE.Mesh(new THREE.RingGeometry(.82, 1, 40), new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide
+    }));
+    lodgedMark.renderOrder = 2;
+    lodgedMark.visible = false;
+    scene.add(lodgedMark);
 
     // The ball-tracking picture's own ground: the pitch alone, with the strip between the two wickets picked out,
     // and marks for where the ball pitched, where it struck the pad and where it was when it got to the stumps
@@ -1701,7 +1941,10 @@ export function createStage(container) {
     pitchedMark.rotation.x = -Math.PI / 2;
     const impactMark = marker(new THREE.SphereGeometry(BALL_RADIUS * 1.5, 16, 12));
     const stumpsMark = marker(new THREE.SphereGeometry(BALL_RADIUS * 1.25, 16, 12));
-    const sky = scene.background;
+    const sky = new THREE.Color(SKIES.CLOUDY.sky);
+    const dusk = new THREE.Color();
+    // How bright the ground's light is, which the tracking picture's replaces while it is shown
+    const lit = { ambient: SKIES.CLOUDY.ambient, sun: SKIES.CLOUDY.sun };
     const trackerSky = new THREE.Color(0x0a1424);
     let tubes = [];
     let tubesOf = null;
@@ -1715,6 +1958,9 @@ export function createStage(container) {
             surround.visible = !tracking;
         }
         scene.background = tracking ? trackerSky : sky;
+        // The tracking picture is lit the same whatever the hour and the weather
+        ambient.intensity = tracking ? SKIES.CLOUDY.ambient : lit.ambient;
+        sun.intensity = tracking ? SKIES.CLOUDY.sun : lit.sun;
         panel.style.display = tracking ? "block" : "none";
         if (!tracking) {
             return null;
@@ -1799,18 +2045,48 @@ export function createStage(container) {
                 : "Decision overturned";
     }
 
-    // Builds the ground the script is played at, unless the last one was played there too
-    function dress(script) {
-        const ground = JSON.stringify(script.ground);
-        if (ground !== surroundOf) {
+    // Builds the ground the script is played at, unless the last one was played there too, turns it for the end the
+    // ball is bowled towards, lights it, and puts the sides in their colours. It gives back the ground
+    function dress(script, options) {
+        const setting = options && options.setting || null;
+        const ground = groundOf(script, setting);
+        // The sky, the light and the end change during a match, and none of them changes what is built
+        const built = JSON.stringify([ground.boundaryM, ground.stands, ground.floodlights, ground.crowd]);
+        if (built !== surroundOf) {
             if (surround) {
                 scene.remove(surround);
                 discard(surround);
             }
-            surround = buildSurround(script.ground);
-            surroundOf = ground;
+            surround = buildSurround(ground);
+            surroundOf = built;
             scene.add(surround);
         }
+        surround.rotation.y = ground.turned ? Math.PI : 0;
+
+        const weather = SKIES[ground.sky] || SKIES.CLOUDY;
+        const light = LIGHTS[ground.light] || LIGHTS.DAY;
+        sky.set(weather.sky);
+        if (light.dusk) {
+            sky.lerp(dusk.set(DUSK[ground.light]), light.dusk);
+        }
+        ambient.color.set(weather.above);
+        ambient.groundColor.set(weather.below);
+        lit.ambient = ambient.intensity = weather.ambient * light.ambient;
+        sun.color.set(light.sunColour);
+        lit.sun = sun.intensity = weather.sun * light.sun;
+        sun.position.fromArray(light.sunFrom);
+        floods.forEach(function (flood) {
+            flood.intensity = ground.floodlights === "ON" ? light.floods : 0;
+        });
+
+        const kits = kitsOf(script, setting);
+        ["batting", "fielding"].forEach(function (side) {
+            const kit = kits[side] || {};
+            colours[side + "Shirt"].color.set(colourOf(kit.shirt, PLAIN.whites));
+            colours[side + "Legs"].color.set(colourOf(kit.trousers, PLAIN.whites));
+            colours[side].color.set(colourOf(kit.cap, PLAIN[side]));
+        });
+        return ground;
     }
 
     // Puts everything where it is at a time in the script, and films it
@@ -1901,6 +2177,17 @@ export function createStage(container) {
         // Drawn bigger the further off it is, or it would be lost against the crowd, as television picks it out
         ball.scale.setScalar(tracking ? 1 : Math.max(1, camera.position.distanceTo(ball.position)
                 * Math.tan(camera.fov * Math.PI / 360) / 2.9));
+        const lodged = tracking ? null : playing.lodged;
+        lodgedMark.visible = !!lodged && t >= lodged.t;
+        if (lodgedMark.visible) {
+            // It closes in on the ball over half a second and stays, the same size in the picture however far off
+            const closing = 1 - smooth(lodged.t, lodged.t + 500, t);
+            lodgedMark.position.set(lodged.x, lodged.y, lodged.z);
+            lodgedMark.quaternion.copy(camera.quaternion);
+            lodgedMark.scale.setScalar(camera.position.distanceTo(lodgedMark.position)
+                    * Math.tan(camera.fov * Math.PI / 360) * (.045 + .13 * closing));
+            lodgedMark.material.opacity = .95 - .45 * closing;
+        }
         tag.style.display = shot.replay && !chosen ? "block" : "none";
         renderer.render(scene, camera);
     }
@@ -2050,9 +2337,9 @@ export function createStage(container) {
             }
             return new Promise(function (resolve, reject) {
                 try {
-                    dress(script);
                     current = {
-                        playing: prepare(script), watched: 0, last: null, options: options || null, told: [],
+                        playing: prepare(script, dress(script, options)), watched: 0, last: null,
+                        options: options || null, told: [],
                         resolve: resolve, reject: reject
                     };
                     shown = { playing: current.playing, watched: 0, options: current.options };
@@ -2070,8 +2357,7 @@ export function createStage(container) {
             if (lost || disposed) {
                 return null;
             }
-            dress(script);
-            const playing = prepare(script);
+            const playing = prepare(script, dress(script, options));
             resize();
             if (options && options.atMs !== undefined) {
                 const kind = CAMERAS[options.camera] ? options.camera : "WIDE";

@@ -1096,7 +1096,7 @@ class MomentDirectorTest {
                 List.copyOf(json.propertyNames()));
         assertEquals("A", json.get("end").asString());
         assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());
-        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace"),
+        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding"),
                 List.copyOf(json.get("cast").propertyNames()));
         assertEquals("FAST", json.get("cast").get("bowlerPace").asString());
         JsonNode ball = json.get("tracks").get(0);

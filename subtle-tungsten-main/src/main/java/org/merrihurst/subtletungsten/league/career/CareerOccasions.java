@@ -1,0 +1,140 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.Stands;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
+import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.subtletungsten.league.finance.BuildingWork;
+import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.match.Occasions;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Rivalry;
+import org.merrihurst.subtletungsten.model.league.Stand;
+import org.merrihurst.subtletungsten.persistence.CareerStore;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Dresses a match that is one of the user's fixtures as the league has it ({@code docs/3d-moments.md}): the home
+ * club's ground with its stands as they are this week, the crowd the fixture draws in the two clubs' colours, and what
+ * rides on the result. Nothing of it is saved: it's worked out from the career each time it's asked for.
+ * <p>
+ * That's once for every request about the match, which is cheap enough not to keep: the career's lock is held only to
+ * read the career, and the rest is a look through this week's fixtures, some arithmetic for the crowd and the stands,
+ * and, in a club's last few fixtures only, its division's table.
+ */
+@Component
+public class CareerOccasions implements Occasions {
+
+    private static final Logger logger = LoggerFactory.getLogger(CareerOccasions.class);
+
+    /** How much of a crowd is the visitors' when the clubs aren't rivals, and how much more for each point of rivalry. */
+    private static final double AWAY_SHARE = 0.1;
+    private static final double AWAY_SHARE_PER_RIVALRY = 0.03;
+
+    private final CareerRepository careers;
+    private final ClubRepository clubs;
+
+    public CareerOccasions(CareerRepository careers, ClubRepository clubs) {
+        this.careers = careers;
+        this.clubs = clubs;
+    }
+
+    /**
+     * Takes the career's lock to read the career, and lets it go before anything is worked out, so it holds no lock
+     * when it returns.
+     */
+    @Override
+    public Occasion of(UUID clientId, Match match) {
+        Optional<Career> career;
+        try {
+            career = careers.get(clientId);
+        } catch (CareerStore.CareerStoreException e) {
+            // The match can be played without its ground, and whatever next needs the career will say it can't be read
+            logger.warn("Couldn't read the career of {} to dress match {}", clientId, match.id(), e);
+            return Occasion.PLAIN;
+        }
+        return career.flatMap(c -> of(c, match)).orElse(Occasion.PLAIN);
+    }
+
+    /**
+     * @return the occasion of the match if it's one of the career's fixtures being played, otherwise empty
+     */
+    Optional<Occasion> of(Career career, Match match) {
+        return career.own().stream()
+                .filter(own -> !own.isSimulated() && own.matchId() == match.id())
+                .findFirst()
+                .flatMap(own -> career.competition().fixtures().stream()
+                        .filter(fixture -> fixture.id() == own.fixtureId()).findFirst())
+                .map(fixture -> of(career, fixture, match));
+    }
+
+    private Occasion of(Career career, Fixture fixture, Match match) {
+        Clubs names = new Clubs(clubs, career);
+        boolean neutral = fixture.neutralVenue();
+        int home = fixture.homeClubId();
+        int away = fixture.awayClubId();
+        Ground ground = names.ground(neutral ? 0 : home);
+        boolean professional = !fixture.isCup() && fixture.division().professional();
+        boolean dayNight = ground.floodlights() && SeasonCalendar.matchDays(fixture, professional).evening();
+
+        // The first day's crowd, as it's expected: the gate is drawn with a little chance once the fixture is over
+        int capacity = WeeklyMoney.capacity(names, fixture);
+        double wanting = AttendanceModel.expectedDemand(
+                WeeklyMoney.matchDay(career, names, fixture, match.weather(), 0, false));
+        double fill = capacity == 0 ? 0 : Math.min(1, wanting / capacity);
+
+        Club homeClub = names.club(home);
+        Club awayClub = names.club(away);
+        int rivalry = clubs.rivalry(home, away).map(Rivalry::strength).orElse(0);
+        double homeShare = neutral ? 0.5 : 1 - AWAY_SHARE - AWAY_SHARE_PER_RIVALRY * rivalry;
+        MomentGround dressed = new MomentGround(ground.boundaryMetres(),
+                Stands.around(ground.boundaryMetres(), stands(career, neutral ? 0 : home, ground, fill)),
+                !ground.floodlights() ? Floodlights.NONE : dayNight ? Floodlights.ON : Floodlights.OFF,
+                new Crowd(homeClub.colour(), awayClub.colour(), homeShare), null, null);
+
+        // The match has only names. If neither club's is the user's side's, the career's own club says which it is
+        String player = match.playerTeam().name();
+        boolean usersClubAtHome = career.userClub().isPresent() && career.userClub().getAsInt() == home;
+        boolean playerAtHome = player.equals(homeClub.name()) || (!player.equals(awayClub.name()) && usersClubAtHome);
+        Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim());
+        Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim());
+        return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
+                playerAtHome ? awayColours : homeColours, dayNight, FixtureStakes.of(career, fixture));
+    }
+
+    /**
+     * @return the ground's stands, a stand being extended closed, followed by any new ones going up
+     */
+    private static List<Stands.Sized> stands(Career career, int owner, Ground ground, double fill) {
+        Stadium stadium = career.money().stadiums().get(owner);
+        List<BuildingProject> works = stadium == null ? List.of()
+                : stadium.works().stream().map(BuildingWork::project).toList();
+        List<Stands.Sized> stands = new ArrayList<>();
+        for (Stand stand : ground.stands()) {
+            boolean closed = works.stream().anyMatch(work -> work.kind() == BuildingProject.Kind.EXTEND_STAND
+                    && work.stand().equals(stand.name()));
+            stands.add(new Stands.Sized(stand.name(), stand.capacity(),
+                    closed ? StandState.CLOSED : StandState.OPEN, fill));
+        }
+        works.stream().filter(work -> work.kind() == BuildingProject.Kind.NEW_STAND)
+                .forEach(work -> stands.add(new Stands.Sized(work.stand(), work.amount(), StandState.BUILDING, 0)));
+        return stands;
+    }
+}

@@ -172,9 +172,13 @@ class MomentScriptsTest extends MatchFixture {
         JsonNode script = moment.get("script");
         assertEquals(List.of("seed", "durationMs", "end", "ground", "cast", "tracks", "cues", "shots", "tracking"),
                 List.copyOf(script.propertyNames()));
-        assertEquals(List.of("boundaryM"), List.copyOf(script.get("ground").propertyNames()));
-        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace"),
+        // A script says where its rope is and no more of its ground: the rest comes once, in the reply's setting
+        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light"),
+                List.copyOf(script.get("ground").propertyNames()));
+        assertTrue(script.get("ground").get("stands").isNull());
+        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding"),
                 List.copyOf(script.get("cast").propertyNames()));
+        assertTrue(script.get("cast").get("batting").isNull());
         JsonNode track = script.get("tracks").get(0);
         assertEquals("ball", track.get("actor").asString());
         assertEquals(List.of("t", "x", "y", "z"), List.copyOf(track.get("keyframes").get(0).propertyNames()));

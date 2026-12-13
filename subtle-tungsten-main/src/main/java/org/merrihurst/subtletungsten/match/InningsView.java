@@ -8,12 +8,13 @@ import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
-import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.FieldControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.api.dto.toclient.PitchMap;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
@@ -77,6 +78,7 @@ import java.util.stream.Stream;
  * @param pitch          what can be seen on the pitch
  * @param fieldControls  what the user can set the field to, or {@code null} while their side is batting
  * @param field          where the fielders stand for the next ball
+ * @param setting        where the match's moments are played and what the sides wear
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -87,7 +89,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           String declareWarning, BreakInPlay breakInPlay, List<CommentaryLine> commentary,
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
                           ReviewState reviews, PitchMap pitch, FieldControls fieldControls,
-                          MatchState.FieldView field) {
+                          MatchState.FieldView field, MomentScript.MomentSetting setting) {
 
     /**
      * A batter at the crease.
@@ -113,6 +115,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      *                suggests one when it's bowling, and says which ball is in use
      */
     public static InningsView of(Match match, Captain captain) {
+        return of(match, captain, Occasion.PLAIN);
+    }
+
+    /**
+     * @param captain  as for {@link #of(Match, Captain)}
+     * @param occasion where the match is played and what rides on it
+     */
+    public static InningsView of(Match match, Captain captain, Occasion occasion) {
         Innings innings = match.getLatestInnings();
         Team bowlingTeam = innings.getBowlingTeam();
         boolean playerBatting = innings.getBattingTeam().equals(match.playerTeam());
@@ -168,7 +178,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver,
-                Commentator.annotate(replayBalls(match), commentary),
+                Commentator.annotate(replayBalls(match, occasion), commentary),
                 batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
                 MatchInsights.of(match, captain),
@@ -180,7 +190,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
                 nextField(innings, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
-                                suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)));
+                                suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
+                occasion.setting(match));
     }
 
     /**
@@ -190,14 +201,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
-                commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field);
+                commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting);
     }
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
-                insight, controls, position, warning, reviews, pitch, fieldControls, field);
+                insight, controls, position, warning, reviews, pitch, fieldControls, field, setting);
     }
 
     /**
@@ -245,6 +256,15 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * the page asking will play
      */
     static List<MatchState.Ball> replayBalls(Match match) {
+        return replayBalls(match, Occasion.PLAIN);
+    }
+
+    /**
+     * {@link #replayBalls(Match)} for a match that is an occasion.
+     *
+     * @param occasion its ground, whose rope the scripts are made for, and its stakes, which lift every moment
+     */
+    static List<MatchState.Ball> replayBalls(Match match, Occasion occasion) {
         long matchId = match.id();
         int inningsNumber = match.inningses().size();
         Innings innings = match.getLatestInnings();
@@ -258,9 +278,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         List<BallResult> balls = partOver == null ? last.ballResults() : partOver.balls();
         Player bowler = partOver == null ? last.bowler() : partOver.bowler();
 
-        // Step 7 of docs/3d-moments.md brings the league's stakes; until then every match is played for itself
-        List<Optional<Moment>> moments = MomentRule.of(match, innings, Stakes.NONE).getLast();
-        int boundaryM = boundaryM();
+        List<Optional<Moment>> moments = MomentRule.of(match, innings, occasion.stakes()).getLast();
+        int boundaryM = occasion.boundaryM();
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
         Player keeper = innings.getBowlingTeam().wicketkeeper();
@@ -319,14 +338,6 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         return MomentThreshold.anyLets(moment.weight())
                 ? described.withScript(MomentDirector.script(ball.get().withMoment(moment)).orElse(null))
                 : described;
-    }
-
-    /**
-     * @return how far the rope is from the middle of the pitch, in metres
-     */
-    private static int boundaryM() {
-        // Step 7 of docs/3d-moments.md brings the career's ground; until then every match is at a plain one
-        return MomentBall.DEFAULT_BOUNDARY_M;
     }
 
     private static MatchState.Landing landing(End towards, Trajectory trajectory) {
@@ -476,7 +487,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .reviews(reviews)
                 .pitch(pitch)
                 .fieldControls(fieldControls)
-                .field(field);
+                .field(field)
+                .setting(setting);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())

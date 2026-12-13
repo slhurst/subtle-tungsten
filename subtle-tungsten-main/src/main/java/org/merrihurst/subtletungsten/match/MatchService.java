@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
@@ -27,6 +28,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -60,16 +62,37 @@ public class MatchService {
     private final InningsCalculator inningsCalculator;
     private final Captain captain;
     private final MatchSaver matchSaver;
+    private final Occasions occasions;
 
     /**
+     * The occasion of the match a request is about, for whatever describes the innings while answering it. It's looked
+     * up before the innings' lock is taken, as that may take a career's, and bound for the length of the request
+     * rather than handed down through everything that can end in a reply.
+     */
+    private static final ScopedValue<Occasion> OCCASION = ScopedValue.newInstance();
+
+    /**
+     * A service whose matches are all played for themselves at a plain ground.
+     *
      * @param captain the computer's captain, who decides for the opposition
      */
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
                         MatchSaver matchSaver) {
+        this(matchRepository, inningsCalculator, captain, matchSaver, Occasions.NONE);
+    }
+
+    /**
+     * @param captain   the computer's captain, who decides for the opposition
+     * @param occasions says where each match is played and what rides on it
+     */
+    @Autowired
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
+                        MatchSaver matchSaver, Occasions occasions) {
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.captain = captain;
         this.matchSaver = matchSaver;
+        this.occasions = occasions;
     }
 
     /**
@@ -141,8 +164,10 @@ public class MatchService {
     public InningsView inningsInPlay(UUID clientId, long matchId) {
         Match match = match(clientId, matchId);
         Innings latest = match.getLatestInnings();
+        // Before the innings' lock, as it may take the career's
+        Occasion occasion = latest == null ? Occasion.PLAIN : occasions.of(clientId, match);
         InningsView view = latest == null ? null : locked(latest,
-                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, captain));
+                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, captain, occasion));
         if (view == null) {
             return null;
         }
@@ -198,13 +223,32 @@ public class MatchService {
     public Reply handle(UUID clientId, Long matchId, Position position, MatchCommand command,
                         MomentThreshold moments) {
         Objects.requireNonNull(moments, "moments");
-        return switch (Objects.requireNonNull(command, "command")) {
+        Objects.requireNonNull(command, "command");
+        // Before any lock is taken, as it may take the career's, which comes before a match's
+        return ScopedValue.where(OCCASION, occasion(clientId, matchId)).call(() -> switch (command) {
             case MatchCommand.State _ -> withSaveWarning(clientId, inInnings(clientId, matchId, position,
                     (match, innings) -> scriptsWanted(match, position, moments,
                             innings.getStatus() == InningsStatus.COMPLETE ? alreadyComplete(match) : inPlay(match))));
             case MatchCommand.PlayOn playOn -> play(clientId, matchId, position,
                     (match, innings) -> scriptsWanted(match, position, moments, playOn(match, innings, playOn)));
-        };
+        });
+    }
+
+    /**
+     * Never call it while holding a match's lock or an innings'.
+     *
+     * @return the occasion of the client's match, which is a plain one if there's no such match
+     */
+    private Occasion occasion(UUID clientId, Long matchId) {
+        Match match = clientId == null || matchId == null ? null : matchRepository.getMatch(clientId, matchId);
+        return match == null ? Occasion.PLAIN : occasions.of(clientId, match);
+    }
+
+    /**
+     * @return the occasion of the match the request being answered is about, or a plain one outside a request
+     */
+    private static Occasion occasion() {
+        return OCCASION.orElse(Occasion.PLAIN);
     }
 
     /**
@@ -538,7 +582,7 @@ public class MatchService {
     private Reply reply(Match match, Innings innings, OverOutcome outcome) {
         return switch (afterTimeLost(match, innings, outcome)) {
             case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(), Commentator.annotate(
-                    InningsView.replayBalls(match),
+                    InningsView.replayBalls(match, occasion()),
                     Commentator.commentary(match)));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
             case OverOutcome.Bowled _, OverOutcome.NeedsBatter _, OverOutcome.NeedsReview _ -> inPlay(match);
@@ -560,7 +604,7 @@ public class MatchService {
     }
 
     private Reply inPlay(Match match) {
-        return new Reply.InPlay(InningsView.of(match, captain));
+        return new Reply.InPlay(InningsView.of(match, captain, occasion()));
     }
 
     /**

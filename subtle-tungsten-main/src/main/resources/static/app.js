@@ -80,6 +80,8 @@ function receive(newState) {
     if (newState.position) {
         position = newState.position;
     }
+    // Where the match's moments are played, which their scripts leave out
+    moments.dress(newState.setting);
     // Only a reply saying where the innings has got to carries this. It gives nothing away, so needn't wait for a replay
     if (!newState.error && !newState.inningsComplete) {
         showSaveWarning(newState.saveWarning);

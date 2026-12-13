@@ -41,15 +41,114 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
     }
 
     /**
-     * @param boundaryM how far the rope is from the middle of the pitch, in metres
+     * Where a moment is played. Only {@code boundaryM} is always there: a script the server sends says nothing else,
+     * because the rest is the same for every moment of a match and is sent once, as {@link MomentSetting}. What's
+     * {@code null} here the page takes from that, or draws as a plain ground.
+     *
+     * @param boundaryM   how far the rope is from the middle of the pitch, in metres
+     * @param stands      the stands, in order round the ground, none overlapping; empty for a ground with none
+     * @param floodlights whether the ground has floodlights, and whether they're on
+     * @param crowd       whose colours the crowd is in
+     * @param sky         what the weather is doing
+     * @param light       the time of day
      */
-    public record MomentGround(int boundaryM) {
+    public record MomentGround(int boundaryM, List<MomentStand> stands, Floodlights floodlights, Crowd crowd,
+                               Sky sky, Light light) {
+
+        public MomentGround {
+            stands = stands == null ? null : List.copyOf(stands);
+        }
+
+        /**
+         * A ground that only says where its rope is.
+         */
+        public MomentGround(int boundaryM) {
+            this(boundaryM, null, null, null, null, null);
+        }
+    }
+
+    /**
+     * One stand, as a band of seats behind the rope. A bearing is in degrees round the ground from the middle of the
+     * pitch: 0 is straight beyond end {@link End#A}, and it grows towards a right-hander's off side when the ball is
+     * bowled towards that end.
+     *
+     * @param fromDeg where it starts
+     * @param toDeg   where it ends, which is more than {@code fromDeg} and may be more than 360
+     * @param rows    how many rows of seats it has, which with its length is its capacity, and sets how deep and how
+     *                high it is
+     * @param fill    how much of it is filled, from 0 to 1; 0 unless it's {@link StandState#OPEN}
+     */
+    public record MomentStand(String name, double fromDeg, double toDeg, int rows, StandState state, double fill) {
+    }
+
+    public enum StandState {
+        OPEN,
+        /** Closed while it's extended: its seats are there, with nobody in them. */
+        CLOSED,
+        /** A new stand going up, which nobody has sat in yet. */
+        BUILDING
+    }
+
+    public enum Floodlights {
+        NONE, OFF, ON
+    }
+
+    /**
+     * @param home      the home club's colour, as a CSS hex colour
+     * @param away      the visitors'
+     * @param homeShare how much of the crowd is the home club's, from 0 to 1
+     */
+    public record Crowd(String home, String away, double homeShare) {
+    }
+
+    public enum Sky {
+        CLEAR, CLOUDY, OVERCAST,
+        /** Overcast, with rain that has stopped play today or will. */
+        RAIN
+    }
+
+    public enum Light {
+        DAY,
+        /** The first innings of a day-night match, as the sun goes down. */
+        EVENING,
+        /** Its second innings, in the dark under the lights. */
+        NIGHT
     }
 
     /**
      * @param bowlerPace how quick the bowler is, which sets the run-up
+     * @param batting    what the batters wear, or {@code null} to take it from the match's {@link MomentSetting}
+     * @param fielding   what the fielding side wears, likewise
      */
-    public record MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace) {
+    public record MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
+                             Kit fielding) {
+
+        /**
+         * A cast that doesn't say what it wears.
+         */
+        public MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace) {
+            this(strikerLeftHanded, bowlerLeftArm, bowlerPace, null, null);
+        }
+    }
+
+    /**
+     * What a side wears, each a CSS hex colour: whites with the club's cap in a multi-day match, and the club's
+     * colours otherwise.
+     *
+     * @param cap the cap's colour, and a batter's helmet's
+     */
+    public record Kit(String shirt, String trousers, String cap) {
+    }
+
+    /**
+     * What every moment of a match shares, sent once with each reply and not in every script: where it's played and
+     * what the sides wear.
+     *
+     * @param ground   the ground in full
+     * @param batting  what the batting side wears, or {@code null} for the page's own colours
+     * @param fielding what the fielding side wears, likewise
+     */
+    public record MomentSetting(MomentGround ground, Kit batting, Kit fielding) {
     }
 
     public enum Pace {
