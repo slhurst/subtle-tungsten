@@ -56,8 +56,9 @@ public class MarketController {
      * @param keeping how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
-                        int batting, int bowling, String bowlingType, Integer keeping, int potential, String club, boolean freeAgent, String contract, String value, String asking, String wage,
-                        boolean bars, String barred) {
+                        int batting, int bowling, String bowlingType, Integer keeping, int potential, String club,
+                        boolean freeAgent, String contract, String value, String asking, String wage, boolean bars,
+                        String barred) {
     }
 
     /**
