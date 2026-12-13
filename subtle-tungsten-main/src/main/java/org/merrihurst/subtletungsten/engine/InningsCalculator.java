@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 /**
  * Plays an innings on over by over. An {@link Innings} is mutable and this doesn't lock it, so a caller that might
@@ -42,15 +44,19 @@ public class InningsCalculator {
 
     private final MatchStage fieldsFor;
 
+    private final OptionalLong homeTeamId;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null, null);
+        this(overCalculator, null, null, OptionalLong.empty());
     }
 
-    private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor) {
+    private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
+                              OptionalLong homeTeamId) {
         this.overCalculator = overCalculator;
         this.landingOn = landingOn;
         this.fieldsFor = fieldsFor;
+        this.homeTeamId = homeTeamId;
     }
 
     /**
@@ -58,7 +64,7 @@ public class InningsCalculator {
      * isn't modelled
      */
     public InningsCalculator on(PitchInPlay pitch) {
-        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor);
+        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId);
     }
 
     /**
@@ -67,7 +73,16 @@ public class InningsCalculator {
      * Without it, no field is set, so the sides have the standard field throughout
      */
     public InningsCalculator settingFields(MatchStage stage) {
-        return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"));
+        return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId);
+    }
+
+    /**
+     * @return a calculator for a match played at this ground. A side at its own ground knows it: its bowlers know
+     * where the pitch's hidden patches are, and bowl a little better than at a ground that's neither side's, while
+     * the visitors' bowl a little worse (see {@link MatchMinds#homeEdge}). Without it, the ground is neither side's
+     */
+    public InningsCalculator at(MatchGround ground) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, ground.homeTeamId());
     }
 
     /**
@@ -288,7 +303,9 @@ public class InningsCalculator {
         // review decided. The innings' overs don't include it, so the bowler is as tired as when it started. The
         // minds follow the over from here, including after a wicket that stops it, so they're built only once
         MatchMinds minds = MatchMinds.of(innings, start, workload, captains.batting(),
-                captains.bowling());
+                captains.bowling(), homeTeamId);
+        boolean homeBowling = homeTeamId.isPresent() && innings.getBowlingTeam().id() == homeTeamId.getAsLong();
+        PitchInPlay landing = landingOn != null && homeBowling ? landingOn.knowingEveryPatch() : landingOn;
         int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream())
                 .mapToInt(BallResult::runs).sum();
         PartOver state = start;
@@ -308,7 +325,7 @@ public class InningsCalculator {
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
                             innings.reviewsLeft(Appeal.Side.BOWLING, current)),
                     // Overs alternate ends, and balls land at the end they're bowled towards
-                    landingOn, End.of(innings.getOvers().size()).opposite(),
+                    landing, End.of(innings.getOvers().size()).opposite(),
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))

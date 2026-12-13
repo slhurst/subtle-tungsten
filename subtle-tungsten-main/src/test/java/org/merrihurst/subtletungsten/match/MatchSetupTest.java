@@ -349,7 +349,7 @@ class MatchSetupTest extends MatchFixture {
     void theOppositionsCaptainDecidesTheToss() {
         Captain alwaysBowls = new RulebookCaptain() {
             @Override
-            public boolean batFirst(Match match) {
+            public boolean batFirst(Match match, Team side) {
                 return false;
             }
         };

@@ -658,24 +658,25 @@ all 137 seasons (1890 to 2026) in about 0.1 to 0.3 seconds.
 
 **Calibration.** `PreHistoryCalibrationTest` plays generated sides (eleven players each, strength 55 on average, a
 different pair every fixture) against each other with `FixtureSimulator.playAll`, and checks `ResultOdds` against them.
-With 160 fixtures of each format and gap (a gap is how far the home side's strength is above the away side's), what the
-simulator gave (and what `ResultOdds` says). The four-day rows are from a later run of 180 fixtures at each gap, when
-the draws were refitted:
+With 160 fixtures of each format and gap (a gap is how far the home side's strength is above the away side's), played
+at the home side's ground, what the simulator gave (and what `ResultOdds` says):
 
 | Format | Gap | Home win | Away win | Draw | Tie | No result |
 |--------|-----|----------|----------|------|-----|-----------|
-| Four-day | 0 | .32 (.29) | .30 (.29) | .38 (.41) | 0 (.003) | 0 (.01) |
-| Four-day | 8 | .46 (.50) | .17 (.16) | .37 (.34) | 0 (.003) | 0 (.01) |
-| Four-day | 16 | .66 (.65) | .12 (.07) | .22 (.28) | 0 (.003) | 0 (.01) |
-| 50 overs | 0 | .49 (.47) | .45 (.47) | | .006 (.007) | .05 (.05) |
-| 50 overs | 8 | .62 (.67) | .31 (.27) | | .009 (.007) | .05 (.05) |
-| 50 overs | 16 | .78 (.81) | .17 (.14) | | .006 (.007) | .05 (.05) |
-| T20 | 0 | .48 (.47) | .46 (.47) | | .009 (.007) | .05 (.05) |
-| T20 | 8 | .65 (.65) | .29 (.29) | | .011 (.007) | .05 (.05) |
-| T20 | 16 | .80 (.78) | .15 (.16) | | .003 (.007) | .05 (.05) |
+| Four-day | 0 | .33 (.31) | .31 (.27) | .36 (.41) | 0 (.003) | 0 (.01) |
+| Four-day | 8 | .52 (.51) | .18 (.14) | .31 (.34) | 0 (.003) | 0 (.01) |
+| Four-day | 16 | .69 (.66) | .09 (.06) | .23 (.28) | 0 (.003) | 0 (.01) |
+| 50 overs | 0 | .51 (.50) | .42 (.44) | | .020 (.007) | .05 (.05) |
+| 50 overs | 8 | .65 (.69) | .29 (.25) | | .006 (.007) | .05 (.05) |
+| 50 overs | 16 | .81 (.82) | .13 (.12) | | .008 (.007) | .05 (.05) |
+| T20 | 0 | .53 (.50) | .41 (.44) | | .016 (.007) | .05 (.05) |
+| T20 | 8 | .69 (.67) | .26 (.27) | | .005 (.007) | .05 (.05) |
+| T20 | 16 | .79 (.80) | .15 (.14) | | .012 (.007) | .05 (.05) |
 
-The engine has no home advantage, so `ResultOdds` has none. Of decided matches the stronger side's share is logistic in
-the gap, with scales of 7 (four-day), 9 (50-over) and 10 (T20) points. A four-day match is drawn about 41% of the time
+A side at its own ground wins 53% of its decided matches against an equal side, in every format, as the engine's home
+edge is tuned to (`HomeAdvantageCalibrationTest`; see `grounds.md`), and none at a neutral venue such as a cup final.
+Of decided matches the stronger side's share is logistic in the gap, with scales of 7 (four-day), 9 (50-over) and 10
+(T20) points, shifted by the home side's 53%. A four-day match is drawn about 41% of the time
 between two sides of strength 55, falling away as the gap grows (refitted at that strength only; the slope with
 strength is the earlier fit's, which had 26% at 45 and 13% at 65). The engine has no three-day match, so
 the three-day era makes draws 1.7 times as likely, which is an assumption.

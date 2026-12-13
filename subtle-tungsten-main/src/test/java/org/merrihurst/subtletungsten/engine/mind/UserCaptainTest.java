@@ -104,7 +104,7 @@ class UserCaptainTest {
 
         for (MatchType type : MatchType.values()) {
             Match match = new Match(1, ImmutableList.of(), batting, bowling, type);
-            assertEquals(adviser.batFirst(match), captain.batFirst(match), type.name());
+            assertEquals(adviser.batFirst(match, bowling), captain.batFirst(match, bowling), type.name());
         }
     }
 

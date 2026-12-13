@@ -20,7 +20,9 @@ import java.util.Objects;
  * @param pitch       how the pitch is playing
  * @param batterState where the batter's innings has got to: how set, tired and nervous they are
  * @param ballAge     how many overs old the ball is (see {@link MatchType#ballAge})
- * @param fatigue     the bowling rating points the bowler has lost to tiredness
+ * @param fatigue     the bowling rating points the bowler is down on a fresh day at a ground that's neither side's:
+ *                    lost to tiredness, less what they gain from knowing the ground (negative when that's more; see
+ *                    {@code PlayerMind.bowlingRatingLost})
  * @param keeping     the wicketkeeper's keeping rating (see {@link FieldingAttributes#keeping()}), or
  *                    {@link FieldingAttributes#AVERAGE_RATING} if there isn't one
  * @param pressure    the dot balls in a row and the length of the partnership up to this ball

@@ -43,6 +43,16 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
     }
 
     /**
+     * @return this pitch as a home side's bowlers know it: they've played on their own ground's pitches, so know
+     * where its low patches and high spots are from the start, where visitors only find them out as balls land on them
+     */
+    public PitchInPlay knowingEveryPatch() {
+        return new PitchInPlay(surface, footmarks, progress, days, surface.features().stream()
+                .filter(feature -> !(feature instanceof PitchFeature.Crack))
+                .toList());
+    }
+
+    /**
      * @param end the end the spot is at, which is the one the ball is bowled towards
      * @return how the pitch plays there, with any features and rough
      */

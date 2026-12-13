@@ -3,7 +3,9 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 /**
  * Decides whether the computer bats or bowls first when it wins the toss, from what a captain can see before it: the
@@ -25,6 +27,18 @@ public final class TossChooser {
      *
      * @return whether to bat first
      */
+    /**
+     * How the side that won the toss reads the pitch's type before a ball is bowled. At its own ground, or at one
+     * that's neither side's, it reads it right, as every captain did before grounds had home sides. A visitor can see
+     * the grass on a green seamer, but a pitch that will turn, or one that will stay flat, looks at the start much like
+     * a balanced one, and only the home side knows how this ground's pitches play, so the visitor takes either for
+     * balanced. Nothing is drawn: the doubt is the same every time.
+     */
+    public static PitchType pitchAsRead(PitchType pitch, MatchGround ground, Team side) {
+        boolean visiting = ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != side.id();
+        return visiting && pitch != PitchType.GREEN_SEAMER ? PitchType.BALANCED : pitch;
+    }
+
     public static boolean batsFirst(MatchType type, PitchType pitch, MatchWeather weather) {
         if (pitch == PitchType.GREEN_SEAMER || weather.dew()) {
             return false;

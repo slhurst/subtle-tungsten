@@ -182,10 +182,10 @@ class TargetChooserTest {
     }
 
     @Test
-    void situationRejectsNegativeAgeAndFatigue() {
+    void situationRejectsANegativeBallAgeButNotAHomeBowlersEdge() {
         BowlingSituation situation = BowlingSituation.of(SEAMER, BATTER);
         assertThrows(IllegalArgumentException.class, () -> situation.withBallAge(-1));
-        assertThrows(IllegalArgumentException.class, () -> situation.withFatigue(-1));
+        assertEquals(-1.5, situation.withFatigue(-1.5).fatigue());
     }
 
     @Test

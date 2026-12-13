@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalLong;
 
 /**
  * The minds of both sides in an innings.
@@ -24,6 +26,12 @@ import java.util.Objects;
  * @param bowling the side bowling in it
  */
 public record MatchMinds(SideMinds batting, SideMinds bowling) {
+
+    /**
+     * The share of the matches it doesn't draw or tie that a side wins at its own ground against an equal side, the
+     * same in every format, which {@link #homeEdge} is tuned to ({@code HomeAdvantageCalibrationTest}).
+     */
+    public static final double HOME_SHARE = 0.53;
 
     public MatchMinds {
         Objects.requireNonNull(batting, "batting");
@@ -61,6 +69,16 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      */
     public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
                                 Captain bowlingCaptain) {
+        return of(innings, current, workload, battingCaptain, bowlingCaptain, OptionalLong.empty());
+    }
+
+    /**
+     * As {@link #of(Innings, PartOver, Workload, Captain, Captain)}, at a ground that may be one of the sides'.
+     *
+     * @param homeTeamId the team whose ground it is, if either side's (see {@code MatchGround.homeTeamId})
+     */
+    public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
+                                Captain bowlingCaptain, OptionalLong homeTeamId) {
         List<Over> overs = innings.getOvers();
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
@@ -82,14 +100,45 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         }
 
         Pressure sharedPressure = pressure;
+        double groundEdge = groundEdge(innings, homeTeamId);
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
         SideMinds batting = new SideMinds(innings.getBattingTeam(), battingCaptain,
-                p -> new PlayerMind(p, innings.getAggression(p), 0, batters.getOrDefault(p, BatterState.NEW),
-                        sharedPressure));
+                p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge,
+                        batters.getOrDefault(p, BatterState.NEW), sharedPressure));
         SideMinds bowling = new SideMinds(innings.getBowlingTeam(), bowlingCaptain,
-                p -> new PlayerMind(p, innings.getAggression(p), workload.ratingCost(p, overs),
+                p -> new PlayerMind(p, innings.getAggression(p), workload.ratingCost(p, overs), groundEdge,
                         batters.getOrDefault(p, BatterState.NEW), sharedPressure));
         return new MatchMinds(batting, bowling);
+    }
+
+    /**
+     * The bowling rating points a side's bowlers gain at their own ground, and its visitors' bowlers lose there (see
+     * {@link PlayerMind#bowlingRatingLost()}), so that a home side wins {@link #HOME_SHARE} of its decided matches.
+     * Knowing the pitch's hidden patches and its type at the toss is worth half a point of that share by itself. A
+     * point of edge is worth most in a long match, where it counts for more balls, and least in a 50-over match.
+     */
+    public static double homeEdge(MatchType type) {
+        return switch (type) {
+            case TEST, FOUR_DAY -> 0.6;
+            case FIFTY_OVER -> 1.2;
+            case TWENTY_OVER -> 1.0;
+        };
+    }
+
+    /**
+     * @return the bowling rating points the side bowling in the innings gains from where it's played: the home
+     * edge for the home side, as much taken off for the visitors, and nothing at a ground that's neither side's
+     */
+    private static double groundEdge(Innings innings, OptionalLong homeTeamId) {
+        if (homeTeamId.isEmpty()) {
+            return 0;
+        }
+        long home = homeTeamId.getAsLong();
+        double edge = homeEdge(innings.getMatchType());
+        if (innings.getBowlingTeam().id() == home) {
+            return edge;
+        }
+        return innings.getBattingTeam().id() == home ? -edge : 0;
     }
 
     /**

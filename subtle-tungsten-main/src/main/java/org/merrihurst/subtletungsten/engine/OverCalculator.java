@@ -337,7 +337,7 @@ public class OverCalculator {
         Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping) {
             PlayerMind batter = minds.batting().mind(striker);
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
-                    minds.bowling().mind(bowler).fatigue(), keeping, batter.pressure(), weather, phase, nonStriker,
+                    minds.bowling().mind(bowler).bowlingRatingLost(), keeping, batter.pressure(), weather, phase, nonStriker,
                     Landing.NEUTRAL, field, null);
         }
 

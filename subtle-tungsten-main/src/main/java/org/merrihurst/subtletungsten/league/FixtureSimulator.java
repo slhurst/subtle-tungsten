@@ -361,7 +361,7 @@ public class FixtureSimulator {
                 Toss.Coin landed = tossRandom.nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;
                 // The away side calls heads
                 Team winner = landed == Toss.Coin.HEADS ? away : home;
-                battingFirst = captain.batFirst(match) ? winner : other(winner);
+                battingFirst = captain.batFirst(match, winner) ? winner : other(winner);
                 match = match.withToss(new Toss(landed, winner, battingFirst));
             }
             int oversLeftBeforeRain = weatherCounts && !type.isMultiDay()
@@ -411,7 +411,7 @@ public class FixtureSimulator {
             // As PitchInPlay.of(match), but without working out the rough and the patches from every ball a second time
             PitchInPlay pitch = new PitchInPlay(surface, stage.footmarks(), stage.progress(), match.pitchDays(),
                     stage.patches());
-            inningsCalculator.on(pitch).settingFields(stage).calculateNextOver(innings, bowler,
+            inningsCalculator.on(pitch).settingFields(stage).at(match.ground()).calculateNextOver(innings, bowler,
                     InningsCalculator.Captains.both(captain), match.pitch(), stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {

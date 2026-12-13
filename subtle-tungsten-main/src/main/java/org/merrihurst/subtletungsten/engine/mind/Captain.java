@@ -93,8 +93,9 @@ public interface Captain {
      * Decides whether to bat first, having won the toss.
      *
      * @param match the match before a ball has been bowled, so its pitch is as fresh as it will ever be
+     * @param side  the side that won it, which knows its own ground's pitches better than visitors do
      */
-    boolean batFirst(Match match);
+    boolean batFirst(Match match, Team side);
 
     /**
      * Decides, over by over, when the side bowling in the innings has taken a new ball, and so which ball it will

@@ -137,8 +137,8 @@ public final class UserCaptain implements Captain {
      * The user chooses for themselves when they win the toss, so this is only advice.
      */
     @Override
-    public boolean batFirst(Match match) {
-        return adviser.batFirst(match);
+    public boolean batFirst(Match match, Team side) {
+        return adviser.batFirst(match, side);
     }
 
     /**

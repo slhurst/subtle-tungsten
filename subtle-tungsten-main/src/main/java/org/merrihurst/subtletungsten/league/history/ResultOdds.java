@@ -14,8 +14,10 @@ import java.util.random.RandomGenerator;
  * {@code Standard.strength}: how good its players are at what they do, out of 100. Measured over two sides of eleven
  * generated players each, with the strength gap {@code d} and the two sides' mean {@code m}:
  * <ul>
- *   <li>The engine has no home advantage to speak of (home and away wins are level at {@code d = 0}), so there is none
- *   here either.</li>
+ *   <li>A side at its own ground wins {@value #HOME_SHARE} of the matches with a winner against an equal side, in every
+ *   format, as the engine's home edge is tuned to ({@code HomeAdvantageCalibrationTest}). It's added to the logistic
+ *   curve below as a fixed shift, so it's worth less, in points of strength, the more a format favours the better
+ *   side. At a neutral venue, such as a cup final, there's none.</li>
  *   <li>Of the matches that have a winner, the stronger side's share follows a logistic curve in {@code d}: a four-day
  *   match has a scale of 7 points, a 50-over match 9 and a T20 10. A gap of 8 points, about a division, wins a
  *   four-day match two times in three, and a T20 or a 50-over match not much less often.</li>
@@ -37,6 +39,8 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
     static final double ONE_DAY_SCALE = 9;
     static final double T20_SCALE = 10;
     static final double THREE_DAY_DRAWS = 1.7;
+    static final double HOME_SHARE = 0.53;
+    private static final double HOME_SHIFT = Math.log(HOME_SHARE / (1 - HOME_SHARE));
     private static final double DRAW_AT_45 = 0.48;
     private static final double DRAW_SLOPE = 0.0068;
     private static final double DRAW_FALLOFF = 40;
@@ -44,8 +48,9 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
 
     /**
      * @param threeDay whether a long match is of the three-day era
+     * @param neutral  whether neither side is at home, as in a cup final
      */
-    static ResultOdds of(CompetitionFormat format, double home, double away, boolean threeDay) {
+    static ResultOdds of(CompetitionFormat format, double home, double away, boolean threeDay, boolean neutral) {
         double gap = home - away;
         double tie;
         double draw = 0;
@@ -77,7 +82,7 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
             default -> throw new IllegalArgumentException("No odds for " + format);
         }
         double decisive = 1 - tie - draw - noResult - abandoned;
-        double homeShare = 1 / (1 + Math.exp(-gap / scale));
+        double homeShare = homeShare(gap / scale, neutral);
         return new ResultOdds(decisive * homeShare, decisive * (1 - homeShare), tie, draw, noResult, abandoned);
     }
 
@@ -85,13 +90,17 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
      * @return the chance that the home side wins a tie that has to have a winner, which is the share of decisive
      * results it would take
      */
-    static double homeShare(CompetitionFormat format, double home, double away) {
+    static double homeShare(CompetitionFormat format, double home, double away, boolean neutral) {
         double scale = switch (format) {
             case FOUR_DAY -> FOUR_DAY_SCALE;
             case ONE_DAY -> ONE_DAY_SCALE;
             case T20 -> T20_SCALE;
         };
-        return 1 / (1 + Math.exp(-(home - away) / scale));
+        return homeShare((home - away) / scale, neutral);
+    }
+
+    private static double homeShare(double scaledGap, boolean neutral) {
+        return 1 / (1 + Math.exp(-scaledGap - (neutral ? 0 : HOME_SHIFT)));
     }
 
     Outcome draw(RandomGenerator random) {
