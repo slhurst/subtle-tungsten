@@ -128,10 +128,12 @@ public class MatchSetup {
      * @param formToken identifies the form
      */
     public Conditions conditions(UUID formToken, MatchType type) {
-        SplittableRandom random = new SplittableRandom(formToken.getMostSignificantBits()
-                ^ Long.rotateLeft(formToken.getLeastSignificantBits(), 32));
-        MatchWeather weather = drawWeather(type, random);
-        return new Conditions(weather, PitchPreparation.draw(random));
+        // Mixed, so that tokens that differ little still draw differently
+        SplittableRandom random = new SplittableRandom(new SplittableRandom(formToken.getMostSignificantBits())
+                .nextLong() ^ formToken.getLeastSignificantBits());
+        // Each from its own generator, so that drawing more of the weather doesn't change the pitch
+        SplittableRandom pitch = random.split();
+        return new Conditions(drawWeather(type, random.split()), PitchPreparation.draw(pitch));
     }
 
     /**

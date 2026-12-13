@@ -74,7 +74,8 @@ public record WeatherCondition(String name, String detail) {
         if (weather.dew()) {
             notes.add("Dew will make the ball hard to grip for the side bowling second, the spinners most.");
         }
-        return forecast(weather) + notes.stream().map(n -> " " + n).reduce("", String::concat);
+        notes.addFirst(forecast(weather));
+        return String.join(" ", notes);
     }
 
     private static String lowerCase(Weather.Sky sky) {

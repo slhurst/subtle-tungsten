@@ -81,7 +81,8 @@ public record PitchCondition(String name, String detail) {
         long cracks = surface.features().stream().filter(PitchFeature.Crack.class::isInstance).count();
         String opening = cracks == 0 ? "" : cracks == 1 ? " A crack is likely to open as it dries."
                 : " Cracks are likely to open as it dries.";
-        String sort = type == PitchType.BALANCED ? "A good, even pitch. " : "A " + type.label().toLowerCase(Locale.ROOT) + ". ";
+        String sort = type == PitchType.BALANCED ? "A good, even pitch. "
+                : "A " + type.label().toLowerCase(Locale.ROOT) + ". ";
         return sort + offer + "." + opening;
     }
 
