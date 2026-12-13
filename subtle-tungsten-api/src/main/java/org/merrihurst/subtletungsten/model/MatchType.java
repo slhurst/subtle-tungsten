@@ -101,6 +101,14 @@ public enum MatchType {
     }
 
     /**
+     * @return how many days a pitch's wear is spread over, as {@code PitchSurface.at} wants it: a match not split into
+     * days is played in one
+     */
+    public int pitchDays() {
+        return isMultiDay() ? days : 1;
+    }
+
+    /**
      * @return how many overs are bowled in a day, or 0 if the match isn't split into days
      */
     public int getOversPerDay() {

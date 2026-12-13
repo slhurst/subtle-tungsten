@@ -68,6 +68,25 @@ class MatchSetupTest extends MatchFixture {
     }
 
     @Test
+    void aFormsMatchStartsInTheConditionsItShowed() {
+        UUID form = UUID.randomUUID();
+        MatchSetup.Conditions shown = setup.conditions(form, MatchType.FOUR_DAY);
+        assertEquals(shown, setup.conditions(form, MatchType.FOUR_DAY), "showing the form again shows the same");
+
+        Match match = setup.createMatch(client, form, you, them, MatchType.FOUR_DAY);
+
+        assertEquals(shown.weather(), match.weather());
+        assertEquals(shown.surface(), match.surface());
+    }
+
+    @Test
+    void formsShowDifferentConditions() {
+        long distinct = IntStream.range(0, 50).mapToObj(_ -> setup.conditions(UUID.randomUUID(), MatchType.TEST))
+                .distinct().count();
+        assertTrue(distinct > 1, "each form draws its own");
+    }
+
+    @Test
     void formsSubmittedTogetherStartOneMatch() {
         UUID form = UUID.randomUUID();
         List<Long> ids = IntStream.range(0, 200).parallel()

@@ -182,7 +182,7 @@ The Squad page lists your players with their contracts, form, tiredness, injury-
 can get the day off, with each player's career figures, season by season, and the means to renew, release (paying half the wages left on
 the contract in severance, shown before you confirm), lend and recall. Before a
 fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
-free (at most two overseas players), starting from the selectors' choice; the side you pick is the one your match is
+free (at most two overseas players), starting from the selectors' choice, and with the pitch report and forecast for the match; the side you pick is the one your match is
 played with, or simulated with. Either way it carries its tiredness from earlier matches into the match, and a
 bowler may be injured in it: they bat on if they can but bowl no more in the match, and are out for a spell after it.
 The Market page searches the players of the League and the free agents, takes your
@@ -364,8 +364,10 @@ neither reverses.
 ### Weather
 
 Each match draws its weather when it's made, from its own random numbers rather than those that decide the balls, and
-keeps it, so it survives a restart. The toss page gives the forecast, and the innings page's conditions say what it's
-doing now.
+keeps it, so it survives a restart. The XI is picked knowing the forecast and the pitch, as the pages for picking a
+side report both before the match is made: a career's come from the fixture's seed, and a single match's from the
+selection form's token, so the match gets the ones the form showed. The toss page gives the forecast again, and the
+innings page's conditions say what it's doing now.
 
 - **The sky.** Each day is clear (40%), cloudy (40%) or overcast (20%); in a Test, a day keeps the day before's sky
   half the time. Under cloud cover the ball swings, which gives seamers 6 bowling rating points. Under clear skies it

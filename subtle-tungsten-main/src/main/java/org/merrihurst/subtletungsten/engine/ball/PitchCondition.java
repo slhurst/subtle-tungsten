@@ -56,6 +56,48 @@ public record PitchCondition(String name, String detail) {
         return type == PitchType.BALANCED ? "" : " The pitch is a " + type.label().toLowerCase(Locale.ROOT) + ".";
     }
 
+    /**
+     * The pitch as it's reported before a match, for picking a side: what sort it is, what it should offer at first
+     * and what more as it wears, and whether it's expected to crack. Low patches and high spots aren't mentioned, as
+     * they can't be seen.
+     *
+     * @param days how many days its wear is spread over ({@link org.merrihurst.subtletungsten.model.MatchType#pitchDays})
+     * @return e.g. {@code "A green seamer. Expect movement for the seamers, true bounce and little turn at first, then
+     * uneven bounce as it wears."}
+     */
+    public static String preview(PitchSurface surface, int days) {
+        PitchType type = surface.type();
+        PitchAttributes midway = PitchAttributes.MIDWAY;
+        List<String> first = notes(type.at(0, days), midway);
+        List<String> later = new ArrayList<>(notes(type.at(1, days), midway));
+        later.removeAll(first);
+        String offer;
+        if (later.isEmpty()) {
+            offer = "Expect " + (first.isEmpty() ? "nothing much either way for bat or ball" : list(first));
+        } else {
+            offer = "Expect " + (first.isEmpty() ? "nothing much either way" : list(first)) + " at first, then "
+                    + list(later) + " as it wears";
+        }
+        long cracks = surface.features().stream().filter(PitchFeature.Crack.class::isInstance).count();
+        String opening = cracks == 0 ? "" : cracks == 1 ? " A crack is likely to open as it dries."
+                : " Cracks are likely to open as it dries.";
+        String sort = type == PitchType.BALANCED ? "A good, even pitch. " : "A " + type.label().toLowerCase(Locale.ROOT) + ". ";
+        return sort + offer + "." + opening;
+    }
+
+    private static String list(List<String> items) {
+        return items.size() == 1 ? items.getFirst()
+                : String.join(", ", items.subList(0, items.size() - 1)) + " and " + items.getLast();
+    }
+
+    private static List<String> notes(PitchAttributes pitch, PitchAttributes midway) {
+        List<String> notes = new ArrayList<>();
+        note(notes, pitch.seamMovement() - midway.seamMovement(), "movement for the seamers", "little seam movement");
+        note(notes, pitch.spin() - midway.spin(), "turn for the spinners", "little turn");
+        note(notes, pitch.unevenBounce() - midway.unevenBounce(), "uneven bounce", "true bounce");
+        return notes;
+    }
+
     private static String cracks(PitchSurface surface, double progress) {
         List<PitchFeature> cracks = surface.features().stream().filter(PitchFeature.Crack.class::isInstance).toList();
         if (progress < CRACKS_SHOW || cracks.isEmpty()) {
@@ -75,10 +117,7 @@ public record PitchCondition(String name, String detail) {
         int wear = pitch.unevenBounce() - typical.unevenBounce();
         String name = wear <= -NOTABLE ? "Fresh pitch" : wear >= NOTABLE ? "Worn pitch" : "Used pitch";
 
-        List<String> notes = new ArrayList<>();
-        note(notes, pitch.seamMovement() - midway.seamMovement(), "movement for the seamers", "little seam movement");
-        note(notes, pitch.spin() - midway.spin(), "turn for the spinners", "little turn");
-        note(notes, pitch.unevenBounce() - midway.unevenBounce(), "uneven bounce", "true bounce");
+        List<String> notes = notes(pitch, midway);
         String detail = notes.isEmpty() ? "nothing much either way for bat or ball" : String.join(", ", notes);
         return new PitchCondition(name, Character.toUpperCase(detail.charAt(0)) + detail.substring(1) + ".");
     }
