@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Staff · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    {{> partials/moneyNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Staff</h1>
+                <p>The club spends <span class="fw-semibold" id="staffTotal">{{total}}</span> a year on its staff,
+                    against {{standardTotal}} for a club at this level. The board allows up to {{ceiling}}{{#headroom}}:
+                    the usual, and what's left of its wage budget ({{headroom}}){{/headroom}}.</p>
+                {{#overCeiling}}<p class="text-danger" id="overCeiling">That's more than the board allows. You can cut a line, but not raise one.</p>{{/overCeiling}}
+                <p class="text-body-secondary small">The League pays every club its level's usual groundstaff spending as a grant, so only spending above it costs the club. A line keeps its share of the usual when the club goes up or down.</p>
+                <form action="/career/staff" method="post" class="vstack gap-3" id="staffForm">
+                    {{#lines}}
+                    <div class="border rounded p-3">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <label for="{{field}}" class="form-label fw-semibold">{{label}} (usually {{standard}})</label>
+                                <input type="number" class="form-control" id="{{field}}" name="{{field}}" min="0" max="{{most}}" step="1000" value="{{spending}}" required>
+                            </div>
+                            <div class="col-md-8">
+                                <ul class="mb-0 small" id="effects-{{field}}">
+                                    {{#effects}}<li>{{.}}</li>{{/effects}}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    {{/lines}}
+                    <div><button type="submit" class="btn btn-primary" id="setStaff">Set the staff budget</button></div>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

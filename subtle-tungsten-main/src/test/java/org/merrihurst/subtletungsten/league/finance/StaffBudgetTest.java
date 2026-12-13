@@ -29,6 +29,18 @@ class StaffBudgetTest {
     }
 
     @Test
+    void aMovedBudgetKeepsEachLinesShareOfTheStandard() {
+        for (Division from : Division.values()) {
+            for (Division to : Division.values()) {
+                assertEquals(StaffBudget.standard(to), StaffBudget.standard(from).movedTo(from, to), from + " " + to);
+            }
+        }
+        StaffBudget generous = StaffBudget.standard(Division.FOUR).withGroundStaff(70_000);
+        assertEquals(StaffBudget.standard(Division.THREE).withGroundStaff(100_000),
+                generous.movedTo(Division.FOUR, Division.THREE));
+    }
+
+    @Test
     void theTotalIsEveryLine() {
         assertEquals(10 + 20 + 30 + 40, new StaffBudget(10, 20, 30, 40).total());
     }

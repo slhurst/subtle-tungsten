@@ -23,6 +23,7 @@ final class CareerMoney {
     enum Tab {
         FINANCES("/career/finances", "Finances"),
         TICKETS("/career/tickets", "Ticket prices"),
+        STAFF("/career/staff", "Staff"),
         SPONSORS("/career/sponsors", "Sponsors"),
         STADIUM("/career/stadium", "Stadium");
 

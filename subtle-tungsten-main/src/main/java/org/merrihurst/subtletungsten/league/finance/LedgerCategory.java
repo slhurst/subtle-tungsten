@@ -32,6 +32,7 @@ public enum LedgerCategory {
     YOUTH(false),
     /** A club's head groundsperson's wage. */
     GROUNDSPERSON(false),
+    /** What a club spends on its groundstaff, their covers and their machinery, beyond its head groundsperson. */
     GROUND_STAFF(false),
     UPKEEP(false),
     TRAVEL(false),

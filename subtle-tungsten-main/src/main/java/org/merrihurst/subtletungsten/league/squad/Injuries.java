@@ -145,8 +145,15 @@ public final class Injuries {
             return 0;
         }
         double weeks = 1 - Math.log(1 - random.nextDouble()) * MEAN_EXTRA_WEEKS;
-        double spent = Math.clamp((double) medicalSpending / FULL_MEDICAL_SPENDING, 0, 1);
-        return Math.clamp(Math.round(Math.min(weeks, MAX_WEEKS) * (1 - MEDICAL_SAVING * spent)), 1, MAX_WEEKS);
+        return Math.clamp(Math.round(Math.min(weeks, MAX_WEEKS) * (1 - layOffSaving(medicalSpending))), 1, MAX_WEEKS);
+    }
+
+    /**
+     * @param medicalSpending a club's spending on its medical staff in a season, in pounds
+     * @return the share of a lay-off it saves, from 0 to {@value #MEDICAL_SAVING}
+     */
+    public static double layOffSaving(long medicalSpending) {
+        return MEDICAL_SAVING * Math.clamp((double) medicalSpending / FULL_MEDICAL_SPENDING, 0, 1);
     }
 
     /**

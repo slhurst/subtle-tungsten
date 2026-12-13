@@ -51,6 +51,12 @@ shorter at twice the standard (longer below it), with nothing drawn. A smoothed-
 one, then a low patch, and a high spot only on a pitch with nothing else. The pitch's wear has no randomness to tighten,
 so its reliability comes through those features. Saved careers are format 4, and older careers spend the standard.
 
+Step 10 is done. The finances tab has a staff page (`StaffService`, `/career/staff`) where the user sets the four
+lines, each up to twice its division's standard and in all within the standard plus what's left of the board's wage
+budget, and sees what each does. A line keeps its share of the standard when the club goes up or down, and a club the
+user has left goes back to the standard, which the computer keeps. Follow-up: the computer's extra groundstaff for a
+club that asks for pitches often waits for pitch requests (step 7).
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home
@@ -273,7 +279,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    requested dustbowls costs points.
 9. **Groundstaff budget (done).** `StaffBudget.groundStaff`, reliability of features and wear, shorter rain stoppages,
    and the ledger line. Re-run `EconomyRunner`, with the groundspeople's wages in it too.
-10. **The staff page.** The user sets the four staff lines, and the computer's rule for groundstaff.
+10. **The staff page (done).** The user sets the four staff lines, and the computer's rule for groundstaff.
 
 Step 5 depends only on step 1. Steps 6 to 10 depend on step 1 and come in that order, so they can go in parallel with
 steps 2 to 4.
