@@ -6,11 +6,13 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.commerce.StadiumService;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -22,8 +24,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -62,6 +67,12 @@ public class CareerStadiumController {
                            String severance, String record) {
     }
 
+    public record ChoiceView(String value, String label, boolean selected) {
+    }
+
+    public record StandingView(String format, String label, List<ChoiceView> choices) {
+    }
+
     public record CandidateView(int id, String name, int age, int skill, String specialism, String demand,
                                 long minimum, String record) {
     }
@@ -73,7 +84,8 @@ public class CareerStadiumController {
                 boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
                 boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String balance,
                 String borrowing, boolean embargoed, HeadView head, boolean hasHead,
-                List<CandidateView> groundspeople, int mostSeasons, int severanceShare) {
+                List<CandidateView> groundspeople, int mostSeasons, int severanceShare,
+                List<StandingView> standing) {
     }
 
     @GetMapping("/career/stadium")
@@ -112,7 +124,60 @@ public class CareerStadiumController {
                         o.weeks())).toList(),
                 CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
                 report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS,
-                MarketRules.SEVERANCE_SHARE));
+                MarketRules.SEVERANCE_SHARE, Arrays.stream(CompetitionFormat.values())
+                        .map(f -> new StandingView(f.name(), TicketService.label(f),
+                                choices(staff.standing().get(f), "As it comes"))).toList()));
+    }
+
+    /**
+     * @param chosen the type asked for, or {@code null} for none
+     * @param none   what asking for none is called
+     */
+    static List<ChoiceView> choices(PitchType chosen, String none) {
+        List<ChoiceView> choices = new java.util.ArrayList<>();
+        choices.add(new ChoiceView("", none, chosen == null));
+        for (PitchType type : PitchType.values()) {
+            choices.add(new ChoiceView(type.name(), pitch(type), type == chosen));
+        }
+        return choices;
+    }
+
+    /**
+     * @return the type a form sent, or {@code null} for none
+     */
+    static PitchType pitchType(String value) {
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        try {
+            return PitchType.valueOf(value);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such pitch: " + value);
+        }
+    }
+
+    static String pitch(PitchType type) {
+        return switch (type) {
+            case BALANCED -> "A balanced pitch";
+            case GREEN_SEAMER -> "A green seamer";
+            case DUSTBOWL -> "A dustbowl";
+            case ROAD -> "A road";
+        };
+    }
+
+    @PostMapping("/career/stadium/pitches")
+    public ModelAndView askStanding(@RequestParam Map<String, String> form, HttpServletRequest request,
+                                    HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        Map<CompetitionFormat, PitchType> asked = new EnumMap<>(CompetitionFormat.class);
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            PitchType type = pitchType(form.get(format.name()));
+            if (type != null) {
+                asked.put(format, type);
+            }
+        }
+        CareerMoney.change(() -> groundstaff.askStanding(clientId, asked));
+        return new ModelAndView("redirect:/career/stadium");
     }
 
     private static String specialism(Groundsperson person) {

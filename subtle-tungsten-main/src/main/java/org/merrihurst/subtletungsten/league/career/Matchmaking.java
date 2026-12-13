@@ -110,11 +110,10 @@ final class Matchmaking {
                 tiredness.put(player.id(), condition.load());
             }
         }
-        int groundOwner = Clubs.groundOwner(fixture);
-        PitchType leaning = clubs.ground(groundOwner).pitchLeaning();
-        return FixtureSetup.of(fixture, homeSide, awaySide, leaning, FixtureSimulator.seedFor(career.seed(), fixture.id()))
-                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture))
-                .withGroundkeeping(clubs.groundkeeping(fixture));
+        Pitches.Order pitch = Pitches.of(career, clubs, fixture);
+        return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
+                        FixtureSimulator.seedFor(career.seed(), fixture.id())))
+                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture));
     }
 
     /**

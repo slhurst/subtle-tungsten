@@ -71,6 +71,14 @@ budget, and sees what each does. A line keeps its share of the standard when the
 user has left goes back to the standard, which the computer keeps. Follow-up: the computer's extra groundstaff for a
 club that asks for pitches often waits for pitch requests (step 7).
 
+Step 7 is done. A club asks its groundsperson for a pitch (`PitchRequest`): the user by format on the stadium page and
+for single home fixtures on the fixture list, the computer by `PitchRequestRule`. `Pitches` works out each fixture's
+order, and `PitchPreparation.draw(leaning, request, groundsperson, keeping, random)` gives the type asked for with a
+chance that rises with skill, specialism and the ground's leaning. Asking for nothing draws exactly as before. The
+groundspeople's records count the pitches they prepared and the requests that came off. The requests are saved with
+the groundstaff, which an older career without them reads as none. A pitch given as asked has its features counted by
+the groundkeeping (step 9) as any other.
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home
@@ -286,7 +294,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    setting.
 6. **Head groundspeople (done).** `Groundsperson`, generating them, contracts, the pool, hiring and releasing, development and
    retirement, the computer's rule, and the stadium page's list. They have no effect yet.
-7. **Asking for a pitch.** `PitchRequest`, `PitchRequestRule`, `PitchPreparation`'s new overload with the
+7. **Asking for a pitch (done).** `PitchRequest`, `PitchRequestRule`, `PitchPreparation`'s new overload with the
    groundsperson's skill and specialism, the stadium page's standing requests and the fixture list's single ones, and
    saving.
 8. **Pitch inspections.** The inspector, deductions, news, and the computer's caution. A test checks that a season of

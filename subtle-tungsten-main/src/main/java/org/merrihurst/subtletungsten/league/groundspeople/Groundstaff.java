@@ -16,8 +16,10 @@ import java.util.stream.Collectors;
  *
  * @param people    everyone, in the order they came into the career
  * @param contracts who works where
+ * @param requests  the pitches the user has asked their groundsperson for
  */
-public record Groundstaff(List<Groundsperson> people, List<GroundspersonContract> contracts) {
+public record Groundstaff(List<Groundsperson> people, List<GroundspersonContract> contracts,
+                          PitchRequests requests) {
 
     /**
      * No one at all, as a career saved before there were groundspeople reads until it's given its own.
@@ -27,6 +29,7 @@ public record Groundstaff(List<Groundsperson> people, List<GroundspersonContract
     public Groundstaff {
         people = people == null ? List.of() : List.copyOf(people);
         contracts = contracts == null ? List.of() : List.copyOf(contracts);
+        requests = requests == null ? PitchRequests.NONE : requests;
         Set<Integer> ids = people.stream().map(Groundsperson::id).collect(Collectors.toSet());
         if (ids.size() != people.size()) {
             throw new IllegalArgumentException("Two groundspeople share an id");
@@ -44,6 +47,25 @@ public record Groundstaff(List<Groundsperson> people, List<GroundspersonContract
                 throw new IllegalArgumentException("Groundsperson " + contract.groundspersonId() + " has two clubs");
             }
         }
+    }
+
+    /**
+     * Groundspeople with nothing asked of them.
+     */
+    public Groundstaff(List<Groundsperson> people, List<GroundspersonContract> contracts) {
+        this(people, contracts, PitchRequests.NONE);
+    }
+
+    public Groundstaff withRequests(PitchRequests newRequests) {
+        return new Groundstaff(people, contracts, newRequests);
+    }
+
+    /**
+     * @return everyone, with one person's record replaced
+     */
+    public Groundstaff withPerson(Groundsperson changed) {
+        return new Groundstaff(people.stream().map(p -> p.id() == changed.id() ? changed : p).toList(), contracts,
+                requests);
     }
 
     public Optional<GroundspersonContract> contract(int clubId) {

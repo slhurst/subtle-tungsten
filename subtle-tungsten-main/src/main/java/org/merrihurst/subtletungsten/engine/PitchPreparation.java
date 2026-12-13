@@ -1,8 +1,10 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
+import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -29,6 +31,16 @@ public final class PitchPreparation {
      */
     static final double TRUE_TO_LEANING = 0.6;
 
+    /**
+     * The chance a request comes off: the base for a groundsperson of no skill, and what the most skilled add to it.
+     */
+    static final double BASE_CHANCE = 0.2;
+    static final double SKILL_CHANCE = 0.6;
+    /** What a groundsperson's specialism, and a ground that leans the same way, add to the chance. */
+    static final double SPECIALISM_CHANCE = 0.15;
+    static final double LEANING_CHANCE = 0.1;
+    static final double MOST_CHANCE = 0.95;
+
     private PitchPreparation() {
     }
 
@@ -51,6 +63,50 @@ public final class PitchPreparation {
     public static PitchSurface draw(PitchType leaning, Groundkeeping keeping, RandomGenerator random) {
         PitchType type = random.nextDouble() < TRUE_TO_LEANING ? leaning : type(random.nextDouble());
         return prepare(type, keeping.features(type, random), random);
+    }
+
+    /**
+     * Draws the pitch for a match whose home club asked for one. Whether the groundsperson gives it is drawn first:
+     * the better they are, the likelier, and likelier again for their specialism and for a pitch the ground leans to
+     * anyway. If not, the pitch is drawn as it would have been had nothing been asked. Asking for nothing, or having no
+     * groundsperson to ask, draws exactly as {@link #draw(PitchType, RandomGenerator)}.
+     *
+     * @param groundsperson the home club's head groundsperson, or {@code null} if it has none
+     */
+    public static PitchSurface draw(PitchType leaning, PitchRequest request, Groundsperson groundsperson,
+                                    RandomGenerator random) {
+        return draw(leaning, request, groundsperson, Groundkeeping.STANDARD, random);
+    }
+
+    /**
+     * Draws the pitch asked for, as {@link #draw(PitchType, PitchRequest, Groundsperson, RandomGenerator)} does, at a
+     * ground kept as well as its club pays for. Asking for nothing draws exactly as
+     * {@link #draw(PitchType, Groundkeeping, RandomGenerator)}.
+     */
+    public static PitchSurface draw(PitchType leaning, PitchRequest request, Groundsperson groundsperson,
+                                    Groundkeeping keeping, RandomGenerator random) {
+        if (request.asked().isEmpty() || groundsperson == null) {
+            return draw(leaning, keeping, random);
+        }
+        PitchType asked = request.asked().get();
+        if (random.nextDouble() < chance(asked, leaning, groundsperson)) {
+            return prepare(asked, keeping.features(asked, random), random);
+        }
+        return draw(leaning, keeping, random);
+    }
+
+    /**
+     * @return the chance that a groundsperson prepares the type asked for at a ground of this leaning
+     */
+    public static double chance(PitchType asked, PitchType leaning, Groundsperson groundsperson) {
+        double chance = BASE_CHANCE + SKILL_CHANCE * groundsperson.skill() / Groundsperson.MAX_SKILL;
+        if (groundsperson.specialism().filter(asked::equals).isPresent()) {
+            chance += SPECIALISM_CHANCE;
+        }
+        if (asked == leaning) {
+            chance += LEANING_CHANCE;
+        }
+        return Math.min(MOST_CHANCE, chance);
     }
 
     private static PitchSurface prepare(PitchType type, RandomGenerator random) {

@@ -180,7 +180,7 @@ public final class GroundspersonMarket {
         List<GroundspersonContract> contracts = new ArrayList<>(staff.contracts());
         contracts.removeIf(c -> c.clubId() == clubId);
         contracts.add(new GroundspersonContract(groundspersonId, clubId, wage, season + seasons - 1));
-        return new Groundstaff(staff.people(), contracts);
+        return new Groundstaff(staff.people(), contracts, staff.requests());
     }
 
     /**
@@ -229,7 +229,7 @@ public final class GroundspersonMarket {
             contracts.add(contract);
             hires.add(contract);
         }
-        return new Filled(new Groundstaff(people, contracts), hires);
+        return new Filled(new Groundstaff(people, contracts, staff.requests()), hires);
     }
 
     static Groundsperson choose(List<Groundsperson> pool, Division division, PitchType wanted, long balance) {
@@ -313,6 +313,6 @@ public final class GroundspersonMarket {
             contracts.add(again);
             renewed.add(again);
         }
-        return new Winter(new Groundstaff(people, contracts), retired, renewed);
+        return new Winter(new Groundstaff(people, contracts, staff.requests()), retired, renewed);
     }
 }

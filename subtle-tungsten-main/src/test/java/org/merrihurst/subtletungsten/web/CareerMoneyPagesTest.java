@@ -144,6 +144,16 @@ class CareerMoneyPagesTest {
                 + "&seasons=2");
         assertEquals(200, hired.statusCode(), hired::body);
         assertTrue(get("/career").contains("is your new head groundsperson"));
+        // Asking for pitches: standing ones for each format, and one for a single home fixture
+        assertEquals(400, post("/career/stadium/pitches", "FOUR_DAY=SWAMP").statusCode());
+        String asked = post("/career/stadium/pitches", "FOUR_DAY=DUSTBOWL&ONE_DAY=&T20=ROAD").body();
+        assertTrue(asked.contains("<option value=\"DUSTBOWL\" selected>") && asked.contains(
+                "<option value=\"ROAD\" selected>"), asked);
+        String fixtures = get("/career/fixtures");
+        String fixture = first(fixtures, "name=\"fixtureId\" value=\"(\\d+)\"");
+        assertEquals(409, post("/career/fixtures/pitch", "fixtureId=-1&type=ROAD").statusCode());
+        String single = post("/career/fixtures/pitch", "fixtureId=" + fixture + "&type=GREEN_SEAMER").body();
+        assertTrue(single.contains("<option value=\"GREEN_SEAMER\" selected>"), single);
         String project = first(stadium, "name=\"project\">\\s*<option value=\"([^\"]+)\">").replace("&#39;", "'");
         assertEquals(400, post("/career/stadium/build", "project=" + enc(project) + "&funding=NOPE").statusCode());
         assertEquals(409, post("/career/stadium/build", "project=nothing&funding=CASH").statusCode());

@@ -33,8 +33,10 @@ interface WeeklyStep {
      * @param results  every one of them played, by fixture id, with each player's figures
      * @param news     the week's news so far, which a step adds its own to, in order
      * @param arrivals what the user has come to so far, which a step adds to the same way
+     * @param pitches  how each fixture's pitch was ordered, by fixture id, as it was when the week's fixtures were set up
      */
     record Week(int season, int week, Clubs clubs, MarketBook book, List<Fixture> fixtures,
-                Map<Long, FixtureResult> results, List<NewsItem> news, List<Decision> arrivals) {
+                Map<Long, FixtureResult> results, List<NewsItem> news, List<Decision> arrivals,
+                Map<Long, Pitches.Order> pitches) {
     }
 }
