@@ -36,7 +36,8 @@ public record Groundkeeping(double reliability) {
     }
 
     /**
-     * @param spending the spending against the standard, which may be beyond what buys anything
+     * @param spending the spending against the standard, which may be below nothing or beyond what buys anything,
+     *                 but must be a number
      */
     public static Groundkeeping of(double spending) {
         double reliability = Math.clamp(spending, 0, MOST);
@@ -57,7 +58,8 @@ public record Groundkeeping(double reliability) {
 
     /**
      * @return the weather as this ground has it: each rain stoppage shortened or lengthened by whole overs, where it
-     * starts, and never to nothing, as the covers take time to come off. One lengthened stops where the next begins,
+     * starts, and never to nothing, as the covers take time to come off. Rounding means a shower of an over or two
+     * gains nothing from spending, though neglect can lengthen it. One lengthened stops where the next begins,
      * which keeps its time. The weather is drawn first, so none of this draws anything
      */
     public MatchWeather weather(MatchWeather drawn) {
@@ -73,7 +75,8 @@ public record Groundkeeping(double reliability) {
                 continue;
             }
             int overs = Math.max(1, (int) Math.round(stoppage.overs() * rainFactor()));
-            if (i + 1 < drawnStoppages.size()) {
+            if (overs > stoppage.overs() && i + 1 < drawnStoppages.size()) {
+                // The drawn stoppages don't overlap, so this leaves at least the drawn length
                 overs = Math.min(overs, drawnStoppages.get(i + 1).from() - stoppage.from());
             }
             kept.add(new Stoppage(stoppage.cause(), stoppage.from(), overs));
