@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 
 /**
  * How far away the rope is changes three things about the odds, each as a share of what they are on the reference
@@ -62,8 +63,24 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
     }
 
     static GroundOdds of(Delivery delivery) {
-        return at(delivery.ground().distanceM());
+        GroundEffect ground = delivery.ground();
+        if (ground.boundary().circular()) {
+            return at(ground.boundary().meanM());
+        }
+        BattingHand hand = delivery.batter().battingAttributes().hand();
+        if (delivery.towards() != null) {
+            return at(ground.distanceM(delivery.towards(), hand));
+        }
+        // Not aimed: the 4s and the catches go where shots usually go, and the 6s where sixes usually go, which is
+        // mostly in front of square, so a short square boundary gives more 4s than 6s
+        GroundOdds shots = at(ground.distanceM(USUAL_SHOTS, hand));
+        GroundOdds sixes = at(ground.distanceM(USUAL_SIXES, hand));
+        return new GroundOdds(shots.boundaryFactor(),
+                sixes.boundaryFactor() * sixes.sixFactor() / shots.boundaryFactor(), shots.deepCatchFactor());
     }
+
+    private static final int[] USUAL_SHOTS = ShotZones.shots(null, null, 0);
+    private static final int[] USUAL_SIXES = ShotZones.sixes(null, null, 0);
 
     /**
      * @return the factors on the runs off a ball, to scale an approach's by (see {@link BallOdds.Approach#withField})

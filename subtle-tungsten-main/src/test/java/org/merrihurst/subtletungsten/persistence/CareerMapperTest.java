@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -115,6 +116,42 @@ class CareerMapperTest {
         assertNotEquals(json, old);
         Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 3, gzip(old)));
         assertEquals(career.money().staff(), read.money().staff());
+    }
+
+    @Test
+    void groundsSavedBeforeShapesKeepTheirDistanceAllRound() throws Exception {
+        Career career = Worlds.founded();
+        tools.jackson.databind.node.ObjectNode tree = (tools.jackson.databind.node.ObjectNode)
+                tools.jackson.databind.json.JsonMapper.builder().build().readTree(json(CareerMapper.encode(career)));
+        int unshaped = unshape(tree);
+        assertTrue(unshaped > 0);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 4, gzip(tree.toString())));
+        career.money().stadiums().forEach((club, stadium) -> {
+            Boundary was = read.money().stadiums().get(club).ground().boundary();
+            assertTrue(was.circular());
+            assertEquals(stadium.ground().boundaryMetres(), was.meanM());
+        });
+    }
+
+    /**
+     * @return how many grounds were written as they were before shapes, with one distance
+     */
+    private static int unshape(tools.jackson.databind.JsonNode node) {
+        int found = 0;
+        if (node instanceof tools.jackson.databind.node.ObjectNode object && object.has("boundary")
+                && object.has("pitchLeaning")) {
+            double sum = 0;
+            for (tools.jackson.databind.JsonNode radius : object.get("boundary").get("radiiM")) {
+                sum += radius.asDouble();
+            }
+            object.remove("boundary");
+            object.put("boundaryMetres", (int) Math.round(sum / Boundary.BEARINGS));
+            found++;
+        }
+        for (tools.jackson.databind.JsonNode child : node.values()) {
+            found += unshape(child);
+        }
+        return found;
     }
 
     @Test

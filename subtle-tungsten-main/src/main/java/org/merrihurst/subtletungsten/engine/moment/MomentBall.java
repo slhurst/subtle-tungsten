@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param keeper    the fielding side's wicketkeeper, or {@code null} if it has none
  * @param placement the field it was bowled to, and who was where
  * @param end       the end it was bowled towards
- * @param boundaryM how far the rope is from the middle of the pitch, in metres
+ * @param boundary  where the rope is all round
  * @param matchId   the match it was bowled in, which with the next three makes up what the engine didn't model
  * @param innings   which innings of the match it was, counting from 1
  * @param over      which over of the innings it was, counting from 1
@@ -25,7 +25,7 @@ import java.util.Objects;
  *                    the script goes on to show
  */
 public record MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
-                         int boundaryM, long matchId, int innings, int over, int delivery,
+                         Boundary boundary, long matchId, int innings, int over, int delivery,
                          Moment.Celebration celebration) {
 
     /** The rope of a match played at no particular ground, which is about the middle of the grounds' sizes. */
@@ -39,8 +39,24 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
      */
     public MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
                       int boundaryM, long matchId, int innings, int over, int delivery) {
-        this(result, bowler, keeper, placement, end, boundaryM, matchId, innings, over, delivery,
+        this(result, bowler, keeper, placement, end, Boundary.round(boundaryM), matchId, innings, over, delivery,
                 Moment.Celebration.NONE);
+    }
+
+    /**
+     * A ball at a ground whose rope is round, and which is the occasion for nothing but itself.
+     */
+    public MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
+                      Boundary boundary, long matchId, int innings, int over, int delivery) {
+        this(result, bowler, keeper, placement, end, boundary, matchId, innings, over, delivery,
+                Moment.Celebration.NONE);
+    }
+
+    /**
+     * @return how far the rope is on average, to the nearest metre
+     */
+    public int boundaryM() {
+        return (int) Math.round(boundary.meanM());
     }
 
     public MomentBall {
@@ -49,8 +65,10 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
         Objects.requireNonNull(bowler, "bowler");
         Objects.requireNonNull(placement, "placement");
         Objects.requireNonNull(end, "end");
-        if (boundaryM < MIN_BOUNDARY_M) {
-            throw new IllegalArgumentException("A boundary is at least " + MIN_BOUNDARY_M + " metres, not " + boundaryM);
+        Objects.requireNonNull(boundary, "boundary");
+        double nearest = boundary.radiiM().stream().mapToDouble(Double::doubleValue).min().orElseThrow();
+        if (nearest < MIN_BOUNDARY_M) {
+            throw new IllegalArgumentException("A boundary is at least " + MIN_BOUNDARY_M + " metres, not " + nearest);
         }
     }
 
@@ -58,7 +76,7 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
      * @return the ball as the occasion the moment found for it, so that its script shows the celebration
      */
     public MomentBall withMoment(Moment moment) {
-        return new MomentBall(result, bowler, keeper, placement, end, boundaryM, matchId, innings, over, delivery,
+        return new MomentBall(result, bowler, keeper, placement, end, boundary, matchId, innings, over, delivery,
                 moment.celebration());
     }
 

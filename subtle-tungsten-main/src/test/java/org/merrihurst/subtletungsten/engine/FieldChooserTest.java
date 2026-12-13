@@ -1,5 +1,11 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -190,5 +196,76 @@ class FieldChooserTest {
         chase.setRunsToWin(chase.getRuns() + FieldChooser.OUT_OF_REACH);
         assertEquals(FieldPreset.ATTACKING, choose(chase,
                 over(chase, seamer, newcomer(), FieldChooser.SET_IN_MULTI_DAY), new MatchStage(0.9, false), OLD_BALL));
+    }
+
+    private static final Field ONE_DEEP_ON_THE_LEG_SIDE = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP,
+            Position.GULLY, Position.POINT, Position.COVER, Position.MID_OFF, Position.MID_ON, Position.MIDWICKET,
+            Position.DEEP_SQUARE_LEG);
+
+    @Test
+    void onARoundGroundNobodyMovesToTheShortSide() {
+        assertEquals(ONE_DEEP_ON_THE_LEG_SIDE, FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE,
+                new GroundEffect(Boundary.round(62)), BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE));
+    }
+
+    @Test
+    void aDeepFielderOnTheLongSideMovesAcrossToTheShortOne() {
+        // Bearing 90 is 66 metres away and 270 is 74: bowled towards A, a right-hander's leg side is the long one
+        Boundary offset = Boundary.shaped(70, 70, 8);
+        Field moved = FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE,
+                new GroundEffect(offset, End.A), BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE);
+        assertTrue(moved.has(Position.DEEP_POINT) && !moved.has(Position.DEEP_SQUARE_LEG), moved.toString());
+        // Bowled towards B the leg side is the short one already, and so it is for a left-hander towards A
+        assertEquals(ONE_DEEP_ON_THE_LEG_SIDE, FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE,
+                new GroundEffect(offset, End.B), BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE));
+        assertEquals(ONE_DEEP_ON_THE_LEG_SIDE, FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE,
+                new GroundEffect(offset, End.A), BattingHand.LEFT, MatchType.TEST, InningsPhase.NONE));
+    }
+
+    @Test
+    void aMoveThatWouldBreakTheRestrictionsIsntMade() {
+        // In limited-overs cricket five on the leg side is as many as may be, so the deep fielder on the long off
+        // side can't cross to it
+        Field legSide = Field.of(Position.LEG_SLIP, Position.POINT, Position.COVER, Position.MID_OFF,
+                Position.MID_ON, Position.MIDWICKET, Position.SQUARE_LEG, Position.SHORT_FINE_LEG,
+                Position.DEEP_POINT);
+        Boundary legShort = Boundary.shaped(70, 70, 8);
+        Field after = FieldChooser.towardsTheShortSide(legSide, new GroundEffect(legShort, End.B),
+                BattingHand.RIGHT, MatchType.TWENTY_OVER, InningsPhase.MIDDLE_OVERS);
+        assertTrue(FieldRestrictions.check(legSide, MatchType.TWENTY_OVER, InningsPhase.MIDDLE_OVERS).isEmpty());
+        assertTrue(FieldChooser.towardsTheShortSide(legSide, new GroundEffect(legShort, End.B), BattingHand.RIGHT,
+                MatchType.TEST, InningsPhase.NONE).has(Position.DEEP_SQUARE_LEG));
+        assertEquals(legSide, after);
+    }
+
+    @Test
+    void aDeepFielderStaysWhenTheOtherSideIsCoveredOrHardlyShorter() {
+        Field bothSides = ONE_DEEP_ON_THE_LEG_SIDE.move(Position.POINT, Position.DEEP_POINT);
+        assertEquals(bothSides, FieldChooser.towardsTheShortSide(bothSides,
+                new GroundEffect(Boundary.shaped(70, 70, 8), End.A), BattingHand.RIGHT, MatchType.TEST,
+                InningsPhase.NONE));
+        // Only a metre shorter on the off side, which isn't worth the move
+        assertEquals(ONE_DEEP_ON_THE_LEG_SIDE, FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE,
+                new GroundEffect(Boundary.shaped(70, 70, 1), End.A), BattingHand.RIGHT, MatchType.TEST,
+                InningsPhase.NONE));
+    }
+
+    @Test
+    void everyDeepPositionMovesAcrossToItsMirror() {
+        // Each deep position, alone in the deep on a ground long on its side, moves to the other side
+        for (Position deep : Position.values()) {
+            if (deep.depth() != Depth.DEEP) {
+                continue;
+            }
+            Field field = ONE_DEEP_ON_THE_LEG_SIDE.move(Position.DEEP_SQUARE_LEG, deep);
+            // Bearing 90 is the short side: towards A that's a right-hander's off side, and towards B their leg side
+            Boundary shortOnTheOtherSide = Boundary.shaped(70, 70, 10);
+            End end = deep.isLegSide() ? End.A : End.B;
+            Field moved = FieldChooser.towardsTheShortSide(field, new GroundEffect(shortOnTheOtherSide, end),
+                    BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE);
+            Position to = moved.positions().stream().filter(p -> p.depth() == Depth.DEEP).findFirst().orElseThrow();
+            assertTrue(to.isLegSide() != deep.isLegSide(), deep + " went to " + to);
+            assertTrue(Math.abs(to.angle() + deep.angle()) <= 25, deep + " went to " + to);
+        }
     }
 }

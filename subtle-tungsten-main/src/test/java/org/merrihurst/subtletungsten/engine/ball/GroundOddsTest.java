@@ -1,6 +1,9 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
@@ -85,7 +88,7 @@ class GroundOddsTest {
     void aGroundIsJudgedByItsRope() {
         MatchGround ground = new MatchGround("Kennet Park", Boundary.round(64), OptionalLong.empty());
         assertEquals(new GroundEffect(Boundary.round(64)), GroundEffect.of(ground));
-        assertEquals(64, GroundEffect.of(ground).distanceM());
+        assertEquals(64, GroundEffect.of(ground).distanceM(Zone.STRAIGHT, null));
         assertSame(Boundary.REFERENCE, GroundEffect.NEUTRAL.boundary());
         assertThrows(NullPointerException.class, () -> new GroundEffect(null));
     }
@@ -163,5 +166,46 @@ class GroundOddsTest {
         assertTrue(longGround.wickets() > reference.wickets());
         assertEquals(new WicketOnlyBallCalculator().calculateBall(at(75)),
                 new WicketOnlyBallCalculator().calculateBall(at(Boundary.REFERENCE_M)));
+    }
+
+    @Test
+    void aShotIsHitTowardsTheSideOfTheGroundItsBatterFaces() {
+        GroundEffect towardsA = new GroundEffect(Boundary.REFERENCE, End.A);
+        GroundEffect towardsB = towardsA.bowledTowards(End.B);
+        // Bowled towards A, the striker is at A's end, so a straight hit goes beyond B
+        assertEquals(180, towardsA.bearing(0, BattingHand.RIGHT), 1e-9);
+        assertEquals(90, towardsA.bearing(90, BattingHand.RIGHT), 1e-9);
+        assertEquals(270, towardsA.bearing(90, BattingHand.LEFT), 1e-9);
+        assertEquals(0, towardsB.bearing(0, BattingHand.RIGHT), 1e-9);
+        assertEquals(-90, towardsB.bearing(90, BattingHand.RIGHT), 1e-9);
+        assertSame(towardsA, towardsA.bowledTowards(End.A));
+    }
+
+    @Test
+    void theRopesDistanceIsTheOneWhereTheShotIsAimed() {
+        GroundEffect ground = new GroundEffect(Boundary.shaped(74, 64, 0));
+        assertEquals(74, ground.distanceM(Zone.STRAIGHT, BattingHand.RIGHT), 1e-9);
+        assertTrue(ground.distanceM(Zone.POINT, BattingHand.RIGHT) < 66);
+        assertEquals(64, new GroundEffect(Boundary.round(64)).distanceM(Zone.POINT, BattingHand.LEFT));
+    }
+
+    @Test
+    void aShotAimedAtAShortSquareBoundaryIsLikelierASixThanOneAimedStraightDownALongOne() {
+        Delivery ball = at(68).withGround(new GroundEffect(Boundary.shaped(76, 62, 0)));
+        GroundOdds square = GroundOdds.of(ball.withTowards(Zone.SQUARE_LEG));
+        GroundOdds straight = GroundOdds.of(ball.withTowards(Zone.STRAIGHT));
+        assertTrue(square.boundaryFactor() * square.sixFactor() > 1, square.toString());
+        assertTrue(straight.boundaryFactor() * straight.sixFactor() < 1, straight.toString());
+        assertTrue(square.deepCatchFactor() < straight.deepCatchFactor());
+    }
+
+    @Test
+    void anUnaimedBallsSixesGoWhereSixesUsuallyGo() {
+        // Sixes go mostly in front of square, so a ground short straight and long square gives more of them than
+        // the same ground turned round, though the 4s, which go everywhere, change less
+        GroundOdds shortStraight = GroundOdds.of(at(68).withGround(new GroundEffect(Boundary.shaped(62, 74, 0))));
+        GroundOdds shortSquare = GroundOdds.of(at(68).withGround(new GroundEffect(Boundary.shaped(74, 62, 0))));
+        assertTrue(shortStraight.boundaryFactor() * shortStraight.sixFactor()
+                > shortSquare.boundaryFactor() * shortSquare.sixFactor());
     }
 }

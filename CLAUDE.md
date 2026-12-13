@@ -100,7 +100,8 @@ ball calculator profiles.
     mode plays on the balanced curve with no features; its detailed mode draws a pitch and lands every ball, with
     generators split off the form's after fielding's and umpiring's.
   - The ground (`GroundEffect`) draws nothing, and the reference ground (`GroundEffect.NEUTRAL`) changes nothing. The
-    simulator's detailed mode draws each innings' boundary from a generator split off the form's last.
+    simulator's detailed mode draws each innings' boundary, shape and all, from a generator split off the form's
+    last. A round rope's distances are exact (`Boundary.circular`), so a round ground plays as a single distance did.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Equality.** `Player` equality is by name only; `Team` by id only.

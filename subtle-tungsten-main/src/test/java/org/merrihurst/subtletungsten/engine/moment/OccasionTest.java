@@ -215,7 +215,7 @@ class OccasionTest {
         JsonNode json = JsonMapper.builder().build().valueToTree(setting);
         assertEquals(List.of("ground", "batting", "fielding"), List.copyOf(json.propertyNames()));
         JsonNode ground = json.get("ground");
-        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards"),
+        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards", "boundary"),
                 List.copyOf(ground.propertyNames()));
         assertEquals(List.of("name", "fromDeg", "toDeg", "rows", "state", "fill"),
                 List.copyOf(ground.get("stands").get(0).propertyNames()));

@@ -9,7 +9,6 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.model.Match;
-import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -90,12 +89,13 @@ public class StandaloneGrounds {
         // By its rope as well as its name, so that a ground that has changed since, such as in a career, isn't taken
         // for the one the static data has. No two grounds share both, and if two ever did, the first's stands would do
         return grounds().filter(g -> g.name().equals(ground.name())
-                && Boundary.round(g.boundaryMetres()).equals(ground.boundary())).findFirst().map(g -> {
+                && g.boundary().equals(ground.boundary())).findFirst().map(g -> {
             int rope = Math.max(MomentBall.MIN_BOUNDARY_M, (int) Math.round(ground.boundary().meanM()));
             List<Stands.Sized> stands = g.stands().stream()
                     .map(stand -> new Stands.Sized(stand.name(), stand.capacity(), StandState.OPEN, FILL)).toList();
             MomentGround dressed = new MomentGround(rope, Stands.around(rope, stands),
-                    g.floodlights() ? Floodlights.OFF : Floodlights.NONE, NEUTRAL_CROWD, null, null, List.of());
+                    g.floodlights() ? Floodlights.OFF : Floodlights.NONE, NEUTRAL_CROWD, null, null, List.of(),
+                    MomentGround.shapeOf(ground.boundary()));
             return new Occasion(dressed, null, null, false, Stakes.NONE);
         });
     }

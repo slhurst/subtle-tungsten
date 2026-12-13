@@ -220,13 +220,16 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **`MomentScript(seed, durationMs, end, ground, cast, tracks, cues, shots, tracking)`.** `seed` is the number the
   page takes its variety from (made from the match, innings, over and ball numbers). `tracking` is `null` unless the
   ball was a reviewed appeal for LBW that ball-tracking could be found for.
-- **`ground`** is `MomentGround(boundaryM, stands, floodlights, crowd, sky, light, boards)`. Only `boundaryM` is always
-  there, and it's all a script from the server says: the rest is the same for every moment of a match, so it's sent
-  once (see the setting, next) and is `null` in the script. A script may carry any of it itself, as the development
-  page's do, and what it carries is used before the setting's. `boundaryM` is one radius, because a `Ground` has one
-  `boundaryMetres`; a match outside a career gets a default (`MomentBall.DEFAULT_BOUNDARY_M`). The rope is a circle
-  of that radius about the middle of the pitch, and a shot's or a fielder's reach is a percentage of the way to it
-  from the striker's popping crease, so the rope is nearer behind the striker than in front.
+- **`ground`** is `MomentGround(boundaryM, stands, floodlights, crowd, sky, light, boards, boundary)`. Only
+  `boundaryM` and `boundary` are in a script from the server: the rest is the same for every moment of a match, so
+  it's sent once (see the setting, next) and is `null` in the script. A script may carry any of it itself, as the
+  development page's do, and what it carries is used before the setting's. `boundaryM` is the rope's average radius;
+  a match outside a career gets a default (`MomentBall.DEFAULT_BOUNDARY_M`). `boundary` is the rope's distance on
+  each of 16 bearings (as `Boundary` has them, bearings as the stands' below), or `null` for a round rope, a circle
+  `boundaryM` about the middle of the pitch, which is how a page that doesn't know of `boundary` draws every rope.
+  A shot's or a fielder's reach is a percentage of the way to the rope in its direction from the striker's popping
+  crease, so the rope is nearer behind the striker than in front, and a six on a short side lands as far past the
+  rope as one on a long side does. The stands start behind the furthest the rope comes along each of them.
   - `stands` is a list of `MomentStand(name, fromDeg, toDeg, rows, state, fill)`, in order round the ground and
     never overlapping; an empty list is a ground with none, and `null` is a ground that doesn't say, which the page
     gives its plain stands. A bearing is in degrees round the ground from the middle of the pitch: 0 is straight

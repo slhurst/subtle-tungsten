@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.List;
  * <p>
  * Places are in metres from the middle of the pitch. The ball is always bowled towards {@code +z}, whichever end it was
  * really bowled from, so the striker's stumps are at {@code z = +10.06}; {@code y} is up; and {@code +x} is a
- * right-hander's off side. The rope is a circle about the middle of the pitch. Times are in milliseconds from the start
+ * right-hander's off side. The rope is about the middle of the pitch, and a circle unless its ground says otherwise. Times are in milliseconds from the start
  * of the script.
  *
  * @param seed       what the page takes its variety from, made from the match, innings, over and ball numbers, so a
@@ -53,13 +54,39 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param light       the time of day
      * @param boards      the sponsors on the boards round the rope, which take turns along it; empty for a ground
      *                    with none
+     * @param boundary    the rope's distance on each of 16 bearings, as {@code Boundary} has them, from bearing 0
+     *                    as {@link MomentStand}'s are, for a rope that isn't round; {@code null} for a round one,
+     *                    {@code boundaryM} away all round, which a page too old to know of shapes draws every rope as
      */
     public record MomentGround(int boundaryM, List<MomentStand> stands, Floodlights floodlights, Crowd crowd,
-                               Sky sky, Light light, List<Brand> boards) {
+                               Sky sky, Light light, List<Brand> boards, List<Double> boundary) {
 
         public MomentGround {
             stands = stands == null ? null : List.copyOf(stands);
             boards = boards == null ? null : List.copyOf(boards);
+            boundary = boundary == null ? null : List.copyOf(boundary);
+        }
+
+        /**
+         * A ground whose rope is round, or isn't said to be anything else.
+         */
+        public MomentGround(int boundaryM, List<MomentStand> stands, Floodlights floodlights, Crowd crowd,
+                            Sky sky, Light light, List<Brand> boards) {
+            this(boundaryM, stands, floodlights, crowd, sky, light, boards, null);
+        }
+
+        /**
+         * @return the radii a ground with this rope sends, which are none for a round one
+         */
+        public static List<Double> shapeOf(Boundary rope) {
+            return rope.circular() ? null : rope.radiiM();
+        }
+
+        /**
+         * @return the same ground, with its rope that shape
+         */
+        public MomentGround shaped(List<Double> radii) {
+            return new MomentGround(boundaryM, stands, floodlights, crowd, sky, light, boards, radii);
         }
 
         /**
@@ -74,14 +101,14 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
          * A ground that only says where its rope is.
          */
         public MomentGround(int boundaryM) {
-            this(boundaryM, null, null, null, null, null, null);
+            this(boundaryM, null, null, null, null, null, null, null);
         }
 
         /**
          * @return the same ground under another sky and in another light
          */
         public MomentGround under(Sky newSky, Light newLight) {
-            return new MomentGround(boundaryM, stands, floodlights, crowd, newSky, newLight, boards);
+            return new MomentGround(boundaryM, stands, floodlights, crowd, newSky, newLight, boards, boundary);
         }
     }
 

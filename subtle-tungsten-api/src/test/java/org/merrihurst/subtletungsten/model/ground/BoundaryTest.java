@@ -60,4 +60,29 @@ class BoundaryTest {
         assertThrows(IllegalArgumentException.class, () -> Boundary.round(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> Boundary.round(Double.POSITIVE_INFINITY));
     }
+
+    @Test
+    void aShapedGroundWithEqualSidesAndNoOffsetIsRound() {
+        assertEquals(Boundary.round(70), Boundary.shaped(70, 70, 0));
+        assertTrue(Boundary.shaped(70, 70, 0).circular());
+    }
+
+    @Test
+    void aShapedGroundIsItsStraightDistanceStraightAndItsSquareDistanceSquare() {
+        Boundary shaped = Boundary.shaped(74, 66, 4);
+        assertFalse(shaped.circular());
+        assertEquals(74, shaped.distanceTowards(0), 1e-9);
+        assertEquals(74, shaped.distanceTowards(180), 1e-9);
+        // The offset takes half from one side and gives it to the other, so the two differ by all of it
+        assertEquals(64, shaped.distanceTowards(90), 1e-9);
+        assertEquals(68, shaped.distanceTowards(270), 1e-9);
+        assertEquals(Boundary.BEARINGS, shaped.radiiM().size());
+    }
+
+    @Test
+    void aRopeThatCantBeIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(0, 66, 0));
+        assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(70, 66, -2));
+        assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(70, 4, 8));
+    }
 }

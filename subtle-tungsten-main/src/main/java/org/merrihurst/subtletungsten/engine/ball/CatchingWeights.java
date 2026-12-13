@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.field.Zone;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Who takes a catch, with a field set: the keeper some of the time, the bowler now and then, and otherwise a position,
@@ -26,6 +27,9 @@ public final class CatchingWeights {
      */
     public static final int CAUGHT_AND_BOWLED_ONE_IN = 20;
 
+    /** The reference ground, where the fielders in the deep take the catches they always did. */
+    public static final ToDoubleFunction<Zone> NO_GROUND = _ -> 1;
+
     private CatchingWeights() {
     }
 
@@ -40,12 +44,13 @@ public final class CatchingWeights {
      *
      * @param shots       how often shots go to each zone, as {@link ShotZones#shots} gives them
      * @param towards     the zone the shot was aimed at, or {@code null} if it wasn't modelled
-     * @param deepCatches multiplies the weights of the fielders in the deep, as a ground's boundary does (see
-     *                    {@link GroundEffect#deepCatchFactor()}); at exactly 1 the weights are as they were before
+     * @param deepCatches multiplies the weight of a fielder in the deep in each zone, as a ground's boundary does
+     *                    (see {@link GroundEffect#deepCatchFactor}); at exactly 1 the weights are as they were before
      *                    grounds counted
      * @return a weight for each of the {@code positions}, in their order
      */
-    public static double[] of(List<Position> positions, int[] shots, Zone towards, double deepCatches) {
+    public static double[] of(List<Position> positions, int[] shots, Zone towards,
+                                ToDoubleFunction<Zone> deepCatches) {
         boolean aimed = towards != null
                 && positions.stream().anyMatch(at -> at.depth() != Depth.CLOSE && at.zone() == towards);
         double total = Arrays.stream(shots).sum();
@@ -54,10 +59,11 @@ public final class CatchingWeights {
                         ? shots[at.zone().ordinal()] * (at.depth() == Depth.CLOSE ? 4 : 1)
                         : at.zone() == towards ? total : 0)
                 .toArray();
-        if (deepCatches != 1) {
-            for (int i = 0; i < weights.length; i++) {
-                if (positions.get(i).depth() == Depth.DEEP) {
-                    weights[i] *= deepCatches;
+        for (int i = 0; i < weights.length; i++) {
+            if (positions.get(i).depth() == Depth.DEEP) {
+                double factor = deepCatches.applyAsDouble(positions.get(i).zone());
+                if (factor != 1) {
+                    weights[i] *= factor;
                 }
             }
         }
@@ -70,7 +76,7 @@ public final class CatchingWeights {
      */
     static double inTheDeep(Field field, int[] shots, Zone towards) {
         List<Position> positions = field.positions();
-        double[] weights = of(positions, shots, towards, 1);
+        double[] weights = of(positions, shots, towards, NO_GROUND);
         double all = Arrays.stream(weights).sum();
         double deep = 0;
         for (int i = 0; i < weights.length; i++) {

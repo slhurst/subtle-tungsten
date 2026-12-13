@@ -77,7 +77,11 @@ CREATE TABLE IF NOT EXISTS ground (
 	pavilion integer not null CHECK (pavilion BETWEEN 1 AND 5),
 	hospitality_boxes integer not null,
 	pitch_type varchar(20) not null CHECK (pitch_type IN ('BALANCED', 'GREEN_SEAMER', 'DUSTBOWL', 'ROAD')),
-	boundary_metres integer not null
+	-- where the rope is, in metres from the middle of the pitch: straight beyond either end, square of the pitch on
+	-- average, and how much nearer it is square on one side than the other (Boundary.shaped)
+	straight_metres integer not null CHECK (straight_metres BETWEEN 50 AND 90),
+	square_metres integer not null CHECK (square_metres BETWEEN 50 AND 90),
+	offset_metres integer not null CHECK (offset_metres BETWEEN 0 AND 12)
 );
 
 DROP TABLE IF EXISTS stand;

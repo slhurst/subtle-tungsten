@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
@@ -12,6 +13,7 @@ import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,7 +38,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 4;
+    public static final int FORMAT_VERSION = 5;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -69,6 +71,9 @@ public final class CareerMapper {
             }
             if (snapshot.formatVersion() < 4) {
                 groundStaff(json);
+            }
+            if (snapshot.formatVersion() < 5) {
+                groundShapes(json);
             }
             Career career = JSON.treeToValue(json, Career.class);
             // Version 3 added head groundspeople, whom an older career is given now as a new one is when founded
@@ -120,6 +125,25 @@ public final class CareerMapper {
                 budget.put("groundStaff", StaffBudget.standard(Division.valueOf(division.asString())).groundStaff());
             }
         }
+    }
+
+    /**
+     * Brings a version 4 career up to version 5, in which a ground's rope has a shape rather than one distance. Every
+     * ground was round, so each keeps its distance all the way round, as its matches have it, rather than taking the
+     * static data's shape, which would change grounds the user has already played at.
+     */
+    static void groundShapes(JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            JsonNode metres = object.get("boundaryMetres");
+            if (metres != null && metres.isNumber() && object.has("pitchLeaning") && !object.has("boundary")) {
+                ArrayNode radii = object.putObject("boundary").putArray("radiiM");
+                for (int i = 0; i < Boundary.BEARINGS; i++) {
+                    radii.add(metres.asDouble());
+                }
+                object.remove("boundaryMetres");
+            }
+        }
+        node.values().forEach(CareerMapper::groundShapes);
     }
 
     /**

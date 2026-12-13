@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -26,10 +27,11 @@ import java.util.Objects;
  * @param patches      the low patches and high spots found out about so far (see {@link Match#learntPatches()})
  * @param inMatch      whether the innings is part of a match, rather than played on its own as the batch simulator
  *                     plays one to check the odds, where only the bowlers and the conditions count
+ * @param boundary     where the ground's rope is, which anyone can see, so a captain can put fielders where it's short
  */
 public record MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType,
                          Weather weather, PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches,
-                         boolean inMatch) {
+                         boolean inMatch, Boundary boundary) {
 
     /**
      * The stage to assume when an innings isn't part of a match: halfway, and not in any particular session, so it
@@ -37,7 +39,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      * weather on a neutral pitch. It's taken to be a Test unless told otherwise.
      */
     public static final MatchStage NO_MATCH = new MatchStage(0.5, false, Workload.NONE, MatchType.TEST, Weather.NEUTRAL,
-            PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), false);
+            PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), false, Boundary.REFERENCE);
 
     public MatchStage {
         Objects.requireNonNull(workload, "workload");
@@ -46,6 +48,16 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
         pitch = Objects.requireNonNull(pitch, "pitch").visible();
         Objects.requireNonNull(footmarks, "footmarks");
         patches = List.copyOf(patches);
+        Objects.requireNonNull(boundary, "boundary");
+    }
+
+    /**
+     * A stage without its ground, at the reference ground's round rope.
+     */
+    public MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType, Weather weather,
+                      PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches, boolean inMatch) {
+        this(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches, inMatch,
+                Boundary.REFERENCE);
     }
 
     /**
@@ -53,7 +65,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage(double progress, boolean firstSession, Workload workload) {
         this(progress, firstSession, workload, MatchType.TEST, Weather.NEUTRAL, PitchSurface.NEUTRAL,
-                Footmarks.NONE, List.of(), true);
+                Footmarks.NONE, List.of(), true, Boundary.REFERENCE);
     }
 
     /**
@@ -73,7 +85,8 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public static MatchStage of(Match match, Workload workload) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
-                match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches(), true);
+                match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches(), true,
+                match.ground().boundary());
     }
 
     /**
@@ -81,7 +94,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withWorkload(Workload workload) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch);
+                inMatch, boundary);
     }
 
     /**
@@ -89,7 +102,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withMatchType(MatchType matchType) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch);
+                inMatch, boundary);
     }
 
     /**
@@ -97,7 +110,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withWeather(Weather weather) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch);
+                inMatch, boundary);
     }
 
     /**
@@ -105,7 +118,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withPitch(PitchSurface pitch) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch);
+                inMatch, boundary);
     }
 
     /**
@@ -113,7 +126,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withFootmarks(Footmarks footmarks) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch);
+                inMatch, boundary);
     }
 
     /**
@@ -121,6 +134,14 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withPatches(List<PitchFeature> patches) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch);
+                inMatch, boundary);
+    }
+
+    /**
+     * @return this stage, at a ground whose rope is there
+     */
+    public MatchStage withBoundary(Boundary boundary) {
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch, boundary);
     }
 }

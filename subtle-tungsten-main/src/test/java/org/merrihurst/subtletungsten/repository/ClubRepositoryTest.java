@@ -133,4 +133,15 @@ class ClubRepositoryTest {
         assertEquals(10, clubs.rivalry(19, 39).orElseThrow().strength());
         assertTrue(clubs.rivalry(1, 70).isEmpty());
     }
+
+    @Test
+    void groundsAreShapedAndAboutTheSizeRealOnesAre() {
+        long shaped = clubs.clubs().stream().map(club -> clubs.ground(club.id()).boundary())
+                .filter(boundary -> !boundary.circular()).count();
+        assertTrue(shaped > clubs.clubs().size() / 2, shaped + " shaped");
+        for (Club club : clubs.clubs()) {
+            double mean = clubs.ground(club.id()).boundary().meanM();
+            assertTrue(mean >= 55 && mean <= 80, club.name() + " " + mean);
+        }
+    }
 }

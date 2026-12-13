@@ -330,7 +330,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 Vec lands = outfield.spot(shot.angle(), shot.reach()).atHeight(Vec.BALL_RADIUS);
                 int landMs = arriveMs + ms(Leg.hangTime(met.groundDistanceTo(lands), 30));
                 legs.add(Leg.flight(arriveMs, landMs, met, lands));
-                double overRope = overRope(met, lands, outfield.boundaryM());
+                double overRope = overRope(met, lands, outfield.ropeM(lands));
                 eventMs = arriveMs + (int) Math.round((landMs - arriveMs) * overRope);
                 // It bounces once among the seats
                 legs.add(Leg.flight(landMs, landMs + 400, lands, met.towards(lands, 1.03).atHeight(Vec.BALL_RADIUS)));
@@ -467,12 +467,12 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     /**
      * @return how far along the way from {@code from}, inside the rope, to {@code to}, beyond it, the rope is
      */
-    private static double overRope(Vec from, Vec to, int boundaryM) {
+    private static double overRope(Vec from, Vec to, double boundaryM) {
         double dx = to.x() - from.x();
         double dz = to.z() - from.z();
         double a = dx * dx + dz * dz;
         double b = 2 * (from.x() * dx + from.z() * dz);
-        double c = from.x() * from.x() + from.z() * from.z() - (double) boundaryM * boundaryM;
+        double c = from.x() * from.x() + from.z() * from.z() - boundaryM * boundaryM;
         return (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a);
     }
 

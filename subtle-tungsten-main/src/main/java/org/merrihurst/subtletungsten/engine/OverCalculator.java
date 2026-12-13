@@ -362,7 +362,8 @@ public class OverCalculator {
             Objects.requireNonNull(reviews, "reviews");
             Objects.requireNonNull(end, "end");
             Objects.requireNonNull(field, "field");
-            Objects.requireNonNull(ground, "ground");
+            // Turned to the end the over is bowled towards, so that the leg side is the side of the ground it is
+            ground = Objects.requireNonNull(ground, "ground").bowledTowards(end);
         }
     }
 

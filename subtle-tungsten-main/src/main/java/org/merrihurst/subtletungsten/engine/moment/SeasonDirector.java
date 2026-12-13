@@ -96,7 +96,7 @@ public final class SeasonDirector {
                 new CameraShot(CameraKind.WIDE, 0, partyMs - CLOSE_BEFORE_MS, 1, false),
                 new CameraShot(CameraKind.CELEBRATION, partyMs - CLOSE_BEFORE_MS, endMs, 1, false));
         MomentGround played = new MomentGround(rope, ground.stands(), ground.floodlights(), ground.crowd(),
-                ground.sky(), ground.light(), ground.boards());
+                ground.sky(), ground.light(), ground.boards(), ground.boundary());
         // The ground is drawn as it's listed, with bearing 0 towards +z, which is a ball bowled towards end A
         // Nobody bats or bowls, so the cast's hands and pace are only there because a script has them
         return new MomentScript(scene.seed(), endMs, End.A, played,

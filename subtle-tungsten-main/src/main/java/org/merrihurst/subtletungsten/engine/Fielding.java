@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
@@ -124,7 +125,7 @@ public final class Fielding {
             rating = keeper.fielding().keeping();
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
             fielder = inTheField(random, ball, FieldPlacement.of(field, bowlingTeam, bowler), bowlingTeam, bowler,
-                    trajectory, towards, ground.deepCatchFactor());
+                    trajectory, towards, deepCatches(ground, ball));
             rating = fielder.fielding().fielding();
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
@@ -148,11 +149,18 @@ public final class Fielding {
     }
 
     /**
+     * @return what the ground does to the catches each deep fielder takes, by the rope's distance in their zone
+     */
+    private static ToDoubleFunction<Zone> deepCatches(GroundEffect ground, BallResult ball) {
+        return zone -> ground.deepCatchFactor(zone, ball.batter().battingAttributes().hand());
+    }
+
+    /**
      * @return who takes the catch or makes the run out, with a field set. The keeper's catches are decided already
      */
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
                                      Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards,
-                                     double deepCatches) {
+                                     ToDoubleFunction<Zone> deepCatches) {
         if (ball.wicketType() != WicketType.CAUGHT) {
             // Whoever stands in the ring or the deep where it was hit, as close catchers are left out either way
             List<Player> there = towards == null ? List.of() : Strokeplay.in(placement, towards).stream()

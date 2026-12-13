@@ -82,7 +82,7 @@ public class InningsSimulator {
     /**
      * Like {@link #massAnalysis(int, MatchType, Team, Team)}, but in detail: every ball is aimed, lands somewhere and is
      * judged by where it did. Each innings has a pitch of its own, drawn as a match's is, and a ground of its own, with
-     * a round boundary between {@link #SHORTEST_BOUNDARY_M} and {@link #LONGEST_BOUNDARY_M} metres away.
+     * a boundary of its own shape, between {@link #SHORTEST_BOUNDARY_M} and {@link #LONGEST_BOUNDARY_M} metres away.
      */
     public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
                                                           Team battingTeam)
@@ -116,12 +116,24 @@ public class InningsSimulator {
         return analyse(bound, matchType, bowlingTeam, battingTeam, pitches, null);
     }
 
+    /** How much longer straight than square, or square than straight, a simulated ground can be. */
+    static final int MOST_STRETCH_M = 4;
+
+    /** How much nearer one square boundary can be than the other on a simulated ground. */
+    static final int MOST_OFFSET_M = 6;
+
     /**
-     * @return a round boundary, each whole number of metres from {@link #SHORTEST_BOUNDARY_M} to
-     * {@link #LONGEST_BOUNDARY_M} as likely as the others
+     * @return a boundary of a size each whole number of metres from {@link #SHORTEST_BOUNDARY_M} to
+     * {@link #LONGEST_BOUNDARY_M} as likely as the others, between its straight and square distances, and shaped by
+     * up to {@link #MOST_STRETCH_M} and {@link #MOST_OFFSET_M}
      */
     static Boundary ground(RandomGenerator random) {
-        return Boundary.round(random.nextInt(SHORTEST_BOUNDARY_M, LONGEST_BOUNDARY_M + 1));
+        int metres = random.nextInt(SHORTEST_BOUNDARY_M, LONGEST_BOUNDARY_M + 1);
+        // Shaped as the clubs' grounds are: longer straight or square by up to a few metres, and the pitch often off
+        // the middle
+        int longer = random.nextInt(-MOST_STRETCH_M, MOST_STRETCH_M + 1);
+        int offset = random.nextInt(MOST_OFFSET_M + 1);
+        return Boundary.shaped(metres + longer, metres - longer, offset);
     }
 
     /**
@@ -218,7 +230,7 @@ public class InningsSimulator {
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
-                .withMatchType(matchType).withPitch(surface);
+                .withMatchType(matchType).withPitch(surface).withBoundary(play.boundary());
         PitchAttributes whole = surface.type().at(PROGRESS, 1);
         do {
             InningsCalculator calculator = inningsCalculator;
