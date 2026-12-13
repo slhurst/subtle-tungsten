@@ -437,7 +437,7 @@ public final class CareerEngine {
     public Conditions conditionsOf(Career career, Fixture fixture) {
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
         MatchType type = FixtureSetup.matchType(fixture.format());
-        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        int groundOwner = Clubs.groundOwner(fixture);
         return new Conditions(type, simulator.weatherOf(type, seed), FixtureSimulator.surfaceOf(
                 new Clubs(repository, career).ground(groundOwner).pitchLeaning(), seed));
     }
@@ -504,7 +504,7 @@ public final class CareerEngine {
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
         FixtureSide home = side(clubs, fixture.homeClubId(), own.homeXi(), own.homeKeeper(), everyone);
         FixtureSide away = side(clubs, fixture.awayClubId(), own.awayXi(), own.awayKeeper(), everyone);
-        int groundOwner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
+        int groundOwner = Clubs.groundOwner(fixture);
         return FixtureSetup.of(fixture, home, away, clubs.ground(groundOwner).pitchLeaning(),
                 FixtureSimulator.seedFor(career.seed(), fixture.id())).withGround(clubs.venue(fixture));
     }

@@ -58,7 +58,7 @@ public final class Clubs {
      * @return the club's ground now, which building changes, or the cup's headquarters for club 0
      */
     public Ground ground(int clubId) {
-        if (clubId == 0) {
+        if (clubId == ClubRepository.HEADQUARTERS) {
             return repository.headquarters();
         }
         if (amateur(clubId)) {
@@ -69,12 +69,19 @@ public final class Clubs {
     }
 
     /**
+     * @return whose ground a fixture is played at: the home club's, or {@link ClubRepository#HEADQUARTERS} for a
+     * fixture at a neutral venue
+     */
+    public static int groundOwner(Fixture fixture) {
+        return fixture.neutralVenue() ? ClubRepository.HEADQUARTERS : fixture.homeClubId();
+    }
+
+    /**
      * @return the ground a fixture is played at, as its match keeps it: the home club's, or the cup's headquarters,
      * which belongs to neither side, for a fixture at a neutral venue
      */
     public MatchGround venue(Fixture fixture) {
-        int owner = fixture.neutralVenue() ? 0 : fixture.homeClubId();
-        Ground ground = ground(owner);
+        Ground ground = ground(groundOwner(fixture));
         return new MatchGround(ground.name(), Boundary.round(ground.boundaryMetres()),
                 fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(fixture.homeClubId()));
     }

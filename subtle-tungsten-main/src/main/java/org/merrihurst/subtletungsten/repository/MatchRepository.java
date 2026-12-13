@@ -121,8 +121,9 @@ public class MatchRepository {
         // Before anything else that can fail, so that the id is reserved whatever is wrong with the rest
         clientMatches.idCreator.accumulateAndGet(stored.matchId(), Math::max);
         if (!MatchMapper.reads(stored.formatVersion())) {
-            logger.warn("Skipping client {}'s saved match {}, which is in format {}, not {}. It's left in the store",
-                    stored.clientId(), stored.matchId(), stored.formatVersion(), MatchMapper.FORMAT_VERSION);
+            logger.warn("Skipping client {}'s saved match {}, which is in format {}, which can't be read (the newest is {}). "
+                    + "It's left in the store", stored.clientId(), stored.matchId(), stored.formatVersion(),
+                    MatchMapper.FORMAT_VERSION);
             return;
         }
         try {
