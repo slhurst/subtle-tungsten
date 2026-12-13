@@ -18,6 +18,14 @@ public enum TransferWindow {
         return week == MID_SEASON_CLOSES;
     }
 
+    /**
+     * @return the window that's open in the week, or else the last to have been open, the pre-season one's until the
+     *         mid-season one opens
+     */
+    public static TransferWindow latest(int week) {
+        return week >= MID_SEASON_OPENS ? MID_SEASON : PRE_SEASON;
+    }
+
     public static Optional<TransferWindow> at(int week) {
         if (week <= 0) {
             return Optional.of(PRE_SEASON);

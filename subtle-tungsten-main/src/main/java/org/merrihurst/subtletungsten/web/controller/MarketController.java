@@ -53,12 +53,13 @@ public class MarketController {
      * A player in a search's results, with each of his abilities as his own page has them, so that players can be
      * compared without opening each.
      *
-     * @param keeping how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
+     * @param keeping  how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
+     * @param interest what the user's scouts make of his interest in joining, which may be wrong
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                         int batting, int bowling, String bowlingType, Integer keeping, int potential, String club,
-                        boolean freeAgent, String contract, String value, String asking, String wage, boolean bars,
-                        String barred) {
+                        boolean freeAgent, String contract, String value, String asking, String wage,
+                        String interest) {
     }
 
     /**
@@ -211,7 +212,7 @@ public class MarketController {
                 l.club() == null ? "" : l.club(),
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
-                l.barred().isPresent(), l.barred().orElse(""));
+                l.interest().label());
     }
 
     private List<Approach> approaches(Career career) {

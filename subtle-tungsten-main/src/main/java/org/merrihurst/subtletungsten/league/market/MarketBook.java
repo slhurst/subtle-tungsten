@@ -26,6 +26,11 @@ import java.util.Optional;
 public final class MarketBook {
     private static final double[] DEFAULT_TYPICAL = {75, 68, 62, 57, 45};
 
+    /**
+     * The {@linkplain #willingness willingness} of anyone to join the top division, which nobody turns down.
+     */
+    public static final double ANY_WILLINGNESS = 100;
+
     private final int season;
     private final int week;
     private final Map<Integer, LeaguePlayer> players = new LinkedHashMap<>();
@@ -322,27 +327,41 @@ public final class MarketBook {
      * where they are. It depends only on the facts, so asking again gets the same answer.
      */
     public Optional<String> unwilling(int playerId, int clubId) {
-        LeaguePlayer player = player(playerId);
-        Division destination = club(clubId).division();
+        if (willingness(playerId, clubId) >= 0) {
+            return Optional.empty();
+        }
         Contract contract = contracts.get(playerId);
         Division current = contract == null ? null : club(contract.clubId()).division();
-        if (destination.tier() == 1) {
-            return Optional.empty();
-        }
-        // Older players settle for less, and those without a club, or staying put, are easier to please
-        int margin = player.age() >= 33 ? 16 : player.age() >= 30 ? 12 : 8;
-        boolean dropping = current != null && destination.tier() > current.tier();
-        if (!dropping) {
-            margin += 6;
-        }
-        if (PlayerValuation.ability(player.player()) - typicalAbility(destination) <= margin) {
-            return Optional.empty();
-        }
-        if (!dropping) {
+        if (!dropping(current, club(clubId).division())) {
             return Optional.of("They want to play at a higher level");
         }
-        return Optional.of(current.professional() && !destination.professional()
+        return Optional.of(current.professional() && !club(clubId).division().professional()
                 ? "They won't go part-time" : "They won't drop a division");
+    }
+
+    /**
+     * How far a player is from refusing a club: how much better than its division's typical player he could be and
+     * still join, less how much better he is. He'll join at 0 or more, and the further from 0 the surer his answer,
+     * which is what a scout's impression of him can be wrong about.
+     */
+    public double willingness(int playerId, int clubId) {
+        Division destination = club(clubId).division();
+        if (destination.tier() == 1) {
+            return ANY_WILLINGNESS;
+        }
+        LeaguePlayer player = player(playerId);
+        Contract contract = contracts.get(playerId);
+        Division current = contract == null ? null : club(contract.clubId()).division();
+        // Older players settle for less, and those without a club, or staying put, are easier to please
+        int margin = player.age() >= 33 ? 16 : player.age() >= 30 ? 12 : 8;
+        if (!dropping(current, destination)) {
+            margin += 6;
+        }
+        return margin - (PlayerValuation.ability(player.player()) - typicalAbility(destination));
+    }
+
+    private static boolean dropping(Division current, Division destination) {
+        return current != null && destination.tier() > current.tier();
     }
 
     /**

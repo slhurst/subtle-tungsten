@@ -82,10 +82,11 @@ public final class UserMarket {
      * @param club   the club that has him, or {@code null} for a free agent
      * @param asking the fee his club wants, or 0 for a free agent
      * @param wage   the wage he asks of the user's club
-     * @param barred why he won't join the user's club, if he won't
+     * @param barred   why he won't join the user's club, if he won't, which the user isn't told until they ask him
+     * @param interest what the user's scouts think of his interest in joining, which is what the user is told
      */
     public record Listing(LeaguePlayer player, Role role, int ability, Integer clubId, String club, Contract contract,
-                          long value, long asking, long wage, Optional<String> barred) {
+                          long value, long asking, long wage, Optional<String> barred, Scouting.Interest interest) {
     }
 
     /**
@@ -227,21 +228,21 @@ public final class UserMarket {
         return found.stream().sorted(Comparator.comparingInt(Candidate::rank).reversed()
                         .thenComparing(Comparator.comparingInt(Candidate::ability).reversed())
                         .thenComparingInt(c -> c.player().id())).limit(limit)
-                .map(c -> listing(book, c.player(), me)).toList();
+                .map(c -> listing(career, book, c.player(), me)).toList();
     }
 
     public Listing listing(Career career, int playerId) {
         MarketBook book = open(career);
-        return listing(book, book.player(playerId), club(career));
+        return listing(career, book, book.player(playerId), club(career));
     }
 
-    private Listing listing(MarketBook book, LeaguePlayer player, int me) {
+    private Listing listing(Career career, MarketBook book, LeaguePlayer player, int me) {
         Optional<Contract> contract = book.contract(player.id());
         Integer club = contract.map(Contract::clubId).orElse(null);
         return new Listing(player, Role.of(player.player()), PlayerValuation.ability(player.player()), club,
                 club == null ? null : repository.club(club).name(), contract.orElse(null), book.value(player.id()),
                 club == null ? 0 : book.askingPrice(player.id()), book.demand(player.id(), me).annualWage(),
-                book.unwilling(player.id(), me));
+                book.unwilling(player.id(), me), Scouting.impression(career, book, player.id(), me));
     }
 
     /**
