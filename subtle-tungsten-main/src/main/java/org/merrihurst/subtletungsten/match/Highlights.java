@@ -6,12 +6,13 @@ import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.Match;
-import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -66,8 +67,12 @@ public class Highlights {
         List<Pick> all = picks(moments);
         List<Pick> let = all.stream().filter(p -> threshold.lets(p.moment())).toList();
         List<Pick> chosen = heaviest(let.size() < FEWEST ? heaviest(all, FEWEST) : let, MOST);
-        return chosen.stream().map(p -> describe(match, p.innings(), p.over(), p.delivery(),
-                moments.get(p.innings()).get(p.over())).withoutScript()).toList();
+        // Two picks of one over are described together, as an over is described whole
+        Map<List<Integer>, List<MatchState.Ball>> overs = new HashMap<>();
+        return chosen.stream().map(p -> highlight(match, p.innings(), p.over(), p.delivery(),
+                overs.computeIfAbsent(List.of(p.innings(), p.over()),
+                        _ -> over(match, p.innings(), p.over(), moments.get(p.innings()).get(p.over())))
+                        .get(p.delivery())).withoutScript()).toList();
     }
 
     /**
@@ -84,13 +89,13 @@ public class Highlights {
         boolean bowled = innings >= 1 && innings <= moments.size()
                 && over >= 1 && over <= moments.get(innings - 1).size()
                 && delivery >= 1 && delivery <= moments.get(innings - 1).get(over - 1).size();
-        Highlight highlight = !bowled ? null
-                : describe(match, innings - 1, over - 1, delivery - 1, moments.get(innings - 1).get(over - 1));
-        if (highlight == null || !highlight.scripted()) {
+        MatchState.Ball ball = !bowled ? null
+                : over(match, innings - 1, over - 1, moments.get(innings - 1).get(over - 1)).get(delivery - 1);
+        if (ball == null || ball.moment() == null || ball.moment().script() == null) {
             throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "Match " + matchId + " has no moment to play at "
                     + "innings " + innings + ", over " + over + ", delivery " + delivery);
         }
-        return highlight;
+        return highlight(match, innings - 1, over - 1, delivery - 1, ball);
     }
 
     private Match finished(UUID clientId, long matchId) {
@@ -141,23 +146,25 @@ public class Highlights {
     }
 
     /**
-     * @param innings  which innings, counting from 0, as {@code over} and {@code delivery} do
-     * @param inOver   the moment each of the over's deliveries is
-     * @return the ball as a highlight, with its script if it has one, or {@code null} if it isn't a moment
+     * @param innings which innings, counting from 0, as {@code over} does
+     * @param inOver  the moment each of the over's deliveries is
+     * @return the over's balls as the innings page was sent them, each moment with its script if it has one
      */
-    private static Highlight describe(Match match, int innings, int over, int delivery,
-                                      List<Optional<Moment>> inOver) {
-        Innings played = match.inningses().get(innings);
-        MatchState.Ball ball = MatchService.locked(played,
-                () -> InningsView.overBalls(match, innings + 1, over, inOver)).get(delivery);
+    private static List<MatchState.Ball> over(Match match, int innings, int over, List<Optional<Moment>> inOver) {
+        return MatchService.locked(match.inningses().get(innings),
+                () -> InningsView.overBalls(match, innings + 1, over, inOver));
+    }
+
+    /**
+     * @param innings which innings, counting from 0, as {@code over} and {@code delivery} do
+     * @param ball    the ball there, which is a moment
+     */
+    private static Highlight highlight(Match match, int innings, int over, int delivery, MatchState.Ball ball) {
         MatchState.Moment moment = ball.moment();
-        if (moment == null) {
-            return null;
-        }
         return new Highlight(innings + 1, over + 1, delivery + 1, inningsName(innings + 1),
-                played.getBattingTeam().name(), (ball.over() - 1) + "." + ball.ball(), ball.bowler(), ball.batter(),
-                outcome(ball), ball.runs() + "/" + ball.wickets(), title(Moment.Kind.valueOf(moment.kind())),
-                moment.script() != null, moment);
+                match.inningses().get(innings).getBattingTeam().name(), (ball.over() - 1) + "." + ball.ball(),
+                ball.bowler(), ball.batter(), outcome(ball), ball.runs() + "/" + ball.wickets(),
+                title(Moment.Kind.valueOf(moment.kind())), moment.script() != null, moment);
     }
 
     static String inningsName(int number) {

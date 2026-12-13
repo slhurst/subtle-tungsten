@@ -54,11 +54,11 @@ public class MainController {
 
     public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
                           MatchSetup matchSetup, Highlights highlights) {
-        this.highlights = highlights;
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
         this.matchSetup = matchSetup;
+        this.highlights = highlights;
     }
 
     /**
@@ -417,6 +417,7 @@ public class MainController {
         List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
         String saveWarning = matchService.saveWarning(clientId, matchId);
         if (result != null) {
+            // A match with a result is over, so its highlights aren't refused
             return PageModel.view("endMatch", new EndMatchPage(scorecards, match.matchId, saveWarning,
                     AfterInningsPage.result(m, result, scorecards), elsewhere,
                     HighlightsPanel.of(highlights.reel(clientId, matchId, MomentThreshold.DEFAULT))), model);
