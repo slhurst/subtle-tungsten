@@ -89,6 +89,18 @@ class FixtureSimulatorTest {
     }
 
     @Test
+    void aShortRopeChangesHowItPlaysThoughItsNeitherSides() {
+        FixtureSetup neutral = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        MatchGround small = new MatchGround("The Rec", Boundary.round(62), OptionalLong.empty());
+
+        FixtureSimulator.Simulation atSmall = simulator.simulate(neutral.withGround(small));
+        FixtureSimulator.Simulation atNeutral = simulator.simulate(neutral);
+
+        assertEquals(small, atSmall.match().ground());
+        assertNotEquals(atNeutral.match().inningses().toString(), atSmall.match().inningses().toString());
+    }
+
+    @Test
     void aFixturesGroundIsTheHomeClubsOrNeitherSides() {
         FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
         MatchGround visitors = new MatchGround("Essex's ground", Boundary.round(70),

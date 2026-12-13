@@ -8,7 +8,8 @@ import org.springframework.stereotype.Component;
 /**
  * For testing: every ball takes a wicket, whatever the batter's approach or the field. The field only decides how: a
  * field that takes more wickets than the standard one does it with the catchers it adds (see
- * {@link FieldOdds#relative}), and any other is bowled through.
+ * {@link FieldOdds#relative}), and any other is bowled through. The ground changes nothing here, as its boundary only
+ * moves catches in the deep, and every ball is out however far away the rope is.
  */
 @Component
 @Profile("wicketOnly")

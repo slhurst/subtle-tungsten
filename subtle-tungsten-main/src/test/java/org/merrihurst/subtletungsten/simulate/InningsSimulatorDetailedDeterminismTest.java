@@ -11,7 +11,8 @@ import java.util.concurrent.ExecutionException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Like {@link InningsSimulatorDeterminismTest}, for the detailed mode: pitches drawn, and every ball aimed and landed.
+ * Like {@link InningsSimulatorDeterminismTest}, for the detailed mode: pitches and grounds drawn, and every ball aimed
+ * and landed.
  * As there, if the numbers are still sensible cricket it's OK to update them.
  */
 @SpringBootTest
@@ -34,16 +35,16 @@ class InningsSimulatorDetailedDeterminismTest {
 
     @Test
     void testInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.TEST, 346.38, 102.73, 532, 107, 60.354);
+        assertResults(MatchType.TEST, 336.9, 100.58, 536, 104, 60.252);
     }
 
     @Test
     void fiftyOverInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.FIFTY_OVER, 308.17, 47.68, 460, 68, 63.626);
+        assertResults(MatchType.FIFTY_OVER, 298.49, 46.98, 433, 66, 63.368);
     }
 
     @Test
     void twentyOverInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.TWENTY_OVER, 164.93, 19.62, 234, 71, 64.845);
+        assertResults(MatchType.TWENTY_OVER, 167.98, 19.67, 228, 76, 65.044);
     }
 }

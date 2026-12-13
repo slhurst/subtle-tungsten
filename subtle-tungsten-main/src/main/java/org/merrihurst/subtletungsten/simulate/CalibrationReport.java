@@ -1,11 +1,14 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
@@ -29,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -44,11 +48,63 @@ import java.util.Set;
  * @param landings     where the balls landed, which has no balls in it unless that was modelled
  * @param fields       what came of the balls bowled to each preset, which is empty unless fields were set. Captains pick
  *                     presets to suit the situation, so these say as much about when a field is set as what it does
+ * @param byBoundary   what came of the innings at grounds of each size
  */
 public record CalibrationReport(MatchType matchType, int innings, List<Batting> batting, List<Bowling> bowling,
                                 Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns,
                                 int extras, int wides, int deliveries, Landings landings,
-                                Map<FieldPreset, Bowled> fields) {
+                                Map<FieldPreset, Bowled> fields, Map<BoundaryBand, AtGrounds> byBoundary) {
+
+    /**
+     * How far away the rope was, by its average distance. The bands are about the sizes {@code docs/grounds.md} sets
+     * its targets at: 62 metres, the reference ground's 68 and 75.
+     */
+    public enum BoundaryBand {
+        /** Under 65 metres. */
+        SHORT,
+        /** From 65 to 71 metres, the reference ground's among them. */
+        MIDDLE,
+        /** Over 71 metres. */
+        LONG;
+
+        public static BoundaryBand of(Boundary boundary) {
+            double metres = boundary.meanM();
+            return metres < 65 ? SHORT : metres <= 71 ? MIDDLE : LONG;
+        }
+    }
+
+    /**
+     * What came of the innings played at grounds of one size.
+     *
+     * @param deepCatches catches taken by a fielder standing in the deep, which are only known for balls bowled to a
+     *                    field that was set
+     */
+    public record AtGrounds(int innings, int runs, int wickets, int fours, int sixes, int deepCatches) {
+        public double foursPerInnings() {
+            return ratio(fours, innings);
+        }
+
+        public double sixesPerInnings() {
+            return ratio(sixes, innings);
+        }
+
+        public double deepCatchesPerInnings() {
+            return ratio(deepCatches, innings);
+        }
+
+        public double runsPerInnings() {
+            return ratio(runs, innings);
+        }
+
+        public double runsPerWicket() {
+            return ratio(runs, wickets);
+        }
+
+        private AtGrounds plus(AtGrounds other) {
+            return new AtGrounds(innings + other.innings, runs + other.runs, wickets + other.wickets,
+                    fours + other.fours, sixes + other.sixes, deepCatches + other.deepCatches);
+        }
+    }
 
     /**
      * What came of the balls bowled to a field.
@@ -182,17 +238,20 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
     }
 
     /**
-     * For innings on pitches without features.
+     * For innings on pitches without features at the reference ground.
      */
     public static CalibrationReport of(List<Innings> completed) {
-        return of(completed, Collections.nCopies(completed.size(), PitchSurface.NEUTRAL));
+        return of(completed, Collections.nCopies(completed.size(), PitchSurface.NEUTRAL),
+                Collections.nCopies(completed.size(), Boundary.REFERENCE));
     }
 
     /**
-     * @param completed finished innings, all of the same match type
-     * @param surfaces  the pitch each was played on, in the same order
+     * @param completed  finished innings, all of the same match type
+     * @param surfaces   the pitch each was played on, in the same order
+     * @param boundaries the boundary each was played within, in the same order
      */
-    public static CalibrationReport of(List<Innings> completed, List<PitchSurface> surfaces) {
+    public static CalibrationReport of(List<Innings> completed, List<PitchSurface> surfaces,
+                                       List<Boundary> boundaries) {
         if (completed.isEmpty()) {
             throw new IllegalArgumentException("There are no innings to report on");
         }
@@ -269,7 +328,47 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         bowling.forEach((name, t) -> bowlers.add(new Bowling(name, t.balls, t.runs, t.wickets)));
         return new CalibrationReport(completed.getFirst().getMatchType(), completed.size(), List.copyOf(batters),
                 List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, wides, deliveries,
-                landings(completed, surfaces), fields(completed));
+                landings(completed, surfaces), fields(completed), byBoundary(completed, boundaries));
+    }
+
+    private static Map<BoundaryBand, AtGrounds> byBoundary(List<Innings> completed, List<Boundary> boundaries) {
+        Map<BoundaryBand, AtGrounds> bands = new EnumMap<>(BoundaryBand.class);
+        for (int i = 0; i < completed.size(); i++) {
+            Innings innings = completed.get(i);
+            int runs = 0;
+            int wickets = 0;
+            int fours = 0;
+            int sixes = 0;
+            int deepCatches = 0;
+            int index = 0;
+            for (Over over : innings.getOvers()) {
+                for (BallResult ball : over.ballResults()) {
+                    Optional<FieldSetting> field = innings.fieldAt(index++);
+                    runs += ball.runs();
+                    fours += ball.batterRuns() == 4 ? 1 : 0;
+                    sixes += ball.batterRuns() == 6 ? 1 : 0;
+                    if (ball.wicket()) {
+                        wickets++;
+                        if (field.isPresent() && caughtInTheDeep(ball, field.get(), innings, over)) {
+                            deepCatches++;
+                        }
+                    }
+                }
+            }
+            bands.merge(BoundaryBand.of(boundaries.get(i)),
+                    new AtGrounds(1, runs, wickets, fours, sixes, deepCatches), AtGrounds::plus);
+        }
+        return bands;
+    }
+
+    /**
+     * Whether a ball was caught by a fielder in the deep, by where the field had them: it places its fielders as
+     * {@code Fielding} does, so this is where the catcher stood.
+     */
+    private static boolean caughtInTheDeep(BallResult ball, FieldSetting field, Innings innings, Over over) {
+        return ball.wicketType() == WicketType.CAUGHT && ball.fielder() != null
+                && FieldPlacement.of(field.field(), innings.getBowlingTeam(), over.bowler()).positionOf(ball.fielder())
+                .map(at -> at.depth() == Depth.DEEP).orElse(false);
     }
 
     /**
@@ -421,6 +520,12 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
             line(out, "%n%-16s%10s%8s%8s%8s%8s", "Field", "Balls", "Wickets", "B/W", "Econ", "4s/6s%");
             fields.forEach((preset, b) -> line(out, "%-16s%10d%8d%8s%8s%8s", preset.label(), b.balls(), b.wickets(),
                     figure(b.ballsPerWicket()), figure(b.economy()), figure(b.boundaryShare())));
+        }
+        if (byBoundary.size() > 1) {
+            line(out, "%n%-16s%10s%8s%8s%8s%8s%8s", "Boundary", "Innings", "Runs", "R/W", "4s", "6s", "Deep ct");
+            byBoundary.forEach((band, g) -> line(out, "%-16s%10d%8s%8s%8s%8s%8s", band, g.innings(),
+                    figure(g.runsPerInnings()), figure(g.runsPerWicket()), figure(g.foursPerInnings()),
+                    figure(g.sixesPerInnings()), figure(g.deepCatchesPerInnings())));
         }
         if (landings.balls() > 0) {
             line(out, "%nLanded on target: %.1f%%", landings.onTargetShare());

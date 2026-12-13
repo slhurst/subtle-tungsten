@@ -34,7 +34,8 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
      * batting side, the keeper still decides how many byes get through, and the format still shapes how wickets fall
      * (see {@link DismissalMix}). A field other than the standard one trades wickets, runs and boundaries against it
      * as it does there, judged against the usual spread of shots since the landing doesn't count (see
-     * {@link FieldOdds#relative}); the standard field changes nothing.
+     * {@link FieldOdds#relative}); the standard field changes nothing. The ground's boundary changes the 4s, the 6s and
+     * the catches in the deep as it does there, against the usual spread of shots too (see {@link GroundOdds}).
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {
@@ -53,16 +54,19 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
                 delivery.pressure());
         // Every factor is exactly 1 for the standard field, so its balls draw and score exactly as before fields counted
         BallOdds.Approach field = FieldOdds.relative(delivery);
-        BallOdds.Approach scoring = approach.withField(field);
+        // So is every factor for the reference ground, which is what other grounds are measured against
+        GroundOdds ground = GroundOdds.of(delivery);
+        BallOdds.Approach scoring = approach.withField(field).withField(ground.scoring());
+        DismissalMix mix = DismissalMix.of(bowler.bowlingAttributes().style(), aggression, delivery.pitch(), matchType,
+                AttributeBasedBallCalculator.NEW_BALL_OVERS);
+        double catches = field.wicketFactor() * ground.wickets(mix, delivery);
 
         Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), delivery.keeping());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, edge, scoring);
         }
-        return switch (odds.wicket(random, edge, approach, field.wicketFactor())) {
-            case OUT -> wicket(random, batter, DismissalMix.of(bowler.bowlingAttributes().style(), aggression,
-                    delivery.pitch(), matchType, AttributeBasedBallCalculator.NEW_BALL_OVERS)
-                    .withFewerCatches(field.wicketFactor()));
+        return switch (odds.wicket(random, edge, approach, catches)) {
+            case OUT -> wicket(random, batter, mix.withFewerCatches(catches));
             case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
             case NOT_OUT -> new BallResult(odds.runs(random, edge, scoring), false, batter, null);
         };

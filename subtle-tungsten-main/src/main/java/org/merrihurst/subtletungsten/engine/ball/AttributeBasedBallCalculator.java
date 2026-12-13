@@ -65,6 +65,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     overs' field fewer runs (see {@link BallOdds#inPhase})</li>
  *     <li>a field other than the standard one trades wickets, runs and boundaries against it, by how well each covers
  *     where a ball of this line and length is hit (see {@link FieldOdds})</li>
+ *     <li>a short boundary gives more 4s and many more 6s, and fewer catches in the deep, and a long one the reverse
+ *     (see {@link GroundOdds})</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
  *     {@link BallOdds#extra})</li>
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
@@ -77,7 +79,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  * accuracy and movement), bowling at their style's typical
  * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in
  * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any
- * {@link InningsPhase phase} (so in a Test, or when no phase is given) to the standard field, gets the same odds as
+ * {@link InningsPhase phase} (so in a Test, or when no phase is given) to the standard field at the
+ * {@link GroundEffect#NEUTRAL reference ground}, gets the same odds as
  * from {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
  * probability-based calculator ignores phases, so in a limited-overs match the two differ by the phase's field.
  */
@@ -297,8 +300,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
         BallOdds.Approach field = FieldOdds.of(delivery);
+        GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))
-                .withField(new BallOdds.Approach(1, 1, landing.boundaryFactor()));
+                .withField(new BallOdds.Approach(1, 1, landing.boundaryFactor())).withField(ground.scoring());
         // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
         double running = BallOdds.running(batting, partner);
@@ -306,17 +310,30 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         DismissalMix mix = landing.applyTo(DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         BallOdds.Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
+        // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
+        double catches = field.wicketFactor() * groundWickets(ground, mix, delivery);
 
         Extra extra = odds.extra(random, bowling, delivery.keeping(), landing.wide());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }
-        return switch (odds.wicket(random, survivalEdge, survival, field.wicketFactor())) {
-            case OUT -> wicket(random, batter,
-                    mix.withRunOuts(runOutRisk).withFewerCatches(field.wicketFactor()));
+        return switch (odds.wicket(random, survivalEdge, survival, catches)) {
+            case OUT -> wicket(random, batter, mix.withRunOuts(runOutRisk).withFewerCatches(catches));
             case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
             case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring, running), false, batter, null);
         };
+    }
+
+    /**
+     * What the ground multiplies the chance of a wicket by, through the catches in the deep: the caught share of this
+     * mix, times the share of those the field would take in the deep where the shot goes (see
+     * {@link FieldOdds#caughtInTheDeep}). The reference ground's is exactly 1, without working out the rest.
+     */
+    private static double groundWickets(GroundOdds ground, DismissalMix mix, Delivery delivery) {
+        if (ground.deepCatchFactor() == 1) {
+            return 1;
+        }
+        return ground.wickets(mix.caught() / DismissalMix.COMMON_ROLLS * FieldOdds.caughtInTheDeep(delivery));
     }
 
     /**

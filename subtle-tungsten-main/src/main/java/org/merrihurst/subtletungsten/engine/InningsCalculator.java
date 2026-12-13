@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -46,17 +47,20 @@ public class InningsCalculator {
 
     private final OptionalLong homeTeamId;
 
+    private final GroundEffect ground;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null, null, OptionalLong.empty());
+        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
-                              OptionalLong homeTeamId) {
+                              OptionalLong homeTeamId, GroundEffect ground) {
         this.overCalculator = overCalculator;
         this.landingOn = landingOn;
         this.fieldsFor = fieldsFor;
         this.homeTeamId = homeTeamId;
+        this.ground = ground;
     }
 
     /**
@@ -64,7 +68,8 @@ public class InningsCalculator {
      * isn't modelled
      */
     public InningsCalculator on(PitchInPlay pitch) {
-        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId);
+        return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
+                ground);
     }
 
     /**
@@ -73,17 +78,28 @@ public class InningsCalculator {
      * Without it, no field is set, so the sides have the standard field throughout
      */
     public InningsCalculator settingFields(MatchStage stage) {
-        return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId);
+        return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
+                ground);
     }
 
     /**
      * @return a calculator for a match played at this ground. A side at its own ground knows it: its bowlers know
      * where the pitch's hidden patches are, and bowl a little better than at a ground that's neither side's, while
-     * the visitors' bowl a little worse (see {@link MatchMinds#homeEdge}). Without it, the ground is neither side's
+     * the visitors' bowl a little worse (see {@link MatchMinds#homeEdge}). Its rope changes the odds (see
+     * {@link GroundEffect}). Without it, the ground is neither side's, and the reference ground
      */
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
-                Objects.requireNonNull(ground, "ground").homeTeamId());
+                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground));
+    }
+
+    /**
+     * @return a calculator that plays at a ground with this rope, which is neither side's. Without it, the innings is
+     * played at the reference ground, as every innings was before grounds differed
+     */
+    public InningsCalculator at(GroundEffect ground) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
+                Objects.requireNonNull(ground, "ground"));
     }
 
     /**
@@ -330,7 +346,7 @@ public class InningsCalculator {
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD)));
+                            .orElse(FieldEffect.STANDARD), ground));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

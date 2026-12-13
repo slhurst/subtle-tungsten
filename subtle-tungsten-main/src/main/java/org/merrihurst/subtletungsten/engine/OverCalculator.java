@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
@@ -135,7 +136,7 @@ public class OverCalculator {
             }
             BallResult ballResult = ballCalculator.calculateBall(delivery);
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler, conditions.field(),
-                    trajectory, towards);
+                    trajectory, towards, conditions.ground());
             ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
                     .withNonStriker(nonStriker)
                     .withTrajectory(trajectory);
@@ -272,14 +273,16 @@ public class OverCalculator {
      * @param landingOn   the pitch the balls are landed on, or {@code null} not to model where they land
      * @param end         the end the over is bowled towards, so the one its balls land at
      * @param field       the field the (part-)over is bowled to
+     * @param ground      the ground the match is played at
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
-                             End end, FieldEffect field) {
+                             End end, FieldEffect field, GroundEffect ground) {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
-         * with the odds as in a Test, to the standard field, and with no reviews or modelled landings. The
+         * with the odds as in a Test, to the standard field at the reference ground, and with no reviews or modelled
+         * landings. The
          * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the
          * bowler is are up to the {@code minds}.
          */
@@ -288,27 +291,27 @@ public class OverCalculator {
                                     MatchMinds minds) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
                     Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B,
-                    FieldEffect.STANDARD);
+                    FieldEffect.STANDARD, GroundEffect.NEUTRAL);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field);
+                    weather, phase, reviews, landingOn, end, field, ground);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field);
+                    weather, phase, reviews, landingOn, end, field, ground);
         }
 
         public Conditions withReviews(Reviews reviews) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field);
+                    weather, phase, reviews, landingOn, end, field, ground);
         }
 
         public Conditions withLandingOn(PitchInPlay landingOn, End end) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field);
+                    weather, phase, reviews, landingOn, end, field, ground);
         }
 
         /**
@@ -317,7 +320,12 @@ public class OverCalculator {
          */
         public Conditions withField(FieldEffect field) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field);
+                    weather, phase, reviews, landingOn, end, field, ground);
+        }
+
+        public Conditions withGround(GroundEffect ground) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field, ground);
         }
 
         /**
@@ -338,7 +346,8 @@ public class OverCalculator {
             PlayerMind batter = minds.batting().mind(striker);
             double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
-                    ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null);
+                    ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
+                    ground);
         }
 
         public Conditions {
@@ -353,6 +362,7 @@ public class OverCalculator {
             Objects.requireNonNull(reviews, "reviews");
             Objects.requireNonNull(end, "end");
             Objects.requireNonNull(field, "field");
+            Objects.requireNonNull(ground, "ground");
         }
     }
 

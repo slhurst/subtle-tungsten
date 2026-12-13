@@ -5,7 +5,9 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
@@ -226,5 +228,24 @@ class FieldOddsTest {
             wickets += ball.wicket() ? 1 : 0;
         }
         return wickets;
+    }
+
+    @Test
+    void onlyADeepFielderWhereTheShotGoesTakesCatchesInTheDeep() {
+        Delivery ball = Delivery.of(Players.named("Bowler").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST)
+                .build(), Players.named("Batter").bowling(5).build(), MatchType.TEST)
+                .withField(FieldEffect.of(Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP, Position.GULLY,
+                        Position.POINT, Position.COVER, Position.MID_OFF, Position.MID_ON, Position.LONG_LEG,
+                        Position.DEEP_SQUARE_LEG)));
+        assertEquals(0, FieldOdds.caughtInTheDeep(ball.withTowards(Zone.COVER)));
+        double aimed = FieldOdds.caughtInTheDeep(ball.withTowards(Zone.SQUARE_LEG));
+        double unaimed = FieldOdds.caughtInTheDeep(ball);
+        assertTrue(aimed > unaimed && unaimed > 0, aimed + " vs " + unaimed);
+        // Never more than the catches the keeper and the bowler leave
+        assertTrue(aimed < 0.75 * 0.95);
+        assertEquals(unaimed, FieldOdds.caughtInTheDeepUsually(ball.withTowards(Zone.SQUARE_LEG)), 1e-9);
+        // With no field set, it's the standard field's deep fielders that count
+        assertTrue(FieldOdds.caughtInTheDeepUsually(ball.withField(FieldEffect.STANDARD)
+                .withPhase(InningsPhase.DEATH_OVERS)) > 0);
     }
 }

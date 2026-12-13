@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -22,6 +23,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -208,6 +211,44 @@ class CalibrationReportTest {
             // land that moves them far shows here before the extras do
             assertEquals(1, detailed.widesPerHundred() / neutral.widesPerHundred(), 0.3, matchType + " wides");
         }
+    }
+
+    @Test
+    void neutralInningsAreAllAtTheReferenceGround() throws ExecutionException, InterruptedException {
+        CalibrationReport report = simulate(MatchType.TWENTY_OVER).report();
+
+        assertEquals(Set.of(CalibrationReport.BoundaryBand.MIDDLE), report.byBoundary().keySet());
+        assertEquals(200, report.byBoundary().get(CalibrationReport.BoundaryBand.MIDDLE).innings());
+        assertEquals(0, report.byBoundary().get(CalibrationReport.BoundaryBand.MIDDLE).deepCatches(),
+                "with no field set, nobody is known to be in the deep");
+        assertFalse(report.format().contains("Deep ct"));
+    }
+
+    @Test
+    void detailedInningsReportEachSizeOfGround() throws ExecutionException, InterruptedException {
+        CalibrationReport report = inningsSimulator.detailedAnalysis(300, MatchType.TWENTY_OVER,
+                InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND).report();
+        Map<CalibrationReport.BoundaryBand, CalibrationReport.AtGrounds> bands = report.byBoundary();
+
+        assertEquals(EnumSet.allOf(CalibrationReport.BoundaryBand.class), bands.keySet());
+        assertEquals(300, bands.values().stream().mapToInt(CalibrationReport.AtGrounds::innings).sum());
+        assertEquals(report.runs(), bands.values().stream().mapToInt(CalibrationReport.AtGrounds::runs).sum());
+        assertEquals(report.wickets(), bands.values().stream().mapToInt(CalibrationReport.AtGrounds::wickets).sum());
+        CalibrationReport.AtGrounds shortGrounds = bands.get(CalibrationReport.BoundaryBand.SHORT);
+        CalibrationReport.AtGrounds longGrounds = bands.get(CalibrationReport.BoundaryBand.LONG);
+        assertTrue(shortGrounds.sixesPerInnings() > longGrounds.sixesPerInnings());
+        assertTrue(shortGrounds.deepCatchesPerInnings() < longGrounds.deepCatchesPerInnings());
+        assertTrue(shortGrounds.foursPerInnings() > 0 && shortGrounds.runsPerWicket() > 0);
+        assertTrue(report.format().contains("Deep ct"));
+    }
+
+    @Test
+    void groundsAreBandedByTheirRope() {
+        assertEquals(CalibrationReport.BoundaryBand.SHORT, CalibrationReport.BoundaryBand.of(Boundary.round(64.9)));
+        assertEquals(CalibrationReport.BoundaryBand.MIDDLE, CalibrationReport.BoundaryBand.of(Boundary.round(65)));
+        assertEquals(CalibrationReport.BoundaryBand.MIDDLE, CalibrationReport.BoundaryBand.of(Boundary.REFERENCE));
+        assertEquals(CalibrationReport.BoundaryBand.MIDDLE, CalibrationReport.BoundaryBand.of(Boundary.round(71)));
+        assertEquals(CalibrationReport.BoundaryBand.LONG, CalibrationReport.BoundaryBand.of(Boundary.round(71.5)));
     }
 
     @Test
