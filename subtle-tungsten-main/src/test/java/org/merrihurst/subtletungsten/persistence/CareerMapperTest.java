@@ -95,6 +95,18 @@ class CareerMapperTest {
         }
     }
 
+    @Test
+    void aCareerSavedBeforeGroundspeopleIsGivenItsOwn() throws Exception {
+        Career career = Worlds.founded();
+        tools.jackson.databind.node.ObjectNode tree = (tools.jackson.databind.node.ObjectNode)
+                tools.jackson.databind.json.JsonMapper.builder().build().readTree(json(CareerMapper.encode(career)));
+        tree.remove("groundstaff");
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 2, gzip(tree.toString())));
+        // Given just as a new career is, from the career's own seed
+        assertEquals(career.groundstaff(), read.groundstaff());
+        assertFalse(read.groundstaff().people().isEmpty());
+    }
+
     private static String json(StoredSnapshot snapshot) throws Exception {
         try (var in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(
                 java.util.Base64.getDecoder().decode(snapshot.data())))) {

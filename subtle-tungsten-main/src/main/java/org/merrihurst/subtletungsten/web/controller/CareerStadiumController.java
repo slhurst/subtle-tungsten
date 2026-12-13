@@ -4,10 +4,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.StadiumService;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
+import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -22,7 +26,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * The ground: its stands and fittings, what's being built, what could be, and what the division above asks of it.
+ * The ground: its stands and fittings, what's being built, what could be, what the division above asks of it, and the
+ * head groundsperson who prepares its pitches.
  */
 @Controller
 public class CareerStadiumController {
@@ -30,11 +35,14 @@ public class CareerStadiumController {
     private final ClientSession clientSession;
     private final CareerService careers;
     private final StadiumService stadium;
+    private final GroundstaffService groundstaff;
 
-    public CareerStadiumController(ClientSession clientSession, CareerService careers, StadiumService stadium) {
+    public CareerStadiumController(ClientSession clientSession, CareerService careers, StadiumService stadium,
+                                   GroundstaffService groundstaff) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.stadium = stadium;
+        this.groundstaff = groundstaff;
     }
 
     public record StandView(String name, String seats, boolean closed) {
@@ -49,13 +57,22 @@ public class CareerStadiumController {
     public record NeedView(String what, String have, String need, boolean met) {
     }
 
+    public record HeadView(String name, int age, int skill, String specialism, String wage, int until,
+                           String severance, String record) {
+    }
+
+    public record CandidateView(int id, String name, int age, int skill, String specialism, String demand,
+                                long minimum, String record) {
+    }
+
     /**
      * The stadium page: the ground, the work under way, what the next division needs, and what could be built.
      */
     record StadiumPage(CareerMoney.Menu menu, String ground, String capacity, String open, boolean someClosed,
                 boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
                 boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String balance,
-                String borrowing, boolean embargoed) {
+                String borrowing, boolean embargoed, HeadView head, boolean hasHead,
+                List<CandidateView> groundspeople, int mostSeasons) {
     }
 
     @GetMapping("/career/stadium")
@@ -74,6 +91,14 @@ public class CareerStadiumController {
                 String.format(Locale.UK, "%,d", s.capacity()), report.works().stream().anyMatch(w ->
                         s.name().equals(w.project().stand())
                                 && w.project().kind() == BuildingProject.Kind.EXTEND_STAND))).toList();
+        GroundstaffService.Report staff = GroundstaffService.report(career);
+        HeadView head = staff.current().map(p -> new HeadView(p.name(), p.age(), p.skill(), specialism(p),
+                CareerMoney.pounds(staff.contract().orElseThrow().annualWage()),
+                staff.contract().orElseThrow().expirySeason(), CareerMoney.pounds(staff.severance()), record(p)))
+                .orElse(null);
+        List<CandidateView> candidates = staff.pool().stream().map(c -> new CandidateView(c.person().id(),
+                c.person().name(), c.person().age(), c.person().skill(), specialism(c.person()),
+                CareerMoney.pounds(c.demand()), c.demand(), record(c.person()))).toList();
         List<WorkView> works = report.works().stream()
                 .map(w -> new WorkView(Labels.project(w.project()), w.weeksLeft())).toList();
         return PageModel.view("careerStadium", new StadiumPage(CareerMoney.menu(CareerMoney.Tab.STADIUM, career),
@@ -85,7 +110,39 @@ public class CareerStadiumController {
                 report.options().stream().map(o -> new OptionView(o.key(), o.label(), CareerMoney.pounds(o.cost()),
                         o.weeks())).toList(),
                 CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
-                report.embargoed()));
+                report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS));
+    }
+
+    private static String specialism(Groundsperson person) {
+        return person.specialism().map(CareerStadiumController::pitches).orElse("None");
+    }
+
+    static String pitches(PitchType type) {
+        return switch (type) {
+            case BALANCED -> "Balanced pitches";
+            case GREEN_SEAMER -> "Green seamers";
+            case DUSTBOWL -> "Dustbowls";
+            case ROAD -> "Roads";
+        };
+    }
+
+    static String record(Groundsperson person) {
+        Groundsperson.PitchRecord record = person.record();
+        if (record.pitches() == 0) {
+            return "No pitches yet";
+        }
+        String pitches = record.pitches() + (record.pitches() == 1 ? " pitch" : " pitches");
+        return record.requested() == 0 ? pitches
+                : pitches + ", " + record.granted() + " of " + record.requested() + " requests met";
+    }
+
+    @PostMapping("/career/stadium/groundsperson")
+    public ModelAndView hire(@RequestParam("id") int id, @RequestParam("wage") long wage,
+                             @RequestParam("seasons") int seasons, HttpServletRequest request,
+                             HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        CareerMoney.change(() -> groundstaff.hire(clientId, id, wage, seasons));
+        return new ModelAndView("redirect:/career/stadium");
     }
 
     @PostMapping("/career/stadium/build")

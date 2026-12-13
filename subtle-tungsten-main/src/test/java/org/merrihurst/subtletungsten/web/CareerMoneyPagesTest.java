@@ -120,10 +120,21 @@ class CareerMoneyPagesTest {
         // The stadium
         String stadium = get("/career/stadium");
         assertTrue(stadium.contains("Ground grading"), stadium);
-        String project = first(stadium, "<option value=\"([^\"]+)\">").replace("&#39;", "'");
+        // The head groundsperson, and the free ones who'd come for what they want and not a penny less
+        assertTrue(stadium.contains("id=\"groundsperson\"") && stadium.contains("id=\"groundspeople\""), stadium);
+        String hireable = first(stadium, "name=\"id\" value=\"(\\d+)\"");
+        String wants = first(stadium, "name=\"wage\" value=\"(\\d+)\"");
+        assertEquals(409, post("/career/stadium/groundsperson", "id=" + hireable + "&wage="
+                + (Long.parseLong(wants) - 1) + "&seasons=2").statusCode());
+        HttpResponse<String> hired = post("/career/stadium/groundsperson", "id=" + hireable + "&wage=" + wants
+                + "&seasons=2");
+        assertEquals(200, hired.statusCode(), hired::body);
+        assertTrue(get("/career").contains("is your new head groundsperson"));
+        String project = first(stadium, "name=\"project\">\\s*<option value=\"([^\"]+)\">").replace("&#39;", "'");
         assertEquals(400, post("/career/stadium/build", "project=" + enc(project) + "&funding=NOPE").statusCode());
         assertEquals(409, post("/career/stadium/build", "project=nothing&funding=CASH").statusCode());
-        assertEquals(200, post("/career/stadium/build", "project=" + enc(project) + "&funding=LOAN").statusCode());
+        HttpResponse<String> built = post("/career/stadium/build", "project=" + enc(project) + "&funding=LOAN");
+        assertEquals(200, built.statusCode(), built::body);
         assertTrue(get("/career/stadium").contains("Under way"));
         assertTrue(get("/career/finances").contains("Bank loans"));
 

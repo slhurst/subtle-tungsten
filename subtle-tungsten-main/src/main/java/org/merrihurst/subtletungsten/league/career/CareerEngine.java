@@ -167,6 +167,7 @@ public final class CareerEngine {
                 new Competition(beginning.divisions(), List.of(), List.of(), List.of(), CupState.start(), List.of(), 1,
                         beginning.honours()),
                 money, management, List.of(), List.of());
+        career = Groundspeople.found(career);
         career = career.withMarket(Treasury.sync(career));
         Rollover rollover = new Rollover(repository, players, new Weekly(repository, simulator, choicesFor(career), observer),
                 choicesFor(career));

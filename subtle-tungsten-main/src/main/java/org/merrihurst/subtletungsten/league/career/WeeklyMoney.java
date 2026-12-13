@@ -92,6 +92,7 @@ final class WeeklyMoney implements WeeklyStep {
             WeekAccounts accounts = WeekAccounts.of(season, week, career.competition().divisions().get(clubId),
                             clubs.ground(clubId))
                     .withStaff(career.money().staff().get(clubId))
+                    .withGroundsperson(career.groundstaff().annualWage(clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withCricket(club.homeDays, club.travelDays)
                     .withOther(club.other);

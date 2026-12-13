@@ -21,10 +21,11 @@ import java.util.Objects;
  * @param other        money from elsewhere: transfer and loan fees, cup prize money and gate shares, memberships,
  *                     merit payments and sponsors' bonuses
  * @param assets       the players it could be made to sell
+ * @param groundsperson what it pays its head groundsperson a year
  */
 public record WeekAccounts(int season, int week, Division division, List<Contract> contracts, StaffBudget staff,
                            Ground ground, List<Sponsorship> sponsorships, List<HomeDay> homeDays, int travelDays,
-                           List<Cash> other, List<SquadAsset> assets) {
+                           List<Cash> other, List<SquadAsset> assets, long groundsperson) {
     public WeekAccounts {
         Objects.requireNonNull(division, "division");
         Objects.requireNonNull(staff, "staff");
@@ -44,36 +45,41 @@ public record WeekAccounts(int season, int week, Division division, List<Contrac
      */
     public static WeekAccounts of(int season, int week, Division division, Ground ground) {
         return new WeekAccounts(season, week, division, List.of(), StaffBudget.standard(division), ground, List.of(),
-                List.of(), 0, List.of(), List.of());
+                List.of(), 0, List.of(), List.of(), 0);
     }
 
     public WeekAccounts withContracts(List<Contract> newContracts) {
         return new WeekAccounts(season, week, division, newContracts, staff, ground, sponsorships, homeDays,
-                travelDays, other, assets);
+                travelDays, other, assets, groundsperson);
     }
 
     public WeekAccounts withStaff(StaffBudget newStaff) {
         return new WeekAccounts(season, week, division, contracts, newStaff, ground, sponsorships, homeDays,
-                travelDays, other, assets);
+                travelDays, other, assets, groundsperson);
     }
 
     public WeekAccounts withSponsorships(List<Sponsorship> newSponsorships) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, newSponsorships, homeDays,
-                travelDays, other, assets);
+                travelDays, other, assets, groundsperson);
     }
 
     public WeekAccounts withCricket(List<HomeDay> newHomeDays, int newTravelDays) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, newHomeDays,
-                newTravelDays, other, assets);
+                newTravelDays, other, assets, groundsperson);
     }
 
     public WeekAccounts withOther(List<Cash> newOther) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
-                newOther, assets);
+                newOther, assets, groundsperson);
     }
 
     public WeekAccounts withAssets(List<SquadAsset> newAssets) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
-                other, newAssets);
+                other, newAssets, groundsperson);
+    }
+
+    public WeekAccounts withGroundsperson(long annualWage) {
+        return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
+                other, assets, annualWage);
     }
 }

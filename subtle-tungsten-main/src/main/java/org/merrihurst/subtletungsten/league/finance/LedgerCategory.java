@@ -28,6 +28,8 @@ public enum LedgerCategory {
     COACHING(false),
     MEDICAL(false),
     YOUTH(false),
+    /** A club's head groundsperson's wage. */
+    GROUNDSPERSON(false),
     UPKEEP(false),
     TRAVEL(false),
     LOAN_REPAYMENT(false),
