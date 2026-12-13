@@ -32,6 +32,7 @@
                     <dt class="col-6 col-sm-3">Bank</dt><dd class="col-6 col-sm-9">{{balance}}{{#embargoed}} (in administration){{/embargoed}}</dd>
                     {{#confidence}}<dt class="col-6 col-sm-3">Board</dt><dd class="col-6 col-sm-9">{{confidence}} out of 100 confident{{#targetFinish}}; they expect a finish of {{targetFinish}}{{/targetFinish}}</dd>{{/confidence}}
                     {{#wageBudget}}<dt class="col-6 col-sm-3">Wage budget</dt><dd class="col-6 col-sm-9">{{wageBudget}}</dd>{{/wageBudget}}
+                    {{#shirtSponsor}}<dt class="col-6 col-sm-3">Shirt sponsor</dt><dd class="col-6 col-sm-9"><a href="/career/sponsors" class="d-inline-flex align-items-center gap-2 text-reset text-decoration-none" title="{{about}}">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<span>{{name}}</span></a></dd>{{/shirtSponsor}}
                 </dl>
                 {{/employed}}
             </div>

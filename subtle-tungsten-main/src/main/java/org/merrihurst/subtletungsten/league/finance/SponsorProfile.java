@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -16,8 +17,9 @@ import java.util.Objects;
  * @param trade     what it does, in a few words, e.g. {@code brewery}
  * @param town      where it's from
  * @param character a line about it, e.g. {@code family firm since 1882}
+ * @param badge     its brand: colours and a simple badge
  */
-public record SponsorProfile(String name, String trade, String town, String character) {
+public record SponsorProfile(String name, String trade, String town, String character, Badge badge) {
 
     // Changing these lists, even their order, changes who every sponsor is. Nothing is saved from them, but news
     // already written would then disagree with the sponsors page, so add to their ends rather than reorder them
@@ -44,11 +46,61 @@ public record SponsorProfile(String name, String trade, String town, String char
             "rescued from receivership in %d", "makes much of its royal warrant", "owned by its workers since %d",
             "its founder played for the county in %d", "famous for its Christmas adverts");
 
+    /**
+     * Brand colours, each a ground and what's written on it, chosen to read well together on a board or a shirt.
+     */
+    private static final List<List<String>> COLOURS = List.of(List.of("#0b3d91", "#ffffff"),
+            List.of("#c8102e", "#ffffff"), List.of("#006f3c", "#f2c400"), List.of("#1d1d1b", "#e5b13a"),
+            List.of("#f2c400", "#1d1d1b"), List.of("#5b2c83", "#ffffff"), List.of("#e35205", "#ffffff"),
+            List.of("#00857c", "#ffffff"), List.of("#7a1f2b", "#f3e5c0"), List.of("#ffffff", "#0b3d91"),
+            List.of("#2e5e8c", "#f2c400"), List.of("#3b7d23", "#ffffff"), List.of("#ffffff", "#c8102e"),
+            List.of("#4a4a4a", "#f39c12"));
+
+    /**
+     * A sponsor's brand.
+     *
+     * @param colour   its main colour, a CSS hex colour, the badge's ground
+     * @param trim     its second, that its initials are written in
+     * @param initials one or two letters for its monogram
+     * @param shape    the badge's outline
+     */
+    public record Badge(String colour, String trim, String initials, Shape shape) {
+        public Badge {
+            Objects.requireNonNull(colour, "colour");
+            Objects.requireNonNull(trim, "trim");
+            Objects.requireNonNull(initials, "initials");
+            Objects.requireNonNull(shape, "shape");
+        }
+
+        /**
+         * @return the outline as an SVG path in a box 40 wide and 40 high
+         */
+        public String path() {
+            return shape.path;
+        }
+    }
+
+    /** The outlines a badge can have. */
+    public enum Shape {
+        ROUNDEL("M20 2a18 18 0 1 1 0 36a18 18 0 1 1 0-36z"),
+        SHIELD("M4 4h32v14c0 10-7 16-16 20C11 34 4 28 4 18z"),
+        DIAMOND("M20 1l19 19l-19 19l-19-19z"),
+        SQUARE("M5 3h30a2 2 0 0 1 2 2v30a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"),
+        PENNANT("M3 6h34l-6 14l6 14H3z");
+
+        private final String path;
+
+        Shape(String path) {
+            this.path = path;
+        }
+    }
+
     public SponsorProfile {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(trade, "trade");
         Objects.requireNonNull(town, "town");
         Objects.requireNonNull(character, "character");
+        Objects.requireNonNull(badge, "badge");
     }
 
     /**
@@ -65,7 +117,26 @@ public record SponsorProfile(String name, String trade, String town, String char
         hash = mix(hash);
         // From 1890, so that a telephone company or an energy supplier isn't older than its trade
         int year = 1890 + Math.floorMod(hash, 85);
-        return new SponsorProfile(name, trade, town, character.replace("%d", Integer.toString(year)));
+        hash = mix(hash);
+        List<String> colours = COLOURS.get(Math.floorMod(hash, COLOURS.size()));
+        hash = mix(hash);
+        Shape shape = Shape.values()[Math.floorMod(hash, Shape.values().length)];
+        return new SponsorProfile(name, trade, town, character.replace("%d", Integer.toString(year)),
+                new Badge(colours.get(0), colours.get(1), initials(name), shape));
+    }
+
+    /**
+     * @return the first letters of its first two words, as in {@code QB} for Quillgate Brewery, or of a lone word
+     */
+    static String initials(String name) {
+        String[] words = name.trim().split("\\s+");
+        if (words.length == 0 || words[0].isEmpty()) {
+            return "?";
+        }
+        if (words.length == 1) {
+            return words[0].substring(0, 1).toUpperCase(Locale.ROOT);
+        }
+        return (words[0].substring(0, 1) + words[1].substring(0, 1)).toUpperCase(Locale.ROOT);
     }
 
     /**

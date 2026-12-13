@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.league.career.SeasonMoments;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -83,7 +84,8 @@ public class CareerHubController {
      * @param wageBudget   the board's, if it has set targets
      */
     record ClubStanding(String club, String division, int position, int points, int played, String balance,
-                    boolean embargoed, Integer confidence, Integer targetFinish, String wageBudget)
+                    boolean embargoed, Integer confidence, Integer targetFinish, String wageBudget,
+                    CareerSponsorsController.SponsorView shirtSponsor)
             implements PageModel.Part {
     }
 
@@ -263,7 +265,9 @@ public class CareerHubController {
                 standing.played(), CareerPages.pounds(finances.balance()), finances.embargoed(),
                 career.management().userAppointment().map(a -> a.confidence()).orElse(null),
                 targets.map(SeasonTargets::targetFinish).orElse(null),
-                targets.map(t -> CareerPages.pounds(t.wageBudget())).orElse(null));
+                targets.map(t -> CareerPages.pounds(t.wageBudget())).orElse(null),
+                career.money().sponsor(id, SlotType.SHIRT, career.season())
+                        .map(CareerSponsorsController.SponsorView::of).orElse(null));
     }
 
     private static Jobs jobs(Career career, Clubs names) {

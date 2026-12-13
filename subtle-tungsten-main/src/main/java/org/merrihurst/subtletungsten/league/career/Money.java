@@ -3,12 +3,14 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Every club's money, by club id, with the things that bring it in: sponsors, the ground, the crowd's liking and the
@@ -72,5 +74,14 @@ public record Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Spons
 
     public Money withCommerce(Commerce newCommerce) {
         return new Money(finances, sponsorships, stadiums, popularity, ticketPrices, staff, fills, newCommerce);
+    }
+
+    /**
+     * @return who has a club's slot of a kind in a season, such as the name on its shirts, if anyone has
+     */
+    public Optional<String> sponsor(int clubId, SlotType type, int season) {
+        return sponsorships.getOrDefault(clubId, List.of()).stream()
+                .filter(deal -> deal.slot().type() == type && deal.activeIn(season)).map(Sponsorship::sponsor)
+                .findFirst();
     }
 }
