@@ -341,6 +341,7 @@ public class CareerHubController {
         if (!careers.playsInCareer(clientId, matchId)) {
             return new ModelAndView("redirect:/career");
         }
+        // A match that isn't over still holds the world up, so carrying on then only shows the hub
         return carryOn(request, response);
     }
 

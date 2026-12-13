@@ -178,7 +178,7 @@ public class CareerService {
     public Decision simulateOwn(UUID clientId, long fixtureId) {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            // Continue stops once the week is played
+            // Advancing stops by itself once the user's week is played, with OwnWeekPlayed if nothing else came up
             Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), matchId -> match(clientId, matchId));
             return new Change<>(advance.career(), advance.played(), advance.decision());
         });

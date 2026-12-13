@@ -196,6 +196,7 @@ public final class CareerEngine {
             if (blocked.decision() != null) {
                 return new Advance(career, blocked.decision(), played);
             }
+            // Read after blocked, which has taken in the result of a match of the user's that's over
             boolean ownWeek = !own(career).isEmpty();
             int week = career.week();
             int season = career.season();

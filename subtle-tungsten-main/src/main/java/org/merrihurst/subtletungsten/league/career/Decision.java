@@ -132,7 +132,8 @@ public sealed interface Decision {
      * The user's club has played this week, so Continue stops for the hub to show how before it goes on to the next
      * match.
      *
-     * @param week the week played
+     * @param season the season of the week played
+     * @param week   the week played
      */
     record OwnWeekPlayed(int season, int week) implements Decision {
         @Override
