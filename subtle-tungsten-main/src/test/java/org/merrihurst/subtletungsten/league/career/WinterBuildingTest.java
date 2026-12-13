@@ -53,7 +53,7 @@ class WinterBuildingTest {
         assertEquals(pavilion + 1, after.ground().pavilion());
         List<BuildingWork> left = after.works().stream().filter(w -> w.project().equals(longJob)).toList();
         assertEquals(List.of(new BuildingWork(longJob, 5)), left);
-        assertTrue(career.news().stream().anyMatch(n -> n.text().contains("pavilion") && n.text().contains("finished")),
-                career.news().toString());
+        assertTrue(career.news().stream().anyMatch(n -> n.text().contains("pavilion") && n.text().contains("finished")
+                        && n.season() == season + 1 && n.week() == 0), career.news().toString());
     }
 }

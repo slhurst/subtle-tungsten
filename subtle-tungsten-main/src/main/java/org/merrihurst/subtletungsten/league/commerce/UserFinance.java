@@ -7,9 +7,11 @@ import org.merrihurst.subtletungsten.league.career.Purpose;
 import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.Declined;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.OpenOffer;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
+import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
@@ -157,15 +159,15 @@ public final class UserFinance {
             return after;
         }
         Career career = after;
-        // A season's rollover takes in the winter's weeks, so work with any time left can finish in it. Nothing else
-        // takes works away, so any that have gone are finished
-        boolean rolled = before.season() != after.season();
+        // A season's rollover takes in the season's last week and the winter's, so work with that long left can finish
+        // in it
+        int weeksPassed = before.season() != after.season() ? 1 + Ledger.WEEKS - SeasonCalendar.WEEKS : 1;
         for (BuildingWork work : then.works()) {
             boolean stillGoing = now.works().stream().anyMatch(w -> w.project().equals(work.project()));
-            if (!stillGoing && (work.weeksLeft() <= 1 || rolled)) {
+            if (!stillGoing && work.weeksLeft() <= weeksPassed) {
                 String what = Labels.project(work.project());
                 arrivals.add(new Decision.BuildingFinished(club, what));
-                career = career.withNews(List.of(new NewsItem(after.season(), rolled ? 0 : before.week(),
+                career = career.withNews(List.of(new NewsItem(after.season(), weeksPassed > 1 ? 0 : before.week(),
                         "The building of " + what + " is finished")));
             }
         }
