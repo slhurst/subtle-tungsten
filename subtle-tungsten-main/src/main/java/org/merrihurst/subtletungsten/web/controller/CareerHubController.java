@@ -16,8 +16,12 @@ import org.merrihurst.subtletungsten.league.career.SeasonMoments;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.CacheControl;
@@ -31,11 +35,14 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * The club's hub: where the career stands, the news, and what the world is waiting for the user to decide, with the
@@ -111,6 +118,29 @@ public class CareerHubController {
     }
 
     /**
+     * One of the user's club's results.
+     *
+     * @param verdict how it went for the user's club, in a word
+     * @param style   the verdict's badge's colour: a win's, a defeat's or another's
+     */
+    record ResultView(String fixture, String score, String summary, String verdict, String style) {
+    }
+
+    /**
+     * How the user's club's latest matches went, which the hub shows until the next is played, so that one simulated
+     * or played isn't passed over without the user being told.
+     *
+     * @param latestResults those of the latest week the club played in, never empty
+     * @param latestWeek    that week
+     * @param latestHeading what the section is called, as there may be one result or more
+     * @param anyResults    always true, for the template to show the section by. The list can't be the section, as the
+     *                      heading and week would then be repeated for each result
+     */
+    record LatestResults(List<ResultView> latestResults, int latestWeek, String latestHeading, boolean anyResults)
+            implements PageModel.Part {
+    }
+
+    /**
      * The hub.
      *
      * @param standing   the user's club, if they have one
@@ -118,11 +148,12 @@ public class CareerHubController {
      * @param jobs       the jobs open to the user, if they have no club
      * @param ownFixture the user's fixture that needs a decision, if one does
      * @param awaiting   the match the world is waiting on, if it is
+     * @param latest     the club's latest results this season, if it has played
      */
     record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
                 boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
-                Celebrations celebrate) {
+                Celebrations celebrate, LatestResults latest) {
     }
 
     @GetMapping("/career")
@@ -145,7 +176,49 @@ public class CareerHubController {
                 club.isPresent() ? null : jobs(career, names),
                 pending.map(decision -> ownFixture(decision, names)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
-                MoneyAlerts.section(career), celebrations(career)));
+                MoneyAlerts.section(career), celebrations(career),
+                club.isPresent() ? latest(career, names, club.getAsInt()) : null));
+    }
+
+    /**
+     * @return the club's results in the latest week it has any, or {@code null} if it has none this season
+     */
+    static LatestResults latest(Career career, Clubs names, int club) {
+        Map<Long, Fixture> fixtures = career.competition().fixtures().stream()
+                .filter(f -> f.involves(club)).collect(Collectors.toMap(Fixture::id, f -> f, (a, _) -> a));
+        List<Map.Entry<Fixture, FixtureResult>> played = career.competition().results().stream()
+                .filter(r -> fixtures.containsKey(r.fixtureId()))
+                .map(r -> Map.entry(fixtures.get(r.fixtureId()), r)).toList();
+        OptionalInt week = played.stream().mapToInt(p -> p.getKey().week()).max();
+        if (week.isEmpty()) {
+            return null;
+        }
+        List<ResultView> results = played.stream().filter(p -> p.getKey().week() == week.getAsInt())
+                .sorted(Comparator.comparingInt((Map.Entry<Fixture, FixtureResult> p) -> SeasonDays.start(p.getKey()))
+                        .thenComparingLong(p -> p.getKey().id()))
+                .map(p -> result(p.getKey(), p.getValue(), names, club)).toList();
+        return new LatestResults(results, week.getAsInt(),
+                results.size() == 1 ? "Your latest result" : "Your latest results", true);
+    }
+
+    private static ResultView result(Fixture fixture, FixtureResult result, Clubs names, int club) {
+        boolean home = fixture.homeClubId() == club;
+        boolean won = result.outcome() == (home ? Outcome.HOME_WIN : Outcome.AWAY_WIN);
+        boolean lost = result.outcome() == (home ? Outcome.AWAY_WIN : Outcome.HOME_WIN);
+        String verdict = switch (result.outcome()) {
+            case HOME_WIN, AWAY_WIN -> won ? "Won" : "Lost";
+            case TIE -> "Tied";
+            case DRAW -> "Drawn";
+            case NO_RESULT -> "No result";
+            case ABANDONED -> "Abandoned";
+        };
+        return new ResultView(names.describe(fixture), score(result.home()) + " v " + score(result.away()),
+                result.summary(), verdict, won ? "text-bg-success" : lost ? "text-bg-danger" : "text-bg-secondary");
+    }
+
+    private static String score(SideScore side) {
+        // As the fixtures page has it: a multi-day side's runs and wickets are its innings' together
+        return side.runs() + "/" + side.wickets();
     }
 
     private static Celebrations celebrations(Career career) {
@@ -257,11 +330,11 @@ public class CareerHubController {
                                  HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         try {
-            careers.simulateOwn(clientId, fixtureId);
+            // The week is played at once, so the browser goes where Continue would, where the hub has the result
+            return new ModelAndView(CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)));
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
-        return new ModelAndView("redirect:/career");
     }
 
     @PostMapping("/career/job")
