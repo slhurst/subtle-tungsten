@@ -48,19 +48,27 @@ final class Cameras {
     }
 
     /**
-     * A reviewed ball: live until the review is asked for, then the ball again, then the umpire's verdict.
+     * A reviewed ball whose second look is from side on: live until the review is asked for, then the ball again in
+     * slow motion, then the umpire's verdict.
      *
-     * @param liveEndMs      when the picture leaves the middle for the replay, which is where it comes back to
-     * @param trackingFromMs the span of the ball-tracking picture, or -1 if the ball has none and is looked at from
-     *                       side on instead
+     * @param liveEndMs when the picture leaves the middle for the replay, which is where it comes back to
      */
-    static List<CameraShot> review(Flight.Timeline timeline, int liveEndMs, int endMs, int trackingFromMs,
-                                   int trackingToMs) {
-        int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
+    static List<CameraShot> review(Flight.Timeline timeline, int liveEndMs, int endMs) {
         int before = (timeline.pitched() ? timeline.pitchMs() : timeline.batMs() - 250) - 100;
-        return List.of(live(CameraKind.BEHIND_ARM, start, liveEndMs),
-                trackingFromMs < 0 ? replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 300)
-                        : replay(CameraKind.TRACKING, trackingFromMs, trackingToMs),
+        return review(timeline, liveEndMs, endMs, replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 300));
+    }
+
+    /**
+     * A reviewed LBW whose second look is ball-tracking, over the span given.
+     */
+    static List<CameraShot> tracked(Flight.Timeline timeline, int liveEndMs, int endMs, int trackingFromMs,
+                                    int trackingToMs) {
+        return review(timeline, liveEndMs, endMs, replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
+    }
+
+    private static List<CameraShot> review(Flight.Timeline timeline, int liveEndMs, int endMs, CameraShot again) {
+        int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
+        return List.of(live(CameraKind.BEHIND_ARM, start, liveEndMs), again,
                 live(CameraKind.BEHIND_ARM, liveEndMs, endMs));
     }
 

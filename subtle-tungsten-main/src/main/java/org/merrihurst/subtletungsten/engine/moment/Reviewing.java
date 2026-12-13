@@ -101,12 +101,12 @@ record Reviewing(Appeal appeal, BallTracking tracked) {
         cues.add(new Cue(verdictMs + CELEBRATE_AFTER_MS, CueKind.CELEBRATE, null, null));
 
         if (tracked == null) {
-            return new Staged(cues, Cameras.review(timeline, liveEnd, end, -1, -1), end, null);
+            return new Staged(cues, Cameras.review(timeline, liveEnd, end), end, null);
         }
         int from = Math.max(timeline.releaseMs(),
                 (timeline.pitched() ? timeline.pitchMs() : timeline.batMs()) - TRACKING_FROM_MS);
         int until = tracked.projectedUntilMs(timeline.batMs()) + TRACKING_HELD_MS;
-        return new Staged(cues, Cameras.review(timeline, liveEnd, end, from, until), end,
+        return new Staged(cues, Cameras.tracked(timeline, liveEnd, end, from, until), end,
                 tracked.tracking(timeline, appeal));
     }
 }

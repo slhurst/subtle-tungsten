@@ -29,15 +29,16 @@ import java.util.Optional;
  * The engine has no umpire's call: a review either finds the umpire right or wrong. One that finds them right, when
  * the side that asked was {@linkplain #CLOSE_DOUBT very sure} they were wrong, is shown as that close.
  *
- * @param impact    where the ball struck the pad
- * @param landing   where it pitched, or {@code null} for a full toss
- * @param projected where it would have gone, from the impact on, with {@code atStumps} of them up to the stumps
- * @param atStumps  which of {@code projected} is in the plane of the stumps
- * @param pitching  where it pitched, or {@code null} for a full toss
- * @param strainCm  how far across the impact is from where the saved deviation alone took the ball
+ * @param impact       where the ball struck the pad
+ * @param landing      the place it pitched, or {@code null} for a full toss
+ * @param projected    where it would have gone, from the impact on, one of them in the plane of the stumps
+ * @param pitching     what the law makes of where it pitched, or {@code null} for a full toss
+ * @param impactJudged what it makes of where the pad was struck
+ * @param wickets      what it makes of where the ball was going
+ * @param acrossCm     how far across the impact is from where the saved deviation alone took the ball
  */
-record BallTracking(Vec impact, Vec landing, List<Vec> projected, int atStumps, Judgement pitching,
-                    Judgement impactJudged, Judgement wickets, double strainCm) {
+record BallTracking(Vec impact, Vec landing, List<Vec> projected, Judgement pitching, Judgement impactJudged,
+                    Judgement wickets, double acrossCm) {
 
     /** From the middle stump to the off or leg stump, which is as far as the engine counts a ball as on the stumps. */
     static final double HALF_STUMPS_M = PitchSpot.HALF_STUMPS_CM / 100;
@@ -77,6 +78,12 @@ record BallTracking(Vec impact, Vec landing, List<Vec> projected, int atStumps, 
      */
     private static final double PLAIN_BY_M = 0.025;
     private static final double NEAR_THING_STRAIN = 4;
+
+    /**
+     * More than every other strain together can come to, so that a story as close as the review was is always taken
+     * before one that isn't, however little the other moves the ball.
+     */
+    private static final double WRONG_CLOSENESS_STRAIN = 1_000;
 
     /** A ball that misses is followed this far past the stumps, in this many steps. */
     private static final double PAST_STUMPS_M = 0.7;
@@ -157,12 +164,12 @@ record BallTracking(Vec impact, Vec landing, List<Vec> projected, int atStumps, 
                     double strain = Math.abs(across) + HEIGHT_STRAIN * Math.abs(up) + stride.strain
                             + (plain || called ? 0 : NEAR_THING_STRAIN)
                             // A close one is umpire's call if any story within reach makes it so, and no other is
-                            + (close == called ? 0 : 1_000);
+                            + (close == called ? 0 : WRONG_CLOSENESS_STRAIN);
                     if (strain < least) {
                         least = strain;
                         best = new BallTracking(impact, bounced ? landing : null,
                                 projected(impact, velocity, stride.fromStumpsM, wickets == Judgement.MISSING),
-                                STEPS, pitching, struck, wickets, Math.abs(across));
+                                pitching, struck, wickets, Math.abs(across));
                     }
                 }
             }
