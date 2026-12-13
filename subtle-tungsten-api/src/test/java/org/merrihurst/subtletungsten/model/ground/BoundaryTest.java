@@ -78,4 +78,11 @@ class BoundaryTest {
         assertEquals(68, shaped.distanceTowards(270), 1e-9);
         assertEquals(Boundary.BEARINGS, shaped.radiiM().size());
     }
+
+    @Test
+    void aRopeThatCantBeIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(0, 66, 0));
+        assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(70, 66, -2));
+        assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(70, 4, 8));
+    }
 }

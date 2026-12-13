@@ -58,6 +58,11 @@ public record Boundary(List<Double> radiiM) {
      * straight and square distances equal and no offset, it's {@link #round}
      */
     public static Boundary shaped(double straightM, double squareM, double offsetM) {
+        if (straightM <= 0 || offsetM < 0 || squareM - offsetM / 2 <= 0) {
+            throw new IllegalArgumentException("No rope is " + straightM + " metres straight and " + squareM
+                    + " square, " + offsetM + " nearer on one side");
+        }
+        // Round exactly, not merely to within a rounding error, so that circular() says so
         if (straightM == squareM && offsetM == 0) {
             return round(straightM);
         }
@@ -75,6 +80,7 @@ public record Boundary(List<Double> radiiM) {
      * @return whether the rope is the same distance away all round
      */
     public boolean circular() {
+        // Exact, as a round rope's radii are copies of one distance (see round and shaped)
         return radiiM.stream().distinct().count() == 1;
     }
 
