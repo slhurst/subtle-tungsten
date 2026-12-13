@@ -175,7 +175,7 @@ class MomentScriptsTest extends MatchFixture {
         assertEquals(List.of("seed", "durationMs", "end", "ground", "cast", "tracks", "cues", "shots", "tracking"),
                 List.copyOf(script.propertyNames()));
         // A script says where its rope is and no more of its ground: the rest comes once, in the reply's setting
-        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards"),
+        assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards", "boundary"),
                 List.copyOf(script.get("ground").propertyNames()));
         assertTrue(script.get("ground").get("stands").isNull());
         assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding"),

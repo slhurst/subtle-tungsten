@@ -103,6 +103,6 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
             case PAVILION -> pavilion++;
         }
         return new Ground(ground.clubId(), ground.name(), stands, floodlights, pavilion, boxes, ground.pitchLeaning(),
-                ground.boundaryMetres());
+                ground.boundary());
     }
 }

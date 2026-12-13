@@ -144,7 +144,7 @@ class CareerOccasionsTest {
         MatchGround ground = played.match().ground();
 
         assertEquals(home.name(), ground.name());
-        assertEquals(Boundary.round(home.boundaryMetres()), ground.boundary());
+        assertEquals(home.boundary(), ground.boundary());
         assertEquals(OptionalLong.of(played.fixture().homeClubId()), ground.homeTeamId());
     }
 
@@ -166,7 +166,7 @@ class CareerOccasionsTest {
     void aMatchOfItsOwnAtAClubsGroundIsDressedWithItsStands() {
         Played played = playFirst(weekOne);
         Ground tamar = Worlds.CLUBS.ground(6);
-        Match atTamar = played.match().withGround(new MatchGround(tamar.name(), Boundary.round(tamar.boundaryMetres()),
+        Match atTamar = played.match().withGround(new MatchGround(tamar.name(), tamar.boundary(),
                 OptionalLong.empty()));
 
         Occasion occasion = occasions.of(UUID.randomUUID(), atTamar);

@@ -170,6 +170,8 @@ function groundOf(script, setting) {
         boundaryM: pick("boundaryM", PLAIN.boundaryM), stands: pick("stands", PLAIN.stands),
         floodlights: pick("floodlights", "NONE"), crowd: pick("crowd", PLAIN.crowd), sky: pick("sky", "CLOUDY"),
         light: pick("light", "DAY"), boards: pick("boards", []),
+        // The rope's distance on each of 16 bearings, or null for a round one, boundaryM away all round
+        boundary: pick("boundary", null),
         // A ground isn't the same all the way round, so it matters which end the ball is bowled towards. The script
         // always bowls it towards +z, so it is the ground that turns
         turned: script.end === "B"
@@ -197,18 +199,43 @@ function shapeOf(stand) {
 const STAND_WALL = 1.2;
 const CROWD_HEIGHT = .9;
 
-function standAt(ground, x, z) {
-    const inner = ground.boundaryM + PLAIN.standsFrom;
-    const r = Math.hypot(x, z);
-    if (r < inner) {
-        return 0;
+// How far the rope is on a bearing, in radians from bearing 0, interpolated between the ground's 16 as the server's
+// Boundary.distanceTowards does
+function ropeAt(ground, angle) {
+    const radii = ground.boundary;
+    if (!radii || radii.length < 2) {
+        return ground.boundaryM;
     }
+    const at = ((angle / (2 * Math.PI) * radii.length) % radii.length + radii.length) % radii.length;
+    const below = Math.floor(at);
+    const along = at - below;
+    return radii[below] * (1 - along) + radii[(below + 1) % radii.length] * along;
+}
+
+// Where a stand's front row starts: behind the furthest the rope comes along it, so that it never stands inside it
+function innerOf(ground, stand) {
+    let furthest = ground.boundaryM;
+    if (ground.boundary) {
+        for (let deg = stand.fromDeg; deg <= stand.toDeg; deg += 2) {
+            furthest = Math.max(furthest, ropeAt(ground, deg * Math.PI / 180));
+        }
+        furthest = Math.max(furthest, ropeAt(ground, stand.toDeg * Math.PI / 180));
+    }
+    return furthest + PLAIN.standsFrom;
+}
+
+function standAt(ground, x, z) {
+    const r = Math.hypot(x, z);
     const turn = ground.turned ? -1 : 1;
     const bearing = Math.atan2(turn * x, turn * z) * 180 / Math.PI;
     const stand = ground.stands.find(function (one) {
         return ((bearing - one.fromDeg) % 360 + 360) % 360 <= one.toDeg - one.fromDeg;
     });
     if (!stand) {
+        return 0;
+    }
+    const inner = innerOf(ground, stand);
+    if (r < inner) {
         return 0;
     }
     const shape = shapeOf(stand);
@@ -433,10 +460,11 @@ function brandTexture(brand, width, height, canvas) {
 // screens. Which sponsors they are is the server's to say (MomentGround.boards); the page only lays them out
 const BOARD = { width: 5, height: .8, depth: .12, gap: .3, behindRope: 1.6 };
 
-function buildBoards(surround, boards, rope) {
+function buildBoards(surround, boards, ground) {
     if (!boards.length) {
         return;
     }
+    const rope = ground.boundaryM;
     const radius = rope + BOARD.behindRope;
     const step = (BOARD.width + BOARD.gap) / radius;
     // Nothing in front of the sight screens, which the batter must see the ball against
@@ -457,7 +485,8 @@ function buildBoards(surround, boards, rope) {
         }
         const board = new THREE.Mesh(geometry, faces[placed % faces.length]);
         placed++;
-        board.position.set(radius * Math.sin(angle), BOARD.height / 2, radius * Math.cos(angle));
+        const behind = ropeAt(ground, angle) + BOARD.behindRope;
+        board.position.set(behind * Math.sin(angle), BOARD.height / 2, behind * Math.cos(angle));
         // Its front, +z, faces the middle
         board.rotation.y = angle + Math.PI;
         surround.add(board);
@@ -469,7 +498,10 @@ function buildBoards(surround, boards, rope) {
 // the stage turns it for a ball bowled towards the other end
 function buildSurround(ground) {
     const rope = ground.boundaryM;
-    const inner = rope + PLAIN.standsFrom;
+    const furthest = (ground.boundary || []).reduce(function (most, radius) {
+        return Math.max(most, radius);
+    }, rope);
+    const inner = furthest + PLAIN.standsFrom;
     const wall = STAND_WALL;
     const surround = new THREE.Group();
 
@@ -489,16 +521,28 @@ function buildSurround(ground) {
     outfield.rotation.x = -Math.PI / 2;
     surround.add(outfield);
 
-    const cord = mesh(new THREE.TorusGeometry(rope, .12, 6, 128), 0xffffff);
-    cord.rotation.x = Math.PI / 2;
-    cord.position.y = .1;
-    surround.add(cord);
+    if (ground.boundary) {
+        // A rope that isn't a circle, laid through a point every few degrees round the ground
+        const points = [];
+        for (let i = 0; i < 120; i++) {
+            const angle = i * 2 * Math.PI / 120;
+            const radius = ropeAt(ground, angle);
+            points.push(new THREE.Vector3(radius * Math.sin(angle), .1, radius * Math.cos(angle)));
+        }
+        surround.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, true), 240, .12, 6, true),
+                0xffffff));
+    } else {
+        const cord = mesh(new THREE.TorusGeometry(rope, .12, 6, 128), 0xffffff);
+        cord.rotation.x = Math.PI / 2;
+        cord.position.y = .1;
+        surround.add(cord);
+    }
     [-1, 1].forEach(function (end) {
         const screen = mesh(new THREE.BoxGeometry(12, 6, .4), 0xf4f4f4);
-        screen.position.set(0, 3, end * (rope + 3.5));
+        screen.position.set(0, 3, end * (ropeAt(ground, end > 0 ? 0 : Math.PI) + 3.5));
         surround.add(screen);
     });
-    buildBoards(surround, ground.boards || [], rope);
+    buildBoards(surround, ground.boards || [], ground);
 
     const random = seeded(7);
     const people = ground.stands.reduce(function (sum, stand) {
@@ -509,6 +553,8 @@ function buildSurround(ground) {
     const places = [];
     let deepest = 0;
     ground.stands.forEach(function (stand) {
+        // Each stand stands behind the rope where it is, which on a ground that isn't round isn't everywhere the same
+        const inner = innerOf(ground, stand);
         const shape = shapeOf(stand);
         const open = stand.state === "OPEN";
         const outer = inner + shape.depth;
@@ -2432,8 +2478,8 @@ export function createStage(container) {
         const setting = options && options.setting || null;
         const ground = groundOf(script, setting);
         // The sky, the light and the end change during a match, and none of them changes what is built
-        const built = JSON.stringify([ground.boundaryM, ground.stands, ground.floodlights, ground.crowd,
-            ground.boards]);
+        const built = JSON.stringify([ground.boundaryM, ground.boundary, ground.stands, ground.floodlights,
+            ground.crowd, ground.boards]);
         if (built !== surroundOf) {
             if (surround) {
                 scene.remove(surround);

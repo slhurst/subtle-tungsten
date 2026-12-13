@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.model.ground;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -7,8 +8,7 @@ import java.util.Objects;
 /**
  * Where the rope is: its distance from the middle of the pitch on each of {@link #BEARINGS} bearings, equally spaced and
  * clockwise from straight beyond end {@code A}, as the 3D stage measures them ({@code docs/3d-moments.md}). Between two
- * of them the distance is interpolated. Every ground is round for now, but the radii are kept so that a ground that
- * isn't ({@code docs/grounds.md}) needs no new record or save format.
+ * of them the distance is interpolated.
  *
  * @param radiiM the distance on each bearing in metres, the first straight beyond end {@code A}
  */
@@ -46,6 +46,39 @@ public record Boundary(List<Double> radiiM) {
     }
 
     /**
+     * A ground as the static data gives it, by three numbers rather than sixteen: an oval with the pitch along its
+     * length or across it, and the pitch moved off its middle towards one side.
+     *
+     * @param straightM how far the rope is straight down the ground, beyond either end
+     * @param squareM   how far it is square of the pitch, on average between the two sides
+     * @param offsetM   how much nearer the rope is square on the side of bearing 90 than on the side of bearing 270, as
+     *                  the pitch isn't in the middle of the ground; 0 for one that is
+     * @return the rope's distance on each bearing: an ellipse through the straight and square distances, moved by half
+     * the offset towards bearing 90, so that one square boundary is {@code offsetM} shorter than the other. With the
+     * straight and square distances equal and no offset, it's {@link #round}
+     */
+    public static Boundary shaped(double straightM, double squareM, double offsetM) {
+        if (straightM == squareM && offsetM == 0) {
+            return round(straightM);
+        }
+        List<Double> radii = new ArrayList<>(BEARINGS);
+        for (int i = 0; i < BEARINGS; i++) {
+            double bearing = Math.toRadians(360.0 * i / BEARINGS);
+            double cos = Math.cos(bearing) / straightM;
+            double sin = Math.sin(bearing) / squareM;
+            radii.add(1 / Math.sqrt(cos * cos + sin * sin) - offsetM / 2 * Math.sin(bearing));
+        }
+        return new Boundary(radii);
+    }
+
+    /**
+     * @return whether the rope is the same distance away all round
+     */
+    public boolean circular() {
+        return radiiM.stream().distinct().count() == 1;
+    }
+
+    /**
      * @param bearingDeg degrees clockwise from straight beyond end {@code A}; any value, as it's taken round the circle
      * @return how far the rope is in that direction, in metres
      */
@@ -62,6 +95,7 @@ public record Boundary(List<Double> radiiM) {
      * @return the rope's average distance, in metres, which is its only one on a round ground
      */
     public double meanM() {
-        return radiiM.stream().mapToDouble(Double::doubleValue).average().orElseThrow();
+        // A round rope's own distance, which an average of its radii can miss by a rounding error
+        return circular() ? radiiM.getFirst() : radiiM.stream().mapToDouble(Double::doubleValue).average().orElseThrow();
     }
 }

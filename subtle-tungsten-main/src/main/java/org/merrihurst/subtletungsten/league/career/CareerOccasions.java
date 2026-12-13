@@ -150,7 +150,7 @@ public class CareerOccasions implements Occasions {
         return new MomentGround(ground.boundaryMetres(),
                 Stands.around(ground.boundaryMetres(), stands(career, owner, ground, fill)),
                 !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null,
-                boards(career, owner));
+                boards(career, owner), MomentGround.shapeOf(ground.boundary()));
     }
 
     /**

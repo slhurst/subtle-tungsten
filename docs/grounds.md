@@ -39,6 +39,15 @@ fifth fewer and 13–15% more. `Fielding` does change after all: it shares out c
 the odds, so it can scale the deep fielders' weights by the ground, or the catches the odds add would go to anyone.
 The simulator's detailed mode plays at round grounds from 60 m to 76 m.
 
+Step 3 is done. Each ground in `clubs.sql` has straight, square and offset distances, which `Boundary.shaped` turns
+into the 16 radii, and `GroundEffect` knows the end the over is bowled towards, so the odds use the rope where a shot
+is aimed (or, unaimed, where shots and sixes usually go) and each deep fielder's catches the rope in their zone. The
+computer's captain moves a deep fielder across to an uncovered short side (`FieldChooser.towardsTheShortSide`). A
+shot's reach stays a share of the way to the rope, which the 3D now measures to the real rope (`Outfield`), so a six
+always lands past it; the page draws the rope's shape and sets each stand behind it (`MomentGround.boundary`). Careers
+saved before (format 4) keep their grounds round, as they were played. Recalibrated with shaped grounds in the
+detailed mode, the figures stay within a run or two of step 2's.
+
 Step 4 is done. At its own ground a side's bowlers know the pitch's hidden patches from the first ball, a visiting
 captain winning the toss can tell only a green seamer from a balanced pitch, and the minds take a small edge off the
 visitors' bowling and add it to the home side's (`MatchMinds.homeEdge`: 0.6 rating points in a long match, 1.2 in a
@@ -285,7 +294,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    and a third fewer at 75 m, with catches in the deep moving the other way by about a fifth, and runs per wicket
    staying in range in each band. The detailed mode's
    determinism test is re-pinned here, deliberately.
-3. **Shapes.** Three numbers per ground in `clubs.sql`, the 16 radii, the size and deep-catch factors per aimed zone, the six
+3. **Shapes (done).** Three numbers per ground in `clubs.sql`, the 16 radii, the size and deep-catch factors per aimed zone, the six
    share by zone, `Strokeplay.place` in metres, `FieldChooser`'s short-side tie-break, and the rope and stands in 3D. Recalibrate
    with step 2's report.
 4. **Home advantage (done).** Hidden patches known at home, the toss reading the type, `HOME_EDGE`, and `ResultOdds`'

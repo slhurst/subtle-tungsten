@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -159,7 +160,7 @@ final class DevMomentBalls {
         // What the engine doesn't model is made up from the ball's numbers, so another ball is another throw
         for (int delivery = 1; delivery <= TRIES; delivery++) {
             script = MomentDirector.script(new MomentBall(made.result(), bowler, setup.keeper(),
-                    FieldPlacement.of(FIELD, setup.side(), bowler), End.A, BOUNDARY_M, 1, 1, 1, delivery,
+                    FieldPlacement.of(FIELD, setup.side(), bowler), End.A, Boundary.round(BOUNDARY_M), 1, 1, 1, delivery,
                     made.celebration()));
             boolean hit = script.orElseThrow().cues().stream()
                     .anyMatch(cue -> cue.kind() == CueKind.STUMPS && cue.actor() == null);

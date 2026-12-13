@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.repository;
 
 import com.google.common.base.Preconditions;
 import org.jooq.DSLContext;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -66,7 +67,8 @@ public final class ClubRepository {
         grounds = create.selectFrom(GROUND).fetch().stream()
                 .map(r -> new Ground(Math.toIntExact(r.getClubId()), r.getName(),
                         stands.get(Math.toIntExact(r.getClubId())), r.getFloodlights() != 0, r.getPavilion(),
-                        r.getHospitalityBoxes(), PitchType.valueOf(r.getPitchType()), r.getBoundaryMetres()))
+                        r.getHospitalityBoxes(), PitchType.valueOf(r.getPitchType()),
+                        Boundary.shaped(r.getStraightMetres(), r.getSquareMetres(), r.getOffsetMetres())))
                 .collect(Collectors.toUnmodifiableMap(Ground::clubId, Function.identity()));
 
         rivalries = create.selectFrom(RIVALRY).orderBy(RIVALRY.CLUB_ID, RIVALRY.OTHER_CLUB_ID).fetch()

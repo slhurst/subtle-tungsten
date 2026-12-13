@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -309,7 +310,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         List<BallResult> balls = partOver == null ? last.ballResults() : partOver.balls();
         Player bowler = partOver == null ? last.bowler() : partOver.bowler();
 
-        int boundaryM = occasion.boundaryM();
+        Boundary boundary = occasion.boundary();
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
         Player keeper = innings.getBowlingTeam().wicketkeeper();
@@ -355,7 +356,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             replay.add(described.withLanding(landing(towards, ball.trajectory()))
                     .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(),
                             () -> new MomentBall(ball, bowler, keeper,
-                            placement, towards, boundaryM, matchId, inningsNumber, overNumber, delivery))
+                            placement, towards, boundary, matchId, inningsNumber, overNumber, delivery))
                             .withScoreline(scorelines.either(runsBefore, wicketsBefore, ballsBefore,
                                     tally.runs, tally.wickets, tally.legalBalls)))
                             .orElse(null))

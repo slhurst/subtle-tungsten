@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 
 import java.util.Objects;
 
@@ -70,9 +71,11 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
      * @return {@link #PLAIN}, but with the match's own rope
      */
     public static Occasion plain(Match match) {
-        int rope = (int) Math.round(match.ground().boundary().meanM());
-        return rope == PLAIN.ground().boundaryM() ? PLAIN
-                : new Occasion(new MomentGround(rope), null, null, false, Stakes.NONE);
+        Boundary boundary = match.ground().boundary();
+        int rope = (int) Math.round(boundary.meanM());
+        return rope == PLAIN.ground().boundaryM() && boundary.circular() ? PLAIN
+                : new Occasion(new MomentGround(rope).shaped(MomentGround.shapeOf(boundary)), null, null, false,
+                Stakes.NONE);
     }
 
     /**
@@ -81,6 +84,14 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
      */
     public int boundaryM() {
         return Math.max(MomentBall.MIN_BOUNDARY_M, ground.boundaryM());
+    }
+
+    /**
+     * @return where the rope is all round, as the ground says, or {@link #boundaryM} away all round if it doesn't
+     */
+    public Boundary boundary() {
+        return ground.boundary() != null && ground.boundaryM() >= MomentBall.MIN_BOUNDARY_M
+                ? new Boundary(ground.boundary()) : Boundary.round(boundaryM());
     }
 
     /**
@@ -97,7 +108,7 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         // visitors, but which of them it is doesn't matter so long as it's always the same one
         Kit theirs = kit(opposition, player, match.type(), true);
         MomentGround now = new MomentGround(boundaryM(), ground.stands(), ground.floodlights(), ground.crowd(),
-                sky(match), light(match), ground.boards());
+                sky(match), light(match), ground.boards(), ground.boundary());
         return new MomentSetting(now, playerBatting ? mine : theirs, playerBatting ? theirs : mine);
     }
 

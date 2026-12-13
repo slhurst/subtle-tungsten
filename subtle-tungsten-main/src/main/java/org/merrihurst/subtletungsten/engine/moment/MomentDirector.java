@@ -64,7 +64,7 @@ public final class MomentDirector {
                 ball.placement());
         Trajectory trajectory = result.trajectory() != null ? result.trajectory() : MadeUpTrajectory.of(ball);
 
-        Outfield outfield = new Outfield(ball.boundaryM(), hand);
+        Outfield outfield = new Outfield(ball.boundary(), ball.end(), hand);
         BowlingAction action = BowlingAction.of(bowling, trajectory.angle());
         // A keeper who stumps the striker, or misses the chance to, was up at the stumps whoever was bowling
         boolean standingUp = result.wicketType() == WicketType.STUMPED
@@ -89,7 +89,7 @@ public final class MomentDirector {
             tracks.add(new Track(Cast.BALL, flight.path().keyframes(cues.stream().map(Cue::t).toList())));
             tracks.addAll(Movement.tracks(cast, action, scene, flight, shot, party));
             MomentScript script = new MomentScript(seed(ball), endMs, ball.end(),
-                    new MomentGround(ball.boundaryM()),
+                    new MomentGround(ball.boundaryM()).shaped(MomentGround.shapeOf(ball.boundary())),
                     new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace()),
                     tracks, cues, reviewed.map(Reviewing.Staged::shots)
                     .orElseGet(() -> Cameras.shots(scene, flight, !shot.nowhere(), party)),

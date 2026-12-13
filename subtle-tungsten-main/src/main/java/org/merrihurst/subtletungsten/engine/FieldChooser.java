@@ -1,20 +1,29 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import java.util.Arrays;
+import java.util.Comparator;
 
 /**
  * The rulebook for which field to set. It draws no random numbers and works only from what it's given, so it answers
@@ -47,6 +56,9 @@ public final class FieldChooser {
     /** How far through a multi-day match, from 0 to 1, a chase is late. */
     static final double LATE_IN_MATCH = 0.8;
 
+    /** How much shorter the rope must be on the other side before a deep fielder is moved across to it. */
+    static final double SHORT_SIDE_MARGIN_M = 2;
+
     private FieldChooser() {
     }
 
@@ -73,7 +85,59 @@ public final class FieldChooser {
         if (!preset.suits(innings.getMatchType(), phase, bowling.style())) {
             preset = FieldPreset.STANDARD;
         }
-        return new FieldSetting(preset.field(phase, bowling.style()), preset);
+        // Overs alternate ends, and balls are hit from the end they're bowled towards
+        GroundEffect ground = new GroundEffect(stage.boundary(), End.of(innings.getOvers().size()).opposite());
+        Field field = towardsTheShortSide(preset.field(phase, bowling.style()), ground,
+                current.striker().battingAttributes().hand(), innings.getMatchType(), phase);
+        return new FieldSetting(field, preset);
+    }
+
+    /**
+     * Moves the one deep fielder who gains the most by it to the mirror of their position on the other side of the
+     * wicket, if nobody is in the deep there and the rope is at least {@link #SHORT_SIDE_MARGIN_M} shorter there, as
+     * more shots reach a short boundary. It's a tie-break within a preset, so the move must keep the field legal, and
+     * on a round ground nobody moves.
+     *
+     * @param ground the ground, turned to the end the over is bowled towards
+     */
+    static Field towardsTheShortSide(Field field, GroundEffect ground, BattingHand hand, MatchType type,
+                                     InningsPhase phase) {
+        if (ground.boundary().circular()) {
+            return field;
+        }
+        Position from = null;
+        Position to = null;
+        double most = SHORT_SIDE_MARGIN_M;
+        for (Position deep : field.positions()) {
+            if (deep.depth() != Depth.DEEP) {
+                continue;
+            }
+            Position mirror = mirror(deep);
+            boolean covered = field.positions().stream()
+                    .anyMatch(p -> p.depth() == Depth.DEEP && p.zone() == mirror.zone());
+            double gain = distanceM(ground, deep, hand) - distanceM(ground, mirror, hand);
+            if (!covered && gain > most
+                    && FieldRestrictions.check(field.move(deep, mirror), type, phase).isEmpty()) {
+                from = deep;
+                to = mirror;
+                most = gain;
+            }
+        }
+        return from == null ? field : field.move(from, to);
+    }
+
+    /**
+     * @return the deep position nearest the mirror of this one on the other side of the wicket
+     */
+    private static Position mirror(Position deep) {
+        return Arrays.stream(Position.values())
+                .filter(p -> p.depth() == Depth.DEEP && p.isLegSide() != deep.isLegSide())
+                .min(Comparator.comparingInt(p -> Math.abs(p.angle() + deep.angle())))
+                .orElseThrow();
+    }
+
+    private static double distanceM(GroundEffect ground, Position position, BattingHand hand) {
+        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand));
     }
 
     private static FieldPreset preference(Innings innings, PartOver current, MatchStage stage, int ballAge) {

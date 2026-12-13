@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Support;
-import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -84,7 +83,7 @@ public final class Clubs {
      */
     public MatchGround venue(Fixture fixture) {
         Ground ground = ground(groundOwner(fixture));
-        return new MatchGround(ground.name(), Boundary.round(ground.boundaryMetres()),
+        return new MatchGround(ground.name(), ground.boundary(),
                 fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(fixture.homeClubId()));
     }
 
