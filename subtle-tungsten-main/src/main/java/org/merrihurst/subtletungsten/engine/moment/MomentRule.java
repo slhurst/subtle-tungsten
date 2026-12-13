@@ -260,6 +260,8 @@ public final class MomentRule {
         private Moment.Kind kind;
         private int weight;
         private Moment.Celebration celebration = Moment.Celebration.NONE;
+        /** The kind the celebration came with. */
+        private Moment.Kind celebrated;
 
         void offer(Moment.Kind kind, int weight) {
             if (this.kind == null || kind.compareTo(this.kind) < 0) {
@@ -269,11 +271,16 @@ public final class MomentRule {
         }
 
         /**
-         * @param celebration what the ball is the occasion for, which replaces any offered before
+         * @param celebration what the ball is the occasion for. Of two, the one of the more telling kind is kept,
+         *                    in whatever order they're offered: a fifty that wins the match is celebrated as the win,
+         *                    and one that ties it as nothing more than the end
          */
         void offer(Moment.Kind kind, int weight, Moment.Celebration celebration) {
             offer(kind, weight);
-            this.celebration = celebration;
+            if (celebrated == null || kind.compareTo(celebrated) <= 0) {
+                celebrated = kind;
+                this.celebration = celebration;
+            }
         }
 
         Optional<Moment> moment(int lift) {
