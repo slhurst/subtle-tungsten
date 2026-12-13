@@ -100,4 +100,13 @@ class CareerHubResultsTest {
         assertEquals(2, latest.latestResults().size());
         assertEquals("Your latest results", latest.latestHeading());
     }
+
+    @Test
+    void theSeasonsLastResultsAreShownBeforeItEnds() {
+        Career held = Worlds.endOfFirstSeason();
+        CareerHubController.LatestResults results = CareerHubController.latest(held, new Clubs(Worlds.CLUBS, held),
+                held.userClub().orElseThrow());
+        assertEquals(24, results.latestWeek());
+        assertEquals("End of season " + held.season(), CareerPages.when(held));
+    }
 }

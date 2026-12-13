@@ -93,6 +93,31 @@ class DecisionStopsTest {
     }
 
     @Test
+    void theUsersLastWeekIsShownBeforeTheSeasonEnds() {
+        List<Worlds.Stop> stops = Worlds.stopsInFirstSeason();
+        int season = Worlds.founded().season();
+        int review = stops.indexOf(stops.stream().filter(s -> s.decision() instanceof Decision.NewSeason)
+                .findFirst().orElseThrow());
+        assertEquals(new Worlds.Stop(new Decision.OwnWeekPlayed(season, 24), season, 25), stops.get(review - 1),
+                "the hub had the last week's results to show before the review");
+    }
+
+    @Test
+    void aSeasonHeldForTheHubEndsAtTheNextContinue() {
+        Career held = Worlds.endOfFirstSeason();
+        int club = held.userClub().orElseThrow();
+        assertTrue(held.competition().results().stream().anyMatch(r -> held.competition().fixtures().stream()
+                .anyMatch(f -> f.id() == r.fixtureId() && f.week() == 24 && f.involves(club))),
+                "the season's results are still there for the hub");
+        assertEquals(Optional.empty(), Worlds.QUICK.pending(held, _ -> Optional.empty()));
+
+        Advance ended = Worlds.QUICK.advance(held, _ -> Optional.empty());
+        assertEquals(new Decision.NewSeason(held.season() + 1), ended.decision());
+        assertEquals(0, ended.career().week());
+        assertTrue(ended.played().isEmpty(), "nothing more was played");
+    }
+
+    @Test
     void aNewKindOfStopNeedsAnArrivalAndATestHere() {
         assertEquals(13, Decision.class.getPermittedSubclasses().length,
                 "add the new decision to CareerArrivalsTest too");

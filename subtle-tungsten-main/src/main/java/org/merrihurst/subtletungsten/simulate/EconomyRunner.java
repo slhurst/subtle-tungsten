@@ -161,6 +161,10 @@ public final class EconomyRunner {
         org.merrihurst.subtletungsten.league.career.Career career = engine.found("Economy", OptionalInt.of(KENT), seed);
         List<Seen> seen = new ArrayList<>();
         FreeAgents freeAgents = new FreeAgents();
+        // The season's last week, and the career before it, which the season is reported from once it has rolled over:
+        // a tick may hold the season's end for the hub to show the user's last matches, and end it at the next
+        List<FixtureResult> lastWeek = List.of();
+        org.merrihurst.subtletungsten.league.career.Career beforeLastWeek = career;
         while (seen.size() < seasons + 1) {
             org.merrihurst.subtletungsten.league.career.Career before = career;
             freeAgents.windowOpens(before);
@@ -170,12 +174,17 @@ public final class EconomyRunner {
                 career = engine.simulateOwn(career, own.fixture().id());
             }
             freeAgents.signed(before, career);
+            // A tick from the last week that didn't stop for the user's fixture is the one that played it
             if (!(advance.decision() instanceof Decision.OwnFixture) && before.week() == SeasonCalendar.WEEKS) {
-                // The last week has been played and the season rolled over, which has its honours
-                List<FixtureResult> lastWeek = advance.played().stream().map(Advance.Result::result).toList();
-                seen.add(new Seen(before.season(), meanWage(before), before.competition().divisions(),
-                        shares(before, lastWeek), career.competition().honours().getLast(), before.market().loans().size(),
-                        headroom(before)));
+                lastWeek = advance.played().stream().map(Advance.Result::result).toList();
+                beforeLastWeek = before;
+            }
+            if (career.season() != before.season()) {
+                // The season has rolled over, which has its honours
+                seen.add(new Seen(beforeLastWeek.season(), meanWage(beforeLastWeek),
+                        beforeLastWeek.competition().divisions(), shares(beforeLastWeek, lastWeek),
+                        career.competition().honours().getLast(), beforeLastWeek.market().loans().size(),
+                        headroom(beforeLastWeek)));
             }
         }
         List<EconomyReport.Season> played = new ArrayList<>();
@@ -277,7 +286,7 @@ public final class EconomyRunner {
                 boolean free = old == null || old.expirySeason() < season && old.clubId() != contract.clubId();
                 if (free && known.contains(contract.playerId()) && !after.userClubs().contains(contract.clubId())) {
                     signings.merge(after.season(), 1, Integer::sum);
-                    if (before.week() == SeasonCalendar.WEEKS) {
+                    if (before.season() != after.season()) {
                         // The turn of the year, whose pre-season business is done before the user sees the market
                         beforeLooking.merge(after.season(), 1, Integer::sum);
                     }

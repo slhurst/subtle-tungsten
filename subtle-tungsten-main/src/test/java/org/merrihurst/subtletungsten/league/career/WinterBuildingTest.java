@@ -56,4 +56,29 @@ class WinterBuildingTest {
         assertTrue(career.news().stream().anyMatch(n -> n.text().contains("pavilion") && n.text().contains("finished")
                         && n.season() == season + 1 && n.week() == 0), career.news().toString());
     }
+
+    @Test
+    void aSeasonHeldForTheHubBuildsOnlyThroughTheWinterAtItsEnd() {
+        Career held = Worlds.endOfFirstSeason();
+        int club = held.userClub().orElseThrow();
+        Stadium stadium = held.money().stadiums().get(club);
+        int pavilion = stadium.ground().pavilion();
+        BuildingProject longJob = BuildingProject.hospitality(3);
+        // The last week was played at the tick before, so only the winter's are left to pass
+        Stadium building = new Stadium(stadium.ground(), List.of(
+                new BuildingWork(BuildingProject.pavilion(), Rollover.WINTER_WEEKS),
+                new BuildingWork(longJob, Rollover.WINTER_WEEKS + 1)));
+        Map<Integer, Stadium> stadiums = new HashMap<>(held.money().stadiums());
+        stadiums.put(club, building);
+
+        Career career = Worlds.QUICK.advance(held.withMoney(held.money().withStadiums(stadiums)),
+                _ -> Optional.empty()).career();
+
+        Stadium after = career.money().stadiums().get(club);
+        assertEquals(pavilion + 1, after.ground().pavilion());
+        assertEquals(List.of(new BuildingWork(longJob, 1)),
+                after.works().stream().filter(w -> w.project().equals(longJob)).toList());
+        assertTrue(career.news().stream().anyMatch(n -> n.text().contains("pavilion") && n.text().contains("finished")
+                && n.season() == held.season() + 1 && n.week() == 0), career.news().toString());
+    }
 }
