@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -699,6 +700,48 @@ final class BallOdds {
                 case ATTACK -> new Approach(1.8 - 0.6 * skill, 1.1 + 0.15 * skill, 1.3 + 0.5 * skill);
                 case NEUTRAL -> NEUTRAL;
                 case DEFEND -> new Approach(0.8 - 0.3 * skill, 0.6 + 0.2 * skill, 0.5 + 0.3 * skill);
+            };
+        }
+
+        /**
+         * @return this approach with each of its factors multiplied by {@code other}'s
+         */
+        Approach times(Approach other) {
+            return new Approach(wicketFactor * other.wicketFactor, scoringFactor * other.scoringFactor,
+                    boundaryFactor * other.boundaryFactor);
+        }
+
+        /**
+         * How playing the field scales the odds, on top of how the batter has been told to play. Each reading gives
+         * something up for what it gains, and the better the batter at what it asks of them, the more it gains:
+         * running for working the singles, aggression for hitting over the top, and defence for soft hands.
+         * <p>
+         * Working the singles scores off more balls but sends fewer to the rope, and is out no more often than
+         * usual: the wickets it saves come from aiming away from the ring's catchers. Hitting over the
+         * top finds more boundaries and is caught more often. Soft hands get out less and score less. Where the batter
+         * aims (see {@code Strokeplay}) adds to the singles and the boundaries when the ball lands, as the gaps they
+         * aim at have nobody to stop it.
+         */
+        static Approach of(FieldReading reading, BattingAttributes batting) {
+            return of(reading, switch (reading) {
+                case NONE -> batting.overallRating();
+                case WORK_SINGLES -> batting.runningAbility();
+                case TAKE_ON -> batting.aggressiveAbility();
+                case SOFT_HANDS -> batting.defensiveAbility();
+            });
+        }
+
+        /**
+         * Like {@link #of(FieldReading, BattingAttributes)}, for a batter whose ability at what the reading asks of
+         * them is given, 0–100.
+         */
+        static Approach of(FieldReading reading, int ability) {
+            double skill = Math.clamp(ability / 100.0, 0, 1);
+            return switch (reading) {
+                case NONE -> NEUTRAL;
+                case WORK_SINGLES -> new Approach(1, 1.02 + 0.05 * skill, 0.8);
+                case TAKE_ON -> new Approach(1.25 - 0.15 * skill, 1, 1.15 + 0.2 * skill);
+                case SOFT_HANDS -> new Approach(0.95 - 0.05 * skill, 0.88 + 0.04 * skill, 0.85);
             };
         }
 

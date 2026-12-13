@@ -109,7 +109,7 @@ All nine steps are done. Still open:
   and the last balls of a close chase (save the single). It must give the same answer when asked again, as captains do.
 - `UserCaptain` leaves the user's field as it is, unless auto-play hands the decision to the adviser. A field the user
   set for a bowler is kept for that bowler (see below), so the user isn't asked every over.
-- `MatchStage` shows the field to both sides. Batters reading it is in `docs/ideas.md`.
+- `MatchStage` shows the field to both sides, and batters read it (see "Batters reading the field" below).
 - Bowlers bowl to the field (`BowlingSituation.field`). A quick seamer bowls short to a field set for it (a close
   catcher on the leg side and two out at square or behind), and only then, so whether to bounce a batter is the
   captain's call through the field. A field with six or more on the leg side brings the stock ball's line a step
@@ -187,4 +187,35 @@ The standard field still changes nothing in any of them.
    the last balls of an over, is normal. The computer's captain sets it before each over and after each wicket; the
    user can change it whenever they're bowling, from the next ball.
 
-Batters reacting to the field, and the user placing named players, are in `docs/ideas.md`.
+## Batters reading the field
+
+How to play the field is the batter's own decision, as where to bowl is the bowler's: `PlayerMind.read` asks
+`FieldReader`, which gives a `FieldReading` that the `Delivery` carries (`reading`). Like the field's odds, a field is
+read against the standard one for the phase and bowler, so the standard field reads as nothing and changes nothing,
+and the simulator's neutral mode is unchanged.
+
+| Field, against the standard one | Batter                                     | Reading        |
+|---------------------------------|--------------------------------------------|----------------|
+| Two or more extra catchers      | Told to attack, or set and not told to defend | Take on: hit over the top |
+| Two or more extra catchers      | Anyone else                                | Soft hands     |
+| Two or more extra men on the rope | Not told to attack                       | Work the singles |
+| Fewer on the rope, no extra catchers | Told to attack, or set and not told to defend | Take on |
+
+"Set" is as `FieldChooser` counts it (60 balls in a multi-day match, 20 otherwise). Each reading trades something
+for what it gains (`BallOdds.Approach.of(FieldReading, ...)`), more so for a batter good at what it asks of them:
+working the singles (running) scores off more balls but finds the rope less; taking on (aggression) finds more
+boundaries and is caught more; soft hands (defence) get out less and score less. When the ball lands, a batter working
+the singles aims twice as often at zones with nobody in the ring, and one taking on at zones with nobody on the rope
+(`Strokeplay.gaps`, drawn from `Strokeplay`'s own generator), which is what makes leaving or closing a gap matter.
+
+The page says what the striker makes of the next ball's field under their name (`MatchState.FieldView.reading`). It's
+worked out again for the page rather than saved, so a ball's own field says nothing of it.
+
+With the computer's fields in the detailed mode, Test totals barely move and wickets come 2–3% more slowly;
+every measure of the innings stays in range, and the whole-match ratios move within their usual noise. The attacking
+field takes fewer wickets (soft hands) and concedes less, and the defensive fields concede more singles and fewer
+boundaries. In a T20 the computer's presets have at most one more man on the rope than the standard field, except at
+the death, where the batters are told to attack and keep swinging, so they read nothing into them and the detailed
+mode's T20 results are unchanged.
+
+The user placing named players is in `docs/ideas.md`.

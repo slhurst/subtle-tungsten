@@ -21,6 +21,8 @@ import org.merrihurst.subtletungsten.engine.TestCaptains;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
@@ -486,5 +488,47 @@ class InningsViewTest {
                 nobody, BattingHand.RIGHT).label());
         assertEquals("Custom", FieldViews.view(new FieldSetting(moved, null), nobody,
                 BattingHand.RIGHT).label());
+    }
+
+    @Test
+    void theNextFieldSaysWhatTheStrikerMakesOfIt() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).overs(10).inProgress().build();
+        Player bowler = innings.getBowlingTeam().players().getLast();
+        Player striker = innings.nextStriker();
+        FieldSetting defensive = new FieldSetting(FieldPreset.DEFENSIVE.field(InningsPhase.NONE,
+                bowler.bowlingAttributes().style()), FieldPreset.DEFENSIVE);
+        assertEquals(striker.name() + " is working the singles against the spread field",
+                InningsView.view(innings, defensive, bowler).reading());
+        FieldSetting standard = new FieldSetting(FieldPreset.STANDARD.field(InningsPhase.NONE,
+                bowler.bowlingAttributes().style()), FieldPreset.STANDARD);
+        assertNull(InningsView.view(innings, standard, bowler).reading());
+        assertNull(FieldViews.reading(innings, defensive, bowler, null), "nobody is in to read it");
+    }
+
+    @Test
+    void aBallsFieldSaysNothingOfWhatWasMadeOfIt() {
+        Field field = FieldPreset.DEFENSIVE.field(InningsPhase.NONE, BowlingStyle.FAST);
+        assertNull(FieldViews.view(new FieldSetting(field, FieldPreset.DEFENSIVE),
+                new FieldPlacement(field, java.util.Map.of()), BattingHand.RIGHT).reading());
+    }
+
+    @Test
+    void thePageReadsTheFieldAsTheStrikersMindDoes() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).overs(30).inProgress().build();
+        Player bowler = innings.getBowlingTeam().players().getLast();
+        Player striker = innings.nextStriker();
+        Field standard = FieldPreset.STANDARD.field(InningsPhase.NONE, bowler.bowlingAttributes().style());
+        for (FieldPreset preset : FieldPreset.values()) {
+            Field field = preset.field(InningsPhase.NONE, bowler.bowlingAttributes().style());
+            for (BattingAggression instruction : BattingAggression.values()) {
+                innings.setAggression(striker, instruction);
+                FieldReading engine = MatchMinds.of(innings, innings.getPartOver(), Workload.NONE,
+                        new RulebookCaptain(), new RulebookCaptain()).mind(striker).read(field, standard,
+                        MatchType.TEST);
+                String page = FieldViews.reading(innings, new FieldSetting(field, preset), bowler, striker);
+                assertEquals(engine == FieldReading.NONE ? null : striker.name() + " is " + engine.description(),
+                        page, preset + " " + instruction);
+            }
+        }
     }
 }

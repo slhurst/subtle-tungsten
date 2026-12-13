@@ -2,10 +2,13 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -48,7 +51,18 @@ final class FieldViews {
                 FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style()), FieldPreset.STANDARD));
     }
 
+    /**
+     * @return the field a ball was bowled to, as the batter who faced it saw it
+     */
     static MatchState.FieldView view(FieldSetting setting, FieldPlacement placement, BattingHand hand) {
+        return view(setting, placement, hand, null);
+    }
+
+    /**
+     * @param reading what the batter facing makes of the field, or {@code null} if nothing
+     */
+    static MatchState.FieldView view(FieldSetting setting, FieldPlacement placement, BattingHand hand,
+                                     String reading) {
         FieldPreset preset = setting.preset();
         String label = preset == null ? "Custom"
                 : !setting.adjusted() ? preset.label() : "Custom (from " + preset.label() + ")";
@@ -57,7 +71,22 @@ final class FieldViews {
                     Player player = placement.players().get(position);
                     return new MatchState.Fielder(position.name(), position.label(),
                             player == null ? null : player.name(), bearing(position.angle(), hand), reach(position));
-                }).toList());
+                }).toList(), reading);
+    }
+
+    /**
+     * @param striker who faces the next ball, or {@code null} if a new batter is still to come in
+     * @return what the striker makes of the field they'll face next, as their mind decides it in the engine (see
+     * {@link FieldReader}), or {@code null} if nothing
+     */
+    static String reading(Innings innings, FieldSetting setting, Player bowler, Player striker) {
+        if (striker == null) {
+            return null;
+        }
+        Field standard = FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style());
+        FieldReading reading = FieldReader.read(setting.field(), standard, innings.getMatchType(),
+                innings.getAggression(striker), innings.ballsFaced(striker, innings.getPartOver()));
+        return reading == FieldReading.NONE ? null : striker.name() + " is " + reading.description();
     }
 
     /**

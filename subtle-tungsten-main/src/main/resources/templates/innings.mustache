@@ -78,6 +78,7 @@
                             <span><button type="button" id="striker" class="player-link fw-semibold" data-side="batting">{{striker}}</button> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-st ms-1">on strike</span></span>
                             <span><span id="strikerScore" class="fw-semibold">{{strikerScore}}</span> <span id="strikerBalls" class="small text-body-secondary">{{strikerBalls}}</span></span>
                         </div>
+                        <div id="strikerReading" class="small text-body-secondary fst-italic mt-1 hidden"></div>
                         {{#playerBatting}}
                         <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How the striker plays" data-batter="striker">
                             <input type="radio" class="btn-check" name="strikerAggression" id="strikerAttack" value="ATTACK" autocomplete="off" disabled>

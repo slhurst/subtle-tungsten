@@ -7,7 +7,9 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.field.Zone;
@@ -70,13 +72,56 @@ class StrokeplayTest {
         Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE);
         Map<Zone, Integer> counts = new EnumMap<>(Zone.class);
         for (int i = 0; i < 2_000; i++) {
-            counts.merge(strokeplay.aim(trajectory, BATTER, bowler), 1, Integer::sum);
+            counts.merge(strokeplay.aim(trajectory, BATTER, bowler, FIELD, FieldReading.NONE), 1, Integer::sum);
         }
         int offSide = counts.getOrDefault(Zone.POINT, 0) + counts.getOrDefault(Zone.BACKWARD_POINT, 0)
                 + counts.getOrDefault(Zone.COVER, 0);
         int legSide = counts.getOrDefault(Zone.MIDWICKET, 0) + counts.getOrDefault(Zone.SQUARE_LEG, 0)
                 + counts.getOrDefault(Zone.MID_ON, 0);
         assertTrue(offSide > 5 * legSide, counts.toString());
+    }
+
+    @Test
+    void aBatterWorkingTheSinglesAimsAtTheGapsInTheRing() {
+        int[] weights = ShotZones.shots(null, BattingHand.RIGHT, 80);
+        int[] aimed = Strokeplay.gaps(weights, FIELD, FieldReading.WORK_SINGLES);
+        for (Zone zone : Zone.values()) {
+            boolean ring = FIELD.count(p -> p.zone() == zone && p.depth() == Depth.RING) > 0;
+            assertEquals(weights[zone.ordinal()] * (ring ? 1 : Strokeplay.GAP_PULL), aimed[zone.ordinal()],
+                    zone.name());
+        }
+    }
+
+    @Test
+    void aBatterHittingOverTheTopAimsAtTheGapsOnTheRope() {
+        int[] weights = ShotZones.shots(null, BattingHand.RIGHT, 80);
+        int[] aimed = Strokeplay.gaps(weights, FIELD, FieldReading.TAKE_ON);
+        for (Zone zone : Zone.values()) {
+            boolean deep = FIELD.count(p -> p.zone() == zone && p.depth() == Depth.DEEP) > 0;
+            assertEquals(weights[zone.ordinal()] * (deep ? 1 : Strokeplay.GAP_PULL), aimed[zone.ordinal()],
+                    zone.name());
+        }
+    }
+
+    @Test
+    void aZoneNoShotGoesToStaysEmptyHoweverOpen() {
+        int[] weights = new int[Zone.values().length];
+        weights[Zone.COVER.ordinal()] = 5;
+        for (FieldReading reading : FieldReading.values()) {
+            int[] aimed = Strokeplay.gaps(weights, FIELD, reading);
+            for (Zone zone : Zone.values()) {
+                if (zone != Zone.COVER) {
+                    assertEquals(0, aimed[zone.ordinal()], reading + " " + zone);
+                }
+            }
+        }
+    }
+
+    @Test
+    void otherReadingsAimWhereTheLineAndLengthSend() {
+        int[] weights = ShotZones.shots(null, BattingHand.RIGHT, 80);
+        assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.NONE));
+        assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.SOFT_HANDS));
     }
 
     @Test
@@ -115,12 +160,12 @@ class StrokeplayTest {
         Strokeplay first = Strokeplay.seeded(new SplittableRandom(9));
         Strokeplay second = Strokeplay.seeded(new SplittableRandom(9));
         for (int i = 0; i < 50; i++) {
-            Zone zone = first.aim(null, BATTER, BOWLER);
-            assertEquals(zone, second.aim(null, BATTER, BOWLER));
+            Zone zone = first.aim(null, BATTER, BOWLER, FIELD, FieldReading.NONE);
+            assertEquals(zone, second.aim(null, BATTER, BOWLER, FIELD, FieldReading.NONE));
             assertEquals(first.place(scoring(2), zone, PLACEMENT, BOWLER, KEEPER),
                     second.place(scoring(2), zone, PLACEMENT, BOWLER, KEEPER));
         }
-        assertNotNull(Strokeplay.unseeded().aim(null, BATTER, BOWLER));
+        assertNotNull(Strokeplay.unseeded().aim(null, BATTER, BOWLER, FIELD, FieldReading.NONE));
     }
 
     @Test

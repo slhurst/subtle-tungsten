@@ -236,7 +236,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     static MatchState.FieldView view(Innings innings, FieldSetting setting, Player bowler) {
         Player striker = innings.nextStriker();
         return FieldViews.view(setting, FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler),
-                striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand());
+                striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand(),
+                FieldViews.reading(innings, setting, bowler, striker));
     }
 
     /**

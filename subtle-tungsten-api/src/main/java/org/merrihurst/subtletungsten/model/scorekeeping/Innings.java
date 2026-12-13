@@ -392,13 +392,14 @@ public class Innings {
     }
 
     /**
-     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet, or
+     *                {@code null} between overs
      * @return how many balls the batter has faced this innings, in the finished overs and {@code current}, not
      * counting wides
      */
     public int ballsFaced(Player batter, PartOver current) {
         Stream<BallResult> balls = Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()),
-                current.balls().stream());
+                current == null ? Stream.empty() : current.balls().stream());
         return (int) balls.filter(b -> b.faced() && batter.equals(b.batter())).count();
     }
 

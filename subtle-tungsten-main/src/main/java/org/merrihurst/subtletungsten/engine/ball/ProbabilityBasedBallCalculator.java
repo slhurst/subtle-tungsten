@@ -35,7 +35,8 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
      * (see {@link DismissalMix}). A field other than the standard one trades wickets, runs and boundaries against it
      * as it does there, judged against the usual spread of shots since the landing doesn't count (see
      * {@link FieldOdds#relative}); the standard field changes nothing. The ground's boundary changes the 4s, the 6s and
-     * the catches in the deep as it does there, against the usual spread of shots too (see {@link GroundOdds}).
+     * the catches in the deep as it does there, against the usual spread of shots too (see {@link GroundOdds}). How
+     * the batter reads the field counts too, by their overall rating.
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {
@@ -49,7 +50,9 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         int edge = batter.battingAttributes().overallRating() + batter.form()
                 - bowler.bowlingAttributes().overallRating() - bowler.form() - NEUTRAL_EDGE;
 
-        BallOdds.Approach chosen = BallOdds.Approach.of(aggression, batter.battingAttributes().overallRating());
+        int rating = batter.battingAttributes().overallRating();
+        BallOdds.Approach chosen = BallOdds.Approach.of(aggression, rating)
+                .times(BallOdds.Approach.of(delivery.reading(), rating));
         BallOdds.Approach approach = odds.underPressure(odds.whenFaced(chosen, delivery.batterState()),
                 delivery.pressure());
         // Every factor is exactly 1 for the standard field, so its balls draw and score exactly as before fields counted

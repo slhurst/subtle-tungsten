@@ -6,7 +6,13 @@ import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import static org.merrihurst.subtletungsten.model.players.Players.player;
@@ -33,6 +39,21 @@ class PlayerMindTest {
     @Test
     void battersDoAsTheCaptainSays() {
         assertEquals(ATTACK, new PlayerMind(batter, ATTACK, 0).intent());
+    }
+
+    @Test
+    void battersReadTheFieldByWhatTheyveBeenToldAndHowSetTheyAre() {
+        Field standard = FieldPreset.STANDARD.field(InningsPhase.NONE, BowlingStyle.FAST);
+        Field attacking = FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST);
+        BatterState set = BatterState.faced(100);
+        assertEquals(FieldReading.SOFT_HANDS, new PlayerMind(batter, NEUTRAL, 0).read(attacking, standard,
+                MatchType.TEST));
+        assertEquals(FieldReading.TAKE_ON, new PlayerMind(batter, ATTACK, 0).read(attacking, standard,
+                MatchType.TEST));
+        assertEquals(FieldReading.TAKE_ON, new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
+                .read(attacking, standard, MatchType.TEST));
+        assertEquals(FieldReading.NONE, new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
+                .read(standard, standard, MatchType.TEST));
     }
 
     @Test

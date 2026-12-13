@@ -232,10 +232,12 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
     /**
      * Where the nine fielders other than the bowler and keeper stand, as seen by the batter facing.
      *
-     * @param preset the name of the {@code FieldPreset} it is, or was adjusted from, or {@code null} if none
-     * @param label  what to call it, e.g. {@code "Attacking"} or {@code "Custom (from Attacking)"}
+     * @param preset  the name of the {@code FieldPreset} it is, or was adjusted from, or {@code null} if none
+     * @param label   what to call it, e.g. {@code "Attacking"} or {@code "Custom (from Attacking)"}
+     * @param reading what the batter facing makes of it, e.g. {@code "JE Root is working the singles against the
+     *                spread field"}, or {@code null} if nothing, or if it's the field a ball was bowled to
      */
-    public record FieldView(String preset, String label, List<Fielder> fielders) {
+    public record FieldView(String preset, String label, List<Fielder> fielders, String reading) {
     }
 
     /**
