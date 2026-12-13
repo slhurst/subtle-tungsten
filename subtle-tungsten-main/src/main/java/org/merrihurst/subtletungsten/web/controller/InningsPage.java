@@ -33,6 +33,7 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
      * server knows.
      *
      * @param name     the threshold's name, which the page remembers and tells the server
+     * @param label    what the user reads the choice as
      * @param weight   the least a moment can weigh and still be played
      * @param standard whether it's what a user who hasn't chosen gets
      */
