@@ -344,7 +344,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     ShotDirection.of(matchId, inningsNumber, overNumber, delivery, ball, bowler,
                             keeper, ball.trajectory(), placement));
             replay.add(described.withLanding(landing(towards, ball.trajectory()))
-                    .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(), () -> new MomentBall(ball, bowler, keeper,
+                    .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(),
+                            () -> new MomentBall(ball, bowler, keeper,
                             placement, towards, boundaryM, matchId, inningsNumber, overNumber, delivery)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,

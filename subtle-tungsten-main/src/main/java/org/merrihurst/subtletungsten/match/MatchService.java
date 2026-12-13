@@ -233,6 +233,8 @@ public class MatchService {
                 boolean awaitingReview = awaitingReview(innings);
                 Reply reply = playOn(match, innings, playOn);
                 boolean settled = awaitingReview && !awaitingReview(innings);
+                // A request to play on is only carried out from a page that is up to date, so its position is known
+                // and its last ball is the appeal's
                 return scriptsWanted(match, settled ? beforeLastBall(position) : position, moments, reply);
             });
         });

@@ -434,6 +434,17 @@ class ReviewServiceTest {
     }
 
     @Test
+    void aPageThatDoesNotSayWhereItIsCannotSettleAnAppeal() {
+        long id = start(you, them);
+        appeals.add(lbw(true, false, 95));
+        service.handle(client, id, at(id), new MatchCommand.NextOver(), EVERY);
+
+        assertEquals(MatchService.PLAYED_ELSEWHERE,
+                refusal(service.handle(client, id, null, new MatchCommand.Review(true), EVERY)));
+        assertNotNull(view(service.handle(client, id, at(id), new MatchCommand.State(), EVERY)).reviews().decision());
+    }
+
+    @Test
     void aPageThatWantsNoMomentsIsSentNoReview() {
         long id = start(you, them);
         appeals.add(lbw(true, false, 95));
