@@ -98,6 +98,8 @@ class ClubPagesTest {
         String fixture = first(next, "pick\\?fixtureId=(\\d+)");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
         assertTrue(pick.contains("selectors would pick"), pick);
+        assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
+                && pick.contains("HB, "), "the pick shows what each player is and has done");
         assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body()
                 .contains("This is your pick"));
         String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();

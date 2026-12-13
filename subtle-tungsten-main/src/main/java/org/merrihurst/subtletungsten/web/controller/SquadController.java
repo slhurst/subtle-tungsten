@@ -234,7 +234,7 @@ public class SquadController {
         return lines;
     }
 
-    private static String format(CompetitionFormat format) {
+    static String format(CompetitionFormat format) {
         return format.name().replace('_', ' ').toLowerCase();
     }
 
@@ -244,7 +244,7 @@ public class SquadController {
                 number(l.economy()), l.catches(), l.stumpings());
     }
 
-    private static String number(Double value) {
+    static String number(Double value) {
         return value == null ? "-" : String.format("%.2f", value);
     }
 
