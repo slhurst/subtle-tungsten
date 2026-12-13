@@ -60,22 +60,34 @@ public final class Worlds {
     public record Stop(Decision decision, int season, int week) {
     }
 
+    /**
+     * The first season once its last week has been played, held for the hub before the season ends.
+     */
+    public static Career endOfFirstSeason() {
+        return FirstSeason.HELD;
+    }
+
     public static java.util.List<Stop> stopsInFirstSeason() {
         return FirstSeason.STOPS;
     }
 
     private static final class FirstSeason {
         static final Career CAREER;
+        static final Career HELD;
         static final int WINDOWS;
         static final java.util.List<Stop> STOPS = new java.util.ArrayList<>();
 
         static {
             Career career = founded();
+            Career held = null;
             int windows = 0;
             while (career.season() == founded().season()) {
                 Advance advance = QUICK.advance(career, _ -> java.util.Optional.empty());
                 career = advance.career();
                 STOPS.add(new Stop(advance.decision(), career.season(), career.week()));
+                if (CareerEngine.seasonPlayed(career)) {
+                    held = career;
+                }
                 if (advance.decision() instanceof Decision.OwnFixture own) {
                     career = QUICK.simulateOwn(career, own.fixture().id());
                 } else if (advance.decision() instanceof Decision.WindowClosing) {
@@ -83,6 +95,7 @@ public final class Worlds {
                 }
             }
             CAREER = career;
+            HELD = held;
             WINDOWS = windows;
         }
     }

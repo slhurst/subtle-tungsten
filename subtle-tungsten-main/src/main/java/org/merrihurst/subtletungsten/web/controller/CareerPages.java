@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
@@ -96,7 +97,10 @@ final class CareerPages {
      * @return how far the career has got, as its pages head themselves with it
      */
     static String when(Career career) {
-        return career.week() == 0 ? "Pre-season " + career.season()
+        if (career.week() == 0) {
+            return "Pre-season " + career.season();
+        }
+        return CareerEngine.seasonPlayed(career) ? "End of season " + career.season()
                 : "Season " + career.season() + ", week " + career.week();
     }
 

@@ -200,7 +200,7 @@ public final class CareerEngine {
             boolean ownWeek = !own(career).isEmpty();
             int week = career.week();
             int season = career.season();
-            Ticked ticked = tick(career);
+            Ticked ticked = tick(career, ownWeek);
             career = ticked.career();
             played.addAll(ticked.played());
             if (!ticked.arrivals().isEmpty()) {
@@ -263,29 +263,39 @@ public final class CareerEngine {
     /**
      * One week, with the user's own money business around it: offers they left alone lapse before it, and what it
      * brought in or finished is told after.
+     *
+     * @param holdSeasonEnd whether a last week leaves the season to end at the next tick, so that the hub can show how
+     *                      the user's last matches went before Continue goes on to the season's review
      */
-    private Ticked tick(Career start) {
+    private Ticked tick(Career start, boolean holdSeasonEnd) {
         Career career = UserFinance.lapse(start);
-        Ticked ticked = week(career);
+        Ticked ticked = week(career, holdSeasonEnd);
         UserFinance.Result finance = UserFinance.afterTick(career, ticked.career());
         List<Decision> arrivals = new ArrayList<>(ticked.arrivals());
         arrivals.addAll(finance.arrivals());
         return new Ticked(finance.career(), ticked.played(), arrivals);
     }
 
-    private Ticked week(Career career) {
+    private Ticked week(Career career, boolean holdSeasonEnd) {
         Matchmaking.ClubChoicesFor choices = choicesFor(career);
         Weekly weekly = new Weekly(repository, simulator, choices, observer);
         if (career.week() == 0) {
             return new Ticked(weekly.drawCup(professionalised(career).at(career.season(), 1)), List.of(), List.of());
         }
+        if (seasonPlayed(career)) {
+            // The last week was played at the tick before, which held the season's end for the hub
+            Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(career);
+            return new Ticked(rolled.career(), List.of(), rolled.arrivals());
+        }
         Weekly.Played week = weekly.play(career);
         List<Decision> arrivals = new ArrayList<>(week.arrivals());
         Career next = week.career();
-        if (next.week() > org.merrihurst.subtletungsten.league.competition.SeasonCalendar.WEEKS) {
-            Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(next);
-            arrivals.addAll(rolled.arrivals());
-            next = rolled.career();
+        if (seasonPlayed(next)) {
+            if (!holdSeasonEnd) {
+                Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(next);
+                arrivals.addAll(rolled.arrivals());
+                next = rolled.career();
+            }
         } else {
             next = weekly.drawCup(next);
             if (next.week() == 13) {
@@ -300,6 +310,13 @@ public final class CareerEngine {
         }
         return new Ticked(next, week.played().stream()
                 .map(r -> new Advance.Result(career.season(), career.week(), r)).toList(), arrivals);
+    }
+
+    /**
+     * @return whether the career has played its season's last week, and waits for the season to end
+     */
+    public static boolean seasonPlayed(Career career) {
+        return career.week() > org.merrihurst.subtletungsten.league.competition.SeasonCalendar.WEEKS;
     }
 
     // The user's own fixtures
