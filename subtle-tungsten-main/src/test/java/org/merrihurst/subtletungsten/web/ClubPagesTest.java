@@ -93,6 +93,8 @@ class ClubPagesTest {
         // The first fixture: pick the side
         String next = post("/career/continue", "").body();
         assertTrue(next.contains("Pick your side"), next);
+        assertTrue(Pattern.compile("id=\"expiringContracts\">[^<]* out at the end of the season: <a href=\"/career/squad/player\\?id")
+                .matcher(next).find(), "the hub names the players whose contracts run out");
         String fixture = first(next, "pick\\?fixtureId=(\\d+)");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
         assertTrue(pick.contains("selectors would pick"), pick);

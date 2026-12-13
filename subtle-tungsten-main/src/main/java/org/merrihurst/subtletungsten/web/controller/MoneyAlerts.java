@@ -9,7 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What on the money pages the hub should point out: offers waiting and a club close to trouble.
+ * What the hub should point out at its top: offers waiting, a club close to trouble and, late in the season, players
+ * about to leave.
  */
 final class MoneyAlerts {
 
@@ -53,6 +54,7 @@ final class MoneyAlerts {
         } else if (standing == FinanceService.Standing.DANGER) {
             alerts.add(new Alert("The club is close to its overdraft limit.", "/career/finances", true));
         }
+        ClubPages.contractAlert(career).ifPresent(alerts::add);
         return alerts;
     }
 }

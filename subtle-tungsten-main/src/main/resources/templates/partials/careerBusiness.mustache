@@ -3,7 +3,7 @@
     <div class="card-body p-4">
         <h2 id="businessTitle" class="h5">Your club's business</h2>
         {{#bids}}<p class="mb-1">{{.}} <a href="/career/market">Answer</a></p>{{/bids}}
-        {{#expiringContracts}}<p class="mb-1">{{expiringContracts}} of your players' contracts run out at the end of the season. <a href="/career/squad">Renew them</a>.</p>{{/expiringContracts}}
+        {{#expiringContracts}}<p class="mb-1" id="expiringContracts">{{expiringContracts}} out at the end of the season: {{#expiringPlayers}}<a href="{{href}}">{{name}}</a>{{^-last}}, {{/-last}}{{/expiringPlayers}}. Renew them from their pages, or see them all on <a href="/career/squad">the squad page</a>.</p>{{/expiringContracts}}
         {{#windowText}}<p class="mb-0 text-body-secondary">{{windowText}}.</p>{{/windowText}}
     </div>
 </section>

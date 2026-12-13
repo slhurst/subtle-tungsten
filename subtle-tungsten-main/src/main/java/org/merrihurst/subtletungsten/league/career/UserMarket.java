@@ -149,12 +149,20 @@ public final class UserMarket {
      * @return how many of the user's players' contracts end with this season
      */
     public static int expiring(Career career) {
+        return expiringPlayers(career).size();
+    }
+
+    /**
+     * @return the ids of the user's players whose contracts end with this season
+     */
+    public static List<Integer> expiringPlayers(Career career) {
         OptionalInt club = career.userClub();
         if (club.isEmpty()) {
-            return 0;
+            return List.of();
         }
-        return (int) career.market().contracts().stream()
-                .filter(c -> c.clubId() == club.getAsInt() && c.expirySeason() <= career.season()).count();
+        return career.market().contracts().stream()
+                .filter(c -> c.clubId() == club.getAsInt() && c.expirySeason() <= career.season())
+                .map(Contract::playerId).toList();
     }
 
     /**
