@@ -125,6 +125,8 @@ class ClubPagesTest {
         String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");
         String offer = get(agent);
         assertTrue(offer.contains("Sign him"), offer);
+        assertTrue(offer.contains("your scouts think") && !offer.contains("Won't join"),
+                "whether he'd join is a scout's impression, not a fact");
         String agentId = first(agent, "id=(\\d+)");
         assertEquals(200, post("/career/market/offer", "id=" + agentId + "&wage=1&seasons=1&fullTime=true")
                 .statusCode());
