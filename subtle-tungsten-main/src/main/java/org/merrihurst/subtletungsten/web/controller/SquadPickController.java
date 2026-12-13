@@ -10,12 +10,19 @@ import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -70,10 +77,20 @@ public class SquadPickController {
     }
 
     /**
-     * A player who might be picked.
+     * A player who might be picked, with what the user needs to choose between them: what kind of cricketer they are,
+     * how good at each discipline, how they're playing and how worn, and what they've done in the fixture's format.
+     *
+     * @param style       how they bat and bowl, in shorthand, such as "RHB, SLC"
+     * @param styleInFull the same in words, such as "Right-handed, left-arm wrist spin"
+     * @param batting     their batting rating
+     * @param bowling     their bowling rating
+     * @param appearances the fixtures they've played this season
+     * @param runs        their runs in the fixture's format, with their average
+     * @param wickets     their wickets in the fixture's format, with their average, or "-" if they've bowled none
      */
-    public record Candidacy(int id, String name, String role, int age, boolean overseas, int ability, String form,
-                            String risk, String tiredness, boolean pickable, String why, boolean canKeep,
+    public record Candidacy(int id, String name, String role, String style, String styleInFull, int age, boolean overseas, int ability,
+                            int batting, int bowling, String form, String risk, String tiredness, int appearances,
+                            String runs, String wickets, boolean pickable, String why, boolean canKeep,
                             boolean keeper, List<Slot> slots) {
     }
 
@@ -87,11 +104,12 @@ public class SquadPickController {
      * The team sheet for a fixture.
      *
      * @param week    the fixture's
+     * @param format  the fixture's format, which the candidates' figures are for
      * @param picked  whether the user has picked a team, rather than being shown the suggestion
      * @param message why the user's last pick was refused, if it was
      */
-    record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, List<Candidacy> candidates,
-                boolean picked, int maxOverseas, String message) {
+    record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
+                    List<Candidacy> candidates, boolean picked, int maxOverseas, String message) {
     }
 
     private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
@@ -107,11 +125,15 @@ public class SquadPickController {
         Optional<Selection> picked = squad.picked(career, fixture);
         Selection shown = picked.orElseGet(() -> squad.suggest(career, fixture));
         int day = SeasonDays.start(fixture);
-        List<Candidacy> candidates = roster.stream().map(c -> candidacy(c, shown, day))
+        Map<Integer, CareerRecord> records = career.squads().records();
+        List<Candidacy> candidates = roster.stream()
+                .map(c -> candidacy(c, shown, day, records.getOrDefault(c.player().id(), CareerRecord.NONE)
+                        .in(fixture.format())))
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
-                new Clubs(clubs, career).describe(fixture), fixture.week(), candidates, picked.isPresent(),
+                new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
+                candidates, picked.isPresent(),
                 SquadSelector.MAX_OVERSEAS, message));
     }
 
@@ -120,7 +142,10 @@ public class SquadPickController {
         return xi >= 0 ? xi : selection.squad().contains(id) ? XI : XI + 1;
     }
 
-    private static Candidacy candidacy(Candidate c, Selection shown, int day) {
+    /**
+     * @param figures what they've done in the fixture's format
+     */
+    static Candidacy candidacy(Candidate c, Selection shown, int day, CareerLine figures) {
         PlayerCondition condition = c.condition().restedTo(day);
         boolean fit = condition.fitOn(day);
         boolean pickable = fit && c.available();
@@ -134,12 +159,59 @@ public class SquadPickController {
         for (int i = 1; i <= XI; i++) {
             slots.add(new Slot(String.valueOf(i), "Bats " + i, chosen.equals(String.valueOf(i))));
         }
-        boolean canKeep = c.player().player().wicketkeeper();
-        return new Candidacy(id, c.player().player().name(), roleLabel(Role.of(c.player().player())),
-                c.player().age(), c.player().overseas(), PlayerValuation.ability(c.player().player()),
-                String.format("%+d", Math.round(condition.form())), Injuries.ON.risk(c.player(), condition.load()).label(),
-                SquadDesk.tiredness(condition.load()), pickable, why, canKeep, canKeep && shown.keeperId() == id,
-                slots);
+        Player player = c.player().player();
+        boolean canKeep = player.wicketkeeper();
+        return new Candidacy(id, player.name(), roleLabel(Role.of(player)), style(player), styleInFull(player),
+                c.player().age(),
+                c.player().overseas(), PlayerValuation.ability(player), player.battingAttributes().overallRating(),
+                player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
+                Injuries.ON.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
+                condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
+                canKeep && shown.keeperId() == id, slots);
+    }
+
+    /**
+     * @return how they bat and bowl in a scorebook's shorthand, such as "RHB, SLA", which keeps the team sheet narrow
+     */
+    static String style(Player player) {
+        BowlingAttributes bowling = player.bowlingAttributes();
+        boolean left = bowling.arm() == BowlingArm.LEFT;
+        String bowls = switch (bowling.style()) {
+            case FAST -> "F";
+            case FAST_MEDIUM -> "FM";
+            case MEDIUM_FAST -> "MF";
+            case MEDIUM -> "M";
+            case FINGER_SPIN -> left ? "SLA" : "OB";
+            case WRIST_SPIN -> left ? "SLC" : "LB";
+        };
+        boolean pace = !bowling.style().isSpin();
+        return (player.battingAttributes().hand() == BattingHand.LEFT ? "LHB" : "RHB") + ", "
+                + (pace ? (left ? "L" : "R") : "") + bowls;
+    }
+
+    /**
+     * @return how they bat and bowl in words, such as "Right-handed, left-arm finger spin"
+     */
+    static String styleInFull(Player player) {
+        BowlingAttributes bowling = player.bowlingAttributes();
+        return player.battingAttributes().hand().description() + ", "
+                + bowling.arm().description().toLowerCase(java.util.Locale.ROOT) + " " + bowling.style().description();
+    }
+
+    private static String runs(CareerLine figures) {
+        if (figures.innings() == 0) {
+            return "-";
+        }
+        return figures.dismissals() == 0 ? figures.runs() + ", never out"
+                : figures.runs() + " at " + SquadController.number(figures.battingAverage());
+    }
+
+    private static String wickets(CareerLine figures) {
+        if (figures.ballsBowled() == 0) {
+            return "-";
+        }
+        return figures.wickets() == 0 ? "0"
+                : figures.wickets() + " at " + SquadController.number(figures.bowlingAverage());
     }
 
     private static String roleLabel(Role role) {
