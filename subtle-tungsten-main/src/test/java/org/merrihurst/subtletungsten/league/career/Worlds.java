@@ -34,6 +34,15 @@ public final class Worlds {
     }
 
     /**
+     * @return the same engine over another simulator
+     */
+    static CareerEngine over(FixtureSimulator simulator) {
+        PlayerGenerator players = new PlayerGenerator();
+        ComputerChoices computer = new ComputerChoices();
+        return engine(players, computer, simulator);
+    }
+
+    /**
      * Kent's manager, founded once as it takes a second.
      */
     public static Career founded() {

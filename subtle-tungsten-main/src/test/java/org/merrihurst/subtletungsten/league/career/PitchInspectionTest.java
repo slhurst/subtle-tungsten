@@ -1,0 +1,92 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.PlayedFixture;
+import org.merrihurst.subtletungsten.league.groundspeople.PitchInspector;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Asking for dustbowls every week isn't free: on fixtures where the match is over too soon, the inspector docks points.
+ */
+class PitchInspectionTest {
+
+    /**
+     * Quick fixtures, but on a dustbowl the home side's spinners win a four-day match in two days and bowl the first
+     * innings of a limited-overs one out cheaply.
+     */
+    private static final class Dustbowls extends FixtureSimulator {
+        private final QuickFixtures quick = new QuickFixtures();
+
+        Dustbowls() {
+            super(new RainForecast());
+        }
+
+        @Override
+        public List<PlayedFixture> playAll(List<FixtureSetup> setups) {
+            return setups.stream().map(this::play).toList();
+        }
+
+        @Override
+        public PlayedFixture play(FixtureSetup setup) {
+            PlayedFixture quick = this.quick.play(setup);
+            PitchType pitch = FixtureSimulator.surfaceOf(setup.pitchLeaning(), setup.groundkeeping(),
+                    setup.pitchRequest(), setup.groundsperson(), setup.seed()).type();
+            if (pitch != PitchType.DUSTBOWL) {
+                return quick;
+            }
+            FixtureResult result = quick.result();
+            boolean fourDay = setup.fixture().format() == CompetitionFormat.FOUR_DAY;
+            InningsScore collapse = new InningsScore(setup.fixture().awayClubId(), 90, 10, 150, false, List.of(),
+                    List.of());
+            return new PlayedFixture(new FixtureResult(result.fixtureId(), Outcome.HOME_WIN, result.home(),
+                    result.away(), result.performances(), "Spun out", fourDay ? 2 : 1, List.of(collapse)),
+                    quick.injured());
+        }
+    }
+
+    @Test
+    void aSeasonOfRequestedDustbowlsCostsPoints() {
+        CareerEngine engine = Worlds.over(new Dustbowls());
+        Career career = Worlds.founded();
+        int club = career.userClub().orElseThrow();
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            career = Groundspeople.askStanding(career, club, format, PitchType.DUSTBOWL);
+        }
+        int season = career.season();
+        while (career.week() < Weekly.SEASON_WEEKS) {
+            Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+            career = advance.career();
+            if (advance.decision() instanceof Decision.OwnFixture own) {
+                career = engine.simulateOwn(career, own.fixture().id());
+            }
+        }
+
+        List<SeasonDeduction> docked = career.competition().deductions().stream()
+                .filter(d -> d.season() == season && d.deduction().clubId() == club).toList();
+        assertTrue(docked.size() >= 2, docked.toString());
+        docked.forEach(d -> assertEquals(PitchInspector.REASON, d.deduction().reason()));
+        // The first offence costs the least; the rest twice as much
+        int first = docked.getFirst().deduction().points();
+        assertTrue(first == PitchInspector.FOUR_DAY_POINTS || first == PitchInspector.LIMITED_OVERS_POINTS);
+        docked.subList(1, docked.size()).forEach(d -> assertTrue(d.deduction().points() == 2
+                * PitchInspector.FOUR_DAY_POINTS || d.deduction().points() == 2 * PitchInspector.LIMITED_OVERS_POINTS));
+        int total = docked.stream().mapToInt(d -> d.deduction().points()).sum();
+        // And the table takes them off
+        assertEquals(total, Tables.of(career, career.competition().divisions().get(club)).standings().stream()
+                .filter(s -> s.clubId() == club).findFirst().orElseThrow().deducted());
+        assertTrue(career.news().stream().anyMatch(n -> n.text().contains("pitch inspector")), "it's news");
+    }
+}
