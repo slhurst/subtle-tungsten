@@ -74,7 +74,7 @@
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item py-3">
                         <div class="d-flex justify-content-between">
-                            <span><button type="button" id="striker" class="player-link fw-semibold">{{striker}}</button> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-st ms-1">on strike</span></span>
+                            <span><button type="button" id="striker" class="player-link fw-semibold" data-side="batting">{{striker}}</button> <span id="strikerHand" class="small text-body-secondary">{{strikerHand}}</span> <span class="badge text-bg-st ms-1">on strike</span></span>
                             <span><span id="strikerScore" class="fw-semibold">{{strikerScore}}</span> <span id="strikerBalls" class="small text-body-secondary">{{strikerBalls}}</span></span>
                         </div>
                         {{#playerBatting}}
@@ -90,7 +90,7 @@
                     </li>
                     <li class="list-group-item py-3">
                         <div class="d-flex justify-content-between">
-                            <span><button type="button" id="nonStriker" class="player-link">{{nonStriker}}</button> <span id="nonStrikerHand" class="small text-body-secondary">{{nonStrikerHand}}</span></span>
+                            <span><button type="button" id="nonStriker" class="player-link" data-side="batting">{{nonStriker}}</button> <span id="nonStrikerHand" class="small text-body-secondary">{{nonStrikerHand}}</span></span>
                             <span><span id="nonStrikerScore">{{nonStrikerScore}}</span> <span id="nonStrikerBalls" class="small text-body-secondary">{{nonStrikerBalls}}</span></span>
                         </div>
                         {{#playerBatting}}
@@ -127,7 +127,7 @@
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <div>
                                 <div class="label">Next over ({{bowlingTeam}})</div>
-                                <div><button type="button" id="nextBowler" class="player-link fw-semibold">{{nextBowler}}</button> <span id="nextBowlerType" class="small text-body-secondary">{{nextBowlerType}}</span></div>
+                                <div><button type="button" id="nextBowler" class="player-link fw-semibold" data-side="bowling">{{nextBowler}}</button> <span id="nextBowlerType" class="small text-body-secondary">{{nextBowlerType}}</span></div>
                             </div>
                             <div class="d-flex gap-2 ms-auto">
                                 {{! Only a match with days has declarations, so elsewhere no room is kept for the button }}
@@ -203,7 +203,7 @@
                         <tbody id="battingRows">
                         {{#scorecard.batters}}
                         <tr>
-                            <td class="fw-semibold"><button type="button" class="player-link" data-player="{{name}}">{{name}}</button></td>
+                            <td class="fw-semibold"><button type="button" class="player-link" data-player="{{name}}" data-side="batting">{{name}}</button></td>
                             <td class="text-body-secondary small">{{dismissal}}</td>
                             <td class="text-end fw-semibold">{{runs}}</td>
                             <td class="text-end">{{balls}}</td>
@@ -235,7 +235,7 @@
                         <tbody id="bowlingRows">
                         {{#scorecard.bowlers}}
                         <tr>
-                            <td><button type="button" class="player-link" data-player="{{name}}">{{name}}</button></td>
+                            <td><button type="button" class="player-link" data-player="{{name}}" data-side="bowling">{{name}}</button></td>
                             <td class="text-end">{{overs}}</td>
                             <td class="text-end">{{maidens}}</td>
                             <td class="text-end">{{runs}}</td>

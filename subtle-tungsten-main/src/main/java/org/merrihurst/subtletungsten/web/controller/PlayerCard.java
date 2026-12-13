@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * What a match page shows of a player's abilities when the user asks about them mid-match. It's drawn from the player
@@ -31,7 +32,7 @@ record PlayerCard(String name, String team, boolean keeper, String hand, int bat
                 bat.aggressiveAbility(), bat.defensiveAbility(), bat.runningAbility(), bat.powerAbility(),
                 bat.shortBallAbility(), bowl.bowlingType(), bowl.overallRating(),
                 bowl.speedInMph(), bowl.accuracy(), bowl.movement(), field.fielding(), field.keeping(), field.speed(),
-                String.format("%+d", player.form()));
+                String.format(Locale.ROOT, "%+d", player.form()));
     }
 
     /**

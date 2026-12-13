@@ -6,19 +6,20 @@
         <div class="col-sm-6">
             <h2 class="h6">{{battingTeam}}</h2>
             <ol class="list-unstyled mb-0 small">
-                {{#battingXi}}<li><button type="button" class="player-link" data-player="{{name}}">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/battingXi}}
+                {{#battingXi}}<li><button type="button" class="player-link" data-player="{{name}}" data-side="batting">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/battingXi}}
             </ol>
         </div>
         <div class="col-sm-6">
             <h2 class="h6">{{bowlingTeam}}</h2>
             <ol class="list-unstyled mb-0 small">
-                {{#bowlingXi}}<li><button type="button" class="player-link" data-player="{{name}}">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/bowlingXi}}
+                {{#bowlingXi}}<li><button type="button" class="player-link" data-player="{{name}}" data-side="bowling">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/bowlingXi}}
             </ol>
         </div>
     </div>
 </div>
 
 <div id="playerCards" hidden>
-    {{#battingXi}}{{> partials/playerCard}}{{/battingXi}}
-    {{#bowlingXi}}{{> partials/playerCard}}{{/bowlingXi}}
+    {{! By side, as a name may be on both: Player equality is by name alone, so nothing else tells namesakes apart }}
+    <div data-side="batting">{{#battingXi}}{{> partials/playerCard}}{{/battingXi}}</div>
+    <div data-side="bowling">{{#bowlingXi}}{{> partials/playerCard}}{{/bowlingXi}}</div>
 </div>
