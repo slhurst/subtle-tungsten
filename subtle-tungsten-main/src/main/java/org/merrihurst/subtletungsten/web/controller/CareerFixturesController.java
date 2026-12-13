@@ -97,7 +97,8 @@ public class CareerFixturesController {
         if (crowd == null || !line.played()) {
             return line;
         }
-        return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(), line.mine(), true,
+        return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(),
+                line.mine(), true,
                 line.result() + " Crowd " + String.format(Locale.UK, "%,d", crowd.crowd()) + " ("
                         + crowd.percentFull() + "% full).");
     }

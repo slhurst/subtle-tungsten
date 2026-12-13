@@ -183,6 +183,10 @@ class MatchTest {
         assertEquals("B won by 3 wickets (with 12 balls remaining)", won.summary());
         MatchResult defended = match(t, innings(a, b, t, 150, 6), innings(b, a, t, 120, 10).overs(18)).result();
         assertEquals(0, defended.ballsRemaining(), "only a chase has balls to spare");
+        Innings lastBall = innings(b, a, t, 151, 7).overs(20).build();
+        MatchResult offTheLast = new Match(1, ImmutableList.of(innings(a, b, t, 150, 6).build(), lastBall), a, b, t)
+                .result();
+        assertEquals("B won by 3 wickets", offTheLast.summary(), "won off the last ball, with none to spare");
     }
 
     @Test

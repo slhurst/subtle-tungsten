@@ -113,7 +113,8 @@ final class Scoring {
      * @return each innings of the match, in the order played, with its leading batters and bowlers
      */
     static List<InningsScore> innings(Match match, FixtureSide home, FixtureSide away) {
-        // Told apart by name, as the user's match needn't give its teams the clubs' ids
+        // Told apart by name, as the user's match needn't give its teams the clubs' ids. Names are unique across a
+        // fixture's two XIs, which resultOf relies on too
         Map<String, LeaguePlayer> players = new HashMap<>();
         Map<String, Integer> clubs = new HashMap<>();
         for (FixtureSide side : List.of(home, away)) {
