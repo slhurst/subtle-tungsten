@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Career · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    <div class="vstack gap-4">
+        <section class="card" aria-labelledby="currentTitle">
+            <div class="card-body p-4 text-center">
+                <h1 id="currentTitle" class="h3 mb-1">{{#club}}{{club}}{{/club}}{{^club}}{{manager}}, without a club{{/club}}</h1>
+                <p class="text-body-secondary mb-4">{{#club}}{{manager}} · {{/club}}{{when}}</p>
+                <a id="continueCareer" class="btn btn-primary btn-lg px-4" href="/career">Continue this career</a>
+            </div>
+        </section>
+        <section class="card" aria-labelledby="newCareerTitle">
+            <div class="card-body p-4 text-center">
+                <h2 id="newCareerTitle" class="h4">Start again</h2>
+                <p class="text-body-secondary mb-4">A new career replaces this one for good, so you'll be asked to confirm it.</p>
+                <a id="newCareer" class="btn btn-outline-primary btn-lg px-4" href="/career/new">Start a new career</a>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

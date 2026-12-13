@@ -3,7 +3,9 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Beginnings;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -20,12 +22,14 @@ import java.security.SecureRandom;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
  * The page that starts a career: a name, a club (or none, to start as an unknown with a National League club) and a
- * seed. Starting one replaces any career the browser has, but only once the user has confirmed that.
+ * seed. Starting one replaces any career the browser has, but only once the user has confirmed that. The main menu
+ * leads to the choice between carrying on with that career and starting another, rather than straight into it.
  */
 @Controller
 public class CareerStartController {
@@ -58,6 +62,31 @@ public class CareerStartController {
      * @param hasCareer whether starting one would replace a career the client already has
      */
     record StartPage(List<ClubOption> clubs, long seed, boolean hasCareer) {
+    }
+
+    /**
+     * The choice between the client's career and a new one.
+     *
+     * @param club the user's club, or {@code null} if they're without one
+     */
+    record ChoicePage(String manager, String club, String when) {
+    }
+
+    /**
+     * Offers carrying on with the career or starting another, so that the main menu's way into careers doesn't
+     * leave a user who wants a new one only the career's own pages. Without a career there's nothing to choose
+     * between, so it's the start page.
+     */
+    @GetMapping("/career/menu")
+    public ModelAndView choice(HttpServletRequest request, HttpServletResponse response) {
+        Optional<Career> found = careers.career(clientSession.clientId(request, response));
+        if (found.isEmpty()) {
+            return new ModelAndView(CareerPages.START);
+        }
+        Career career = found.get();
+        String club = career.userClub().isPresent()
+                ? new Clubs(clubs, career).club(career.userClub().getAsInt()).name() : null;
+        return PageModel.view("careerMenu", new ChoicePage(career.userName(), club, CareerPages.when(career)));
     }
 
     @GetMapping("/career/new")

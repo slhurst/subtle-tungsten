@@ -137,8 +137,7 @@ public class CareerHubController {
         Optional<Decision> pending = careers.pending(visit.clientId());
         return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
                 career.userName(),
-                career.week() == 0 ? "Pre-season " + career.season()
-                        : "Season " + career.season() + ", week " + career.week(),
+                CareerPages.when(career),
                 career.news().stream().limit(NEWS_SHOWN).map(this::describe).toList(),
                 careers.unsaved(visit.clientId()), club.isPresent(),
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
