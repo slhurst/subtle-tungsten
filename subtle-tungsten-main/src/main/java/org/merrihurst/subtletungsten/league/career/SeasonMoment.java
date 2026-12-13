@@ -23,13 +23,13 @@ public record SeasonMoment(SeasonScene.Kind kind, int season, int clubId, Divisi
     }
 
     /**
-     * @return what it is in a line, e.g. {@code Champions of Division Two, 1987}
+     * @return what it is in a line, e.g. {@code Champions of Division One, 1987}
      */
     public String title() {
         return switch (kind) {
-            case LEAGUE -> "Champions of " + division.label() + ", " + season;
+            case LEAGUE -> "Champions of " + division.inSentence() + ", " + season;
             case CUP -> "Challenge Cup winners, " + season;
-            case PROMOTION -> "Promoted to " + division.label() + ", " + season;
+            case PROMOTION -> "Promoted to " + division.inSentence() + ", " + season;
         };
     }
 

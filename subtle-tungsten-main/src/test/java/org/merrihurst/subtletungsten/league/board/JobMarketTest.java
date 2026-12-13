@@ -276,7 +276,9 @@ class JobMarketTest {
                 "sacked " + perWeek);
     }
 
-    /** Division One's club 2 without a manager since week 0, and club 6's in Division Two thought of as given. */
+    /**
+     * The County Championship's club 2 without a manager since week 0, and club 6's in Division One thought of as given.
+     */
     private static ManagementState vacancyAndStar(int user, int reputation, int confidence, int matches) {
         ManagementState state = careerAt(user);
         int star = state.appointment(6).orElseThrow().managerId();
@@ -330,7 +332,7 @@ class JobMarketTest {
 
     @Test
     void theJobAHeadhuntedManagerLeavesMayBeOfferedToTheUser() {
-        // Out of work and well enough thought of for Division Two
+        // Out of work and well enough thought of for Division One
         ManagementState state = JobMarket.resign(vacancyAndStar(1, 90, 80, Board.GRACE_MATCHES), 0).state();
         assertTrue(fillings(state, 1_000_000).stream().filter(JobMarketTest::headhunted)
                 .anyMatch(u -> u.state().offers().stream().anyMatch(o -> o.clubId() == 6)));

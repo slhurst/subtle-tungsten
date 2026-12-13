@@ -10,8 +10,8 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * Promotion and relegation between the divisions: two up and two down within the League, and the champions of each
- * National League region swapping with Division Four's bottom two. A club whose ground doesn't grade stays down and the
- * next one up takes its place; if too few grade, as few come down as go up.
+ * National League region swapping with Division Three's bottom two. A club whose ground doesn't grade stays down and
+ * the next one up takes its place; if too few grade, as few come down as go up.
  */
 public class PromotionRelegation {
     private static final int PLACES = 2;
@@ -33,7 +33,7 @@ public class PromotionRelegation {
                                  Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
         Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
         for (Division division : Division.values()) {
-            LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.label());
+            LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.inSentence());
             divisions.put(division, new ArrayList<>(table.clubIds()));
         }
         List<ClubMove> moves = new ArrayList<>();

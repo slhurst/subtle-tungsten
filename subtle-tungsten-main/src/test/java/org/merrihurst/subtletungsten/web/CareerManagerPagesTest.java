@@ -71,7 +71,7 @@ class CareerManagerPagesTest {
         assertTrue(review.contains("Movement"), review);
         assertEquals(404, send(request("/career/review?season=1")).statusCode());
 
-        assertTrue(get("/career/clubs").contains("Division One"));
+        assertTrue(get("/career/clubs").contains("County Championship"));
         String club = get("/career/clubs/18");
         assertTrue(club.contains("Past greats"), club);
         assertEquals(404, send(request("/career/clubs/9999")).statusCode());

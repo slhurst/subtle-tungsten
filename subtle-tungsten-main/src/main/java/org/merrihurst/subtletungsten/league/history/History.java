@@ -85,9 +85,9 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
      * @param cash            what it has in the bank, in pounds, never negative
      * @param debt            what it owes in building loans and overdraft, in pounds
      * @param leagueTitles    the championships it has won in any division of the League or National League
-     * @param topFlightTitles the Division One titles among them
+     * @param topFlightTitles the County Championship titles among them
      * @param cups            the Challenge Cups it has won
-     * @param topFlightSeasons the seasons it spent in Division One
+     * @param topFlightSeasons the seasons it spent in the County Championship
      */
     public record Legacy(int clubId, int reputation, int popularity, long cash, long debt, int leagueTitles,
                          int topFlightTitles, int cups, int topFlightSeasons) {
@@ -117,10 +117,24 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
     }
 
     /**
-     * @param name  what the record is for, e.g. "Most points in a Division One season"
+     * @param name  what the record is for, e.g. "Most points in a County Championship season"
      * @param value what the record is, e.g. "84%" or "412"
      */
     public record ClubRecord(String name, int clubId, int season, String value) {
+
+        /**
+         * Careers saved before the top division was renamed have records named for "Division One", which then meant
+         * the top division, so those are named again as they're loaded, without changing what's saved. Records are
+         * only ever about the top division, so none named since mentions today's Division One.
+         */
+        public ClubRecord {
+            Objects.requireNonNull(name, "name");
+            if (name.contains("Division One")) {
+                // "in Division One" first, as it needs "the" that the bare name doesn't
+                name = name.replace("in Division One", "in " + Division.ONE.inSentence())
+                        .replace("Division One", Division.ONE.label());
+            }
+        }
     }
 
     private static <V> Map<Integer, V> sorted(Map<Integer, V> map) {

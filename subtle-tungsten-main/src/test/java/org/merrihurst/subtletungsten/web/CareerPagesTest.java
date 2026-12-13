@@ -76,7 +76,7 @@ class CareerPagesTest {
         assertTrue(started.body().contains("You are the new manager of"));
 
         String tables = get("/career/tables");
-        assertTrue(tables.contains("Division One"), tables);
+        assertTrue(tables.contains("County Championship"), tables);
         assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
         assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
         assertTrue(get("/career/fixtures").contains("Week 1"));

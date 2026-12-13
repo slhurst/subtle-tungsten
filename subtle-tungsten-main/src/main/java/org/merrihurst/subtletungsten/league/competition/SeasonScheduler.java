@@ -50,7 +50,7 @@ public class SeasonScheduler {
         for (Division division : Division.values()) {
             List<Integer> clubs = divisions.getOrDefault(division, List.of()).stream().sorted().toList();
             if (clubs.size() > MAX_CLUBS) {
-                throw new IllegalArgumentException(division.label() + " has too many clubs: " + clubs.size());
+                throw new IllegalArgumentException(division.inSentence() + " has too many clubs: " + clubs.size());
             }
             Map<Pair, Integer> homes = balancedHomes(clubs, lastHome, random);
             for (CompetitionFormat format : CompetitionFormat.values()) {

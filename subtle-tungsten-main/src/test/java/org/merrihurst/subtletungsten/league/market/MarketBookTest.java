@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MarketBookTest {
 
-    /** Clubs 1 (Division One), 2 (Division Four) and 3 (National League), each with twenty players. */
+    /** Clubs 1 (County Championship), 2 (Division Three) and 3 (National League), each with twenty players. */
     private static MarketWorld world() {
         return new MarketWorld().club(1, Division.ONE).club(2, Division.FOUR).club(3, Division.NATIONAL_NORTH)
                 .squad(1, 76).squad(2, 56).squad(3, 46);

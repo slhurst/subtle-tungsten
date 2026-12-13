@@ -11,7 +11,8 @@ import java.util.random.RandomGenerator;
  */
 public final class AttendanceModel {
     /**
-     * The crowd for a Division One T20 from a million people, at the going price, for a club with an ordinary following.
+     * The crowd for a County Championship T20 from a million people, at the going price, for a club with an ordinary
+     * following.
      */
     static final double CROWD_PER_MILLION = 16_000;
 
@@ -29,7 +30,7 @@ public final class AttendanceModel {
     static final double NOISE = 0.08;
 
     /**
-     * The members a club has for each of the people that would come to a Division One T20.
+     * The members a club has for each of the people that would come to a County Championship T20.
      */
     static final double MEMBERS_PER_SPECTATOR = 0.25;
 

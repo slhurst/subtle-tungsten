@@ -170,7 +170,7 @@ public final class FinanceEngine {
     }
 
     /**
-     * Starts the parachute payments of a club relegated from Division One at the end of a season.
+     * Starts the parachute payments of a club relegated from the County Championship at the end of a season.
      */
     public static ClubFinances relegatedFromTop(ClubFinances finances, int season) {
         return finances.withParachute(new Parachute(season));

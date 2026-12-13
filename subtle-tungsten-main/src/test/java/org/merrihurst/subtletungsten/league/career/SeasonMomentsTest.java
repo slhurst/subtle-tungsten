@@ -56,7 +56,7 @@ class SeasonMomentsTest {
 
         assertEquals(List.of(new SeasonMoment(SeasonScene.Kind.LEAGUE, season, club, division, null)),
                 SeasonMoments.current(champions));
-        assertEquals("Champions of " + division.label() + ", " + season,
+        assertEquals("Champions of " + division.inSentence() + ", " + season,
                 SeasonMoments.current(champions).getFirst().title());
     }
 
@@ -73,7 +73,7 @@ class SeasonMomentsTest {
         SeasonMoment moment = SeasonMoments.current(up).getFirst();
         assertEquals(List.of(new SeasonMoment(SeasonScene.Kind.PROMOTION, season, club, Division.ONE, null)),
                 SeasonMoments.current(up));
-        assertEquals("Promoted to " + Division.ONE.label() + ", " + season, moment.title());
+        assertEquals("Promoted to the County Championship" + ", " + season, moment.title());
         assertEquals(Optional.of(moment), SeasonMoments.current(up, SeasonScene.Kind.PROMOTION));
         assertEquals(Optional.empty(), SeasonMoments.current(up, SeasonScene.Kind.LEAGUE));
     }

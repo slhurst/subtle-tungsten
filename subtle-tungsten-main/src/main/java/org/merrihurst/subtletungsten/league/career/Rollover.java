@@ -142,7 +142,7 @@ final class Rollover {
         Map<Division, Integer> champions = new EnumMap<>(Division.class);
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
         champions.forEach((division, club) -> news.add(new NewsItem(season, 24, clubs.club(club).name()
-                + " are " + division.label() + " champions")));
+                + " are champions of " + division.inSentence())));
         if (cup.winner() != 0) {
             news.add(new NewsItem(season, 24, clubs.club(cup.winner()).name() + " won the Challenge Cup"));
         }

@@ -104,7 +104,7 @@ public class CareerHistoryController {
         int first = career.world().history().map(History::lastSeason).orElse(0);
         List<HonourRow> rows = career.competition().honours().reversed().stream().map(h -> new HonourRow(h.season(),
                 h.champions().entrySet().stream().sorted(Map.Entry.comparingByKey())
-                        .map(e -> short_(e.getKey()) + ": " + names.club(e.getValue()).name()).toList(),
+                        .map(e -> e.getKey().shortLabel() + ": " + names.club(e.getValue()).name()).toList(),
                 h.cupWinner() == 0 ? "" : names.club(h.cupWinner()).name(), h.season() > first)).toList();
         // Who has won most, counting the pre-history as a club's page does
         return PageModel.view("careerHonours", new HonoursPage(CareerPages.menu(CareerPages.Page.HONOURS, career),
@@ -116,17 +116,6 @@ public class CareerHistoryController {
         return counts.entrySet().stream()
                 .sorted(Map.Entry.<Integer, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
                 .limit(5).map(e -> new NamedYear(names.club(e.getKey()).name() + " (" + e.getValue() + ")")).toList();
-    }
-
-    private static String short_(Division division) {
-        return switch (division) {
-            case ONE -> "Division One";
-            case TWO -> "Division Two";
-            case THREE -> "Division Three";
-            case FOUR -> "Division Four";
-            case NATIONAL_NORTH -> "National North";
-            case NATIONAL_SOUTH -> "National South";
-        };
     }
 
     // The review of a season
@@ -186,7 +175,7 @@ public class CareerHistoryController {
 
     private static String yours(UserSeason s, Clubs names) {
         return names.club(s.clubId()).name() + " finished " + BoardReport.ordinal(s.finalPosition()) + " of "
-                + s.clubsInDivision() + " in " + s.division().label()
+                + s.clubsInDivision() + " in " + s.division().inSentence()
                 + (s.targetFinish() == 0 ? "" : "; the board wanted " + BoardReport.ordinal(s.targetFinish()))
                 + (s.champions() ? ". Champions!" : s.promoted() ? ". Promoted." : s.relegated() ? ". Relegated." : ".");
     }

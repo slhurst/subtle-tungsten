@@ -250,7 +250,7 @@ public class CareerManagerController {
 
     private static String result(UserSeason s) {
         StringBuilder text = new StringBuilder(BoardReport.ordinal(s.finalPosition())).append(" in ")
-                .append(s.division().label());
+                .append(s.division().inSentence());
         if (s.champions()) {
             text.append(", champions");
         }

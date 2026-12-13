@@ -63,7 +63,7 @@ class CareerSeasonMomentsPageTest {
 
         assertTrue(hub.contains("id=\"seasonMoments\""), hub);
         assertTrue(hub.contains("<strong>Champions of "), hub);
-        assertTrue(hub.contains(", " + season + "</strong> <span class=\"text-body-secondary\">Promoted to League Division One"),
+        assertTrue(hub.contains(", " + season + "</strong> <span class=\"text-body-secondary\">Promoted to the County Championship"),
                 hub);
         assertTrue(hub.contains("<strong>Challenge Cup winners, " + season + "</strong>"), hub);
         assertTrue(hub.contains("data-kind=\"LEAGUE\" data-key=\"seasonMoment:00000000-0000-0000-0000-000000000042:"
@@ -95,7 +95,7 @@ class CareerSeasonMomentsPageTest {
 
         String hub = get(client, "/career").body();
 
-        assertTrue(hub.contains("<strong>Promoted to League Division One, "), hub);
+        assertTrue(hub.contains("<strong>Promoted to the County Championship, "), hub);
         assertFalse(hub.contains("data-kind=\"LEAGUE\""), hub);
         HttpResponse<String> picture = get(client, "/career/moment?kind=PROMOTION");
         assertEquals(200, picture.statusCode());

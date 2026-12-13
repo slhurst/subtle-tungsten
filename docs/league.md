@@ -100,16 +100,16 @@ league fixture refers to clubs by id for years, so a club's id must never change
 
 | Tier | Competition | Clubs | Status |
 |------|-------------|-------|--------|
-| 1 | League Division One | 12 | Professional |
-| 2 | League Division Two | 12 | Professional |
-| 3 | League Division Three | 12 | Professional |
-| 4 | League Division Four | 12 | Professional |
+| 1 | County Championship | 12 | Professional |
+| 2 | League Division One | 12 | Professional |
+| 3 | League Division Two | 12 | Professional |
+| 4 | League Division Three | 12 | Professional |
 | 5 | National League North / South | 11 + 11 | Semi-professional |
 
 Promotion and relegation work like this:
 
 - Between the League's divisions, two clubs go up and two go down.
-- The champions of each National League region go up to Division Four, and Division Four's bottom two drop into
+- The champions of each National League region go up to Division Three, and Division Three's bottom two drop into
   whichever region they belong to.
 - If that leaves the regions uneven, the club in the bigger region nearest the border moves across. That is how the
   football leagues settle it too.
@@ -216,7 +216,7 @@ need the extra overs to force results. `oversPerDay` is already a parameter of `
 **Declarations.** `DeclarationRule` has a set of thresholds for each length of match (`Thresholds.TEST` and
 `Thresholds.FOUR_DAY`). Generated sides score about 300 in a four-day innings, so the big-total thresholds never come
 into play, and what mattered was the third-innings chase rate: at the Test's, nine matches in ten had a result.
-`FourDayCalibrationTest` plays Division Two sides from a generated world and prints the mix (run it with
+`FourDayCalibrationTest` plays Division One sides from a generated world and prints the mix (run it with
 `-DfourDayMatches=400` for the figures here). Over 400 matches:
 
 | Chase rate (fresh pitch, fall over the match) | Home wins | Away wins | Draws | Declared in innings 1, 2, 3 |
@@ -233,9 +233,9 @@ The Challenge Cup is a knockout of 50-over matches, open to every club.
 
 - About 60 generated amateur town and village clubs enter in two qualifying rounds. The National League clubs join in
   the second.
-- Division Four and Three enter in round 1, Division Two in round 2 and Division One in round 3.
+- Division Three and Two enter in round 1, Division One in round 2 and the County Championship in round 3.
 - The draw is open with no seeding, and the first club drawn is at home whatever its tier. So a village drawn first
-  hosts a Division One side.
+  hosts a County Championship side.
 - A tie, or a match washed out on the day and the reserve day, is settled by a super over or, if even that's
   impossible, a bowl-out.
 - The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
@@ -247,9 +247,9 @@ With 60 amateur clubs the bracket needs byes in the first round only:
 |-------|---------|-------|------|------|----------------|
 | First qualifying | 60 amateurs | 60 | 18 | 24 | £1,000 |
 | Second qualifying | 22 National League | 64 | 32 | | £2,000 |
-| First | 24 from Divisions Three and Four | 56 | 28 | | £5,000 |
-| Second | 12 from Division Two | 40 | 20 | | £10,000 |
-| Third | 12 from Division One | 32 | 16 | | £20,000 |
+| First | 24 from Divisions Two and Three | 56 | 28 | | £5,000 |
+| Second | 12 from Division One | 40 | 20 | | £10,000 |
+| Third | 12 from the County Championship | 32 | 16 | | £20,000 |
 | Fourth | | 16 | 8 | | £40,000 |
 | Quarter-finals | | 8 | 4 | | £80,000 |
 | Semi-finals | | 4 | 2 | | £150,000 |
@@ -257,7 +257,7 @@ With 60 amateur clubs the bracket needs byes in the first round only:
 
 The byes are drawn by lot. The gate of the neutral final is split like any other.
 
-The cup is how a small club makes money and a name. A Division One club drawn away at a village green plays in front of
+The cup is how a small club makes money and a name. A County Championship club drawn away at a village green plays in front of
 the biggest crowd the village has seen, and half the gate goes home with the village.
 
 The amateur clubs are generated for each career and given squads well below the National League's. They exist only for
@@ -274,8 +274,8 @@ players and the amateur clubs' squads. Each player has:
 - every attribute the `player` table has now (batting, bowling, fielding and keeping);
 - a potential, the ceiling their abilities grow towards.
 
-Strength falls by tier on average, but the spread is wide. A Division Four side has a player or two who would walk into
-a Division One side, which is what the market feeds on.
+Strength falls by tier on average, but the spread is wide. A Division Three side has a player or two who would walk into
+a County Championship side, which is what the market feeds on.
 
 Names come from lists weighted by region and nationality. A generated name is checked against the generator's list of
 names to avoid, so it never matches a famous real player.
@@ -347,7 +347,7 @@ National League players are part-time:
 A club promoted into the League must put a minimum number of its players on full-time contracts, and its wage bill
 jumps. A good non-league side has to plan for promotion before it wins it.
 
-A club relegated from Division One gets parachute payments for two seasons.
+A club relegated from the County Championship gets parachute payments for two seasons.
 
 The money model is in `league.finance`. `FinanceEngine` settles a week at a time. A year is 52 weeks, the season's 24
 first, and every annual sum (wages, staff, central money, sponsorship, upkeep) is paid in weekly parts, so a club has
@@ -365,7 +365,7 @@ Each club has a bank balance and a weekly ledger.
 - Gates: attendance × ticket price, for every day played.
 - Memberships, sold before the season.
 - Central money from the League's broadcasting deal. It is shared by division, with merit payments by finishing
-  position that are steeply in Division One's favour. Division Two's share is above Division One's, to keep it viable on
+  position that are steeply in the County Championship's favour. Division One's share is above the County Championship's, to keep it viable on
   smaller crowds (see `TierEconomics`).
 - Sponsorship (see below).
 - Hospitality and catering.
@@ -385,10 +385,10 @@ Each club has a bank balance and a weekly ledger.
 
 | Tier | Average player wage a year |
 |------|---------------------------|
-| Division One | £400,000 |
-| Division Two | £150,000 |
-| Division Three | £70,000 |
-| Division Four | £40,000 |
+| County Championship | £400,000 |
+| Division One | £150,000 |
+| Division Two | £70,000 |
+| Division Three | £40,000 |
 | National League | £8,000 (part-time) |
 
 **Debt has consequences.** A club that can't meet its wages goes into administration. It gets:
@@ -448,7 +448,7 @@ at a reduced fee.
 A ground is a set of parts:
 
 - Stands, each with a capacity, a cost per seat and weeks to build.
-- Floodlights, which allow day-night T20s and bigger crowds, and are needed for ground grading from Division Two up.
+- Floodlights, which allow day-night T20s and bigger crowds, and are needed for ground grading from Division One up.
 - Hospitality boxes.
 - The pavilion, whose standard ground grading also checks.
 
@@ -473,7 +473,7 @@ towards a project, after the season's ground grading has been judged.
 - ability and potential;
 - age;
 - the time left on their contract;
-- the selling club's tier, since a Division One club sells dear.
+- the selling club's tier, since a County Championship club sells dear.
 
 **A transfer has two stages:**
 
@@ -488,7 +488,7 @@ doesn't change it.
 they stay level however strong the generated players are.
 
 **Free agents.** A player whose contract runs out is free to sign anywhere, with no fee, in any week. A career starts with
-two squads' worth of them, one of about Division Two's standard and one of Division Four's, since every club's players
+two squads' worth of them, one of about Division One's standard and one of Division Three's, since every club's players
 are under contract.
 
 **Releases.** A club can release a player at any time, unless he's out on loan or the roster can't spare him, and pays
@@ -566,7 +566,7 @@ division who:
 - stands at least five points of reputation above both what the job wants and the best manager out of work.
 
 The club approaches only if its bank balance covers the compensation it owes the club it takes them from, which is
-worth more the higher that club plays (£100,000 from Division One, £60,000, £40,000, £25,000, and £10,000 from the
+worth more the higher that club plays (£100,000 from the County Championship, £60,000, £40,000, £25,000, and £10,000 from the
 National League; `JobMarket.compensation`). Each vacancy makes one approach, and the manager takes it half the time,
 drawn from a generator of its own (`Purpose.HEADHUNTING`, the week's), so a week with no approach draws from the
 boards' generator just as before. Turned down, the club appoints as it always did. Taken, the manager starts afresh at
@@ -694,13 +694,13 @@ checks:
 
 - **No inflation.** Wages and fees stay roughly level over the years.
 - **Movement.** Some clubs bounce between divisions, and not every title goes to the same few clubs.
-- **A realistic money gap.** Division One's income is many times Division Four's.
+- **A realistic money gap.** The County Championship's income is many times Division Three's.
 - **Few administrations.** Only rarely does a club go under.
 - **The points balance above.**
 - **A live market.** Paid transfers and loans a club a season, and the share of clubs within their board's wage budget.
-- **Free agents for the user.** The free agents at least as good as a typical Division Four player when the user's
+- **Free agents for the user.** The free agents at least as good as a typical Division Three player when the user's
   windows open (week 0, after the computer's pre-season business, and week 12). The report also prints how many as good
-  as Division Two's there were, and how many free agents the computer clubs signed a season and how many of them did.
+  as Division One's there were, and how many free agents the computer clubs signed a season and how many of them did.
 
 ### Running it and reading it
 
@@ -721,16 +721,16 @@ The last run (20 seasons, 4 careers) passes every check:
 |-------|--------|--------|
 | Wages | last third +3% on the first | within 25% |
 | Transfer fees | +16% | within 25% |
-| Money gap | Division One earns 8.1 times Division Four | 5 to 60 times |
+| Money gap | County Championship earns 8.1 times Division Three | 5 to 60 times |
 | Administrations | 0.25% of club-seasons | at most 1% |
-| Movement | 233 clubs went up and down; 19 different Division One winners in 80 seasons, the best club winning 30% of its career's | at least 8; at most 40% |
+| Movement | 233 clubs went up and down; 19 different County Championship winners in 80 seasons, the best club winning 30% of its career's | at least 8; at most 40% |
 | Transfers | 10.9 paid transfers a club a season | at least 0.25 |
 | Loans | 1.76 players on loan a club | at least 0.1 |
 | Wage headroom | 96% of clubs within their wage budget | at least 60% |
-| Free agents | 485 as good as a typical Division Four player when a window opens, 325 as good as Division Two's | at least 30 |
+| Free agents | 485 as good as a typical Division Three player when a window opens, 325 as good as Division One's | at least 30 |
 | Points | four-day 53.4%, 50-over 26.9%, T20 19.7% | 50 to 60%; 15% each |
 
-What the tuning changed, without touching the match engine: central money (Division One 1.4m, Two 1.7m, Three 1.0m, Four
+What the tuning changed, without touching the match engine: central money (County Championship 1.4m, Division One 1.7m, Two 1.0m, Three
 0.85m, National 0.2m, so the lower divisions are viable), overdrafts and credit, a first-year parachute of 3m and a second
 of 1.5m, T20 win points 4 to 5 and the points for a tie or no result 2 to 3, and a cap on a transfer fee at an eighth of the buying club's wage bill,
 which stopped rich clubs bidding ever higher.
@@ -741,14 +741,14 @@ never showed that: the reserve never came into play, with hundreds of free agent
 whose look came first. On the same engine, before this change, computer clubs signed 64 free agents a season and all but
 one of them at the turn of the year, in the pre-season business done before the user's window opens, taking the best of
 the players whose contracts had just run out for any club below its target roster of 22; and the most successful club
-won 43% of its career's Division One titles, failing that check. Now a computer club signs a free agent only for a role
+won 43% of its career's County Championship titles, failing that check. Now a computer club signs a free agent only for a role
 it's short of before the season, and in the mid-season window, once the user has had theirs, to make up its numbers or
 for someone better than its weakest regular; at most one a round. The reserve is gone and the board's budget is 75% of
 income. Computer clubs sign 62 free agents a season, 54 of them before the user looks (for a gap in a role, or to field
 a legal side), and about the same share of clubs (45%, against 42%) signs one. In earlier, shorter runs a budget of 80%
 passed less reliably: the richest clubs took more titles (44 to 50%) and fees rose faster (+41% in one).
 
-The unit tests that pinned the old figures (Division Four's central money, T20 points, fixtures' ids) were updated to match.
+The unit tests that pinned the old figures (Division Three's central money, T20 points, fixtures' ids) were updated to match.
 
 ## Technical design
 
@@ -864,7 +864,7 @@ Found by playing careers end to end over HTTP (a county club and an unknown Nati
 with real matches in all three formats and four-day). Most were tuning; what remains is below, and how the rest was
 settled is in the next section.
 
-- **Free agents pile up.** The free agents as good as a typical Division Four player grow from about 190 in a career's
+- **Free agents pile up.** The free agents as good as a typical Division Three player grow from about 190 in a career's
   first six seasons to about 730 in its last eight (150 to 710 before the market's free-agent rules changed): nobody
   wants the older and dearer ones, and they're slow to retire.
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
@@ -884,8 +884,8 @@ settled is in the next section.
   the club's. Accepting a job counts from the club's matches that week. A save from before this reads its managers as
   already settled.
 - **Grounds.** Seats cost by band within one project: the first thousand are benches and temporary terracing (£120
-  each), then £280, £450 and £600, so a National League club's 1,600 seats to Division Four's grading cost about
-  £290,000 against a credit limit raised to £350,000 (Division Four's to £1,200,000). A computer club that can't pay
+  each), then £280, £450 and £600, so a National League club's 1,600 seats to Division Three's grading cost about
+  £290,000 against a credit limit raised to £350,000 (Division Three's to £1,200,000). A computer club that can't pay
   for the whole stand builds it in phases of 250 seats (`BuildingProject.PHASE_SEATS`), so it works towards its
   grading instead of waiting.
 - **The club picker** shows where the seed's pre-history leaves each club (`PreHistoryBeginnings` keeps the last four
