@@ -456,10 +456,12 @@ Building happens in the off-season, or during the season with the stand closed. 
 whose repayments go on the ledger. A club whose crowds keep hitting capacity is losing money every week, and a club that
 builds too soon can't pay for it.
 
-Building is paid for when it starts. The builders work through the winter too: the 28 weeks between one season's last
-week and the next one's first count towards a project, after the season's ground grading has been judged. A stand being extended is closed until the work is done, and a new stand closes
+Building is paid for when it starts. A stand being extended is closed until the work is done, and a new stand closes
 nothing. A computer club builds one thing at a time: first what ground grading asks, then more seats if its crowds
 keep filling the ground.
+
+The builders work through the winter too: the 28 weeks between one season's last week and the next one's first count
+towards a project, after the season's ground grading has been judged.
 
 ## Transfers, contracts and loans
 

@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
+import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
@@ -79,7 +80,7 @@ final class Rollover {
     /**
      * The weeks of the money year after the season, which {@link #offSeasonMoney} also counts.
      */
-    static final int WINTER_WEEKS = 52 - Weekly.SEASON_WEEKS;
+    static final int WINTER_WEEKS = Ledger.WEEKS - Weekly.SEASON_WEEKS;
 
     /**
      * A young player's first wage, as a share of the division's average.

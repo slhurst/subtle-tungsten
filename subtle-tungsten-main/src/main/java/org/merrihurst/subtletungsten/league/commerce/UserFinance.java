@@ -157,10 +157,11 @@ public final class UserFinance {
             return after;
         }
         Career career = after;
+        // A season's rollover takes in the winter's weeks, so work with any time left can finish in it. Nothing else
+        // takes works away, so any that have gone are finished
+        boolean rolled = before.season() != after.season();
         for (BuildingWork work : then.works()) {
             boolean stillGoing = now.works().stream().anyMatch(w -> w.project().equals(work.project()));
-            // A season's rollover takes in the winter's weeks, so work with any time left can finish in it
-            boolean rolled = before.season() != after.season();
             if (!stillGoing && (work.weeksLeft() <= 1 || rolled)) {
                 String what = Labels.project(work.project());
                 arrivals.add(new Decision.BuildingFinished(club, what));
