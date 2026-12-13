@@ -100,7 +100,7 @@ The weight rises by 25 while the match is on the line: a chase in its last five 
 twelve an over, or one with two wickets or fewer in hand and thirty or fewer to get. It rises again by the
 `Stakes` passed in (from the `Career`, when the match is one of its fixtures, by `FixtureStakes`): 5 for a cup tie,
 10 for a semi-final and 15 for the final; and for a league fixture among a club's last three that can still decide
-something, 15 for Division One's title and 10 for promotion or relegation. "Can still decide" is judged cheaply from
+something, 15 for the County Championship's title and 10 for promotion or relegation. "Can still decide" is judged cheaply from
 the table as it stands: the club across the line from one of the two (the last club in the places if it's outside
 them, the first outside if it's in them) is no more points away than that club can still win. So any wicket of a
 cup final is a big moment, and a multi-day fifty in a relegation decider is. Any other match has `Stakes.NONE`.

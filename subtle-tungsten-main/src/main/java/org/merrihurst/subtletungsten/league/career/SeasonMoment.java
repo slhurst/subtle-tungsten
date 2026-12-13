@@ -27,9 +27,9 @@ public record SeasonMoment(SeasonScene.Kind kind, int season, int clubId, Divisi
      */
     public String title() {
         return switch (kind) {
-            case LEAGUE -> "Champions of " + division.label() + ", " + season;
+            case LEAGUE -> "Champions of " + division.inSentence() + ", " + season;
             case CUP -> "Challenge Cup winners, " + season;
-            case PROMOTION -> "Promoted to " + division.label() + ", " + season;
+            case PROMOTION -> "Promoted to " + division.inSentence() + ", " + season;
         };
     }
 

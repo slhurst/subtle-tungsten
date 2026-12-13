@@ -26,7 +26,7 @@ public final class SeasonEnds {
     /**
      * @param career one in the pre-season after a season its user managed a club in
      * @return the career with that season changed, on the user's CV, to one in which the club did those things and
-     * nothing else. A promoted club is in Division One now
+     * nothing else. A promoted club is in the County Championship now
      */
     public static Career having(Career career, Did... did) {
         Set<Did> done = Set.of(did);

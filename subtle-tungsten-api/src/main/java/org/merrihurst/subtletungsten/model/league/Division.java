@@ -2,25 +2,50 @@ package org.merrihurst.subtletungsten.model.league;
 
 /**
  * The pyramid's divisions, from the top. The two National League regions share a tier.
+ * <p>
+ * This is the one place a division is named. The constants' names are saved in careers, so a division is renamed by
+ * changing its label here, never its constant.
  */
 public enum Division {
-    ONE("League Division One", 1),
-    TWO("League Division Two", 2),
-    THREE("League Division Three", 3),
-    FOUR("League Division Four", 4),
-    NATIONAL_NORTH("National League North", 5),
-    NATIONAL_SOUTH("National League South", 5);
+    ONE("County Championship", "County Championship", true, 1),
+    TWO("League Division Two", "Division Two", false, 2),
+    THREE("League Division Three", "Division Three", false, 3),
+    FOUR("League Division Four", "Division Four", false, 4),
+    NATIONAL_NORTH("National League North", "National North", false, 5),
+    NATIONAL_SOUTH("National League South", "National South", false, 5);
 
     private final String label;
+    private final String shortLabel;
+    private final boolean takesArticle;
     private final int tier;
 
-    Division(String label, int tier) {
+    Division(String label, String shortLabel, boolean takesArticle, int tier) {
         this.label = label;
+        this.shortLabel = shortLabel;
+        this.takesArticle = takesArticle;
         this.tier = tier;
     }
 
+    /**
+     * @return its name on its own, as a heading or in brackets, e.g. {@code County Championship}
+     */
     public String label() {
         return label;
+    }
+
+    /**
+     * @return its name where space is short, e.g. {@code Division Two}
+     */
+    public String shortLabel() {
+        return shortLabel;
+    }
+
+    /**
+     * @return its name in the middle of a sentence, which for a championship needs "the", as in "promoted to the
+     *         County Championship" against "promoted to League Division Two"
+     */
+    public String inSentence() {
+        return takesArticle ? "the " + label : label;
     }
 
     public int tier() {

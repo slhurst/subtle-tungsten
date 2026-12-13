@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.league.finance;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 /**
- * The payments that soften a club's fall from Division One, for two seasons. They stop if it goes straight back.
+ * The payments that soften a club's fall from the County Championship, for two seasons. They stop if it goes straight back.
  *
  * @param relegatedAfter the season at the end of which it went down
  */

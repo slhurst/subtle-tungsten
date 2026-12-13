@@ -19,6 +19,16 @@ class LeagueTypesTest {
     }
 
     @Test
+    void topDivisionIsTheCountyChampionship() {
+        assertEquals("County Championship", Division.ONE.label());
+        assertEquals("County Championship", Division.ONE.shortLabel());
+        assertEquals("the County Championship", Division.ONE.inSentence());
+        assertEquals("League Division Two", Division.TWO.inSentence());
+        assertEquals("Division Two", Division.TWO.shortLabel());
+        assertEquals("National North", Division.NATIONAL_NORTH.shortLabel());
+    }
+
+    @Test
     void fixtureIsInADivisionOrACupRound() {
         Fixture league = new Fixture(1, 2027, 1, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
         Fixture cup = new Fixture(2, 2027, 1, CompetitionFormat.ONE_DAY, null, 3, 1, 2, false);

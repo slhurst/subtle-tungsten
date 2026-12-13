@@ -117,10 +117,22 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
     }
 
     /**
-     * @param name  what the record is for, e.g. "Most points in a Division One season"
+     * @param name  what the record is for, e.g. "Most points in a County Championship season"
      * @param value what the record is, e.g. "84%" or "412"
      */
     public record ClubRecord(String name, int clubId, int season, String value) {
+
+        /**
+         * Careers saved before the top division was renamed have records named for "Division One", so those are
+         * named again as they're loaded, without changing what's saved.
+         */
+        public ClubRecord {
+            Objects.requireNonNull(name, "name");
+            if (name.contains("Division One")) {
+                name = name.replace("in Division One", "in " + Division.ONE.inSentence())
+                        .replace("Division One", Division.ONE.label());
+            }
+        }
     }
 
     private static <V> Map<Integer, V> sorted(Map<Integer, V> map) {

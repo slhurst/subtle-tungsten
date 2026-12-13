@@ -152,7 +152,7 @@ public class CareerHubController {
     private static Celebrations celebrations(Career career) {
         List<CelebrationView> views = SeasonMoments.current(career).stream().map(moment -> new CelebrationView(
                 moment.kind().name(), moment.title(),
-                moment.promotedTo() == null ? null : "Promoted to " + moment.promotedTo().label(),
+                moment.promotedTo() == null ? null : "Promoted to " + moment.promotedTo().inSentence(),
                 "seasonMoment:" + career.id() + ":" + moment.season() + ":" + moment.kind())).toList();
         return new Celebrations(views, !views.isEmpty());
     }

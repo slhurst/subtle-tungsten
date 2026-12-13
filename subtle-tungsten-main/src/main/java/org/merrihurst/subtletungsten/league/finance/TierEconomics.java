@@ -22,7 +22,7 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
                             long awayTrip, long cateringPerHead, long boxSeatPrice, long shirtSponsor, long overdraft,
                             long creditLimit) {
 
-    // Division Two's central money is above Division One's on purpose. Division One's clubs earn far more from gates,
+    // Division Two's central money is above the County Championship's on purpose. The County Championship's clubs earn far more from gates,
     // sponsors, boxes and merit payments, so they stay well ahead (EconomyReport's money gap checks it), while
     // Division Two's smaller crowds needed the extra central money for its clubs to stay viable when it was tuned.
     private static final TierEconomics ONE = new TierEconomics(1, 25, 1_400_000, 100_000, 400_000,

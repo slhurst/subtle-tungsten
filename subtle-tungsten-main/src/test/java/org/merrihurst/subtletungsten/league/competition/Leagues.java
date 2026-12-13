@@ -5,7 +5,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import java.util.*;
 import java.util.stream.IntStream;
 
-/** A pyramid of numbered clubs: 1-12 in Division One, 13-24 in Two and so on, then 11 in each National League. */
+/** A pyramid of numbered clubs: 1-12 in the County Championship, 13-24 in Two and so on, then 11 in each National League. */
 final class Leagues {
 
     private Leagues() {

@@ -514,7 +514,7 @@ public final class PreHistory {
                 return;
             }
             int share = (int) Math.round(100.0 * top.points() / best);
-            String name = "Most points in a Division One season, as a share of the most possible";
+            String name = "Most points in a " + Division.ONE.label() + " season, as a share of the most possible";
             History.ClubRecord held = records.get(name);
             if (held == null || share > Integer.parseInt(held.value().replace("%", ""))) {
                 records.put(name, new History.ClubRecord(name, champion.club.id(), season, share + "%"));
@@ -676,9 +676,9 @@ public final class PreHistory {
         }
 
         private void addCountRecords(List<History.ClubRecord> list) {
-            addMost(list, "Most Division One titles", s -> s.topTitles);
+            addMost(list, "Most " + Division.ONE.label() + " titles", s -> s.topTitles);
             addMost(list, "Most Challenge Cups", s -> s.cups);
-            addMost(list, "Most seasons in Division One", s -> s.topSeasons);
+            addMost(list, "Most seasons in " + Division.ONE.inSentence(), s -> s.topSeasons);
         }
 
         private void addMost(List<History.ClubRecord> list, String name, java.util.function.ToIntFunction<Side> count) {

@@ -100,7 +100,7 @@ league fixture refers to clubs by id for years, so a club's id must never change
 
 | Tier | Competition | Clubs | Status |
 |------|-------------|-------|--------|
-| 1 | League Division One | 12 | Professional |
+| 1 | County Championship | 12 | Professional |
 | 2 | League Division Two | 12 | Professional |
 | 3 | League Division Three | 12 | Professional |
 | 4 | League Division Four | 12 | Professional |
@@ -233,9 +233,9 @@ The Challenge Cup is a knockout of 50-over matches, open to every club.
 
 - About 60 generated amateur town and village clubs enter in two qualifying rounds. The National League clubs join in
   the second.
-- Division Four and Three enter in round 1, Division Two in round 2 and Division One in round 3.
+- Division Four and Three enter in round 1, Division Two in round 2 and the County Championship in round 3.
 - The draw is open with no seeding, and the first club drawn is at home whatever its tier. So a village drawn first
-  hosts a Division One side.
+  hosts a County Championship side.
 - A tie, or a match washed out on the day and the reserve day, is settled by a super over or, if even that's
   impossible, a bowl-out.
 - The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
@@ -249,7 +249,7 @@ With 60 amateur clubs the bracket needs byes in the first round only:
 | Second qualifying | 22 National League | 64 | 32 | | £2,000 |
 | First | 24 from Divisions Three and Four | 56 | 28 | | £5,000 |
 | Second | 12 from Division Two | 40 | 20 | | £10,000 |
-| Third | 12 from Division One | 32 | 16 | | £20,000 |
+| Third | 12 from the County Championship | 32 | 16 | | £20,000 |
 | Fourth | | 16 | 8 | | £40,000 |
 | Quarter-finals | | 8 | 4 | | £80,000 |
 | Semi-finals | | 4 | 2 | | £150,000 |
@@ -257,7 +257,7 @@ With 60 amateur clubs the bracket needs byes in the first round only:
 
 The byes are drawn by lot. The gate of the neutral final is split like any other.
 
-The cup is how a small club makes money and a name. A Division One club drawn away at a village green plays in front of
+The cup is how a small club makes money and a name. A County Championship club drawn away at a village green plays in front of
 the biggest crowd the village has seen, and half the gate goes home with the village.
 
 The amateur clubs are generated for each career and given squads well below the National League's. They exist only for
@@ -275,7 +275,7 @@ players and the amateur clubs' squads. Each player has:
 - a potential, the ceiling their abilities grow towards.
 
 Strength falls by tier on average, but the spread is wide. A Division Four side has a player or two who would walk into
-a Division One side, which is what the market feeds on.
+a County Championship side, which is what the market feeds on.
 
 Names come from lists weighted by region and nationality. A generated name is checked against the generator's list of
 names to avoid, so it never matches a famous real player.
@@ -347,7 +347,7 @@ National League players are part-time:
 A club promoted into the League must put a minimum number of its players on full-time contracts, and its wage bill
 jumps. A good non-league side has to plan for promotion before it wins it.
 
-A club relegated from Division One gets parachute payments for two seasons.
+A club relegated from the County Championship gets parachute payments for two seasons.
 
 The money model is in `league.finance`. `FinanceEngine` settles a week at a time. A year is 52 weeks, the season's 24
 first, and every annual sum (wages, staff, central money, sponsorship, upkeep) is paid in weekly parts, so a club has
@@ -365,7 +365,7 @@ Each club has a bank balance and a weekly ledger.
 - Gates: attendance × ticket price, for every day played.
 - Memberships, sold before the season.
 - Central money from the League's broadcasting deal. It is shared by division, with merit payments by finishing
-  position that are steeply in Division One's favour. Division Two's share is above Division One's, to keep it viable on
+  position that are steeply in the County Championship's favour. Division Two's share is above the County Championship's, to keep it viable on
   smaller crowds (see `TierEconomics`).
 - Sponsorship (see below).
 - Hospitality and catering.
@@ -385,7 +385,7 @@ Each club has a bank balance and a weekly ledger.
 
 | Tier | Average player wage a year |
 |------|---------------------------|
-| Division One | £400,000 |
+| County Championship | £400,000 |
 | Division Two | £150,000 |
 | Division Three | £70,000 |
 | Division Four | £40,000 |
@@ -470,7 +470,7 @@ keep filling the ground.
 - ability and potential;
 - age;
 - the time left on their contract;
-- the selling club's tier, since a Division One club sells dear.
+- the selling club's tier, since a County Championship club sells dear.
 
 **A transfer has two stages:**
 
@@ -563,7 +563,7 @@ division who:
 - stands at least five points of reputation above both what the job wants and the best manager out of work.
 
 The club approaches only if its bank balance covers the compensation it owes the club it takes them from, which is
-worth more the higher that club plays (£100,000 from Division One, £60,000, £40,000, £25,000, and £10,000 from the
+worth more the higher that club plays (£100,000 from the County Championship, £60,000, £40,000, £25,000, and £10,000 from the
 National League; `JobMarket.compensation`). Each vacancy makes one approach, and the manager takes it half the time,
 drawn from a generator of its own (`Purpose.HEADHUNTING`, the week's), so a week with no approach draws from the
 boards' generator just as before. Turned down, the club appoints as it always did. Taken, the manager starts afresh at
@@ -691,7 +691,7 @@ checks:
 
 - **No inflation.** Wages and fees stay roughly level over the years.
 - **Movement.** Some clubs bounce between divisions, and not every title goes to the same few clubs.
-- **A realistic money gap.** Division One's income is many times Division Four's.
+- **A realistic money gap.** The County Championship's income is many times Division Four's.
 - **Few administrations.** Only rarely does a club go under.
 - **The points balance above.**
 - **A live market.** Paid transfers and loans a club a season, and the share of clubs within their board's wage budget.
@@ -718,16 +718,16 @@ The last run (20 seasons, 4 careers) passes every check:
 |-------|--------|--------|
 | Wages | last third +3% on the first | within 25% |
 | Transfer fees | +16% | within 25% |
-| Money gap | Division One earns 8.1 times Division Four | 5 to 60 times |
+| Money gap | County Championship earns 8.1 times Division Four | 5 to 60 times |
 | Administrations | 0.25% of club-seasons | at most 1% |
-| Movement | 233 clubs went up and down; 19 different Division One winners in 80 seasons, the best club winning 30% of its career's | at least 8; at most 40% |
+| Movement | 233 clubs went up and down; 19 different County Championship winners in 80 seasons, the best club winning 30% of its career's | at least 8; at most 40% |
 | Transfers | 10.9 paid transfers a club a season | at least 0.25 |
 | Loans | 1.76 players on loan a club | at least 0.1 |
 | Wage headroom | 96% of clubs within their wage budget | at least 60% |
 | Free agents | 485 as good as a typical Division Four player when a window opens, 325 as good as Division Two's | at least 30 |
 | Points | four-day 53.4%, 50-over 26.9%, T20 19.7% | 50 to 60%; 15% each |
 
-What the tuning changed, without touching the match engine: central money (Division One 1.4m, Two 1.7m, Three 1.0m, Four
+What the tuning changed, without touching the match engine: central money (County Championship 1.4m, Two 1.7m, Three 1.0m, Four
 0.85m, National 0.2m, so the lower divisions are viable), overdrafts and credit, a first-year parachute of 3m and a second
 of 1.5m, T20 win points 4 to 5 and the points for a tie or no result 2 to 3, and a cap on a transfer fee at an eighth of the buying club's wage bill,
 which stopped rich clubs bidding ever higher.
@@ -738,7 +738,7 @@ never showed that: the reserve never came into play, with hundreds of free agent
 whose look came first. On the same engine, before this change, computer clubs signed 64 free agents a season and all but
 one of them at the turn of the year, in the pre-season business done before the user's window opens, taking the best of
 the players whose contracts had just run out for any club below its target roster of 22; and the most successful club
-won 43% of its career's Division One titles, failing that check. Now a computer club signs a free agent only for a role
+won 43% of its career's County Championship titles, failing that check. Now a computer club signs a free agent only for a role
 it's short of before the season, and in the mid-season window, once the user has had theirs, to make up its numbers or
 for someone better than its weakest regular; at most one a round. The reserve is gone and the board's budget is 75% of
 income. Computer clubs sign 62 free agents a season, 54 of them before the user looks (for a gap in a role, or to field

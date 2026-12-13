@@ -83,6 +83,25 @@ class PreHistoryTest {
     }
 
     @Test
+    void recordsNameTheCountyChampionship() {
+        Set<String> names = history.records().stream().map(History.ClubRecord::name).collect(Collectors.toSet());
+        assertTrue(names.contains("Most County Championship titles"), names.toString());
+        assertTrue(names.contains("Most seasons in the County Championship"), names.toString());
+        assertTrue(names.stream().noneMatch(n -> n.contains("Division One")), names.toString());
+    }
+
+    @Test
+    void recordsSavedForDivisionOneAreRenamedAsTheyLoad() {
+        History.ClubRecord saved = JSON.readValue(
+                "{\"name\":\"Most seasons in Division One\",\"clubId\":3,\"season\":1990,\"value\":\"40\"}",
+                History.ClubRecord.class);
+        assertEquals("Most seasons in the County Championship", saved.name());
+        assertEquals("Most points in a County Championship season, as a share of the most possible",
+                new History.ClubRecord("Most points in a Division One season, as a share of the most possible", 3,
+                        1990, "84%").name());
+    }
+
+    @Test
     void isQuick() {
         System.out.println("PreHistory took " + elapsedMillis + " ms");
         assertTrue(elapsedMillis < 5_000, "Took " + elapsedMillis + " ms");
