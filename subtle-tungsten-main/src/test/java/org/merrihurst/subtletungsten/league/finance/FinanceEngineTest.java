@@ -28,9 +28,23 @@ class FinanceEngineTest {
         assertEquals(-100_001, finances.ledger().total(1900, LedgerCategory.WAGES));
         assertEquals(-90_000, finances.ledger().total(1900, LedgerCategory.COACHING));
         assertEquals(850_000, finances.ledger().total(1900, LedgerCategory.CENTRAL));
+        assertEquals(35_000, finances.ledger().total(1900, LedgerCategory.GROUNDS_GRANT));
+        assertEquals(-35_000, finances.ledger().total(1900, LedgerCategory.GROUND_STAFF));
         assertEquals(-FinanceEngine.upkeep(GROUND), finances.ledger().total(1900, LedgerCategory.UPKEEP));
         long sum = finances.ledger().entries().stream().mapToLong(LedgerEntry::amount).sum();
         assertEquals(10_000_000 + sum, finances.balance());
+    }
+
+    @Test
+    void groundstaffBeyondTheStandardCostTheClubTheDifference() {
+        StaffBudget more = StaffBudget.standard(Division.FOUR).withGroundStaff(60_000);
+        ClubFinances standard = ClubFinances.opening(1, 0);
+        ClubFinances generous = ClubFinances.opening(1, 0);
+        for (int w = 1; w <= Ledger.WEEKS; w++) {
+            standard = FinanceEngine.settle(standard, week(w)).finances();
+            generous = FinanceEngine.settle(generous, week(w).withStaff(more)).finances();
+        }
+        assertEquals(-25_000, generous.balance() - standard.balance());
     }
 
     @Test

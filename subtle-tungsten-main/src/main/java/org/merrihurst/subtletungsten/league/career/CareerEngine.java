@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import com.google.common.base.Preconditions;
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
@@ -438,9 +439,10 @@ public final class CareerEngine {
     public Conditions conditionsOf(Career career, Fixture fixture) {
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
         MatchType type = FixtureSetup.matchType(fixture.format());
-        int groundOwner = Clubs.groundOwner(fixture);
-        return new Conditions(type, simulator.weatherOf(type, seed), FixtureSimulator.surfaceOf(
-                new Clubs(repository, career).ground(groundOwner).pitchLeaning(), seed));
+        Clubs clubs = new Clubs(repository, career);
+        Groundkeeping keeping = clubs.groundkeeping(fixture);
+        return new Conditions(type, simulator.weatherOf(type, keeping, seed), FixtureSimulator.surfaceOf(
+                clubs.ground(Clubs.groundOwner(fixture)).pitchLeaning(), keeping, seed));
     }
 
     /**
@@ -507,7 +509,8 @@ public final class CareerEngine {
         FixtureSide away = side(clubs, fixture.awayClubId(), own.awayXi(), own.awayKeeper(), everyone);
         int groundOwner = Clubs.groundOwner(fixture);
         return FixtureSetup.of(fixture, home, away, clubs.ground(groundOwner).pitchLeaning(),
-                FixtureSimulator.seedFor(career.seed(), fixture.id())).withGround(clubs.venue(fixture));
+                FixtureSimulator.seedFor(career.seed(), fixture.id())).withGround(clubs.venue(fixture))
+                .withGroundkeeping(clubs.groundkeeping(fixture));
     }
 
     private static FixtureSide side(Clubs clubs, int clubId, List<Integer> xi, int keeper,

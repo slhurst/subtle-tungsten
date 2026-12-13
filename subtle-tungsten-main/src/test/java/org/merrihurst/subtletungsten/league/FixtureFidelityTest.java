@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -12,6 +13,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * What a user's fixture shares with the same fixture simulated: its weather, pitch, coin and forms.
@@ -32,6 +34,24 @@ class FixtureFidelityTest {
                 assertEquals(match.toss().landed(), FixtureSimulator.coinOf(setup.seed()), what);
             }
         }
+    }
+
+    @Test
+    void aGroundsKeepingIsTheSameInBoth() {
+        boolean changed = false;
+        for (Groundkeeping keeping : List.of(Groundkeeping.of(0), Groundkeeping.of(2))) {
+            for (int seed = 1; seed <= 6; seed++) {
+                FixtureSetup setup = LeagueFixtures.setup(seed, CompetitionFormat.FOUR_DAY, PitchType.DUSTBOWL, 0)
+                        .withGroundkeeping(keeping);
+                Match match = simulator.simulate(setup).match();
+                String what = keeping + " " + seed;
+                assertEquals(match.weather(), simulator.weatherOf(setup.matchType(), keeping, setup.seed()), what);
+                assertEquals(match.surface(),
+                        FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, keeping, setup.seed()), what);
+                changed |= !match.surface().equals(FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, setup.seed()));
+            }
+        }
+        assertTrue(changed, "a ground kept unusually well or badly sometimes prepares a different pitch");
     }
 
     @Test

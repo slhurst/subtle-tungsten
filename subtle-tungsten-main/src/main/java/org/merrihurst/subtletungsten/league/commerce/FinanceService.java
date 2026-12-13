@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -128,7 +129,7 @@ public class FinanceService {
         Stadium stadium = career.money().stadiums().get(club);
         int season = career.season();
         int weeks = Math.max(0, SeasonCalendar.WEEKS - Math.max(1, career.week()) + 1);
-        long income = tier.centralMoney();
+        long income = tier.centralMoney() + StaffBudget.groundsGrant(division);
         for (Sponsorship deal : career.money().sponsorships().getOrDefault(club, List.of())) {
             if (deal.activeIn(season)) {
                 income += deal.annualFee();
@@ -139,7 +140,7 @@ public class FinanceService {
         }
         var staff = career.money().staff().get(club);
         long costs = wageBill(career, club) + FinanceEngine.upkeep(stadium.ground())
-                + (staff == null ? 0 : staff.coaching() + staff.medical() + staff.youth())
+                + (staff == null ? 0 : staff.total())
                 + career.groundstaff().annualWage(club);
         long steady = (income - costs) * weeks / Ledger.WEEKS;
         long loans = finances.loans().stream().mapToLong(l -> l.repayment() * Math.min(weeks, l.weeksLeft())).sum();

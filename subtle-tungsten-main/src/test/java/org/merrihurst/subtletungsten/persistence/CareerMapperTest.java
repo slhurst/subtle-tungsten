@@ -107,6 +107,28 @@ class CareerMapperTest {
         assertFalse(read.groundstaff().people().isEmpty());
     }
 
+    @Test
+    void staffBudgetsSavedBeforeGroundstaffSpendTheStandardOnThem() throws Exception {
+        Career career = Worlds.founded();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replaceAll(",\"groundStaff\":\\d+", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 3, gzip(old)));
+        assertEquals(career.money().staff(), read.money().staff());
+    }
+
+    @Test
+    void aStaffBudgetSavedBeforeGroundstaffWithoutADivisionIsRefused() {
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var career = json.readTree("{\"money\":{\"staff\":{\"7\":{\"coaching\":1}}},"
+                + "\"competition\":{\"divisions\":{\"8\":\"ONE\"}}}");
+        assertThrows(IllegalArgumentException.class, () -> CareerMapper.groundStaff(career));
+        var fine = json.readTree("{\"money\":{\"staff\":{\"7\":{\"coaching\":1}}},"
+                + "\"competition\":{\"divisions\":{\"7\":\"FOUR\"}}}");
+        CareerMapper.groundStaff(fine);
+        assertEquals(35_000, fine.get("money").get("staff").get("7").get("groundStaff").asLong());
+    }
+
     private static String json(StoredSnapshot snapshot) throws Exception {
         try (var in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(
                 java.util.Base64.getDecoder().decode(snapshot.data())))) {

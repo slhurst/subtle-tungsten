@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.persistence;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -35,7 +36,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 3;
+    public static final int FORMAT_VERSION = 4;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -66,6 +67,9 @@ public final class CareerMapper {
             if (snapshot.formatVersion() < 2) {
                 pricesByFormat(json);
             }
+            if (snapshot.formatVersion() < 4) {
+                groundStaff(json);
+            }
             Career career = JSON.treeToValue(json, Career.class);
             // Version 3 added head groundspeople, whom an older career is given now as a new one is when founded
             return snapshot.formatVersion() < 3 ? Groundspeople.found(career) : career;
@@ -91,6 +95,31 @@ public final class CareerMapper {
         JsonNode divisions = competition == null ? null : competition.get("divisions");
         byFormat(money.get("ticketPrices"), chosenBy, divisions);
         byFormat(chosen, chosenBy, divisions);
+    }
+
+    /**
+     * Brings a version 3 career up to version 4, in which a club's staff budget has a line for its groundstaff. Every
+     * club spent its division's standard on everything else, and its ground was kept as the standard keeps one, so
+     * that's what it spends on groundstaff.
+     */
+    static void groundStaff(JsonNode career) {
+        JsonNode money = career.get("money");
+        JsonNode staff = money == null ? null : money.get("staff");
+        if (!(staff instanceof ObjectNode clubs)) {
+            return;
+        }
+        JsonNode competition = career.get("competition");
+        JsonNode divisions = competition == null ? null : competition.get("divisions");
+        for (String club : List.copyOf(clubs.propertyNames())) {
+            JsonNode division = divisions == null ? null : divisions.get(club);
+            if (clubs.get(club) instanceof ObjectNode budget && !budget.has("groundStaff")) {
+                // Read as nothing, it would neglect the ground, so a budget whose club has no division is refused
+                if (division == null || !division.isString()) {
+                    throw new IllegalArgumentException("Club " + club + " has a staff budget but no division");
+                }
+                budget.put("groundStaff", StaffBudget.standard(Division.valueOf(division.asString())).groundStaff());
+            }
+        }
     }
 
     /**

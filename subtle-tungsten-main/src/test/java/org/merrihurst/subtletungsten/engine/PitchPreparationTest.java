@@ -28,6 +28,26 @@ class PitchPreparationTest {
         assertEquals(EnumSet.allOf(PitchType.class), drawn);
     }
 
+    @Test
+    void aStandardGroundDrawsAsBefore() {
+        for (PitchType leaning : PitchType.values()) {
+            for (int seed = 0; seed < 20; seed++) {
+                assertEquals(PitchPreparation.draw(leaning, new Random(seed)),
+                        PitchPreparation.draw(leaning, Groundkeeping.STANDARD, new Random(seed)));
+            }
+        }
+    }
+
+    @Test
+    void aNeglectedGroundHasOneFeatureMore() {
+        Random random = new Random(2);
+        for (int i = 0; i < 50; i++) {
+            PitchSurface surface = PitchPreparation.draw(PitchType.ROAD, Groundkeeping.of(0), random);
+            PitchType type = surface.type();
+            assertEquals(type.cracks() + type.lowPatches() + type.highSpots() + 1, surface.features().size());
+        }
+    }
+
     private static long count(PitchSurface surface, Class<? extends PitchFeature> kind) {
         return surface.features().stream().filter(kind::isInstance).count();
     }

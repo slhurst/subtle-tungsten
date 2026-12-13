@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
@@ -207,7 +208,8 @@ class FixtureSimulatorTest {
         FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
         FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),
                 new FixtureSide(LeagueFixtures.ESSEX, "Essex", rabbits, null), PitchType.BALANCED, base.seed(),
-                new Influences(false, false, false, true), Map.of(), Injuries.OFF, MatchGround.NEUTRAL);
+                new Influences(false, false, false, true), Map.of(), Injuries.OFF, MatchGround.NEUTRAL,
+                Groundkeeping.STANDARD);
 
         List<Innings> followedOn = simulator.simulate(setup).match().inningses();
         List<Innings> inTurn = simulator.simulate(setup.withInfluences(Influences.NONE)).match().inningses();
@@ -297,7 +299,7 @@ class FixtureSimulatorTest {
 
     private static FixtureSetup withSeed(FixtureSetup setup, int seed) {
         return new FixtureSetup(setup.fixture(), setup.home(), setup.away(), setup.pitchLeaning(), seed,
-                setup.influences(), setup.tiredness(), setup.injuries(), setup.ground());
+                setup.influences(), setup.tiredness(), setup.injuries(), setup.ground(), setup.groundkeeping());
     }
 
     private static Map<Integer, Double> tiredBowlers() {
