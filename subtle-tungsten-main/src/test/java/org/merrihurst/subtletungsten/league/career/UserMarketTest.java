@@ -86,27 +86,41 @@ class UserMarketTest {
     @Test
     void aSearchFindsPlayersByTheirAbilitiesInTheOrderAsked() {
         List<UserMarket.Listing> batters = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 70, 0, 0,
-                UserMarket.Order.BATTING));
+                UserMarket.Order.BATTING, null));
         assertFalse(batters.isEmpty());
         assertTrue(batters.stream().allMatch(l -> l.player().player().battingAttributes().overallRating() >= 70));
         for (int i = 1; i < batters.size(); i++) {
             assertTrue(batters.get(i - 1).player().player().battingAttributes().overallRating()
                     >= batters.get(i).player().player().battingAttributes().overallRating(), "the best batter first");
         }
-        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 60, 0, null)).stream()
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 60, 0, null, null)).stream()
                 .allMatch(l -> l.player().player().bowlingAttributes().overallRating() >= 60));
         List<UserMarket.Listing> keepers = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 1,
-                UserMarket.Order.KEEPING));
+                UserMarket.Order.KEEPING, null));
         assertFalse(keepers.isEmpty());
         assertTrue(keepers.stream().allMatch(l -> l.player().player().wicketkeeper()),
                 "only a keeper's keeping counts");
         List<UserMarket.Listing> young = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
-                UserMarket.Order.AGE));
+                UserMarket.Order.AGE, null));
         assertTrue(young.getFirst().player().age() <= young.getLast().player().age(), "the youngest first");
         List<UserMarket.Listing> promising = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
-                0, UserMarket.Order.POTENTIAL));
+                0, UserMarket.Order.POTENTIAL, null));
         assertTrue(promising.getFirst().player().potential() >= promising.getLast().player().potential());
-        assertEquals(UserMarket.Order.ABILITY, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null).order());
+        assertEquals(UserMarket.Order.ABILITY, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null, null).order());
+    }
+
+    @Test
+    void aSearchFindsPlayersByHowInterestedTheScoutsThinkThemInJoining() {
+        List<UserMarket.Listing> keen = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
+                null, Scouting.Interest.KEEN), 1_000);
+        assertFalse(keen.isEmpty());
+        assertTrue(keen.stream().allMatch(l -> l.interest() == Scouting.Interest.KEEN));
+        List<UserMarket.Listing> listening = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
+                0, null, Scouting.Interest.MIGHT_LISTEN), 1_000);
+        assertTrue(listening.stream().noneMatch(l -> l.interest() == Scouting.Interest.UNLIKELY));
+        assertTrue(listening.size() >= keen.size());
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null,
+                Scouting.Interest.UNLIKELY), 1_000).size() >= listening.size(), "unlikely or keener is anyone");
     }
 
     @Test

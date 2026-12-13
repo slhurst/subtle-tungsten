@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
+import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.Role;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * The transfer market: players to look for, offers for them, free agents, loans, and the bids other clubs make for the
@@ -89,6 +91,12 @@ public class MarketController {
     }
 
     /**
+     * A choice of how interested in joining, as the user's scouts see it, the players searched for must be at least.
+     */
+    public record InterestChoice(String name, String label, boolean selected) {
+    }
+
+    /**
      * The market: the window, the search and its results, and the bids and loans in hand.
      *
      * @param query the search as a query string without its order, which the results' column headings add theirs to.
@@ -97,7 +105,7 @@ public class MarketController {
      */
     record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
                       List<RoleChoice> roles, String minBatting, String minBowling, String minKeeping,
-                      List<OrderChoice> orders, String query, String cash, String wageRoomText, List<Approach> approaches,
+                      List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash, String wageRoomText, List<Approach> approaches,
                       boolean anyApproaches, List<LoanLine> loans, boolean anyLoans, List<Found> results,
                       boolean anyResults, String resultsTitle) {
     }
@@ -111,6 +119,7 @@ public class MarketController {
                                @RequestParam(name = "minBowling", defaultValue = "0") int minBowling,
                                @RequestParam(name = "minKeeping", defaultValue = "0") int minKeeping,
                                @RequestParam(name = "sort", required = false) String sort,
+                               @RequestParam(name = "interest", required = false) String interest,
                                @RequestParam(name = "search", required = false) String searched,
                                HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
@@ -121,22 +130,26 @@ public class MarketController {
         Career career = visit.career().orElseThrow();
         Role wanted = role(role);
         UserMarket.Order order = order(sort);
+        Scouting.Interest least = interest(interest);
         UserMarket.Means means = market.means(career);
         // Without a search the market's best free agents are the place to start
         boolean showing = searched != null || name != null || wanted != null || maxAge > 0 || free
-                || minBatting > 0 || minBowling > 0 || minKeeping > 0 || sort != null;
+                || minBatting > 0 || minBowling > 0 || minKeeping > 0 || sort != null
+                || least != null;
         List<UserMarket.Listing> found = market.search(career, new UserMarket.Search(name, wanted, maxAge,
-                free || !showing, minBatting, minBowling, minKeeping, order));
+                free || !showing, minBatting, minBowling, minKeeping, order, least));
         String query = "search=1&q=" + encoded(name == null ? "" : name) + "&role=" + (wanted == null ? ""
                 : wanted.name()) + "&maxAge=" + Math.max(0, maxAge) + (free ? "&free=true" : "")
                 + "&minBatting=" + Math.max(0, minBatting) + "&minBowling=" + Math.max(0, minBowling)
-                + "&minKeeping=" + Math.max(0, minKeeping);
+                + "&minKeeping=" + Math.max(0, minKeeping) + "&interest=" + (least == null ? "" : least.name());
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
                 windowText(career), UserMarket.window(career).isPresent(), name == null ? "" : name,
                 shown(maxAge), free, Arrays.stream(Role.values())
                 .map(r -> new RoleChoice(r.name(), roleLabel(r), r == wanted)).toList(), shown(minBatting),
                 shown(minBowling), shown(minKeeping), Arrays.stream(UserMarket.Order.values())
-                .map(o -> new OrderChoice(o.name(), orderLabel(o), o == order)).toList(), query,
+                .map(o -> new OrderChoice(o.name(), orderLabel(o), o == order)).toList(),
+                Stream.of(Scouting.Interest.KEEN, Scouting.Interest.MIGHT_LISTEN)
+                        .map(i -> new InterestChoice(i.name(), interestLabel(i), i == least)).toList(), query,
                 CareerPages.pounds(means.cash()), wageRoomText(means.wageRoom()), approaches(career),
                 !career.squads().desk().approaches().isEmpty(), loans(career), !market.loans(career).isEmpty(),
                 found.stream().map(this::found).toList(), !found.isEmpty(),
@@ -170,6 +183,28 @@ public class MarketController {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No order " + name);
         }
+    }
+
+    private static Scouting.Interest interest(String name) {
+        if (name == null || name.isBlank()) {
+            return null;
+        }
+        try {
+            return Scouting.Interest.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No interest " + name);
+        }
+    }
+
+    /**
+     * @return how the search's choice of the least interest wanted is described, which takes in any keener
+     */
+    static String interestLabel(Scouting.Interest interest) {
+        return switch (interest) {
+            case KEEN -> "Keen";
+            case MIGHT_LISTEN -> "Might listen, or keen";
+            case UNLIKELY -> "Any";
+        };
     }
 
     static String orderLabel(UserMarket.Order order) {

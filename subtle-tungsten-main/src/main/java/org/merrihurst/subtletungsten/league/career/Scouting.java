@@ -49,6 +49,13 @@ public final class Scouting {
         public String label() {
             return label;
         }
+
+        /**
+         * @return whether this is as keen as {@code least} or keener
+         */
+        public boolean atLeast(Interest least) {
+            return compareTo(least) <= 0;
+        }
     }
 
     /**
