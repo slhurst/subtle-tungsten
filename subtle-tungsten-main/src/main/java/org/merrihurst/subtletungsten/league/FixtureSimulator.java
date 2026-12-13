@@ -275,7 +275,8 @@ public class FixtureSimulator {
         List<PlayerPerformance> performances = new ArrayList<>(Scoring.performances(match, setup.home()));
         performances.addAll(Scoring.performances(match, setup.away()));
         return new FixtureResult(setup.fixture().id(), verdict.outcome(), Scoring.score(match, home),
-                Scoring.score(match, away), performances, verdict.summary(), daysPlayed);
+                Scoring.score(match, away), performances, verdict.summary(), daysPlayed,
+                Scoring.innings(match, setup.home(), setup.away()));
     }
 
     /**

@@ -8,6 +8,8 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
@@ -18,6 +20,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -64,6 +67,28 @@ class FixtureResultOfMatchTest {
         assertEquals(200, result.performances().stream().limit(11).mapToInt(PlayerPerformance::runs).sum());
         assertEquals(10, result.performances().stream().skip(11).mapToInt(PlayerPerformance::wickets).sum());
         assertEquals(240, result.performances().stream().skip(11).mapToInt(PlayerPerformance::ballsBowled).sum());
+    }
+
+    @Test
+    void aChaseWonSaysHowManyBallsWereLeftAndKeepsEachInnings() {
+        Innings second = innings(essex, MatchType.FIFTY_OVER, 201, 3, 45);
+        // The fixture ends an innings that isn't all out after its overs, as if they were all it had
+        second.setMaxOvers(50);
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40), second);
+
+        FixtureResult result = simulator.resultOf(oneDay, match);
+
+        assertEquals("Essex won by 7 wickets (with 30 balls remaining)", result.summary());
+        assertEquals(2, result.innings().size());
+        InningsScore chase = result.innings().get(1);
+        assertEquals(oneDay.away().clubId(), chase.clubId());
+        assertEquals(201, chase.runs());
+        assertEquals(3, chase.wickets());
+        assertEquals(270, chase.balls());
+        Set<Integer> essexIds = oneDay.away().xi().stream().map(LeaguePlayer::id).collect(Collectors.toSet());
+        assertTrue(chase.batters().stream().allMatch(b -> essexIds.contains(b.playerId())));
+        assertTrue(chase.bowlers().stream().noneMatch(b -> essexIds.contains(b.playerId())));
+        assertEquals(oneDay.home().clubId(), result.innings().getFirst().clubId());
     }
 
     @Test

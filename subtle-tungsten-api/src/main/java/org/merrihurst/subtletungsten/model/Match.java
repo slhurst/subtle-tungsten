@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.HashSet;
@@ -170,16 +171,29 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         int difference = winnerRuns - loserRuns;
 
         String margin;
+        int ballsRemaining = 0;
         if (inningses.size() < totalInningses()) {
             margin = "by an innings and " + plural(difference, "run");
         } else if (getLatestInnings().getBattingTeam().equals(winner)) {
             // The side batting last won by passing the target, so count the wickets it had left
             int wicketsInHand = winner.players().size() - 1 - getLatestInnings().getWickets();
             margin = "by " + plural(wicketsInHand, "wicket");
+            if (!type.isMultiDay()) {
+                ballsRemaining = ballsLeftIn(getLatestInnings());
+            }
         } else {
             margin = "by " + plural(difference, "run");
         }
-        return new MatchResult(winner, loser, winnerRuns, loserRuns, margin);
+        return new MatchResult(winner, loser, winnerRuns, loserRuns, margin, false, ballsRemaining);
+    }
+
+    /**
+     * @return the legal balls an innings could still have had, of the overs it was allowed
+     */
+    private static int ballsLeftIn(Innings innings) {
+        int bowled = innings.getOvers().stream().mapToInt(Over::legalBalls).sum()
+                + (innings.getPartOver() == null ? 0 : innings.getPartOver().legalBalls());
+        return Math.max(0, innings.getMaxOvers() * 6 - bowled);
     }
 
     /**

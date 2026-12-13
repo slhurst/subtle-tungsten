@@ -67,6 +67,11 @@ class CareerOccasionsTest {
         }
 
         @Override
+        public Optional<StoredResult> result(String clientId, long fixtureId) {
+            return Optional.empty();
+        }
+
+        @Override
         public void delete(String clientId) {
             // There's nothing to delete
         }

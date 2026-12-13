@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
@@ -14,8 +15,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,6 +27,12 @@ import java.util.Set;
  * Works out from a match's balls what a fixture's result records.
  */
 final class Scoring {
+
+    /**
+     * How many of an innings' batters and bowlers its summary scorecard keeps, as a television summary shows.
+     */
+    static final int CARD_BATTERS = 4;
+    static final int CARD_BOWLERS = 3;
 
     private Scoring() {
     }
@@ -98,6 +107,74 @@ final class Scoring {
             count(innings, tallies);
         }
         return side.xi().stream().map(p -> performance(p, side.clubId(), tallies.get(p.player()))).toList();
+    }
+
+    /**
+     * @return each innings of the match, in the order played, with its leading batters and bowlers
+     */
+    static List<InningsScore> innings(Match match, FixtureSide home, FixtureSide away) {
+        // Told apart by name, as the user's match needn't give its teams the clubs' ids. Names are unique across a
+        // fixture's two XIs, which resultOf relies on too
+        Map<String, LeaguePlayer> players = new HashMap<>();
+        Map<String, Integer> clubs = new HashMap<>();
+        for (FixtureSide side : List.of(home, away)) {
+            side.xi().forEach(p -> {
+                players.put(p.player().name(), p);
+                clubs.put(p.player().name(), side.clubId());
+            });
+        }
+        return match.inningses().stream().map(i -> inningsScore(i, players, clubs)).toList();
+    }
+
+    private static InningsScore inningsScore(Innings innings, Map<String, LeaguePlayer> players,
+                                             Map<String, Integer> clubs) {
+        // In the order they came in, for a stable order between equal scores
+        Map<Player, int[]> batting = new LinkedHashMap<>(); // runs, balls
+        Map<Player, int[]> bowling = new LinkedHashMap<>(); // balls, runs, wickets
+        Set<Player> dismissed = new HashSet<>();
+        int balls = 0;
+        for (Over over : oversOf(innings)) {
+            int[] bowler = bowling.computeIfAbsent(over.bowler(), _ -> new int[3]);
+            balls += over.legalBalls();
+            for (BallResult ball : over.ballResults()) {
+                int[] batter = batting.computeIfAbsent(ball.batter(), _ -> new int[2]);
+                if (ball.nonStriker() != null) {
+                    batting.computeIfAbsent(ball.nonStriker(), _ -> new int[2]);
+                }
+                batter[0] += ball.batterRuns();
+                batter[1] += ball.faced() ? 1 : 0;
+                bowler[0] += ball.isLegal() ? 1 : 0;
+                bowler[1] += ball.bowlerRuns();
+                if (ball.wicket()) {
+                    dismissed.add(ball.dismissed());
+                    batting.computeIfAbsent(ball.dismissed(), _ -> new int[2]);
+                    bowler[2] += ball.wicketType() != null && ball.wicketType().bowlerCredit ? 1 : 0;
+                }
+            }
+        }
+        // Between equal scores the quicker is better, and between equal wickets the cheaper, as on the end page
+        List<InningsScore.Batting> batters = batting.entrySet().stream()
+                .sorted(Comparator.<Map.Entry<Player, int[]>>comparingInt(e -> -e.getValue()[0])
+                        .thenComparingInt(e -> e.getValue()[1]))
+                .limit(CARD_BATTERS)
+                .map(e -> new InningsScore.Batting(idOf(e.getKey(), players), e.getKey().name(), e.getValue()[0],
+                        e.getValue()[1], !dismissed.contains(e.getKey())))
+                .toList();
+        List<InningsScore.Bowling> bowlers = bowling.entrySet().stream()
+                .sorted(Comparator.<Map.Entry<Player, int[]>>comparingInt(e -> -e.getValue()[2])
+                        .thenComparingInt(e -> e.getValue()[1]))
+                .limit(CARD_BOWLERS)
+                .map(e -> new InningsScore.Bowling(idOf(e.getKey(), players), e.getKey().name(), e.getValue()[0],
+                        e.getValue()[1], e.getValue()[2]))
+                .toList();
+        String first = innings.getBattingTeam().players().getFirst().name();
+        return new InningsScore(clubs.getOrDefault(first, 0), innings.getRuns(), innings.getWickets(), balls,
+                innings.isDeclared(), batters, bowlers);
+    }
+
+    private static int idOf(Player player, Map<String, LeaguePlayer> players) {
+        LeaguePlayer known = players.get(player.name());
+        return known == null ? 0 : known.id();
     }
 
     /**

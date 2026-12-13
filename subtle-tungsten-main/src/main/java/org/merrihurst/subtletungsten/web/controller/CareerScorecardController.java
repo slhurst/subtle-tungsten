@@ -1,0 +1,117 @@
+package org.merrihurst.subtletungsten.web.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.ModelAndView;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A played fixture's summary scorecard, as television shows one: each innings' total with its best batting and
+ * bowling. Any of the season's fixtures has one, whoever played it.
+ */
+@Controller
+public class CareerScorecardController {
+
+    private final ClientSession clientSession;
+    private final CareerService careers;
+    private final ClubRepository clubs;
+
+    public CareerScorecardController(ClientSession clientSession, CareerService careers, ClubRepository clubs) {
+        this.clientSession = clientSession;
+        this.careers = careers;
+        this.clubs = clubs;
+    }
+
+    /**
+     * @param figures e.g. {@code 78* (64)} for a batter or {@code 3/24 (10 ov)} for a bowler
+     */
+    record Figure(String name, String figures) {
+    }
+
+    /**
+     * @param heading e.g. {@code Kent, first innings}
+     * @param total   e.g. {@code 245/6 dec (88.2 ov)}
+     */
+    record InningsCard(String heading, String total, List<Figure> batters, List<Figure> bowlers, boolean anyBatters,
+                       boolean anyBowlers) {
+    }
+
+    /**
+     * @param noFigures whether the inningses were kept without their batting and bowling, so only the totals show
+     * @param noInnings whether none of the fixture's inningses were kept, as for one saved before they were. A match
+     *                  abandoned without a ball had none to keep
+     */
+    record ScorecardPage(CareerPages.Menu menu, String home, String away, String competition, int week,
+                         String score, String summary, List<InningsCard> innings, boolean noFigures,
+                         boolean noInnings) {
+    }
+
+    @GetMapping("/career/scorecard")
+    public ModelAndView scorecard(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
+                                  HttpServletResponse response) {
+        CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
+        if (visit.career().isEmpty()) {
+            return new ModelAndView(CareerPages.START);
+        }
+        Career career = visit.career().get();
+        Fixture fixture = career.competition().fixtures().stream().filter(f -> f.id() == fixtureId).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No fixture " + fixtureId));
+        FixtureResult kept = career.competition().results().stream().filter(r -> r.fixtureId() == fixtureId)
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not played yet"));
+        // The career keeps only the totals; the batting and bowling are with the full result
+        FixtureResult result = careers.fullResult(visit.clientId(), fixtureId)
+                .filter(full -> !full.innings().isEmpty()).orElse(kept);
+        return PageModel.view("careerScorecard", page(CareerPages.menu(CareerPages.Page.FIXTURES, career), fixture,
+                result, new Clubs(clubs, career)));
+    }
+
+    static ScorecardPage page(CareerPages.Menu menu, Fixture fixture, FixtureResult result, Clubs names) {
+        String competition = fixture.isCup() ? CupRound.of(fixture.cupRound()).label()
+                : fixture.division().label() + ", " + fixture.format().name().replace('_', ' ').toLowerCase();
+        boolean limited = FixtureScores.isLimitedOvers(fixture);
+        Map<Integer, Integer> battedBefore = new HashMap<>();
+        List<InningsCard> cards = new ArrayList<>();
+        for (InningsScore innings : result.innings()) {
+            int nth = battedBefore.merge(innings.clubId(), 1, Integer::sum);
+            String name = names.club(innings.clubId()).name();
+            cards.add(card(limited ? name : name + ", " + (nth == 1 ? "first" : "second") + " innings",
+                    innings));
+        }
+        boolean noFigures = !cards.isEmpty() && result.innings().stream()
+                .allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty());
+        return new ScorecardPage(menu, names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
+                competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(), cards, noFigures,
+                cards.isEmpty() && result.outcome() != Outcome.ABANDONED);
+    }
+
+    private static InningsCard card(String heading, InningsScore innings) {
+        List<Figure> batters = innings.batters().stream().map(b -> new Figure(b.name(),
+                b.runs() + (b.notOut() ? "*" : "") + " (" + b.balls() + ")")).toList();
+        List<Figure> bowlers = innings.bowlers().stream().map(b -> new Figure(b.name(),
+                b.wickets() + "/" + b.runs() + " (" + Scorecard.formatOvers(b.balls()) + " ov)")).toList();
+        // Every innings has a total; the overs it took are worth saying even without a limit
+        String total = FixtureScores.innings(innings, true);
+        return new InningsCard(heading, total, batters, bowlers, !batters.isEmpty(), !bowlers.isEmpty());
+    }
+}

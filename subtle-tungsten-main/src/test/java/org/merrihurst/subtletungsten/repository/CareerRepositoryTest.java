@@ -61,6 +61,11 @@ class CareerRepositoryTest {
         }
 
         @Override
+        public Optional<StoredResult> result(String clientId, long fixtureId) {
+            return results.stream().filter(r -> r.fixtureId() == fixtureId).findFirst();
+        }
+
+        @Override
         public void delete(String clientId) {
             deleted++;
             snapshots.clear();
@@ -201,6 +206,20 @@ class CareerRepositoryTest {
         store.failing.set(false);
         repository.get(client);
         assertEquals(1, store.results.size());
+    }
+
+    @Test
+    void aFixturesFullResultIsReadBackWhetherOrNotItsBeenStored() {
+        repository.start(client, career);
+        store.failing.set(true);
+        FixtureResult played = new FixtureResult(5, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);
+        repository.update(client, _ -> new Change<>(career.at(2027, 1),
+                List.of(new Advance.Result(2027, 1, played)), "x"));
+        assertEquals(played, repository.result(client, 5).orElseThrow(), "from what's waiting to be saved");
+        store.failing.set(false);
+        repository.get(client);
+        assertEquals(played, repository.result(client, 5).orElseThrow(), "from the store");
+        assertTrue(repository.result(client, 6).isEmpty());
     }
 
     @Test

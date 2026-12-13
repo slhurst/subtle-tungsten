@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,6 +96,14 @@ public class CareerService {
 
     public Optional<Career> career(UUID clientId) {
         return careers.get(clientId);
+    }
+
+    /**
+     * @return a fixture's full result, with its players' figures and its inningses' best batting and bowling, which a
+     * career's snapshot leaves out. Empty if it hasn't been played, or was never stored, as when the store keeps nothing
+     */
+    public Optional<FixtureResult> fullResult(UUID clientId, long fixtureId) {
+        return careers.result(clientId, fixtureId);
     }
 
     /**

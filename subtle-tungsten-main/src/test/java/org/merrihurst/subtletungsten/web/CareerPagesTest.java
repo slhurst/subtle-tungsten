@@ -55,7 +55,8 @@ class CareerPagesTest {
         assertEquals(404, post("/selectXI", "team1=1&team2=2&type=TWENTY_OVER").statusCode());
 
         // Without a career, every page sends the browser to start one
-        for (String page : new String[]{"/career/menu", "/career", "/career/tables", "/career/fixtures", "/career/cup"}) {
+        for (String page : new String[]{"/career/menu", "/career", "/career/tables", "/career/fixtures", "/career/cup",
+                "/career/scorecard?fixtureId=1"}) {
             assertTrue(get(page).contains("Start a career"), page);
         }
         assertTrue(get("/career/new").contains("An unknown manager"));
@@ -89,6 +90,7 @@ class CareerPagesTest {
         String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
         // Somebody else's fixture; which one is the user's depends on the world the seed makes
         String other = "1".equals(id) ? "2" : "1";
+        assertEquals(404, send(request("/career/scorecard?fixtureId=" + id)).statusCode(), "it isn't played yet");
         assertEquals(409, post("/career/play", "fixtureId=" + other).statusCode());
         assertEquals(409, post("/career/simulate", "fixtureId=" + other).statusCode());
         assertEquals(400, post("/career/job", "action=dance").statusCode());
@@ -109,6 +111,13 @@ class CareerPagesTest {
         assertTrue(simulated.matches("(?s).*class=\"badge [^\"]+ me-1\">(Won|Lost|Tied|Drawn|No result|Abandoned)</span>.*"),
                 simulated);
         assertTrue(get("/career/fixtures").contains("Your season"));
+        assertTrue(simulated.contains("href=\"/career/scorecard?fixtureId=" + id + "\""), "the hub leads to its scorecard");
+        String scorecard = get("/career/scorecard?fixtureId=" + id);
+        assertTrue(scorecard.contains("id=\"scorecardSummary\""), scorecard);
+        // Unless rain stopped it before it began, it was kept with its batting and bowling
+        assertTrue(scorecard.contains("Batting") || scorecard.contains("abandoned"), scorecard);
+        assertTrue(get("/career/fixtures").contains("/career/scorecard?fixtureId="));
+        assertEquals(404, send(request("/career/scorecard?fixtureId=999999999")).statusCode());
         assertTrue(get("/career/cup").contains("Round") || get("/career/cup").contains("hasn't"));
     }
 

@@ -51,6 +51,16 @@ class SqliteCareerStoreTest {
     }
 
     @Test
+    void oneFixturesResultIsReadBackByItsId() {
+        SqliteCareerStore store = store();
+        store.save("a", snapshot(2027, 1), List.of(result(5, 2027), result(6, 2027)));
+        assertEquals(result(6, 2027), store.result("a", 6).orElseThrow());
+        assertTrue(store.result("a", 7).isEmpty());
+        assertTrue(store.result("b", 6).isEmpty(), "another client's are its own");
+        assertTrue(CareerStore.NONE.result("a", 6).isEmpty());
+    }
+
+    @Test
     void theLatestSnapshotIsTheOneSavedLast() {
         SqliteCareerStore store = store();
         store.save("a", snapshot(2027, 0), List.of());

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.repository;
 
 import org.merrihurst.subtletungsten.league.career.Advance;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.slf4j.Logger;
@@ -122,6 +123,26 @@ public class CareerRepository {
      */
     public Optional<Career> get(UUID clientId) {
         return update(clientId, career -> Change.unchanged(career));
+    }
+
+    /**
+     * @return a fixture's full result, with every player's figures, if the client's career has played it. A result
+     * not yet stored, because a save failed, is found too
+     * @throws CareerStore.CareerStoreException if the store can't be read
+     */
+    public Optional<FixtureResult> result(UUID clientId, long fixtureId) {
+        Entry entry = entry(clientId);
+        entry.lock.lock();
+        try {
+            for (CareerStore.StoredResult unsaved : entry.unsavedResults) {
+                if (unsaved.fixtureId() == fixtureId) {
+                    return Optional.of(CareerMapper.decode(unsaved));
+                }
+            }
+            return store.result(clientId.toString(), fixtureId).map(CareerMapper::decode);
+        } finally {
+            entry.lock.unlock();
+        }
     }
 
     /**
