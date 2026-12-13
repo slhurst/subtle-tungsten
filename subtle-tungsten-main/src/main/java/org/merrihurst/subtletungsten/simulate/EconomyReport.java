@@ -277,7 +277,9 @@ public record EconomyReport(List<Career> careers) {
         inflation(checks, "Wages", Season::meanWage);
         inflation(checks, "Transfer fees", Season::meanFee);
         double gap = moneyGap();
-        checks.add(new Check("Money gap", String.format(Locale.ROOT, "The County Championship earns %.1f times Division Four", gap),
+        String top = Division.ONE.inSentence();
+        checks.add(new Check("Money gap", String.format(Locale.ROOT, "%s earns %.1f times %s",
+                Character.toUpperCase(top.charAt(0)) + top.substring(1), gap, Division.FOUR.shortLabel()),
                 MIN_MONEY_GAP + " to " + MAX_MONEY_GAP + " times", gap >= MIN_MONEY_GAP && gap <= MAX_MONEY_GAP));
         double rate = administrationRate();
         checks.add(new Check("Administrations", String.format(Locale.ROOT, "%.2f%% of club-seasons", rate * 100),
@@ -287,7 +289,7 @@ public record EconomyReport(List<Career> careers) {
                 bouncers >= MIN_BOUNCERS));
         double share = topTitleShare();
         checks.add(new Check("Titles", String.format(Locale.ROOT,
-                "the most successful club won %.0f%% of the County Championship's", share * 100),
+                "the most successful club won %.0f%% of %s's", share * 100, Division.ONE.inSentence()),
                 "at most " + (int) (MAX_TOP_TITLE_SHARE * 100) + "%", share <= MAX_TOP_TITLE_SHARE));
         market(checks);
         Shares shares = shares();
@@ -392,7 +394,7 @@ public record EconomyReport(List<Career> careers) {
                 titleCounts.merge(champion, 1, Integer::sum);
             }
         });
-        out.append(String.format(Locale.ROOT, "County Championship titles: %d different winners in %d seasons%n",
+        out.append(String.format(Locale.ROOT, "%s titles: %d different winners in %d seasons%n", Division.ONE.label(),
                 titleCounts.size(), everySeason().size()));
         return out.toString();
     }
