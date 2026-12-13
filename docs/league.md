@@ -651,13 +651,14 @@ all 137 seasons (1890 to 2026) in about 0.1 to 0.3 seconds.
 **Calibration.** `PreHistoryCalibrationTest` plays generated sides (eleven players each, strength 55 on average, a
 different pair every fixture) against each other with `FixtureSimulator.playAll`, and checks `ResultOdds` against them.
 With 160 fixtures of each format and gap (a gap is how far the home side's strength is above the away side's), what the
-simulator gave (and what `ResultOdds` says):
+simulator gave (and what `ResultOdds` says). The four-day rows are from a later run of 180 fixtures at each gap, when
+the draws were refitted:
 
 | Format | Gap | Home win | Away win | Draw | Tie | No result |
 |--------|-----|----------|----------|------|-----|-----------|
-| Four-day | 0 | .46 (.40) | .36 (.40) | .18 (.19) | 0 (.003) | 0 (.01) |
-| Four-day | 8 | .60 (.65) | .24 (.21) | .16 (.13) | 0 (.003) | 0 (.01) |
-| Four-day | 16 | .79 (.82) | .11 (.08) | .10 (.09) | 0 (.003) | 0 (.01) |
+| Four-day | 0 | .32 (.29) | .30 (.29) | .38 (.41) | 0 (.003) | 0 (.01) |
+| Four-day | 8 | .46 (.50) | .17 (.16) | .37 (.34) | 0 (.003) | 0 (.01) |
+| Four-day | 16 | .66 (.65) | .12 (.07) | .22 (.28) | 0 (.003) | 0 (.01) |
 | 50 overs | 0 | .49 (.47) | .45 (.47) | | .006 (.007) | .05 (.05) |
 | 50 overs | 8 | .62 (.67) | .31 (.27) | | .009 (.007) | .05 (.05) |
 | 50 overs | 16 | .78 (.81) | .17 (.14) | | .006 (.007) | .05 (.05) |
@@ -666,8 +667,9 @@ simulator gave (and what `ResultOdds` says):
 | T20 | 16 | .80 (.78) | .15 (.16) | | .003 (.007) | .05 (.05) |
 
 The engine has no home advantage, so `ResultOdds` has none. Of decided matches the stronger side's share is logistic in
-the gap, with scales of 7 (four-day), 9 (50-over) and 10 (T20) points. A four-day match is drawn 26% of the time between
-two sides of strength 45 and 13% between two of 65, falling away as the gap grows. The engine has no three-day match, so
+the gap, with scales of 7 (four-day), 9 (50-over) and 10 (T20) points. A four-day match is drawn about 41% of the time
+between two sides of strength 55, falling away as the gap grows (refitted at that strength only; the slope with
+strength is the earlier fit's, which had 26% at 45 and 13% at 65). The engine has no three-day match, so
 the three-day era makes draws 1.7 times as likely, which is an assumption.
 
 ## Points balance

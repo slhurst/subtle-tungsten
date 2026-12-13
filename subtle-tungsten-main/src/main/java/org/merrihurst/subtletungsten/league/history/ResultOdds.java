@@ -19,8 +19,10 @@ import java.util.random.RandomGenerator;
  *   <li>Of the matches that have a winner, the stronger side's share follows a logistic curve in {@code d}: a four-day
  *   match has a scale of 7 points, a 50-over match 9 and a T20 10. A gap of 8 points, about a division, wins a
  *   four-day match two times in three, and a T20 or a 50-over match not much less often.</li>
- *   <li>A four-day match is drawn about 26% of the time between two sides of strength 45, and 13% between two of 65,
- *   falling away as the gap grows: {@code (0.26 - 0.0068 (m - 45)) exp(-|d| / 20)}.</li>
+ *   <li>A four-day match is drawn about 41% of the time between two sides of strength 55, falling away as the gap
+ *   grows: {@code (0.48 - 0.0068 (m - 45)) exp(-|d| / 40)}. That was refitted at {@code m = 55} only, from 180
+ *   fixtures at each gap, which drew 38-44%, 36-37% and 22-23% at gaps of 0, 8 and 16 (once the old fit's 19% had
+ *   drifted well away from what the simulator plays); the slope in {@code m} is the earlier fit's.</li>
  *   <li>Limited-overs matches tie less than 1% of the time, and the weather costs 3% of them a result and
  *   another 2% to abandonment.</li>
  * </ul>
@@ -35,9 +37,9 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
     static final double ONE_DAY_SCALE = 9;
     static final double T20_SCALE = 10;
     static final double THREE_DAY_DRAWS = 1.7;
-    private static final double DRAW_AT_45 = 0.26;
+    private static final double DRAW_AT_45 = 0.48;
     private static final double DRAW_SLOPE = 0.0068;
-    private static final double DRAW_FALLOFF = 20;
+    private static final double DRAW_FALLOFF = 40;
     private static final double MOST_DRAWS = 0.85;
 
     /**
@@ -57,7 +59,7 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
                 abandoned = 0.005;
                 scale = FOUR_DAY_SCALE;
                 double mean = (home + away) / 2;
-                draw = Math.clamp(DRAW_AT_45 - DRAW_SLOPE * (mean - 45), 0.05, 0.4) * Math.exp(-Math.abs(gap) / DRAW_FALLOFF);
+                draw = Math.clamp(DRAW_AT_45 - DRAW_SLOPE * (mean - 45), 0.05, 0.6) * Math.exp(-Math.abs(gap) / DRAW_FALLOFF);
                 draw = Math.min(MOST_DRAWS, threeDay ? draw * THREE_DAY_DRAWS : draw);
             }
             case ONE_DAY -> {
