@@ -8,6 +8,14 @@ each, as getting set and fielding did, so totals stay realistic.
 
 - **Grounds.** Each match draws its own `PitchType`. A ground could have a type of its own, and its boundary size could
   shift the share of 4s and 6s. A home side could get a small edge.
+- **Non-round grounds.** `Ground` has only `boundaryMetres`, so the rope is a circle (`3d-moments.md`). A boundary per
+  bearing would make short square boundaries and long straight ones matter to where a batter hits and where the field
+  goes, and the 3D stage would draw the rope's real shape.
+- **Preparing the pitch.** A career club could ask for the pitch it wants for a home match, with each ground leaning
+  towards some types and features (`pitch-model.md`). Drawn with the form like `PitchPreparation`, never from the ball
+  calculator's stream.
+- **Groundsmen.** A club hires a groundsman, and a better one is more likely to produce the preparation asked for.
+  Staff are already a cost in `league.md` ("Finances"), so this would give that money something to buy.
 
 ## Captaincy and tactics
 
@@ -16,6 +24,14 @@ each, as getting set and fielding did, so totals stay realistic.
     against a ring, defending against a ring of catchers. Through `PlayerMind`.
   - **Placing named players.** Let the user choose who stands where, rather than the captain putting the best
     catchers close in and the quickest in the deep. Left out because it's a lot of clicking for little difference.
+
+## Players
+
+- **More detailed attributes.** A player is little more than batting, bowling, keeping and potential. Finer ones
+  (against pace and spin, temperament, running between the wickets, fielding positions) would give the market, the
+  team sheet and the ball calculators more to work with. It touches every calculator and the calibrations.
+- **Coaches.** A career club hires coaches, and better ones lift form and help players reach their potential. Coaching
+  is already a staff cost in `league.md` ("Finances"), with nothing yet for it to buy.
 
 ## Longer arcs
 
