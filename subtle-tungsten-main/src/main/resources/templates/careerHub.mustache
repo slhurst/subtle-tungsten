@@ -3,6 +3,14 @@
 <head>
     <title>{{#club}}{{club}}{{/club}}{{^club}}Career{{/club}} · Subtle Tungsten</title>
     {{> partials/head}}
+    {{#celebrating}}
+    {{! The picture of what the club is celebrating is the innings page's, so it's styled there. Without scripts the
+        words are still there to read }}
+    <link href="/atmosphere.css" rel="stylesheet">
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="/moments.js"></script>
+    <script src="/seasonMoments.js"></script>
+    {{/celebrating}}
 </head>
 <body>
 {{> partials/header}}
@@ -28,6 +36,27 @@
                 {{/employed}}
             </div>
         </section>
+
+        {{#celebrating}}
+        {{! What the club has just won (docs/3d-moments.md, "Season moments"). The words are all there is without
+            scripts or WebGL; seasonMoments.js plays each once in 3D, and shows the buttons to watch it again }}
+        <section id="seasonMoments" class="card" aria-labelledby="seasonMomentsTitle">
+            <div class="card-body p-4">
+                <h2 id="seasonMomentsTitle" class="h5">Celebrations</h2>
+                <div id="seasonMomentScreen" class="season-moment-screen hidden">
+                    {{> partials/momentOverlay}}
+                </div>
+                <ul class="list-unstyled mb-0">
+                    {{#celebrations}}
+                    <li class="season-moment d-flex flex-wrap align-items-center gap-2 mb-1" data-kind="{{kind}}" data-key="{{key}}" data-title="{{title}}">
+                        <span><span aria-hidden="true">&#127942;</span> <strong>{{title}}</strong>{{#detail}} <span class="text-body-secondary">{{detail}}</span>{{/detail}}</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary season-moment-watch hidden" aria-label="Watch: {{title}}">Watch</button>
+                    </li>
+                    {{/celebrations}}
+                </ul>
+            </div>
+        </section>
+        {{/celebrating}}
 
         <section class="card" aria-labelledby="nextTitle">
             <div class="card-body p-4">

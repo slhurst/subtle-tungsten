@@ -12,7 +12,9 @@
 //
 // The kinds in DIRECTED aren't written out here: run outs, stumpings, drops, milestones and results take the batters'
 // running, a throw and a celebration, which the server's director works out. The page asks it for its script of a
-// made-up ball (/dev/moments/script/runOut), so what is shown is what a match would send.
+// made-up ball (/dev/moments/script/runOut), so what is shown is what a match would send. A season's moments (the
+// title, the cup and promotion) are the director's too (/dev/moments/season/cup), at a ground it makes up for them,
+// since where the side celebrates depends on where the stands are; seed=7 asks for another of the same kind.
 
 const STUMPS_Z = 10.06;
 const CREASE_Z = STUMPS_Z - 1.22;
@@ -44,8 +46,12 @@ const DIRECTED = {
     stumped: "Stumped", missedStumping: "Missed stumping", runOut: "Run out", runOutDirect: "Run out, direct hit",
     runOutSecond: "Run out going for two", dropped: "Dropped", droppedSlip: "Dropped at slip",
     hitWicket: "Hit wicket", fifty: "Fifty", hundred: "Hundred with a four", fiveFor: "Five wickets",
-    winningRuns: "Winning runs", finalWicket: "Final wicket"
+    winningRuns: "Winning runs", finalWicket: "Final wicket", seasonLeague: "Season: the title",
+    seasonCup: "Season: the cup", seasonPromotion: "Season: promotion"
 };
+// The director's scripts of a season's moments, by what the server calls each. They come with a ground of their own,
+// which the chosen ground doesn't replace
+const SEASON = { seasonLeague: "league", seasonCup: "cup", seasonPromotion: "promotion" };
 const TITLES = Object.assign({}, MOMENTS, DIRECTED);
 
 // Made-up grounds, as the server would send them for a league fixture (MomentScript.MomentGround), and the kits of
@@ -513,6 +519,9 @@ function start(stage, fetched) {
         return fetched ? "A fetched script" : TITLES[chosen];
     };
     const asked = function () {
+        if (SEASON[chosen]) {
+            return "/dev/moments/season/" + SEASON[chosen] + "?seed=" + number(query.get("seed"), 1987);
+        }
         return "/dev/moments/script/" + chosen + "?hand=" + hand.value + "&arm=" + arm.value + "&bowler="
                 + bowler.value;
     };
@@ -541,7 +550,7 @@ function start(stage, fetched) {
                 cue.detail = cue.kind === "BAT" ? query.get("stroke") : cue.detail;
             });
         }
-        if (!fetched) {
+        if (!fetched && !SEASON[chosen]) {
             made.end = endChoice.value;
             // The ground goes in the script itself, unless it's to come as a match's does, beside the script
             if (dressed && !query.has("setting")) {

@@ -1,6 +1,16 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Sky;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
+import org.merrihurst.subtletungsten.engine.moment.SeasonDirector;
+import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
+import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -16,7 +26,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * The page that plays made-up key moments on the 3D stage, which is how its drawing is checked by eye
@@ -60,6 +72,34 @@ public class DevMomentsController {
         };
         return DevMomentBalls.script(kind, "left".equals(hand) ? BattingHand.LEFT : BattingHand.RIGHT,
                         "left".equals(arm) ? BowlingArm.LEFT : BowlingArm.RIGHT, style)
+                .map(script -> ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(script))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * The director's script of a season's moment, at a made-up ground with one stand much bigger than the rest, so
+     * that it can be seen that the side celebrates in front of it.
+     *
+     * @param kind a {@link SeasonScene.Kind}'s name in any case, e.g. {@code league}
+     * @param seed what its variety comes from. An even one is celebrated in the evening
+     */
+    @GetMapping("/dev/moments/season/{kind}")
+    public ResponseEntity<MomentScript> season(@PathVariable String kind,
+                                               @RequestParam(defaultValue = "1987") int seed) {
+        Optional<SeasonScene.Kind> asked = List.of(SeasonScene.Kind.values()).stream()
+                .filter(one -> one.name().equalsIgnoreCase(kind)).findFirst();
+        int rope = 66;
+        // As a career's are: some of them in the evening, under the lights
+        boolean evening = seed % 2 == 0;
+        MomentGround ground = new MomentGround(rope, Stands.around(rope, List.of(
+                new Stands.Sized("Pavilion End", 2_400, StandState.OPEN, 1),
+                new Stands.Sized("Grand Stand", 9_000, StandState.OPEN, 1),
+                new Stands.Sized("Railway Stand", 3_200, StandState.OPEN, 1),
+                new Stands.Sized("Family Stand", 1_800, StandState.OPEN, 1))),
+                evening ? Floodlights.ON : Floodlights.OFF, new Crowd("#7b1e3a", "#e8c15a", 1), Sky.CLEAR,
+                evening ? Light.EVENING : Light.DAY);
+        return asked.map(one -> SeasonDirector.script(
+                        new SeasonScene(one, seed, ground, new Kit("#7b1e3a", "#7b1e3a", "#e8c15a"))))
                 .map(script -> ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(script))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

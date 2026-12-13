@@ -272,3 +272,12 @@
         animation: none;
     }
 }
+
+/* Where the hub plays what the club is celebrating (seasonMoments.js). The overlay it holds is positioned against it */
+.season-moment-screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    max-height: 75vh;
+    width: 100%;
+    margin-bottom: 1rem;
+}

@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.Vacancy;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -9,6 +11,8 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.subtletungsten.league.career.SeasonMoment;
+import org.merrihurst.subtletungsten.league.career.SeasonMoments;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -16,7 +20,9 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +30,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
@@ -87,6 +95,22 @@ public class CareerHubController {
     }
 
     /**
+     * Something the club has just done that the hub celebrates: a title, promotion or the cup.
+     *
+     * @param kind   the {@link SeasonScene.Kind}, which is what the page asks for its picture by
+     * @param detail what else to say of it, or {@code null}
+     * @param key    what the page remembers having shown it by, which no other career, season or kind shares
+     */
+    record CelebrationView(String kind, String title, String detail, String key) {
+    }
+
+    /**
+     * What the club has to celebrate, in the pre-season after it was done.
+     */
+    record Celebrations(List<CelebrationView> celebrations, boolean celebrating) implements PageModel.Part {
+    }
+
+    /**
      * The hub.
      *
      * @param standing   the user's club, if they have one
@@ -97,7 +121,8 @@ public class CareerHubController {
      */
     record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
                 boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
-                OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts) {
+                OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
+                Celebrations celebrate) {
     }
 
     @GetMapping("/career")
@@ -121,7 +146,36 @@ public class CareerHubController {
                 club.isPresent() ? null : jobs(career, names),
                 pending.map(decision -> ownFixture(decision, names)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
-                MoneyAlerts.section(career)));
+                MoneyAlerts.section(career), celebrations(career)));
+    }
+
+    private static Celebrations celebrations(Career career) {
+        List<CelebrationView> views = SeasonMoments.current(career).stream().map(moment -> new CelebrationView(
+                moment.kind().name(), moment.title(),
+                moment.promotedTo() == null ? null : "Promoted to " + moment.promotedTo().label(),
+                "seasonMoment:" + career.id() + ":" + moment.season() + ":" + moment.kind())).toList();
+        return new Celebrations(views, !views.isEmpty());
+    }
+
+    /**
+     * The picture of something the club is celebrating ({@code docs/3d-moments.md}, "Season moments"), which the hub
+     * asks for only when it's about to play it. Nothing of it is kept: it's scripted from the career as it stands.
+     *
+     * @param kind a {@link SeasonScene.Kind}'s name
+     * @return the script, or 404 if the client's club has nothing of that kind to celebrate now
+     */
+    @GetMapping("/career/moment")
+    public ResponseEntity<MomentScript> moment(@RequestParam("kind") String kind, HttpServletRequest request,
+                                               HttpServletResponse response) {
+        CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
+        Optional<SeasonScene.Kind> asked = Arrays.stream(SeasonScene.Kind.values())
+                .filter(one -> one.name().equals(kind.toUpperCase(Locale.ROOT))).findFirst();
+        // The career is immutable, so the script is made from it after its lock has been let go
+        Optional<MomentScript> script = visit.career().flatMap(career -> asked
+                .flatMap(one -> SeasonMoments.current(career, one))
+                .map(moment -> SeasonMoments.script(career, new Clubs(clubs, career), moment)));
+        return script.map(made -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(made))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private String describe(NewsItem item) {

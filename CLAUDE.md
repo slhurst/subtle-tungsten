@@ -29,7 +29,7 @@ ball calculator profiles.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
-  from it. `docs/3d-moments.md` plans showing them in 3D.
+  from it. `docs/3d-moments.md` is how they're shown in 3D.
   `MomentDirector.script` scripts a ball for the page to play in 3D: a pure function of a `MomentBall` (the saved
   ball, the field, the boundary and the numbers that seed it) that gives a `MomentScript` (`api.dto.toclient`), whose
   shape is the contract with the page's JavaScript. A new kind of ending is a new `Scene` record, and the compiler
@@ -40,7 +40,7 @@ ball calculator profiles.
   What a match is beyond its cricket (ground, crowd, kits, stakes) is an `Occasion`, which `MatchService` gets from
   `Occasions` before it takes any lock: `CareerOccasions` reads the career for it, and the career's lock comes before
   a match's. It reaches the page once a reply (`MatchState.setting`), not in every script.
-- `static/moments3d.js` is the 3D stage those moments will be shown on (`docs/3d-moments.md`): the page's one ES
+- `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
   goes belongs in the script. There are no JavaScript tests, so the drawing is checked by eye on the development
@@ -50,6 +50,11 @@ ball calculator profiles.
 - A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
   `static/highlights.js`). A highlight is rebuilt by `InningsView.overBalls`, which also describes the over being
   played, so whatever changes how a ball or its moment is described changes both alike.
+- A career has moments that aren't balls: a title, a cup or promotion, celebrated on the hub in the pre-season that
+  follows. `SeasonMoments` (`league.career`) finds them from the user's CV, so nothing is saved for them, and
+  dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
+  (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
+  it once, remembering in `localStorage` that it has.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and

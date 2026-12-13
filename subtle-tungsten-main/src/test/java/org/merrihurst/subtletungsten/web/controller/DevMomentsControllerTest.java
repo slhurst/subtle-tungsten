@@ -71,6 +71,25 @@ class DevMomentsControllerTest {
     }
 
     @Test
+    void theDirectorScriptsASeasonsMomentOfEachKind() {
+        DevMomentsController controller = new DevMomentsController();
+        for (String kind : List.of("league", "CUP", "Promotion")) {
+            MomentScript day = controller.season(kind, 1987).getBody();
+            MomentScript evening = controller.season(kind, 1988).getBody();
+            assertNotNull(day, kind);
+            assertNotNull(evening, kind);
+            assertEquals(11, day.tracks().size());
+            assertEquals(!kind.equals("Promotion"),
+                    day.cues().stream().anyMatch(cue -> cue.kind() == MomentScript.CueKind.TROPHY));
+            assertEquals(MomentScript.Light.DAY, day.ground().light());
+            assertEquals(MomentScript.Floodlights.OFF, day.ground().floodlights());
+            assertEquals(MomentScript.Light.EVENING, evening.ground().light());
+            assertEquals(MomentScript.Floodlights.ON, evening.ground().floodlights());
+        }
+        assertEquals(HttpStatus.NOT_FOUND, controller.season("relegation", 1987).getStatusCode());
+    }
+
+    @Test
     void aMadeUpRunOutIsADirectHitOnlyWhenItsAskedToBe() {
         DevMomentsController controller = new DevMomentsController();
         assertEquals("bowler", stumps(controller.directed("runOut", "right", "right", "FAST")).actor());
