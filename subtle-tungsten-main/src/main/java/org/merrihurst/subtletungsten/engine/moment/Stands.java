@@ -29,6 +29,12 @@ public final class Stands {
      */
     static final int USUAL_MAX_ROWS = 36;
 
+    /**
+     * No stand is ever deeper, whatever it should hold: a ground with far more seats than there's room for round its
+     * rope is drawn as big as a ground gets, and no bigger.
+     */
+    static final int MOST_ROWS = 80;
+
     /** How much of the way round the ground stands can take up, which leaves gaps to see between them. */
     static final double MOST_OF_THE_RING = 0.94;
 
@@ -70,7 +76,7 @@ public final class Stands {
             double squeeze = room / total;
             for (int i = 0; i < rows.length; i++) {
                 lengths[i] *= squeeze;
-                rows[i] = (int) Math.ceil(rows[i] / squeeze);
+                rows[i] = Math.min(MOST_ROWS, (int) Math.ceil(rows[i] / squeeze));
             }
             total = room;
         }

@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 
@@ -162,6 +163,32 @@ class CareerOccasionsTest {
         Occasion theirs = occasions.of(played.career(), swapped).orElseThrow();
         assertEquals(occasion.player(), theirs.opposition());
         assertEquals(occasion.opposition(), theirs.player());
+    }
+
+    @Test
+    void aSideWhoseNameIsNeitherClubsIsTheCareersOwnClub() {
+        Played played = playFirst(weekOne);
+        Occasion known = occasions.of(played.career(), played.match()).orElseThrow();
+        Team renamed = new Team(played.match().playerTeam().players(), "Somebody else",
+                played.match().playerTeam().id(), played.match().playerTeam().wicketkeeper());
+        Match match = new Match(MATCH_ID, ImmutableList.of(), renamed, played.match().opposingTeam(),
+                played.match().type(), null, played.match().weather());
+
+        Occasion occasion = occasions.of(played.career(), match).orElseThrow();
+
+        assertEquals(known.player(), occasion.player());
+        assertEquals(known.opposition(), occasion.opposition());
+    }
+
+    @Test
+    void everyClubsColoursCanBeDrawn() {
+        Clubs clubs = new Clubs(Worlds.CLUBS, weekOne);
+        java.util.stream.Stream.concat(Worlds.CLUBS.clubs().stream(), weekOne.world().amateurClubs().stream())
+                .forEach(club -> {
+                    assertTrue(club.colour().matches("#[0-9a-fA-F]{6}"), club.name() + " " + club.colour());
+                    assertTrue(club.trim().matches("#[0-9a-fA-F]{6}"), club.name() + " " + club.trim());
+                    assertEquals(club, clubs.club(club.id()));
+                });
     }
 
     @Test

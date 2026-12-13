@@ -226,7 +226,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
     along it, so a stand's rows and length are its capacity. A `Ground` doesn't say where its stands are or what
     shape, so `Stands` makes both up the same way every time: about eight times as long as deep (from 3 rows to 36),
     in the ground's order, the first centred behind end `A`, with equal gaps; and if they don't fit round the rope
-    they're all shortened and deepened to hold as many. `state` is `OPEN`, `CLOSED` (being extended: its seats are
+    they're all shortened and deepened to hold as many, to 80 rows at most. `state` is `OPEN`, `CLOSED` (being extended: its seats are
     there, bare, behind scaffolding) or `BUILDING` (a new stand going up: half its rows, scaffolding and a crane).
     `fill` is how much of it is filled, 0 to 1, and is 0 unless it's open.
   - `floodlights` is `NONE`, `OFF` or `ON`. They're on for a league T20 at a ground that has them, which is played

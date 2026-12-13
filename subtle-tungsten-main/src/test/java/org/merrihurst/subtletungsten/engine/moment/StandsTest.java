@@ -82,6 +82,13 @@ class StandsTest {
     }
 
     @Test
+    void noStandIsDeeperThanAGroundGets() {
+        List<MomentStand> stands = Stands.around(55, List.of(open("One", 500_000), open("Two", 500_000)));
+        stands.forEach(stand -> assertEquals(Stands.MOST_ROWS, stand.rows()));
+        assertTrue(stands.get(1).fromDeg() > stands.get(0).toDeg());
+    }
+
+    @Test
     void onlyAnOpenStandHasACrowd() {
         List<MomentStand> stands = Stands.around(BOUNDARY_M, List.of(
                 new Stands.Sized("Open", 1_000, StandState.OPEN, 1.4),

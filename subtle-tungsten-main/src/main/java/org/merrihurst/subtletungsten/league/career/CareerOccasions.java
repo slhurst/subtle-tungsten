@@ -105,8 +105,10 @@ public class CareerOccasions implements Occasions {
                 !ground.floodlights() ? Floodlights.NONE : dayNight ? Floodlights.ON : Floodlights.OFF,
                 new Crowd(homeClub.colour(), awayClub.colour(), homeShare), null, null);
 
-        // The match has only names, and the user may have changed clubs since it was made
-        boolean playerAtHome = match.playerTeam().name().equals(homeClub.name());
+        // The match has only names. If neither club's is the user's side's, the career's own club says which it is
+        String player = match.playerTeam().name();
+        boolean playerAtHome = player.equals(homeClub.name()) || !player.equals(awayClub.name())
+                && career.userClub().isPresent() && career.userClub().getAsInt() == home;
         Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim());
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim());
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
