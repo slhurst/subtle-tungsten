@@ -173,33 +173,50 @@ $(function () {
         running = true;
         stopped = false;
         update();
-        run(index, only);
+        // The stage is dressed before the first moment is played
+        ask().then(function () {
+            run(index, only);
+        });
     }
 
-    // A user who watches more on the innings page than the page's reel was chosen at gets the reel of their own
-    // setting. Storage can be unavailable, e.g. in a private window, when the page's reel stands
-    function ownReel() {
+    // The user's own setting on the innings page, if the browser has remembered one that asks for another reel than
+    // the page came with. Storage can be unavailable, e.g. in a private window, when the page's reel stands
+    function ownSetting() {
         var choice = null;
         try {
             choice = localStorage.getItem("moments");
         } catch (e) {
             // The reel the page came with stands
         }
-        if (!choice || choice === "OFF" || choice === panel.attr("data-setting")) {
-            return;
+        return !choice || choice === "OFF" || choice === panel.attr("data-setting") ? null : choice;
+    }
+
+    // Asks the server for the reel, once: for where it's played and what the sides wear, which the stage is told
+    // (as the innings page is with each reply), and for the user's own reel if they watch more than the page's.
+    // The promise is kept whatever comes of it, as the reel can be played at a plain ground
+    var asked = null;
+
+    function ask() {
+        if (!asked) {
+            var choice = ownSetting();
+            asked = fetch("/match/highlights?" + $.param({ matchId: matchId, moments: choice || panel.attr("data-setting") }),
+                    { credentials: "same-origin" }).then(function (response) {
+                return response.ok ? response.json() : null;
+            }).then(function (reel) {
+                if (!reel) {
+                    return;
+                }
+                moments.dress(reel.setting);
+                // A reel being watched isn't changed under the user
+                if (choice && reel.highlights.length && !running) {
+                    items = reel.highlights;
+                    render();
+                }
+            }).catch(function () {
+                // The reel the page came with stands, at a plain ground
+            });
         }
-        fetch("/match/highlights?" + $.param({ matchId: matchId, moments: choice }), { credentials: "same-origin" })
-                .then(function (response) {
-                    return response.ok ? response.json() : null;
-                }).then(function (reel) {
-                    // A reel being watched isn't changed under the user
-                    if (reel && reel.highlights.length && !running) {
-                        items = reel.highlights;
-                        render();
-                    }
-                }).catch(function () {
-                    // The reel the page came with stands
-                });
+        return asked;
     }
 
     // Before moments.js's own, which ends what's up: by then this has to have said that the moment is passed over
@@ -220,5 +237,7 @@ $(function () {
         }
     });
     render();
-    ownReel();
+    if (ownSetting()) {
+        ask();
+    }
 });

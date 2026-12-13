@@ -4,7 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -137,6 +140,21 @@ class HighlightsTest extends MatchFixture {
             assertEquals(h, whole.withoutScript());
             return new MatchPlayer.Live(whole.innings(), whole.over(), whole.delivery(), whole.moment());
         }).toList());
+    }
+
+    @Test
+    void aMatchThatIsAnOccasionHasItsStakesAndItsGroundInTheReel() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        Occasion cupTie = new Occasion(new MomentGround(55), null, null, false, new Stakes(30));
+        Highlights dressed = new Highlights(service, (_, _) -> cupTie);
+
+        assertEquals(8, dressed.reel(client, id, MomentThreshold.BIG_MOMENTS).size(),
+                "every six and the wicket are big moments with a cup riding on them");
+        assertEquals(55 + 30, dressed.reel(client, id, MomentThreshold.BIG_MOMENTS).get(2).moment().weight());
+        assertEquals(55 + 30, dressed.one(client, id, 1, 3, 3).moment().weight());
+        assertEquals(55, dressed.setting(client, id).ground().boundaryM());
+        assertEquals(Occasion.PLAIN.boundaryM(), highlights.setting(client, id).ground().boundaryM());
+        assertEquals(RequestRefused.Reason.NOT_FOUND, refused(() -> dressed.setting(UUID.randomUUID(), id)));
     }
 
     @Test

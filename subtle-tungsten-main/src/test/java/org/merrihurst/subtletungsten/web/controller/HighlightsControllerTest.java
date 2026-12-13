@@ -128,16 +128,18 @@ class HighlightsControllerTest {
     @Test
     void theReelComesWithoutScriptsAndEachIsAskedForByItsBall() {
         long id = played();
-        List<Highlight> reel = controller.reel(id, "EVERY_WICKET_AND_SIX", browser(client),
-                new MockHttpServletResponse()).highlights();
+        HighlightsController.Reel whole = controller.reel(id, "EVERY_WICKET_AND_SIX", browser(client),
+                new MockHttpServletResponse());
+        assertEquals(68, whole.setting().ground().boundaryM(), "a match outside a career is at a plain ground");
+        List<Highlight> reel = whole.highlights();
         assertEquals(List.of("SIX", "WICKET", "SIX", "WICKET", "RESULT"), reel.stream().map(h -> h.moment().kind()).toList());
         assertTrue(reel.stream().allMatch(h -> h.moment().script() == null));
 
         Highlight last = reel.getLast();
-        Highlight whole = controller.one(id, last.innings(), last.over(), last.delivery(), browser(client),
+        Highlight scripted = controller.one(id, last.innings(), last.over(), last.delivery(), browser(client),
                 new MockHttpServletResponse());
-        assertNotNull(whole.moment().script());
-        assertEquals(last, whole.withoutScript());
+        assertNotNull(scripted.moment().script());
+        assertEquals(last, scripted.withoutScript());
     }
 
     @Test

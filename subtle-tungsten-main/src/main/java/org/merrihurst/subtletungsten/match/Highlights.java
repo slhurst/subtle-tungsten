@@ -2,10 +2,13 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentSetting;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.Match;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -36,9 +39,23 @@ public class Highlights {
     public static final int FEWEST = 3;
 
     private final MatchService matches;
+    private final Occasions occasions;
 
+    /**
+     * Highlights of matches that are all played for themselves at a plain ground.
+     */
     public Highlights(MatchService matches) {
+        this(matches, Occasions.NONE);
+    }
+
+    /**
+     * @param occasions says where each match was played and what rode on it, so that a highlight weighs what it
+     *                  did as it was bowled and is scripted for the same rope
+     */
+    @Autowired
+    public Highlights(MatchService matches, Occasions occasions) {
         this.matches = matches;
+        this.occasions = occasions;
     }
 
     /**
@@ -62,8 +79,10 @@ public class Highlights {
      */
     public List<Highlight> reel(UUID clientId, long matchId, MomentThreshold setting) {
         Match match = finished(clientId, matchId);
+        // Looked up before any innings is locked, as it may take the career's lock
+        Occasion occasion = occasions.of(clientId, match);
         MomentThreshold threshold = setting == MomentThreshold.OFF ? MomentThreshold.DEFAULT : setting;
-        List<List<List<Optional<Moment>>>> moments = moments(match);
+        List<List<List<Optional<Moment>>>> moments = moments(match, occasion);
         List<Pick> all = picks(moments);
         List<Pick> let = all.stream().filter(p -> threshold.lets(p.moment())).toList();
         List<Pick> chosen = heaviest(let.size() < FEWEST ? heaviest(all, FEWEST) : let, MOST);
@@ -71,7 +90,7 @@ public class Highlights {
         Map<List<Integer>, List<MatchState.Ball>> overs = new HashMap<>();
         return chosen.stream().map(p -> highlight(match, p.innings(), p.over(), p.delivery(),
                 overs.computeIfAbsent(List.of(p.innings(), p.over()),
-                        _ -> over(match, p.innings(), p.over(), moments.get(p.innings()).get(p.over())))
+                        _ -> over(match, p.innings(), p.over(), moments.get(p.innings()).get(p.over()), occasion))
                         .get(p.delivery())).withoutScript()).toList();
     }
 
@@ -85,17 +104,32 @@ public class Highlights {
      */
     public Highlight one(UUID clientId, long matchId, int innings, int over, int delivery) {
         Match match = finished(clientId, matchId);
-        List<List<List<Optional<Moment>>>> moments = moments(match);
+        Occasion occasion = occasions.of(clientId, match);
+        List<List<List<Optional<Moment>>>> moments = moments(match, occasion);
         boolean bowled = innings >= 1 && innings <= moments.size()
                 && over >= 1 && over <= moments.get(innings - 1).size()
                 && delivery >= 1 && delivery <= moments.get(innings - 1).get(over - 1).size();
         MatchState.Ball ball = !bowled ? null
-                : over(match, innings - 1, over - 1, moments.get(innings - 1).get(over - 1)).get(delivery - 1);
+                : over(match, innings - 1, over - 1, moments.get(innings - 1).get(over - 1), occasion)
+                .get(delivery - 1);
         if (ball == null || ball.moment() == null || ball.moment().script() == null) {
             throw new RequestRefused(RequestRefused.Reason.NOT_FOUND, "Match " + matchId + " has no moment to play at "
                     + "innings " + innings + ", over " + over + ", delivery " + delivery);
         }
         return highlight(match, innings - 1, over - 1, delivery - 1, ball);
+    }
+
+    /**
+     * Where the reel is played and what the sides wear, which the page is told once for all its moments, as the
+     * innings page is with each reply. It's the ground as the match ended. A career's fixture is only known as one
+     * until its week has been played, so a reel watched after that is at a plain ground, with its moments unlifted.
+     *
+     * @throws RequestRefused if this client has no such match, or it isn't over
+     */
+    public MomentSetting setting(UUID clientId, long matchId) {
+        Match match = finished(clientId, matchId);
+        Occasion occasion = occasions.of(clientId, match);
+        return MatchService.locked(match.getLatestInnings(), () -> occasion.setting(match));
     }
 
     private Match finished(UUID clientId, long matchId) {
@@ -110,9 +144,10 @@ public class Highlights {
      * @return the moment each ball of the match is, if it's one, by innings, over and delivery. Each innings is read
      * under its own lock, one at a time, though nothing changes in a match that's over
      */
-    private static List<List<List<Optional<Moment>>>> moments(Match match) {
+    private static List<List<List<Optional<Moment>>>> moments(Match match, Occasion occasion) {
         return match.inningses().stream()
-                .map(innings -> MatchService.locked(innings, () -> InningsView.moments(match, innings))).toList();
+                .map(innings -> MatchService.locked(innings, () -> InningsView.moments(match, innings, occasion)))
+                .toList();
     }
 
     /**
@@ -150,9 +185,10 @@ public class Highlights {
      * @param inOver  the moment each of the over's deliveries is
      * @return the over's balls as the innings page was sent them, each moment with its script if it has one
      */
-    private static List<MatchState.Ball> over(Match match, int innings, int over, List<Optional<Moment>> inOver) {
+    private static List<MatchState.Ball> over(Match match, int innings, int over, List<Optional<Moment>> inOver,
+                                              Occasion occasion) {
         return MatchService.locked(match.inningses().get(innings),
-                () -> InningsView.overBalls(match, innings + 1, over, inOver));
+                () -> InningsView.overBalls(match, innings + 1, over, inOver, occasion));
     }
 
     /**

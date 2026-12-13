@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentSetting;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -11,11 +12,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * A finished match's highlights, as data for its end page ({@code highlights.js}). The page carries the default
- * reel already; it asks here for the reel of a user who watches more than the default, and for each moment's script
- * as it comes to play it.
+ * reel already, in words; it asks here for the reel with its setting when one is to be played or its user watches
+ * more than the default, and for each moment's script as it comes to play it.
  */
 @RestController
 public class HighlightsController {
@@ -29,9 +31,13 @@ public class HighlightsController {
     }
 
     /**
-     * The match's reel, each highlight without its script.
+     * The match's reel.
+     *
+     * @param highlights each highlight without its script
+     * @param setting    where they're played and what the sides wear, for the stage, as {@code MatchState.setting}
+     *                   is in play
      */
-    public record Reel(List<Highlight> highlights) {
+    public record Reel(List<Highlight> highlights, MomentSetting setting) {
     }
 
     /**
@@ -42,8 +48,10 @@ public class HighlightsController {
     public Reel reel(@RequestParam("matchId") long matchId,
                      @RequestParam(name = "moments", required = false) String moments,
                      HttpServletRequest request, HttpServletResponse response) {
-        return new Reel(MainController.refusalAsHttpError(() -> highlights.reel(
-                clientSession.clientId(request, response), matchId, MomentThreshold.parse(moments))));
+        UUID clientId = clientSession.clientId(request, response);
+        return MainController.refusalAsHttpError(() -> new Reel(
+                highlights.reel(clientId, matchId, MomentThreshold.parse(moments)),
+                highlights.setting(clientId, matchId)));
     }
 
     /**
