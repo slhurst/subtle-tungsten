@@ -36,6 +36,19 @@ class StadiumTest {
     }
 
     @Test
+    void manyWeeksPassAtOnceAsOneAtATime() {
+        Stadium stadium = Stadium.of(GROUND).start(BuildingProject.hospitality(2))
+                .start(BuildingProject.floodlights());
+        Stadium weekly = stadium;
+        for (int week = 0; week < 8; week++) {
+            weekly = weekly.weekPasses();
+        }
+        assertEquals(weekly, stadium.weeksPass(8));
+        assertEquals(List.of(new BuildingWork(BuildingProject.floodlights(), 4)), weekly.works());
+        assertEquals(finish(stadium), stadium.weeksPass(100));
+    }
+
+    @Test
     void everythingCanBeBuilt() {
         Stadium stadium = Stadium.of(GROUND)
                 .start(BuildingProject.newStand("East", 800))

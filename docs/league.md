@@ -460,6 +460,9 @@ Building is paid for when it starts. A stand being extended is closed until the 
 nothing. A computer club builds one thing at a time: first what ground grading asks, then more seats if its crowds
 keep filling the ground.
 
+The builders work through the winter too: the 28 weeks between one season's last week and the next one's first count
+towards a project, after the season's ground grading has been judged.
+
 ## Transfers, contracts and loans
 
 **Windows.** There's a long pre-season window (the off-season, week 0) and a short one mid-season (weeks 12 and

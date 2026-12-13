@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
+import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
@@ -75,6 +76,11 @@ final class Rollover {
      * How many rounds of business the pre-season window has, before the season starts.
      */
     static final int PRE_SEASON_ROUNDS = 3;
+
+    /**
+     * The weeks of the money year after the season, which {@link #offSeasonMoney} also counts.
+     */
+    static final int WINTER_WEEKS = Ledger.WEEKS - Weekly.SEASON_WEEKS;
 
     /**
      * A young player's first wage, as a share of the division's average.
@@ -162,6 +168,7 @@ final class Rollover {
                 SeasonReview.of(start, tables));
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
+        career = winterBuilding(career);
         career = develop(career, clubs, news);
         career = contracts(career, news);
         career = youth(career, divisions);
@@ -215,7 +222,7 @@ final class Rollover {
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
         List<FinanceDecision.ForcedSale> sales = new ArrayList<>();
         for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
-            for (int week = Weekly.SEASON_WEEKS + 1; week <= 52; week++) {
+            for (int week = Weekly.SEASON_WEEKS + 1; week <= Weekly.SEASON_WEEKS + WINTER_WEEKS; week++) {
                 WeekAccounts accounts = WeekAccounts.of(career.season(), week,
                                 career.competition().divisions().get(clubId), clubs.ground(clubId))
                         .withContracts(contracts.getOrDefault(clubId, List.of()))
@@ -302,6 +309,17 @@ final class Rollover {
             }
         }
         return career.withMoney(money.withPopularity(popularity).withStaff(staff).withFinances(finances));
+    }
+
+    /**
+     * The builders work through the winter's weeks, after the season's last week and before the next season's first,
+     * though nobody plays. It comes after the clubs have moved, because ground grading judges a ground as it was when
+     * the season ended.
+     */
+    private static Career winterBuilding(Career career) {
+        Map<Integer, Stadium> stadiums = new HashMap<>();
+        career.money().stadiums().forEach((club, stadium) -> stadiums.put(club, stadium.weeksPass(WINTER_WEEKS)));
+        return career.withMoney(career.money().withStadiums(stadiums));
     }
 
     /**
