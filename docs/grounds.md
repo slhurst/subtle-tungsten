@@ -88,6 +88,14 @@ groundspeople's records count the pitches they prepared and the requests that ca
 the groundstaff, which an older career without them reads as none. A pitch given as asked has its features counted by
 the groundkeeping (step 9) as any other.
 
+Step 8 is done. After each week, `PitchInspector` looks at the league fixtures played on a pitch that isn't balanced.
+A four-day match won inside two days, or a limited-overs first innings bowled out cheaply (150 in one-day cricket, 100
+in a T20), costs the home club 8 or 2 points, twice as many for a second offence in the season. The deductions go on
+the table and in the news, and a computer club that has been marked down asks for nothing extreme for the rest of the
+season. In eight weeks of real cricket the computer asked for a pitch at 45% of league fixtures, and the inspector
+marked six of them down, all limited-overs. No four-day match was won inside two days, so the four-day trigger may
+need loosening.
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home
@@ -306,7 +314,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
 7. **Asking for a pitch (done).** `PitchRequest`, `PitchRequestRule`, `PitchPreparation`'s new overload with the
    groundsperson's skill and specialism, the stadium page's standing requests and the fixture list's single ones, and
    saving.
-8. **Pitch inspections.** The inspector, deductions, news, and the computer's caution. A test checks that a season of
+8. **Pitch inspections (done).** The inspector, deductions, news, and the computer's caution. A test checks that a season of
    requested dustbowls costs points.
 9. **Groundstaff budget (done).** `StaffBudget.groundStaff`, reliability of features and wear, shorter rain stoppages,
    and the ledger line. Re-run `EconomyRunner`, with the groundspeople's wages in it too.

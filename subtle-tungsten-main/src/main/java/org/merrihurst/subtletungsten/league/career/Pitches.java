@@ -23,8 +23,9 @@ import java.util.function.Supplier;
 
 /**
  * How a fixture's pitch comes to be prepared: the ground's leaning and keeping, what its club asked for and who was
- * asked. The user's club asks what the user has asked; any other asks by {@link PitchRequestRule}. A neutral venue, or
- * a ground with no head groundsperson, takes its pitch as it comes.
+ * asked. The user's club asks what the user has asked; any other asks by {@link PitchRequestRule}, cautiously once the
+ * inspector has marked it down in the season. A neutral venue, or a ground with no head groundsperson, takes its pitch
+ * as it comes.
  * <p>
  * It draws nothing, so the pitch is known before the sides are picked, and is the same each time it's worked out.
  */
@@ -79,9 +80,23 @@ public final class Pitches {
         if (user.isPresent() && user.getAsInt() == club) {
             return career.groundstaff().requests().of(club, fixture.id(), fixture.format());
         }
+        // Once marked down, a club keeps away from the pitches the inspector looks hardest at for the season
+        boolean cautious = WeeklyPitches.offences(career.competition().deductions(), career.season(), club) > 0;
         Map<Integer, List<Player>> all = squads.get();
         return PitchRequestRule.request(fixture.format(), squad(career, all, club),
-                squad(career, all, fixture.awayClubId()), recentFill(career, club));
+                squad(career, all, fixture.awayClubId()), recentFill(career, club), cautious);
+    }
+
+    /**
+     * @return a type of pitch as a sentence names it
+     */
+    static String label(PitchType type) {
+        return switch (type) {
+            case BALANCED -> "balanced pitch";
+            case GREEN_SEAMER -> "green seamer";
+            case DUSTBOWL -> "dustbowl";
+            case ROAD -> "road";
+        };
     }
 
     private static List<Player> squad(Career career, Map<Integer, List<Player>> squads, int club) {

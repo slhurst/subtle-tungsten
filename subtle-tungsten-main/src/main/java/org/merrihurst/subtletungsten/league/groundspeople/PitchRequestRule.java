@@ -32,12 +32,14 @@ public final class PitchRequestRule {
 
     /**
      * @param recentFill the share of its ground the club's recent crowds filled, or empty if it has had none yet
+     * @param cautious   whether the club has been marked down by the pitch inspector this season, after which it asks
+     *                   for nothing {@linkplain PitchRequest#extreme extreme}
      */
     public static PitchRequest request(CompetitionFormat format, Collection<Player> home, Collection<Player> away,
-                                       OptionalDouble recentFill) {
+                                       OptionalDouble recentFill, boolean cautious) {
         double spin = strength(home, true) - strength(away, true);
         double seam = strength(home, false) - strength(away, false);
-        if (Math.max(spin, seam) >= EDGE) {
+        if (!cautious && Math.max(spin, seam) >= EDGE) {
             return PitchRequest.of(spin >= seam ? PitchType.DUSTBOWL : PitchType.GREEN_SEAMER);
         }
         if (format == CompetitionFormat.T20 && recentFill.orElse(0) < FULL_ENOUGH) {

@@ -34,32 +34,40 @@ class PitchRequestRuleTest {
     @Test
     void aClubWithTheBetterSpinnersAsksForADustbowl() {
         assertEquals(PitchRequest.of(PitchType.DUSTBOWL), PitchRequestRule.request(CompetitionFormat.FOUR_DAY,
-                squad(60, 75), squad(60, 60), HALF_FULL));
+                squad(60, 75), squad(60, 60), HALF_FULL, false));
     }
 
     @Test
     void aClubWithTheBetterSeamersAsksForAGreenSeamer() {
         assertEquals(PitchRequest.of(PitchType.GREEN_SEAMER), PitchRequestRule.request(CompetitionFormat.ONE_DAY,
-                squad(75, 60), squad(60, 60), HALF_FULL));
+                squad(75, 60), squad(60, 60), HALF_FULL, false));
         // Whichever edge is the bigger
         assertEquals(PitchRequest.of(PitchType.GREEN_SEAMER), PitchRequestRule.request(CompetitionFormat.ONE_DAY,
-                squad(80, 70), squad(60, 60), HALF_FULL));
+                squad(80, 70), squad(60, 60), HALF_FULL, false));
     }
 
     @Test
     void aT20WithSeatsToSellGetsARoad() {
         assertEquals(PitchRequest.of(PitchType.ROAD), PitchRequestRule.request(CompetitionFormat.T20,
-                squad(60, 60), squad(60, 60), HALF_FULL));
+                squad(60, 60), squad(60, 60), HALF_FULL, false));
         assertEquals(PitchRequest.of(PitchType.ROAD), PitchRequestRule.request(CompetitionFormat.T20,
-                squad(60, 60), squad(60, 60), OptionalDouble.empty()));
+                squad(60, 60), squad(60, 60), OptionalDouble.empty(), false));
         assertEquals(PitchRequest.AS_IT_COMES, PitchRequestRule.request(CompetitionFormat.T20,
-                squad(60, 60), squad(60, 60), OptionalDouble.of(0.95)));
+                squad(60, 60), squad(60, 60), OptionalDouble.of(0.95), false));
+    }
+
+    @Test
+    void aClubMarkedDownThisSeasonAsksForNothingExtreme() {
+        assertEquals(PitchRequest.AS_IT_COMES, PitchRequestRule.request(CompetitionFormat.FOUR_DAY,
+                squad(60, 75), squad(60, 60), HALF_FULL, true));
+        assertEquals(PitchRequest.of(PitchType.ROAD), PitchRequestRule.request(CompetitionFormat.T20,
+                squad(75, 60), squad(60, 60), HALF_FULL, true));
     }
 
     @Test
     void evenlyMatchedSidesTakeThePitchAsItComes() {
         assertEquals(PitchRequest.AS_IT_COMES, PitchRequestRule.request(CompetitionFormat.FOUR_DAY,
-                squad(65, 62), squad(60, 60), HALF_FULL));
+                squad(65, 62), squad(60, 60), HALF_FULL, false));
     }
 
     @Test
