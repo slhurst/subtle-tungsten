@@ -82,8 +82,8 @@ class RulebookCaptainTest {
     void batsFirstAsTheTossChooserWould() {
         RulebookCaptain captain = new RulebookCaptain();
 
-        assertTrue(captain.batFirst(new Match(1, ImmutableList.of(), batting, bowling, MatchType.TEST)));
-        assertFalse(captain.batFirst(new Match(1, ImmutableList.of(), batting, bowling, MatchType.TWENTY_OVER)));
+        assertTrue(captain.batFirst(new Match(1, ImmutableList.of(), batting, bowling, MatchType.TEST), batting));
+        assertFalse(captain.batFirst(new Match(1, ImmutableList.of(), batting, bowling, MatchType.TWENTY_OVER), batting));
     }
 
     @Test

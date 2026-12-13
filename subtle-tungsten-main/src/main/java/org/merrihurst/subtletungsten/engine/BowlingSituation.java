@@ -21,7 +21,8 @@ import java.util.Objects;
  * @param batter  the batter on strike, whose hand and known weaknesses the bowler aims at
  * @param phase   the phase of the innings
  * @param ballAge how many overs old the ball is
- * @param fatigue the bowling rating points the bowler has lost to tiredness
+ * @param fatigue the bowling rating points the bowler is down on a fresh day at a ground that's neither side's: lost
+ *                to tiredness, less what they gain from knowing the ground (negative when that's more)
  * @param weather the weather the ball is bowled in
  * @param rough   the rough at the end the ball is bowled towards
  * @param cracks  the open cracks at that end
@@ -43,8 +44,8 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
         rough = List.copyOf(rough);
         cracks = List.copyOf(cracks);
         patches = List.copyOf(patches);
-        if (ballAge < 0 || fatigue < 0) {
-            throw new IllegalArgumentException("Ball age and fatigue can't be negative: " + ballAge + ", " + fatigue);
+        if (ballAge < 0) {
+            throw new IllegalArgumentException("Ball age can't be negative: " + ballAge);
         }
     }
 

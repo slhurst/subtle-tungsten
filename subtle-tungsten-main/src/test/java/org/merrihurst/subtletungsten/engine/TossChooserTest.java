@@ -4,10 +4,16 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import java.util.List;
+import java.util.OptionalLong;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -67,5 +73,26 @@ class TossChooserTest {
             assertTrue(TossChooser.batsFirst(MatchType.TEST, pitch, OVERCAST), pitch.label());
             assertTrue(TossChooser.batsFirst(MatchType.FIFTY_OVER, pitch, OVERCAST), pitch.label());
         }
+    }
+
+    @Test
+    void theHomeSideAndANeutralGroundReadThePitchRight() {
+        Team home = Teams.numbered("Home", 1, "Home", (_, b) -> b);
+        Team away = Teams.numbered("Away", 2, "Away", (_, b) -> b);
+        MatchGround ground = new MatchGround("Home's ground", Boundary.REFERENCE, OptionalLong.of(1));
+        for (PitchType pitch : PitchType.values()) {
+            assertEquals(pitch, TossChooser.pitchAsRead(pitch, ground, home), pitch.label());
+            assertEquals(pitch, TossChooser.pitchAsRead(pitch, MatchGround.NEUTRAL, away), pitch.label());
+        }
+    }
+
+    @Test
+    void visitorsCanOnlyTellAGreenSeamerFromABalancedPitch() {
+        Team away = Teams.numbered("Away", 2, "Away", (_, b) -> b);
+        MatchGround ground = new MatchGround("Home's ground", Boundary.REFERENCE, OptionalLong.of(1));
+
+        assertEquals(PitchType.GREEN_SEAMER, TossChooser.pitchAsRead(PitchType.GREEN_SEAMER, ground, away));
+        assertEquals(PitchType.BALANCED, TossChooser.pitchAsRead(PitchType.DUSTBOWL, ground, away));
+        assertEquals(PitchType.BALANCED, TossChooser.pitchAsRead(PitchType.ROAD, ground, away));
     }
 }

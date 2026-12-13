@@ -344,17 +344,17 @@ public final class PreHistory {
                     new SplittableRandom(lotsSeed + season * 10L + division.ordinal()));
         }
 
-        private ResultOdds odds(CompetitionFormat format, Side home, Side away, boolean threeDay) {
+        private ResultOdds odds(CompetitionFormat format, Side home, Side away, boolean threeDay, boolean neutral) {
             double ease = derbies.getOrDefault(pair(home.club.id(), away.club.id()), 1.0);
             double middle = (home.rating + away.rating) / 2;
             double half = (home.rating - away.rating) / 2 * ease;
-            return ResultOdds.of(format, middle + half, middle - half, threeDay);
+            return ResultOdds.of(format, middle + half, middle - half, threeDay, neutral);
         }
 
         private FixtureResult play(Fixture fixture, Era era) {
             Side home = sides.get(fixture.homeClubId());
             Side away = sides.get(fixture.awayClubId());
-            Outcome outcome = odds(fixture.format(), home, away, era.threeDay()).draw(results);
+            Outcome outcome = odds(fixture.format(), home, away, era.threeDay(), fixture.neutralVenue()).draw(results);
             double homeShare = switch (outcome) {
                 case HOME_WIN -> 1;
                 case AWAY_WIN -> 0;
@@ -437,9 +437,10 @@ public final class PreHistory {
         private FixtureResult cupTie(Fixture tie, Era era) {
             Side home = sides.get(tie.homeClubId());
             Side away = sides.get(tie.awayClubId());
-            Outcome outcome = odds(era.cupFormat(), home, away, era.threeDay()).draw(cupRandom);
+            Outcome outcome = odds(era.cupFormat(), home, away, era.threeDay(), tie.neutralVenue()).draw(cupRandom);
             if (outcome != Outcome.HOME_WIN && outcome != Outcome.AWAY_WIN) {
-                outcome = cupRandom.nextDouble() < ResultOdds.homeShare(era.cupFormat(), home.rating, away.rating)
+                outcome = cupRandom.nextDouble() < ResultOdds.homeShare(era.cupFormat(), home.rating, away.rating,
+                        tie.neutralVenue())
                         ? Outcome.HOME_WIN : Outcome.AWAY_WIN;
             }
             return new FixtureResult(tie.id(), outcome, SideScore.NONE, SideScore.NONE, List.of(), "", 1);

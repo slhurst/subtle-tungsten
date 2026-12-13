@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.subtletungsten.league.finance.BuildingWork;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
@@ -123,7 +124,8 @@ class CareerOccasionsTest {
                 ground.stands().stream().map(MomentStand::name).toList());
         for (int i = 0; i < home.stands().size(); i++) {
             MomentStand stand = ground.stands().get(i);
-            assertEquals(StandState.OPEN, stand.state());
+            assertEquals(extending(played.career(), fixture.homeClubId(), stand.name()) ? StandState.CLOSED
+                    : StandState.OPEN, stand.state());
             assertEquals(home.stands().get(i).capacity(), seats(ground, stand), home.stands().get(i).capacity() * 0.03,
                     stand.name() + " is the size of its capacity");
         }
@@ -193,8 +195,17 @@ class CareerOccasionsTest {
         double fill = Math.min(1, expected / capacity);
         assertTrue(fill > 0, "somebody comes");
         for (MomentStand stand : ground.stands()) {
-            assertEquals(fill, stand.fill(), 0.006);
+            // A stand being extended is closed, so nobody sits in it
+            double inIt = stand.state() == StandState.OPEN ? fill : 0;
+            assertEquals(inIt, stand.fill(), 0.006, stand.name());
         }
+    }
+
+    /** @return whether the club is extending the stand, which closes it while the work goes on */
+    private static boolean extending(Career career, int clubId, String stand) {
+        Stadium stadium = career.money().stadiums().get(clubId);
+        return stadium != null && stadium.works().stream().map(BuildingWork::project)
+                .anyMatch(work -> work.kind() == BuildingProject.Kind.EXTEND_STAND && work.stand().equals(stand));
     }
 
     @Test

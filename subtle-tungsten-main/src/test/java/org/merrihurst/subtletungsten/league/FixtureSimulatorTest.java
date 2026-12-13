@@ -73,18 +73,19 @@ class FixtureSimulatorTest {
     }
 
     @Test
-    void theMatchIsAtTheSetupsGroundWhichChangesNothingYet() {
+    void theMatchIsAtTheSetupsGroundAndOnlyAHomeSideChangesHowItPlays() {
         FixtureSetup neutral = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
-        MatchGround home = new MatchGround("Kent's ground", Boundary.round(62),
-                OptionalLong.of(LeagueFixtures.KENT));
+        MatchGround home = new MatchGround("Kent's ground", Boundary.REFERENCE, OptionalLong.of(LeagueFixtures.KENT));
+        MatchGround neitherSides = new MatchGround("Lord's", Boundary.REFERENCE, OptionalLong.empty());
 
         FixtureSimulator.Simulation atHome = simulator.simulate(neutral.withGround(home));
         FixtureSimulator.Simulation atNeutral = simulator.simulate(neutral);
+        FixtureSimulator.Simulation elsewhere = simulator.simulate(neutral.withGround(neitherSides));
 
         assertEquals(home, atHome.match().ground());
         assertEquals(MatchGround.NEUTRAL, atNeutral.match().ground());
-        assertEquals(atNeutral.played(), atHome.played());
-        assertEquals(atNeutral.match().inningses().toString(), atHome.match().inningses().toString());
+        assertEquals(atNeutral.played(), elsewhere.played(), "a ground that's neither side's plays as before");
+        assertNotEquals(atNeutral.played(), atHome.played(), "the home side knows its ground");
     }
 
     @Test

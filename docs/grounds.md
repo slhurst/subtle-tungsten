@@ -33,6 +33,14 @@ The ground is saved in format 15, and format 14 matches still load, at the neutr
 knows a match, as with a reel watched after its week, the 3D gets the match's own rope (`Occasion.plain`), but not
 its stands, crowd or stakes, because only the career has those.
 
+Step 4 is done. At its own ground a side's bowlers know the pitch's hidden patches from the first ball, a visiting
+captain winning the toss can tell only a green seamer from a balanced pitch, and the minds take a small edge off the
+visitors' bowling and add it to the home side's (`MatchMinds.homeEdge`: 0.6 rating points in a long match, 1.2 in a
+50-over match and 1.0 in a T20, as a point counts for more balls in a long match). Over 1,500 four-day and 4,500 of
+each short format between equal sides, home sides won 52.7%, 53.5% and 53.1% of the decided matches; the patches and
+the toss alone were worth about half a point. `ResultOdds` gives the home side 53% as well, and nothing at a neutral
+venue. A ground that's neither side's plays exactly as before.
+
 Step 5 is done. A match outside a career can be played at any club's ground, chosen on the match form
 (`StandaloneGrounds`, `Venue`), with the pitch drawn from the ground's leaning. The neutral ground stays the default and
 draws its pitch exactly as before. The 3D gets the ground's rope and stands, half full of a neutral crowd.
@@ -266,7 +274,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
 3. **Shapes.** Three numbers per ground in `clubs.sql`, the 16 radii, the size and deep-catch factors per aimed zone, the six
    share by zone, `Strokeplay.place` in metres, `FieldChooser`'s short-side tie-break, and the rope and stands in 3D. Recalibrate
    with step 2's report.
-4. **Home advantage.** Hidden patches known at home, the toss reading the type, `HOME_EDGE`, and `ResultOdds`'
+4. **Home advantage (done).** Hidden patches known at home, the toss reading the type, `HOME_EDGE`, and `ResultOdds`'
    refitted home term. Re-run `EconomyRunner` for the points balance and movement checks.
 5. **Standalone matches at a club's ground (done).** The ground picker on the match form, the leaning's pitch, and the 3D
    setting.

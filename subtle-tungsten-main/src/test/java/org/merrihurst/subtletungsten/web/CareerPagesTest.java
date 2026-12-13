@@ -168,8 +168,8 @@ class CareerPagesTest {
         assertTrue(post("/career/continue", "").body().contains("Back to the match"));
 
         // Played out, the match's end leads to the hub, which plays the rest of its week once, however often it's asked
-        String toss = post("/toss", "matchId=" + matchId + "&call=heads").body();
-        // The coin falls as the career's seed has it, and for this one the opposition chooses
+        String toss = post("/toss", "matchId=" + matchId + "&call=tails").body();
+        // The coin falls as the career's seed has it, heads for this one, so the opposition chooses
         assertTrue(toss.contains("\"won\":false"), toss);
         String batting = toss.replaceAll(".*\"battingTeamId\":(\\d+).*", "$1");
         String bowling = toss.replaceAll(".*\"bowlingTeamId\":(\\d+).*", "$1");

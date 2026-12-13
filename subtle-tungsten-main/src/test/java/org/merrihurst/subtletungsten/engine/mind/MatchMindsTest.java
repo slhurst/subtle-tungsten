@@ -29,6 +29,7 @@ import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -379,5 +380,39 @@ class MatchMindsTest {
 
         assertThrows(NullPointerException.class, () -> new MatchMinds(null, side));
         assertThrows(NullPointerException.class, () -> new MatchMinds(side, null));
+    }
+
+    @Test
+    void homeBowlersBowlBetterAndVisitorsWorse() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(2).inProgress().build();
+        Player bowler = bowling.players().get(10);
+        Player batter = batter(1);
+
+        MatchMinds bowlingAtHome = MatchMinds.of(innings, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                OptionalLong.of(bowling.id()));
+        MatchMinds battingAtHome = MatchMinds.of(innings, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                OptionalLong.of(batting.id()));
+
+        assertEquals(-MatchMinds.homeEdge(MatchType.TEST), bowlingAtHome.mind(bowler).bowlingRatingLost());
+        assertEquals(MatchMinds.homeEdge(MatchType.TEST), battingAtHome.mind(bowler).bowlingRatingLost());
+        // The batting side's minds know the ground as well, should they bowl in the next innings
+        assertEquals(MatchMinds.homeEdge(MatchType.TEST), bowlingAtHome.mind(batter).bowlingRatingLost());
+    }
+
+    @Test
+    void aGroundThatsNeitherSidesChangesNothing() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(2).inProgress().build();
+        Player bowler = bowling.players().get(10);
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+
+        PlayerMind neutral = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain).mind(bowler);
+        PlayerMind elsewhere = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.of(99)).mind(bowler);
+
+        assertEquals(neutral.fatigue(), neutral.bowlingRatingLost());
+        assertEquals(neutral.fatigue(), elsewhere.bowlingRatingLost());
+        PlayerMind batter = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.of(99)).mind(batter(1));
+        assertEquals(0, batter.bowlingRatingLost(), "nor the side batting");
     }
 }

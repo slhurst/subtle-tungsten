@@ -72,8 +72,9 @@ public class RulebookCaptain implements Captain {
     }
 
     @Override
-    public boolean batFirst(Match match) {
-        return TossChooser.batsFirst(match.type(), match.surface().type(), match.weather());
+    public boolean batFirst(Match match, Team side) {
+        return TossChooser.batsFirst(match.type(), TossChooser.pitchAsRead(match.surface().type(), match.ground(), side),
+                match.weather());
     }
 
     @Override

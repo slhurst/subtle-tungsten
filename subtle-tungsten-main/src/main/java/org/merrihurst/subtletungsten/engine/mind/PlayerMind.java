@@ -23,6 +23,7 @@ public final class PlayerMind {
     private final Player player;
     private final BattingAggression instruction;
     private final double fatigue;
+    private final double groundEdge;
     private BatterState batterState;
     private Pressure pressure;
 
@@ -34,23 +35,26 @@ public final class PlayerMind {
      * @param fatigue     the bowling rating points the player would lose to tiredness if they bowled the next over
      */
     public PlayerMind(Player player, BattingAggression instruction, double fatigue) {
-        this(player, instruction, fatigue, BatterState.NEW, Pressure.NONE);
+        this(player, instruction, fatigue, 0, BatterState.NEW, Pressure.NONE);
     }
 
     /**
      * A mind that has already caught up with the innings, as {@link MatchMinds#of} works it out.
      *
+     * @param groundEdge  the bowling rating points the player gains from bowling at their own ground, or, if
+     *                    negative, loses from bowling at the other side's; 0 at a ground that's neither side's
      * @param batterState where the player's own innings has got to
      * @param pressure    the pressure on the batting side before the next ball
      */
-    PlayerMind(Player player, BattingAggression instruction, double fatigue, BatterState batterState,
-               Pressure pressure) {
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge,
+               BatterState batterState, Pressure pressure) {
         this.player = Objects.requireNonNull(player, "player");
         this.instruction = Objects.requireNonNull(instruction, "instruction");
         if (fatigue < 0) {
             throw new IllegalArgumentException("Fatigue can't be negative");
         }
         this.fatigue = fatigue;
+        this.groundEdge = groundEdge;
         this.batterState = Objects.requireNonNull(batterState, "batterState");
         this.pressure = Objects.requireNonNull(pressure, "pressure");
     }
@@ -73,6 +77,18 @@ public final class PlayerMind {
      */
     public double fatigue() {
         return fatigue;
+    }
+
+    /**
+     * The rating points the player's bowling is down on what it would be, fresh, at a ground that's neither side's:
+     * their {@link #fatigue()}, less what they know of the ground they're bowling at. A home bowler knows how it
+     * plays, and a visitor has to find out, so it can be negative for a home bowler who isn't tired. It's taken off
+     * the bowler only, which shifts each ball between bat and ball the same way whichever side the home side is on:
+     * a home side's bowlers are a little better than they would be, and a visiting side's a little worse, which
+     * helps the home batters as much.
+     */
+    public double bowlingRatingLost() {
+        return fatigue - groundEdge;
     }
 
     /**

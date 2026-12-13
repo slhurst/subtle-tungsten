@@ -261,7 +261,7 @@ public class MatchSetup {
         }
         Team opposition = match.opposingTeam();
         // Nothing has been bowled, so this is the pitch as it is at the start
-        boolean batsFirst = matches.captainOf(match, opposition).batFirst(match);
+        boolean batsFirst = matches.captainOf(match, opposition).batFirst(match, opposition);
         return new Toss(landed, opposition, batsFirst ? opposition : match.playerTeam());
     }
 

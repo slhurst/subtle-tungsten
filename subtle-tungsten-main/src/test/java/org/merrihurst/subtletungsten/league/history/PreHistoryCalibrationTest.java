@@ -11,6 +11,8 @@ import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerRole;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -24,6 +26,7 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Random;
 import java.util.Set;
 
@@ -56,7 +59,7 @@ class PreHistoryCalibrationTest {
             double tolerance = format == CompetitionFormat.FOUR_DAY ? 0.2 : 0.1;
             for (int gap : new int[]{0, 8, 16}) {
                 Map<Outcome, Double> measured = play(format, gap, pairs, fixtures);
-                ResultOdds odds = ResultOdds.of(format, MEAN_STRENGTH + gap / 2.0, MEAN_STRENGTH - gap / 2.0, false);
+                ResultOdds odds = ResultOdds.of(format, MEAN_STRENGTH + gap / 2.0, MEAN_STRENGTH - gap / 2.0, false, false);
                 System.out.printf("CALIBRATION %-8s gap %2d  home win %.2f (%.2f)  away win %.2f (%.2f)  draw %.2f (%.2f)"
                                 + "  tie %.3f (%.3f)  no result %.2f (%.2f)%n", format, gap,
                         measured.get(Outcome.HOME_WIN), odds.homeWin(), measured.get(Outcome.AWAY_WIN), odds.awayWin(),
@@ -73,7 +76,10 @@ class PreHistoryCalibrationTest {
         }
     }
 
-    /** @return the share of fixtures with each outcome, between the stronger home side and the weaker away side */
+    /**
+     * @return the share of fixtures with each outcome, between the stronger home side, at its own ground, and the
+     * weaker away side
+     */
     private Map<Outcome, Double> play(CompetitionFormat format, int gap, int pairs, int fixtures) {
         Random random = new Random(1_000L * format.ordinal() + gap);
         List<FixtureSetup> setups = new ArrayList<>();
@@ -84,7 +90,8 @@ class PreHistoryCalibrationTest {
             FixtureSide away = side(2, MEAN_STRENGTH - gap / 2, random, taken);
             for (int i = 0; i < Math.max(1, fixtures / pairs); i++) {
                 Fixture fixture = new Fixture(id, 2000, 1, format, Division.ONE, 0, 1, 2, false);
-                setups.add(FixtureSetup.of(fixture, home, away, PitchType.BALANCED, FixtureSimulator.seedFor(7, id++)));
+                setups.add(FixtureSetup.of(fixture, home, away, PitchType.BALANCED, FixtureSimulator.seedFor(7, id++))
+                        .withGround(new MatchGround("Club 1's ground", Boundary.REFERENCE, OptionalLong.of(1))));
             }
         }
         Map<Outcome, Double> shares = new EnumMap<>(Outcome.class);

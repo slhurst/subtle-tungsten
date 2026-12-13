@@ -14,6 +14,8 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
@@ -28,6 +30,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -153,6 +156,36 @@ class LandingPlayTest {
         assertEquals(List.of(LOW_EVERYWHERE), MatchStage.of(match).patches());
         assertEquals(List.of(LOW_EVERYWHERE.area()), PitchInPlay.of(match).patchesAt(End.B));
         assertTrue(PitchInPlay.of(match).patchesAt(End.A).isEmpty());
+    }
+
+    @Test
+    void homeBowlersKnowTheGroundsHiddenPatchesFromTheStart() {
+        PitchArea crack = new PitchArea(new PitchSpot(6, 0), 1, 10);
+        PitchSurface surface = new PitchSurface(PitchType.BALANCED, List.of(LOW_EVERYWHERE,
+                new PitchFeature.Crack(End.B, crack)));
+        List<List<PitchArea>> known = new ArrayList<>();
+        InningsCalculator recording = new InningsCalculator(new OverCalculator(
+                d -> new BallResult(0, false, d.batter(), null), Fielding.unseeded(), Umpiring.perfect(),
+                (situation, plan, _) -> {
+                    known.add(situation.patches());
+                    return new Trajectory(plan.angle(), plan.target(), plan.target(), 0, 0, Bounce.TRUE);
+                })).on(new PitchInPlay(surface, Footmarks.NONE, 0, 1, List.of()));
+        MatchGround bowlersGround = new MatchGround("Bowl's ground", Boundary.REFERENCE, OptionalLong.of(bowling.id()));
+
+        bowl(recording.at(bowlersGround));
+        assertEquals(6, known.size());
+        assertTrue(known.stream().allMatch(List.of(LOW_EVERYWHERE.area())::equals), known.toString());
+
+        known.clear();
+        Innings visitorsBowling = new Innings(batting, bowling, _ -> false, MatchType.TEST);
+        recording.at(bowlersGround).calculateNextOver(visitorsBowling, batting.players().getLast(),
+                TestCaptains.COMPUTER, PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL);
+        // Its first over too, so it's bowled towards the patch's end
+        recording.at(MatchGround.NEUTRAL).calculateNextOver(new Innings(bowling, batting, _ -> false, MatchType.TEST),
+                bowling.players().getLast(), TestCaptains.COMPUTER, PitchAttributes.MIDWAY, Workload.NONE,
+                Weather.NEUTRAL);
+        assertEquals(12, known.size());
+        assertTrue(known.stream().allMatch(List::isEmpty), "visitors and a neutral ground find them out as before");
     }
 
     @Test
