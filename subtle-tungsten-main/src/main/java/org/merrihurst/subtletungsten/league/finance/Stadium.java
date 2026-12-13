@@ -78,6 +78,17 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
         return new Stadium(built, left);
     }
 
+    /**
+     * @return the stadium so many weeks on, such as the off-season's, which has no fixtures but goes on building
+     */
+    public Stadium weeksPass(int weeks) {
+        Stadium stadium = this;
+        for (int week = 0; week < weeks && !stadium.works.isEmpty(); week++) {
+            stadium = stadium.weekPasses();
+        }
+        return stadium;
+    }
+
     private static Ground finish(Ground ground, BuildingProject project) {
         List<Stand> stands = new ArrayList<>(ground.stands());
         boolean floodlights = ground.floodlights();

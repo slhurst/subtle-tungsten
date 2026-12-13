@@ -159,10 +159,12 @@ public final class UserFinance {
         Career career = after;
         for (BuildingWork work : then.works()) {
             boolean stillGoing = now.works().stream().anyMatch(w -> w.project().equals(work.project()));
-            if (!stillGoing && work.weeksLeft() <= 1) {
+            // A season's rollover takes in the winter's weeks, so work with any time left can finish in it
+            boolean rolled = before.season() != after.season();
+            if (!stillGoing && (work.weeksLeft() <= 1 || rolled)) {
                 String what = Labels.project(work.project());
                 arrivals.add(new Decision.BuildingFinished(club, what));
-                career = career.withNews(List.of(new NewsItem(after.season(), before.week(),
+                career = career.withNews(List.of(new NewsItem(after.season(), rolled ? 0 : before.week(),
                         "The building of " + what + " is finished")));
             }
         }
