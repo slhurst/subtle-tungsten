@@ -1,0 +1,19 @@
+{{! Where a moment is played in 3D. moments.js shows it over the card it's in while one plays (on the innings page
+    the ground's, or the scoreboard when that picture is hidden; on the end page the highlights' screen), or moves it
+    to fill the window. Screen readers are told the result in words by the page, so all of it is hidden from them but
+    the buttons }}
+<div id="momentOverlay" class="moment-overlay hidden">
+    <div id="momentStage" class="moment-stage"></div>
+    {{! Words put up where the picture goes, e.g. between the moments of the end page's reel }}
+    <div id="momentCard" class="moment-card hidden" aria-hidden="true">
+        <div id="momentCardTitle" class="moment-card-title"></div>
+        <div id="momentCardDetail"></div>
+    </div>
+    <div id="momentCaption" class="moment-caption" aria-hidden="true"></div>
+    <div class="moment-buttons">
+        {{! Shown by highlights.js, as only a reel has more to come that can be stopped }}
+        <button id="momentStop" type="button" class="btn btn-sm btn-dark hidden">Stop</button>
+        <button id="momentFull" type="button" class="btn btn-sm btn-dark" aria-pressed="false">Full window</button>
+        <button id="momentSkip" type="button" class="btn btn-sm btn-dark" aria-keyshortcuts="S">Skip</button>
+    </div>
+</div>

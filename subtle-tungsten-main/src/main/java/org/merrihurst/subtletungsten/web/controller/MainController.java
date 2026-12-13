@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
@@ -15,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
@@ -47,13 +50,15 @@ public class MainController {
     private final TeamRepository teamRepository;
     private final MatchService matchService;
     private final MatchSetup matchSetup;
+    private final Highlights highlights;
 
     public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
-                          MatchSetup matchSetup) {
+                          MatchSetup matchSetup, Highlights highlights) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
         this.matchSetup = matchSetup;
+        this.highlights = highlights;
     }
 
     /**
@@ -366,9 +371,24 @@ public class MainController {
      *
      * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
      * @param elsewhere   whether the page was sent here because the match was played on without it
+     * @param reel        the match's moments to watch again, if it has any
      */
     record EndMatchPage(List<Scorecard> innings, long matchId, String saveWarning, AfterInningsPage.Result result,
-                        boolean elsewhere) {
+                        boolean elsewhere, HighlightsPanel reel) {
+    }
+
+    /**
+     * A finished match's highlights, at the default setting. The page asks again if its user watches more than that
+     * ({@code highlights.js}).
+     *
+     * @param highlights the moments in the order they happened, each without its script. It's never empty
+     * @param setting    the setting they were chosen at, as the innings page names it
+     */
+    record HighlightsPanel(List<Highlight> highlights, String setting) {
+
+        static HighlightsPanel of(List<Highlight> highlights) {
+            return highlights.isEmpty() ? null : new HighlightsPanel(highlights, MomentThreshold.DEFAULT.name());
+        }
     }
 
     @PostMapping("/afterInnings")
@@ -397,8 +417,10 @@ public class MainController {
         List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
         String saveWarning = matchService.saveWarning(clientId, matchId);
         if (result != null) {
+            // A match with a result is over, so its highlights aren't refused
             return PageModel.view("endMatch", new EndMatchPage(scorecards, match.matchId, saveWarning,
-                    AfterInningsPage.result(m, result, scorecards), elsewhere), model);
+                    AfterInningsPage.result(m, result, scorecards), elsewhere,
+                    HighlightsPanel.of(highlights.reel(clientId, matchId, MomentThreshold.DEFAULT))), model);
         }
         String summary = m.situation();
         Team next = m.nextBattingTeam();
@@ -419,7 +441,7 @@ public class MainController {
                 interval == null ? null : new Interval(interval, interval.detail()), elsewhere), model);
     }
 
-    private static <T> T refusalAsHttpError(Supplier<T> request) {
+    static <T> T refusalAsHttpError(Supplier<T> request) {
         try {
             return request.get();
         } catch (MatchService.RequestRefused e) {

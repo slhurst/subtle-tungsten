@@ -50,15 +50,5 @@
         {{! Shown by moments.js once a moment has come that can be played again }}
         <button id="momentAgain" type="button" class="btn btn-sm btn-outline-secondary mt-2 hidden" disabled></button>
     </div>
-    {{! Where a moment is played in 3D. moments.js shows it over this card while one plays, or moves it over the
-        scoreboard when the picture above is hidden, or to fill the window. Screen readers are told the result by
-        app.js, so all of it is hidden from them but the buttons }}
-    <div id="momentOverlay" class="moment-overlay hidden">
-        <div id="momentStage" class="moment-stage"></div>
-        <div id="momentCaption" class="moment-caption" aria-hidden="true"></div>
-        <div class="moment-buttons">
-            <button id="momentFull" type="button" class="btn btn-sm btn-dark" aria-pressed="false">Full window</button>
-            <button id="momentSkip" type="button" class="btn btn-sm btn-dark" aria-keyshortcuts="S">Skip</button>
-        </div>
-    </div>
+    {{> partials/momentOverlay}}
 </div>

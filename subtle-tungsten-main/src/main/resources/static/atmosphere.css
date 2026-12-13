@@ -216,6 +216,31 @@
     text-align: left;
 }
 
+/* Nothing to say, e.g. while a card is up */
+.moment-caption:empty {
+    display: none;
+}
+
+/* Words in place of the picture, e.g. the title between two moments of a reel */
+.moment-card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: 1rem 1rem 3rem;
+    background: #0d1a12;
+    color: #fff;
+    text-align: center;
+}
+
+.moment-card-title {
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    font-weight: 700;
+}
+
 .moment-buttons {
     position: absolute;
     right: .6rem;

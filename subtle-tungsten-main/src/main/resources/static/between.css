@@ -58,3 +58,28 @@
 .target .label {
     letter-spacing: 0;
 }
+
+/* Where the end page's reel is played (highlights.js). The overlay it holds is positioned against it */
+.highlights-screen {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    max-height: 75vh;
+    width: 100%;
+}
+
+.highlight {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .25rem .75rem;
+}
+
+.highlight-text {
+    flex: 1 1 16rem;
+}
+
+/* The moment the reel has got to */
+.highlight[aria-current="true"] {
+    background: var(--bs-tertiary-bg);
+    font-weight: 600;
+}

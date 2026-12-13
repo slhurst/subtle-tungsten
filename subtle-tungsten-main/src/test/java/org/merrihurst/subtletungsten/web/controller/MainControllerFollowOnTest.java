@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.match.MatchSaver;
+import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -46,7 +47,7 @@ class MainControllerFollowOnTest {
             d -> new BallResult(0, false, d.batter(), null))),
             new RulebookCaptain(), new MatchSaver(MatchStore.NONE, 1, Runnable::run));
     private final MainController controller = new MainController(new ClientSession(), null, service,
-            new MatchSetup(service, matchRepository, new CoinToss()));
+            new MatchSetup(service, matchRepository, new CoinToss()), new Highlights(service));
 
     private static Team team(String name, long id) {
         ImmutableList.Builder<Player> players = ImmutableList.builder();
