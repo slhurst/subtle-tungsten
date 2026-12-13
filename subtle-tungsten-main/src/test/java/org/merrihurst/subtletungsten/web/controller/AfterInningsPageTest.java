@@ -60,7 +60,12 @@ class AfterInningsPageTest {
      * @return the result page as it renders, which it must do without the values only a win has
      */
     private static String render(Match match) {
+        return render(match, false);
+    }
+
+    private static String render(Match match, boolean careerMatch) {
         Map<String, Object> model = resultPage(match);
+        model.put("careerMatch", careerMatch);
         model.put("innings", MainController.scorecardsWithLeads(match.inningses(), false));
         Mustache.Compiler compiler = Mustache.compiler().withLoader(AfterInningsPageTest::template);
         return compiler.loadTemplate("endMatch").execute(model);
@@ -80,6 +85,22 @@ class AfterInningsPageTest {
     private static Innings declared(Team batting, Team bowling) {
         return InningsFixtures.innings(batting, bowling, MatchType.TEST).runs(100).wickets(2).overs(120).declared()
                 .build();
+    }
+
+    @Test
+    void aCareerMatchEndsWithOnlyTheWayBackToTheHub() {
+        String page = render(match(MatchType.TWENTY_OVER, twenty(you, them, 159, 6), twenty(them, you, 100, 10)),
+                true);
+        assertTrue(page.contains("id=\"backToCareer\""), page);
+        assertFalse(page.contains("New match"), "a career's next match is its next fixture");
+        assertFalse(page.contains("Back to main menu"));
+    }
+
+    @Test
+    void aFriendlyEndsWithAnotherOrTheMenu() {
+        String page = render(match(MatchType.TWENTY_OVER, twenty(you, them, 159, 6), twenty(them, you, 100, 10)));
+        assertTrue(page.contains("New match") && page.contains("Back to main menu"), page);
+        assertFalse(page.contains("backToCareer"));
     }
 
     @Test

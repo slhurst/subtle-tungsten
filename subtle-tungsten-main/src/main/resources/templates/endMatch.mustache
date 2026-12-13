@@ -32,9 +32,13 @@
                 {{/teamScores}}
             </ul>
             <div class="d-flex flex-wrap justify-content-center gap-2">
+                {{! A career's match leads only back to the career, where its next fixture is; a friendly's to another
+                    friendly or the menu. The header has the main menu either way }}
+                {{#careerMatch}}<a id="backToCareer" class="btn btn-primary btn-lg px-4" href="/career">Back to the career hub</a>{{/careerMatch}}
+                {{^careerMatch}}
                 <a id="endMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>
-                {{#careerMatch}}<a id="backToCareer" class="btn btn-primary btn-lg px-4" href="/career">Back to your career</a>{{/careerMatch}}
                 <a class="btn btn-outline-primary btn-lg px-4" href="/">Back to main menu</a>
+                {{/careerMatch}}
             </div>
         </div>
     </div>
