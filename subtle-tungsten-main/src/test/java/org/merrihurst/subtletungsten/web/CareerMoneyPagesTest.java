@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -76,6 +77,8 @@ class CareerMoneyPagesTest {
         assertTrue(get("/career").contains("/career/sponsors"));
         String sponsors = get("/career/sponsors");
         String offer = first(sponsors, "name=\"offer\" value=\"([^\"]+)\"").replace("&#39;", "'");
+        String sponsor = offer.substring(offer.lastIndexOf('|') + 1);
+        assertTrue(sponsors.contains((SponsorProfile.of(sponsor).description() + ".").replace("'", "&#39;")), sponsors);
         assertEquals(409, post("/career/sponsors/accept", "offer=nonsense").statusCode());
         assertEquals(200, post("/career/sponsors/negotiate", "offer=" + enc(offer)).statusCode());
         assertEquals(409, post("/career/sponsors/negotiate", "offer=" + enc(offer)).statusCode());

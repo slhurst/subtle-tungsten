@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.SponsorService;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
+import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,14 +41,15 @@ public class CareerSponsorsController {
     /**
      * A deal in force or to come.
      */
-    public record DealView(String slot, String sponsor, String fee, String seasons, String bonuses, String clauses) {
+    public record DealView(String slot, String sponsor, String about, String fee, String seasons, String bonuses,
+                           String clauses) {
     }
 
     /**
      * An offer awaiting an answer.
      */
-    public record OfferView(String key, String sponsor, String fee, int seasons, String bonuses, String clauses,
-                            boolean canNegotiate) {
+    public record OfferView(String key, String sponsor, String about, String fee, int seasons, String bonuses,
+                            String clauses, boolean canNegotiate) {
     }
 
     /**
@@ -75,6 +77,7 @@ public class CareerSponsorsController {
         }
         SponsorService.Report report = SponsorService.report(career);
         List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), d.sponsor(),
+                SponsorProfile.of(d.sponsor()).description(),
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
                         : "Seasons " + d.firstSeason() + " to " + d.lastSeason(),
@@ -84,7 +87,8 @@ public class CareerSponsorsController {
             SponsorOffer offer = open.offer();
             bySlot.computeIfAbsent(Labels.slot(offer.slot()), slot -> new SlotView(slot, new ArrayList<>()))
                     .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()), offer.sponsor(),
-                            CareerMoney.pounds(offer.annualFee()), offer.seasons(), bonuses(offer), clauses(offer),
+                            SponsorProfile.of(offer.sponsor()).description(), CareerMoney.pounds(offer.annualFee()),
+                            offer.seasons(), bonuses(offer), clauses(offer),
                             !open.negotiated()));
         });
         List<String> vacant = report.vacant().stream().map(Labels::slot).toList();
