@@ -282,6 +282,7 @@ public class MatchSetup {
     /**
      * Where a match being played out has got to.
      *
+     * @param over   whether the match is over
      * @param inPlay whether its latest innings is still to finish
      * @param due    the side due to bat next, if the latest innings is over and the next isn't the user's choice
      */

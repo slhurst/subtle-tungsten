@@ -82,6 +82,19 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness);
     }
 
+    /**
+     * @return the match as it stood before its latest innings began, e.g. for a rule worked out at the start of an
+     * innings
+     * @throws IllegalStateException if no innings has started
+     */
+    public Match beforeLatestInnings() {
+        if (inningses.isEmpty()) {
+            throw new IllegalStateException("No innings has started");
+        }
+        return new Match(id, inningses.subList(0, inningses.size() - 1), playerTeam, opposingTeam, type, toss, weather,
+                surface, fitness);
+    }
+
     public Match withToss(Toss toss) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness);
     }

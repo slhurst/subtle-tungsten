@@ -599,34 +599,45 @@ public class MatchService {
         if (innings == null) {
             throw new RequestRefused(RequestRefused.Reason.CONFLICT, "No innings has started in match " + matchId);
         }
-        locked(innings, () -> {
-            InningsCalculator.Captains both = InningsCalculator.Captains.both(captain);
-            // The user's side was given a captain who never declares, as the user declares when they choose. The
-            // computer's side has its captain's rule already
-            Function<ImmutableList<Over>, Boolean> userDeclares = isPlayerBatting(match, innings)
-                    ? declarationFor(match, innings.getBattingTeam()) : null;
-            while (innings.getStatus() != InningsStatus.COMPLETE) {
-                OverOutcome outcome;
-                if (innings.getPartOver() != null) {
-                    outcome = bowl(match, innings, () -> calculator(match).captainDecides(innings, both, captain,
-                            match.pitch(), Workload.of(match), match.weatherNow()));
-                } else if (userDeclares != null && innings.canDeclare() && userDeclares.apply(innings.getOvers())) {
-                    outcome = inningsCalculator.declare(innings);
-                } else {
-                    captain.instructBatters(innings);
-                    MatchStage stage = MatchStage.of(match);
-                    Player bowler = captain.chooseBowler(innings, stage);
-                    outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,
-                            match.pitch(), stage.workload(), match.weatherNow()));
-                }
-                // The computer's captain never asks the user, so only a mistake can stop play here
-                if (outcome instanceof OverOutcome.Rejected(String reason)) {
-                    throw new IllegalStateException("Playing out match " + matchId + ": " + reason);
-                }
+        try {
+            locked(innings, () -> playOut(match, innings));
+        } finally {
+            // Whatever was played is kept, even if something went wrong part of the way through
+            save(clientId, matchId);
+        }
+    }
+
+    /**
+     * Plays the innings out, as {@link #playOut(UUID, long)} does. Call it while holding the innings' lock.
+     *
+     * @return nothing, for {@link #locked}
+     */
+    private Void playOut(Match match, Innings innings) {
+        InningsCalculator.Captains both = InningsCalculator.Captains.both(captain);
+        // The user's side was given a captain who never declares, as the user declares when they choose. The
+        // computer's side has its captain's rule already
+        Function<ImmutableList<Over>, Boolean> userDeclares = isPlayerBatting(match, innings)
+                ? declarationFor(match, innings.getBattingTeam()) : null;
+        while (innings.getStatus() != InningsStatus.COMPLETE) {
+            OverOutcome outcome;
+            if (innings.getPartOver() != null) {
+                outcome = bowl(match, innings, () -> calculator(match).captainDecides(innings, both, captain,
+                        match.pitch(), Workload.of(match), match.weatherNow()));
+            } else if (userDeclares != null && innings.canDeclare() && userDeclares.apply(innings.getOvers())) {
+                outcome = inningsCalculator.declare(innings);
+            } else {
+                captain.instructBatters(innings);
+                MatchStage stage = MatchStage.of(match);
+                Player bowler = captain.chooseBowler(innings, stage);
+                outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,
+                        match.pitch(), stage.workload(), match.weatherNow()));
             }
-            return null;
-        });
-        save(clientId, matchId);
+            // The computer's captain never asks the user, so only a mistake can stop play here
+            if (outcome instanceof OverOutcome.Rejected(String reason)) {
+                throw new IllegalStateException("Playing out match " + match.id() + ": " + reason);
+            }
+        }
+        return null;
     }
 
     /**
@@ -634,9 +645,7 @@ public class MatchService {
      * The rule is worked out from the match as it stood before that innings began, as it is for the computer's side
      */
     private static Function<ImmutableList<Over>, Boolean> declarationFor(Match match, Team battingTeam) {
-        ImmutableList<Innings> before = match.inningses().subList(0, match.inningses().size() - 1);
-        return DeclarationRule.forNextInnings(new Match(match.id(), before, match.playerTeam(), match.opposingTeam(),
-                match.type(), match.toss(), match.weather(), match.surface(), match.fitness()), battingTeam);
+        return DeclarationRule.forNextInnings(match.beforeLatestInnings(), battingTeam);
     }
 
     /**
