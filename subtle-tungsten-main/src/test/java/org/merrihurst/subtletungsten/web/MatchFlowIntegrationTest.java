@@ -219,6 +219,9 @@ class MatchFlowIntegrationTest {
                 "the 3D picture should start out of sight");
         assertTrue(innings.body().contains("id=\"wormPane\"") && innings.body().contains("id=\"insight\""),
                 "the page should have somewhere to put the insight");
+        assertTrue(innings.body().contains("id=\"sides\"")
+                        && innings.body().contains("<section class=\"player-card\" data-player=\"" + bowlers.getFirst() + "\">"),
+                "the page should describe each player of both sides, for the user to look up mid-match");
 
         Stomp aliceStomp = alice.connectStomp();
 
@@ -498,8 +501,8 @@ class MatchFlowIntegrationTest {
         assertEquals(200, refreshed.statusCode(), "refreshing the page posts the form again");
         assertTrue(refreshed.body().contains("<span id=\"wickets\">1</span>"), "it shows the innings so far");
         // Usually the striker's end, but a run out can be the non-striker's
-        assertTrue(refreshed.body().contains("id=\"striker\" class=\"fw-semibold\">New batter<")
-                || refreshed.body().contains("id=\"nonStriker\">New batter<"), refreshed::body);
+        assertTrue(refreshed.body().contains("id=\"striker\" class=\"player-link fw-semibold\" data-side=\"batting\">New batter<")
+                || refreshed.body().contains("id=\"nonStriker\" class=\"player-link\" data-side=\"batting\">New batter<"), refreshed::body);
         assertNotNull(stomp.declare(1L).error(), "nor can the side declare");
         List<String> outAlready = state.scorecard().batters().stream()
                 .filter(b -> !b.dismissal().equals("not out")).map(Scorecard.Batter::name).toList();
@@ -756,7 +759,7 @@ class MatchFlowIntegrationTest {
         assertTrue(body.contains("startInnings("), "the reordered XI should be accepted");
         ivy.toss(1, "heads");
         String batting = ivy.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body();
-        assertTrue(batting.contains("id=\"striker\" class=\"fw-semibold\">" + xi.get(0) + "<"), "the first in the new order should open");
+        assertTrue(batting.contains("id=\"striker\" class=\"player-link fw-semibold\" data-side=\"batting\">" + xi.get(0) + "<"), "the first in the new order should open");
     }
 
     @Test

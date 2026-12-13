@@ -79,6 +79,8 @@ import java.util.stream.Stream;
  * @param fieldControls  what the user can set the field to, or {@code null} while their side is batting
  * @param field          where the fielders stand for the next ball
  * @param setting        where the match's moments are played and what the sides wear
+ * @param battingXi      the side batting, as it plays this match (in its form for it), for the page to describe its players
+ * @param bowlingXi      the side bowling, likewise
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -89,7 +91,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           String declareWarning, BreakInPlay breakInPlay, List<CommentaryLine> commentary,
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
                           ReviewState reviews, PitchMap pitch, FieldControls fieldControls,
-                          MatchState.FieldView field, MomentScript.MomentSetting setting) {
+                          MatchState.FieldView field, MomentScript.MomentSetting setting,
+                          Team battingXi, Team bowlingXi) {
 
     /**
      * A batter at the crease.
@@ -191,7 +194,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 nextField(innings, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
-                occasion.setting(match));
+                occasion.setting(match), innings.getBattingTeam(), bowlingTeam);
     }
 
     /**
@@ -201,14 +204,16 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
-                commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting);
+                commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting,
+                battingXi, bowlingXi);
     }
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
-                insight, controls, position, warning, reviews, pitch, fieldControls, field, setting);
+                insight, controls, position, warning, reviews, pitch, fieldControls, field, setting,
+                battingXi, bowlingXi);
     }
 
     /**

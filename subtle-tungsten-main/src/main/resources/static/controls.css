@@ -89,3 +89,20 @@
 .shortcut-list dd {
     margin: 0;
 }
+
+/* A player's name that opens their card, which reads as the name it is rather than as a button */
+.player-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: .2em;
+    cursor: pointer;
+}
+
+.player-link:hover {
+    color: var(--bs-link-hover-color);
+}

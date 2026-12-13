@@ -494,9 +494,14 @@ function renderScorecard(sc) {
     var cell = function (text, cls) {
         return $("<td>").addClass(cls || "").text(text);
     };
+    // A name opens its player's card (playerCards.js)
+    var playerCell = function (name, side, cls) {
+        return $("<td>").addClass(cls || "").append($("<button type='button' class='player-link'>")
+            .attr({"data-player": name, "data-side": side}).text(name));
+    };
     $("#battingRows").empty().append(sc.batters.map(function (b) {
         return $("<tr>").append(
-            cell(b.name, "fw-semibold"), cell(b.dismissal, "text-body-secondary small"),
+            playerCell(b.name, "batting", "fw-semibold"), cell(b.dismissal, "text-body-secondary small"),
             cell(b.runs, "text-end fw-semibold"), cell(b.balls, "text-end"),
             cell(b.fours, "text-end"), cell(b.sixes, "text-end"));
     }));
@@ -505,7 +510,7 @@ function renderScorecard(sc) {
     $("#didNotBat").text("Still to bat: " + sc.didNotBat.join(", ")).toggleClass("hidden", sc.didNotBat.length === 0);
     $("#bowlingRows").empty().append(sc.bowlers.map(function (b) {
         return $("<tr>").append(
-            cell(b.name), cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
+            playerCell(b.name, "bowling"), cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
             cell(b.runs, "text-end"), cell(b.wickets, "text-end fw-semibold"));
     }));
     $("#scorecard").removeClass("hidden");
@@ -521,6 +526,7 @@ $(function () {
     fieldPresets.start();
     overRun.start();
     moments.start();
+    playerCards.start();
     setUpShortcuts({
         // Escape leaves a moment's full window before it stops anything
         stop: function () {
