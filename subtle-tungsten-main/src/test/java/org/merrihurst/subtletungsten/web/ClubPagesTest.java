@@ -110,6 +110,8 @@ class ClubPagesTest {
         // The market
         String market = get("/career/market");
         assertTrue(market.contains("Transfer market") && market.contains("Free agents"), market);
+        assertTrue(market.contains("title=\"Batting\"") && market.contains("title=\"Potential\""),
+                "every ability is listed, not only the overall one");
         assertTrue(get("/career/market?q=a&role=PACE&maxAge=30&search=1").contains("Players found"));
         assertEquals(400, send(request("/career/market?role=NOPE")).statusCode());
         String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");

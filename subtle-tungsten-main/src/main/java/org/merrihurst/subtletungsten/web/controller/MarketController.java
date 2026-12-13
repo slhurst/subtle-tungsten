@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -49,10 +50,13 @@ public class MarketController {
     }
 
     /**
-     * A player in a search's results.
+     * A player in a search's results, with each of his abilities as his own page has them, so that players can be
+     * compared without opening each.
+     *
+     * @param keeping how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
-                        String club, boolean freeAgent, String contract, String value, String asking, String wage,
+                        int batting, int bowling, String bowlingType, Integer keeping, int potential, String club, boolean freeAgent, String contract, String value, String asking, String wage,
                         boolean bars, String barred) {
     }
 
@@ -146,8 +150,12 @@ public class MarketController {
         Contract c = l.contract();
         String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
                 + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
-        return new Found(l.player().id(), l.player().player().name(), roleLabel(l.role()), l.player().age(),
-                l.player().nationality(), l.player().overseas(), l.ability(), l.club() == null ? "" : l.club(),
+        Player player = l.player().player();
+        return new Found(l.player().id(), player.name(), roleLabel(l.role()), l.player().age(),
+                l.player().nationality(), l.player().overseas(), l.ability(),
+                player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
+                player.bowlingAttributes().bowlingType(), PlayerPages.keeping(player), l.player().potential(),
+                l.club() == null ? "" : l.club(),
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
                 l.barred().isPresent(), l.barred().orElse(""));
