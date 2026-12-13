@@ -7,8 +7,9 @@ import java.util.Objects;
  *
  * @param kind   what makes it one. A ball that is several things has the kind listed first in {@link Kind}
  * @param weight from 0 to 100, how much it matters, which a {@link MomentThreshold} is compared with
+ * @param celebration who has something to celebrate once the ball is done with, which its script shows
  */
-public record Moment(Kind kind, int weight) {
+public record Moment(Kind kind, int weight, Celebration celebration) {
 
     public static final int MAX_WEIGHT = 100;
 
@@ -32,8 +33,33 @@ public record Moment(Kind kind, int weight) {
         DROPPED
     }
 
+    /**
+     * What a ball is the occasion for, beyond what happened off it. A ball that is several has the one listed last:
+     * the hundred that wins the match is a win.
+     */
+    public enum Celebration {
+        /** Nothing more than the ball itself, which a wicket's fielders celebrate anyway. */
+        NONE,
+        /** The striker has reached a fifty or a hundred. */
+        BATTING_MILESTONE,
+        /** The bowler has a fifth wicket of the innings. */
+        BOWLING_MILESTONE,
+        /** The batting side has won the match. */
+        BATTING_WIN,
+        /** The fielding side has won the match. */
+        FIELDING_WIN
+    }
+
+    /**
+     * A moment with nothing to celebrate but the ball itself.
+     */
+    public Moment(Kind kind, int weight) {
+        this(kind, weight, Celebration.NONE);
+    }
+
     public Moment {
         Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(celebration, "celebration");
         if (weight < 0 || weight > MAX_WEIGHT) {
             throw new IllegalArgumentException("A moment's weight runs from 0 to " + MAX_WEIGHT + ", not " + weight);
         }

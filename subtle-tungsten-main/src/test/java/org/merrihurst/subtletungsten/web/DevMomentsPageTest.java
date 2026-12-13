@@ -48,6 +48,11 @@ class DevMomentsPageTest {
         assertEquals(200, script.statusCode());
         assertTrue(script.headers().firstValue("Content-Type").orElse("").startsWith("text/javascript"));
         assertEquals(200, get("/moments3d.js").statusCode());
+        // The kinds the page doesn't write out itself are the director's, as JSON
+        HttpResponse<String> directed = get("/dev/moments/script/runOut?bowler=SPIN");
+        assertEquals(200, directed.statusCode());
+        assertTrue(directed.body().contains("\"kind\":\"THROW\""));
+        assertEquals(404, get("/dev/moments/script/googly").statusCode());
         // three.js is asked for without its version, and its module imports the rest of itself from beside it
         assertEquals(200, get("/webjars/three/build/three.module.js").statusCode());
         assertEquals(200, get("/webjars/three/build/three.core.js").statusCode());

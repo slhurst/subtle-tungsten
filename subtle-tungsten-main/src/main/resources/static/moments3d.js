@@ -203,13 +203,21 @@ function prepare(script) {
     const lasts = shots.reduce(function (sum, shot) {
         return sum + (shot.toMs - shot.fromMs) / shot.rate;
     }, 0);
-    const taken = cues.CATCH || null;
+    // The ball is in a hand once it's caught, or once a fielder has broken the wicket with it
+    const taken = cues.CATCH || (cues.STUMPS && cues.STUMPS.actor && cues.STUMPS.actor !== "striker" ? cues.STUMPS
+            : null);
+    const party = cues.CELEBRATE || null;
     return {
         script: script, tracks: tracks, cues: cues, ball: ball, released: released, cast: cast, variety: variety,
         shots: shots, lasts: lasts, lodged: lodging(script, ball),
-        // Whose moment it is: a wicket is the fielding side's, and anything else the batters'. A review's is
-        // whoever its verdict is for, whatever was given on the field
-        wicket: cues.VERDICT ? cues.VERDICT.detail === "OUT" : !!(cues.STUMPS || cues.CATCH || cues.FINGER),
+        // Whose moment it is: a review's is whoever its verdict is for, whatever was given on the field. Otherwise
+        // it's the side the script says is celebrating, or when it doesn't say, a wicket is the fielding side's
+        // and anything else the batters'
+        wicket: cues.VERDICT ? cues.VERDICT.detail === "OUT"
+                : party && party.actor ? party.actor !== "striker" && party.actor !== "nonStriker"
+                : !!(cues.STUMPS || cues.CATCH || cues.FINGER),
+        // What there is to celebrate beyond the ball: a MILESTONE or a WIN, or nothing
+        party: party ? party.detail : null,
         taken: taken,
         fielders: Object.keys(tracks).filter(function (actor) {
             return ["ball", "bowler", "striker", "nonStriker", "keeper", "umpire", "squareLegUmpire"]
@@ -393,7 +401,9 @@ function poseWicket(wicket, playing, t) {
             const off = Math.abs(hit.x - stump.position.x);
             // The one it hit goes, and one beside it that it clipped goes a little way
             const struck = off === nearest ? 1 : clamp(1 - (off - .03) / .09) * .5;
-            const lean = struck * (.7 + .45 * playing.variety[i]) * smooth(0, .35, since);
+            // A wicket broken by a hand or a boot loses its bails and is only knocked askew
+            const hard = !cue.actor ? 1 : cue.actor === "striker" ? .45 : .15;
+            const lean = struck * hard * (.7 + .45 * playing.variety[i]) * smooth(0, .35, since);
             axis.set(way[2] + (playing.variety[i + 3] - .5) * .5, 0, -way[0]).normalize();
             stump.quaternion.setFromAxisAngle(axis, lean);
         }
@@ -545,17 +555,29 @@ function buildFigure(scene, kit) {
     head.position.y = BODY.head;
     body.add(head);
     head.add(new THREE.Mesh(new THREE.SphereGeometry(.105, 12, 10), kit.skin));
+    let helmet = null;
+    let helmetOff = null;
     if (kit.hat === "helmet") {
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(.128, 12, 10, 0, Math.PI * 2, 0, Math.PI * .62),
-                kit.cap);
-        shell.position.y = .015;
-        head.add(shell);
-        const peak = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .1), kit.cap);
-        peak.position.set(0, .03, .13);
-        head.add(peak);
-        const grille = new THREE.Mesh(new THREE.BoxGeometry(.17, .09, .015), kit.dark);
-        grille.position.set(0, -.045, .125);
-        head.add(grille);
+        // Made twice: one on the head, and one to hold up when a milestone has it taken off
+        const make = function () {
+            const made = new THREE.Group();
+            const shell = new THREE.Mesh(new THREE.SphereGeometry(.128, 12, 10, 0, Math.PI * 2, 0, Math.PI * .62),
+                    kit.cap);
+            shell.position.y = .015;
+            made.add(shell);
+            const peak = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .1), kit.cap);
+            peak.position.set(0, .03, .13);
+            made.add(peak);
+            const grille = new THREE.Mesh(new THREE.BoxGeometry(.17, .09, .015), kit.dark);
+            grille.position.set(0, -.045, .125);
+            made.add(grille);
+            return made;
+        };
+        helmet = make();
+        head.add(helmet);
+        helmetOff = make();
+        helmetOff.visible = false;
+        root.add(helmetOff);
     } else {
         const wide = kit.hat === "wide";
         const crown = new THREE.Mesh(new THREE.CylinderGeometry(.1, .112, .075, 12), kit.cap);
@@ -606,7 +628,7 @@ function buildFigure(scene, kit) {
     };
     const figure = {
         root: root, body: body, head: head, armL: arm(), armR: arm(), legL: leg(), legR: leg(), bat: null,
-        handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1
+        handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1, helmet: helmet, helmetOff: helmetOff
     };
     if (kit.bat) {
         figure.bat = buildBat(kit.sticker);
@@ -819,6 +841,23 @@ function reviewing(playing, actor, t) {
     return smooth(cue.t, cue.t + 300, t) * (1 - smooth(cue.t + 1150, cue.t + 1500, t));
 }
 
+// A chance gone down: hands on the head
+const DESPAIRING = pose({
+    hip: [0, .88, 0], lean: .22, handL: [.14, 1.6, .1], handR: [-.14, 1.6, .1]
+});
+// A bowler with five wickets holds the ball up to the crowd
+const HOLDING_UP = pose({ lean: -.08, handL: [.27, .9, .06], handR: [-.3, 2, .1] });
+// A throw as the ball goes, and a batter stretching to ground the bat over the crease
+const THROWN = pose({
+    hip: [0, .86, .15], lean: .5, twist: .5, handL: [.3, .9, -.2], handR: [-.12, 1.25, .62],
+    footL: [.12, BODY.ankle, .5], footR: [-.12, BODY.ankle + .1, -.35]
+});
+const STRETCHING = pose({
+    hip: [0, .7, 0], lean: .8, handR: [-.3, .8, -.25], footL: [.11, BODY.ankle, .55],
+    footR: [-.11, BODY.ankle + .05, -.5],
+    bat: { grip: [.2, .4, .6], dir: [0, -.33, .94], face: [0, 1, 0], hands: 1 }
+});
+
 // Arms up and a jump or two, so long after it starts
 function cheering(since) {
     const seconds = since / 1000;
@@ -876,6 +915,11 @@ const CARRYING = pose({
 });
 const SALUTING = pose({
     lean: -.06, bat: { grip: [.36, 1.72, .12], dir: [.12, .99, 0], face: [0, 0, 1], hands: 1 }
+});
+// A milestone: the bat up in one hand and the helmet, taken off, in the other
+const ACKNOWLEDGING = pose({
+    lean: -.08, handR: [-.36, 1.66, .14],
+    bat: { grip: [.36, 1.72, .12], dir: [.12, .99, 0], face: [0, 0, 1], hands: 1 }
 });
 
 // Where the hands must be for the middle of the bat to be at a place, as near as the arms can get them
@@ -1019,16 +1063,59 @@ function reaching(figure, playing, cue, made, t) {
 }
 
 // A pose with the celebrating of a wicket laid over it. The catcher keeps hold of the ball, and holds it up
-function cheered(playing, made, t, where, cue) {
+function cheered(playing, made, t, where, cue, speed) {
     const since = celebrating(playing, t, where, true);
     if (since <= 0) {
         return made;
     }
-    const up = cheering(since);
+    let up = cheering(since);
     if (cue && cue.kind === "CATCH") {
         up.handR = [-.3, 2, .1];
     }
+    if (speed > 1.5) {
+        // Running in to the others with arms up: the legs are still running
+        up = Object.assign({}, made, { handL: up.handL, handR: up.handR });
+    }
     return mix(made, up, smooth(0, 300, since));
+}
+
+// A pose with the hands gone to a ball that is within reach, low or high
+function gathering(figure, made, ball) {
+    const chest = fromFigure(figure, [0, .9, .2]);
+    const reach = 1 - smooth(.9, 1.8, Math.hypot(ball.x - chest.x, ball.y - chest.y, ball.z - chest.z));
+    if (reach <= 0) {
+        return made;
+    }
+    const hands = seenBy(figure, ball);
+    const low = 1 - smooth(.3, .9, hands[1]);
+    return mix(made, Object.assign({}, made, {
+        handR: add3(hands, [-.04, 0, 0]), handL: lerp3(made.handL, add3(hands, [.06, 0, 0]), low),
+        hip: [made.hip[0], clamp(hands[1] + .3, .5, made.hip[1]), made.hip[2]], lean: made.lean + .5 * low
+    }), reach);
+}
+
+// A pose with the fielding of a ball that is thrown in laid over it: down to it, up with it, and the arm through
+function throwing(figure, playing, cue, made, t, ball) {
+    if (t <= cue.t) {
+        return ball ? gathering(figure, made, ball) : made;
+    }
+    return mix(made, THROWN, smooth(cue.t, cue.t + 110, t) * (1 - smooth(cue.t + 350, cue.t + 800, t)));
+}
+
+// The umpire the script's appeal is made to: the one who answers it, or the one at the bowler's end
+function appealedTo(playing, t) {
+    const actor = playing.cues.FINGER && playing.cues.FINGER.actor || "umpire";
+    return playing.tracks[actor] ? along(playing.tracks[actor], t) : { x: 0, z: -STUMPS_Z - 2 };
+}
+
+// How much a batter is stretching to ground the bat: coming up to a popping crease at a run
+function stretching(track, t) {
+    const here = along(track, t);
+    const before = along(track, t - 200);
+    const z = (here.z - before.z) * 5;
+    const short = CREASE_Z - Math.abs(here.z);
+    // Only towards the crease they're nearest, and not once they're past it
+    return z * here.z > 0 ? smooth(2.5, 4.5, Math.abs(z)) * (1 - smooth(.3, 1.9, short)) * smooth(-1.2, -.5, short) : 0;
 }
 
 // The bowler runs in as the track has it, and bowls so that the hand comes over as the script lets the ball go
@@ -1037,10 +1124,17 @@ function poseBowler(figure, playing, t) {
     figure.mirror = playing.cast.bowlerLeftArm ? -1 : 1;
     const appeal = appealing(playing, t);
     const asking = reviewing(playing, "bowler", t);
-    const umpire = playing.tracks.umpire ? along(playing.tracks.umpire, t) : { x: 0, z: -STUMPS_Z - 2 };
+    const umpire = appealedTo(playing, t);
     const here = along(track, t);
-    // An appeal is made to the umpire, who is behind the bowler, and so is a review asked for
-    const rest = turn(0, Math.atan2(umpire.x - here.x, umpire.z - here.z)) * Math.max(appeal, asking);
+    // An appeal is made to the umpire, who is behind the bowler unless it's the other one's to answer, and so is a
+    // review asked for
+    let rest = turn(0, Math.atan2(umpire.x - here.x, umpire.z - here.z)) * Math.max(appeal, asking);
+    const thrown = playing.cues.THROW;
+    const throwBall = thrown ? ballAt(playing, t) : null;
+    if (throwBall && appeal <= 0) {
+        // Back at the stumps for a throw, the bowler watches it in
+        rest = turn(0, towards(here, throwBall)) * smooth(thrown.t - 1500, thrown.t - 900, t);
+    }
     const motion = place(figure, track, t, rest, .8);
     const run = smooth(.5, 4.5, motion.speed);
     let made = mix(STAND, running(motion.gone / strideOf(playing) * 2 * Math.PI, run), smooth(0, .3, run));
@@ -1083,8 +1177,19 @@ function poseBowler(figure, playing, t) {
     const cue = playing.ball ? catchOf(playing, "bowler") : null;
     if (cue) {
         made = reaching(figure, playing, cue, made, t);
+        if (cue.kind === "DROP") {
+            made = mix(made, DESPAIRING, smooth(cue.t + 600, cue.t + 1000, t));
+        }
+    } else if (throwBall && playing.cues.STUMPS && playing.cues.STUMPS.actor === "bowler" && t > thrown.t) {
+        made = gathering(figure, made, throwBall);
     }
-    finish(figure, cheered(playing, mix(mix(made, APPEALING, appeal), T_SIGN, asking), t, motion.where, cue));
+    made = cheered(playing, mix(mix(made, APPEALING, appeal), T_SIGN, asking), t, motion.where, cue, motion.speed);
+    if (playing.party === "MILESTONE") {
+        // Five wickets: the ball is held up while the others come in
+        const since = celebrating(playing, t, motion.where, true);
+        made = since > 0 ? mix(made, HOLDING_UP, smooth(0, 400, since)) : made;
+    }
+    finish(figure, made);
 }
 
 function keyedNumber(keys, t) {
@@ -1118,9 +1223,15 @@ function poseStriker(figure, playing, t) {
     const motion = place(figure, track, t, side + (Math.PI - side) * asking * figure.mirror, 2);
     // The step a script has the striker take to the ball, forward or back, is the stroke's own stride, which the
     // pose makes with the legs. So the figure isn't slid along by it as well, which would stride twice. Further
-    // than a stride is running, and follows the track
+    // than a stride is running, and follows the track, as does every step of a striker who goes further at any time:
+    // one who runs comes back past where they stood, and one stumped is only just out of their ground
+    if (track.furthest === undefined) {
+        track.furthest = Math.max.apply(null, track.keys.map(function (key) {
+            return Math.hypot(key.x - track.keys[0].x, key.z - track.keys[0].z);
+        }));
+    }
     const stepped = Math.hypot(motion.where.x - track.keys[0].x, motion.where.z - track.keys[0].z);
-    const striding = 1 - smooth(.7, 1.4, stepped);
+    const striding = track.furthest > .7 ? 0 : 1 - smooth(.7, 1.4, stepped);
     figure.root.position.x = lerp(motion.where.x, track.keys[0].x, striding);
     figure.root.position.z = lerp(motion.where.z, track.keys[0].z, striding);
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
@@ -1133,22 +1244,43 @@ function poseStriker(figure, playing, t) {
         made = Object.assign({}, body, { bat: mixBat(made.bat, ends[0].bat, down) });
         made = mix(made, ends[1], smooth(cue.t, cue.t + 340, t));
     }
+    // Once the striker has run, the stroke is over and the bat is carried
+    made = mix(made, CARRYING, smooth(3, 5, motion.gone));
     const run = smooth(2, 4.5, motion.speed);
     if (run > 0) {
         made = mix(made, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), run);
     }
     made = mix(made, T_SIGN_WITH_BAT, asking);
+    made = mix(made, STRETCHING, stretching(playing.tracks.striker, t));
     const cheer = celebrating(playing, t, motion.where, false);
+    const milestone = playing.party === "MILESTONE";
     if (cheer > 0) {
-        made = mix(made, SALUTING, smooth(0, 450, cheer));
+        const up = playing.party === "WIN" ? Object.assign(cheering(cheer), { bat: SALUTING.bat })
+                : milestone ? ACKNOWLEDGING : SALUTING;
+        made = mix(made, up, smooth(0, 450, cheer));
     }
     finish(figure, made);
+    // For a milestone the helmet comes off, and is held up in the other hand
+    const off = milestone && cheer > 250;
+    figure.helmet.visible = !off;
+    figure.helmetOff.visible = off;
+    if (off) {
+        figure.helmetOff.position.set(figure.handR[0], figure.handR[1] + .1, figure.handR[2]);
+    }
 }
 
 function poseNonStriker(figure, playing, t) {
     const motion = place(figure, playing.tracks.nonStriker, t, 0, 1.2);
     const run = smooth(.6, 4.5, motion.speed);
-    finish(figure, mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run)));
+    let made = mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run));
+    made = mix(made, STRETCHING, stretching(playing.tracks.nonStriker, t));
+    const cheer = celebrating(playing, t, motion.where, false);
+    if (cheer > 0 && playing.party === "WIN") {
+        // The match is won, and both batters have their arms up
+        const up = Object.assign(cheering(cheer), { bat: SALUTING.bat });
+        made = mix(made, motion.speed > 1.5 ? Object.assign({}, made, { handR: up.handR }) : up, smooth(0, 450, cheer));
+    }
+    finish(figure, made);
 }
 
 // The way from one place to another, as a heading
@@ -1170,6 +1302,11 @@ function poseFielder(figure, playing, actor, t, ball) {
         const watching = smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(ball.x - here.x, ball.z - here.z));
         rest += turn(rest, towards(here, ball)) * watching;
     }
+    const appeal = appealing(playing, t);
+    if (appeal > 0 && keeper) {
+        // The keeper appeals to the umpire whose answer it is
+        rest += turn(rest, towards(here, appealedTo(playing, t))) * appeal;
+    }
     const motion = place(figure, track, t, rest, .8);
     const near = 1 - smooth(11, 16, Math.hypot(here.x - striker.x, here.z - striker.z));
     let made = mix(READY, CLOSE, near);
@@ -1181,8 +1318,14 @@ function poseFielder(figure, playing, actor, t, ball) {
     made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
 
     const cue = playing.ball ? catchOf(playing, actor) : null;
+    const thrown = playing.cues.THROW;
     if (cue) {
         made = reaching(figure, playing, cue, made, t);
+        if (cue.kind === "DROP") {
+            made = mix(made, DESPAIRING, smooth(cue.t + 600, cue.t + 1000, t));
+        }
+    } else if (thrown && thrown.actor === actor) {
+        made = throwing(figure, playing, thrown, made, t, ball);
     } else if (keeper && ball) {
         // The keeper's gloves go to a ball that comes within reach
         const chest = fromFigure(figure, [0, 1, .2]);
@@ -1196,9 +1339,9 @@ function poseFielder(figure, playing, actor, t, ball) {
         }
     }
     if (keeper || near > 0) {
-        made = mix(made, APPEALING, appealing(playing, t) * (keeper ? 1 : near));
+        made = mix(made, APPEALING, appeal * (keeper ? 1 : near));
     }
-    finish(figure, cheered(playing, made, t, motion.where, cue));
+    finish(figure, cheered(playing, made, t, motion.where, cue, motion.speed));
 }
 
 // An umpire stands and watches, gives the batter out when the script has it, and the one at the bowler's end
@@ -1254,18 +1397,31 @@ const CAMERAS = {
     // Square of the wicket on the side the striker faces. When the ball goes on behind the wicket it moves round in
     // front of square and looks back, so that the catchers there are side by side and not in each other's way
     SIDE_ON: function (view) {
-        if (view.furthest > STUMPS_Z + 3) {
+        if (view.end > 0 && view.furthest > STUMPS_Z + 3) {
             const far = Math.min(view.furthest, STUMPS_Z + 14);
             return {
                 from: [view.off * 7.5, 2.4, CREASE_Z - 11], at: [view.off * .5, 1, (CREASE_Z + far) / 2 - .5],
                 fov: 24
             };
         }
-        return { from: [view.off * 11, 2.2, CREASE_Z + .3], at: [0, .95, CREASE_Z + .3], fov: 22 };
+        // Side on to the crease at the end where the wicket was broken, which for a run out may be the bowler's
+        return {
+            from: [view.off * 11, 2.2, view.end * (CREASE_Z + .3)], at: [0, .95, view.end * (CREASE_Z + .3)], fov: 22
+        };
     },
     // Low and close to the striker's stumps, from the side the striker faces
     STUMP: function (view) {
         return { from: [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at: [0, .7, STUMPS_Z + .2], fov: 30 };
+    },
+    // Close on whoever is celebrating, from the side the striker faces: one batter, or the bowler and those who
+    // have run in
+    CELEBRATION: function (view) {
+        const who = view.party;
+        const back = view.fielding ? 13 : 8.5;
+        return {
+            from: [who.x + view.off * back, 2.3, who.z - back * .55], at: [who.x, view.fielding ? 1 : 1.15, who.z],
+            fov: 26
+        };
     },
     // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
     // flying over stays in the picture
@@ -1349,9 +1505,13 @@ function viewOf(playing, shot) {
             furthest = Math.max(furthest, key.z);
         }
     });
+    // The end the wicket was broken at, and where whoever is celebrating is as the shot ends
+    const stumps = playing.cues.STUMPS && playing.ball ? along(playing.ball, playing.cues.STUMPS.t) : null;
+    const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
     return {
         rope: playing.script.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
-        away: [away[0], away[2]], furthest: furthest
+        away: [away[0], away[2]], furthest: furthest, end: stumps && stumps.z < 0 ? -1 : 1,
+        fielding: playing.wicket, party: celebrant ? along(celebrant, shot.toMs) : striker
     };
 }
 

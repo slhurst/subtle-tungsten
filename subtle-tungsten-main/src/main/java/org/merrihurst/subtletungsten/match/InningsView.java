@@ -317,7 +317,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     private static MatchState.Moment moment(Moment moment, Supplier<MomentBall> ball) {
         MatchState.Moment described = new MatchState.Moment(moment.kind().name(), moment.weight());
         return MomentThreshold.anyLets(moment.weight())
-                ? described.withScript(MomentDirector.script(ball.get()).orElse(null)) : described;
+                ? described.withScript(MomentDirector.script(ball.get().withMoment(moment)).orElse(null))
+                : described;
     }
 
     /**

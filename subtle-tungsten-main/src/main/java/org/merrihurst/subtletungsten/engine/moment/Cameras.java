@@ -3,11 +3,13 @@ package org.merrihurst.subtletungsten.engine.moment;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraShot;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * How a moment is filmed: live from behind the bowler's arm, then wherever the ball goes, and for a wicket again in
- * slow motion from another angle.
+ * How a moment is filmed: live from behind the bowler's arm, then wherever the ball goes, for a wicket again in slow
+ * motion from another angle, and last of all whatever there is to celebrate.
  */
 final class Cameras {
 
@@ -17,34 +19,100 @@ final class Cameras {
     /** How long after the bat the live camera stays behind the arm before cutting to where the ball has gone. */
     private static final int CUT_AFTER_MS = 150;
 
+    /** The longest the batters' running is watched without a cut, and how much of each end of it is kept. */
+    private static final int LONGEST_RUNNING_MS = 4_500;
+    private static final int RUNNING_STARTS_MS = 1_500;
+    private static final int RUNNING_ENDS_MS = 2_400;
+
+    /** How long before a throw at the stumps the picture has to be back, to see the fielder with the ball. */
+    private static final int BEFORE_THROW_MS = 400;
+
+    /** How far into a celebration the live camera stays before the replay, or the cut to the celebration itself. */
+    private static final int INTO_PARTY_MS = 500;
+
     private static final double SLOW_MOTION = 0.3;
 
     private Cameras() {
     }
 
-    static List<CameraShot> shots(Scene scene, Flight.Timeline timeline, boolean shotWentSomewhere) {
+    static List<CameraShot> shots(Scene scene, Flight flight, boolean shotWentSomewhere, Optional<Party> party) {
+        Flight.Timeline timeline = flight.timeline();
         int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
-        int end = timeline.endMs();
+        // The live cameras leave off as the celebration starts, and it gets a shot of its own after any replay
+        int end = party.map(p -> p.atMs() + INTO_PARTY_MS).orElse(timeline.endMs());
         int cut = timeline.batMs() + CUT_AFTER_MS;
+        int event = timeline.eventMs();
         // A replay starts as the ball pitches, or for a ball on the full a little before it arrives
         int before = (timeline.pitched() ? timeline.pitchMs() : timeline.batMs() - 250) - 100;
-        return switch (scene) {
-            case Scene.Bowled _ -> List.of(live(CameraKind.BEHIND_ARM, start, end),
-                    replay(CameraKind.STUMP, before, timeline.eventMs() + 400));
-            case Scene.Lbw _ -> List.of(live(CameraKind.BEHIND_ARM, start, end),
-                    replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 400));
-            case Scene.Caught caught when caught.edge() -> List.of(live(CameraKind.BEHIND_ARM, start, end),
-                    replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 300));
-            case Scene.Caught _ -> List.of(live(CameraKind.BEHIND_ARM, start, cut), live(CameraKind.WIDE, cut, end),
-                    replay(CameraKind.FOLLOW_BALL, Math.max(cut, timeline.eventMs() - 500), timeline.eventMs() + 250));
-            case Scene.Boundary boundary -> List.of(live(CameraKind.BEHIND_ARM, start, cut),
-                    live(boundary.six() ? CameraKind.FOLLOW_BALL : CameraKind.WIDE, cut, end));
-            case Scene.Played _ -> shotWentSomewhere
-                    ? List.of(live(CameraKind.BEHIND_ARM, start, cut), live(CameraKind.WIDE, cut, end))
-                    : List.of(live(CameraKind.BEHIND_ARM, start, end));
+        List<CameraShot> shots = new ArrayList<>();
+        switch (scene) {
+            case Scene.Bowled _, Scene.HitWicket _ -> {
+                shots.add(live(CameraKind.BEHIND_ARM, start, end));
+                shots.add(replay(CameraKind.STUMP, before, event + 400));
+            }
+            case Scene.Lbw _ -> {
+                shots.add(live(CameraKind.BEHIND_ARM, start, end));
+                shots.add(replay(CameraKind.SIDE_ON, before, event + 400));
+            }
+            case Scene.Stumped _ -> {
+                shots.add(live(CameraKind.BEHIND_ARM, start, end));
+                shots.add(replay(CameraKind.SIDE_ON, before, event + 350));
+            }
+            case Scene.Caught caught -> caught(shots, caught.edge(), start, cut, before, event, end);
+            // Only the chance is shown again, not the ball that made it
+            case Scene.Dropped dropped ->
+                    caught(shots, dropped.edge(), start, cut, Math.max(before, event - 600), event, end);
+            case Scene.RunOut _ -> {
+                shots.add(live(CameraKind.BEHIND_ARM, start, cut));
+                // However many runs came first, the throw is seen from the hand to the stumps
+                running(shots, cut, flight.relay().throwMs() - BEFORE_THROW_MS, end);
+                // Side on to the crease the batter didn't reach
+                shots.add(replay(CameraKind.SIDE_ON, Math.max(cut, event - 500), event + 250));
+            }
+            case Scene.Boundary boundary -> {
+                shots.add(live(CameraKind.BEHIND_ARM, start, cut));
+                shots.add(live(boundary.six() ? CameraKind.FOLLOW_BALL : CameraKind.WIDE, cut, end));
+            }
+            case Scene.Played _ -> {
+                if (shotWentSomewhere) {
+                    shots.add(live(CameraKind.BEHIND_ARM, start, cut));
+                    running(shots, cut, end - RUNNING_ENDS_MS, end);
+                } else {
+                    shots.add(live(CameraKind.BEHIND_ARM, start, end));
+                }
+            }
             // The review films the rest
-            case Scene.Pad _ -> List.of(live(CameraKind.BEHIND_ARM, start, end));
-        };
+            case Scene.Pad _ -> shots.add(live(CameraKind.BEHIND_ARM, start, end));
+        }
+        party.ifPresent(p -> shots.add(live(p.win() ? CameraKind.WIDE : CameraKind.CELEBRATION, end, p.endMs())));
+        return List.copyOf(shots);
+    }
+
+    private static void caught(List<CameraShot> shots, boolean edge, int start, int cut, int before, int event,
+                               int end) {
+        if (edge) {
+            shots.add(live(CameraKind.BEHIND_ARM, start, end));
+            shots.add(replay(CameraKind.SIDE_ON, before, event + 300));
+        } else {
+            shots.add(live(CameraKind.BEHIND_ARM, start, cut));
+            shots.add(live(CameraKind.WIDE, cut, end));
+            shots.add(replay(CameraKind.FOLLOW_BALL, Math.max(cut, event - 500), event + 250));
+        }
+    }
+
+    /**
+     * The ball in the field, from on high. Two or three runs take longer than a moment has, so the middle of them is
+     * cut out.
+     *
+     * @param resume when the picture comes back, if any of it is cut out
+     */
+    private static void running(List<CameraShot> shots, int from, int resume, int to) {
+        if (to - from <= LONGEST_RUNNING_MS || resume <= from + RUNNING_STARTS_MS) {
+            shots.add(live(CameraKind.WIDE, from, to));
+        } else {
+            shots.add(live(CameraKind.WIDE, from, from + RUNNING_STARTS_MS));
+            shots.add(live(CameraKind.WIDE, resume, to));
+        }
     }
 
     /**

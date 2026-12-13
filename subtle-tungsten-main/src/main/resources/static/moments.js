@@ -4,8 +4,10 @@
 // sound don't give it away first. The page plays on the same without any of it: whatever goes wrong, the ball is shown
 // as it always was, and nothing waits.
 
-// The cues that settle what happened, but for a review. The first of them a script has is when the result is shown
-var TELLING_CUES = ["STUMPS", "CATCH", "DROP", "ROPE", "FINGER"];
+// The cues that settle what happened, but for a review. The first of them a script has is when the result is shown.
+// A wicket's or a boundary's own cue always comes before its celebration, so CELEBRATE tells only for runs that are a
+// milestone or the win, when the batters begin to celebrate them
+var TELLING_CUES = ["STUMPS", "CATCH", "DROP", "ROPE", "FINGER", "CELEBRATE"];
 // How long to give the stage to arrive before going on without it, in ms
 var MOMENT_LOAD_TIME = 8000;
 

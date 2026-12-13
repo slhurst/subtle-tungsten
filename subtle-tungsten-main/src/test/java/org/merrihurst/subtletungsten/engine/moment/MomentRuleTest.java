@@ -93,6 +93,10 @@ class MomentRuleTest {
         return Optional.of(new Moment(kind, weight));
     }
 
+    private static Optional<Moment> moment(Moment.Kind kind, int weight, Moment.Celebration celebration) {
+        return Optional.of(new Moment(kind, weight, celebration));
+    }
+
     @Test
     void anOrdinaryBallIsNoMoment() {
         assertEquals(List.of(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()),
@@ -139,7 +143,8 @@ class MomentRuleTest {
                 runs(6), runs(6), runs(6), runs(1), runs(1), runs(1), runs(4));
 
         assertEquals(Optional.empty(), moments.get(8), "49 isn't a fifty");
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIFTY), moments.get(9));
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIFTY, Moment.Celebration.BATTING_MILESTONE),
+                moments.get(9));
         assertEquals(Optional.empty(), moments.get(10));
         assertEquals(moment(Moment.Kind.FOUR, MomentRule.FOUR), moments.get(11));
     }
@@ -153,7 +158,8 @@ class MomentRuleTest {
 
         assertEquals(Optional.empty(), moments.get(8));
         assertEquals(Optional.empty(), moments.get(9));
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIFTY), moments.get(10));
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIFTY, Moment.Celebration.BATTING_MILESTONE),
+                moments.get(10));
     }
 
     @Test
@@ -161,7 +167,21 @@ class MomentRuleTest {
         List<Optional<Moment>> moments = momentsOf(MatchType.TWENTY_OVER, runs(6), runs(6), runs(6), runs(6), runs(6),
                 runs(6), runs(6), runs(6), runs(6));
 
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIFTY), moments.getLast());
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIFTY, Moment.Celebration.BATTING_MILESTONE),
+                moments.getLast());
+    }
+
+    @Test
+    void aFiftyThatWinsTheMatchIsCelebratedAsTheWin() {
+        Innings chase = innings(MatchType.TWENTY_OVER);
+        chase.setRunsToWin(54);
+        chase.setPartOver(new PartOver(bowler, ImmutableList.of(runs(6), runs(6), runs(6), runs(6), runs(6), runs(6),
+                runs(6), runs(6), runs(6)), striker, partner));
+        List<Optional<Moment>> moments = MomentRule.of(match(MatchType.TWENTY_OVER, chase), chase, Stakes.NONE)
+                .getLast();
+
+        assertEquals(moment(Moment.Kind.RESULT, MomentRule.RESULT, Moment.Celebration.BATTING_WIN),
+                moments.getLast());
     }
 
     @Test
@@ -169,7 +189,8 @@ class MomentRuleTest {
         List<Optional<Moment>> moments = momentsOf(MatchType.FOUR_DAY, runs(6), runs(6), runs(6), runs(6), runs(6),
                 runs(6), runs(6), runs(6), runs(2));
 
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.MULTI_DAY_FIFTY), moments.getLast());
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.MULTI_DAY_FIFTY, Moment.Celebration.BATTING_MILESTONE),
+                moments.getLast());
         assertFalse(MomentThreshold.DEFAULT.lets(moments.getLast().orElseThrow()));
         assertTrue(MomentThreshold.DEFAULT.lets(new Moment(Moment.Kind.MILESTONE, MomentRule.FIFTY)));
     }
@@ -183,11 +204,13 @@ class MomentRuleTest {
         List<List<Optional<Moment>>> moments = MomentRule.of(match(MatchType.TEST, innings), innings, Stakes.NONE);
 
         assertEquals(moment(Moment.Kind.SIX, MomentRule.SIX), moments.getFirst().get(15), "96");
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.HUNDRED), moments.getFirst().get(16), "102");
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.HUNDRED, Moment.Celebration.BATTING_MILESTONE),
+                moments.getFirst().get(16), "102");
         assertEquals(moment(Moment.Kind.SIX, MomentRule.SIX), moments.getFirst().get(17), "108");
         assertEquals(moment(Moment.Kind.SIX, MomentRule.SIX), moments.getFirst().get(24), "150 isn't one");
-        assertEquals(List.of(Optional.empty(), moment(Moment.Kind.MILESTONE, MomentRule.HUNDRED), Optional.empty(),
-                Optional.empty()), moments.getLast(), "198, 200, 201, 202");
+        assertEquals(List.of(Optional.empty(),
+                moment(Moment.Kind.MILESTONE, MomentRule.HUNDRED, Moment.Celebration.BATTING_MILESTONE),
+                Optional.empty(), Optional.empty()), moments.getLast(), "198, 200, 201, 202");
     }
 
     @Test
@@ -203,7 +226,8 @@ class MomentRuleTest {
 
         assertEquals(moment(Moment.Kind.WICKET, MomentRule.WICKET), moments.get(0), "a run out isn't the bowler's");
         assertEquals(moment(Moment.Kind.WICKET, MomentRule.WICKET), moments.get(2), "the fourth");
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIVE_WICKETS), moments.get(4));
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIVE_WICKETS, Moment.Celebration.BOWLING_MILESTONE),
+                moments.get(4));
         assertEquals(moment(Moment.Kind.WICKET, MomentRule.WICKET), moments.get(6), "the sixth");
     }
 
@@ -220,7 +244,8 @@ class MomentRuleTest {
 
         assertEquals(moment(Moment.Kind.WICKET, MomentRule.HAT_TRICK), moments.get(1));
         assertEquals(moment(Moment.Kind.WICKET, MomentRule.HAT_TRICK), moments.get(2), "four in four");
-        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIVE_WICKETS), moments.get(4),
+        assertEquals(moment(Moment.Kind.MILESTONE, MomentRule.FIVE_WICKETS, Moment.Celebration.BOWLING_MILESTONE),
+                moments.get(4),
                 "a dot ball ends the run, so the next wicket is only the bowler's fifth");
     }
 
@@ -300,7 +325,8 @@ class MomentRuleTest {
 
         assertEquals(Moment.Kind.FOUR, moments.get(0).orElseThrow().kind());
         assertEquals(Optional.empty(), moments.get(1), "scores level isn't won");
-        assertEquals(moment(Moment.Kind.RESULT, MomentRule.RESULT), moments.get(2), "a six to win is the result first");
+        assertEquals(moment(Moment.Kind.RESULT, MomentRule.RESULT, Moment.Celebration.BATTING_WIN),
+                moments.get(2), "a six to win is the result first");
     }
 
     @Test
@@ -311,7 +337,8 @@ class MomentRuleTest {
         Match match = match(MatchType.TWENTY_OVER, first, chase);
         List<Optional<Moment>> lastOver = MomentRule.of(match, chase, Stakes.NONE).getLast();
 
-        assertEquals(moment(Moment.Kind.RESULT, MomentRule.RESULT), lastOver.getLast());
+        assertEquals(moment(Moment.Kind.RESULT, MomentRule.RESULT, Moment.Celebration.FIELDING_WIN),
+                lastOver.getLast());
         assertTrue(lastOver.get(lastOver.size() - 2).orElseThrow().kind() != Moment.Kind.RESULT, "the ninth wicket");
     }
 
@@ -333,6 +360,17 @@ class MomentRuleTest {
     void theLastBallOfAMatchWonInTheFieldIsTheResult() {
         Innings first = InningsFixtures.innings(bowling, batting, MatchType.TWENTY_OVER).runs(100).build();
         Innings chase = InningsFixtures.innings(batting, bowling, MatchType.TWENTY_OVER).runs(49).overs(20).build();
+        chase.setRunsToWin(101);
+        Match match = match(MatchType.TWENTY_OVER, first, chase);
+
+        assertEquals(moment(Moment.Kind.RESULT, MomentRule.RESULT, Moment.Celebration.FIELDING_WIN),
+                MomentRule.of(match, chase, Stakes.NONE).getLast().getLast());
+    }
+
+    @Test
+    void theLastBallOfATiedMatchIsAResultThatNobodyCelebrates() {
+        Innings first = InningsFixtures.innings(bowling, batting, MatchType.TWENTY_OVER).runs(100).build();
+        Innings chase = InningsFixtures.innings(batting, bowling, MatchType.TWENTY_OVER).runs(100).overs(20).build();
         chase.setRunsToWin(101);
         Match match = match(MatchType.TWENTY_OVER, first, chase);
 
@@ -435,7 +473,7 @@ class MomentRuleTest {
 
         assertEquals(moment(Moment.Kind.FOUR, MomentRule.FOUR + 15), moments.get(0));
         assertEquals(Optional.empty(), moments.get(1), "an ordinary ball is still no moment");
-        assertEquals(moment(Moment.Kind.RESULT, Moment.MAX_WEIGHT), moments.get(2));
+        assertEquals(moment(Moment.Kind.RESULT, Moment.MAX_WEIGHT, Moment.Celebration.BATTING_WIN), moments.get(2));
     }
 
     @Test

@@ -124,6 +124,15 @@ class MomentDirectorTest {
                     bowler));
             scripts.add(script(result(2, null, null, CHANNEL, new Shot(100, 70, true, null)), bowler));
             scripts.add(script(bowled(trajectory(-0.6, 0, BattingHand.RIGHT, 0, 0)), bowler));
+            scripts.add(script(stumped(), bowler));
+            scripts.add(script(missedStumping(), bowler));
+            scripts.add(script(hitWicket(), bowler));
+            scripts.add(script(droppedAt(Position.COVER), bowler));
+            scripts.add(script(droppedAt(Position.SECOND_SLIP), bowler));
+            for (int over = 1; over <= 3; over++) {
+                scripts.add(scriptInOver(runOut(over - 1, over == 2, null), bowler, over));
+            }
+            scripts.add(script(result(3, null, null, CHANNEL, new Shot(60, 90, false, null)), bowler));
         }
         return scripts;
     }
@@ -423,10 +432,13 @@ class MomentDirectorTest {
     void camerasShowAFewSecondsAndReplayWicketsInSlowMotion() {
         for (MomentScript script : everyKind()) {
             int watched = Cameras.watchedMs(script.shots());
-            assertTrue(watched >= 1_500 && watched <= 9_000, "watched for " + watched + "ms");
+            assertTrue(watched >= 1_500 && watched <= 9_000, "watched for " + watched + "ms: " + script.cues()
+                    + script.shots());
             assertEquals(CameraKind.BEHIND_ARM, script.shots().getFirst().kind());
             assertTrue(script.shots().getFirst().fromMs() < cue(script, CueKind.RELEASE).t());
-            boolean wicket = has(script, CueKind.STUMPS) || has(script, CueKind.CATCH) || has(script, CueKind.FINGER);
+            // A wicket is shown again, and so is a chance that went down
+            boolean wicket = has(script, CueKind.STUMPS) || has(script, CueKind.CATCH) || has(script, CueKind.FINGER)
+                    || has(script, CueKind.DROP);
             assertEquals(wicket, script.shots().getLast().replay());
             for (CameraShot shot : script.shots()) {
                 assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
@@ -651,16 +663,15 @@ class MomentDirectorTest {
     }
 
     @Test
-    void kindsWithNoScriptYetHaveNone() {
-        Player fielder = SIDE.players().getFirst();
+    void ballsNotOffTheBatAndDismissalsThatArentAboutTheBallHaveNoScript() {
         List<BallResult> unscripted = List.of(
-                BallResult.runOut(1, RIGHT_HANDER, false).withFielder(fielder),
-                new BallResult(0, true, RIGHT_HANDER, WicketType.STUMPED, KEEPER, null),
-                new BallResult(0, true, RIGHT_HANDER, WicketType.HIT_WICKET),
-                BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.CAUGHT, fielder)),
                 BallResult.extra(Extra.WIDE, 1, RIGHT_HANDER),
                 BallResult.extra(Extra.BYE, 4, RIGHT_HANDER),
-                BallResult.extra(Extra.LEG_BYE, 1, RIGHT_HANDER));
+                BallResult.extra(Extra.LEG_BYE, 1, RIGHT_HANDER),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.OBSTRUCTING_THE_FIELD),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.HIT_THE_BALL_TWICE),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.RETIRED_OUT),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.TIMED_OUT));
         for (BallResult result : unscripted) {
             assertEquals(Optional.empty(), MomentDirector.script(ball(result.withTrajectory(CHANNEL), QUICK)),
                     result.toString());
@@ -669,6 +680,391 @@ class MomentDirectorTest {
         BallResult noBall = BallResult.extra(Extra.NO_BALL, 5, RIGHT_HANDER).withTrajectory(CHANNEL)
                 .withShot(new Shot(70, 100, false, null));
         assertTrue(has(script(noBall, QUICK), CueKind.ROPE));
+    }
+
+    @Test
+    void dismissalsAndChancesSavedWithoutAShotHaveOneMadeUp() {
+        Player fielder = SIDE.players().getFirst();
+        List<BallResult> scripted = List.of(
+                BallResult.runOut(1, RIGHT_HANDER, false).withFielder(fielder),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.STUMPED, KEEPER, null),
+                new BallResult(0, true, RIGHT_HANDER, WicketType.HIT_WICKET),
+                BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.CAUGHT, fielder)),
+                BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.STUMPED, KEEPER)));
+        for (BallResult result : scripted) {
+            assertTrue(MomentDirector.script(ball(result.withTrajectory(CHANNEL), QUICK)).isPresent(),
+                    result.toString());
+        }
+    }
+
+    static BallResult stumped() {
+        return new BallResult(0, true, RIGHT_HANDER, WicketType.STUMPED, KEEPER, null).withTrajectory(CHANNEL)
+                .withShot(Shot.NOWHERE);
+    }
+
+    static BallResult missedStumping() {
+        return BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.STUMPED, KEEPER))
+                .withTrajectory(CHANNEL).withShot(Shot.NOWHERE);
+    }
+
+    static BallResult hitWicket() {
+        return new BallResult(0, true, RIGHT_HANDER, WicketType.HIT_WICKET).withTrajectory(CHANNEL)
+                .withShot(Shot.NOWHERE);
+    }
+
+    static BallResult droppedAt(Position position) {
+        Player fielder = FieldPlacement.of(FIELD, SIDE, QUICK).players().get(position);
+        return BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.CAUGHT, fielder))
+                .withTrajectory(CHANNEL).withShot(new Shot(position.angle() + 1, 38, true, position));
+    }
+
+    /** A run out off a push to midwicket. */
+    static BallResult runOut(int completed, boolean nonStrikerOut, Player fielder) {
+        return BallResult.runOut(completed, RIGHT_HANDER, nonStrikerOut).withFielder(fielder)
+                .withTrajectory(CHANNEL).withShot(new Shot(-55, 38, false, Position.MIDWICKET));
+    }
+
+    static BallResult single() {
+        return result(1, null, null, CHANNEL, new Shot(-55, 38, false, Position.MIDWICKET));
+    }
+
+    /** The same ball of a different over, which changes what's made up from its numbers. */
+    static MomentScript scriptInOver(BallResult result, Player bowler, int over) {
+        return MomentDirector.script(new MomentBall(result, bowler, KEEPER, FieldPlacement.of(FIELD, SIDE, bowler),
+                End.A, BOUNDARY_M, 12, 1, over, 3)).orElseThrow();
+    }
+
+    static MomentScript celebrated(BallResult result, Moment.Celebration celebration) {
+        return MomentDirector.script(ball(result, QUICK).withMoment(new Moment(Moment.Kind.RESULT, 100, celebration)))
+                .orElseThrow();
+    }
+
+    /** Where an actor is at a time, between its keyframes as the page has it. */
+    static Keyframe at(MomentScript script, String actor, int t) {
+        List<Keyframe> keyframes = track(script, actor).keyframes();
+        if (t <= keyframes.getFirst().t()) {
+            return keyframes.getFirst();
+        }
+        for (int i = 1; i < keyframes.size(); i++) {
+            Keyframe a = keyframes.get(i - 1);
+            Keyframe b = keyframes.get(i);
+            if (t <= b.t()) {
+                double u = (t - a.t()) / (double) (b.t() - a.t());
+                return new Keyframe(t, a.x() + (b.x() - a.x()) * u, a.y() + (b.y() - a.y()) * u,
+                        a.z() + (b.z() - a.z()) * u);
+            }
+        }
+        return keyframes.getLast();
+    }
+
+    static List<CameraKind> cameras(MomentScript script) {
+        return script.shots().stream().map(CameraShot::kind).toList();
+    }
+
+    @Test
+    void stumpedStrikerIsOutOfTheirGroundAsTheKeeperTakesTheBailsOff() {
+        for (Player bowler : List.of(SPINNER, QUICK)) {
+            MomentScript script = script(stumped(), bowler);
+            Cue stumps = cue(script, CueKind.STUMPS);
+            assertEquals("keeper", stumps.actor());
+            Keyframe ball = ballAt(script, CueKind.STUMPS);
+            assertEquals(STUMPS_Z, ball.z(), 0.05);
+            assertTrue(Math.abs(ball.x()) <= HALF_STUMPS_M, "at the stumps, not " + ball.x());
+            assertEquals(STUMPS_HIGH_M, ball.y(), 0.02);
+            assertTrue(at(script, "striker", stumps.t()).z() < 8.84 - 0.3, "in front of the popping crease");
+            // The keeper is up at the stumps whoever is bowling, and takes the ball there
+            assertTrue(track(script, "keeper").keyframes().getFirst().z() < STUMPS_Z + 1.5);
+            assertTrue(last(script, "keeper").z() < STUMPS_Z + 1);
+            // It beat the outside edge on its way through
+            assertEquals("MISS", cue(script, CueKind.BAT).detail());
+            assertTrue(ballAt(script, CueKind.BAT).x() > HALF_STUMPS_M + 0.05);
+            assertTrue(cue(script, CueKind.BAT).t() < stumps.t());
+            assertTrue(cue(script, CueKind.APPEAL).t() > stumps.t());
+            assertEquals("squareLegUmpire", cue(script, CueKind.FINGER).actor());
+            assertTrue(cue(script, CueKind.CELEBRATE).t() > cue(script, CueKind.FINGER).t());
+            assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON), cameras(script));
+        }
+    }
+
+    @Test
+    void missedStumpingGoesDownAndTheStrikerGetsBack() {
+        MomentScript script = script(missedStumping(), SPINNER);
+        assertEquals("keeper", cue(script, CueKind.DROP).actor());
+        assertFalse(has(script, CueKind.STUMPS));
+        assertFalse(has(script, CueKind.FINGER));
+        assertFalse(has(script, CueKind.CELEBRATE));
+        assertTrue(at(script, "striker", cue(script, CueKind.DROP).t()).z() < 8.84, "out of their ground");
+        assertTrue(last(script, "striker").z() > 8.84, "and back in it");
+        assertEquals(Vec.BALL_RADIUS, last(script, "ball").y(), MILLIMETRE);
+        assertTrue(last(script, "ball").z() > STUMPS_Z, "on the grass behind the stumps");
+    }
+
+    @Test
+    void hitWicketStrikerIsBackOnTheStumpsAsTheBallGoesBy() {
+        MomentScript script = script(hitWicket(), QUICK);
+        Cue stumps = cue(script, CueKind.STUMPS);
+        assertEquals("striker", stumps.actor());
+        assertTrue(at(script, "striker", stumps.t()).z() > STUMPS_Z - 0.5);
+        // The ball misses the stumps and goes through to the keeper
+        Keyframe passing = track(script, "ball").keyframes().stream().filter(k -> k.z() >= STUMPS_Z).findFirst()
+                .orElseThrow();
+        assertTrue(Math.abs(passing.x()) > HALF_STUMPS_M || passing.y() > STUMPS_HIGH_M);
+        assertEquals(last(script, "keeper").z(), last(script, "ball").z(), MILLIMETRE);
+        assertTrue(has(script, CueKind.CELEBRATE));
+        assertFalse(has(script, CueKind.FINGER));
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.STUMP), cameras(script));
+    }
+
+    @Test
+    void droppedCatchReachesTheFieldersHandsAndThenTheGround() {
+        for (Position position : List.of(Position.COVER, Position.SECOND_SLIP)) {
+            MomentScript script = script(droppedAt(position), QUICK);
+            Cue drop = cue(script, CueKind.DROP);
+            assertEquals(position.name(), drop.actor());
+            Keyframe ball = ballAt(script, CueKind.DROP);
+            Keyframe hands = last(script, position.name());
+            assertEquals(drop.t(), hands.t());
+            assertEquals(hands.x(), ball.x(), MILLIMETRE);
+            assertEquals(hands.z(), ball.z(), MILLIMETRE);
+            assertTrue(ball.y() >= 0.2 && ball.y() <= 2.3, "at a catchable height, not " + ball.y());
+            assertEquals(Vec.BALL_RADIUS, last(script, "ball").y(), MILLIMETRE);
+            assertTrue(last(script, "ball").t() > drop.t());
+            assertFalse(has(script, CueKind.CATCH));
+            assertFalse(has(script, CueKind.CELEBRATE));
+            assertTrue(script.shots().getLast().replay());
+        }
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.FOLLOW_BALL),
+                cameras(script(droppedAt(Position.COVER), QUICK)));
+    }
+
+    @Test
+    void chanceBehindSavedAsGoingNowhereIsTheKeepersToDrop() {
+        BallResult behind = BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.CAUGHT, KEEPER))
+                .withTrajectory(CHANNEL).withShot(Shot.NOWHERE);
+        assertEquals("keeper", cue(script(behind, QUICK), CueKind.DROP).actor());
+        BallResult bowlers = BallResult.missedChance(RIGHT_HANDER, new MissedChance(WicketType.CAUGHT, QUICK))
+                .withTrajectory(CHANNEL).withShot(new Shot(3, 18, true, null));
+        assertEquals("bowler", cue(script(bowlers, QUICK), CueKind.DROP).actor());
+    }
+
+    @Test
+    void runOutEndsAtTheStumpsOfTheEndTheBatterWasShortOf() {
+        Player midwicket = FieldPlacement.of(FIELD, SIDE, QUICK).players().get(Position.MIDWICKET);
+        for (int completed = 0; completed <= 2; completed++) {
+            for (boolean nonStrikerOut : List.of(false, true)) {
+                for (int over = 1; over <= 6; over++) {
+                    MomentScript script = scriptInOver(runOut(completed, nonStrikerOut, midwicket), QUICK, over);
+                    // The striker runs to the bowler's end first, and each run finished swaps the batters over
+                    boolean strikersEnd = (completed % 2 == 1) != nonStrikerOut;
+                    int end = strikersEnd ? 1 : -1;
+                    Cue stumps = cue(script, CueKind.STUMPS);
+                    Keyframe ball = ballAt(script, CueKind.STUMPS);
+                    assertEquals(end * STUMPS_Z, ball.z(), 0.05);
+                    assertTrue(Math.abs(ball.x()) <= HALF_STUMPS_M && ball.y() <= STUMPS_HIGH_M);
+                    Keyframe out = at(script, nonStrikerOut ? "nonStriker" : "striker", stumps.t());
+                    double shortBy = 8.84 - out.z() * end;
+                    assertTrue(shortBy >= 0.9 - MILLIMETRE && shortBy <= 1.8 + MILLIMETRE, "short by " + shortBy);
+                    assertEquals(strikersEnd ? "squareLegUmpire" : "umpire", cue(script, CueKind.FINGER).actor());
+                    assertTrue(cue(script, CueKind.CELEBRATE).t() > cue(script, CueKind.FINGER).t());
+                    // The fielder has the ball where they gathered it until they throw it
+                    Cue thrown = cue(script, CueKind.THROW);
+                    assertEquals("MIDWICKET", thrown.actor());
+                    assertTrue(thrown.t() < stumps.t());
+                    Keyframe fielder = last(script, "MIDWICKET");
+                    assertTrue(fielder.t() < thrown.t());
+                    assertEquals(fielder.x(), ballAt(script, CueKind.THROW).x(), MILLIMETRE);
+                    assertEquals(fielder.z(), ballAt(script, CueKind.THROW).z(), MILLIMETRE);
+                    if (stumps.actor() == null) {
+                        assertTrue(last(script, "ball").t() > stumps.t(), "a direct hit runs on off the stumps");
+                    } else {
+                        assertEquals(strikersEnd ? "keeper" : "bowler", stumps.actor());
+                        assertEquals(end * STUMPS_Z, last(script, stumps.actor()).z(), 0.7);
+                        assertEquals(stumps.t(), last(script, "ball").t(), "it stays in the hand");
+                    }
+                    assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.SIDE_ON),
+                            cameras(script).stream().distinct().toList());
+                    assertBattersRunAsBattersCan(script);
+                    // Whatever is cut out of the running, the throw and the wicket are seen as they happen
+                    for (Cue seen : List.of(thrown, stumps)) {
+                        assertTrue(script.shots().stream().anyMatch(shot -> !shot.replay()
+                                && shot.fromMs() < seen.t() && shot.toMs() > seen.t()), seen.kind() + " isn't shown");
+                    }
+                }
+            }
+        }
+    }
+
+    private static void assertBattersRunAsBattersCan(MomentScript script) {
+        for (String batter : List.of("striker", "nonStriker")) {
+            List<Keyframe> keyframes = track(script, batter).keyframes();
+            for (int i = 1; i < keyframes.size(); i++) {
+                Keyframe a = keyframes.get(i - 1);
+                Keyframe b = keyframes.get(i);
+                double speed = Math.hypot(b.x() - a.x(), b.z() - a.z()) / (b.t() - a.t()) * 1_000;
+                assertTrue(speed < 7, batter + " at " + speed + " metres a second");
+            }
+        }
+    }
+
+    @Test
+    void runOutIsADirectHitOrBrokenByWhoeverIsAtThatEnd() {
+        Player midwicket = FieldPlacement.of(FIELD, SIDE, QUICK).players().get(Position.MIDWICKET);
+        List<String> breakers = new ArrayList<>();
+        for (int over = 1; over <= 6; over++) {
+            breakers.add(String.valueOf(cue(scriptInOver(runOut(0, false, midwicket), QUICK, over), CueKind.STUMPS)
+                    .actor()));
+        }
+        assertTrue(breakers.contains("null") && breakers.contains("bowler"), breakers.toString());
+        // A run out the scorecard gives to the keeper or the bowler was broken by them, at their end
+        for (int over = 1; over <= 6; over++) {
+            assertEquals("keeper", cue(scriptInOver(runOut(0, true, KEEPER), QUICK, over), CueKind.STUMPS).actor());
+            assertEquals("bowler", cue(scriptInOver(runOut(0, false, QUICK), QUICK, over), CueKind.STUMPS).actor());
+        }
+    }
+
+    @Test
+    void runOutToADeepFielderHasBattersWhoHesitatedAndOneInTheRingBattersWhoDidnt() {
+        BallResult deep = BallResult.runOut(0, RIGHT_HANDER, false).withTrajectory(CHANNEL)
+                .withShot(new Shot(-140, 88, false, Position.LONG_LEG));
+        MomentScript slow = script(deep, QUICK);
+        MomentScript quick = script(runOut(0, false, null), QUICK);
+        int waited = track(slow, "striker").keyframes().get(3).t() - cue(slow, CueKind.BAT).t();
+        assertTrue(waited > 1_000, "they watched it go for " + waited + "ms");
+        assertEquals(150, track(quick, "striker").keyframes().get(3).t() - cue(quick, CueKind.BAT).t());
+        assertBattersRunAsBattersCan(slow);
+        assertBattersRunAsBattersCan(quick);
+        // A ball hit in the air to the fielder is thrown in the same way
+        BallResult lofted = BallResult.runOut(1, RIGHT_HANDER, false).withTrajectory(CHANNEL)
+                .withShot(new Shot(-140, 88, true, Position.LONG_LEG));
+        assertEquals("LONG_LEG", cue(script(lofted, QUICK), CueKind.THROW).actor());
+    }
+
+    @Test
+    void battersCrossForAnOddNumberOfRunsAndGetBackForAnEvenOne() {
+        for (int runs = 0; runs <= 3; runs++) {
+            MomentScript script = script(result(runs, null, null, CHANNEL, new Shot(60, 70, false, null)), QUICK);
+            boolean crossed = runs % 2 == 1;
+            assertEquals(crossed, last(script, "striker").z() < 0, runs + " runs");
+            assertEquals(crossed, last(script, "nonStriker").z() > 0, runs + " runs");
+            if (runs > 0) {
+                // Each has made their ground: within a bat's length of the crease they ran to
+                assertEquals(8.84, Math.abs(last(script, "striker").z()), 0.31);
+                assertEquals(8.84, Math.abs(last(script, "nonStriker").z()), 0.31);
+                assertTrue(last(script, "striker").t() <= script.durationMs());
+                // They run on opposite sides of the pitch
+                assertTrue(last(script, "striker").x() * last(script, "nonStriker").x() < 0);
+                assertBattersRunAsBattersCan(script);
+            }
+        }
+    }
+
+    @Test
+    void battingMilestoneIsSalutedOnceTheRunsAreRun() {
+        MomentScript run = celebrated(single(), Moment.Celebration.BATTING_MILESTONE);
+        Cue salute = cue(run, CueKind.CELEBRATE);
+        assertEquals("striker", salute.actor());
+        assertEquals("MILESTONE", salute.detail());
+        assertTrue(salute.t() > last(script(single(), QUICK), "striker").t(), "after the single is run");
+        assertEquals(salute.t() + Party.HOLD_MS, run.durationMs());
+        assertEquals(CameraKind.CELEBRATION, run.shots().getLast().kind());
+        assertEquals(run.durationMs(), run.shots().getLast().toMs());
+        // The partner comes over
+        Keyframe partner = last(run, "nonStriker");
+        Keyframe striker = last(run, "striker");
+        assertTrue(partner.t() > salute.t());
+        assertTrue(Math.hypot(partner.x() - striker.x(), partner.z() - striker.z()) < 12);
+
+        MomentScript four = celebrated(four(false), Moment.Celebration.BATTING_MILESTONE);
+        assertTrue(cue(four, CueKind.CELEBRATE).t() > cue(four, CueKind.ROPE).t());
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.CELEBRATION), cameras(four));
+    }
+
+    @Test
+    void bowlersFifthWicketBringsTheFieldInToThem() {
+        MomentScript plain = script(bowled(CHANNEL), QUICK);
+        MomentScript five = celebrated(bowled(CHANNEL), Moment.Celebration.BOWLING_MILESTONE);
+        List<Cue> celebrations = five.cues().stream().filter(c -> c.kind() == CueKind.CELEBRATE).toList();
+        assertEquals(1, celebrations.size());
+        assertEquals("bowler", celebrations.getFirst().actor());
+        assertEquals("MILESTONE", celebrations.getFirst().detail());
+        assertEquals(cue(plain, CueKind.CELEBRATE).t(), celebrations.getFirst().t());
+        assertTrue(five.durationMs() > plain.durationMs());
+        Keyframe bowler = last(five, "bowler");
+        for (String fielder : List.of("keeper", "MID_OFF", "MID_ON", "COVER")) {
+            Keyframe before = last(plain, fielder);
+            Keyframe after = last(five, fielder);
+            assertTrue(Math.hypot(after.x() - bowler.x(), after.z() - bowler.z())
+                    < Math.hypot(before.x() - bowler.x(), before.z() - bowler.z()) - 5, fielder);
+            assertTrue(Math.hypot(after.x() - bowler.x(), after.z() - bowler.z()) > 1, "not on top of the bowler");
+        }
+        // Live until the celebration starts, the replay, and then back to the celebration
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.STUMP, CameraKind.CELEBRATION), cameras(five));
+        assertTrue(five.shots().get(1).replay());
+        assertEquals(five.shots().getFirst().toMs(), five.shots().getLast().fromMs());
+    }
+
+    @Test
+    void matchWonIsCelebratedByTheSideThatWonItFromAWideCamera() {
+        MomentScript chased = celebrated(single(), Moment.Celebration.BATTING_WIN);
+        assertEquals("striker", cue(chased, CueKind.CELEBRATE).actor());
+        assertEquals("WIN", cue(chased, CueKind.CELEBRATE).detail());
+        assertEquals(CameraKind.WIDE, chased.shots().getLast().kind());
+        // The batters run to each other
+        Keyframe striker = last(chased, "striker");
+        Keyframe partner = last(chased, "nonStriker");
+        assertTrue(striker.t() > cue(chased, CueKind.CELEBRATE).t());
+        assertTrue(Math.hypot(partner.x() - striker.x(), partner.z() - striker.z()) < 12);
+
+        MomentScript bowledOut = celebrated(bowled(CHANNEL), Moment.Celebration.FIELDING_WIN);
+        assertEquals("bowler", cue(bowledOut, CueKind.CELEBRATE).actor());
+        assertEquals("WIN", cue(bowledOut, CueKind.CELEBRATE).detail());
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.STUMP, CameraKind.WIDE), cameras(bowledOut));
+
+        // The overs ran out with the batting side short
+        MomentScript defended = celebrated(result(0, null, null, CHANNEL, Shot.NOWHERE),
+                Moment.Celebration.FIELDING_WIN);
+        assertEquals("bowler", cue(defended, CueKind.CELEBRATE).actor());
+        assertTrue(last(defended, "MID_OFF").t() > cue(defended, CueKind.CELEBRATE).t());
+    }
+
+    @Test
+    void celebrationThatDoesntFitTheBallIsLeftOut() {
+        // A batter run out on the run that brought up their partner's fifty: the wicket is what's shown
+        MomentScript runOut = celebrated(runOut(1, true, null), Moment.Celebration.BATTING_MILESTONE);
+        assertNull(cue(runOut, CueKind.CELEBRATE).actor());
+        assertNull(cue(runOut, CueKind.CELEBRATE).detail());
+        MomentScript won = celebrated(runOut(1, true, null), Moment.Celebration.BATTING_WIN);
+        assertNull(cue(won, CueKind.CELEBRATE).actor());
+        // A bowler's milestone is a wicket, and a ball with nothing to it has nothing to celebrate
+        assertFalse(has(celebrated(single(), Moment.Celebration.BOWLING_MILESTONE), CueKind.CELEBRATE));
+        assertFalse(has(celebrated(single(), Moment.Celebration.NONE), CueKind.CELEBRATE));
+        assertEquals(script(single(), QUICK), celebrated(single(), Moment.Celebration.NONE));
+    }
+
+    @Test
+    void celebrationsAreWatchedForLongerButNotForLong() {
+        List<MomentScript> scripts = List.of(celebrated(single(), Moment.Celebration.BATTING_MILESTONE),
+                celebrated(result(3, null, null, CHANNEL, new Shot(60, 90, false, null)),
+                        Moment.Celebration.BATTING_WIN),
+                celebrated(six(), Moment.Celebration.BATTING_WIN),
+                celebrated(bowled(CHANNEL), Moment.Celebration.BOWLING_MILESTONE),
+                celebrated(caughtAt(Position.COVER), Moment.Celebration.FIELDING_WIN),
+                celebrated(runOut(2, false, null), Moment.Celebration.FIELDING_WIN));
+        for (MomentScript script : scripts) {
+            int watched = Cameras.watchedMs(script.shots());
+            assertTrue(watched >= 4_000 && watched <= 12_500, "watched for " + watched + "ms");
+            for (CameraShot shot : script.shots()) {
+                assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
+            }
+            for (Track track : script.tracks()) {
+                List<Keyframe> keyframes = track.keyframes();
+                for (int i = 1; i < keyframes.size(); i++) {
+                    assertTrue(keyframes.get(i).t() > keyframes.get(i - 1).t(), track.actor() + " out of order");
+                }
+                assertTrue(keyframes.getLast().t() <= script.durationMs(), track.actor() + " runs over");
+            }
+            assertEquals(script.durationMs(), script.shots().getLast().toMs());
+        }
     }
 
     @Test
