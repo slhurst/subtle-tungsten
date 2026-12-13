@@ -124,6 +124,11 @@ class ClubPagesTest {
         assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),
                 "a column's heading keeps the search as it orders it");
         assertEquals(400, send(request("/career/market?sort=NOPE")).statusCode());
+        String keen = get("/career/market?interest=KEEN");
+        assertTrue(keen.contains("value=\"KEEN\" selected") && keen.contains("interest=KEEN"), keen);
+        assertFalse(keen.contains("<td>Unlikely</td>") || keen.contains("<td>Might listen</td>"),
+                "only those the scouts think keen");
+        assertEquals(400, send(request("/career/market?interest=NOPE")).statusCode());
         assertTrue(get("/career/market?q=a&role=PACE&maxAge=30&search=1").contains("Players found"));
         assertEquals(400, send(request("/career/market?role=NOPE")).statusCode());
         String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");

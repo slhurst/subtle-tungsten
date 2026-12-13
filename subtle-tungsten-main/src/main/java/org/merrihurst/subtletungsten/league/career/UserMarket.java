@@ -123,19 +123,21 @@ public final class UserMarket {
      * @param minBowling the lowest bowling rating wanted, or 0 for any
      * @param minKeeping the lowest keeping rating wanted, or 0 for any; above 0 only wicketkeepers are found
      * @param order      what the results are put in order of
+     * @param interest   the least interest in joining, as the user's scouts see it, of those wanted, or {@code null}
+     *                   for any
      */
     public record Search(String name, Role role, int maxAge, boolean freeOnly, int minBatting, int minBowling,
-                         int minKeeping, Order order) {
+                         int minKeeping, Order order, Scouting.Interest interest) {
 
         public Search {
             order = order == null ? Order.ABILITY : order;
         }
 
         /**
-         * A search with no minimum ratings, the best players first.
+         * A search with no minimum ratings or interest, the best players first.
          */
         public Search(String name, Role role, int maxAge, boolean freeOnly) {
-            this(name, role, maxAge, freeOnly, 0, 0, 0, Order.ABILITY);
+            this(name, role, maxAge, freeOnly, 0, 0, 0, Order.ABILITY, null);
         }
 
         boolean wants(Player player) {
@@ -227,7 +229,9 @@ public final class UserMarket {
                     || search.maxAge() > 0 && player.age() > search.maxAge()
                     || !name.isEmpty() && !player.player().name().toLowerCase().contains(name)
                     || search.role() != null && Role.of(player.player()) != search.role()
-                    || !search.wants(player.player())) {
+                    || !search.wants(player.player())
+                    || search.interest() != null && !Scouting.impression(career, book, player.id(), me)
+                    .atLeast(search.interest())) {
                 continue;
             }
             found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(player.player())));

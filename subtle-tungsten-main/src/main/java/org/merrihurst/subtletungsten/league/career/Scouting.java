@@ -32,7 +32,7 @@ public final class Scouting {
     }
 
     /**
-     * What a scout reports of a player's interest in joining.
+     * What a scout reports of a player's interest in joining, declared keenest first, which {@link #atLeast} relies on.
      */
     public enum Interest {
         KEEN("Keen"), MIGHT_LISTEN("Might listen"), UNLIKELY("Unlikely");
@@ -48,6 +48,13 @@ public final class Scouting {
          */
         public String label() {
             return label;
+        }
+
+        /**
+         * @return whether this is as keen as {@code least} or keener
+         */
+        public boolean atLeast(Interest least) {
+            return compareTo(least) <= 0;
         }
     }
 

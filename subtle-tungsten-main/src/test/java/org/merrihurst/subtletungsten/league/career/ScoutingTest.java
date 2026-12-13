@@ -82,6 +82,13 @@ class ScoutingTest {
     }
 
     @Test
+    void aKeenPlayerIsKeenerThanOneWhoMightListen() {
+        assertTrue(Scouting.Interest.KEEN.atLeast(Scouting.Interest.MIGHT_LISTEN));
+        assertTrue(Scouting.Interest.MIGHT_LISTEN.atLeast(Scouting.Interest.MIGHT_LISTEN));
+        assertFalse(Scouting.Interest.UNLIKELY.atLeast(Scouting.Interest.MIGHT_LISTEN));
+    }
+
+    @Test
     void everyoneIsKeenOnTheTopDivision() {
         MarketBook book = book(career);
         int top = clubIn(1);
