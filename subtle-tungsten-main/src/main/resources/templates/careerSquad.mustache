@@ -6,7 +6,7 @@
 </head>
 <body>
 {{> partials/header}}
-<main class="container st-container">
+<main class="container st-container st-career">
     {{> partials/careerNav}}
     <div class="vstack gap-4">
         <section class="card">
@@ -26,7 +26,7 @@
                         <tbody>
                         {{#players}}
                         <tr{{#unavailable}} class="text-body-secondary"{{/unavailable}}>
-                            <td><a href="/career/squad/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}{{#borrowed}} <span class="badge text-bg-info">Loan</span>{{/borrowed}}</td>
+                            <td class="text-nowrap"><a href="/career/squad/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}{{#borrowed}} <span class="badge text-bg-info">Loan</span>{{/borrowed}}</td>
                             <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{form}}</td><td>{{tiredness}}</td><td>{{risk}}</td><td>{{status}}</td>
                             <td>{{contract}}{{#expiring}} <span class="badge text-bg-warning">Expires</span>{{/expiring}}</td>
                             <td class="text-end">{{matches}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{wickets}}</td>
