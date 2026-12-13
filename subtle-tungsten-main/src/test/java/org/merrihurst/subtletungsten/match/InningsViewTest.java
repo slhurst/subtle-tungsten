@@ -487,4 +487,26 @@ class InningsViewTest {
         assertEquals("Custom", FieldViews.view(new FieldSetting(moved, null), nobody,
                 BattingHand.RIGHT).label());
     }
+
+    @Test
+    void theNextFieldSaysWhatTheStrikerMakesOfIt() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TEST).overs(10).inProgress().build();
+        Player bowler = innings.getBowlingTeam().players().getLast();
+        Player striker = innings.nextStriker();
+        FieldSetting defensive = new FieldSetting(FieldPreset.DEFENSIVE.field(InningsPhase.NONE,
+                bowler.bowlingAttributes().style()), FieldPreset.DEFENSIVE);
+        assertEquals(striker.name() + " is working the singles against the spread field",
+                InningsView.view(innings, defensive, bowler).reading());
+        FieldSetting standard = new FieldSetting(FieldPreset.STANDARD.field(InningsPhase.NONE,
+                bowler.bowlingAttributes().style()), FieldPreset.STANDARD);
+        assertNull(InningsView.view(innings, standard, bowler).reading());
+        assertNull(FieldViews.reading(innings, defensive, bowler, null), "nobody is in to read it");
+    }
+
+    @Test
+    void aBallsFieldSaysNothingOfWhatWasMadeOfIt() {
+        Field field = FieldPreset.DEFENSIVE.field(InningsPhase.NONE, BowlingStyle.FAST);
+        assertNull(FieldViews.view(new FieldSetting(field, FieldPreset.DEFENSIVE),
+                new FieldPlacement(field, java.util.Map.of()), BattingHand.RIGHT).reading());
+    }
 }

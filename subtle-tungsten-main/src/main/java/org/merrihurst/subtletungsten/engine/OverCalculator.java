@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -130,7 +131,8 @@ public class OverCalculator {
             if (conditions.landingOn() != null) {
                 trajectory = trajectory(delivery, conditions);
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
-                towards = strokeplay.aim(trajectory, striker, bowler);
+                towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),
+                        delivery.reading());
                 delivery = delivery.withLanding(new Landing.Pitched(trajectory,
                         conditions.landingOn().at(conditions.end(), trajectory.landed()))).withTowards(towards);
             }
@@ -347,7 +349,19 @@ public class OverCalculator {
             double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
-                    ground);
+                    ground, reading(batter, bowler));
+        }
+
+        /**
+         * @return what the batter makes of the field. The standard field is the usual one, so there's nothing in it
+         * to read
+         */
+        private FieldReading reading(PlayerMind batter, Player bowler) {
+            return switch (field) {
+                case FieldEffect.Standard _ -> FieldReading.NONE;
+                case FieldEffect.Placed(Field placed) -> batter.read(placed,
+                        FieldPreset.STANDARD.field(phase, bowler.bowlingAttributes().style()), matchType);
+            };
         }
 
         public Conditions {

@@ -262,7 +262,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * way; the keeping decides how many byes get through (see {@link BallOdds#byeFactor}); the batter's state how set,
      * tired and nervous they are (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)}); the pressure shifts
      * the chance of a wicket (see {@link BallOdds#underPressure}); the weather shifts the bowler's rating (see
-     * {@link #weatherRating}); the phase and the field scale the odds, the field by where the landing sends shots (see
+     * {@link #weatherRating}); how the batter reads the field scales their approach (see
+     * {@link BallOdds.Approach#of(org.merrihurst.subtletungsten.model.field.FieldReading, BattingAttributes)});
+     * the phase and the field scale the odds, the field by where the landing sends shots (see
      * {@link FieldOdds}); and the landing says how the pitch played and what else the ball did (see
      * {@link LandingEffect}).
      */
@@ -298,7 +300,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge();
 
         BallOdds.Approach chosen = odds.underPressure(
-                odds.whenFaced(BallOdds.Approach.of(aggression, batting), delivery.batterState()), delivery.pressure());
+                odds.whenFaced(BallOdds.Approach.of(aggression, batting)
+                        .times(BallOdds.Approach.of(delivery.reading(), batting)), delivery.batterState()),
+                delivery.pressure());
         BallOdds.Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))

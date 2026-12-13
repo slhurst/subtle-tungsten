@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -213,6 +214,51 @@ class BallOddsTest {
         assertEquals(BallOdds.Approach.of(BattingAggression.ATTACK, 90), BallOdds.Approach.of(BattingAggression.ATTACK, batting));
         assertEquals(BallOdds.Approach.of(BattingAggression.DEFEND, 10), BallOdds.Approach.of(BattingAggression.DEFEND, batting));
         assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, batting));
+    }
+
+    @Test
+    void readingNothingInTheFieldChangesNothing() {
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, 0));
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, 100));
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 70);
+        assertEquals(attack, attack.times(BallOdds.Approach.of(FieldReading.NONE, 70)));
+    }
+
+    @Test
+    void eachReadingOfTheFieldGivesSomethingUpForWhatItGains() {
+        for (int ability : new int[]{0, 100}) {
+            BallOdds.Approach singles = BallOdds.Approach.of(FieldReading.WORK_SINGLES, ability);
+            assertTrue(singles.scoringFactor() > 1 && singles.boundaryFactor() < 1 && singles.wicketFactor() <= 1);
+            BallOdds.Approach overTheTop = BallOdds.Approach.of(FieldReading.TAKE_ON, ability);
+            assertTrue(overTheTop.boundaryFactor() > 1 && overTheTop.wicketFactor() > 1);
+            BallOdds.Approach softHands = BallOdds.Approach.of(FieldReading.SOFT_HANDS, ability);
+            assertTrue(softHands.wicketFactor() < 1 && softHands.scoringFactor() < 1 && softHands.boundaryFactor() < 1);
+        }
+    }
+
+    @Test
+    void betterBattersReadTheFieldToMoreEffect() {
+        assertTrue(BallOdds.Approach.of(FieldReading.WORK_SINGLES, 100).scoringFactor()
+                > BallOdds.Approach.of(FieldReading.WORK_SINGLES, 0).scoringFactor());
+        assertTrue(BallOdds.Approach.of(FieldReading.TAKE_ON, 100).wicketFactor()
+                < BallOdds.Approach.of(FieldReading.TAKE_ON, 0).wicketFactor());
+        assertTrue(BallOdds.Approach.of(FieldReading.TAKE_ON, 100).boundaryFactor()
+                > BallOdds.Approach.of(FieldReading.TAKE_ON, 0).boundaryFactor());
+        assertTrue(BallOdds.Approach.of(FieldReading.SOFT_HANDS, 100).wicketFactor()
+                < BallOdds.Approach.of(FieldReading.SOFT_HANDS, 0).wicketFactor());
+        assertEquals(BallOdds.Approach.of(FieldReading.TAKE_ON, 100), BallOdds.Approach.of(FieldReading.TAKE_ON, 150),
+                "abilities outside 0-100 are clamped");
+    }
+
+    @Test
+    void eachReadingUsesTheAbilityItAsksFor() {
+        BattingAttributes batting = new BattingAttributes(50, 50, 50, 90, 10, BattingHand.RIGHT, 70, 50, 50);
+        assertEquals(BallOdds.Approach.of(FieldReading.WORK_SINGLES, 70),
+                BallOdds.Approach.of(FieldReading.WORK_SINGLES, batting));
+        assertEquals(BallOdds.Approach.of(FieldReading.TAKE_ON, 90), BallOdds.Approach.of(FieldReading.TAKE_ON, batting));
+        assertEquals(BallOdds.Approach.of(FieldReading.SOFT_HANDS, 10),
+                BallOdds.Approach.of(FieldReading.SOFT_HANDS, batting));
+        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, batting));
     }
 
     /** Scaling the boundaries' share leaves the other outcomes in the same proportions to each other */

@@ -231,6 +231,7 @@ class InningsTest {
         assertEquals(13, innings.ballsFaced(striker, current));
         assertEquals(1, innings.ballsFaced(nonStriker, current));
         assertEquals(0, innings.ballsFaced(batting.players().get(2), current));
+        assertEquals(12, innings.ballsFaced(striker, null), "between overs only the finished ones count");
     }
 
     @Test

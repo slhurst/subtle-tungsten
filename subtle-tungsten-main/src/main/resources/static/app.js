@@ -351,7 +351,9 @@ function updateState(newState, catchingUp, showStoppage) {
         // Setting the field mustn't undo the user's choice of who bowls next
         bowlerPicker.render(newState.controls, /^\/match\/(field|keepField)$/.test(lastDestination));
         // Between overs the user may have someone else in mind to bowl, whose field is the one to show
-        $(document).trigger("fieldShown", [fieldPresets.render(newState.fieldControls) || newState.field]);
+        var field = fieldPresets.render(newState.fieldControls) || newState.field;
+        $(document).trigger("fieldShown", [field]);
+        showReading(field);
         updateBatting(newState);
         updateReviews(newState.reviews);
         // During a break the scoreboard keeps showing the day being played; it moves on when play resumes
@@ -384,6 +386,12 @@ function atCrease(state, role) {
         name: state[role], hand: state[role + "Hand"], score: state[role + "Score"],
         ballsFaced: ballsFaced(state.scorecard, state[role]), aggression: state[role + "Aggression"]
     };
+}
+
+// Says what the striker makes of the field for the next ball, as how to play it is their own decision
+function showReading(field) {
+    var reading = field && field.reading;
+    $("#strikerReading").text(reading || "").toggleClass("hidden", !reading);
 }
 
 // A run out can leave either end empty, waiting for the new batter

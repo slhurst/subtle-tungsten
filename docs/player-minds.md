@@ -38,6 +38,7 @@ feature PRs.
 | Bat or bowl first                | `TossChooser`                                             | Toss winner's captain         |
 | When to take the new ball        | `NewBallRule`                                             | Bowling captain               |
 | How set, tired, nervous a batter is | `BatterState`, counted from the scorecard              | The batter's own perception   |
+| How to play the field            | Nobody (added later, `FieldReader`)                       | The batter, `PlayerMind.read` |
 | How tired a bowler is            | `Workload.ratingCost`                                     | The bowler's own perception   |
 | Pressure on the batting side     | `Pressure`, counted from the scorecard                    | Each batter's perception      |
 | Who fields a chance, drops       | `Fielding` (own random stream)                            | Stays as is for now (see later) |

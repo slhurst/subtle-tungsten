@@ -2,18 +2,22 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
 
 /**
- * One player's mind: what they perceive of the innings and the decisions that are theirs to make. For now it only
- * holds what the engine already counted from the scorecard, so a player decides exactly as the engine did for them.
+ * One player's mind: what they perceive of the innings and the decisions that are theirs to make. It holds what the
+ * engine counts from the scorecard, and decides where to bowl and how to read the field from that.
  * <p>
  * A mind lasts no longer than a request, as {@link MatchMinds#of} builds it afresh from the scorecard each time. It
  * never draws a random number, so it can't change which numbers decide the balls.
@@ -64,11 +68,21 @@ public final class PlayerMind {
     }
 
     /**
-     * @return how the player means to bat the next ball. A batter doesn't yet think for themselves, so it's always
-     * what the captain told them
+     * @return how the player means to bat the next ball, which is always what the captain told them. How they play the
+     * field within that is {@link #read}
      */
     public BattingAggression intent() {
         return instruction;
+    }
+
+    /**
+     * What the player makes of the field as a batter, which is their own decision rather than their captain's: how to
+     * play it within what they've been told (see {@link FieldReader}).
+     *
+     * @param standard the standard field for the phase and bowler, which a batter takes as the usual
+     */
+    public FieldReading read(Field field, Field standard, MatchType matchType) {
+        return FieldReader.read(field, standard, matchType, instruction, batterState.ballsFaced());
     }
 
     /**

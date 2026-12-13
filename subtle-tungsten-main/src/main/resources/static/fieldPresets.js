@@ -55,7 +55,9 @@ function createFieldPresets(bowlerPicker, send) {
             });
             // The field on offer follows the choice of bowler
             $("#bowlers").on("change", "input", function () {
-                showField(draw());
+                var field = draw();
+                showField(field);
+                showReading(field);
             });
         },
 

@@ -5,6 +5,8 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.field.Zone;
@@ -42,6 +44,9 @@ public final class Strokeplay {
     /** How far either side of a fielder on the rope a four has to go to get past them. */
     static final int PAST_A_FIELDER = 6;
 
+    /** How many times as often as usual a batter looking for gaps hits into one. */
+    static final int GAP_PULL = 2;
+
     private final Supplier<RandomGenerator> random;
 
     private Strokeplay(Supplier<RandomGenerator> random) {
@@ -64,12 +69,41 @@ public final class Strokeplay {
     }
 
     /**
+     * @param field   the field the ball is bowled to
+     * @param reading what the batter makes of it, which may send them looking for its gaps (see {@link #gaps})
      * @return the zone the batter hits this ball into if they hit it cleanly, more often where its line and length
      * would send it (see {@link ShotZones#shots})
      */
-    Zone aim(Trajectory trajectory, Player batter, Player bowler) {
-        return aim(random.get(), ShotZones.shots(trajectory, batter.battingAttributes().hand(),
-                bowler.bowlingAttributes().speedInMph()));
+    Zone aim(Trajectory trajectory, Player batter, Player bowler, Field field, FieldReading reading) {
+        return aim(random.get(), gaps(ShotZones.shots(trajectory, batter.battingAttributes().hand(),
+                bowler.bowlingAttributes().speedInMph()), field, reading));
+    }
+
+    /**
+     * A batter working the singles looks for zones with nobody in the ring, and one hitting over the top for zones
+     * with nobody on the rope. Either hits {@link #GAP_PULL} times as often as usual into such a gap, which is what
+     * makes a gap worth leaving or closing. Any other reading leaves the weights as they are, so the same numbers
+     * are drawn as without one.
+     *
+     * @param weights how often shots go to each zone, as {@link ShotZones#shots} gives them
+     * @return the weights the batter aims by
+     */
+    static int[] gaps(int[] weights, Field field, FieldReading reading) {
+        Depth open = switch (reading) {
+            case WORK_SINGLES -> Depth.RING;
+            case TAKE_ON -> Depth.DEEP;
+            case NONE, SOFT_HANDS -> null;
+        };
+        if (open == null) {
+            return weights;
+        }
+        int[] aimed = weights.clone();
+        for (Zone zone : Zone.values()) {
+            if (field.count(p -> p.zone() == zone && p.depth() == open) == 0) {
+                aimed[zone.ordinal()] *= GAP_PULL;
+            }
+        }
+        return aimed;
     }
 
     /**
