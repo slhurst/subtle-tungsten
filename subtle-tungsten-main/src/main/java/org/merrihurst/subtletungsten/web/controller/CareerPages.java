@@ -92,6 +92,14 @@ final class CareerPages {
                 : Optional.of(new ModelAndView("redirect:/career"));
     }
 
+    /**
+     * @return how far the career has got, as its pages head themselves with it
+     */
+    static String when(Career career) {
+        return career.week() == 0 ? "Pre-season " + career.season()
+                : "Season " + career.season() + ", week " + career.week();
+    }
+
     static String pounds(long amount) {
         return (amount < 0 ? "-" : "") + "£" + String.format(java.util.Locale.UK, "%,d", Math.abs(amount));
     }

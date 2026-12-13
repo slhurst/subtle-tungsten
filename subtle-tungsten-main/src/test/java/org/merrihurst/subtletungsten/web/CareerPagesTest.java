@@ -47,10 +47,10 @@ class CareerPagesTest {
     @Test
     void aCareerIsStartedLookedAtAndCarriedOn() throws Exception {
         String menu = get("/");
-        assertTrue(menu.contains("href=\"/career\""), "the menu links to careers");
+        assertTrue(menu.contains("href=\"/career/menu\""), "the menu links to careers");
 
         // Without a career, every page sends the browser to start one
-        for (String page : new String[]{"/career", "/career/tables", "/career/fixtures", "/career/cup"}) {
+        for (String page : new String[]{"/career/menu", "/career", "/career/tables", "/career/fixtures", "/career/cup"}) {
             assertTrue(get(page).contains("Start a career"), page);
         }
         assertTrue(get("/career/new").contains("An unknown manager"));
@@ -95,6 +95,10 @@ class CareerPagesTest {
         assertFalse(get("/career/new").contains("name=\"replace\""));
         assertEquals(200, post("/career/new", "name=Sam&club=18&seed=11").statusCode());
         assertTrue(get("/career/new").contains("name=\"replace\""));
+        String choice = get("/career/menu");
+        assertTrue(choice.contains("href=\"/career\"") && choice.contains("href=\"/career/new\""),
+                "the main menu's way into careers offers carrying on or starting again, not the career itself");
+        assertTrue(choice.contains("Pre-season"), choice);
         assertEquals(409, post("/career/new", "name=Sam&club=18&seed=12").statusCode());
         assertEquals(200, post("/career/new", "name=Sam&club=18&seed=12&replace=yes").statusCode());
     }
