@@ -42,9 +42,11 @@ public class CareerTablesController {
 
     /**
      * A row of a table.
+     *
+     * @param deduction whether any points were taken off, since Mustache shows a section for an int even when it's 0
      */
     public record Row(int position, String club, boolean mine, int played, int won, int lost, int tied, int drawn,
-                      int noResult, int fourDayWins, int points, int deducted, String netRunRate) {
+                      int noResult, int fourDayWins, int points, boolean deduction, int deducted, String netRunRate) {
     }
 
     /**
@@ -106,9 +108,9 @@ public class CareerTablesController {
         }
     }
 
-    private static Row row(Standing s, Clubs names, OptionalInt mine) {
+    static Row row(Standing s, Clubs names, OptionalInt mine) {
         return new Row(s.position(), names.club(s.clubId()).name(), mine.isPresent() && mine.getAsInt() == s.clubId(),
                 s.played(), s.won(), s.lost(), s.tied(), s.drawn(), s.noResult(), s.fourDayWins(), s.points(),
-                s.deducted(), s.netRunRate() == null ? "" : String.format("%+.2f", s.netRunRate()));
+                s.deducted() != 0, s.deducted(), s.netRunRate() == null ? "" : String.format("%+.2f", s.netRunRate()));
     }
 }
