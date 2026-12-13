@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.Form;
-import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
@@ -69,10 +68,14 @@ public class MatchSetup {
      * balls.
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
+        return createMatch(clientId, playerTeam, oppositionTeam, type, Venue.NEUTRAL);
+    }
+
+    private Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type, Venue venue) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
-                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random),
-                PitchPreparation.draw(random));
+                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
+                MatchFitness.NONE, venue.ground());
         matches.save(clientId, match.id());
         return match;
     }
@@ -91,25 +94,36 @@ public class MatchSetup {
      * @return the match the form started
      */
     public Match createMatch(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type) {
+        return createMatch(clientId, formToken, playerTeam, oppositionTeam, type, Venue.NEUTRAL);
+    }
+
+    /**
+     * As {@link #createMatch(UUID, UUID, Team, Team, MatchType)}, at a ground the form chose. A form resubmitted with
+     * another ground before the toss moves the match there, with the pitch that ground prepares.
+     *
+     * @param venue where it's played
+     */
+    public Match createMatch(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
+                             Venue venue) {
         if (formToken == null) {
-            return createMatch(clientId, playerTeam, oppositionTeam, type);
+            return createMatch(clientId, playerTeam, oppositionTeam, type, venue);
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Team formedPlayer = Form.drawFor(playerTeam, random);
         Team formedOpposition = Form.drawFor(oppositionTeam, random);
-        Conditions conditions = conditions(formToken, type);
+        Conditions conditions = conditions(formToken, type, venue);
         MatchWeather weather = conditions.weather();
         PitchSurface surface = conditions.surface();
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
-                weather, surface);
+                weather, surface, MatchFitness.NONE, venue.ground());
         // A match this call has just created already has these teams. One the form started earlier is changed here,
         // in one atomic step, so that it can't change once a toss has got in first. Like the form, its weather and
-        // pitch are taken afresh, as the format may have changed
+        // pitch are taken afresh, as the format or the ground may have changed
         Match updated = matchRepository.update(clientId, match.id(),
-                current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type)
+                current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type, venue)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather, surface, current.fitness(), current.ground()));
+                        weather, surface, current.fitness(), venue.ground()));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -129,12 +143,22 @@ public class MatchSetup {
      * @param formToken identifies the form
      */
     public Conditions conditions(UUID formToken, MatchType type) {
+        return conditions(formToken, type, Venue.NEUTRAL);
+    }
+
+    /**
+     * As {@link #conditions(UUID, MatchType)}, at a ground the form chose: its pitch leans the ground's way, and at the
+     * neutral ground it's drawn just as it was before a ground could be chosen. The weather is the same wherever it is.
+     *
+     * @param venue where the match will be played
+     */
+    public Conditions conditions(UUID formToken, MatchType type, Venue venue) {
         // Mixed, so that tokens that differ little still draw differently
         SplittableRandom random = new SplittableRandom(new SplittableRandom(formToken.getMostSignificantBits())
                 .nextLong() ^ formToken.getLeastSignificantBits());
         // Each from its own generator, so that drawing more of the weather doesn't change the pitch
         SplittableRandom pitch = random.split();
-        return new Conditions(drawWeather(type, random.split()), PitchPreparation.draw(pitch));
+        return new Conditions(drawWeather(type, random.split()), venue.prepare(pitch));
     }
 
     /**
@@ -173,6 +197,14 @@ public class MatchSetup {
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type) {
         return match.type() == type && sameXi(match.playerTeam(), playerTeam)
                 && sameXi(match.opposingTeam(), oppositionTeam);
+    }
+
+    /**
+     * @return whether the match is between these XIs, in this format, at this ground
+     */
+    public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type,
+                                      Venue venue) {
+        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground());
     }
 
     private static boolean sameXi(Team one, Team other) {

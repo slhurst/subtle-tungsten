@@ -161,6 +161,20 @@ class CareerOccasionsTest {
     }
 
     @Test
+    void aMatchOfItsOwnAtAClubsGroundIsDressedWithItsStands() {
+        Played played = playFirst(weekOne);
+        Ground tamar = Worlds.CLUBS.ground(6);
+        Match atTamar = played.match().withGround(new MatchGround(tamar.name(), Boundary.round(tamar.boundaryMetres()),
+                OptionalLong.empty()));
+
+        Occasion occasion = occasions.of(UUID.randomUUID(), atTamar);
+
+        assertEquals(tamar.boundaryMetres(), occasion.boundaryM());
+        assertEquals(tamar.stands().size(), occasion.ground().stands().size());
+        assertEquals(0.5, occasion.ground().crowd().homeShare());
+    }
+
+    @Test
     void theCrowdIsTheFixturesInTheClubsColours() {
         Played played = playFirst(weekOne);
         Fixture fixture = played.fixture();

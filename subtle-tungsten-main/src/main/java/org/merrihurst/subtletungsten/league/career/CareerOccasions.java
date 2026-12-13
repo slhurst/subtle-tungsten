@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.match.Occasions;
+import org.merrihurst.subtletungsten.match.StandaloneGrounds;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -58,10 +59,12 @@ public class CareerOccasions implements Occasions {
 
     private final CareerRepository careers;
     private final ClubRepository clubs;
+    private final StandaloneGrounds standalone;
 
     public CareerOccasions(CareerRepository careers, ClubRepository clubs) {
         this.careers = careers;
         this.clubs = clubs;
+        this.standalone = new StandaloneGrounds(clubs);
     }
 
     /**
@@ -76,10 +79,18 @@ public class CareerOccasions implements Occasions {
         } catch (CareerStore.CareerStoreException e) {
             // The match can be played without its ground, and whatever next needs the career will say it can't be read
             logger.warn("Couldn't read the career of {} to dress match {}", clientId, match.id(), e);
-            return Occasion.plain(match);
+            return outsideCareer(match);
         }
         // Once the fixture's week has been played the career no longer knows the match, but the match keeps its rope
-        return career.flatMap(c -> of(c, match)).orElseGet(() -> Occasion.plain(match));
+        return career.flatMap(c -> of(c, match)).orElseGet(() -> outsideCareer(match));
+    }
+
+    /**
+     * @return a match the career doesn't know: at one of the clubs' grounds, if it was played at one as a match of its
+     * own, otherwise with nothing known but its rope
+     */
+    private Occasion outsideCareer(Match match) {
+        return standalone.occasion(match).orElseGet(() -> Occasion.plain(match));
     }
 
     /**

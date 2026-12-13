@@ -33,6 +33,10 @@ The ground is saved in format 15, and format 14 matches still load, at the neutr
 knows a match, as with a reel watched after its week, the 3D gets the match's own rope (`Occasion.plain`), but not
 its stands, crowd or stakes, because only the career has those.
 
+Step 5 is done. A match outside a career can be played at any club's ground, chosen on the match form
+(`StandaloneGrounds`, `Venue`), with the pitch drawn from the ground's leaning. The neutral ground stays the default and
+draws its pitch exactly as before. The 3D gets the ground's rope and stands, half full of a neutral crowd.
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home
@@ -244,7 +248,7 @@ match form lists the grounds from `ClubRepository` with their dimensions and lea
    with step 2's report.
 4. **Home advantage.** Hidden patches known at home, the toss reading the type, `HOME_EDGE`, and `ResultOdds`'
    refitted home term. Re-run `EconomyRunner` for the points balance and movement checks.
-5. **Standalone matches at a club's ground.** The ground picker on the match form, the leaning's pitch, and the 3D
+5. **Standalone matches at a club's ground (done).** The ground picker on the match form, the leaning's pitch, and the 3D
    setting.
 6. **Head groundspeople.** `Groundsperson`, generating them, contracts, the pool, hiring and releasing, development and
    retirement, the computer's rule, and the stadium page's list. They have no effect yet.

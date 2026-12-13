@@ -22,6 +22,8 @@ import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.match.InningsView;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
+import org.merrihurst.subtletungsten.match.StandaloneGrounds;
+import org.merrihurst.subtletungsten.match.Venue;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -55,10 +57,11 @@ public class MainController {
     private final Highlights highlights;
     private final Resumption resumption;
     private final SingleMatchMode singleMatches;
+    private final StandaloneGrounds grounds;
 
     public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
                           MatchSetup matchSetup, Highlights highlights, Resumption resumption,
-                          SingleMatchMode singleMatches) {
+                          SingleMatchMode singleMatches, StandaloneGrounds grounds) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
@@ -66,6 +69,7 @@ public class MainController {
         this.highlights = highlights;
         this.resumption = resumption;
         this.singleMatches = singleMatches;
+        this.grounds = grounds;
     }
 
     /**
@@ -126,9 +130,9 @@ public class MainController {
     }
 
     /**
-     * The teams and match types to choose from.
+     * The teams, match types and grounds to choose from.
      */
-    record TeamsPage(List<Squad> teams, MatchType[] matchTypes) {
+    record TeamsPage(List<Squad> teams, MatchType[] matchTypes, List<StandaloneGrounds.Choice> grounds) {
     }
 
     @GetMapping("/teams")
@@ -136,7 +140,8 @@ public class MainController {
         singleMatches.require();
         // Nothing here depends on who's asking, but the forms that follow need the browser to have an id
         clientSession.clientId(request, response);
-        return PageModel.view("teams", new TeamsPage(teamRepository.getAllSquads(), MatchType.values()), model);
+        return PageModel.view("teams", new TeamsPage(teamRepository.getAllSquads(), MatchType.values(),
+                grounds.choices()), model);
     }
 
     /**
@@ -149,8 +154,8 @@ public class MainController {
         clientSession.renew(request, response);
         Fixture fixture = getFixture(body);
         Squad squad = fixture.player();
-        return selectXi(squad, fixture.opposition(), fixture.type(), UUID.randomUUID(),
-                squad.defaultTeam().players().stream().map(Player::name).toList(), null, null, model);
+        return selectXi(fixture, UUID.randomUUID(), squad.defaultTeam().players().stream().map(Player::name).toList(),
+                null, null, model);
     }
 
     /**
@@ -174,14 +179,14 @@ public class MainController {
             playerTeam = playerSquad.pick(picked, keeper);
         } catch (IllegalArgumentException e) {
             // The same form again, so that it shows, and starts, the match with the conditions it showed before
-            return selectXi(playerSquad, oppositionSquad, type, token == null ? UUID.randomUUID() : token, picked,
-                    keeper, e.getMessage(), model);
+            return selectXi(fixture, token == null ? UUID.randomUUID() : token, picked, keeper, e.getMessage(), model);
         }
         UUID clientId = clientSession.clientId(request, response);
         Team oppositionTeam = oppositionSquad.defaultTeam();
-        Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type);
+        Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type, fixture.venue());
         // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
-        String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type) ? "" : "&kept=true";
+        String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type, fixture.venue()) ? ""
+                : "&kept=true";
         return new ModelAndView("redirect:/match?matchId=" + match.id() + kept);
     }
 
@@ -215,15 +220,20 @@ public class MainController {
      * The XI selection page.
      *
      * @param token   identifies the form, so that submitting it twice starts one match
-     * @param outlook the pitch and weather the match will start in, which the token decides
+     * @param groundKey the key of the ground chosen, which the form sends on
+     * @param outlook the ground, pitch and weather the match will start in, which the ground and token decide
      * @param error   why the XI submitted was refused, if it was
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
-                        List<Player> oppositionXi, MatchType type, Outlook outlook, String error) {
+                        List<Player> oppositionXi, MatchType type, String groundKey, Outlook outlook,
+                        String error) {
     }
 
-    private ModelAndView selectXi(Squad squad, Squad opposition, MatchType type, UUID token, List<String> selected,
-                                  String keeper, String error, Map<String, Object> model) {
+    private ModelAndView selectXi(Fixture fixture, UUID token, List<String> selected, String keeper, String error,
+                                  Map<String, Object> model) {
+        Squad squad = fixture.player();
+        Squad opposition = fixture.opposition();
+        MatchType type = fixture.type();
         // The picked players come first, in batting order, then the rest of the squad
         Map<String, Player> byName = squad.players().stream().collect(Collectors.toMap(Player::name, p -> p, (a, b) -> a));
         List<Player> xi = selected.stream().distinct().map(byName::get).filter(Objects::nonNull).toList();
@@ -234,10 +244,11 @@ public class MainController {
                 .map(p -> new SquadPlayer(p, true, p.name().equals(keeping))).toList());
         squad.players().stream().filter(p -> !selected.contains(p.name()))
                 .forEach(p -> rows.add(new SquadPlayer(p, false, false)));
-        MatchSetup.Conditions conditions = matchSetup.conditions(token, type);
+        MatchSetup.Conditions conditions = matchSetup.conditions(token, type, fixture.venue());
         return PageModel.view("selectXI", new SelectXiPage(squad, token, rows, opposition,
-                opposition.defaultTeam().players(), type, Outlook.of(type, conditions.weather(), conditions.surface()),
-                error), model);
+                opposition.defaultTeam().players(), type, fixture.ground(),
+                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground()), error),
+                model);
     }
 
     private Fixture getFixture(TeamsForm form) {
@@ -252,7 +263,10 @@ public class MainController {
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No match type " + form.type());
         }
-        return new Fixture(player, opposition, type);
+        String ground = form.ground() == null ? StandaloneGrounds.NEUTRAL : form.ground();
+        Venue venue = grounds.venue(ground)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No ground " + ground));
+        return new Fixture(player, opposition, type, ground, venue);
     }
 
     private Squad getSquad(String id) {
@@ -532,7 +546,10 @@ public class MainController {
         }
     }
 
-    private record TeamsForm(String team1, String team2, String type) {
+    /**
+     * @param ground the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
+     */
+    private record TeamsForm(String team1, String team2, String type, String ground) {
     }
 
     /**
@@ -541,7 +558,10 @@ public class MainController {
     public record SquadPlayer(Player player, boolean selected, boolean keeping) {
     }
 
-    private record Fixture(Squad player, Squad opposition, MatchType type) {
+    /**
+     * @param ground the key the form named the ground by
+     */
+    private record Fixture(Squad player, Squad opposition, MatchType type, String ground, Venue venue) {
     }
 
     private record TossForm(long matchId, String call) {
