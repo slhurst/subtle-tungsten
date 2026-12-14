@@ -22,8 +22,9 @@ import java.util.Map;
 final class Treasury {
 
     /**
-     * The most ledger entries a computer club keeps. Only the user's club has a ledger worth reading, and a whole
-     * season's entries for seventy clubs would swell every save.
+     * How many seasons of ledger lines the user's club keeps in full; older ones are kept as a total each. A computer
+     * club keeps none, as only the user's club has a ledger worth reading and a whole season's entries for seventy
+     * clubs would swell every save.
      */
     private static final int SEASONS_OF_LEDGER = 2;
 
@@ -98,7 +99,7 @@ final class Treasury {
         money.finances().forEach((clubId, finances) -> {
             Ledger ledger = finances.ledger();
             boolean user = userClub.isPresent() && userClub.getAsInt() == clubId;
-            updated.put(clubId, finances.withLedger(user ? ledger.compact(season - SEASONS_OF_LEDGER + 1)
+            updated.put(clubId, finances.withLedger(user ? ledger.archive(season - SEASONS_OF_LEDGER + 1)
                     : ledger.compact(Integer.MAX_VALUE)));
         });
         return money.withFinances(updated);
