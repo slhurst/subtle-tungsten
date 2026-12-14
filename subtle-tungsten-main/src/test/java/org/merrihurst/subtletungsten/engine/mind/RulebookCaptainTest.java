@@ -46,6 +46,16 @@ class RulebookCaptainTest {
     }
 
     @Test
+    void aCaptainFollowingTheInningsTakesTheNewBallWhenAnyOtherWould() {
+        Captain following = RulebookCaptain.followingTheInnings();
+        for (int overs : new int[]{70, 85, 170}) {
+            Innings innings = innings(batting, bowling, MatchType.TEST).overs(overs).inProgress().build();
+
+            assertEquals(new RulebookCaptain().takeNewBall(innings), following.takeNewBall(innings), overs + " overs");
+        }
+    }
+
+    @Test
     void choosesTheSameBowlerWhenAskedAgain() {
         // InningsView suggests a bowler and the next over then asks for one, so the two must agree
         Innings innings = innings(batting, bowling, MatchType.TEST).overs(25).inProgress().build();
