@@ -155,7 +155,8 @@ of each format.
 
 A four-day match washed out without a ball bowled pays 2, half a draw, since a played draw is earned. A match
 abandoned part-way, once play has started, counts as a draw. Limited-overs matches score as no result, unless the
-second innings has gone far enough for a result on run rate (20 overs in a 50-over match, 5 in a T20).
+second innings has gone far enough for a result (20 overs in a 50-over match, 5 in a T20), judged by the DLS-style par
+score (see `rain.md`).
 
 Ties in the table are broken by:
 
@@ -842,15 +843,15 @@ carried tiredness and whether injuries are on) and gives a `PlayedFixture` (the 
 generators for the toss, the weather, the ground's pitch, injuries and the cup's tie-break are split in that order,
 after the simulator's. `playAll` plays many at once.
 
-The engine only ever delays the start of a limited-overs match, so the washouts and unfinished matches are the
-fixture's own: rain may end one early, and it's then decided on run rate or has no result. A cup tie washed out is
-replayed on the reserve day. Run rate takes no account of wickets.
+Rain can delay a limited-overs match, and in a fixture can also stop it once under way or wash it out. Overs lost
+revise the target (see `rain.md`). A cup tie washed out is replayed on the reserve day. In a revised match, net run
+rate counts the side batting first as scoring one short of the target off the chasing side's overs.
 
 A `FixtureResult` can also be had from a completed `Match`, which is how a fixture the user plays is recorded:
 `FixtureSimulator.resultOf(setup, match)`. The match must be complete and between the setup's two XIs, either of which
 may be the user's. The sides are told apart by their players' names, so they must be unique. Everything in the result
 is worked out from the scorecards, and the days played from the overs and the weather's stoppages. A cup tie the match
-left level is settled by a super over, seeded by the setup. A `Match` has no washouts.
+left level is settled by a super over, seeded by the setup. A washed-out `Match` is complete with no innings.
 
 The user's match is played as the simulation would play it. `CareerEngine.prepareOwn` gives it the setup's
 `MatchFitness` (`FixtureSimulator.fitnessOf`): each player's carried tiredness, which `Workload.of(match)` starts them

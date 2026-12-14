@@ -160,27 +160,27 @@ class FixtureResultOfMatchTest {
     }
 
     @Test
-    void aRainedOffChaseIsJudgedOnRunRate() {
-        Innings first = innings(kent, MatchType.FIFTY_OVER, 200, 5, 50);
-        for (int[] chase : new int[][]{{99, 0}, {100, 1}, {101, 2}}) {
-            Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER)
-                    .runs(chase[0]).overs(25).inProgress().build();
+    void aRevisedTargetCountsForNetRunRate() {
+        Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER).runs(150).overs(30).build();
+        second.setRunsToWin(150);
 
-            Verdict verdict = Verdict.of(match(MatchType.FIFTY_OVER, first, second), kent);
+        SideScore first = Scoring.score(match(MatchType.FIFTY_OVER,
+                innings(kent, MatchType.FIFTY_OVER, 200, 5, 50), second), kent);
 
-            assertEquals(new Outcome[]{Outcome.HOME_WIN, Outcome.TIE, Outcome.AWAY_WIN}[chase[1]], verdict.outcome());
-        }
+        assertEquals(200, first.runs());
+        // 149, one short of the target, off the chase's 30 overs
+        assertEquals(Math.round(200 * 180 / 149f), first.netRunRateBalls());
     }
 
     @Test
-    void aChaseCutShortTooSoonHasNoResult() {
-        Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER).runs(150).overs(19)
-                .inProgress().build();
+    void anUnrevisedChaseLeavesNetRunRateAsItWas() {
+        Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER).runs(150).overs(50).build();
+        second.setRunsToWin(201);
 
-        Verdict verdict = Verdict.of(match(MatchType.FIFTY_OVER,
+        SideScore first = Scoring.score(match(MatchType.FIFTY_OVER,
                 innings(kent, MatchType.FIFTY_OVER, 200, 5, 50), second), kent);
 
-        assertEquals(Outcome.NO_RESULT, verdict.outcome());
+        assertEquals(300, first.netRunRateBalls());
     }
 
     @Test

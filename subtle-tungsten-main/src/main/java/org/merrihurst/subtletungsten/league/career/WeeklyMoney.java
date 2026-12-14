@@ -153,7 +153,9 @@ final class WeeklyMoney implements WeeklyStep {
         int from = type.isMultiDay() ? day * type.getOversPerDay() : 0;
         int length = type.isMultiDay() ? type.getOversPerDay() : type.getMaxOvers();
         int lost = forecast.stoppages().stream()
-                .filter(s -> s.cause() == Stoppage.Cause.RAIN && s.from() >= from && s.from() < from + length)
+                // The public can't know of rain that comes once a limited-overs match is under way
+                .filter(s -> s.cause() == Stoppage.Cause.RAIN && s.from() >= from
+                        && s.from() < from + (type.isMultiDay() ? length : 1))
                 .mapToInt(Stoppage::overs).sum();
         return Math.min(1, (double) lost / length);
     }

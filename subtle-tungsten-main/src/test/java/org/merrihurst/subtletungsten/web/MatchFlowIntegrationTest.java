@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -84,7 +85,7 @@ class MatchFlowIntegrationTest {
 
     /**
      * The coin always lands heads, so a browser that calls heads wins the toss and can bat or bowl as the test needs.
-     * It never rains, so the overs and breaks are the format's.
+     * It never rains, so the overs and breaks are the format's, unless a test asks for a washout.
      */
     @TestConfiguration
     static class HeadsEveryTime {
@@ -94,7 +95,8 @@ class MatchFlowIntegrationTest {
             return new RainForecast() {
                 @Override
                 public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
-                    return weather;
+                    return washout ? weather.withStoppages(List.of(
+                            new Stoppage(Stoppage.Cause.RAIN, 0, type.getMaxOvers()))) : weather;
                 }
             };
         }
@@ -110,6 +112,8 @@ class MatchFlowIntegrationTest {
             };
         }
     }
+
+    private static volatile boolean washout;
 
     private static final Pattern BOWLER_OPTION = Pattern.compile("name=\"bowler\" value=\"([^\"]+)\"");
     private static final Pattern BOWLERS_WICKETS =
@@ -129,6 +133,7 @@ class MatchFlowIntegrationTest {
     @AfterEach
     void disconnect() {
         stompSessions.forEach(StompSession::disconnect);
+        washout = false;
     }
 
     @Test
@@ -167,6 +172,20 @@ class MatchFlowIntegrationTest {
     void loadsBattingHandsFromTheDatabase() {
         assertEquals(BattingHand.LEFT, playerRepository.getPlayerByName("AN Cook").battingAttributes().hand());
         assertEquals(BattingHand.RIGHT, playerRepository.getPlayerByName("JE Root").battingAttributes().hand());
+    }
+
+    @Test
+    void aWashedOutMatchSaysSoAndOffersNoToss() throws Exception {
+        washout = true;
+
+        Browser browser = new Browser();
+        browser.get("/teams");
+
+        String page = browser.startMatch("TWENTY_OVER").body();
+
+        assertTrue(page.contains("Rain has washed the match out without a ball bowled."), page);
+        assertTrue(page.contains("One innings a side of 20 overs"), page);
+        assertFalse(page.contains("Call the toss"), page);
     }
 
     @Test

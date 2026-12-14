@@ -700,10 +700,14 @@ public class MatchService {
      * @return the outcome, which is that the innings is complete if the weather has ended it
      */
     private static OverOutcome afterTimeLost(Match match, Innings innings, OverOutcome outcome) {
-        if (!(outcome instanceof OverOutcome.Bowled) || !match.type().isMultiDay()) {
+        if (!(outcome instanceof OverOutcome.Bowled)) {
             return outcome;
         }
-        innings.cutShort(match.oversAvailableToLatestInnings());
+        if (match.type().isMultiDay()) {
+            innings.cutShort(match.oversAvailableToLatestInnings());
+        } else {
+            match.applyRain();
+        }
         return innings.getStatus() == InningsStatus.COMPLETE ? OverOutcome.COMPLETE : outcome;
     }
 

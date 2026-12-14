@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.model;
 
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -158,5 +159,61 @@ class MatchRainTest {
 
         assertEquals(a, result.winner());
         assertFalse(result.noResult());
+    }
+
+    @Test
+    void equalLossesLeaveTheTargetOneMoreThanTheFirstInnings() {
+        Match match = match(rain(0, 5), first(120, 15));
+
+        assertEquals(121, match.target());
+    }
+
+    @Test
+    void aShortenedChaseHasALowerTargetAndAParScore() {
+        Innings second = chase(30, 6).inProgress().build();
+        Match match = match(rain(26, 6), first(160, 20), second);
+
+        match.applyRain();
+
+        assertEquals(match.target(), second.getRunsToWin());
+        assertTrue(second.getRunsToWin() < 161);
+        assertEquals(14, second.getMaxOvers());
+        assertTrue(match.parScore().getAsInt() < second.getRunsToWin());
+        assertEquals("Rain stopped play", match.currentBreak().title());
+        assertEquals("This innings is now 14 overs long. The target is " + second.getRunsToWin() + ".",
+                match.currentBreak().detail());
+    }
+
+    @Test
+    void aRevisedTargetAlreadyPassedEndsTheChase() {
+        Innings second = chase(150, 10).inProgress().build();
+        Match match = match(rain(30, 9), first(160, 20), second);
+
+        match.applyRain();
+
+        assertEquals(b, match.result().winner());
+    }
+
+    @Test
+    void rainThatLeavesNoChaseEndsTheFirstInnings() {
+        Innings opening = InningsFixtures.innings(a, b, T20).overs(10).inProgress().build();
+        Match match = match(rain(10, 34), opening);
+
+        match.applyRain();
+
+        assertEquals(InningsStatus.COMPLETE, opening.getStatus());
+        assertTrue(match.result().noResult());
+    }
+
+    @Test
+    void anInningsRainHasNotReachedIsLeftAlone() {
+        Innings opening = InningsFixtures.innings(a, b, T20).overs(10).inProgress().build();
+        Match match = match(rain(15, 6), opening);
+
+        match.applyRain();
+
+        assertEquals(20, opening.getMaxOvers());
+        assertNull(match.currentBreak());
+        assertTrue(match.parScore().isEmpty());
     }
 }

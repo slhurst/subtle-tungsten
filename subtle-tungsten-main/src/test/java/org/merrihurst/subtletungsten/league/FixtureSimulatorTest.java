@@ -366,12 +366,12 @@ class FixtureSimulatorTest {
     }
 
     @Test
-    void rainCanLeaveAMatchToBeDecidedOnRunRate() {
+    void rainCanReviseATarget() {
         Match match = first(CompetitionFormat.T20, 0,
-                s -> s.played().result().summary().contains("on run rate")).match();
+                s -> s.played().result().summary().contains("(DLS method)")).match();
 
-        assertFalse(match.isComplete());
-        assertTrue(match.getLatestInnings().getOvers().size() >= 5);
+        assertTrue(match.isComplete());
+        assertNotEquals(match.inningses().getFirst().getRuns() + 1, match.getLatestInnings().getRunsToWin());
     }
 
     @Test
