@@ -25,7 +25,7 @@ public final class SideMinds {
     public SideMinds(Team team, Captain captain, Function<Player, PlayerMind> mind) {
         this.team = Objects.requireNonNull(team, "team");
         this.captain = Objects.requireNonNull(captain, "captain");
-        ImmutableMap.Builder<Player, PlayerMind> builder = ImmutableMap.builder();
+        ImmutableMap.Builder<Player, PlayerMind> builder = ImmutableMap.builderWithExpectedSize(team.players().size());
         for (Player player : team.players()) {
             PlayerMind playerMind = mind.apply(player);
             if (!player.equals(playerMind.player())) {
