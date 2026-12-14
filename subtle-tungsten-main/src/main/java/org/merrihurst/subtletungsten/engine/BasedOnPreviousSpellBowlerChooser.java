@@ -13,7 +13,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -211,12 +211,15 @@ public final class BasedOnPreviousSpellBowlerChooser {
         }
 
         // A bowler who has used up their overs comes off, even part way through a spell
-        List<Player> eligible = team.players().stream()
-                .filter(player -> !player.equals(team.wicketkeeper())
-                        && !player.equals(lastBowlerOtherEnd)
-                        && !unfit.contains(player)
-                        && oversBowled.getOrDefault(player, 0) < maxOversPerBowler)
-                .toList();
+        List<Player> eligible = new ArrayList<>(team.players().size());
+        for (Player player : team.players()) {
+            if (!player.equals(team.wicketkeeper())
+                    && !player.equals(lastBowlerOtherEnd)
+                    && !unfit.contains(player)
+                    && oversBowled.getOrDefault(player, 0) < maxOversPerBowler) {
+                eligible.add(player);
+            }
+        }
         if (eligible.isEmpty() && !unfit.isEmpty()) {
             return choose(team, previousOvers, maxOversPerBowler, stage, batters);
         }
@@ -236,19 +239,29 @@ public final class BasedOnPreviousSpellBowlerChooser {
         List<Player> available = sortByBowling(eligible, stage, batters, tiredness,
                 p -> strengths.applyAsDouble(p)
                         + (p.bowlingAttributes().style().isSpin() ? rough + phasePreference(stage, size) : 0));
-        List<Player> notJustOff = available.stream()
-                .filter(player -> !player.equals(lastBowlerThisEnd) && !player.equals(lastButOneBowlerThisEnd))
-                .toList();
         // If nobody is rested, whoever is expected to bowl best, tiredness and all, comes on. Late in a
         // limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if they've
         // just come off. As the list is best first, that brings on part-timers in order of rating. Someone is always
         // left: ten non-keepers allowed a fifth of the overs each could bowl twice as many as there are
-        return notJustOff.stream()
-                .filter(player -> tiredness.get(player).spell() <= RESTED_AT)
-                .findFirst()
-                .or(() -> notJustOff.stream().findFirst())
-                .or(() -> available.stream().findFirst())
-                .orElseThrow(() -> new IllegalStateException("Nobody in " + team.name() + " can bowl the next over"));
+        Player bestNotJustOff = null;
+        for (Player player : available) {
+            if (player.equals(lastBowlerThisEnd) || player.equals(lastButOneBowlerThisEnd)) {
+                continue;
+            }
+            if (tiredness.get(player).spell() <= RESTED_AT) {
+                return player;
+            }
+            if (bestNotJustOff == null) {
+                bestNotJustOff = player;
+            }
+        }
+        if (bestNotJustOff != null) {
+            return bestNotJustOff;
+        }
+        if (available.isEmpty()) {
+            throw new IllegalStateException("Nobody in " + team.name() + " can bowl the next over");
+        }
+        return available.getFirst();
     }
 
     /**
@@ -289,7 +302,9 @@ public final class BasedOnPreviousSpellBowlerChooser {
     private static long wicketsInSpell(ImmutableList<Over> previousOvers, Player bowler) {
         long wickets = 0;
         for (int i = previousOvers.size() - 2; i >= 0 && previousOvers.get(i).bowler().equals(bowler); i -= 2) {
-            wickets += previousOvers.get(i).ballResults().stream().filter(BallResult::wicket).count();
+            for (BallResult ball : previousOvers.get(i).ballResults()) {
+                wickets += ball.wicket() ? 1 : 0;
+            }
         }
         return wickets;
     }
@@ -301,9 +316,23 @@ public final class BasedOnPreviousSpellBowlerChooser {
     private static List<Player> sortByBowling(List<Player> players, MatchStage stage, List<Player> batters,
                                               Map<Player, Workload.Tiredness> tiredness,
                                               ToDoubleFunction<Player> strengths) {
-        Comparator<Player> bestFirst = Comparator.comparingDouble((Player p) -> expectedRating(p, stage, batters)
-                + strengths.applyAsDouble(p) - Workload.ratingCost(tiredness.get(p).total())).reversed();
-        return players.stream().sorted(bestFirst).toList();
+        // Each is rated once and put in behind those rated as highly, where a comparator rated two for every comparison
+        Player[] sorted = new Player[players.size()];
+        double[] ratings = new double[players.size()];
+        for (int placed = 0; placed < sorted.length; placed++) {
+            Player player = players.get(placed);
+            double rating = expectedRating(player, stage, batters) + strengths.applyAsDouble(player)
+                    - Workload.ratingCost(tiredness.get(player).total());
+            int at = placed;
+            while (at > 0 && Double.compare(rating, ratings[at - 1]) > 0) {
+                sorted[at] = sorted[at - 1];
+                ratings[at] = ratings[at - 1];
+                at--;
+            }
+            sorted[at] = player;
+            ratings[at] = rating;
+        }
+        return List.of(sorted);
     }
 
     /**
