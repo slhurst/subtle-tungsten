@@ -56,7 +56,8 @@ public final class EconomyRunner {
     private static final int DEFAULT_SEASONS = 20;
     private static final int DEFAULT_CAREERS = 4;
     private static final long FIRST_SEED = 1000;
-    private static final int KENT = 18;
+    /** The club a headless career is founded at, by its id in {@code clubs.sql}, which never changes. */
+    static final int KENT = 18;
 
     /**
      * What a club's ledger counts as earned, as opposed to borrowed or got by selling a player.
@@ -87,7 +88,7 @@ public final class EconomyRunner {
         System.out.print(new EconomyReport(played).render());
     }
 
-    private static CareerEngine engine() {
+    static CareerEngine engine() {
         ClubRepository clubs;
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);
