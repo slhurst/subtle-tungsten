@@ -118,6 +118,14 @@ public class CareerService {
                 .anyMatch(o -> !o.isSimulated() && o.matchId() == matchId);
     }
 
+    /**
+     * @return whether other clubs' results for the client's week are still being played, so that a page may be missing
+     * some. Ask before reading the career, so that results arriving in between aren't missed without saying so
+     */
+    public boolean othersPending(UUID clientId) {
+        return ahead.running(clientId);
+    }
+
     public boolean unsaved(UUID clientId) {
         return careers.unsaved(clientId);
     }

@@ -50,10 +50,20 @@ class CareerTablesControllerTest {
         assertEquals(1, page.split("Points deducted", -1).length - 1, page);
     }
 
+    @Test
+    void thePageSaysWhenResultsAreStillComingIn() {
+        assertTrue(render(Map.of("othersPending", true)).contains("Results still coming in"));
+        assertFalse(render(Map.of("othersPending", false)).contains("Results still coming in"));
+    }
+
     private static String render(List<CareerTablesController.Row> rows) {
+        return render(Map.of("title", "Division One", "rows", rows));
+    }
+
+    private static String render(Map<String, Object> model) {
         Mustache.Compiler compiler = Mustache.compiler().defaultValue("")
                 .withLoader(CareerTablesControllerTest::template);
-        return compiler.loadTemplate("careerTables").execute(Map.of("title", "Division One", "rows", rows));
+        return compiler.loadTemplate("careerTables").execute(model);
     }
 
     private static Reader template(String name) {

@@ -66,7 +66,8 @@ public class CareerFixturesController {
      * A week's fixtures, with the way to the weeks either side, and the user's own for the season.
      */
     record FixturesPage(CareerPages.Menu menu, int shownWeek, int previousWeek, int nextWeek, boolean hasPrevious,
-                boolean hasNext, List<Line> weekLines, List<OwnLine> ownLines, boolean anyOwn) {
+                boolean hasNext, List<Line> weekLines, List<OwnLine> ownLines, boolean anyOwn,
+                boolean othersPending) {
     }
 
     @GetMapping("/career/fixtures")
@@ -90,7 +91,8 @@ public class CareerFixturesController {
         List<OwnLine> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
                 .map(f -> own(career, f, crowded(line(f, names, results, mine), crowds.get(f.id())))).toList();
         return PageModel.view("careerFixtures", new FixturesPage(CareerPages.menu(CareerPages.Page.FIXTURES, career), shown,
-                shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines, own, !own.isEmpty()));
+                shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines, own, !own.isEmpty(),
+                visit.othersPending()));
     }
 
     private static OwnLine own(Career career, Fixture fixture, Line line) {
