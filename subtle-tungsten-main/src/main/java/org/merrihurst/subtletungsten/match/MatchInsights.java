@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ball.BallCondition;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalInt;
 
 /**
  * Works out the {@link MatchInsight} for the latest innings of a match. Like {@link InningsView}, it reads a mutable
@@ -92,13 +94,31 @@ final class MatchInsights {
      */
     private static String timeLost(Match match) {
         int lost = match.oversLostToWeather();
+        if (!match.type().isMultiDay()) {
+            return rain(match, lost);
+        }
         if (lost == 0) {
             return "";
         }
-        if (!match.type().isMultiDay()) {
-            return " Rain delayed the start, so each side has " + match.oversPerInnings() + " overs.";
-        }
         return " Stoppages for the weather have cost " + lost + (lost == 1 ? " over" : " overs") + " so far.";
+    }
+
+    /**
+     * @return as {@link #timeLost}, for a limited-overs match, with the par score of a chase rain might yet stop
+     */
+    private static String rain(Match match, int lost) {
+        String cost = "";
+        if (lost > 0) {
+            boolean delayedOnly = match.weather().stoppages().stream()
+                    .noneMatch(s -> s.from() > 0 && s.from() <= match.oversBowled());
+            cost = delayedOnly ? " Rain delayed the start, so each side has " + match.oversPerInnings() + " overs."
+                    : " Rain has cut this innings to " + match.getLatestInnings().getMaxOvers() + " overs.";
+        }
+        OptionalInt par = match.parScore();
+        if (par.isPresent() && match.weather().skyOn(1) != Weather.Sky.CLEAR) {
+            cost += " The par score (DLS method) is " + par.getAsInt() + ".";
+        }
+        return cost;
     }
 
     /**

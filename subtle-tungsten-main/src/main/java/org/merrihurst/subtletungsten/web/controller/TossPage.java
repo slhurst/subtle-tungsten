@@ -22,23 +22,26 @@ final class TossPage {
      *
      * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
      * @param delay       how much play rain has cost before the start, if it has
+     * @param abandoned   that rain has washed the match out before a ball, if it has, so there's no toss to make
      * @param kept        whether the XI selection was resubmitted with changes the match is too far along to take
      * @param toss        how the toss went, if the coin has been tossed
      * @param elsewhere   whether the page was sent here because the match was played on without it
      */
     record Page(String saveWarning, String playerTeam, String oppositionTeam, long playerTeamId,
                 long oppositionTeamId, long matchId, String format, String formatDetail, String forecast,
-                String delay, List<XiPlayer> playerXi, List<XiPlayer> oppositionXi, boolean kept,
+                String delay, String abandoned, List<XiPlayer> playerXi, List<XiPlayer> oppositionXi, boolean kept,
                 MainController.TossResult toss, boolean elsewhere) {
     }
 
     static Page of(Match match, boolean kept, String saveWarning, boolean elsewhere) {
-        int lost = match.oversLostToWeather();
+        boolean washedOut = match.inningses().isEmpty() && match.isComplete();
+        int lost = washedOut ? 0 : match.oversLostToWeather();
         String delay = lost > 0 ? "Rain has delayed the start: " + (match.type().isMultiDay()
                 ? "the match has lost " : "each side has lost ") + lost + (lost == 1 ? " over." : " overs.") : null;
         return new Page(saveWarning, match.playerTeam().name(), match.opposingTeam().name(), match.playerTeam().id(),
                 match.opposingTeam().id(), match.id(), match.type().getLabel(), describe(match),
                 WeatherCondition.forecast(match.weather()) + PitchCondition.report(match.surface().type()), delay,
+                washedOut ? "Rain has washed the match out without a ball bowled." : null,
                 xi(match.playerTeam()), xi(match.opposingTeam()),
                 // Only a tossed match keeps its XIs, whatever the address says
                 kept && match.toss() != null,
@@ -62,6 +65,7 @@ final class TossPage {
         if (type.isMultiDay()) {
             return "Two innings a side over " + type.getDays() + " days of " + type.getOversPerDay() + " overs" + at;
         }
-        return "One innings a side of " + match.oversPerInnings() + " overs" + at;
+        int overs = match.isComplete() && match.inningses().isEmpty() ? type.getMaxOvers() : match.oversPerInnings();
+        return "One innings a side of " + overs + " overs" + at;
     }
 }

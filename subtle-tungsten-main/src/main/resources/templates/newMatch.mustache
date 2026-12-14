@@ -31,6 +31,11 @@
                     <div class="h4 mb-0">{{oppositionTeam}}</div>
                 </div>
             </div>
+            {{#abandoned}}
+            <p id="abandoned" class="lead mb-3" role="status">{{abandoned}}</p>
+            <a class="btn btn-primary btn-lg px-4" href="/career">Back to the career</a>
+            {{/abandoned}}
+            {{^abandoned}}
             {{! The message below says how the coin came down, so the picture of it is only for the eyes }}
             <div id="coin" class="toss-coin mx-auto mb-3" aria-hidden="true">{{#toss}}{{landed}}{{/toss}}{{^toss}}?{{/toss}}</div>
             <div id="call"{{#toss}} class="hidden"{{/toss}}>
@@ -54,6 +59,7 @@
                 </div>
                 <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4 hidden">Start the innings</button>
             </div>
+            {{/abandoned}}
         </div>
     </div>
     <div class="row g-4 mb-4">

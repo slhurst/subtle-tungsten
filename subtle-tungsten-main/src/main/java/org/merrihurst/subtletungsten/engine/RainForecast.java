@@ -16,9 +16,9 @@ import java.util.random.RandomGenerator;
  * the players on.
  * <p>
  * Clear days are never interrupted. In a multi-day match, each cloudy or overcast day may see a spell of rain, starting
- * at any time and lasting up to the rest of the day, and may close early for bad light. A limited-overs match is only
- * delayed by rain before it starts, and then each side loses the same number of overs, so no target needs revising. It
- * always leaves each side enough overs for a result.
+ * at any time and lasting up to the rest of the day, and may close early for bad light. A limited-overs match may be
+ * delayed by rain before it starts, and then each side loses the same number of overs, leaving each enough for a
+ * result. A league or cup fixture may also be stopped once under way (see {@link #addInPlay}).
  */
 @Component
 public class RainForecast {
@@ -44,6 +44,64 @@ public class RainForecast {
      */
     static final double CLOUDY_DELAY = 0.1;
     static final double OVERCAST_DELAY = 0.3;
+
+    /**
+     * The chance of rain ending a league or cup fixture early in a limited-overs format under a cloudy sky, and under an
+     * overcast one.
+     */
+    static final double CLOUDY_END = 0.04;
+    static final double OVERCAST_END = 0.15;
+
+    /**
+     * How often that rain washes the fixture out without a ball bowled.
+     */
+    static final double WASHOUT = 0.3;
+
+    /**
+     * The chance that rain which doesn't end a limited-overs fixture still stops play for a while, under a cloudy sky
+     * and under an overcast one.
+     */
+    static final double CLOUDY_INTERRUPTION = 0.06;
+    static final double OVERCAST_INTERRUPTION = 0.2;
+
+    /**
+     * Adds the rain that stops a limited-overs fixture once it's under way, or washes it out, to weather that already
+     * has its delayed start from {@link #addTo}. Only league and cup fixtures have it: a friendly is always played to
+     * a result. A multi-day fixture's weather is left as it is, without drawing anything.
+     * <p>
+     * A stoppage's {@code from} is the overs bowled in the match when it comes, so it can't come before as many as the
+     * delayed start lost.
+     */
+    public MatchWeather addInPlay(MatchWeather weather, MatchType type, RandomGenerator random) {
+        if (type.isMultiDay()) {
+            return weather;
+        }
+        Weather.Sky sky = weather.skyOn(1);
+        if (sky == Weather.Sky.CLEAR) {
+            return weather;
+        }
+        boolean overcast = sky == Weather.Sky.OVERCAST;
+        int delayed = weather.stoppages().stream().mapToInt(Stoppage::overs).sum();
+        int overs = type.getMaxOvers() - delayed;
+        List<Stoppage> stoppages = new ArrayList<>(weather.stoppages());
+        if (random.nextDouble() < (overcast ? OVERCAST_END : CLOUDY_END)) {
+            if (random.nextDouble() < WASHOUT) {
+                return weather.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 0, type.getMaxOvers())));
+            }
+            int from = 1 + random.nextInt(2 * overs - 1);
+            if (from >= delayed) {
+                stoppages.add(new Stoppage(Stoppage.Cause.RAIN, from, 2 * type.getMaxOvers()));
+            }
+        } else if (random.nextDouble() < (overcast ? OVERCAST_INTERRUPTION : CLOUDY_INTERRUPTION)) {
+            int from = 1 + random.nextInt(2 * overs - 1);
+            // Squared, as with a delay, so short stoppages are much commoner than long ones
+            double length = random.nextDouble();
+            if (from >= delayed) {
+                stoppages.add(new Stoppage(Stoppage.Cause.RAIN, from, 1 + (int) (length * length * overs)));
+            }
+        }
+        return weather.withStoppages(stoppages);
+    }
 
     /**
      * @return the weather with the match's stoppages drawn for it

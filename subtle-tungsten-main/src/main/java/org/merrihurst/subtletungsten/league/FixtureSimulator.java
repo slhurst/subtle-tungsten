@@ -125,8 +125,12 @@ public class FixtureSimulator {
      * @return the weather of a fixture of this format and seed at a ground kept this well, as {@link #play} has it
      */
     public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, int seed) {
-        SplittableRandom weather = Splits.of(seed).weather();
-        return keeping.weather(rainForecast.addTo(WeatherForecast.draw(type, weather), type, weather));
+        return draw(type, keeping, Splits.of(seed).weather());
+    }
+
+    private MatchWeather draw(MatchType type, Groundkeeping keeping, SplittableRandom random) {
+        MatchWeather delayed = rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
+        return keeping.weather(rainForecast.addInPlay(delayed, type, random));
     }
 
     /**
@@ -359,13 +363,11 @@ public class FixtureSimulator {
         }
 
         /**
-         * @return the match, which is complete unless rain ended it first
+         * @return the match, which is complete
          */
         private Match play() {
             boolean weatherCounts = setup.influences().weather();
-            MatchWeather weather = weatherCounts
-                    ? setup.groundkeeping().weather(
-                            rainForecast.addTo(WeatherForecast.draw(type, weatherRandom), type, weatherRandom))
+            MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), weatherRandom)
                     : MatchWeather.NEUTRAL;
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground());
@@ -377,15 +379,11 @@ public class FixtureSimulator {
                 battingFirst = captain.batFirst(match, winner) ? winner : other(winner);
                 match = match.withToss(new Toss(landed, winner, battingFirst));
             }
-            int oversLeftBeforeRain = weatherCounts && !type.isMultiDay()
-                    ? LimitedOversRain.oversBeforeItEndsPlay(weather.skyOn(1), match.oversPerInnings(), weatherRandom)
-                    : Integer.MAX_VALUE;
-            while (!match.isComplete() && oversLeftBeforeRain > 0) {
+            while (!match.isComplete()) {
                 Innings innings = nextInnings(match, battingFirst);
                 match = match.withInnings(innings);
-                while (innings.getStatus() != InningsStatus.COMPLETE && oversLeftBeforeRain > 0) {
+                while (innings.getStatus() != InningsStatus.COMPLETE) {
                     bowlOver(match, innings);
-                    oversLeftBeforeRain--;
                 }
             }
             return match;
@@ -405,7 +403,8 @@ public class FixtureSimulator {
             // the user's in the app
             Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), type);
             if (match.isFinalInningsNext()) {
-                innings.setRunsToWin(match.runsFor(bowling) - match.runsFor(batting) + 1);
+                innings.setRunsToWin(type.isMultiDay() ? match.runsFor(bowling) - match.runsFor(batting) + 1
+                        : match.target());
             }
             innings.setMaxOvers(match.maxOversForNextInnings());
             return innings;
@@ -434,6 +433,7 @@ public class FixtureSimulator {
                 // Takes away any time the weather has cost since the over, as the app does
                 innings.cutShort(match.oversAvailableToLatestInnings());
             }
+            match.applyRain();
             injure(bowling, bowler, stage, innings);
         }
 

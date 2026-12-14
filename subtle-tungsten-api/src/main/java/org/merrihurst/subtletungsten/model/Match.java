@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -302,6 +303,9 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     private int runsNeeded(Team chasing, Team defending) {
         Innings latest = getLatestInnings();
+        if (!type.isMultiDay() && latest.getStatus() == InningsStatus.COMPLETE && isFinalInningsNext()) {
+            return target();
+        }
         if (latest.getBattingTeam().equals(chasing) && latest.getStatus() != InningsStatus.COMPLETE
                 && latest.getRunsToWin() != null) {
             return latest.getRunsToWin() - latest.getRuns();
@@ -548,9 +552,10 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * The overs each side of a limited-overs match has, as the stoppages so far leave them.
+     * The overs and resources (see {@link RainRule}) each side of a limited-overs match has, as the stoppages so far
+     * leave them.
      */
-    private record Allotment(int first, int second) {
+    private record Allotment(int first, int second, double firstResources, double secondResources) {
     }
 
     /**
@@ -559,29 +564,113 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * between them as evenly as the overs already bowled allow, and time lost after it comes off the second.
      */
     private Allotment allotment() {
+        RainRule rule = RainRule.of(type);
         int first = type.getMaxOvers();
         int second = type.getMaxOvers();
+        double firstResources = 1;
+        double secondResources = 1;
         int bowled = oversBowled();
         Innings opening = inningses.isEmpty() ? null : inningses.getFirst();
         int openingOvers = opening == null ? 0 : opening.getOvers().size();
         for (Stoppage stoppage : weather.stoppages()) {
             int from = stoppage.from();
             int lost = stoppage.overs();
-            if (from == 0) {
-                first = Math.max(0, first - lost);
-                second = Math.max(0, second - lost);
-            } else if (from > bowled) {
+            // Stoppages come in order, so none after this one has been reached either
+            if (from > 0 && from > bowled) {
                 break;
+            }
+            int firstAfter = first;
+            int secondAfter;
+            int facedFirst = Math.min(from, openingOvers);
+            int facedSecond = Math.max(0, from - openingOvers);
+            if (from == 0) {
+                firstAfter = Math.max(0, first - lost);
+                secondAfter = Math.max(0, second - lost);
             } else if (from < openingOvers || from == openingOvers && from < first
                     && !opening.isAllOut() && !opening.isDeclared()) {
+                // Only an innings that has been started gets here, as overs have been bowled
                 int fromFirst = Math.min(Math.ceilDiv(lost, 2), first - from);
-                first -= fromFirst;
-                second = Math.max(0, second - Math.max(fromFirst, lost - fromFirst));
+                firstAfter = first - fromFirst;
+                secondAfter = Math.max(0, second - Math.max(fromFirst, lost - fromFirst));
+                facedSecond = 0;
             } else {
-                second = Math.max(from - openingOvers, second - lost);
+                secondAfter = Math.max(facedSecond, second - lost);
             }
+            if (firstAfter < first) {
+                firstResources -= rule.resourcesLost(first - facedFirst, firstAfter - facedFirst,
+                        wicketsAfter(0, facedFirst));
+            }
+            secondResources -= rule.resourcesLost(second - facedSecond, secondAfter - facedSecond,
+                    wicketsAfter(1, facedSecond));
+            first = firstAfter;
+            second = secondAfter;
         }
-        return new Allotment(first, second);
+        return new Allotment(first, second, firstResources, secondResources);
+    }
+
+    /**
+     * @return the wickets the innings at that index had lost after that many overs, or 0 if it hasn't started
+     */
+    private int wicketsAfter(int inningsIndex, int overs) {
+        if (inningsIndex >= inningses.size()) {
+            return 0;
+        }
+        return (int) inningses.get(inningsIndex).getOvers().stream().limit(overs)
+                .flatMap(over -> over.ballResults().stream())
+                .filter(BallResult::wicket)
+                .count();
+    }
+
+    /**
+     * @return the runs the side batting second in a limited-overs match needs to win, as the rain so far leaves it:
+     * one more than the first innings if each side has had as much taken away
+     */
+    public int target() {
+        Allotment allotment = allotment();
+        int firstRuns = inningses.getFirst().getRuns();
+        return RainRule.of(type).target(firstRuns, allotment.firstResources(), allotment.secondResources());
+    }
+
+    /**
+     * @return the score that would tie the chase if it were stopped now, or empty unless a limited-overs chase is in
+     * progress
+     */
+    public OptionalInt parScore() {
+        Innings latest = getLatestInnings();
+        if (type.isMultiDay() || inningses.size() != totalInningses() || latest.getStatus() == InningsStatus.COMPLETE) {
+            return OptionalInt.empty();
+        }
+        Allotment allotment = allotment();
+        return OptionalInt.of(RainRule.of(type).parScore(inningses.getFirst().getRuns(), allotment.firstResources(),
+                allotment.secondResources(), Math.max(0, allotment.second() - latest.getOvers().size()),
+                latest.getWickets()));
+    }
+
+    /**
+     * Has the latest innings of a limited-overs match take what rain has cost it, at the end of an over: fewer overs,
+     * and a revised target if it's a chase, either of which may end it. It does nothing if no overs have been lost. A
+     * multi-day match's lost time goes by {@link #oversAvailableToLatestInnings} alone.
+     */
+    public void applyRain() {
+        if (type.isMultiDay() || inningses.isEmpty()) {
+            return;
+        }
+        Innings latest = getLatestInnings();
+        Allotment allotment = allotment();
+        boolean chase = inningses.size() == totalInningses();
+        if (latest.getStatus() == InningsStatus.COMPLETE
+                || allotment.first() == type.getMaxOvers() && allotment.second() == type.getMaxOvers()) {
+            return;
+        }
+        if (chase) {
+            latest.setRunsToWin(target());
+            // A revised target can be one the side has already passed
+            boolean passed = latest.getRuns() >= latest.getRunsToWin();
+            latest.cutShort(passed ? latest.getOvers().size() : allotment.second());
+        } else {
+            // With too little left for the chase to count, there's no more to play
+            latest.cutShort(allotment.second() < type.fewestOvers() ? latest.getOvers().size() : allotment.first());
+        }
     }
 
     /**
@@ -657,8 +746,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * split into days
      */
     public BreakInPlay currentBreak() {
-        if (!type.isMultiDay() || isComplete()) {
+        if (isComplete()) {
             return null;
+        }
+        if (!type.isMultiDay()) {
+            return rainBreak();
         }
         Clock clock = clockBefore(inningses.size());
         Interval interval = intervalAt(clock);
@@ -678,6 +770,24 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 // The weather may have washed out the rest of the day, or more
                 : day() > interval.day() ? "Start day " + day() : interval.resumeLabel();
         return new BreakInPlay(title, detail, resume);
+    }
+
+    /**
+     * The rain that stopped a limited-overs match after its latest over, if any did. A delayed start isn't a break.
+     */
+    private BreakInPlay rainBreak() {
+        int bowled = oversBowled();
+        Innings latest = getLatestInnings();
+        boolean stopped = bowled > 0
+                && weather.stoppages().stream().anyMatch(s -> s.from() == bowled);
+        if (!stopped || latest.getStatus() == InningsStatus.COMPLETE) {
+            return null;
+        }
+        String detail = "This innings is now " + plural(latest.getMaxOvers(), "over") + " long.";
+        if (inningses.size() == totalInningses() && latest.getRunsToWin() != null) {
+            detail += " The target is " + latest.getRunsToWin() + ".";
+        }
+        return new BreakInPlay("Rain stopped play", detail, "Resume play");
     }
 
     private static String capitalised(String text) {

@@ -118,10 +118,4 @@ class RainRuleTest {
         assertEquals(twenty.target(160, 1, second) - 1, twenty.parScore(160, 1, second, 0, 4));
         assertEquals(twenty.target(160, 1, second) - 1, twenty.parScore(160, 1, second, 7, 10));
     }
-
-    @Test
-    void anUnfinishedChaseNeedsEnoughOversForAResult() {
-        assertEquals(20, fifty.minOversForResult());
-        assertEquals(5, twenty.minOversForResult());
-    }
 }

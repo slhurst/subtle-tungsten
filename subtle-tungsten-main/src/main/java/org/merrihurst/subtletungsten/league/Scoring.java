@@ -65,6 +65,20 @@ final class Scoring {
                 : legalBalls(innings);
     }
 
+    /**
+     * As {@link #netRunRateBalls(Innings)}, except where rain revised the target of a limited-overs chase. The side
+     * batting first then counts as scoring one short of the target off the chasing side's overs, as in the laws. Its
+     * score stays as it was, so the balls are those over which its runs make that rate.
+     */
+    private static int netRunRateBalls(Match match, Innings innings) {
+        Innings last = match.getLatestInnings();
+        boolean revised = !match.type().isMultiDay() && match.inningses().size() == 2 && innings != last
+                && last.getRunsToWin() != null && last.getRunsToWin() != innings.getRuns() + 1
+                && last.getRunsToWin() > 1;
+        return revised ? Math.round(innings.getRuns() * last.getMaxOvers() * 6f / (last.getRunsToWin() - 1))
+                : netRunRateBalls(innings);
+    }
+
     static SideScore score(Match match, Team team) {
         int runs = 0;
         int wickets = 0;
@@ -73,7 +87,7 @@ final class Scoring {
             if (innings.getBattingTeam().equals(team)) {
                 runs += innings.getRuns();
                 wickets += innings.getWickets();
-                balls += netRunRateBalls(innings);
+                balls += netRunRateBalls(match, innings);
             }
         }
         return new SideScore(runs, wickets, balls);

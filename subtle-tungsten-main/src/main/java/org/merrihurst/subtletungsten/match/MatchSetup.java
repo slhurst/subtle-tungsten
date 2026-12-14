@@ -387,7 +387,8 @@ public class MatchSetup {
                 matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type());
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
-            innings.setRunsToWin(match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1);
+            innings.setRunsToWin(match.type().isMultiDay()
+                    ? match.runsFor(bowlingTeam) - match.runsFor(battingTeam) + 1 : match.target());
         }
         // The innings can't outlast the match
         innings.setMaxOvers(match.maxOversForNextInnings());

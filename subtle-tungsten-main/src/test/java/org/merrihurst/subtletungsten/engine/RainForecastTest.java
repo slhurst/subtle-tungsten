@@ -84,4 +84,29 @@ class RainForecastTest {
             }
         }
     }
+
+    private List<MatchWeather> inPlay(Weather.Sky sky, MatchType type) {
+        SplittableRandom random = new SplittableRandom(7);
+        return IntStream.range(0, MATCHES)
+                .mapToObj(_ -> rain.addInPlay(rain.addTo(sky(sky, type), type, random), type, random))
+                .toList();
+    }
+
+    @Test
+    void onlyALimitedOversFixtureUnderCloudHasRainInPlay() {
+        assertTrue(inPlay(Weather.Sky.CLEAR, MatchType.FIFTY_OVER).stream().allMatch(w -> w.stoppages().isEmpty()));
+        MatchWeather test = sky(Weather.Sky.OVERCAST, MatchType.TEST);
+        assertSame(test, rain.addInPlay(test, MatchType.TEST, new SplittableRandom(1)));
+    }
+
+    @Test
+    void rainInPlayCanWashAFixtureOutOrStopIt() {
+        for (MatchType type : List.of(MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)) {
+            List<MatchWeather> draws = inPlay(Weather.Sky.OVERCAST, type);
+
+            assertTrue(draws.stream().anyMatch(w -> w.stoppages()
+                    .equals(List.of(new Stoppage(Stoppage.Cause.RAIN, 0, type.getMaxOvers())))));
+            assertTrue(draws.stream().flatMap(w -> w.stoppages().stream()).anyMatch(s -> s.from() > 0));
+        }
+    }
 }

@@ -25,22 +25,20 @@ public final class RainRule {
 
     // Each array has a figure for each number of wickets lost, from none to nine. Neither Z0 nor Z0 * b ever rises
     // from one to the next, which is what keeps a lost wicket from ever adding resources.
-    private static final RainRule FIFTY_OVER = new RainRule(50, 20, 260,
+    private static final RainRule FIFTY_OVER = new RainRule(50, 260,
             new double[]{386.3, 343.2, 286.4, 228.5, 179.9, 135.2, 100.2, 70.3, 48.6, 25.6},
             new double[]{0.0233, 0.0257, 0.0308, 0.0386, 0.0490, 0.0612, 0.0805, 0.1054, 0.1344, 0.1933});
-    private static final RainRule TWENTY_OVER = new RainRule(20, 5, 141,
+    private static final RainRule TWENTY_OVER = new RainRule(20, 141,
             new double[]{208.6, 208.5, 176.1, 139.5, 109.2, 83.5, 59.8, 40.1, 26.9, 15.0},
             new double[]{0.0582, 0.0513, 0.0594, 0.0750, 0.0944, 0.1164, 0.1608, 0.2277, 0.3033, 0.4403});
 
     private final int overs;
-    private final int minOversForResult;
     private final double averageScore;
     private final double[] z0;
     private final double[] b;
 
-    private RainRule(int overs, int minOversForResult, double averageScore, double[] z0, double[] b) {
+    private RainRule(int overs, double averageScore, double[] z0, double[] b) {
         this.overs = overs;
-        this.minOversForResult = minOversForResult;
         this.averageScore = averageScore;
         this.z0 = z0;
         this.b = b;
@@ -129,13 +127,6 @@ public final class RainRule {
                         int wicketsLost) {
         double used = Math.max(0, secondResources - resources(oversLeft, wicketsLost));
         return target(firstInningsRuns, firstResources, used) - 1;
-    }
-
-    /**
-     * @return how many overs the side batting second must have faced for an unfinished chase to have a result
-     */
-    public int minOversForResult() {
-        return minOversForResult;
     }
 
     /**
