@@ -41,11 +41,14 @@ public enum Position {
     private final String label;
     private final int angle;
     private final Depth depth;
+    /** Worked out once, as it's asked of every fielder for every ball. */
+    private final Zone zone;
 
     Position(String label, int angle, Depth depth) {
         this.label = label;
         this.angle = angle;
         this.depth = depth;
+        this.zone = Zone.at(angle);
     }
 
     /**
@@ -70,7 +73,7 @@ public enum Position {
      * @return the zone of the ground this position covers
      */
     public Zone zone() {
-        return Zone.at(angle);
+        return zone;
     }
 
     public boolean isLegSide() {

@@ -50,6 +50,10 @@ To check the League's economy and points balance, run `org.merrihurst.subtletung
 `[seasons [careers]]` (default 20 seasons of 4 careers). It plays computer-managed careers headless, in parallel, and
 prints each check against its target. It is slow (a CPU-hour or more); `docs/league.md` says how to read it.
 
+To time how long a match takes to simulate, run `org.merrihurst.subtletungsten.simulate.FixtureBenchmark` with
+`[matches [rounds [formats]]]` (default 40 matches of each format, best of 7 rounds). It plays the same fixtures every
+time on one thread, and prints a checksum of their results, which a change meant only to be faster must leave alone.
+
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
 boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.
