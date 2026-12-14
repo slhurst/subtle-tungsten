@@ -111,6 +111,21 @@ class UserMarketTest {
     }
 
     @Test
+    void aSearchCanBeLimitedByTheWageAPlayerAsks() {
+        List<UserMarket.Listing> all = MARKET.search(career, new UserMarket.Search(null, null, 0, false), 1_000);
+        long most = all.stream().mapToLong(UserMarket.Listing::wage).sorted().skip(all.size() / 2).findFirst()
+                .orElseThrow();
+        List<UserMarket.Listing> affordable = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
+                0, null, null, most));
+        assertFalse(affordable.isEmpty());
+        assertTrue(affordable.stream().allMatch(l -> l.wage() <= most));
+        assertTrue(affordable.stream().anyMatch(l -> l.wage() == most) || affordable.size() == UserMarket.MOST_LISTED,
+                "a wage at the limit is within it");
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null, null, 1))
+                .isEmpty());
+    }
+
+    @Test
     void aSearchFindsPlayersByHowInterestedTheScoutsThinkThemInJoining() {
         List<UserMarket.Listing> keen = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
                 null, Scouting.Interest.KEEN), 1_000);

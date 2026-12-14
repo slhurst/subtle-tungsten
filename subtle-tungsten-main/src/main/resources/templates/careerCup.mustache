@@ -22,6 +22,18 @@
         {{^anyRounds}}
         <section class="card"><div class="card-body p-4"><p class="mb-0 text-body-secondary">The cup hasn't been drawn yet. The first round is in week 3.</p></div></section>
         {{/anyRounds}}
+        <section class="card" id="cupPrizes">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Prize money</h2>
+                <div class="table-responsive">
+                <table class="table table-sm align-middle w-auto">
+                    <thead><tr><th>Winning a tie in the</th><th class="text-end">Prize</th></tr></thead>
+                    <tbody>{{#prizes}}<tr><td>{{round}}</td><td class="text-end">{{winner}}{{#loser}} <span class="small text-body-secondary">(losers {{loser}})</span>{{/loser}}</td></tr>{{/prizes}}</tbody>
+                </table>
+                </div>
+                <p class="small text-body-secondary mb-0">The two clubs also split each tie's gate.</p>
+            </div>
+        </section>
         {{#anyWinners}}
         <section class="card">
             <div class="card-body p-4">

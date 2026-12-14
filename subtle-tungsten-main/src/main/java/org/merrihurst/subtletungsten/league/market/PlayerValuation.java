@@ -18,6 +18,7 @@ public final class PlayerValuation {
     private static final double STAR_LIMIT = 5.5;
     /** How far either side of the going rate a player's own idea of their worth can be. */
     private static final double WAGE_SPREAD = 0.15;
+    private static final long WAGE_SALT = 0x9E3779B97F4A7C15L;
 
     private PlayerValuation() {
     }
@@ -64,8 +65,6 @@ public final class PlayerValuation {
         double room = STAR_LIMIT - STAR_KNEE;
         return quality <= STAR_KNEE ? quality : STAR_LIMIT - room * Math.exp((STAR_KNEE - quality) / room);
     }
-
-    private static final long WAGE_SALT = 0x9E3779B97F4A7C15L;
 
     /**
      * A trait of the player's own, from 0 to 1, which is the same every time it's asked for and so need not be saved.

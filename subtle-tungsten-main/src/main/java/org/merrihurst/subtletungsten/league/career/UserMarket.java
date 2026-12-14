@@ -137,12 +137,22 @@ public final class UserMarket {
      * @param order      what the results are put in order of
      * @param interest   the least interest in joining, as the user's scouts see it, of those wanted, or {@code null}
      *                   for any
+     * @param maxWage    the most a year wanted to be paid in wages, by what the player {@linkplain #demand asks} of
+     *                   the user's club, or 0 for any
      */
     public record Search(String name, Role role, int maxAge, boolean freeOnly, int minBatting, int minBowling,
-                         int minKeeping, Order order, Scouting.Interest interest) {
+                         int minKeeping, Order order, Scouting.Interest interest, long maxWage) {
 
         public Search {
             order = order == null ? Order.ABILITY : order;
+        }
+
+        /**
+         * A search for players at any wage.
+         */
+        public Search(String name, Role role, int maxAge, boolean freeOnly, int minBatting, int minBowling,
+                      int minKeeping, Order order, Scouting.Interest interest) {
+            this(name, role, maxAge, freeOnly, minBatting, minBowling, minKeeping, order, interest, 0);
         }
 
         /**
@@ -242,6 +252,7 @@ public final class UserMarket {
                     || !name.isEmpty() && !player.player().name().toLowerCase().contains(name)
                     || search.role() != null && Role.of(player.player()) != search.role()
                     || !search.wants(player.player())
+                    || search.maxWage() > 0 && book.demand(player.id(), me).annualWage() > search.maxWage()
                     || search.interest() != null && !Scouting.impression(career, book, player.id(), me)
                     .atLeast(search.interest())) {
                 continue;

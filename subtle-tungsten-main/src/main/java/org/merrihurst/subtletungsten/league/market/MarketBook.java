@@ -39,7 +39,10 @@ public final class MarketBook {
     /** The least of what they ask that the hardest and the easiest players to deal with will take. */
     private static final double EASIEST_FLOOR = 0.88;
     private static final double HARDEST_FLOOR = 0.98;
+    /** However long or short a contract makes it, nobody takes less than this. */
     private static final double LOWEST_FLOOR = 0.85;
+    /** What a player who won't take an offer says they'd talk about, as a share of what they ask. */
+    private static final double COUNTER_SHARE = 0.95;
     private static final long HAGGLING_SALT = 0xC2B2AE3D27D4EB4FL;
 
     private final int season;
@@ -329,7 +332,7 @@ public final class MarketBook {
 
     /**
      * The second stage of a transfer, and the way to sign a free agent or renew: the player's answer to an offer. They
-     * may take less than they ask, and one who won't take what's offered comes part of the way.
+     * may take less than they ask, and one who won't take what's offered comes a little of the way.
      */
     public TermsResponse respondToTerms(int playerId, int clubId, PersonalTerms offer) {
         Division destination = club(clubId).division();
@@ -349,8 +352,9 @@ public final class MarketBook {
             return new TermsResponse(Verdict.ACCEPT, offer, "Terms are agreed");
         }
         if (offer.annualWage() >= asked.annualWage() * WORTH_ANSWERING) {
-            // Halfway between, so that the answer doesn't give away how low they'd go
-            long counter = PlayerValuation.roundToHundred((least + asked.annualWage()) / 2.0);
+            // Worked from what they ask alone, so that the answer doesn't give away how low they'd go, unless that's
+            // hardly lower at all
+            long counter = PlayerValuation.roundToHundred(asked.annualWage() * COUNTER_SHARE);
             return new TermsResponse(Verdict.COUNTER,
                     new PersonalTerms(Math.max(least, counter), offer.seasons(), offer.fullTime()), "They want more");
         }
