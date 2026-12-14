@@ -78,7 +78,7 @@ public class CareerTablesController {
      * @param promotionPrize what going up is worth on top, or null for the top division
      */
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions,
-                      List<Scoring> scoring, List<Prize> prizes, String promotionPrize) {
+                      List<Scoring> scoring, List<Prize> prizes, String promotionPrize, boolean othersPending) {
     }
 
     @GetMapping("/career/tables")
@@ -98,7 +98,7 @@ public class CareerTablesController {
                 shown.label(), rows, List.of(Division.values()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
                 prizes(shown, rows.size()), PrizeMoney.promotion(shown) == 0 ? null
-                : PrizeMoney.pounds(PrizeMoney.promotion(shown))));
+                : PrizeMoney.pounds(PrizeMoney.promotion(shown)), visit.othersPending()));
     }
 
     static List<Prize> prizes(Division division, int clubs) {

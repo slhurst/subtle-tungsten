@@ -155,7 +155,7 @@ public class CareerHubController {
     record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
                 boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
-                Celebrations celebrate, LatestResults latest) {
+                Celebrations celebrate, LatestResults latest, boolean othersPending) {
     }
 
     @GetMapping("/career")
@@ -166,7 +166,9 @@ public class CareerHubController {
         }
         Career visited = visit.career().get();
         Optional<Decision> pending = careers.pending(visit.clientId());
-        // Asking what's pending may have sent a washed-out cup tie to its reserve day
+        // Asking what's pending may have started playing the other fixtures, or sent a washed-out cup tie to its
+        // reserve day
+        boolean othersPending = careers.othersPending(visit.clientId());
         Career career = careers.career(visit.clientId()).orElse(visited);
         Clubs names = new Clubs(clubs, career);
         OptionalInt club = career.userClub();
@@ -181,7 +183,7 @@ public class CareerHubController {
                 pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
                 MoneyAlerts.section(career), celebrations(career),
-                club.isPresent() ? latest(career, names, club.getAsInt()) : null));
+                club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending));
     }
 
     /**

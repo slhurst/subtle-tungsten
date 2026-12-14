@@ -71,7 +71,9 @@ class DecidingAheadTest {
     @Test
     void theResultsAreAppliedOnceAndASecondSubmissionDoesNothing() {
         DecidingAhead ahead = ahead(queued::add);
-        service(ahead).continueCareer(client);
+        CareerService service = service(ahead);
+        service.continueCareer(client);
+        assertTrue(service.othersPending(client));
         ahead.submit(client);
         assertEquals(1, queued.size());
         assertTrue(ahead.running(client));
