@@ -207,6 +207,13 @@ public class Innings {
         return runs;
     }
 
+    /**
+     * @return the runs scored in the finished overs, leaving out any over in progress
+     */
+    public int getRunsInFinishedOvers() {
+        return runsInOvers;
+    }
+
     public int getWickets() {
         return wickets;
     }

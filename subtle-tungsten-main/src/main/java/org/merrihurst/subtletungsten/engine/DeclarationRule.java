@@ -175,6 +175,13 @@ public final class DeclarationRule {
     }
 
     private static int runs(ImmutableList<Over> overs) {
-        return overs.stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum();
+        // Not a stream, as this is asked after every over of an innings that could be declared
+        int runs = 0;
+        for (Over over : overs) {
+            for (BallResult ball : over.ballResults()) {
+                runs += ball.runs();
+            }
+        }
+        return runs;
     }
 }

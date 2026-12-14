@@ -365,6 +365,11 @@ public class FixtureSimulator {
         private final SplittableRandom injuryRandom;
         private final SplittableRandom tieRandom;
         private final Captain captain = RulebookCaptain.followingTheInnings();
+        /**
+         * Chooses when someone is unfit, which the captain doesn't allow for. It follows the bowlers' tiredness by
+         * itself, apart from the captain's chooser: each is asked only some of the time, and a follower is for one
+         * caller's run of questions.
+         */
         private final BasedOnPreviousSpellBowlerChooser bowlerChooser =
                 new BasedOnPreviousSpellBowlerChooser(new Workload.Following());
         private final Map<Player, Workload.Tiredness> tiredness = new HashMap<>();

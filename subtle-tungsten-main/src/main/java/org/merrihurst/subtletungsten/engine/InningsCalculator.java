@@ -344,8 +344,7 @@ public class InningsCalculator {
                 captains.bowling(), homeTeamId, following);
         boolean homeBowling = homeTeamId.isPresent() && innings.getBowlingTeam().id() == homeTeamId.getAsLong();
         PitchInPlay landing = landingOn != null && homeBowling ? landingOn.knowingEveryPatch() : landingOn;
-        int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream())
-                .mapToInt(BallResult::runs).sum();
+        int runsInFinishedOvers = innings.getRunsInFinishedOvers();
         PartOver state = start;
         while (true) {
             PartOver current = state;
