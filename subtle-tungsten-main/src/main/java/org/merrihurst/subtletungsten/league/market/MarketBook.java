@@ -31,6 +31,17 @@ public final class MarketBook {
      */
     public static final double ANY_WILLINGNESS = 100;
 
+    /** The answer to an offer too low to talk about, which callers tell from the other refusals. */
+    public static final String WAGE_TOO_LOW = "The wage is far too low";
+
+    /** Below this share of what they ask, players don't answer with a figure of their own. */
+    private static final double WORTH_ANSWERING = 0.75;
+    /** The least of what they ask that the hardest and the easiest players to deal with will take. */
+    private static final double EASIEST_FLOOR = 0.88;
+    private static final double HARDEST_FLOOR = 0.98;
+    private static final double LOWEST_FLOOR = 0.85;
+    private static final long HAGGLING_SALT = 0xC2B2AE3D27D4EB4FL;
+
     private final int season;
     private final int week;
     private final Map<Integer, LeaguePlayer> players = new LinkedHashMap<>();
@@ -297,7 +308,28 @@ public final class MarketBook {
     }
 
     /**
-     * The second stage of a transfer, and the way to sign a free agent or renew: the player's answer to an offer.
+     * The least a player will sign for, which they don't say. Some are harder to deal with than others. The older
+     * ones give up wages for a longer contract and want more for a shorter one, and the young want more to be tied
+     * down longer than they'd like.
+     *
+     * @param seasons the length of the contract offered
+     * @return the wage a year, which is never more than they ask
+     */
+    public long leastWage(int playerId, int clubId, int seasons) {
+        LeaguePlayer player = player(playerId);
+        PersonalTerms asked = demand(playerId, clubId);
+        int extra = seasons - asked.seasons();
+        double length = player.age() >= 30 ? -0.03 * extra
+                : player.age() <= 23 ? 0.02 * Math.max(0, extra) : -0.01 * extra;
+        double share = EASIEST_FLOOR
+                + (HARDEST_FLOOR - EASIEST_FLOOR) * PlayerValuation.temperament(player, HAGGLING_SALT) + length;
+        return Math.min(asked.annualWage(),
+                PlayerValuation.roundToHundred(asked.annualWage() * Math.max(LOWEST_FLOOR, share)));
+    }
+
+    /**
+     * The second stage of a transfer, and the way to sign a free agent or renew: the player's answer to an offer. They
+     * may take less than they ask, and one who won't take what's offered comes part of the way.
      */
     public TermsResponse respondToTerms(int playerId, int clubId, PersonalTerms offer) {
         Division destination = club(clubId).division();
@@ -312,14 +344,17 @@ public final class MarketBook {
             return new TermsResponse(Verdict.REJECT, null, refusal.get());
         }
         PersonalTerms asked = demand(playerId, clubId);
-        if (offer.annualWage() >= asked.annualWage()) {
+        long least = leastWage(playerId, clubId, offer.seasons());
+        if (offer.annualWage() >= least) {
             return new TermsResponse(Verdict.ACCEPT, offer, "Terms are agreed");
         }
-        if (offer.annualWage() >= asked.annualWage() * 0.75) {
+        if (offer.annualWage() >= asked.annualWage() * WORTH_ANSWERING) {
+            // Halfway between, so that the answer doesn't give away how low they'd go
+            long counter = PlayerValuation.roundToHundred((least + asked.annualWage()) / 2.0);
             return new TermsResponse(Verdict.COUNTER,
-                    new PersonalTerms(asked.annualWage(), offer.seasons(), offer.fullTime()), "They want more");
+                    new PersonalTerms(Math.max(least, counter), offer.seasons(), offer.fullTime()), "They want more");
         }
-        return new TermsResponse(Verdict.REJECT, null, "The wage is far too low");
+        return new TermsResponse(Verdict.REJECT, null, WAGE_TOO_LOW);
     }
 
     /**

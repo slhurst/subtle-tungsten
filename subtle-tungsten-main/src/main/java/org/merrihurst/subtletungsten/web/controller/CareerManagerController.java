@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.board.Vacancy;
 import org.merrihurst.subtletungsten.league.career.BoardReport;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -23,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -43,11 +46,14 @@ public class CareerManagerController {
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubRepository clubs;
+    private final ClubService clubService;
 
-    public CareerManagerController(ClientSession clientSession, CareerService careers, ClubRepository clubs) {
+    public CareerManagerController(ClientSession clientSession, CareerService careers, ClubRepository clubs,
+                                   ClubService clubService) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.clubs = clubs;
+        this.clubService = clubService;
     }
 
     public record FactorView(String name, String detail, boolean good, boolean bad) {
@@ -93,12 +99,15 @@ public class CareerManagerController {
      *
      * @param club   the user's club, if they have one
      * @param report the board's report, if the user has a club and the board has reported
+     * @param notice what became of the user's last request, if they made one
      */
-    record BoardPage(CareerPages.Menu menu, ManagerReputation reputation, boolean employed, Club club, Report report) {
+    record BoardPage(CareerPages.Menu menu, ManagerReputation reputation, boolean employed, Club club, Report report,
+                     String notice) {
     }
 
     @GetMapping("/career/board")
-    public ModelAndView board(HttpServletRequest request, HttpServletResponse response) {
+    public ModelAndView board(@RequestParam(name = "notice", required = false) String notice,
+                              HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -109,7 +118,20 @@ public class CareerManagerController {
         return PageModel.view("careerBoard", new BoardPage(CareerPages.menu(CareerPages.Page.BOARD, career),
                 reputation(career.management()), club.isPresent(), club(career, names),
                 club.isPresent() ? BoardReport.of(career, club.getAsInt()).map(CareerManagerController::report)
-                        .orElse(null) : null));
+                        .orElse(null) : null,
+                notice == null ? null
+                        : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE))));
+    }
+
+    /**
+     * Asks the board for a bigger wage budget, and shows its answer.
+     */
+    @PostMapping("/career/board/wages")
+    public ModelAndView askForWages(HttpServletRequest request, HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        String answer = SquadController.call(() -> clubService.askForWages(clientId)).message();
+        return new ModelAndView("redirect:/career/board?notice="
+                + URLEncoder.encode(answer, StandardCharsets.UTF_8));
     }
 
     private static Club club(Career career, Clubs names) {
