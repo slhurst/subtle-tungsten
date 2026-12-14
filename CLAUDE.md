@@ -110,14 +110,14 @@ ball calculator profiles.
     last. A round rope's distances are exact (`Boundary.circular`), so a round ground plays as a single distance did.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
-- **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match on
-  each request. A simulator plays a whole match on one thread, so it carries them from over to over instead:
+- **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match
+  on each request. A simulator plays a whole match on one thread, so it carries them from over to over instead:
   `PitchWear.Tracker`, `MatchMinds.Following` (`InningsCalculator.following`), and `Workload.Following` and
-  `NewBallRule.Following` (`RulebookCaptain.followingTheInnings`). Each must give exactly what reading the whole
-  match gives, and none may reach anything shared between matches, such as the app's `InningsCalculator` or
-  `RulebookCaptain`.
-  `FixtureBenchmark` times a simulated match and prints a checksum of every ball, which a change meant only to be
-  faster must leave alone.
+  `NewBallRule.Following` (`RulebookCaptain.followingTheInnings`). `MatchMinds.Following` keeps an innings' minds as
+  well, and `PlayerMind.settle` leaves each as one built afresh before every over, so a new thing a mind holds is a
+  new parameter to it. Each must give exactly what reading the whole match gives, and none may reach anything shared
+  between matches, such as the app's `InningsCalculator` or `RulebookCaptain`. `FixtureBenchmark` times a simulated
+  match and prints a checksum of every ball, which a change meant only to be faster must leave alone.
 - **Equality.** `Player` equality is by name only; `Team` by id only.
 - **Concurrency.** `Innings` is mutable, and `MatchService.locked` is the only place that locks one. `MatchSetup`, which
   creates matches and starts innings, locks through it too. The lock order is the match's (via

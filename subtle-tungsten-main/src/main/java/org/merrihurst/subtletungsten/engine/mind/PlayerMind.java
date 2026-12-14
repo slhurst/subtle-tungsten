@@ -19,14 +19,17 @@ import java.util.Objects;
  * One player's mind: what they perceive of the innings and the decisions that are theirs to make. It holds what the
  * engine counts from the scorecard, and decides where to bowl and how to read the field from that.
  * <p>
- * A mind lasts no longer than a request, as {@link MatchMinds#of} builds it afresh from the scorecard each time. It
- * never draws a random number, so it can't change which numbers decide the balls.
+ * A mind lasts no longer than a request, as {@link MatchMinds#of} builds it afresh from the scorecard each time. A
+ * simulator playing a whole innings keeps its minds instead ({@link MatchMinds.Following}), and before each over
+ * {@link #settle} leaves them as a mind built afresh would be. So everything a mind holds beyond who it is and where
+ * it's playing is set there, and a new thing for a mind to hold is a new parameter to it. It never draws a random
+ * number, so it can't change which numbers decide the balls.
  */
 public final class PlayerMind {
 
     private final Player player;
-    private final BattingAggression instruction;
-    private final double fatigue;
+    private BattingAggression instruction;
+    private double fatigue;
     private final double groundEdge;
     private BatterState batterState;
     private Pressure pressure;
@@ -53,14 +56,25 @@ public final class PlayerMind {
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge,
                BatterState batterState, Pressure pressure) {
         this.player = Objects.requireNonNull(player, "player");
-        this.instruction = Objects.requireNonNull(instruction, "instruction");
+        this.groundEdge = groundEdge;
+        settle(instruction, fatigue, batterState, pressure);
+    }
+
+    /**
+     * Leaves the mind as one built afresh with these would be, whatever it has observed. The constructor sets
+     * everything that can change through here, so that a mind kept from over to over can't differ from a new one.
+     */
+    void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure) {
+        Objects.requireNonNull(instruction, "instruction");
+        Objects.requireNonNull(batterState, "batterState");
+        Objects.requireNonNull(pressure, "pressure");
         if (fatigue < 0) {
             throw new IllegalArgumentException("Fatigue can't be negative");
         }
+        this.instruction = instruction;
         this.fatigue = fatigue;
-        this.groundEdge = groundEdge;
-        this.batterState = Objects.requireNonNull(batterState, "batterState");
-        this.pressure = Objects.requireNonNull(pressure, "pressure");
+        this.batterState = batterState;
+        this.pressure = pressure;
     }
 
     public Player player() {
