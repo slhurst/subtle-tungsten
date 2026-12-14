@@ -173,6 +173,17 @@ class FixtureResultOfMatchTest {
     }
 
     @Test
+    void anUnrevisedChaseLeavesNetRunRateAsItWas() {
+        Innings second = InningsFixtures.innings(essex, kent, MatchType.FIFTY_OVER).runs(150).overs(50).build();
+        second.setRunsToWin(201);
+
+        SideScore first = Scoring.score(match(MatchType.FIFTY_OVER,
+                innings(kent, MatchType.FIFTY_OVER, 200, 5, 50), second), kent);
+
+        assertEquals(300, first.netRunRateBalls());
+    }
+
+    @Test
     void aTieWithNoPlayingASuperOverGoesToABowlOut() {
         for (int seed = 0; seed < 20; seed++) {
             TieBreaker.Won won = new TieBreaker(new SplittableRandom(seed), Set.of()).settle(kent, essex, false);

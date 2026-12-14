@@ -88,17 +88,13 @@ public class RainForecast {
             if (random.nextDouble() < WASHOUT) {
                 return weather.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 0, type.getMaxOvers())));
             }
-            int from = 1 + random.nextInt(2 * overs - 1);
-            if (from >= delayed) {
-                stoppages.add(new Stoppage(Stoppage.Cause.RAIN, from, 2 * type.getMaxOvers()));
-            }
+            int from = Math.max(delayed, 1 + random.nextInt(2 * overs - 1));
+            stoppages.add(new Stoppage(Stoppage.Cause.RAIN, from, 2 * type.getMaxOvers()));
         } else if (random.nextDouble() < (overcast ? OVERCAST_INTERRUPTION : CLOUDY_INTERRUPTION)) {
-            int from = 1 + random.nextInt(2 * overs - 1);
+            int from = Math.max(delayed, 1 + random.nextInt(2 * overs - 1));
             // Squared, as with a delay, so short stoppages are much commoner than long ones
             double length = random.nextDouble();
-            if (from >= delayed) {
-                stoppages.add(new Stoppage(Stoppage.Cause.RAIN, from, 1 + (int) (length * length * overs)));
-            }
+            stoppages.add(new Stoppage(Stoppage.Cause.RAIN, from, 1 + (int) (length * length * overs)));
         }
         return weather.withStoppages(stoppages);
     }

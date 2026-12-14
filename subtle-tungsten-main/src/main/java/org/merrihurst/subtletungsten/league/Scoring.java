@@ -75,7 +75,7 @@ final class Scoring {
         boolean revised = !match.type().isMultiDay() && match.inningses().size() == 2 && innings != last
                 && last.getRunsToWin() != null && last.getRunsToWin() != innings.getRuns() + 1
                 && last.getRunsToWin() > 1;
-        return revised ? Math.round(innings.getRuns() * last.getMaxOvers() * 6f / (last.getRunsToWin() - 1))
+        return revised ? (int) Math.round(innings.getRuns() * last.getMaxOvers() * 6.0 / (last.getRunsToWin() - 1))
                 : netRunRateBalls(innings);
     }
 
