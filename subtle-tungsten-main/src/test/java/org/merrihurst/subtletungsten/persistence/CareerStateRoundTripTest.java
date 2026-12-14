@@ -160,6 +160,24 @@ class CareerStateRoundTripTest {
     }
 
     @Test
+    void aReviewSavedBeforeRetirementsWereKeptReadsAsHavingNone() throws Exception {
+        Career career = busy();
+        StoredSnapshot saved = CareerMapper.encode(career);
+        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
+        for (JsonNode honour : root.get("competition").get("honours")) {
+            // The pre-history's seasons were never reviewed
+            if (honour.get("review") instanceof ObjectNode review) {
+                review.remove("retirements");
+            }
+        }
+
+        Career read = CareerMapper.decode(new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 1,
+                deflate(JSON.writeValueAsString(root))));
+
+        assertTrue(read.competition().honours().getLast().review().retirements().isEmpty());
+    }
+
+    @Test
     void aSaveFromBeforeTicketPricesHadFormatsPricesEachFormat() throws Exception {
         Career career = busy();
         int club = career.userClub().orElseThrow();

@@ -32,31 +32,13 @@ public final class Development {
 
     static final int FIELDING_PEAK = 28;
 
-    static final int RETIREMENT_FROM = 32;
-    static final int RETIRED_BY = 43;
+    /** The added chance of retiring for each year from the age at which they might. */
+    static final double RETIREMENT_PER_YEAR = 0.08;
+
+    /** The added chance for someone old enough to retire whom no club has kept on. */
+    static final double UNWANTED = 0.25;
 
     private Development() {
-    }
-
-    static int peakAge(PlayerType type) {
-        return switch (type) {
-            case QUICK -> 27;
-            case MEDIUM_PACER -> 29;
-            case BATTER -> 30;
-            case SPINNER -> 31;
-        };
-    }
-
-    /**
-     * @return the rating points lost a year for each year past the peak
-     */
-    static double decline(PlayerType type) {
-        return switch (type) {
-            case QUICK -> 0.9;
-            case MEDIUM_PACER -> 0.7;
-            case BATTER -> 0.55;
-            case SPINNER -> 0.45;
-        };
     }
 
     /**
@@ -74,6 +56,8 @@ public final class Development {
                 * (0.85 + 0.075 * (Math.clamp(facilities, 1, 5) - 1))
                 * (fullTime ? 1 : PART_TIME);
 
+        Ageing bat = Ageing.batting(before);
+        Ageing ball = Ageing.bowling(before);
         BattingAttributes batting = before.battingAttributes();
         BowlingAttributes bowling = before.bowlingAttributes();
         boolean bowler = type.bowls();
@@ -83,17 +67,13 @@ public final class Development {
         int bowlingPotential = bowler ? player.potential()
                 : Math.min(player.potential(), bowling.overallRating() + SECONDARY_ROOM);
         int battingChange = change(batting.overallRating(), battingPotential, age,
-                peakAge(PlayerType.BATTER), decline(PlayerType.BATTER), coaching, random);
-        PlayerType bowlingType = bowler ? type : PlayerType.of(new Player(before.name(), new BattingAttributes(0),
-                bowling));
-        int bowlingChange = change(bowling.overallRating(), bowlingPotential, age, peakAge(bowlingType),
-                decline(bowlingType), coaching, random);
+                bat, coaching, random);
+        int bowlingChange = change(bowling.overallRating(), bowlingPotential, age, ball, coaching, random);
         FieldingAttributes fielding = before.fielding();
         int fieldingChange = change(fielding.fielding(), Math.max(player.potential(), fielding.fielding()), age,
                 FIELDING_PEAK, 0.6, coaching / 2, random);
         int keepingChange = before.wicketkeeper() ? change(fielding.keeping(),
-                Math.max(player.potential(), fielding.keeping()), age, peakAge(PlayerType.BATTER),
-                decline(PlayerType.BATTER), coaching, random) : 0;
+                Math.max(player.potential(), fielding.keeping()), age, Ageing.KEEPER, coaching, random) : 0;
 
         BattingAttributes battingAfter = new BattingAttributes(rating(batting.overallRating(), battingChange),
                 rating(batting.seamAbility(), battingChange), rating(batting.spinAbility(), battingChange),
@@ -101,7 +81,7 @@ public final class Development {
                 batting.hand(), rating(batting.runningAbility(), battingChange),
                 rating(batting.powerAbility(), battingChange), rating(batting.shortBallAbility(), battingChange));
         // Pace goes with age before skill does
-        int speed = bowlingType == PlayerType.QUICK && age > peakAge(bowlingType)
+        int speed = ball == Ageing.QUICK && age > ball.peak()
                 ? Math.max(BowlingAttributes.MIN_SPEED_IN_MPH, bowling.speedInMph() - random.nextInt(2))
                 : bowling.speedInMph();
         BowlingAttributes bowlingAfter = new BowlingAttributes(rating(bowling.overallRating(), bowlingChange),
@@ -113,6 +93,11 @@ public final class Development {
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
                 fieldingAfter);
         return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential());
+    }
+
+    private static int change(int rating, int potential, int age, Ageing ageing, double coaching,
+                              RandomGenerator random) {
+        return change(rating, potential, age, ageing.peak(), ageing.decline(), coaching, random);
     }
 
     private static int change(int rating, int potential, int age, int peak, double decline, double coaching,
@@ -136,26 +121,29 @@ public final class Development {
     }
 
     /**
-     * @return whether the player, as they are after the winter, gives the game up. Nobody does before
-     * {@value #RETIREMENT_FROM}, and everybody has by {@value #RETIRED_BY}
+     * @param attached whether a club has them under contract
+     * @return whether the player, as they are after the winter, gives the game up. Nobody does before the age their
+     * {@link Ageing} gives, and everybody has by its last
      */
-    public static boolean retires(LeaguePlayer player, RandomGenerator random) {
-        return random.nextDouble() < retirementChance(player);
+    public static boolean retires(LeaguePlayer player, boolean attached, RandomGenerator random) {
+        return random.nextDouble() < retirementChance(player, attached);
     }
 
-    static double retirementChance(LeaguePlayer player) {
-        PlayerType type = PlayerType.of(player.player());
-        // Quick bowlers' bodies give out a couple of years sooner
-        int age = player.age() + (type == PlayerType.QUICK ? 2 : 0);
-        if (player.age() >= RETIRED_BY) {
+    /**
+     * @return the chance that the player, at their age and ability, retires
+     */
+    static double retirementChance(LeaguePlayer player, boolean attached) {
+        Ageing ageing = Ageing.of(player.player());
+        if (player.age() >= ageing.retiredBy()) {
             return 1;
         }
-        if (age < RETIREMENT_FROM) {
+        if (player.age() < ageing.retiringFrom()) {
             return 0;
         }
         int ability = Math.max(player.player().battingAttributes().overallRating(),
                 player.player().bowlingAttributes().overallRating());
-        double chance = (age - RETIREMENT_FROM + 1) * 0.06 + Math.max(0, 55 - ability) * 0.01;
+        double chance = (player.age() - ageing.retiringFrom() + 1) * RETIREMENT_PER_YEAR
+                + Math.max(0, 55 - ability) * 0.01 + (attached ? 0 : UNWANTED);
         return Math.min(1, chance);
     }
 }

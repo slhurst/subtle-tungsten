@@ -306,12 +306,25 @@ follows from the calendar's slots (`SeasonDays`).
 
 ### Development
 
-Every winter each player's abilities move towards their potential, or away from it with age:
+Every winter each player's abilities move towards their potential, or away from it with age (`squad.Ageing`):
 
-- Quick bowlers peak earliest and decline fastest.
-- Spinners and batters peak later.
+| | Peak | Points lost a year after it | May retire from | All retired by |
+|---|---|---|---|---|
+| Quick bowlers | 27 | 0.9 | 31 | 41 |
+| Medium pacers | 29 | 0.7 | 32 | 42 |
+| Batters | 30 | 0.55 | 33 | 43 |
+| Wicketkeepers | 31 | 0.45 | 34 | 43 |
+| Spinners | 32 | 0.45 | 34 | 44 |
+
+- A player's batting and bowling each decline at their own rate. When they retire follows their bowling if it trails
+  their batting by no more than 10 points, so an all-rounder needs no rule of their own.
 - Matches played, the club's facilities and professional status all speed up growth. Semi-professionals train less
   and grow more slowly.
+- The chance of retiring rises each year, and is higher for the weak and for those no club has under contract.
+
+The user is told of their players' retirements and of veterans who've faded, the season review lists the
+retirements, and a player's page says where they are in their career. Youth intakes and the pre-season's emergency
+signings keep every club able to field a side.
 
 Older players retire, and each club gets a youth intake whose size and quality depend on its youth spending and its
 catchment. `YoungPlayers.forCareer` gives `YouthIntake` its `YoungPlayerGenerator`: it draws the role, nationality

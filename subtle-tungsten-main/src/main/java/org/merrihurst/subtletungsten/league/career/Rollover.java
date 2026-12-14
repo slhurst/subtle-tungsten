@@ -40,6 +40,7 @@ import org.merrihurst.subtletungsten.league.market.MarketRound;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.SeasonEnd;
+import org.merrihurst.subtletungsten.league.squad.Ageing;
 import org.merrihurst.subtletungsten.league.squad.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
@@ -90,6 +91,11 @@ final class Rollover {
     private static final double YOUTH_WAGE = 0.3;
 
     private static final int YOUTH_CONTRACT_SEASONS = 3;
+
+    /**
+     * The fall in a veteran's ability over one winter that the user is told of.
+     */
+    private static final int NOTICEABLE_DECLINE = 3;
 
     /**
      * Gates a season's worth for the board's idea of what a club will take in.
@@ -170,15 +176,19 @@ final class Rollover {
         WeeklyBoards.jobNews(career, clubs, update.events(), 24, news, arrivals);
         career = career.withManagement(CareerCv.afterSeason(start, career.management(), outcomes));
 
-        Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
-                SeasonReview.of(start, tables));
+        SeasonReview review = SeasonReview.of(start, tables);
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = winterBuilding(career);
-        career = develop(career, clubs, news);
+        Developed developed = develop(career, clubs);
+        Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
+                review.withRetirements(SeasonReview.retirements(start, developed.retired())));
+        career = developed.career();
         career = Groundspeople.winter(career, news);
         career = contracts(career, news);
         career = youth(career, divisions);
+        // Added after the rest of the winter's, as the latest news is what's read first
+        news.addAll(developed.news());
 
         List<Fixture> fourDay = career.competition().fixtures().stream()
                 .filter(f -> !f.isCup() && f.format() == CompetitionFormat.FOUR_DAY).toList();
@@ -366,14 +376,24 @@ final class Rollover {
     }
 
     /**
-     * The winter: players a year older and moved towards their potential, and some retire.
+     * @param retired those who gave the game up over the winter, as they were when they did
+     * @param news    what the user is told of their own players
      */
-    private Career develop(Career career, Clubs clubs, List<NewsItem> news) {
+    private record Developed(Career career, List<LeaguePlayer> retired, List<NewsItem> news) {
+    }
+
+    /**
+     * The winter: players a year older and moved towards their potential or away from it, and some retire.
+     */
+    private Developed develop(Career career, Clubs clubs) {
+        List<NewsItem> news = new ArrayList<>();
         RandomGenerator random = Streams.of(career.seed(), Purpose.DEVELOPMENT, career.season(), 0);
         Map<Integer, Contract> contracts = career.market().contracts().stream()
                 .collect(Collectors.toMap(Contract::playerId, c -> c));
         List<LeaguePlayer> kept = new ArrayList<>();
+        List<LeaguePlayer> gone = new ArrayList<>();
         Set<Integer> retired = new HashSet<>();
+        List<String> faded = new ArrayList<>();
         OptionalInt user = career.userClub();
         for (LeaguePlayer player : career.market().players().stream()
                 .sorted(java.util.Comparator.comparingInt(LeaguePlayer::id)).toList()) {
@@ -382,15 +402,29 @@ final class Rollover {
             int appearances = condition == null ? 0 : condition.appearances();
             int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
             boolean fullTime = contract != null && contract.fullTime();
+            boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, random);
-            if (Development.retires(older, random)) {
+            // Contracts haven't run out yet, so this is whether they had a club when the season ended
+            if (Development.retires(older, contract != null, random)) {
                 retired.add(player.id());
-                if (contract != null && user.isPresent() && contract.clubId() == user.getAsInt()) {
-                    news.add(new NewsItem(career.season(), 24, older.player().name() + " has retired"));
+                gone.add(older);
+                if (yours) {
+                    news.add(new NewsItem(career.season(), 24, older.player().name() + " has retired, aged "
+                            + older.age()));
                 }
             } else {
                 kept.add(older);
+                int was = PlayerValuation.ability(player.player());
+                int is = PlayerValuation.ability(older.player());
+                if (yours && older.age() > Ageing.of(older.player()).peak() && was - is >= NOTICEABLE_DECLINE) {
+                    faded.add(older.player().name() + " (" + older.age() + ", ability " + was + " to " + is + ")");
+                }
             }
+        }
+        // One item, so that an old squad doesn't push the rest of the winter's news off the page
+        if (!faded.isEmpty()) {
+            news.add(new NewsItem(career.season(), 24, "Age caught up with some of your players over the winter: "
+                    + String.join(", ", faded)));
         }
         MarketState market = career.market();
         MarketState moved = new MarketState(market.season(), kept, market.clubs(),
@@ -398,7 +432,8 @@ final class Rollover {
                 market.loans().stream().filter(l -> !retired.contains(l.playerId())).toList());
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         retired.forEach(conditions::remove);
-        return career.withMarket(moved).withSquads(career.squads().withConditions(conditions));
+        Career wintered = career.withMarket(moved).withSquads(career.squads().withConditions(conditions));
+        return new Developed(wintered, gone, news);
     }
 
     /**
@@ -621,6 +656,8 @@ final class Rollover {
         for (var club : book.clubs()) {
             ComputerMarket.fillRoster(book, club.clubId());
         }
+        // Those signed to keep the user's squad able to play would otherwise appear unannounced
+        news.addAll(Transfers.news(current, book.deals(), 0));
         news.addAll(Transfers.approachNews(current, Desk.best(approaches), 0));
         return current.withMarket(book.state()).withMoney(Treasury.postDeals(current.money(), book.deals(),
                 current.season(), 0)).withSquads(current.squads().withDesk(

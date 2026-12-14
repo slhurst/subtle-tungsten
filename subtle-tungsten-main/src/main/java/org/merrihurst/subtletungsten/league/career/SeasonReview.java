@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -29,8 +30,28 @@ import java.util.function.ToIntFunction;
  * @param awards  the awards, in the order they are shown
  * @param leaders each division's leaders in the division's order, then the cup's; empty for a season reviewed before
  *                they were kept
+ * @param retirements those who gave the game up in the winter after it: all of the club's the user managed, then the most
+ *                distinguished of the rest; empty for a season reviewed before they were kept
  */
-public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders) {
+public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
+                           List<Retirement> retirements) {
+
+    /**
+     * How many retiring players from other clubs a review names.
+     */
+    public static final int NOTABLE_RETIREMENTS = 8;
+
+    /** What a wicket is worth in runs, when weighing one player's career against another's. */
+    private static final int RUNS_PER_WICKET = 25;
+
+    /**
+     * @param player  the name, kept as text since the player is gone
+     * @param age     their age when they retired
+     * @param clubId  the club they left, or 0 for a free agent
+     * @param matches in this career, as are the runs and wickets
+     */
+    public record Retirement(String player, int age, int clubId, int matches, int runs, int wickets) {
+    }
 
     /**
      * How many players each of a competition's lists of leaders names.
@@ -80,6 +101,40 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         tables = Collections.unmodifiableMap(copy);
         awards = awards == null ? List.of() : List.copyOf(awards);
         leaders = leaders == null ? List.of() : List.copyOf(leaders);
+        retirements = retirements == null ? List.of() : List.copyOf(retirements);
+    }
+
+    SeasonReview withRetirements(List<Retirement> retired) {
+        return new SeasonReview(tables, awards, leaders, retired);
+    }
+
+    /**
+     * Picks out the retirements worth telling of.
+     *
+     * @param start   the career as the season ended, when those retiring still had their clubs
+     * @param retired those retiring, at the ages they retired at
+     */
+    static List<Retirement> retirements(Career start, List<LeaguePlayer> retired) {
+        Map<Integer, Integer> clubOf = new HashMap<>();
+        start.market().contracts().forEach(c -> clubOf.put(c.playerId(), c.clubId()));
+        OptionalInt yours = start.userClub();
+        List<Retirement> own = new ArrayList<>();
+        List<Retirement> others = new ArrayList<>();
+        for (LeaguePlayer player : retired) {
+            CareerLine line = start.squads().records().getOrDefault(player.id(), CareerRecord.NONE).total();
+            int club = clubOf.getOrDefault(player.id(), 0);
+            Retirement retirement = new Retirement(player.player().name(), player.age(), club, line.matches(),
+                    line.runs(), line.wickets());
+            if (yours.isPresent() && yours.getAsInt() == club) {
+                own.add(retirement);
+            } else if (line.matches() > 0) {
+                others.add(retirement);
+            }
+        }
+        others.sort(Comparator.comparingInt((Retirement r) -> r.runs() + RUNS_PER_WICKET * r.wickets()).reversed()
+                .thenComparing(Retirement::player));
+        own.addAll(others.stream().limit(NOTABLE_RETIREMENTS).toList());
+        return own;
     }
 
     /**
@@ -100,7 +155,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
                 season.put(id, entries);
             }
         });
-        return new SeasonReview(tables, awards(season, names), leaders(season, names));
+        return new SeasonReview(tables, awards(season, names), leaders(season, names), List.of());
     }
 
     private static Row row(Standing s) {

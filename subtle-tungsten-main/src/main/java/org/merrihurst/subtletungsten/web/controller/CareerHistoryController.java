@@ -153,7 +153,7 @@ public class CareerHistoryController {
      */
     record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
                       List<TableView> tables, List<MoveView> moves, List<AwardView> awards,
-                      List<LeadersView> leaders, String yours, String prizes) {
+                      List<LeadersView> leaders, List<RetirementView> retirements, String yours, String prizes) {
     }
 
     @GetMapping("/career/review")
@@ -185,6 +185,8 @@ public class CareerHistoryController {
                                 a.clubId() == 0 ? "" : names.club(a.clubId()).name(), a.figure())).toList(),
                 honour.review() == null ? List.of() : honour.review().leaders().stream()
                         .map(l -> leaders(l, names, mine)).toList(),
+                honour.review() == null ? List.of() : honour.review().retirements().stream()
+                        .map(r -> retirement(r, names, mine)).toList(),
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
                         .map(s -> yours(s, names)).orElse(null), prizes(career, year)));
     }
@@ -200,6 +202,17 @@ public class CareerHistoryController {
                 .map(c -> Labels.category(c) + " " + PrizeMoney.pounds(finances.ledger().total(year, c)))
                 .toList();
         return parts.isEmpty() ? null : String.join(", ", parts);
+    }
+
+    /**
+     * @param club {@code null} for a free agent
+     */
+    record RetirementView(String player, int age, String club, boolean mine, int matches, int runs, int wickets) {
+    }
+
+    private static RetirementView retirement(SeasonReview.Retirement r, Clubs names, OptionalInt mine) {
+        return new RetirementView(r.player(), r.age(), r.clubId() == 0 ? null : names.club(r.clubId()).name(),
+                mine.isPresent() && mine.getAsInt() == r.clubId(), r.matches(), r.runs(), r.wickets());
     }
 
     static LeadersView leaders(SeasonReview.Leaders leaders, Clubs names, OptionalInt mine) {
