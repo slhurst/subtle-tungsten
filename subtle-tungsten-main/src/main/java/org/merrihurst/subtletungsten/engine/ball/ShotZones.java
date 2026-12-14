@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 
-import java.util.stream.IntStream;
 
 /**
  * How often shots go to each {@link Zone}. It's in the engine so that what a field is worth (see {@link FieldEffect})
@@ -65,7 +64,12 @@ public final class ShotZones {
             return base.clone();
         }
         int[] multipliers = multipliers(trajectory, hand, speedInMph);
-        return IntStream.range(0, base.length).map(i -> base[i] * multipliers[i]).toArray();
+        // Not streams, here or below, as this is asked more than once a ball
+        int[] weighted = new int[base.length];
+        for (int i = 0; i < weighted.length; i++) {
+            weighted[i] = base[i] * multipliers[i];
+        }
+        return weighted;
     }
 
     /**
@@ -87,6 +91,10 @@ public final class ShotZones {
             case BACK_OF_LENGTH -> BACK_OF_LENGTH;
             case SHORT -> SHORT;
         };
-        return IntStream.range(0, SHOTS.length).map(i -> line[i] * length[i]).toArray();
+        int[] multipliers = new int[SHOTS.length];
+        for (int i = 0; i < multipliers.length; i++) {
+            multipliers[i] = line[i] * length[i];
+        }
+        return multipliers;
     }
 }
