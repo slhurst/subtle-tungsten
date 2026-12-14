@@ -39,6 +39,18 @@
         <section class="card" aria-labelledby="searchTitle">
             <div class="card-body p-4">
                 <h2 id="searchTitle" class="h5">Find a player</h2>
+                {{#anySaved}}
+                <div class="d-flex gap-2 flex-wrap align-items-center mb-3" id="savedFilters">
+                    <span>Saved filters:</span>
+                    {{#saved}}
+                    <form action="/career/market/filters/delete" method="post" class="btn-group">
+                        <input type="hidden" name="filterName" value="{{name}}">
+                        <a class="btn btn-sm btn-outline-primary" href="/career/market?{{{query}}}">{{name}}</a>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Delete the filter {{name}}" title="Delete">&times;</button>
+                    </form>
+                    {{/saved}}
+                </div>
+                {{/anySaved}}
                 <form action="/career/market" method="get" class="row g-2 align-items-end mb-3" id="searchForm">
                     <input type="hidden" name="search" value="1">
                     <div class="col-auto"><label class="form-label" for="q">Name</label><input class="form-control" id="q" name="q" value="{{q}}"></div>
@@ -47,11 +59,21 @@
                     <div class="col-auto"><label class="form-label" for="minBatting">Batting at least</label><input class="form-control" type="number" min="0" max="100" id="minBatting" name="minBatting" value="{{minBatting}}" style="width: 6rem"></div>
                     <div class="col-auto"><label class="form-label" for="minBowling">Bowling at least</label><input class="form-control" type="number" min="0" max="100" id="minBowling" name="minBowling" value="{{minBowling}}" style="width: 6rem"></div>
                     <div class="col-auto"><label class="form-label" for="minKeeping">Keeping at least</label><input class="form-control" type="number" min="0" max="100" id="minKeeping" name="minKeeping" value="{{minKeeping}}" style="width: 6rem"></div>
+                    <div class="col-auto"><label class="form-label" for="maxWage">Wage at most (&pound; a year)</label><input class="form-control" type="number" min="0" step="any" id="maxWage" name="maxWage" value="{{maxWage}}" style="width: 9rem"></div>
                     <div class="col-auto"><label class="form-label" for="interest">Interest</label><select class="form-select" id="interest" name="interest"><option value="">Any</option>{{#interests}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/interests}}</select></div>
                     <div class="col-auto"><label class="form-label" for="sort">Best first by</label><select class="form-select" id="sort" name="sort">{{#orders}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/orders}}</select></div>
                     <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="free" name="free" value="true"{{#free}} checked{{/free}}><label class="form-check-label" for="free">Free agents only</label></div>
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="search">Search</button></div>
+                    <div class="col-auto"><a class="btn btn-link" href="/career/market?clear=1">Clear</a></div>
                 </form>
+                {{#full}}<p class="text-danger" id="filtersFull">You have as many saved filters as you can keep. Delete one first.</p>{{/full}}
+                {{#showing}}
+                <form action="/career/market/filters" method="post" class="d-flex gap-2 flex-wrap mb-3" id="saveFilter">
+                    {{#fields}}<input type="hidden" name="{{name}}" value="{{value}}">{{/fields}}
+                    <input class="form-control form-control-sm" name="filterName" required maxlength="40" placeholder="Name this filter" aria-label="Name of the filter" style="width: 14rem">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Save filter</button>
+                </form>
+                {{/showing}}
                 <h3 class="h6">{{resultsTitle}}</h3>
                 {{#anyResults}}
                 <div class="table-responsive">
