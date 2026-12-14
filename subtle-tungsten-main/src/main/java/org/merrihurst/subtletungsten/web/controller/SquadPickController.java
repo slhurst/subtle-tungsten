@@ -149,7 +149,7 @@ public class SquadPickController {
      */
     private static String place(Selection selection, int id) {
         int xi = selection.xi().indexOf(id);
-        return xi >= 0 ? "Bats " + (xi + 1) : selection.squad().contains(id) ? "Reserve" : "-";
+        return xi >= 0 ? "Bats " + (xi + 1) : selection.squad().contains(id) ? "Reserve" : "Not selected";
     }
 
     private static int position(Selection selection, int id) {

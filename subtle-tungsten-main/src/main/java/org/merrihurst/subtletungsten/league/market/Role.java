@@ -7,7 +7,8 @@ import org.merrihurst.subtletungsten.model.players.Player;
  * changes as they develop and nothing of it is saved.
  *
  * <p>All-rounders are told apart by how near the weaker of their two ratings comes to the stronger. It's a proportion
- * rather than a number of points, so that it means the same in a village side as in the first division.
+ * rather than a number of points, so that it means the same in a village side as in the first division. A role says
+ * how a player's ratings balance, not how good either is.
  */
 public enum Role {
     KEEPER, BATTER, BATTING_ALL_ROUNDER, TRUE_ALL_ROUNDER, BOWLING_ALL_ROUNDER, PACE, SPIN;

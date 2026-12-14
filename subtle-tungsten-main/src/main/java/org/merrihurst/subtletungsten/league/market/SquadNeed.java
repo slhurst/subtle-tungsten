@@ -4,7 +4,8 @@ import org.merrihurst.subtletungsten.model.players.Player;
 
 /**
  * What a club goes shopping for. It's coarser than {@link Role}: an all-rounder fills whichever place they're nearer to,
- * so that a roster isn't thought short of bowlers for having ones who bat as well.
+ * so that a roster isn't thought short of bowlers for having ones who bat as well. Its rule is the one the computer's
+ * market has always shopped by, so that telling all-rounders apart changes no signings.
  */
 enum SquadNeed {
     KEEPER(2), BATTER(6), PACE(5), SPIN(2);
