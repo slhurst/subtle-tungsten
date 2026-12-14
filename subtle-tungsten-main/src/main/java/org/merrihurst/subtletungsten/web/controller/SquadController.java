@@ -64,7 +64,7 @@ public class SquadController {
      * A player of the squad, as a row.
      */
     public record PlayerRow(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
-                            String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
+                            int batting, int bowling, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
                             String form, String tiredness, String risk, String status, boolean unavailable,
                             String matches, String runs, String wickets) {
     }
@@ -133,20 +133,13 @@ public class SquadController {
                 : !r.available() ? "At work" : "Fit";
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
                 + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
-        return new PlayerRow(p.id(), p.player().name(), role(r), p.age(), p.nationality(), p.overseas(), r.ability(),
+        return new PlayerRow(p.id(), p.player().name(), MarketController.roleLabel(r.role()), p.age(), p.nationality(),
+                p.overseas(), r.ability(), p.player().battingAttributes().overallRating(),
+                p.player().bowlingAttributes().overallRating(),
                 contract, r.contract().fullTime(), r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.tiredness(), r.risk().label(), status, !r.pickable(),
                 String.valueOf(total.matches()), String.valueOf(total.runs()),
                 String.valueOf(total.wickets()));
-    }
-
-    private static String role(SquadDesk.Row r) {
-        return switch (r.role()) {
-            case KEEPER -> "Keeper";
-            case BATTER -> "Batter";
-            case PACE -> "Pace bowler";
-            case SPIN -> "Spin bowler";
-        };
     }
 
     // One player

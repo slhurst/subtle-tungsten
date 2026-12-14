@@ -15,6 +15,7 @@
                 <h1 class="h4 mb-1">{{name}}</h1>
                 <p class="text-body-secondary">{{age}}, {{nationality}}{{#overseas}} (overseas){{/overseas}}{{#keeper}}, wicketkeeper{{/keeper}}</p>
                 <dl class="row mb-0">
+                    <dt class="col-6 col-sm-3">Role</dt><dd class="col-6 col-sm-9">{{playingRole}}</dd>
                     <dt class="col-6 col-sm-3">Ability</dt><dd class="col-6 col-sm-9">{{ability}} (batting {{batting}}, bowling {{bowling}}, {{bowlingType}}{{#keeper}}, keeping {{keeping}}{{/keeper}})</dd>
                     <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}}</dd>
                     {{#found}}

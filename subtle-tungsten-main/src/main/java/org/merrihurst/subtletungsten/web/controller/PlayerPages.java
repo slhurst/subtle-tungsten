@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
+import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -28,13 +29,13 @@ final class PlayerPages {
      * @param keeping how well he keeps wicket, or {@code null} if he isn't a wicketkeeper, since everyone has a
      *                keeping rating but only a keeper's means anything to a club
      */
-    record Profile(String name, int age, String nationality, boolean overseas, int ability, int batting, int bowling,
+    record Profile(String name, String playingRole, int age, String nationality, boolean overseas, int ability, int batting, int bowling,
                    String bowlingType, boolean keeper, Integer keeping, int potential) implements PageModel.Part {
     }
 
     static Profile profile(LeaguePlayer league, int ability) {
         Player player = league.player();
-        return new Profile(player.name(), league.age(), league.nationality(), league.overseas(), ability,
+        return new Profile(player.name(), MarketController.roleLabel(Role.of(player)), league.age(), league.nationality(), league.overseas(), ability,
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
                 player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential());
     }
