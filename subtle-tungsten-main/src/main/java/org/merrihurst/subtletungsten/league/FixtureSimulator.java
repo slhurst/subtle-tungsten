@@ -364,8 +364,9 @@ public class FixtureSimulator {
         private final SplittableRandom weatherRandom;
         private final SplittableRandom injuryRandom;
         private final SplittableRandom tieRandom;
-        private final Captain captain = new RulebookCaptain();
-        private final BasedOnPreviousSpellBowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+        private final Captain captain = RulebookCaptain.followingTheInnings();
+        private final BasedOnPreviousSpellBowlerChooser bowlerChooser =
+                new BasedOnPreviousSpellBowlerChooser(new Workload.Following());
         private final Map<Player, Workload.Tiredness> tiredness = new HashMap<>();
         private final Map<Player, LeaguePlayer> leaguePlayers = new HashMap<>();
         private final Set<Player> unfit = new HashSet<>();

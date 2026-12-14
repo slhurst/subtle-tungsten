@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.function.Function;
@@ -29,8 +30,29 @@ import java.util.function.Function;
 @Component
 public class RulebookCaptain implements Captain {
 
-    private final BasedOnPreviousSpellBowlerChooser bowlerChooser = new BasedOnPreviousSpellBowlerChooser();
+    private final BasedOnPreviousSpellBowlerChooser bowlerChooser;
     private final SituationalBattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
+
+    /**
+     * A captain who keeps nothing between decisions, so can be shared by every match, as the app's is.
+     */
+    @Autowired
+    public RulebookCaptain() {
+        this(new BasedOnPreviousSpellBowlerChooser());
+    }
+
+    private RulebookCaptain(BasedOnPreviousSpellBowlerChooser bowlerChooser) {
+        this.bowlerChooser = bowlerChooser;
+    }
+
+    /**
+     * A captain for whoever plays a whole match over by over on one thread, as the simulators do: it follows the
+     * bowlers' tiredness through each innings rather than reading every over before each choice. It decides exactly
+     * as any other, but mustn't be shared between matches being played at once.
+     */
+    public static RulebookCaptain followingTheInnings() {
+        return new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(new Workload.Following()));
+    }
 
     @Override
     public Player chooseBowler(Innings innings, MatchStage stage) {

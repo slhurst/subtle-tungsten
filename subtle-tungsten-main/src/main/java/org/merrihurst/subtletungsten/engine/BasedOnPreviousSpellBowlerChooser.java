@@ -17,6 +17,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
@@ -147,6 +148,27 @@ public final class BasedOnPreviousSpellBowlerChooser {
     private static final double SHARE_OF_THE_OVER = 0.5;
 
     /**
+     * What has followed the bowlers' tiredness through the innings being played, or {@code null} to work it out from
+     * every over each time.
+     */
+    private final Workload.Following following;
+
+    /**
+     * A chooser that keeps nothing between choices, so can be shared.
+     */
+    public BasedOnPreviousSpellBowlerChooser() {
+        this.following = null;
+    }
+
+    /**
+     * A chooser for whoever plays a whole innings over by over on one thread: it follows the bowlers' tiredness from
+     * one choice to the next rather than reading every over before each. It chooses exactly as one that doesn't.
+     */
+    public BasedOnPreviousSpellBowlerChooser(Workload.Following following) {
+        this.following = Objects.requireNonNull(following, "following");
+    }
+
+    /**
      * Chooses the computer's bowler for the next over, from its team and the overs bowled so far in the innings.
      *
      * @param maxOversPerBowler the most overs one bowler may bowl in the innings, as
@@ -174,7 +196,9 @@ public final class BasedOnPreviousSpellBowlerChooser {
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
         Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).bowler() : null;
         Workload workload = stage.workload();
-        Map<Player, Workload.Tiredness> tiredness = workload.tiredness(team.players(), previousOvers);
+        Map<Player, Workload.Tiredness> tiredness = following == null
+                ? workload.tiredness(team.players(), previousOvers)
+                : workload.tiredness(team.players(), previousOvers, following);
         // Counted once for the whole side, rather than from every over for each player
         Map<Player, Integer> oversBowled = new HashMap<>();
         for (Over over : previousOvers) {
