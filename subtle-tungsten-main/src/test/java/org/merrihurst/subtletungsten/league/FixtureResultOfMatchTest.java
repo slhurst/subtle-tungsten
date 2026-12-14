@@ -71,6 +71,17 @@ class FixtureResultOfMatchTest {
     }
 
     @Test
+    void theBestFiguresKeepTheRunsConcededWithThem() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        for (PlayerPerformance bowler : simulator.resultOf(oneDay, match).performances()) {
+            // Each side bowls once, so a bowler's best figures are all they conceded
+            assertEquals(bowler.wickets() == 0 ? null : bowler.runsConceded(), bowler.bestRuns());
+        }
+    }
+
+    @Test
     void aChaseWonSaysHowManyBallsWereLeftAndKeepsEachInnings() {
         Innings second = innings(essex, MatchType.FIFTY_OVER, 201, 3, 45);
         // The fixture ends an innings that isn't all out after its overs, as if they were all it had

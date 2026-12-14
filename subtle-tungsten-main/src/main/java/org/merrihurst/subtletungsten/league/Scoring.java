@@ -183,6 +183,7 @@ final class Scoring {
     private static void count(Innings innings, Map<Player, Tally> tallies) {
         Map<Player, Integer> scores = new HashMap<>();
         Map<Player, Integer> wicketsTaken = new HashMap<>();
+        Map<Player, Integer> conceded = new HashMap<>();
         Set<Player> dismissed = new HashSet<>();
         for (Over over : oversOf(innings)) {
             Tally bowler = tallies.get(over.bowler());
@@ -198,6 +199,7 @@ final class Scoring {
                 if (bowler != null) {
                     bowler.ballsBowled += ball.isLegal() ? 1 : 0;
                     bowler.runsConceded += ball.bowlerRuns();
+                    conceded.merge(over.bowler(), ball.bowlerRuns(), Integer::sum);
                 }
                 if (!ball.wicket()) {
                     continue;
@@ -227,13 +229,18 @@ final class Scoring {
         wicketsTaken.forEach((player, wickets) -> {
             Tally tally = tallies.get(player);
             tally.wickets += wickets;
-            tally.bestWickets = Math.max(tally.bestWickets, wickets);
+            int runs = conceded.get(player);
+            if (wickets > tally.bestWickets || wickets == tally.bestWickets && runs < tally.bestRuns) {
+                tally.bestWickets = wickets;
+                tally.bestRuns = runs;
+            }
         });
     }
 
     private static PlayerPerformance performance(LeaguePlayer player, int clubId, Tally t) {
         return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
-                t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings);
+                t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
+                t.bestWickets == 0 ? null : t.bestRuns);
     }
 
     private static final class Tally {
@@ -246,6 +253,7 @@ final class Scoring {
         private int runsConceded;
         private int wickets;
         private int bestWickets;
+        private int bestRuns;
         private int catches;
         private int stumpings;
     }

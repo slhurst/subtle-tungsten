@@ -28,7 +28,8 @@ final class CareerPages {
      * The pages in the menu across the top, in its order.
      */
     enum Page {
-        HUB("/career", "Hub"), TABLES("/career/tables", "Tables"), FIXTURES("/career/fixtures", "Fixtures"),
+        HUB("/career", "Hub"), TABLES("/career/tables", "Tables"), STATS("/career/stats", "Stats"),
+        FIXTURES("/career/fixtures", "Fixtures"),
         CUP("/career/cup", "Cup"), BOARD("/career/board", "Board"), JOBS("/career/jobs", "Jobs"),
         REVIEW("/career/review", "Season review"), HONOURS("/career/honours", "Honours"),
         CLUBS("/career/clubs", "Clubs"), SQUAD("/career/squad", "Squad"), MARKET("/career/market", "Market"),
