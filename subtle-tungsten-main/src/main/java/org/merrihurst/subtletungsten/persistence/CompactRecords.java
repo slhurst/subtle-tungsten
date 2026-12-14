@@ -22,6 +22,8 @@ import tools.jackson.databind.module.SimpleModule;
  * The order of an entry's numbers (season, club, division, format, then {@link CareerLine}'s components in their
  * order) is the saved format, so a change to it, or a new component of the line, needs a step in
  * {@link CareerMapper#decode} and a new format version, like any change old saves can't be read as.
+ * The one exception is the line's last, the runs of the best figures, which is written only where it's known: an entry
+ * without it reads as not knowing, so older saves need no step.
  * <p>
  * An entry is read either way, as a save from before entries were arrays has them as objects, without a season or a
  * club, which read as 0.
@@ -54,6 +56,9 @@ final class CompactRecords {
                     l.ballsBowled(), l.runsConceded(), l.wickets(), l.bestWickets(), l.catches(), l.stumpings()}) {
                 out.writeNumber(n);
             }
+            if (l.bestRuns() != null) {
+                out.writeNumber(l.bestRuns());
+            }
             out.writeEndArray();
         }
     }
@@ -73,11 +78,17 @@ final class CompactRecords {
             for (int i = 0; i < n.length; i++) {
                 n[i] = nextInt(in);
             }
-            if (in.nextToken() != JsonToken.END_ARRAY) {
+            Integer bestRuns = null;
+            if (in.nextToken() == JsonToken.VALUE_NUMBER_INT) {
+                bestRuns = in.getIntValue();
+                in.nextToken();
+            }
+            if (in.currentToken() != JsonToken.END_ARRAY) {
                 return context.reportInputMismatch(this, "A player's figures have too many numbers");
             }
             return new CareerRecord.Entry(season, clubId, division, format,
-                    new CareerLine(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11]));
+                    new CareerLine(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11],
+                            bestRuns));
         }
 
         private static int nextInt(JsonParser in) {
