@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -106,6 +107,26 @@ class FixtureResultOfMatchTest {
         assertEquals(List.of(first.name(), second.name(), third.name()),
                 card.batters().stream().map(InningsScore.Batting::name).toList());
         assertEquals(List.of(9, 1, 0), card.batters().stream().map(InningsScore.Batting::runs).toList());
+    }
+
+    @Test
+    void bothSidesCountedTogetherHaveTheFiguresEachHasCountedAlone() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+        List<PlayerPerformance> apart = new ArrayList<>(Scoring.performances(match, oneDay.home()));
+        apart.addAll(Scoring.performances(match, oneDay.away()));
+
+        assertEquals(apart, Scoring.performances(match, oneDay.home(), oneDay.away()));
+    }
+
+    @Test
+    void sidesWithPlayersOfOneNameAreCountedApart() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40));
+        List<PlayerPerformance> twice = new ArrayList<>(Scoring.performances(match, oneDay.home()));
+        twice.addAll(Scoring.performances(match, oneDay.home()));
+
+        // The same eleven names on both sides, as near as a fixture could come to it
+        assertEquals(twice, Scoring.performances(match, oneDay.home(), oneDay.home()));
     }
 
     @Test

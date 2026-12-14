@@ -112,6 +112,29 @@ final class Scoring {
     }
 
     /**
+     * @return a performance for each of the 22, the home side's in batting order and then the away side's
+     */
+    static List<PlayerPerformance> performances(Match match, FixtureSide home, FixtureSide away) {
+        Map<Player, Tally> tallies = new HashMap<>();
+        home.xi().forEach(p -> tallies.put(p.player(), new Tally()));
+        away.xi().forEach(p -> tallies.put(p.player(), new Tally()));
+        List<PlayerPerformance> performances = new ArrayList<>();
+        if (tallies.size() < home.xi().size() + away.xi().size()) {
+            // Two players of one name, whom one count would take for one player
+            performances.addAll(performances(match, home));
+            performances.addAll(performances(match, away));
+            return performances;
+        }
+        // The match is gone through once for both sides, where each side's count went through all of it
+        for (Innings innings : match.inningses()) {
+            count(innings, tallies);
+        }
+        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), tallies.get(p.player()))));
+        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), tallies.get(p.player()))));
+        return performances;
+    }
+
+    /**
      * @return a performance for each of the eleven, in batting order
      */
     static List<PlayerPerformance> performances(Match match, FixtureSide side) {

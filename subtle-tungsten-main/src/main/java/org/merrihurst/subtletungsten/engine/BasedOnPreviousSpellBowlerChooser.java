@@ -204,10 +204,13 @@ public final class BasedOnPreviousSpellBowlerChooser {
         Map<Player, Workload.Tiredness> tiredness = following == null
                 ? workload.tiredness(team.players(), previousOvers)
                 : workload.tiredness(team.players(), previousOvers, following);
-        // Counted once for the whole side, rather than from every over for each player
+        // Counted once for the whole side, rather than from every over for each player, and not at all while there
+        // have been too few overs for anyone to have bowled their share, as in a match with no limit
         Map<Player, Integer> oversBowled = new HashMap<>();
-        for (Over over : previousOvers) {
-            oversBowled.merge(over.bowler(), 1, Integer::sum);
+        if (size >= maxOversPerBowler) {
+            for (Over over : previousOvers) {
+                oversBowled.merge(over.bowler(), 1, Integer::sum);
+            }
         }
 
         // A bowler who has used up their overs comes off, even part way through a spell
