@@ -24,6 +24,9 @@ class NewBallRuleTest {
 
     private static final Team BATTING = team(1);
     private static final Team BOWLING = team(2);
+    /** Wickets late in the first ball's life, a run out among them, and too few to reach the tail. */
+    private static final Map<Integer, WicketType> SOME_WICKETS = Map.of(40, WicketType.CAUGHT, 78, WicketType.BOWLED,
+            83, WicketType.RUN_OUT, 150, WicketType.LBW, 171, WicketType.BOWLED, 176, WicketType.CAUGHT);
 
     private static Team team(long id) {
         return new Team(IntStream.range(0, 11)
@@ -36,19 +39,66 @@ class NewBallRuleTest {
      */
     private static BallInUse after(MatchType type, int overs, Map<Integer, WicketType> wickets) {
         Innings innings = new Innings(BOWLING, BATTING, _ -> false, type);
-        Player striker = BATTING.players().get(0);
-        Player nonStriker = BATTING.players().get(1);
         for (int over = 1; over <= overs; over++) {
-            List<BallResult> balls = new ArrayList<>();
-            WicketType wicket = wickets.get(over);
-            balls.add(new BallResult(0, wicket != null, striker, wicket));
-            for (int i = 0; i < 5; i++) {
-                balls.add(new BallResult(0, false, striker, null));
-            }
-            innings.addOver(new Over(BOWLING.players().get(9 + over % 2), ImmutableList.copyOf(balls), striker,
-                    nonStriker));
+            innings.addOver(over(over, wickets.get(over)));
         }
         return NewBallRule.ballFor(innings);
+    }
+
+    /**
+     * @param wicket how a wicket falls to the over's first ball, or {@code null} for an over without one
+     */
+    private static Over over(int number, WicketType wicket) {
+        Player striker = BATTING.players().get(0);
+        List<BallResult> balls = new ArrayList<>();
+        balls.add(new BallResult(0, wicket != null, striker, wicket));
+        for (int i = 0; i < 5; i++) {
+            balls.add(new BallResult(0, false, striker, null));
+        }
+        return new Over(BOWLING.players().get(9 + number % 2), ImmutableList.copyOf(balls), striker,
+                BATTING.players().get(1));
+    }
+
+    @Test
+    void anInningsFollowedOverByOverHasTheBallThatReadingAllOfItGives() {
+        NewBallRule.Following following = new NewBallRule.Following();
+        Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
+
+        for (int over = 1; over <= 260; over++) {
+            innings.addOver(over(over, SOME_WICKETS.get(over)));
+            assertEquals(NewBallRule.ballFor(innings), following.ballFor(innings), "after " + over + " overs");
+            // Asked again before another over, as it is several times
+            assertEquals(NewBallRule.ballFor(innings), following.ballFor(innings), "again after " + over + " overs");
+        }
+        assertEquals(3, following.ballFor(innings).earlierBalls());
+    }
+
+    @Test
+    void shownOversThatDoNotCarryOnItStartsAgain() {
+        NewBallRule.Following following = new NewBallRule.Following();
+        Innings first = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
+        Innings second = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
+        for (int over = 1; over <= 90; over++) {
+            first.addOver(over(over, SOME_WICKETS.get(over)));
+            // As long, with no wickets, so only the overs themselves tell the two apart
+            second.addOver(over(over, null));
+        }
+        assertEquals(NewBallRule.ballFor(first), following.ballFor(first));
+
+        assertEquals(new BallInUse(10, 1), following.ballFor(second));
+        // Fewer overs than it has counted, as a new innings has
+        assertEquals(new BallInUse(79, 0), following.ballFor(MatchType.TEST, second.getOvers().subList(0, 79)));
+        assertEquals(new BallInUse(0, 0), following.ballFor(new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST)));
+        assertEquals(NewBallRule.ballFor(first), following.ballFor(first));
+    }
+
+    @Test
+    void aFollowerLeavesLimitedOversBallsAlone() {
+        Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.FIFTY_OVER);
+        for (int over = 1; over <= 40; over++) {
+            innings.addOver(over(over, null));
+        }
+        assertEquals(new BallInUse(20, 0), new NewBallRule.Following().ballFor(innings));
     }
 
     @Test

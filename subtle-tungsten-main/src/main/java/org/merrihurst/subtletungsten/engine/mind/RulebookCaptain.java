@@ -31,6 +31,8 @@ import java.util.function.Function;
 public class RulebookCaptain implements Captain {
 
     private final BasedOnPreviousSpellBowlerChooser bowlerChooser;
+    /** What follows the balls an innings has used, or {@code null} for a captain who keeps nothing. */
+    private final NewBallRule.Following newBall;
     private final SituationalBattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
 
     /**
@@ -38,20 +40,22 @@ public class RulebookCaptain implements Captain {
      */
     @Autowired
     public RulebookCaptain() {
-        this(new BasedOnPreviousSpellBowlerChooser());
+        this(new BasedOnPreviousSpellBowlerChooser(), null);
     }
 
-    private RulebookCaptain(BasedOnPreviousSpellBowlerChooser bowlerChooser) {
+    private RulebookCaptain(BasedOnPreviousSpellBowlerChooser bowlerChooser, NewBallRule.Following newBall) {
         this.bowlerChooser = bowlerChooser;
+        this.newBall = newBall;
     }
 
     /**
      * A captain for whoever plays a whole match over by over on one thread, as the simulators do: it follows the
-     * bowlers' tiredness through each innings rather than reading every over before each choice. It decides exactly
-     * as any other, but mustn't be shared between matches being played at once.
+     * bowlers' tiredness and the balls used through each innings rather than reading every over before each choice.
+     * It decides exactly as any other, but mustn't be shared between matches being played at once.
      */
     public static RulebookCaptain followingTheInnings() {
-        return new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(new Workload.Following()));
+        return new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(new Workload.Following()),
+                new NewBallRule.Following());
     }
 
     @Override
@@ -101,6 +105,6 @@ public class RulebookCaptain implements Captain {
 
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {
-        return NewBallRule.ballFor(innings);
+        return newBall == null ? NewBallRule.ballFor(innings) : newBall.ballFor(innings);
     }
 }

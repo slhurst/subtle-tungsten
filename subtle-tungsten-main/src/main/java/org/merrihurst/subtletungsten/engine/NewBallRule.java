@@ -54,17 +54,60 @@ public final class NewBallRule {
      * @param overs the finished overs of the innings
      */
     static BallInUse ballFor(MatchType type, List<Over> overs) {
-        if (!type.isMultiDay()) {
-            return new BallInUse(type.ballAge(overs.size()), 0);
+        return new Following().ballFor(type, overs);
+    }
+
+    /**
+     * The balls an innings has used so far, which more overs can be added to. Whoever plays a whole innings over by
+     * over on one thread asks through one of these, as the rule otherwise goes through every ball of the innings each
+     * time, several times an over. It answers exactly as {@link NewBallRule#ballFor(Innings)}, and isn't safe to share
+     * between threads. Shown overs that don't carry on from the ones it has counted, it starts again from the first.
+     */
+    public static final class Following {
+        private int counted;
+        private Over lastCounted;
+        private int takenAfter;
+        private int earlierBalls;
+        private int wickets;
+        /** 0 until a wicket has fallen to the bowling. */
+        private int lastWicketOver;
+
+        /**
+         * @return as {@link NewBallRule#ballFor(Innings)}
+         */
+        public BallInUse ballFor(Innings innings) {
+            return ballFor(innings.getMatchType(), innings.getOvers());
         }
-        int takenAfter = 0;
-        int earlierBalls = 0;
-        int wickets = 0;
-        // 0 until a wicket has fallen to the bowling
-        int lastWicketOver = 0;
-        for (int bowled = 1; bowled <= overs.size(); bowled++) {
-            // By index, as every ball of the innings is gone through here several times an over
-            List<BallResult> balls = overs.get(bowled - 1).ballResults();
+
+        /**
+         * @param overs the finished overs of the innings
+         */
+        BallInUse ballFor(MatchType type, List<Over> overs) {
+            if (!type.isMultiDay()) {
+                return new BallInUse(type.ballAge(overs.size()), 0);
+            }
+            // The same innings with more overs bowled: the last one counted is still in its place. An innings keeps
+            // its overs, so it's the very one; a caller that made them afresh would be answered rightly, from the start
+            boolean carriesOn = overs.size() >= counted && (counted == 0 || overs.get(counted - 1) == lastCounted);
+            if (!carriesOn) {
+                counted = 0;
+                takenAfter = 0;
+                earlierBalls = 0;
+                wickets = 0;
+                lastWicketOver = 0;
+            }
+            while (counted < overs.size()) {
+                lastCounted = overs.get(counted);
+                count(lastCounted, ++counted);
+            }
+            return new BallInUse(counted - takenAfter, earlierBalls);
+        }
+
+        /**
+         * @param bowled which over of the innings it was, counting from 1
+         */
+        private void count(Over over, int bowled) {
+            List<BallResult> balls = over.ballResults();
             for (int i = 0; i < balls.size(); i++) {
                 BallResult ball = balls.get(i);
                 if (ball.wicket()) {
@@ -83,6 +126,5 @@ public final class NewBallRule {
                 earlierBalls++;
             }
         }
-        return new BallInUse(overs.size() - takenAfter, earlierBalls);
     }
 }

@@ -152,20 +152,25 @@ public final class BasedOnPreviousSpellBowlerChooser {
      * every over each time.
      */
     private final Workload.Following following;
+    /** What has followed the balls the innings has used, or {@code null} likewise. */
+    private final NewBallRule.Following newBall;
 
     /**
      * A chooser that keeps nothing between choices, so can be shared.
      */
     public BasedOnPreviousSpellBowlerChooser() {
         this.following = null;
+        this.newBall = null;
     }
 
     /**
-     * A chooser for whoever plays a whole innings over by over on one thread: it follows the bowlers' tiredness from
-     * one choice to the next rather than reading every over before each. It chooses exactly as one that doesn't.
+     * A chooser for whoever plays a whole innings over by over on one thread: it follows the bowlers' tiredness and
+     * the balls the innings has used from one choice to the next rather than reading every over before each. It
+     * chooses exactly as one that doesn't.
      */
     public BasedOnPreviousSpellBowlerChooser(Workload.Following following) {
         this.following = Objects.requireNonNull(following, "following");
+        this.newBall = new NewBallRule.Following();
     }
 
     /**
@@ -222,8 +227,9 @@ public final class BasedOnPreviousSpellBowlerChooser {
             return lastBowlerThisEnd;
         }
         // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell
-        ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers);
-        int ballAge = NewBallRule.ballFor(stage.matchType(), previousOvers).age();
+        int ballAge = (newBall == null ? NewBallRule.ballFor(stage.matchType(), previousOvers)
+                : newBall.ballFor(stage.matchType(), previousOvers)).age();
+        ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers, ballAge);
         ToDoubleFunction<Player> strengths = p -> conditions.applyAsDouble(p)
                 + newBallPreference(p.bowlingAttributes(), stage, ballAge);
         double rough = roughPreference(stage, End.of(size).opposite(), batters);
