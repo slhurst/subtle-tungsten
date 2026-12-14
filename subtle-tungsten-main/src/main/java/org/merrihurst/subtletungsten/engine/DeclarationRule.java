@@ -175,9 +175,9 @@ public final class DeclarationRule {
 
     /**
      * The runs of the innings a rule is asked about, kept from one over to the next: the rule is asked after every
-     * over, and adding up every ball of the innings each time made a long one cost the square of its length. A rule
-     * is made for one innings, whose overs only ever have more added, and shown anything else this starts again. It
-     * isn't safe to share between threads, and an innings is only added to under its lock.
+     * over, and adding up every ball of the innings each time made a long one cost the square of its length. A rule is
+     * made for one innings, whose overs only ever have more added and never change once bowled, and shown anything
+     * else this starts again. It isn't safe to share between threads, and an innings is only added to under its lock.
      */
     private static final class RunsSoFar {
         private int counted;
