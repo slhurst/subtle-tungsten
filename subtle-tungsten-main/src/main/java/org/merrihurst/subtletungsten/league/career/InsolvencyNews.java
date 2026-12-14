@@ -7,9 +7,9 @@ import java.util.Locale;
 /**
  * How the news says why a club has gone into administration.
  */
-final class Insolvency {
+final class InsolvencyNews {
 
-    private Insolvency() {
+    private InsolvencyNews() {
     }
 
     static String reason(Administration administration) {

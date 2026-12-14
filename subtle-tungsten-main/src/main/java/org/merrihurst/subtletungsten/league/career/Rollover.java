@@ -138,7 +138,7 @@ final class Rollover {
         CupState cup = start.competition().cup();
 
         // The season's prize money is banked before the winter's bills, which a club may need it to pay. The sponsors'
-        // deals only change afterwards, as they pay through the winter as they stood
+        // deals only change afterwards, as they pay through the winter as they stood.
         Career career = offSeasonMoney(seasonMoney(start, tables, promoted, relegated, cup.winner()), news);
         Clubs clubs = new Clubs(repository, career);
         career = seasonDeals(career, tables, promoted, relegated, cup.winner());
@@ -242,7 +242,7 @@ final class Rollover {
                             deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(clubId)));
                             news.add(new NewsItem(career.season(), 24, clubs.club(clubId).name()
                                     + " have gone into administration over the winter"
-                                    + Insolvency.reason(settlement.finances().administration())
+                                    + InsolvencyNews.reason(settlement.finances().administration())
                                     + " and start next season on minus " + d.points()));
                         }
                         case FinanceDecision.ForcedSale d -> sales.add(d);

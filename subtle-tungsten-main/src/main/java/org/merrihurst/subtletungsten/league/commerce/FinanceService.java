@@ -79,11 +79,24 @@ public class FinanceService {
         }
 
         /**
-         * @return the week to come with the least in the bank, which is the one that matters to the overdraft limit
+         * The week to come with the least in the bank, which is the one that matters to the overdraft limit. No merit
+         * payment is counted, as a club that finishes bottom gets none and a warning mustn't count on it.
          */
-        public Optional<CashForecast.Week> lowPoint() {
-            return upcoming.stream().min(Comparator.comparingLong(CashForecast.Week::balance));
+        public Optional<LowPoint> lowPoint() {
+            long merit = 0;
+            LowPoint low = null;
+            for (CashForecast.Week week : upcoming) {
+                merit += week.merit();
+                long balance = week.balance() - merit;
+                if (low == null || balance < low.balance()) {
+                    low = new LowPoint(week.week(), balance);
+                }
+            }
+            return Optional.ofNullable(low);
         }
+    }
+
+    public record LowPoint(int week, long balance) {
     }
 
     /**

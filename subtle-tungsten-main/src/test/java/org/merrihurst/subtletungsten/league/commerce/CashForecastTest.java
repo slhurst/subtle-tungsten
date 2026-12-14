@@ -52,6 +52,28 @@ class CashForecastTest {
     }
 
     @Test
+    void onceTheSeasonIsPlayedOnlyTheWinterAndTheMeritPaymentAreToCome() {
+        Career held = Worlds.endOfFirstSeason();
+
+        List<CashForecast.Week> weeks = CashForecast.weeks(held, held.userClub().orElseThrow());
+
+        assertEquals(held.week(), weeks.getFirst().week());
+        assertEquals(Ledger.WEEKS, weeks.getLast().week());
+        assertTrue(weeks.stream().allMatch(w -> w.gates() == 0));
+        assertEquals(weeks.getFirst().merit(), weeks.stream().mapToLong(CashForecast.Week::merit).sum());
+    }
+
+    @Test
+    void theLowestBalanceCountsNoMeritPayment() {
+        FinanceService.Report report = FinanceService.report(Worlds.endOfFirstSeason());
+
+        FinanceService.LowPoint low = report.lowPoint().orElseThrow();
+
+        long merit = report.upcoming().stream().mapToLong(CashForecast.Week::merit).sum();
+        assertTrue(low.balance() <= report.spring() - merit);
+    }
+
+    @Test
     void anOlderSavesAdministrationIsWorkedOutFromTheLedger() {
         Ledger ledger = Ledger.opening(0)
                 .post(1900, 30, List.of(new Cash(LedgerCategory.CENTRAL, 100, "Central money"),

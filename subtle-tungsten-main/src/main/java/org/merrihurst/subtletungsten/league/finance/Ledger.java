@@ -63,6 +63,9 @@ public record Ledger(long balance, List<LedgerEntry> entries, List<SeasonSummary
     }
 
     /**
+     * Closing balances are worked back from today's, so they're only right for a ledger that has lost nothing to
+     * {@link #compact}.
+     *
      * @return every season anything is known of, oldest first, whether its entries are still held or not
      */
     public List<SeasonSummary> seasons() {

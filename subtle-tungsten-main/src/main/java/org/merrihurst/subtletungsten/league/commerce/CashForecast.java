@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
@@ -72,8 +73,8 @@ public final class CashForecast {
         long clubs = career.competition().divisions().values().stream().filter(d -> d == division).count();
 
         int first = Math.max(1, career.week());
-        Map<Integer, Long> gates = new java.util.HashMap<>();
-        Map<Integer, Long> travel = new java.util.HashMap<>();
+        Map<Integer, Long> gates = new HashMap<>();
+        Map<Integer, Long> travel = new HashMap<>();
         matchDays(career, club, first, gates, travel);
 
         List<BankLoan> loans = new ArrayList<>(finances.loans());
