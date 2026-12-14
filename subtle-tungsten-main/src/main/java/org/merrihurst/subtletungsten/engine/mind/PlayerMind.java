@@ -136,7 +136,7 @@ public final class PlayerMind {
      * sees every ball, but only the batter who faced it counts it towards their own innings.
      */
     public void observe(BallResult ball) {
-        observe(ball, pressure.after(ball));
+        observe(ball, pressure.after(ball), player.equals(ball.batter()));
     }
 
     /**
@@ -144,9 +144,10 @@ public final class PlayerMind {
      * becomes once and not once a player.
      *
      * @param pressureAfter this player's pressure after the ball
+     * @param faced         whether this player is the batter who faced it, which the side knows without asking each
      */
-    void observe(BallResult ball, Pressure pressureAfter) {
-        if (player.equals(ball.batter())) {
+    void observe(BallResult ball, Pressure pressureAfter, boolean faced) {
+        if (faced) {
             batterState = batterState.after(ball);
         }
         pressure = pressureAfter;

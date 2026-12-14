@@ -225,16 +225,10 @@ public class OverCalculator {
     private Trajectory trajectory(Delivery delivery, Conditions conditions, EndInView endInView) {
         PitchInPlay pitch = conditions.landingOn();
         End end = conditions.end();
-        BowlingSituation situation = BowlingSituation.of(delivery.bowler(), delivery.batter())
-                .withPhase(delivery.phase())
-                .withBallAge(delivery.ballAge())
-                .withFatigue(delivery.fatigue())
-                .withWeather(delivery.weather())
-                .withRough(endInView.rough())
-                .withCracks(endInView.cracks())
-                .withPatches(endInView.patches())
-                .withField(delivery.field())
-                .withWideLines(endInView.wideLines());
+        // Made in one go, where a with-method for each component made and checked nine situations a ball
+        BowlingSituation situation = new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
+                delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
+                endInView.patches(), delivery.field(), endInView.wideLines());
         BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
         return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
             @Override

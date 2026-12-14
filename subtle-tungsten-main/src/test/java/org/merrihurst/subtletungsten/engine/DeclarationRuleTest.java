@@ -15,8 +15,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Collections;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.engine.DeclarationRule.shouldDeclare;
@@ -140,5 +142,55 @@ class DeclarationRuleTest {
 
         assertFalse(DeclarationRule.forNextInnings(dry, US).apply(overs(100, 5)));
         assertTrue(DeclarationRule.forNextInnings(rained, US).apply(overs(100, 5)));
+    }
+
+    /** A Test in which they have been bowled out for 100 and we are about to bat. */
+    private static Match afterTheirHundred() {
+        return new Match(1, ImmutableList.of(innings(THEM, US, MatchType.TEST).runs(100).wickets(10).overs(60).build()),
+                US, THEM, MatchType.TEST);
+    }
+
+    /** Overs that each went for a different number of runs, so that no two are the same over. */
+    private static ImmutableList<Over> differentOvers(int count, int extraRuns) {
+        ImmutableList.Builder<Over> overs = ImmutableList.builder();
+        for (int i = 0; i < count; i++) {
+            overs.addAll(overs(1, i % 5 + extraRuns));
+        }
+        return overs.build();
+    }
+
+    @Test
+    void aRuleAskedAfterEveryOverDecidesAsOneAskedForTheFirstTime() {
+        Match match = afterTheirHundred();
+        Function<ImmutableList<Over>, Boolean> followed = DeclarationRule.forNextInnings(match, US);
+        Function<ImmutableList<Over>, Boolean> single = DeclarationRule.forSingleInnings(MatchType.TEST);
+        ImmutableList<Over> all = differentOvers(200, 2);
+        int declaredAfter = 0;
+
+        for (int bowled = 1; bowled <= all.size(); bowled++) {
+            ImmutableList<Over> overs = all.subList(0, bowled);
+            boolean declares = DeclarationRule.forNextInnings(match, US).apply(overs);
+            assertEquals(declares, followed.apply(overs), bowled + " overs");
+            assertEquals(DeclarationRule.forSingleInnings(MatchType.TEST).apply(overs), single.apply(overs),
+                    bowled + " overs of an innings by itself");
+            declaredAfter = declares && declaredAfter == 0 ? bowled : declaredAfter;
+        }
+        assertTrue(declaredAfter > 1 && declaredAfter < all.size(), "the answer changes as the runs mount");
+    }
+
+    @Test
+    void aRuleShownOtherOversCountsThemFromTheFirst() {
+        Match match = afterTheirHundred();
+        Function<ImmutableList<Over>, Boolean> rule = DeclarationRule.forNextInnings(match, US);
+        ImmutableList<Over> slow = differentOvers(140, 0);
+        ImmutableList<Over> quick = differentOvers(140, 3);
+        assertFalse(rule.apply(slow));
+
+        // As many overs but none of them the same, and then fewer of them
+        assertEquals(DeclarationRule.forNextInnings(match, US).apply(quick), rule.apply(quick));
+        assertTrue(rule.apply(quick));
+        assertEquals(DeclarationRule.forNextInnings(match, US).apply(quick.subList(0, 60)),
+                rule.apply(quick.subList(0, 60)));
+        assertFalse(rule.apply(slow));
     }
 }
