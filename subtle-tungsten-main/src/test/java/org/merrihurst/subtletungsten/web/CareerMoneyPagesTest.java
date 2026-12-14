@@ -70,7 +70,6 @@ class CareerMoneyPagesTest {
 
         String finances = get("/career/finances");
         assertTrue(finances.contains("Bank balance") && finances.contains("Forecast"), finances);
-        
         assertEquals(409, post("/career/finances/repay", "loan=5&owing=1").statusCode());
 
         // Staff: each line with what it does, set within the board's budget
@@ -160,7 +159,10 @@ class CareerMoneyPagesTest {
         HttpResponse<String> built = post("/career/stadium/build", "project=" + enc(project) + "&funding=LOAN");
         assertEquals(200, built.statusCode(), built::body);
         assertTrue(get("/career/stadium").contains("Under way"));
-        assertTrue(get("/career/finances").contains("Bank loans"));
+        String borrowed = get("/career/finances");
+        assertTrue(borrowed.contains("12% interest") && borrowed.contains("id=\"profitAndLoss\"")
+                && borrowed.contains("id=\"upcoming\"") && borrowed.contains("id=\"history\"")
+                && borrowed.contains("Lowest expected balance"), borrowed);
 
         // Carrying on settles offers left alone, and results show crowds once a home fixture is played
         String hub = post("/career/continue", "").body();

@@ -66,7 +66,8 @@ public final class FinanceEngine {
 
         List<BankLoan> loans = new ArrayList<>();
         for (BankLoan loan : finances.loans()) {
-            cash.add(new Cash(LedgerCategory.LOAN_REPAYMENT, loan.due(), "Loan repayment"));
+            cash.add(new Cash(LedgerCategory.LOAN_REPAYMENT, loan.due() - loan.interestDue(), "Loan repayment"));
+            cash.add(new Cash(LedgerCategory.LOAN_INTEREST, loan.interestDue(), "Loan interest"));
             BankLoan after = loan.paid();
             if (!after.repaid()) {
                 loans.add(after);
@@ -132,7 +133,8 @@ public final class FinanceEngine {
         if (!sold.isEmpty()) {
             decisions.add(new FinanceDecision.ForcedSale(clubId, sold));
         }
-        return new Settlement(finances.withAdministration(new Administration(week.season(), week.week())), decisions);
+        return new Settlement(finances.withAdministration(
+                new Administration(week.season(), week.week(), finances.balance(), tier.overdraft())), decisions);
     }
 
     private static List<Integer> forcedSales(List<SquadAsset> assets, long shortfall) {

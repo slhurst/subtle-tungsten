@@ -363,7 +363,14 @@ falls back in. Going under in the off-season costs the next season's points.
 
 ## Finances
 
-Each club has a bank balance and a weekly ledger.
+Each club has a bank balance and a weekly ledger. The user's club keeps two seasons of ledger lines in full and a
+total by category for every season before them.
+
+Wages and staff are paid all year but gates only come in during the season, so the finances page forecasts the balance
+after the winter too. The season's merit payments and sponsors' bonuses are banked before the winter's bills.
+
+A building loan costs 12% a year (loans in older saves keep the 7% they were agreed at). Its interest goes on the
+ledger apart from the repayment.
 
 **Income:**
 

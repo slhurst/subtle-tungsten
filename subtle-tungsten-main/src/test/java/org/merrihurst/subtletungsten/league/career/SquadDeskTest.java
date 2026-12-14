@@ -119,6 +119,10 @@ class SquadDeskTest {
         Career picked = DESK.pick(career, fixture.id(), suggested.xi(), Set.of(), suggested.keeperId());
         Career later = picked.withSquads(picked.squads().withConditions(conditions));
         assertTrue(DESK.picked(later, fixture).isEmpty());
+        assertTrue(DESK.lapsed(later, fixture, DESK.candidates(later, fixture)).orElseThrow().contains("injured"),
+                "the user is told why their side was dropped");
+        assertTrue(DESK.lapsed(picked, fixture, DESK.candidates(picked, fixture)).isEmpty());
+        assertTrue(DESK.lapsed(career, fixture, DESK.candidates(career, fixture)).isEmpty());
         Selection fallback = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(later, 18, fixture,
                 DESK.candidates(later, fixture));
         assertFalse(fallback.xi().contains(hurt));

@@ -45,9 +45,9 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * Picking the side for one of the user's fixtures: the XI in batting order, the wicketkeeper and the reserves, from
- * those who are fit and free to play. The computer's choice is there to start from. What the user picks is the side
- * their match is played with, or simulated with.
+ * The side for one of the user's fixtures, which either the selectors pick or the user does: the XI in batting order,
+ * the wicketkeeper and the reserves, from those who are fit and free to play. A user who picks starts from the
+ * selectors' choice, and what they save is the side their match is played with, or simulated with.
  */
 @Controller
 public class SquadPickController {
@@ -94,7 +94,7 @@ public class SquadPickController {
     public record Candidacy(int id, String name, String role, String style, String styleInFull, int age, boolean overseas, int ability,
                             int batting, int bowling, String form, String risk, String tiredness, int appearances,
                             String runs, String wickets, boolean pickable, String why, boolean canKeep,
-                            boolean keeper, List<Slot> slots) {
+                            boolean keeper, String place, List<Slot> slots) {
     }
 
     @GetMapping("/career/squad/pick")
@@ -108,12 +108,13 @@ public class SquadPickController {
      *
      * @param week    the fixture's
      * @param format  the fixture's format, which the candidates' figures are for
-     * @param picked  whether the user has picked a team, rather than being shown the suggestion
+     * @param picked  whether the user is picking this side, rather than the selectors
+     * @param lapsed  why a side the user saved can no longer be played, so the selectors are picking after all
      * @param outlook the pitch and weather the fixture will start in
      * @param message why the user's last pick was refused, if it was
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
-                    List<Candidacy> candidates, boolean picked, int maxOverseas, Outlook outlook, String message) {
+                    List<Candidacy> candidates, boolean picked, String lapsed, int maxOverseas, Outlook outlook, String message) {
     }
 
     private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
@@ -138,9 +139,17 @@ public class SquadPickController {
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
-                candidates, picked.isPresent(),
+                candidates, picked.isPresent(), squad.lapsed(career, fixture, roster).orElse(null),
                 SquadSelector.MAX_OVERSEAS, Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
                 message));
+    }
+
+    /**
+     * @return where the player is in the side, in words, for showing a side nobody is choosing
+     */
+    private static String place(Selection selection, int id) {
+        int xi = selection.xi().indexOf(id);
+        return xi >= 0 ? "Bats " + (xi + 1) : selection.squad().contains(id) ? "Reserve" : "Not selected";
     }
 
     private static int position(Selection selection, int id) {
@@ -167,13 +176,13 @@ public class SquadPickController {
         }
         Player player = c.player().player();
         boolean canKeep = player.wicketkeeper();
-        return new Candidacy(id, player.name(), roleLabel(Role.of(player)), style(player), styleInFull(player),
+        return new Candidacy(id, player.name(), MarketController.roleLabel(Role.of(player)), style(player), styleInFull(player),
                 c.player().age(),
                 c.player().overseas(), PlayerValuation.ability(player), player.battingAttributes().overallRating(),
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
                 Injuries.ON.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
-                canKeep && shown.keeperId() == id, slots);
+                canKeep && shown.keeperId() == id, place(shown, id), slots);
     }
 
     /**
@@ -218,15 +227,6 @@ public class SquadPickController {
         }
         return figures.wickets() == 0 ? "0"
                 : figures.wickets() + " at " + SquadController.number(figures.bowlingAverage());
-    }
-
-    private static String roleLabel(Role role) {
-        return switch (role) {
-            case KEEPER -> "Keeper";
-            case BATTER -> "Batter";
-            case PACE -> "Pace bowler";
-            case SPIN -> "Spin bowler";
-        };
     }
 
     @PostMapping("/career/squad/pick")

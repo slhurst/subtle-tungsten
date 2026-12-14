@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Pick your side · Subtle Tungsten</title>
+    <title>Team sheet · Subtle Tungsten</title>
     {{> partials/head}}
 </head>
 <body>
@@ -12,10 +12,22 @@
         {{#message}}<div class="alert alert-warning" role="alert" id="message">{{message}}</div>{{/message}}
         <section class="card">
             <div class="card-body p-4">
-                <h1 class="h4 mb-1">Pick your side</h1>
+                <h1 class="h4 mb-1">Team sheet</h1>
                 <p class="text-body-secondary">Week {{week}}: {{fixture}}</p>
                 <div class="mb-3">{{> partials/outlook}}</div>
-                <p class="small">Choose eleven, in batting order, with a wicketkeeper, and any reserves. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked. {{#picked}}This is your pick.{{/picked}}{{^picked}}This is what the selectors would pick, which you can change.{{/picked}}</p>
+                <form action="/career/squad/pick" method="post" class="border rounded p-3 mb-3" id="whoPicks">
+                    <input type="hidden" name="fixtureId" value="{{fixtureId}}">
+                    <h2 class="h6" id="whoPicksTitle">Who picks the side for this match?</h2>
+                    <div class="btn-group mb-2" role="group" aria-labelledby="whoPicksTitle">
+                        {{#picked}}<button type="submit" name="action" value="clear" class="btn btn-outline-primary" id="clearPick">The selectors</button>
+                        <button type="button" class="btn btn-primary" aria-pressed="true">&#10003; I do</button>{{/picked}}
+                        {{^picked}}<button type="button" class="btn btn-primary" aria-pressed="true">&#10003; The selectors</button>
+                        <button type="submit" name="action" value="suggest" class="btn btn-outline-primary" id="pickMyself">I do</button>{{/picked}}
+                    </div>
+                    {{#lapsed}}<p class="text-danger mb-1" id="lapsed">The side you saved can't play: {{.}}. The selectors are picking instead.</p>{{/lapsed}}
+                    <p class="small mb-0" id="whoPicksNote">{{#picked}}You are picking. The side you save below is the one that plays. Handing it back to the selectors discards your side.{{/picked}}{{^picked}}The selectors are picking, and you needn't do anything. Below is the side they would name today. To change it, choose "I do" and you'll start from their side.{{/picked}}</p>
+                </form>
+                {{#picked}}<p class="small">Choose eleven, in batting order, with a wicketkeeper, and any reserves. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked.</p>{{/picked}}
                 <form action="/career/squad/pick" method="post" id="pickForm">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
                     <div class="table-responsive">
@@ -28,8 +40,8 @@
                             {{#candidates}}
                             <tr{{^pickable}} class="text-body-secondary"{{/pickable}}>
                                 <td><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}</span><div class="small text-body-secondary" title="{{styleInFull}}">{{style}}</div></td>
-                                <td>{{#pickable}}<select class="form-select form-select-sm" style="min-width: 7.5rem" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
-                                <td>{{#canKeep}}{{#pickable}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{/pickable}}{{/canKeep}}</td>
+                                <td class="text-nowrap">{{#pickable}}{{#picked}}<select class="form-select form-select-sm" style="min-width: 7.5rem" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/picked}}{{^picked}}{{place}}{{/picked}}{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
+                                <td>{{#canKeep}}{{#pickable}}{{#picked}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{/picked}}{{^picked}}{{#keeper}}<span title="Keeps wicket">&#10003;</span>{{/keeper}}{{/picked}}{{/pickable}}{{/canKeep}}</td>
                                 <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{batting}}</td><td class="text-end">{{bowling}}</td><td class="text-end">{{form}}</td><td>{{tiredness}}</td><td>{{risk}}</td>
                                 <td class="text-end">{{appearances}}</td><td class="text-end text-nowrap">{{runs}}</td><td class="text-end text-nowrap">{{wickets}}</td>
                             </tr>
@@ -38,9 +50,8 @@
                         </table>
                     </div>
                     <div class="d-flex gap-2 flex-wrap">
-                        <button type="submit" name="action" value="save" class="btn btn-primary" id="savePick">Save this side</button>
-                        <button type="submit" name="action" value="suggest" class="btn btn-outline-primary" id="suggestPick">Use the selectors' side</button>
-                        {{#picked}}<button type="submit" name="action" value="clear" class="btn btn-outline-secondary" id="clearPick">Leave it to the selectors</button>{{/picked}}
+                        {{#picked}}<button type="submit" name="action" value="save" class="btn btn-primary" id="savePick">Save my side</button>
+                        <button type="submit" name="action" value="suggest" class="btn btn-outline-secondary" id="suggestPick">Start again from the selectors' side</button>{{/picked}}
                         <a class="btn btn-link" href="/career">Back to the hub</a>
                     </div>
                 </form>
