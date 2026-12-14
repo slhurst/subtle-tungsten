@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -84,6 +85,28 @@ class DecidedAheadTest {
             career = Worlds.QUICK.simulateOwn(ahead, own.fixture().id());
         }
         assertTrue(someWaitedOnAnother, "a club that plays the user's opponents' later fixtures waits too");
+    }
+
+    @Test
+    void aFixtureAfterTheUsersOnTheSameDayIsDecidedAhead() {
+        Career career = Worlds.founded();
+        for (int stop = 0; stop < 40 && career.week() <= 10; stop++) {
+            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            career = advance.career();
+            if (!(advance.decision() instanceof Decision.OwnFixture own)) {
+                continue;
+            }
+            int club = career.userClub().orElseThrow();
+            Fixture users = own.fixture();
+            Set<Long> decided = career.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
+            if (career.competition().fixtures().stream().anyMatch(f -> f.week() == users.week()
+                    && f.id() > users.id() && SeasonDays.start(f) == SeasonDays.start(users) && !f.involves(club)
+                    && decided.contains(f.id()))) {
+                return;
+            }
+            career = Worlds.QUICK.simulateOwn(career, users.id());
+        }
+        fail("nothing after the user's fixture was ever decided ahead on its day");
     }
 
     @Test
