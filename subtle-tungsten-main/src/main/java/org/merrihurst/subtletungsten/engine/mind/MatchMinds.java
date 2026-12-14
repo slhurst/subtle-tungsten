@@ -165,7 +165,9 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private MatchMinds minds(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
                                  Captain bowlingCaptain, OptionalLong homeTeamId, Map<Player, BatterState> batters,
                                  Pressure pressure) {
-            // The innings is the one last caught up with, so only the captains and the ground are left to compare
+            // Asked only once catchUp has seen the innings, which drops the minds of any other, so only the captains
+            // and the ground are left to compare. A captain is compared by identity: another one is another captain,
+            // however alike
             if (minds == null || minds.batting().captain() != battingCaptain
                     || minds.bowling().captain() != bowlingCaptain || !homeTeamId.equals(this.homeTeamId)) {
                 this.homeTeamId = homeTeamId;

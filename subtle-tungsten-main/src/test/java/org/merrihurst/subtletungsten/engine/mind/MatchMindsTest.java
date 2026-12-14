@@ -389,8 +389,12 @@ class MatchMindsTest {
         }
         first.observeBreak();
         innings.setAggression(striker, ATTACK);
+        // One for a player in the field too, who keeps it for when they bat
+        Player bowler = bowling.players().getLast();
+        innings.setAggression(bowler, ATTACK);
 
         assertFollows(following, innings, null, workload);
+        assertEquals(ATTACK, first.mind(bowler).intent());
         assertSame(first, MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
                 OptionalLong.empty(), following));
         assertEquals(ATTACK, first.mind(striker).intent());
