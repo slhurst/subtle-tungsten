@@ -33,6 +33,7 @@ import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.PitchWear;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -416,11 +417,13 @@ public class FixtureSimulator {
                 battingFirst = captain.batFirst(match, winner) ? winner : other(winner);
                 match = match.withToss(new Toss(landed, winner, battingFirst));
             }
+            // Follows the pitch's wear over by over, rather than working it out from the whole match before each one
+            PitchWear.Tracker wear = new PitchWear.Tracker(surface);
             while (!match.isComplete()) {
                 Innings innings = nextInnings(match, battingFirst);
                 match = match.withInnings(innings);
                 while (innings.getStatus() != InningsStatus.COMPLETE) {
-                    bowlOver(match, innings);
+                    bowlOver(match, innings, wear);
                 }
             }
             return match;
@@ -447,9 +450,9 @@ public class FixtureSimulator {
             return innings;
         }
 
-        private void bowlOver(Match match, Innings innings) {
+        private void bowlOver(Match match, Innings innings, PitchWear.Tracker wear) {
             MatchStage stage = MatchStage.of(match, tiredness.isEmpty() ? Workload.of(match)
-                    : Workload.of(match, tiredness));
+                    : Workload.of(match, tiredness), wear);
             Team bowling = innings.getBowlingTeam();
             Player bowler = bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)
@@ -457,10 +460,7 @@ public class FixtureSimulator {
                     innings.battersAtTheCrease(), unfit);
             captain.instructBatters(innings);
             int before = innings.getOvers().size();
-            // As PitchInPlay.of(match), but without working out the rough and the patches from every ball a second time
-            PitchInPlay pitch = new PitchInPlay(surface, stage.footmarks(), stage.progress(), match.pitchDays(),
-                    stage.patches());
-            inningsCalculator.on(pitch).settingFields(stage).at(match.ground()).calculateNextOver(innings, bowler,
+            inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(match.ground()).calculateNextOver(innings, bowler,
                     InningsCalculator.Captains.both(captain), match.pitch(), stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {

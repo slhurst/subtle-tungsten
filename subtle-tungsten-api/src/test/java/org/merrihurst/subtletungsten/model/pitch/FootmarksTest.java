@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -101,5 +102,21 @@ class FootmarksTest {
         for (double depth : new double[]{-0.1, 1.1, Double.NaN}) {
             assertThrows(IllegalArgumentException.class, () -> new Footmarks.Rough(End.A, spot, depth));
         }
+    }
+
+    @Test
+    void wearIsAddedUpExactlyAsAStreamWouldSumIt() {
+        // Speeds between a spinner's and a fast bowler's, whose wear has no exact binary fraction
+        List<Footmarks.FollowThrough> balls = new ArrayList<>();
+        for (int i = 0; i < 2000; i++) {
+            balls.add(new Footmarks.FollowThrough(End.A, BowlingArm.RIGHT, Angle.OVER_THE_WICKET, 51 + i * 7 % 34));
+        }
+        double wear = balls.stream()
+                .mapToDouble(ball -> 1 + 2 * Math.clamp(
+                        (ball.speedInMph() - Length.SPIN_MPH) / (double) (Length.PACE_MPH - Length.SPIN_MPH), 0, 1))
+                .sum();
+
+        // To the last bit, as a seeded match depends on it
+        assertEquals(wear / (wear + 900), onlyPatch(balls).depth(), 0);
     }
 }

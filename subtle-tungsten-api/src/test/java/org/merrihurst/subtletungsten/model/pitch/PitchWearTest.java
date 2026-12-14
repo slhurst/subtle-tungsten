@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Collections;
 import java.util.List;
@@ -95,5 +96,88 @@ class PitchWearTest {
 
         assertTrue(PitchWear.learntPatches(surface, List.of(innings(over(Collections.nCopies(6,
                 ball(Bounce.KEPT_LOW)))))).isEmpty());
+    }
+
+    private static PitchSurface patchySurface() {
+        return new PitchSurface(PitchType.BALANCED, List.of(new PitchFeature.LowPatch(End.B, EVERYWHERE),
+                new PitchFeature.LowPatch(End.A, EVERYWHERE)));
+    }
+
+    private static void assertFollows(PitchSurface surface, PitchWear.Tracker tracker, List<Innings> inningses) {
+        assertEquals(PitchWear.footmarks(inningses), tracker.footmarks(inningses));
+        assertEquals(PitchWear.learntPatches(surface, inningses), tracker.learntPatches(inningses));
+    }
+
+    @Test
+    void aTrackerGivesTheSameWearAsTheWholeMatchAfterEveryOver() {
+        PitchSurface surface = patchySurface();
+        PitchWear.Tracker tracker = new PitchWear.Tracker(surface);
+        Over quiet = over(Collections.nCopies(6, ball(Bounce.TRUE)));
+        Over low = over(List.of(ball(Bounce.KEPT_LOW), ball(Bounce.TRUE)));
+        Innings first = innings();
+        assertFollows(surface, tracker, List.of(first));
+        for (Over over : List.of(quiet, low, quiet, low)) {
+            first.addOver(over);
+            assertFollows(surface, tracker, List.of(first));
+        }
+        Innings second = innings();
+        for (Over over : List.of(low, quiet, low)) {
+            second.addOver(over);
+            assertFollows(surface, tracker, List.of(first, second));
+        }
+        assertEquals(2, tracker.learntPatches(List.of(first, second)).size());
+    }
+
+    @Test
+    void aTrackerCountsAPartOverWithoutKeepingIt() {
+        PitchSurface surface = patchySurface();
+        PitchWear.Tracker tracker = new PitchWear.Tracker(surface);
+        Innings innings = innings(over(Collections.nCopies(6, ball(Bounce.TRUE))));
+        innings.setPartOver(new PartOver(BOWLER, ImmutableList.of(ball(Bounce.KEPT_LOW)),
+                BATTING.players().get(0), BATTING.players().get(1)));
+        assertFollows(surface, tracker, List.of(innings));
+
+        // The part-over grows, so its first ball mustn't be counted twice
+        innings.setPartOver(new PartOver(BOWLER, ImmutableList.of(ball(Bounce.KEPT_LOW), ball(Bounce.KEPT_LOW)),
+                BATTING.players().get(0), BATTING.players().get(1)));
+        assertFollows(surface, tracker, List.of(innings));
+
+        // An innings left with a part-over keeps it once the next has begun
+        Innings next = innings(over(Collections.nCopies(6, ball(Bounce.KEPT_LOW))));
+        assertFollows(surface, tracker, List.of(innings, next));
+        assertFollows(surface, tracker, List.of(innings, next));
+    }
+
+    @Test
+    void aTrackerShownLessThanItCountedStartsAgain() {
+        PitchSurface surface = patchySurface();
+        PitchWear.Tracker tracker = new PitchWear.Tracker(surface);
+        Over over = over(Collections.nCopies(6, ball(Bounce.KEPT_LOW)));
+        assertFollows(surface, tracker, List.of(innings(over, over), innings(over, over)));
+
+        assertFollows(surface, tracker, List.of(innings(over, over), innings(over)));
+        assertFollows(surface, tracker, List.of(innings(over)));
+        assertFollows(surface, tracker, List.of(innings(over, over, over), innings(over)));
+        assertFollows(surface, tracker, List.of(innings(over), innings(over)));
+    }
+
+    @Test
+    void aTrackerOfASurfaceWithNothingHiddenLearnsNothing() {
+        PitchWear.Tracker tracker = new PitchWear.Tracker(new PitchSurface(PitchType.BALANCED, List.of()));
+
+        assertTrue(tracker.learntPatches(List.of(innings(over(Collections.nCopies(6, ball(Bounce.KEPT_LOW))))))
+                .isEmpty());
+    }
+
+    @Test
+    void aTrackerShownAnotherInningsOfTheSameLengthStartsAgain() {
+        PitchSurface surface = patchySurface();
+        PitchWear.Tracker tracker = new PitchWear.Tracker(surface);
+        assertFollows(surface, tracker, List.of(innings(over(Collections.nCopies(6, ball(Bounce.KEPT_LOW))))));
+
+        List<Innings> another = List.of(innings(over(List.of(ball(Bounce.TRUE)))));
+
+        assertFollows(surface, tracker, another);
+        assertTrue(tracker.learntPatches(another).isEmpty());
     }
 }

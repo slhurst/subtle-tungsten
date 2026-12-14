@@ -307,6 +307,8 @@ public class InningsSimulator {
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Match match = new Match(seed, ImmutableList.of(), battingFirst, bowlingFirst, matchType, null,
                 MatchWeather.NEUTRAL, surface);
+        // Follows the pitch's wear over by over, rather than working it out from the whole match before each one
+        PitchWear.Tracker wear = new PitchWear.Tracker(surface);
         while (!match.isComplete()) {
             Innings latest = match.getLatestInnings();
             Team batting = latest == null ? battingFirst : latest.getBowlingTeam();
@@ -320,11 +322,11 @@ public class InningsSimulator {
             innings.setMaxOvers(match.maxOversForNextInnings());
             match = match.withInnings(innings);
             while (innings.getStatus() != InningsStatus.COMPLETE) {
-                MatchStage stage = MatchStage.of(match);
+                MatchStage stage = MatchStage.of(match, Workload.of(match), wear);
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
                 int before = ballsIn(innings);
-                inningsCalculator.on(PitchInPlay.of(match)).settingFields(stage).at(GroundEffect.of(match.ground()))
+                inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(GroundEffect.of(match.ground()))
                         .calculateNextOver(innings, bowler,
                         captains, match.pitch(), stage.workload(), match.weatherNow());
                 // Otherwise the match would never end, and the whole analysis would wait on it for ever

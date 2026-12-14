@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.PitchWear;
 
 import java.util.List;
 import java.util.Objects;
@@ -87,6 +88,18 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
                 match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches(), true,
                 match.ground().boundary());
+    }
+
+    /**
+     * As {@link #of(Match, Workload)}, for a caller playing a whole match, whose tracker has followed the pitch's wear
+     * so far, so that it isn't worked out from every ball of the match before each over.
+     *
+     * @param wear the tracker of this match's wear, made for its surface
+     */
+    public static MatchStage of(Match match, Workload workload, PitchWear.Tracker wear) {
+        return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
+                match.weatherNow(), match.surface(), wear.footmarks(match.inningses()),
+                wear.learntPatches(match.inningses()), true, match.ground().boundary());
     }
 
     /**
