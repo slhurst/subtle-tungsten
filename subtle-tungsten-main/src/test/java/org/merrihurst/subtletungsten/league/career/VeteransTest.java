@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.players.Players;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -81,6 +82,23 @@ class VeteransTest {
         assertTrue(next.news().stream().anyMatch(n -> n.text().contains(quick)
                         && (n.text().contains("has retired") || n.text().startsWith("Age caught up"))),
                 next.news().toString());
+    }
+
+    @Test
+    void playersLongWithoutAClubGiveUpAndTheRestAreCounted() {
+        Career held = Worlds.endOfFirstSeason();
+        Set<Integer> signed = held.market().contracts().stream().map(Contract::playerId).collect(Collectors.toSet());
+        List<Integer> free = held.market().players().stream().map(LeaguePlayer::id)
+                .filter(id -> !signed.contains(id)).sorted().toList();
+        assertFalse(free.isEmpty());
+        int longUnsigned = free.getFirst();
+
+        Career next = playSeason(held.withSquads(held.squads().withUnsigned(Map.of(longUnsigned, 3))));
+
+        assertTrue(next.market().players().stream().noneMatch(p -> p.id() == longUnsigned));
+        Set<Integer> players = next.market().players().stream().map(LeaguePlayer::id).collect(Collectors.toSet());
+        assertFalse(next.squads().unsigned().isEmpty());
+        assertTrue(players.containsAll(next.squads().unsigned().keySet()));
     }
 
     private static LeaguePlayer aged(LeaguePlayer player, Player abilities, int age) {

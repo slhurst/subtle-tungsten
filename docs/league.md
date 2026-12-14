@@ -321,6 +321,9 @@ Every winter each player's abilities move towards their potential, or away from 
 - Matches played, the club's facilities and professional status all speed up growth. Semi-professionals train less
   and grow more slowly.
 - The chance of retiring rises each year, and is higher for the weak and for those no club has under contract.
+- A player of any age who goes without a club drifts out of the game: nobody after one season, a rising chance from
+  the second (the weak sooner than the good), and everybody by the fourth. `Squads.unsigned` counts the seasons. Without
+  this the youngsters clubs let go piled up until they were old enough to retire.
 
 The user is told of their players' retirements and of veterans who've faded, the season review lists the
 retirements, and a player's page says where they are in their career. Youth intakes and the pre-season's emergency
@@ -937,9 +940,6 @@ Found by playing careers end to end over HTTP (a county club and an unknown Nati
 with real matches in all three formats and four-day). Most were tuning; what remains is below, and how the rest was
 settled is in the next section.
 
-- **Free agents pile up.** The free agents as good as a typical Division Three player grow from about 190 in a career's
-  first six seasons to about 730 in its last eight (150 to 710 before the market's free-agent rules changed): nobody
-  wants the older and dearer ones, and they're slow to retire.
 - **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
 
 ## Boards, grounds and Continue, as tuned

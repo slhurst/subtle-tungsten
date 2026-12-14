@@ -78,10 +78,29 @@ class DevelopmentTest {
         LeaguePlayer young = SquadFixtures.batter(1, 40);
         LeaguePlayer veteran = SquadFixtures.player(2, 60, 10, BowlingStyle.MEDIUM, false, 35, false);
         LeaguePlayer ancient = SquadFixtures.player(3, 90, 10, BowlingStyle.MEDIUM, false, 44, false);
-        assertFalse(Development.retires(young, false, random));
-        assertTrue(Development.retires(ancient, true, random));
+        assertFalse(Development.retires(young, 1, random));
+        assertTrue(Development.retires(ancient, 0, random));
         assertTrue(Development.retirementChance(veteran, true) > 0);
         assertTrue(Development.retirementChance(veteran, false) > Development.retirementChance(veteran, true));
+    }
+
+    @Test
+    void theLongerWithoutAClubTheLikelierAPlayerIsToDriftOut() {
+        LeaguePlayer youngster = SquadFixtures.batter(1, 40);
+        assertEquals(0, Development.driftChance(youngster, 0));
+        assertEquals(0, Development.driftChance(youngster, 1));
+        assertTrue(Development.driftChance(youngster, 2) > 0);
+        assertTrue(Development.driftChance(youngster, 3) > Development.driftChance(youngster, 2));
+        assertEquals(1, Development.driftChance(youngster, 4));
+    }
+
+    @Test
+    void goodPlayersHoldOnLongerWithoutAClubButNotForever() {
+        LeaguePlayer good = SquadFixtures.batter(1, 90);
+        assertTrue(Development.driftChance(good, 2) > 0);
+        assertTrue(Development.driftChance(good, 2) < Development.driftChance(SquadFixtures.batter(2, 40), 2));
+        assertEquals(1, Development.driftChance(good, 4));
+        assertTrue(Development.retires(good, 4, new Random(1)));
     }
 
     @Test
