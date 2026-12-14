@@ -23,6 +23,9 @@ import java.util.Optional;
  * <p>Two limits keep every roster legal whatever loans end or are recalled. A club's own players, less those it has lent
  * out, never drop below the minimum through business, and its own players plus those it has borrowed never exceed the
  * maximum.
+ *
+ * <p>A book belongs to whoever opened it: it changes as deals are made and remembers what it is asked, so it mustn't be
+ * shared between threads, even to read.
  */
 public final class MarketBook {
     private static final double[] DEFAULT_TYPICAL = {75, 68, 62, 57, 45};
@@ -711,7 +714,7 @@ public final class MarketBook {
         }
     }
 
-    /** Forgets what was worked out from the contracts and loans, which every change to either must call. */
+    /** Forgets what was worked out from the contracts and loans. Every change to either must call it. */
     private void rostersChanged() {
         ownPlayers.clear();
         loansIn.clear();
