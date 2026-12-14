@@ -86,7 +86,8 @@ public final class NewBallRule {
             if (!type.isMultiDay()) {
                 return new BallInUse(type.ballAge(overs.size()), 0);
             }
-            // The same innings with more overs bowled: the last one counted is still in its place
+            // The same innings with more overs bowled: the last one counted is still in its place. An innings keeps
+            // its overs, so it's the very one; a caller that made them afresh would be answered rightly, from the start
             boolean carriesOn = overs.size() >= counted && (counted == 0 || overs.get(counted - 1) == lastCounted);
             if (!carriesOn) {
                 counted = 0;

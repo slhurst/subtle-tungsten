@@ -50,8 +50,8 @@ public class RulebookCaptain implements Captain {
 
     /**
      * A captain for whoever plays a whole match over by over on one thread, as the simulators do: it follows the
-     * bowlers' tiredness and the balls used through each innings rather than reading every over before each choice. It decides exactly
-     * as any other, but mustn't be shared between matches being played at once.
+     * bowlers' tiredness and the balls used through each innings rather than reading every over before each choice.
+     * It decides exactly as any other, but mustn't be shared between matches being played at once.
      */
     public static RulebookCaptain followingTheInnings() {
         return new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(new Workload.Following()),

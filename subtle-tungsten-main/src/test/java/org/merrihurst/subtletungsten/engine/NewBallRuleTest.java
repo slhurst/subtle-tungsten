@@ -24,6 +24,9 @@ class NewBallRuleTest {
 
     private static final Team BATTING = team(1);
     private static final Team BOWLING = team(2);
+    /** Wickets late in the first ball's life, a run out among them, and too few to reach the tail. */
+    private static final Map<Integer, WicketType> SOME_WICKETS = Map.of(40, WicketType.CAUGHT, 78, WicketType.BOWLED,
+            83, WicketType.RUN_OUT, 150, WicketType.LBW, 171, WicketType.BOWLED, 176, WicketType.CAUGHT);
 
     private static Team team(long id) {
         return new Team(IntStream.range(0, 11)
@@ -55,10 +58,6 @@ class NewBallRuleTest {
         return new Over(BOWLING.players().get(9 + number % 2), ImmutableList.copyOf(balls), striker,
                 BATTING.players().get(1));
     }
-
-    /** Wickets late in the first ball's life, a run out among them, and too few to reach the tail. */
-    private static final Map<Integer, WicketType> SOME_WICKETS = Map.of(40, WicketType.CAUGHT, 78, WicketType.BOWLED,
-            83, WicketType.RUN_OUT, 150, WicketType.LBW, 171, WicketType.BOWLED, 176, WicketType.CAUGHT);
 
     @Test
     void anInningsFollowedOverByOverHasTheBallThatReadingAllOfItGives() {
