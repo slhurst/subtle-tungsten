@@ -316,6 +316,13 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         return ratingCost(tiredness(bowler, overs).total());
     }
 
+    /**
+     * Public for whoever has a whole side's tiredness already (see {@link #tiredness(Collection, List)}), so that the
+     * overs needn't be read again for each bowler.
+     *
+     * @param tiredness a bowler's {@linkplain Tiredness#total() total} tiredness
+     * @return the bowling rating points it costs them
+     */
     public static double ratingCost(double tiredness) {
         return Math.max(0, tiredness - FRESH) * RATING_PER_TIREDNESS;
     }

@@ -213,7 +213,8 @@ class WorkloadTest {
             List<Over> soFar = overs.subList(0, bowled);
             Map<Player, Workload.Tiredness> together = workload.tiredness(side, soFar);
             for (Player bowler : side) {
-                assertEquals(workload.tiredness(bowler, soFar), together.get(bowler), bowler.name() + " after " + bowled);
+                assertEquals(workload.tiredness(bowler, soFar), together.get(bowler),
+                        bowler.name() + " after " + bowled);
             }
         }
     }
