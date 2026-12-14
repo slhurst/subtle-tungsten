@@ -58,6 +58,7 @@
         <section class="card" aria-labelledby="contractTitle">
             <div class="card-body p-4">
                 <h2 id="contractTitle" class="h5">Contract</h2>
+                <p class="small text-body-secondary" id="haggling">The form starts at what he asks. He may sign for a little less, but make too many low offers in a week and he'll stop haggling.</p>
                 <form action="/career/squad/renew" method="post" class="row g-2 align-items-end mb-3" id="renewForm">
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="wage">Wage a year</label><input class="form-control" type="number" min="0" step="100" id="wage" name="wage" value="{{askedWage}}"></div>

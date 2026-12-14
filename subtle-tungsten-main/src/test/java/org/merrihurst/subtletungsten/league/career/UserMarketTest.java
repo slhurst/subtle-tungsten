@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -180,8 +181,11 @@ class UserMarketTest {
         UserMarket.Outcome low = MARKET.offer(career, wanted.player().id(), wanted.asking(),
                 new PersonalTerms(asked.annualWage() * 4 / 5, asked.seasons(), asked.fullTime()));
         assertEquals(Verdict.COUNTER, low.verdict());
-        assertEquals(asked.annualWage(), low.counterTerms().annualWage());
+        assertTrue(low.counterTerms().annualWage() <= asked.annualWage());
+        assertTrue(low.counterTerms().annualWage() > asked.annualWage() * 4 / 5);
         assertNull(low.counterFee());
+        assertTrue(MARKET.offer(low.career(), wanted.player().id(), wanted.asking(), low.counterTerms()).done(),
+                "what they come back with, they'll sign");
         UserMarket.Outcome insulting = MARKET.offer(career, wanted.player().id(), wanted.asking(),
                 new PersonalTerms(asked.annualWage() / 3, asked.seasons(), asked.fullTime()));
         assertEquals(Verdict.REJECT, insulting.verdict());
@@ -395,5 +399,54 @@ class UserMarketTest {
         assertEquals(OptionalInt.empty(), unemployed.userClub());
         assertThrows(IllegalStateException.class, () -> MARKET.means(unemployed));
         assertEquals(0, UserMarket.expiring(unemployed));
+    }
+
+    @Test
+    void aPlayerPushedTooOftenStopsHaggling() {
+        UserMarket.Listing wanted = target(Division.THREE);
+        int id = wanted.player().id();
+        PersonalTerms asked = MARKET.demand(career, id);
+        PersonalTerms cheap = new PersonalTerms(asked.annualWage() * 4 / 5, asked.seasons(), asked.fullTime());
+        PersonalTerms insult = new PersonalTerms(1, asked.seasons(), asked.fullTime());
+        Career pushed = career;
+        UserMarket.Outcome last = null;
+        for (int i = 0; i < UserMarket.PATIENCE; i++) {
+            last = MARKET.offer(pushed, id, wanted.asking(), i == 0 ? insult : cheap);
+            assertFalse(last.done());
+            pushed = last.career();
+        }
+        assertEquals(asked.annualWage(), last.counterTerms().annualWage());
+        assertTrue(last.message().contains("haggling"), last.message());
+
+        long least = MarketBook.open(Treasury.sync(career), career.week()).leastWage(id, KENT, asked.seasons());
+        assertTrue(least < asked.annualWage(), "there was something to be had");
+        PersonalTerms enough = new PersonalTerms(least, asked.seasons(), asked.fullTime());
+        UserMarket.Outcome refused = MARKET.offer(pushed, id, wanted.asking(), enough);
+        assertFalse(refused.done(), "it isn't any more");
+        assertSame(pushed, refused.career(), "and there's nothing more to remember");
+        assertEquals(asked.annualWage(), refused.counterTerms().annualWage());
+        assertTrue(MARKET.offer(career, id, wanted.asking(), enough).done(), "as it was before they were pushed");
+        assertTrue(MARKET.offer(pushed, id, wanted.asking(), asked).done(), "all they ask still does it");
+        assertTrue(MARKET.offer(pushed.at(pushed.season(), 12), id, wanted.asking(),
+                new PersonalTerms(MARKET.demand(pushed.at(pushed.season(), 12), id).annualWage(), asked.seasons(),
+                        asked.fullTime())).done());
+        assertEquals(0, pushed.squads().desk().lowOffers(id, pushed.season(), 12), "another week, another mood");
+    }
+
+    @Test
+    void aBoardCanBeAskedForABiggerWageBudgetOnceEachHalfOfTheSeason() {
+        Career founded = Worlds.founded();
+        SeasonTargets before = founded.management().targetsFor(KENT).orElseThrow();
+        UserMarket.Outcome raised = MARKET.askForWages(founded);
+        assertTrue(raised.done(), raised.message());
+        SeasonTargets after = raised.career().management().targetsFor(KENT).orElseThrow();
+        assertTrue(after.wageBudget() > before.wageBudget());
+        assertEquals(after.wageBudget() - MarketBook.open(Treasury.sync(raised.career()), 0).wageBill(KENT),
+                MARKET.means(raised.career()).wageRoom(), "the market knows of it");
+        assertTrue(raised.career().news().getFirst().text().contains("wage budget"));
+        UserMarket.Outcome again = MARKET.askForWages(raised.career());
+        assertFalse(again.done());
+        assertSame(raised.career(), again.career());
+        assertTrue(MARKET.askForWages(raised.career().at(raised.career().season(), 12)).done());
     }
 }

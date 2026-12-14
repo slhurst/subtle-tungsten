@@ -1,5 +1,10 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.board.Appointment;
+import org.merrihurst.subtletungsten.league.board.JobMarket;
+import org.merrihurst.subtletungsten.league.board.SeasonTargets;
+import org.merrihurst.subtletungsten.league.board.WageRequest;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.BidResponse;
 import org.merrihurst.subtletungsten.league.market.Deal;
@@ -28,8 +33,9 @@ import java.util.OptionalInt;
  * they answer, and renewals, releases and loans. The computer clubs answer by the market's own rules. Like the engine it
  * holds no career: each call is given one and returns the next.
  * <p>
- * An offer that isn't settled leaves the career as it was and says what the other side wants, so that the user can
- * improve it and try again.
+ * An offer that isn't settled says what the other side wants, so that the user can improve it and try again. A player
+ * may take less than they ask, but offered too little {@value #PATIENCE} times in a week they stop haggling, which is
+ * all that such an offer changes in the career.
  */
 @Component
 public final class UserMarket {
@@ -45,6 +51,11 @@ public final class UserMarket {
     public static final double SUGGESTED_COUNTER = 1.1;
 
     /**
+     * How many offers a player turns down in a week before they stop haggling and hold out for all they ask.
+     */
+    public static final int PATIENCE = 3;
+
+    /**
      * How many players a search shows.
      */
     public static final int MOST_LISTED = 40;
@@ -58,7 +69,8 @@ public final class UserMarket {
     /**
      * What came of an offer.
      *
-     * @param career       the career afterwards: changed if the business is {@code done}
+     * @param career       the career afterwards: changed if the business is {@code done}, or if a
+     *                     player remembers being offered too little
      * @param verdict      the other side's answer
      * @param message      what to tell the user
      * @param counterFee   the fee they'd take, if they've countered on it
@@ -275,6 +287,33 @@ public final class UserMarket {
         return open(career).demand(playerId, club(career));
     }
 
+    // The board
+
+    /**
+     * Asks the user's board for a bigger wage budget, which it answers by {@link WageRequest}.
+     */
+    public Outcome askForWages(Career career) {
+        int me = club(career);
+        Optional<SeasonTargets> targets = career.management().targetsFor(me);
+        Optional<Appointment> held = career.management().appointment(me);
+        if (targets.isEmpty() || held.isEmpty()) {
+            return Outcome.refused(career, "The board hasn't set a budget yet");
+        }
+        ClubFinances finances = career.money().finances().get(me);
+        WageRequest.Answer answer = WageRequest.ask(targets.get(), held.get().confidence(), finances.balance(),
+                finances.embargoed(), career.week());
+        if (!answer.granted()) {
+            return Outcome.refused(career, answer.refusal());
+        }
+        SeasonTargets raised = answer.targets();
+        List<SeasonTargets> all = career.management().targets().stream()
+                .map(t -> t.clubId() == me ? raised : t).toList();
+        String message = "The board has raised your wage budget to " + Transfers.pounds(raised.wageBudget())
+                + " a year, and now wants a finish of " + BoardReport.ordinal(raised.targetFinish()) + " or better";
+        return Outcome.done(career.withManagement(JobMarket.withTargets(career.management(), all))
+                .withNews(List.of(new NewsItem(career.season(), career.week(), message))), message);
+    }
+
     // Buying
 
     /**
@@ -298,9 +337,9 @@ public final class UserMarket {
             return new Outcome(career, false, Verdict.COUNTER, "Their club wants " + Transfers.pounds(response.fee()),
                     response.fee(), null);
         }
-        TermsResponse asked = book.respondToTerms(playerId, me, terms);
+        TermsResponse asked = answer(career, book, playerId, terms);
         if (asked.verdict() != Verdict.ACCEPT) {
-            return refusedTerms(career, asked);
+            return refusedTerms(career, playerId, asked);
         }
         try {
             return done(career, book, List.of(book.transfer(bid, asked.terms())));
@@ -310,9 +349,9 @@ public final class UserMarket {
     }
 
     private Outcome signFree(Career career, MarketBook book, int playerId, PersonalTerms terms) {
-        TermsResponse asked = book.respondToTerms(playerId, club(career), terms);
+        TermsResponse asked = answer(career, book, playerId, terms);
         if (asked.verdict() != Verdict.ACCEPT) {
-            return refusedTerms(career, asked);
+            return refusedTerms(career, playerId, asked);
         }
         try {
             return done(career, book, List.of(book.signFreeAgent(playerId, club(career), asked.terms())));
@@ -321,12 +360,52 @@ public final class UserMarket {
         }
     }
 
-    private static Outcome refusedTerms(Career career, TermsResponse asked) {
-        if (asked.verdict() == Verdict.COUNTER) {
-            return new Outcome(career, false, Verdict.COUNTER, "The player wants " + Transfers.pounds(
-                    asked.terms().annualWage()) + " a year", null, asked.terms());
+    /**
+     * The player's answer to the user's terms. One who's been pushed too far this week takes nothing under what they
+     * ask.
+     */
+    private TermsResponse answer(Career career, MarketBook book, int playerId, PersonalTerms terms) {
+        int me = club(career);
+        TermsResponse response = book.respondToTerms(playerId, me, terms);
+        PersonalTerms asked = book.demand(playerId, me);
+        boolean haggling = aboutWages(response) && terms.annualWage() < asked.annualWage();
+        return haggling && lowOffers(career, playerId) >= PATIENCE
+                ? new TermsResponse(Verdict.COUNTER,
+                new PersonalTerms(asked.annualWage(), terms.seasons(), terms.fullTime()), "They've stopped haggling")
+                : response;
+    }
+
+    /** Whether the wage was what the answer turned on, rather than whether they'd join at all. */
+    private static boolean aboutWages(TermsResponse response) {
+        return response.verdict() != Verdict.REJECT || MarketBook.WAGE_TOO_LOW.equals(response.reason());
+    }
+
+    private static int lowOffers(Career career, int playerId) {
+        return career.squads().desk().lowOffers(playerId, career.season(), career.week());
+    }
+
+    /**
+     * Says no, remembering an offer that was too low: the career returned has changed if it was.
+     */
+    private Outcome refusedTerms(Career career, int playerId, TermsResponse response) {
+        if (!aboutWages(response)) {
+            return Outcome.refused(career, response.reason());
         }
-        return Outcome.refused(career, asked.reason());
+        // Once they've stopped haggling there's nothing more to remember, so nothing to save
+        Career pushed = lowOffers(career, playerId) >= PATIENCE ? career : career.withSquads(career.squads().withDesk(
+                career.squads().desk().withLowOffer(playerId, career.season(), career.week())));
+        if (lowOffers(pushed, playerId) >= PATIENCE) {
+            PersonalTerms asked = demand(pushed, playerId);
+            PersonalTerms terms = response.terms() == null ? asked
+                    : new PersonalTerms(asked.annualWage(), response.terms().seasons(), response.terms().fullTime());
+            return new Outcome(pushed, false, Verdict.COUNTER, "The player has had enough of haggling, and this week"
+                    + " will only sign for " + Transfers.pounds(terms.annualWage()) + " a year", null, terms);
+        }
+        return response.verdict() == Verdict.COUNTER
+                ? new Outcome(pushed, false, Verdict.COUNTER,
+                "The player wants " + Transfers.pounds(response.terms().annualWage()) + " a year", null,
+                response.terms())
+                : Outcome.refused(pushed, response.reason());
     }
 
     // Our own players
@@ -340,9 +419,9 @@ public final class UserMarket {
         if (book.contract(playerId).filter(c -> c.clubId() == me).isEmpty()) {
             return Outcome.refused(career, "They aren't your player");
         }
-        TermsResponse asked = book.respondToTerms(playerId, me, terms);
+        TermsResponse asked = answer(career, book, playerId, terms);
         if (asked.verdict() != Verdict.ACCEPT) {
-            return refusedTerms(career, asked);
+            return refusedTerms(career, playerId, asked);
         }
         try {
             return done(career, book, List.of(book.renew(playerId, asked.terms())));

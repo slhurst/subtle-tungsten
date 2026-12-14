@@ -276,4 +276,48 @@ class MarketBookTest {
         assertEquals(Role.BATTER, Role.of(MarketWorld.player(1, Role.BATTER, 60, 25, false).player()));
         assertEquals(Role.KEEPER, Role.of(MarketWorld.player(1, Role.KEEPER, 60, 25, false).player()));
     }
+
+    @Test
+    void aPlayerWillTakeALittleLessThanHeAsks() {
+        MarketBook book = world().open(0);
+        PersonalTerms asked = book.demand(FIRST_AT_TWO, 1);
+        long least = book.leastWage(FIRST_AT_TWO, 1, asked.seasons());
+        assertTrue(least < asked.annualWage() && least >= asked.annualWage() * 85 / 100, "" + least);
+        assertEquals(Verdict.ACCEPT, book.respondToTerms(FIRST_AT_TWO, 1,
+                new PersonalTerms(least, asked.seasons(), true)).verdict());
+        TermsResponse counter = book.respondToTerms(FIRST_AT_TWO, 1,
+                new PersonalTerms(least - 100, asked.seasons(), true));
+        assertEquals(Verdict.COUNTER, counter.verdict());
+        assertTrue(counter.terms().annualWage() >= least && counter.terms().annualWage() <= asked.annualWage());
+    }
+
+    @Test
+    void theOldWantALongContractAndTheYoungDontWantToBeTiedDown() {
+        MarketWorld world = world();
+        LeaguePlayer veteran = world.freeAgent(Role.BATTER, 60, 32);
+        LeaguePlayer youngster = world.freeAgent(Role.BATTER, 60, 21);
+        MarketBook book = world.open(0);
+        int preferred = book.demand(veteran.id(), 1).seasons();
+        assertTrue(book.leastWage(veteran.id(), 1, preferred + 1) < book.leastWage(veteran.id(), 1, preferred - 1));
+        preferred = book.demand(youngster.id(), 1).seasons();
+        assertTrue(book.leastWage(youngster.id(), 1, preferred + 2) > book.leastWage(youngster.id(), 1, preferred));
+        assertEquals(book.leastWage(youngster.id(), 1, preferred - 1),
+                book.leastWage(youngster.id(), 1, preferred));
+    }
+
+    @Test
+    void theBestDontAllAskTheSame() {
+        List<Long> wages = java.util.stream.IntStream.range(1, 40).mapToObj(id -> PlayerValuation.wage(
+                MarketWorld.player(id, Role.BATTER, 98, 27, false), Division.ONE, 75)).toList();
+        assertTrue(wages.stream().distinct().count() > 30, wages.toString());
+        long most = PlayerValuation.averageWage(Division.ONE) * 55 * 115 / 1000;
+        assertTrue(wages.stream().allMatch(w -> w > PlayerValuation.averageWage(Division.ONE) * 2 && w < most),
+                wages.toString());
+        long before = 0;
+        for (int ability = 60; ability <= 90; ability += 5) {
+            long wage = PlayerValuation.wage(MarketWorld.player(1, Role.BATTER, ability, 27, false), Division.ONE, 75);
+            assertTrue(wage > before, "a better player asks more, at any level");
+            before = wage;
+        }
+    }
 }

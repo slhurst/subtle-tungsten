@@ -4,12 +4,21 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.SplittableRandom;
+
 /**
  * What players are worth and what they ask to be paid. Both are measured against the typical ability of a division, so
  * that they stay level however strong the generated players are.
  */
 public final class PlayerValuation {
     private static final double FEE_PER_WAGE = 1.5;
+    /** Past this many times the average, each further point of ability adds less to a wage... */
+    private static final double STAR_KNEE = 2.5;
+    /** ...and it never reaches this many, so that the best don't all ask one figure. */
+    private static final double STAR_LIMIT = 5.5;
+    /** How far either side of the going rate a player's own idea of their worth can be. */
+    private static final double WAGE_SPREAD = 0.15;
+    private static final long WAGE_SALT = 0x9E3779B97F4A7C15L;
 
     private PlayerValuation() {
     }
@@ -42,12 +51,28 @@ public final class PlayerValuation {
 
     /**
      * @param typical     the typical ability in the division
-     * @return the wage a year that a player asks of a club in it
+     * @return the wage a year that a player asks of a club in it, which is a little more or less than another just as
+     * good would ask
      */
     public static long wage(LeaguePlayer player, Division division, double typical) {
-        double quality = Math.clamp(Math.pow(2, (ability(player.player()) - typical) / 10), 0.4, 4);
+        double quality = tapered(Math.max(0.4, Math.pow(2, (ability(player.player()) - typical) / 10)));
         double age = player.age() <= 20 ? 0.6 : player.age() >= 34 ? 0.8 : 1;
-        return roundToHundred(averageWage(division) * quality * age);
+        double own = 1 + WAGE_SPREAD * (2 * temperament(player, WAGE_SALT) - 1);
+        return roundToHundred(averageWage(division) * quality * age * own);
+    }
+
+    private static double tapered(double quality) {
+        double room = STAR_LIMIT - STAR_KNEE;
+        return quality <= STAR_KNEE ? quality : STAR_LIMIT - room * Math.exp((STAR_KNEE - quality) / room);
+    }
+
+    /**
+     * A trait of the player's own, from 0 to 1, which is the same every time it's asked for and so need not be saved.
+     * It draws from a generator of its own, seeded by who the player is, and {@code salt} says which trait is wanted.
+     */
+    static double temperament(LeaguePlayer player, long salt) {
+        return new SplittableRandom((player.id() * 31L + player.player().name().hashCode()) * 0x2545F4914F6CDD1DL ^ salt)
+                .nextDouble();
     }
 
     /**

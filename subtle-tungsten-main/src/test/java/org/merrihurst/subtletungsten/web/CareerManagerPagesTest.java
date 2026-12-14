@@ -58,6 +58,9 @@ class CareerManagerPagesTest {
         assertTrue(board.contains("What moves their confidence"), board);
         assertTrue(board.contains("Unknown"), board);
 
+        String answer = post("/career/board/wages", "").body();
+        assertTrue(answer.contains("id=\"message\""), answer);
+
         String jobs = get("/career/jobs");
         assertTrue(jobs.contains("Who manages whom"), jobs);
         assertTrue(jobs.contains("Your career"), jobs);

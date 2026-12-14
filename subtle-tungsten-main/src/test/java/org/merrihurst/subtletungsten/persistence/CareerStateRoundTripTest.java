@@ -60,7 +60,8 @@ class CareerStateRoundTripTest {
         Desk desk = Desk.EMPTY.withPick(7, new Selection(ids, ids, ids.getFirst()))
                 .withApproaches(List.of(new Bid(club + 1, ids.getFirst(), 12_300)))
                 .withFilter(new SavedFilter("Young quicks", new UserMarket.Search("", Role.PACE, 23, true, 0, 60, 0,
-                        UserMarket.Order.BOWLING, Scouting.Interest.KEEN, 40_000)));
+                        UserMarket.Order.BOWLING, Scouting.Interest.KEEN, 40_000)))
+                .withLowOffer(ids.getLast(), season.season(), 0);
         Map<Integer, ClubFinances> finances = new HashMap<>(season.money().finances());
         finances.put(club, finances.get(club).withLoans(List.of(
                 new BankLoan(1, 1_000_000, 10_000, 40, 900_000), new BankLoan(2, 1_000_000, 10_000, 40, 900_000))));
@@ -121,6 +122,7 @@ class CareerStateRoundTripTest {
         ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
         ((ObjectNode) root.get("management")).remove(List.of("jobs", "seasons"));
         ((ObjectNode) root.get("squads")).remove("desk");
+        root.get("management").get("targets").forEach(t -> ((ObjectNode) t).remove("raisedIn"));
         root.remove("decided");
         ((ObjectNode) root.get("money")).remove("commerce");
         for (JsonNode deals : root.get("money").get("sponsorships").values()) {
@@ -144,6 +146,7 @@ class CareerStateRoundTripTest {
         assertTrue(read.management().jobs().isEmpty());
         assertTrue(read.management().seasons().isEmpty());
         assertEquals(Desk.EMPTY, read.squads().desk());
+        assertTrue(read.management().targets().stream().allMatch(t -> t.raisedIn() == 0));
         assertEquals(Commerce.NONE, read.money().commerce());
         assertTrue(read.money().sponsorships().values().stream().flatMap(List::stream)
                 .allMatch(d -> d.signedIn() == null));
@@ -204,5 +207,17 @@ class CareerStateRoundTripTest {
                 new BankLoan(100, 10, 5, 90), new BankLoan(100, 10, 5, 90), BankLoan.of(500, 2)));
         assertEquals(List.of(1, 2, 3), finances.loans().stream().map(BankLoan::id).toList());
         assertEquals(4, finances.nextLoanId());
+    }
+
+    @Test
+    void aDeskSavedBeforePlayersRememberedOffersStillLoads() throws Exception {
+        Career career = busy();
+        StoredSnapshot saved = CareerMapper.encode(career);
+        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
+        ((ObjectNode) root.get("squads").get("desk")).remove("haggles");
+        Career read = CareerMapper.decode(new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                saved.formatVersion(), deflate(JSON.writeValueAsString(root))));
+        assertTrue(read.squads().desk().haggles().isEmpty());
+        assertEquals(career.squads().desk().picks(), read.squads().desk().picks());
     }
 }

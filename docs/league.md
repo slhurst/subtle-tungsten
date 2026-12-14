@@ -517,6 +517,16 @@ towards a project, after the season's ground grading has been judged.
 1. The clubs agree a fee: a bid, which the seller accepts, counters or rejects.
 2. The player agrees personal terms: wage and length.
 
+**Wages.** What a player asks is the division's average wage, more for a better player and less for the young and the old.
+Past two and a half times the average, ability adds less and less, towards a limit of five and a half that nobody
+reaches, and each player asks up to 15% more or less than the going rate. So the best don't all ask one figure.
+
+**Haggling.** A player signs for a little less than they ask, down to somewhere between 88% and 98% of it, which they
+don't say. An older player gives up wages for a longer contract, and a young one wants more to be tied down longer. To
+an offer under that they come down a little (to 95%), but after three too-low offers in a week they stop haggling, and take
+nothing under the full figure until the next. Computer clubs don't haggle. Both traits come from the player's own
+generator, seeded by who they are, so nothing is saved for them.
+
 A player may refuse to drop a division or to go part-time. They refuse if they're well above the typical ability of the
 division they'd join, by less of a margin the younger they are. The answer depends only on the facts, so asking again
 doesn't change it.
@@ -581,6 +591,11 @@ Each pre-season the board sets:
 - a wage budget.
 
 The wage budget comes from the club's expected income and bank balance, with a floor.
+
+The manager can ask the board for more (`WageRequest`), once before the mid-season window and once after. A board that
+is at least fairly happy with them (40 or more) and isn't in debt raises the budget by 5%, 10% or 15% the more
+confident it is, though by no more than half the bank balance, and asks for a finish one place higher. The next
+pre-season's budget is worked out afresh. Computer boards don't raise theirs.
 
 Board confidence moves through the season with results against the target, the balance sheet and the crowds. It runs from
 0 to 100, starts at 60, and below 20 the manager is sacked, though not on results before eight league matches.
