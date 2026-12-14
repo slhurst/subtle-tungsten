@@ -50,6 +50,8 @@ import java.util.stream.Stream;
 @RestController
 public class MainController {
 
+    private static final int FOURTH_INNINGS_INDEX = 3;
+
     private final ClientSession clientSession;
     private final TeamRepository teamRepository;
     private final MatchService matchService;
@@ -342,7 +344,8 @@ public class MainController {
     }
 
     /**
-     * Scorecards for each innings, each with the lead its batting side held once that innings was over.
+     * Scorecards for each innings, each with the lead its batting side held once that innings was over, and for a
+     * fourth innings the target it was set.
      *
      * @param decided whether the match has been won or tied, when the result says how it ended and a lead after the last
      *                innings would only muddle it
@@ -350,14 +353,31 @@ public class MainController {
     static List<Scorecard> scorecardsWithLeads(List<Innings> innings, boolean decided) {
         Map<String, Integer> runsByTeam = new LinkedHashMap<>();
         List<Scorecard> cards = new ArrayList<>();
+        String target = "";
         for (Innings inningsDone : innings) {
-            runsByTeam.merge(inningsDone.getBattingTeam().name(), inningsDone.getRuns(), Integer::sum);
+            String batting = inningsDone.getBattingTeam().name();
+            if (cards.size() == FOURTH_INNINGS_INDEX) {
+                target = "Target " + target(runsByTeam, batting);
+            }
+            runsByTeam.merge(batting, inningsDone.getRuns(), Integer::sum);
             cards.add(Scorecard.of(inningsDone).withLead(lead(runsByTeam)));
         }
         if (decided) {
             cards.set(cards.size() - 1, cards.getLast().withLead(""));
         }
+        if (!target.isEmpty()) {
+            String lead = cards.getLast().lead();
+            cards.set(cards.size() - 1, cards.getLast().withLead(lead.isEmpty() ? target : target + ". " + lead));
+        }
         return cards;
+    }
+
+    /**
+     * @return what the chasing side needed to win: one more than the other side's runs beyond its own
+     */
+    private static int target(Map<String, Integer> runsByTeam, String chasing) {
+        int own = runsByTeam.getOrDefault(chasing, 0);
+        return runsByTeam.values().stream().mapToInt(Integer::intValue).sum() - 2 * own + 1;
     }
 
     private static String lead(Map<String, Integer> runsByTeam) {

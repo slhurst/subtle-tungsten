@@ -300,7 +300,7 @@ At most two overseas players play in an XI.
   season. They're kept for good, so the save writes each entry as a bare array of numbers (`CompactRecords`), which
   costs a long career about 80 KB of compressed snapshot a season.
 
-`league.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in four days. It is
+`league.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in five days. It is
 handed to a match as each player's starting tiredness (`Workload.of(match, atStart)`). A fixture's day of the week
 follows from the calendar's slots (`SeasonDays`).
 
