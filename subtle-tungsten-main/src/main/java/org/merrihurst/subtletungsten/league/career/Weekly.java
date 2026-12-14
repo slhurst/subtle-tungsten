@@ -122,7 +122,6 @@ final class Weekly {
             for (int i = 0; i < todo.size(); i++) {
                 byId.put(todo.get(i).id(), played.get(i));
             }
-            RandomGenerator injuries = Streams.of(career.seed(), Purpose.INJURIES, season, week, day.getKey());
             for (Fixture fixture : day.getValue()) {
                 PlayedFixture playedFixture = byId.get(fixture.id());
                 FixtureResult result = playedFixture == null ? prepared.get(fixture.id()) : playedFixture.result();
@@ -132,7 +131,7 @@ final class Weekly {
                 Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result);
                 conditions.clear();
                 conditions.putAll(after);
-                injure(conditions, everyone, result, hurt, medical, injuries);
+                injure(conditions, everyone, result, hurt, medical, injuries(career, fixture));
                 records = new HashMap<>(CareerRecord.after(records, fixture, result));
             }
         }
@@ -161,8 +160,7 @@ final class Weekly {
      * Plays what of the career's week doesn't wait on the given fixtures, which are the user's, so that the other
      * clubs' results are known while the user plays theirs. What's played is exactly what {@link #play} would play
      * later, which then takes it as it is: so a fixture is left to wait too if a club in it has played earlier in the
-     * week in one that waits, or has had its injuries drawn after one that waits on the same day, as the injuries of a
-     * day are drawn from one generator in fixture order. Either would change the players the club comes to it with.
+     * week in one that waits, which would change the players the club comes to it with.
      * <p>
      * The week's business is done first, as {@link #play} does it, so that clubs pick from the players they'll have,
      * but it's only looked at: {@link #play} does it again, and tells of it. It draws from the career's own generators,
@@ -172,7 +170,6 @@ final class Weekly {
      * @return the fixtures decided, in the order they're played
      */
     List<DecidedFixture> decideAhead(Career start, Set<Long> waiting) {
-        int season = start.season();
         int week = start.week();
         Career career = WeeklyMarket.business(start, week, new ArrayList<>(), new ArrayList<>());
         MarketBook book = MarketBook.open(career.market(), week);
@@ -196,26 +193,19 @@ final class Weekly {
             for (int i = 0; i < todo.size(); i++) {
                 byId.put(todo.get(i).id(), played.get(i));
             }
-            RandomGenerator injuries = Streams.of(career.seed(), Purpose.INJURIES, season, week, day.getKey());
-            boolean inOrder = true;
             for (Fixture fixture : day.getValue()) {
                 PlayedFixture playedFixture = byId.get(fixture.id());
-                if (playedFixture != null) {
-                    // Its result is settled even after one that waits, as the day's injuries are drawn after play;
-                    // only those, which play draws again in order, can't be known yet
-                    decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
-                }
-                if (playedFixture == null || !inOrder) {
-                    inOrder = false;
+                if (playedFixture == null) {
                     unsettled.add(fixture.homeClubId());
                     unsettled.add(fixture.awayClubId());
                     continue;
                 }
+                decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
                 FixtureResult result = playedFixture.result();
                 Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result);
                 conditions.clear();
                 conditions.putAll(after);
-                injure(conditions, everyone, result, playedFixture.injured(), medical, injuries);
+                injure(conditions, everyone, result, playedFixture.injured(), medical, injuries(career, fixture));
             }
         }
         return decided;
@@ -250,6 +240,14 @@ final class Weekly {
     }
 
     // Injuries
+
+    /**
+     * Each fixture's injuries are drawn from a generator of its own, so that they don't depend on which of the day's
+     * other fixtures have been played, and {@link #decideAhead} comes to what {@link #play} does.
+     */
+    private static RandomGenerator injuries(Career career, Fixture fixture) {
+        return Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id());
+    }
 
     private static void injure(Map<Integer, PlayerCondition> conditions, Map<Integer, LeaguePlayer> everyone,
                                FixtureResult result, Set<Integer> hurt, Map<Integer, Long> medical,
