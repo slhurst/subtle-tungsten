@@ -84,4 +84,19 @@ class FieldPresetTest {
             }
         }
     }
+
+    @Test
+    void aPresetsFieldIsTheOnePlacedForItsOwnPhaseAndStyle() {
+        for (FieldPreset preset : FieldPreset.values()) {
+            for (InningsPhase phase : InningsPhase.values()) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    Field field = preset.field(phase, style);
+
+                    assertEquals(preset.place(phase, style), field, preset + " " + phase + " " + style);
+                    // Kept once placed, as it's asked for on every ball
+                    assertSame(field, preset.field(phase, style));
+                }
+            }
+        }
+    }
 }

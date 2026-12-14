@@ -35,7 +35,14 @@ public record Field(List<Position> positions) {
      * @return how many of the fielders stand in positions that match
      */
     public int count(Predicate<Position> matching) {
-        return (int) positions.stream().filter(matching).count();
+        int count = 0;
+        // Not a stream, as the engine asks this several times a ball
+        for (int i = 0; i < positions.size(); i++) {
+            if (matching.test(positions.get(i))) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**

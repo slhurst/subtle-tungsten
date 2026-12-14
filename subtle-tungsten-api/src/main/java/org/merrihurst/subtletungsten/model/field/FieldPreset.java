@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import static org.merrihurst.subtletungsten.model.field.Position.*;
 
@@ -19,7 +20,7 @@ import static org.merrihurst.subtletungsten.model.field.Position.*;
 public enum FieldPreset {
     ATTACKING("Attacking", "Three slips, a gully and a short leg: catches over saving runs.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return Field.of(FIRST_SLIP, SECOND_SLIP, THIRD_SLIP, GULLY, SHORT_LEG, COVER, MID_OFF, MID_ON, LONG_LEG);
         }
 
@@ -30,7 +31,7 @@ public enum FieldPreset {
     },
     STANDARD("Standard", "The usual field for this stage of the innings.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             boolean spin = style.isSpin();
             return switch (phase) {
                 case NONE -> spin
@@ -63,7 +64,7 @@ public enum FieldPreset {
     },
     DEFENSIVE("Defensive", "One slip, with sweepers and both long fielders out to save boundaries.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return Field.of(FIRST_SLIP, COVER, EXTRA_COVER, MIDWICKET, SHORT_FINE_LEG, DEEP_POINT, LONG_OFF, LONG_ON,
                     DEEP_MIDWICKET);
         }
@@ -75,7 +76,7 @@ public enum FieldPreset {
     },
     SHORT_BALL_TRAP("Short-ball trap", "Catchers and boundary riders on the leg side, waiting for the pull.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return Field.of(FIRST_SLIP, GULLY, COVER, MID_OFF, MIDWICKET, LEG_GULLY, SHORT_LEG, LONG_LEG,
                     DEEP_SQUARE_LEG);
         }
@@ -87,7 +88,7 @@ public enum FieldPreset {
     },
     SPIN_ATTACKING("Spin attacking", "Men round the bat for the turning ball, and a ring saving one.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return Field.of(FIRST_SLIP, LEG_SLIP, SHORT_LEG, SILLY_POINT, POINT, COVER, MID_OFF, MID_ON, MIDWICKET);
         }
 
@@ -98,7 +99,7 @@ public enum FieldPreset {
     },
     SPIN_DEFENSIVE("Spin defensive", "Four out on the rope for a batter taking on the spinner.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return Field.of(POINT, COVER, MIDWICKET, SQUARE_LEG, SHORT_FINE_LEG, DEEP_COVER, LONG_OFF, LONG_ON,
                     DEEP_MIDWICKET);
         }
@@ -110,7 +111,7 @@ public enum FieldPreset {
     },
     POWERPLAY("Powerplay", "Two out, with catchers behind the bat while the ball is new.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return style.isSpin()
                     ? Field.of(FIRST_SLIP, POINT, COVER, MID_OFF, MID_ON, MIDWICKET, SHORT_FINE_LEG, DEEP_COVER,
                     DEEP_MIDWICKET)
@@ -125,7 +126,7 @@ public enum FieldPreset {
     },
     DEATH("Death", "Five out and no slip, to keep the boundaries down.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             // A spinner's usual field at the death already has four out, mostly straight, where a spinner is hit, so the
             // fifth goes to square leg for the slog-sweep rather than to the pace bowler's long leg and deep point.
             return style.isSpin()
@@ -142,7 +143,7 @@ public enum FieldPreset {
     },
     SAVE_THE_SINGLE("Save the single", "Everyone in the ring, when a run or two would settle it.") {
         @Override
-        public Field field(InningsPhase phase, BowlingStyle style) {
+        Field place(InningsPhase phase, BowlingStyle style) {
             return Field.of(POINT, COVER, EXTRA_COVER, MID_OFF, MID_ON, MIDWICKET, SQUARE_LEG, SHORT_FINE_LEG,
                     SHORT_THIRD_MAN);
         }
@@ -155,10 +156,18 @@ public enum FieldPreset {
 
     private final String label;
     private final String description;
+    /**
+     * The preset's field for each phase and style, kept once placed: a field never changes, and the standard one is
+     * asked for on every ball. Two threads may both place one, and either's will do.
+     */
+    private final AtomicReferenceArray<Field> placed;
+    /** Not a constant, as an enum's constants are made before its static fields are. */
+    private final int styles = BowlingStyle.values().length;
 
     FieldPreset(String label, String description) {
         this.label = label;
         this.description = description;
+        this.placed = new AtomicReferenceArray<>(InningsPhase.values().length * styles);
     }
 
     public String label() {
@@ -177,7 +186,20 @@ public enum FieldPreset {
      * @param style the bowler's
      * @return where this preset puts the fielders
      */
-    public abstract Field field(InningsPhase phase, BowlingStyle style);
+    public Field field(InningsPhase phase, BowlingStyle style) {
+        int index = phase.ordinal() * styles + style.ordinal();
+        Field field = placed.get(index);
+        if (field == null) {
+            field = place(phase, style);
+            placed.set(index, field);
+        }
+        return field;
+    }
+
+    /**
+     * Places the fielders afresh, which {@link #field} does only once for a phase and style.
+     */
+    abstract Field place(InningsPhase phase, BowlingStyle style);
 
     /**
      * @return whether this preset is meant for the phase and bowler, whatever the restrictions say

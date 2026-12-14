@@ -4,11 +4,12 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
-import java.util.Arrays;
+import java.util.List;
 
 /**
  * How a {@link FieldEffect} scales the odds. The constants say what fielders are worth, each as a share of the usual
@@ -58,6 +59,26 @@ final class FieldOdds {
 
     /** The zone weights of a ball that wasn't landed, whatever the batter's hand and the bowler's speed. */
     private static final int[] USUAL = ShotZones.shots(null, null, 0);
+
+    private static final double USUAL_TOTAL = sum(USUAL);
+
+    /** Kept, as {@code values()} copies the array, and this is asked on every ball. */
+    private static final Zone[] ZONES = Zone.values();
+
+    private static final int DEPTHS = Depth.values().length;
+
+    /** The share of a zone that each number of fielders at one depth covers, between them. */
+    private static final double[] COVERED = new double[Field.SIZE + 1];
+
+    /** What each number of close catchers in a zone is worth, in first catchers. */
+    private static final double[] CATCHERS = new double[Field.SIZE + 1];
+
+    static {
+        for (int fielders = 0; fielders <= Field.SIZE; fielders++) {
+            COVERED[fielders] = 1 - Math.pow(LEFT_BY_EACH_FIELDER, fielders);
+            CATCHERS[fielders] = (1 - Math.pow(NEXT_CLOSE_CATCHER, fielders)) / (1 - NEXT_CLOSE_CATCHER);
+        }
+    }
 
     private FieldOdds() {
     }
@@ -167,21 +188,20 @@ final class FieldOdds {
      *                its share of the shots
      */
     private static BallOdds.Approach raw(Field field, int[] weights, Zone towards) {
-        double total = Arrays.stream(weights).sum();
-        double usualTotal = Arrays.stream(USUAL).sum();
+        double total = sum(weights);
+        int[] fielders = fielders(field);
         double wickets = 1;
         double scoring = 1;
         double boundaries = 1;
-        for (Zone zone : Zone.values()) {
+        for (Zone zone : ZONES) {
             double share = weights[zone.ordinal()] / total;
             double aimed = towards == null ? share : zone == towards ? 1 : 0;
-            double ring = covered(count(field, zone, Depth.RING));
-            double deep = covered(count(field, zone, Depth.DEEP));
+            double ring = COVERED[fielders[index(zone, Depth.RING)]];
+            double deep = COVERED[fielders[index(zone, Depth.DEEP)]];
             // Close catchers wait for edges, which are far commoner than their zones' share of shots would suggest, so
             // they're only weighted by how much busier than usual the zone is
-            double busy = share / (USUAL[zone.ordinal()] / usualTotal);
-            double catchers = (1 - Math.pow(NEXT_CLOSE_CATCHER, count(field, zone, Depth.CLOSE)))
-                    / (1 - NEXT_CLOSE_CATCHER);
+            double busy = share / (USUAL[zone.ordinal()] / USUAL_TOTAL);
+            double catchers = CATCHERS[fielders[index(zone, Depth.CLOSE)]];
             wickets += CLOSE_CATCHES * busy * catchers + aimed * (RING_CATCHES * ring + DEEP_CATCHES * deep);
             scoring += aimed * (DEEP_GIVES_SINGLES * deep - RING_SAVES_RUNS * ring);
             boundaries -= aimed * (DEEP_SAVES_BOUNDARIES * deep + RING_SAVES_BOUNDARIES * ring);
@@ -189,11 +209,29 @@ final class FieldOdds {
         return new BallOdds.Approach(wickets, scoring, boundaries);
     }
 
-    private static int count(Field field, Zone zone, Depth depth) {
-        return field.count(position -> position.zone() == zone && position.depth() == depth);
+    /**
+     * @return how many fielders stand at each depth of each zone, by {@link #index}. Counted in one pass over the
+     * field, as this is asked on every ball
+     */
+    private static int[] fielders(Field field) {
+        int[] fielders = new int[ZONES.length * DEPTHS];
+        List<Position> positions = field.positions();
+        for (int i = 0; i < positions.size(); i++) {
+            Position position = positions.get(i);
+            fielders[index(position.zone(), position.depth())]++;
+        }
+        return fielders;
     }
 
-    private static double covered(int fielders) {
-        return 1 - Math.pow(LEFT_BY_EACH_FIELDER, fielders);
+    private static int index(Zone zone, Depth depth) {
+        return zone.ordinal() * DEPTHS + depth.ordinal();
+    }
+
+    private static double sum(int[] weights) {
+        int sum = 0;
+        for (int weight : weights) {
+            sum += weight;
+        }
+        return sum;
     }
 }
