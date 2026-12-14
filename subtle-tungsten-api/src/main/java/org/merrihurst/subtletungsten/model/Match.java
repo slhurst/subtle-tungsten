@@ -186,7 +186,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             return new MatchResult(null, null, playerRuns, opposingRuns, "", true);
         }
         // How far the side batting last finished ahead of level: against its target if it had one, which rain may have
-        // revised, and otherwise against the other side's total
+        // revised, and otherwise against the other side's total.
         Team lastBatting = getLatestInnings().getBattingTeam();
         Team other = lastBatting.equals(playerTeam) ? opposingTeam : playerTeam;
         Integer chaseTarget = inningses.size() == totalInningses() ? getLatestInnings().getRunsToWin() : null;

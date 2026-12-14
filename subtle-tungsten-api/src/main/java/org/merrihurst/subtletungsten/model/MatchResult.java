@@ -15,6 +15,9 @@ import org.merrihurst.subtletungsten.model.players.Team;
 public record MatchResult(Team winner, Team loser, int winnerRuns, int loserRuns, String margin, boolean drawn,
                           int ballsRemaining, boolean noResult) {
 
+    /**
+     * A result of any kind but no result.
+     */
     public MatchResult(Team winner, Team loser, int winnerRuns, int loserRuns, String margin, boolean drawn,
                        int ballsRemaining) {
         this(winner, loser, winnerRuns, loserRuns, margin, drawn, ballsRemaining, false);

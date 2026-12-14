@@ -141,4 +141,22 @@ class MatchRainTest {
         assertTrue(match.isComplete());
         assertTrue(match.result().noResult());
     }
+
+    @Test
+    void timeLostAfterASideIsBowledOutComesOffTheChase() {
+        Innings out = InningsFixtures.innings(a, b, T20).runs(60).wickets(10).overs(12).build();
+
+        assertEquals(14, match(rain(12, 6), out).maxOversForNextInnings());
+    }
+
+    @Test
+    void aSideBowledOutInAShortenedChaseStillLoses() {
+        Innings second = InningsFixtures.innings(b, a, T20).runs(30).wickets(10).overs(4).build();
+        second.setRunsToWin(41);
+
+        MatchResult result = match(rain(24, 16), first(160, 20), second).result();
+
+        assertEquals(a, result.winner());
+        assertFalse(result.noResult());
+    }
 }
