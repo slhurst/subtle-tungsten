@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.DecidedFixture;
 import org.merrihurst.subtletungsten.league.career.Desk;
+import org.merrihurst.subtletungsten.league.career.SavedFilter;
+import org.merrihurst.subtletungsten.league.career.Scouting;
+import org.merrihurst.subtletungsten.league.career.UserMarket;
+import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
@@ -54,7 +58,9 @@ class CareerStateRoundTripTest {
         int club = season.userClub().orElseThrow();
         List<Integer> ids = season.market().players().stream().limit(11).map(p -> p.id()).toList();
         Desk desk = Desk.EMPTY.withPick(7, new Selection(ids, ids, ids.getFirst()))
-                .withApproaches(List.of(new Bid(club + 1, ids.getFirst(), 12_300)));
+                .withApproaches(List.of(new Bid(club + 1, ids.getFirst(), 12_300)))
+                .withFilter(new SavedFilter("Young quicks", new UserMarket.Search("", Role.PACE, 23, true, 0, 60, 0,
+                        UserMarket.Order.BOWLING, Scouting.Interest.KEEN, 40_000)));
         Map<Integer, ClubFinances> finances = new HashMap<>(season.money().finances());
         finances.put(club, finances.get(club).withLoans(List.of(
                 new BankLoan(1, 1_000_000, 10_000, 40, 900_000), new BankLoan(2, 1_000_000, 10_000, 40, 900_000))));
@@ -69,6 +75,20 @@ class CareerStateRoundTripTest {
         return season.withSquads(season.squads().withDesk(desk))
                 .withMoney(season.money().withFinances(finances).withCommerce(commerce))
                 .withDecided(List.of(new DecidedFixture(ahead, java.util.Set.of(1))));
+    }
+
+    @Test
+    void aDeskFromBeforeFiltersWereSavedStillLoads() throws Exception {
+        Career career = busy();
+        StoredSnapshot saved = CareerMapper.encode(career);
+        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
+        ((ObjectNode) root.get("squads").get("desk")).remove("filters");
+
+        Career read = CareerMapper.decode(new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                saved.formatVersion(), deflate(JSON.writeValueAsString(root))));
+
+        assertTrue(read.squads().desk().filters().isEmpty());
+        assertEquals(career.squads().desk().picks(), read.squads().desk().picks());
     }
 
     @Test
