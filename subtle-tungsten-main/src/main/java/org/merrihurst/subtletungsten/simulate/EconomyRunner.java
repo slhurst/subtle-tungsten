@@ -71,7 +71,7 @@ public final class EconomyRunner {
      * or losing its manager.
      */
     private static final Set<LedgerCategory> EXCLUDED_FROM_NET = EnumSet.of(LedgerCategory.BORROWING,
-            LedgerCategory.LOAN_REPAYMENT, LedgerCategory.TRANSFER_FEE_IN, LedgerCategory.TRANSFER_FEE_OUT,
+            LedgerCategory.LOAN_REPAYMENT, LedgerCategory.LOAN_INTEREST, LedgerCategory.TRANSFER_FEE_IN, LedgerCategory.TRANSFER_FEE_OUT,
             LedgerCategory.LOAN_FEE_IN, LedgerCategory.LOAN_FEE_OUT, LedgerCategory.BUILDING,
             LedgerCategory.MANAGER_COMPENSATION_IN, LedgerCategory.MANAGER_COMPENSATION_OUT);
 

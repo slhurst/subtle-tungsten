@@ -6,5 +6,5 @@ package org.merrihurst.subtletungsten.league.finance;
  * @param borrow how much of the cost to borrow; the rest comes from the bank balance
  */
 public record BuildingPlan(BuildingProject project, long cost, long borrow) {
-    static final int LOAN_YEARS = 10;
+    public static final int LOAN_YEARS = 10;
 }

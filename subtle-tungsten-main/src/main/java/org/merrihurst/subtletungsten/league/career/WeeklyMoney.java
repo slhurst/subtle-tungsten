@@ -104,7 +104,8 @@ final class WeeklyMoney implements WeeklyStep {
                 switch (decision) {
                     case FinanceDecision.PointsDeduction d -> {
                         deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(d.clubId())));
-                        news.add(new NewsItem(season, week, name + " have gone into administration and lose "
+                        news.add(new NewsItem(season, week, name + " have gone into administration"
+                                + InsolvencyNews.reason(settlement.finances().administration()) + " and lose "
                                 + d.points() + " points"));
                     }
                     case FinanceDecision.ForcedSale d -> {

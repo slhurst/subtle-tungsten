@@ -59,6 +59,10 @@ final class CareerMoney {
         return Arrays.stream(Tab.values()).map(t -> new TabView(t.path, t.label, t == shown)).toList();
     }
 
+    static String percent(double fraction) {
+        return Math.round(fraction * 100) + "%";
+    }
+
     static String pounds(long amount) {
         return CareerPages.pounds(amount);
     }
