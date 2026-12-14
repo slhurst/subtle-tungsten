@@ -72,30 +72,50 @@ public final class SponsorshipMarket {
     }
 
     /**
-     * Pays bonuses, cuts or ends the deals of a relegated club and drops those that have run out.
+     * Pays bonuses, drops the deals that have run out, and judges the rest by how far the club will now be below the
+     * division it signed them in: a sponsor that signed a club in that division has nothing to complain of, however
+     * far it has been up and back since.
+     *
+     * @param from the division the club has just played in
+     * @param to   the division it plays in next season
      */
-    public static SponsorSeasonEnd seasonEnd(List<Sponsorship> deals, int season, boolean promoted,
-                                             boolean relegated, boolean trophy) {
+    public static SponsorSeasonEnd seasonEnd(List<Sponsorship> deals, int season, Division from, Division to,
+                                             boolean trophy) {
         List<Sponsorship> kept = new ArrayList<>();
         List<Cash> bonuses = new ArrayList<>();
         for (Sponsorship deal : deals) {
             SponsorOffer terms = deal.terms();
             if (deal.activeIn(season)) {
-                if (promoted && terms.promotionBonus() > 0) {
+                if (to.tier() < from.tier() && terms.promotionBonus() > 0) {
                     bonuses.add(new Cash(LedgerCategory.SPONSOR_BONUS, terms.promotionBonus(), deal.sponsor()));
                 }
                 if (trophy && terms.trophyBonus() > 0) {
                     bonuses.add(new Cash(LedgerCategory.SPONSOR_BONUS, terms.trophyBonus(), deal.sponsor()));
                 }
             }
-            if (deal.lastSeason() <= season || relegated && terms.releaseClause()) {
+            if (deal.lastSeason() <= season) {
                 continue;
             }
-            kept.add(relegated
-                    ? new Sponsorship(terms, deal.annualFee() * (100 - terms.relegationCut()) / 100,
-                            deal.firstSeason(), deal.lastSeason())
-                    : deal);
+            Division signedIn = deal.signedIn() == null ? from : deal.signedIn();
+            int below = Math.max(0, to.tier() - signedIn.tier());
+            if (below > 0 && to.tier() > from.tier() && terms.releaseClause()) {
+                continue;
+            }
+            // A deal whose club is as far below as before keeps its fee, which may have been cut under older rules
+            long fee = below == Math.max(0, from.tier() - signedIn.tier()) ? deal.annualFee() : cut(terms, below);
+            kept.add(new Sponsorship(terms, fee, deal.firstSeason(), deal.lastSeason(), signedIn));
         }
         return new SponsorSeasonEnd(kept, bonuses);
+    }
+
+    /**
+     * @return the fee for a club so many divisions below the one it signed in, each taking the cut again
+     */
+    private static long cut(SponsorOffer terms, int below) {
+        long fee = terms.annualFee();
+        for (int i = 0; i < below; i++) {
+            fee = fee * (100 - terms.relegationCut()) / 100;
+        }
+        return fee;
     }
 }

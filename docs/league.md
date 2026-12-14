@@ -414,9 +414,15 @@ A match's attendance is:
   thinner still, so each day has its own crowd (the fixtures page shows them all);
 - raised for a derby or a rival, and by the opponent's own pull;
 - adjusted for the day of the week and the weather forecast;
-- adjusted for the ticket price for that format, with elasticity, against what a club at its level usually charges
-  (a day of four-day cricket usually costs three quarters of a limited-overs ticket);
+- adjusted for the ticket price for that format: each of those interested pays it with a probability that falls as it
+  rises against what a club at its level usually charges (a day of four-day cricket usually costs three quarters of a
+  limited-overs ticket);
 - capped at the ground's capacity.
+
+The probability is a logistic curve (`AttendanceModel.buyingChance`), 35% at the going price, where the crowd is
+what the rest of the list gives. Its slope is chosen so that a ground with seats to spare takes most at the going price,
+while a following bigger than its ground takes most by charging more. The ticket page shows each price's chance of a
+sale and of a sell-out, and suggests the price that takes most, catering included.
 
 The weather comes from the existing `WeatherForecast` and `RainForecast`. A washed-out day takes the gate with it.
 
@@ -447,8 +453,25 @@ Offers arrive in the off-season and whenever a slot falls vacant. Each offer has
 A slot's value rises with the division, popularity, broadcast exposure and cup runs. Sponsor names are generated, never
 real brands.
 
-A release clause lets the sponsor walk away from a relegated club, and it always does. A deal without one carries on
-at a reduced fee.
+Relegation is judged against the division the club signed the deal in. The fee is cut once for each division the
+club is below it, and restored when it climbs back, so going up and straight down again costs nothing. A release clause
+lets the sponsor walk away from a club relegated below that division, and it always does.
+
+## Prize money
+
+At a season's end every club gets a merit payment for each place it finished above bottom. The champions of a division
+get a prize too, and so does each promoted club (`finance.PrizeMoney`):
+
+| Division | Per place | Champions | Promotion |
+|----------|-----------|-----------|-----------|
+| County Championship | £100,000 | £500,000 | — |
+| Division One | £20,000 | £150,000 | £100,000 |
+| Division Two | £8,000 | £75,000 | £50,000 |
+| Division Three | £4,000 | £50,000 | £30,000 |
+| National League | £1,000 | £20,000 | £15,000 |
+
+The cup pays for each tie won (see "The open cup"). The tables and cup pages list the sums, the news says what the
+user's club has won, and the season review totals it.
 
 ## The stadium
 
@@ -599,8 +622,8 @@ The user either:
 Computer clubs decide by rule:
 
 - **Team selection.** By `RulebookCaptain`, plus rotation of tired bowlers by workload.
-- **Ticket prices.** One for each format, set from the division's usual prices and moved together with their own
-  crowds, each within its format's range.
+- **Ticket prices.** One for each format, set each pre-season to what a typical day of it is expected to take most
+  at, between 0.7 and 2 times the division's usual price.
 - **Sponsorship.** Take the best offer.
 - **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there.
 - **The market.** As above.

@@ -9,7 +9,10 @@ public enum LedgerCategory {
     CENTRAL(true),
     /** What the League pays towards a club's groundstaff, at its division's standard spending. */
     GROUNDS_GRANT(true),
+    /** What the League pays for where a club finishes in its division. */
     MERIT(true),
+    /** What the League pays a club for winning its division, and for being promoted. */
+    PRIZE(true),
     PARACHUTE(true),
     SPONSORSHIP(true),
     SPONSOR_BONUS(true),

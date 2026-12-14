@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSeasonEnd;
@@ -138,7 +139,7 @@ final class Rollover {
         Set<Integer> relegated = moved(movement, ClubMove.Reason.RELEGATED);
         CupState cup = career.competition().cup();
 
-        career = seasonMoney(career, clubs, tables, promoted, relegated, cup.winner());
+        career = seasonMoney(career, clubs, tables, divisions, promoted, cup.winner(), news);
         career = changeDivisions(career, clubs, movement, divisions, news);
         Map<Division, Integer> champions = new EnumMap<>(Division.class);
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
@@ -257,21 +258,30 @@ final class Rollover {
     }
 
     /**
-     * Merit payments, and sponsors' bonuses and walking away.
+     * Prize money for where each club finished and for going up, and sponsors' bonuses and walking away.
+     *
+     * @param next the division each club plays in next season
      */
-    private Career seasonMoney(Career career, Clubs clubs, Map<Division, LeagueTable> tables, Set<Integer> promoted,
-                               Set<Integer> relegated, int cupWinner) {
+    private Career seasonMoney(Career career, Clubs clubs, Map<Division, LeagueTable> tables,
+                               Map<Integer, Division> next, Set<Integer> promoted, int cupWinner,
+                               List<NewsItem> news) {
         int season = career.season();
         Money money = career.money();
         Map<Integer, List<Sponsorship>> sponsorships = new HashMap<>(money.sponsorships());
         for (LeagueTable table : tables.values()) {
             for (Standing standing : table.standings()) {
                 int club = standing.clubId();
-                money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, List.of(
-                        FinanceEngine.meritPayment(table.division(), standing.position(), table.standings().size())));
+                List<Cash> prizes = PrizeMoney.season(table.division(), standing.position(),
+                        table.standings().size(), promoted.contains(club));
+                money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, prizes);
+                long won = prizes.stream().mapToLong(Cash::amount).sum();
+                if (won > 0 && career.userClub().equals(OptionalInt.of(club))) {
+                    news.add(new NewsItem(season, 24, clubs.club(club).name() + " receive "
+                            + PrizeMoney.pounds(won) + " in League prize money"));
+                }
                 boolean trophy = standing.position() == 1 || club == cupWinner;
                 SponsorSeasonEnd end = SponsorshipMarket.seasonEnd(sponsorships.getOrDefault(club, List.of()), season,
-                        promoted.contains(club), relegated.contains(club), trophy);
+                        table.division(), next.get(club), trophy);
                 sponsorships.put(club, end.deals());
                 money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, end.bonuses());
             }
@@ -538,7 +548,7 @@ final class Rollover {
             for (SponsorSlot slot : SponsorshipMarket.vacant(clubs.ground(clubId), deals, season)) {
                 List<SponsorOffer> offers = SponsorshipMarket.offers(slot, division, popularity, 0, taken, random);
                 choices.of(clubId).sponsor(career, clubId, slot, offers).ifPresent(offer -> {
-                    deals.add(Sponsorship.of(offer, season));
+                    deals.add(Sponsorship.of(offer, season, division));
                     taken.add(offer.sponsor());
                 });
             }

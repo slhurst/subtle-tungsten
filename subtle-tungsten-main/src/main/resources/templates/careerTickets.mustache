@@ -37,6 +37,10 @@
                     {{/formats}}
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="setPrice">Set the prices</button></div>
                 </form>
+                <form action="/career/tickets" method="post" class="mb-2">
+                    {{#formats}}<input type="hidden" name="{{field}}" value="{{best}}">{{/formats}}
+                    <button type="submit" class="btn btn-sm btn-outline-primary" id="useBest">Use the suggested prices ({{#formats}}{{label}} {{bestText}}{{^-last}}, {{/-last}}{{/formats}})</button>
+                </form>
                 {{#chosen}}
                 <form action="/career/tickets/reset" method="post"><button type="submit" class="btn btn-sm btn-outline-secondary">Let the club set them</button></form>
                 {{/chosen}}
@@ -46,12 +50,12 @@
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">{{label}}: what a price would draw</h2>
-                <p class="text-body-secondary small">An estimate for {{sample}} against a club like yours; weather, the opposition and the day change it. Dearer tickets earn more only while the crowd holds up.</p>
+                <p class="text-body-secondary small">An estimate for {{sample}} against a club like yours; weather, the opposition and the day change it. About {{interested}} people would think of coming, and each is less likely to pay the dearer the ticket. A following bigger than the ground can be charged more; with seats to spare, a dear ticket loses more in empty seats than it gains. The suggested price takes the most, counting what spectators spend on food and drink.</p>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle st-fit" id="projections-{{field}}">
-                        <thead><tr><th>Price</th><th class="text-end">Crowd</th><th class="text-end">Full</th><th class="text-end">Gate</th></tr></thead>
+                        <thead><tr><th>Price</th><th class="text-end">Would buy</th><th class="text-end">Crowd</th><th class="text-end">Full</th><th class="text-end">Sell-out chance</th><th class="text-end">Gate</th></tr></thead>
                         <tbody>
-                        {{#projections}}<tr{{#current}} class="table-active fw-semibold"{{/current}}><td>{{price}}</td><td class="text-end">{{crowd}}</td><td class="text-end">{{fill}}%</td><td class="text-end">{{gate}}</td></tr>{{/projections}}
+                        {{#projections}}<tr{{#current}} class="table-active fw-semibold"{{/current}}><td>{{price}}{{#best}} <span class="badge text-bg-success">Suggested</span>{{/best}}</td><td class="text-end">{{buying}}%</td><td class="text-end">{{crowd}}</td><td class="text-end">{{fill}}%</td><td class="text-end">{{sellOut}}%</td><td class="text-end">{{gate}}</td></tr>{{/projections}}
                         </tbody>
                     </table>
                 </div>

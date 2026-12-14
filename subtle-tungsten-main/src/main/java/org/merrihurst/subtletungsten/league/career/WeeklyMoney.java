@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.HomeDay;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
@@ -81,6 +82,9 @@ final class WeeklyMoney implements WeeklyStep {
         Map<Integer, List<Double>> fills = new HashMap<>(career.money().fills());
         for (Fixture fixture : fixtures) {
             gate(career, clubs, fixture, results.get(fixture.id()), crowds, takings, fills);
+            if (fixture.isCup()) {
+                cupPrizeNews(career, clubs, fixture, results.get(fixture.id()), news);
+            }
         }
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
@@ -203,6 +207,24 @@ final class WeeklyMoney implements WeeklyStep {
         return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
     }
 
+    private static int winner(Fixture fixture, FixtureResult result) {
+        return result.outcome() == Outcome.HOME_WIN ? fixture.homeClubId() : fixture.awayClubId();
+    }
+
+    private static void cupPrizeNews(Career career, Clubs clubs, Fixture fixture, FixtureResult result,
+                                     List<NewsItem> news) {
+        int club = career.userClub().orElse(-1);
+        if (!fixture.involves(club)) {
+            return;
+        }
+        CupRound round = CupRound.of(fixture.cupRound());
+        long prize = club == winner(fixture, result) ? round.winnerPrize() : round.loserPrize();
+        if (prize > 0) {
+            news.add(new NewsItem(career.season(), career.week(), clubs.club(club).name() + " receive "
+                    + PrizeMoney.pounds(prize) + " in cup prize money (" + round.label() + ")"));
+        }
+    }
+
     /**
      * Works out a fixture's crowds, its cup money and its travel, and adds them to the clubs' takings.
      */
@@ -257,9 +279,8 @@ final class WeeklyMoney implements WeeklyStep {
                     .add(new Cash(LedgerCategory.CUP_GATE, shares.home(), "Cup gate"));
             takings.computeIfAbsent(away, _ -> new Takings()).other
                     .add(new Cash(LedgerCategory.CUP_GATE, shares.away(), "Cup gate"));
-            boolean homeWon = result.outcome() == Outcome.HOME_WIN;
-            int winner = homeWon ? home : away;
-            int loser = homeWon ? away : home;
+            int winner = winner(fixture, result);
+            int loser = winner == home ? away : home;
             takings.computeIfAbsent(winner, _ -> new Takings()).other
                     .add(new Cash(LedgerCategory.CUP_PRIZE, round.winnerPrize(), round.label()));
             if (round.loserPrize() > 0) {
