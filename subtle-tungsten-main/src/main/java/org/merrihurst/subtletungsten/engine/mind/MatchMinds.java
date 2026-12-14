@@ -106,7 +106,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 }
             }
             return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure,
-                    following.tiredness);
+                    following.bowlersTiredness);
         }
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
@@ -148,7 +148,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private final Map<Player, BatterState> batters = new HashMap<>();
         private Pressure pressure = Pressure.NONE;
         /** How tired the bowlers were after the same overs. */
-        private final Workload.Following tiredness = new Workload.Following();
+        private final Workload.Following bowlersTiredness = new Workload.Following();
 
         private void catchUp(Innings innings, List<Over> overs, Workload workload) {
             // The same workload has the same breaks. In an innings it's the very same one, so this seldom compares them

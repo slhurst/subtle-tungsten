@@ -197,4 +197,24 @@ class MatchStoppageTest {
         innings.cutShort(5);
         assertEquals(10, innings.getMaxOvers());
     }
+
+    @Test
+    void theClockIsWhereTakingItOverByOverPutsIt() {
+        // A delayed start, a shower, two stoppages back to back and one that runs into the next
+        List<Stoppage> stoppages = List.of(rain(0, 3), rain(20, 1), light(47, 6), rain(53, 9), rain(100, 30));
+        for (int overs = 1; overs <= 110; overs++) {
+            int elapsed = Stoppage.playResumes(stoppages, 0);
+            int lost = elapsed;
+            for (int over = 0; over < overs; over++) {
+                int resumes = Stoppage.playResumes(stoppages, elapsed + 1);
+                lost += resumes - (elapsed + 1);
+                elapsed = resumes;
+            }
+
+            Match match = match(TEST, stoppages, going(overs));
+
+            assertEquals(elapsed, match.oversElapsed(), "after " + overs + " overs");
+            assertEquals(lost, match.oversLostToWeather(), "after " + overs + " overs");
+        }
+    }
 }

@@ -283,7 +283,9 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         private int elapsed;
 
         private void catchUp(Workload workload, Collection<Player> bowlers, List<Over> overs) {
-            // The very workload and side, and the same overs with more added: the last one counted is still in place
+            // The very workload and side, and the same overs with more added: the last one counted is still in place.
+            // A caller that makes its workload or its list of players afresh each time is still answered rightly, but
+            // from the first over every time, so a simulator keeps one workload an innings and a Team its one list
             boolean carriesOn = workload == this.workload && bowlers == this.bowlers && overs.size() >= counted
                     && (counted == 0 || overs.get(counted - 1) == lastCounted);
             if (!carriesOn) {

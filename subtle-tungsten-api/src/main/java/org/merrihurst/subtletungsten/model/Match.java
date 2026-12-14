@@ -430,8 +430,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             } else if (ahead.isEmpty()) {
                 clock = new Clock(clock.elapsed() + overs, clock.elapsed() + overs, clock.lost());
             } else {
-                for (int over = 0; over < overs; over++) {
-                    clock = clock.to(clock.elapsed() + 1, ahead);
+                int over = 0;
+                while (over < overs) {
+                    // Until the next stoppage starts, each over only moves the clock on by one, so they're taken in
+                    // one step: this is asked several times before every over of a simulated match
+                    int quiet = Math.min(overs - over, quietOvers(ahead, clock.elapsed()));
+                    if (quiet > 0) {
+                        clock = new Clock(clock.elapsed() + quiet, clock.elapsed() + quiet, clock.lost());
+                        over += quiet;
+                    } else {
+                        clock = clock.to(clock.elapsed() + 1, ahead);
+                        over++;
+                    }
                 }
             }
             // When the last ball was bowled, which is before any stoppage that followed it
@@ -444,6 +454,20 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             }
         }
         return clock;
+    }
+
+    /**
+     * @return how many overs can be bowled from {@code elapsed} before any stoppage that hasn't ended could hold one
+     * up: those that end before the next stoppage starts
+     */
+    private static int quietOvers(List<Stoppage> stoppages, int elapsed) {
+        int quiet = Integer.MAX_VALUE;
+        for (Stoppage stoppage : stoppages) {
+            if (stoppage.end() > elapsed) {
+                quiet = Math.min(quiet, stoppage.from() - elapsed - 1);
+            }
+        }
+        return Math.max(0, quiet);
     }
 
     /**
