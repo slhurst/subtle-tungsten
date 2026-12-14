@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -166,10 +167,12 @@ final class Weekly {
      * but it's only looked at: {@link #play} does it again, and tells of it. It draws from the career's own generators,
      * so it comes out the same both times, and it costs little beside the cricket.
      *
-     * @param waiting the ids of the fixtures whose results aren't known yet
-     * @return the fixtures decided, in the order they're played
+     * @param waiting   the ids of the fixtures whose results aren't known yet
+     * @param cancelled asked before each day's play whether to give up, as the simulator's parallel stream ignores
+     *                  interrupts
+     * @return the fixtures decided, in the order they're played, or none if cancelled
      */
-    List<DecidedFixture> decideAhead(Career start, Set<Long> waiting) {
+    List<DecidedFixture> decideAhead(Career start, Set<Long> waiting, BooleanSupplier cancelled) {
         int week = start.week();
         Career career = WeeklyMarket.business(start, week, new ArrayList<>(), new ArrayList<>());
         MarketBook book = MarketBook.open(career.market(), week);
@@ -185,6 +188,9 @@ final class Weekly {
                 .filter(f -> f.week() == week).sorted(Comparator.comparingLong(Fixture::id))
                 .collect(Collectors.groupingBy(SeasonDays::start)));
         for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
+            if (cancelled.getAsBoolean()) {
+                return List.of();
+            }
             List<Fixture> todo = day.getValue().stream().filter(f -> !waiting.contains(f.id())
                     && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
             List<PlayedFixture> played = simulator.playAll(todo.stream()

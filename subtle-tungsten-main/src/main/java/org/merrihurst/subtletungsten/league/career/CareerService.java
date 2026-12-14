@@ -52,14 +52,17 @@ public class CareerService {
     private final CareerEngine engine;
     private final MatchService matches;
     private final MatchSetup setup;
+    private final DecidingAhead ahead;
 
     @Autowired
-    public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup) {
-        this(careers, engine, matches, setup, MAX_FOUNDING);
+    public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
+                         DecidingAhead ahead) {
+        this(careers, engine, matches, setup, ahead, MAX_FOUNDING);
     }
 
     CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                  int maxFounding) {
+                  DecidingAhead ahead, int maxFounding) {
+        this.ahead = ahead;
         this.founding = new Semaphore(maxFounding);
         this.careers = careers;
         this.engine = engine;
@@ -92,6 +95,7 @@ public class CareerService {
         if (!careers.start(clientId, founded.withId(UUID.randomUUID()), replace)) {
             throw new CareerExists();
         }
+        ahead.cancel(clientId);
     }
 
     public Optional<Career> career(UUID clientId) {
@@ -124,18 +128,21 @@ public class CareerService {
      * @throws IllegalStateException if the client has no career
      */
     public Decision continueCareer(UUID clientId) {
-        return careers.update(clientId, current -> {
+        ahead.await(clientId);
+        Decision decision = careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             Advance advance = engine.advance(career, matchId -> match(clientId, matchId));
             return new Change<>(advance.career(), advance.played(), advance.decision());
         });
+        ahead.submit(clientId);
+        return decision;
     }
 
     /**
      * @return what the world is waiting for, if it's waiting for the user
      */
     public Optional<Decision> pending(UUID clientId) {
-        return careers.update(clientId, current -> {
+        Optional<Decision> decision = careers.update(clientId, current -> {
             if (current.isEmpty()) {
                 return Change.unchanged(Optional.empty());
             }
@@ -144,6 +151,9 @@ public class CareerService {
             // A washout is saved as soon as it's seen, so that picking the side shows the reserve day's weather
             return career == current.get() ? Change.unchanged(pending) : Change.of(career, pending);
         });
+        // Also picks up a job lost to a restart or an eviction
+        ahead.submit(clientId);
+        return decision;
     }
 
     /**
@@ -153,7 +163,7 @@ public class CareerService {
      * @return the match's id
      */
     public long playOwn(UUID clientId, long fixtureId) {
-        return careers.update(clientId, current -> {
+        long started = careers.update(clientId, current -> {
             Career career = engine.withReserveDays(
                     current.orElseThrow(() -> new IllegalStateException("There's no career")),
                     matchId -> match(clientId, matchId));
@@ -176,6 +186,8 @@ public class CareerService {
                     prepared.ground());
             return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
+        ahead.submit(clientId);
+        return started;
     }
 
     /**
@@ -197,12 +209,15 @@ public class CareerService {
      * week brought, which is {@link Decision.OwnWeekPlayed} if it brought nothing else to tell
      */
     public Decision simulateOwn(UUID clientId, long fixtureId) {
-        return careers.update(clientId, current -> {
+        ahead.await(clientId);
+        Decision decision = careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             // Advancing stops by itself once the user's week is played, with OwnWeekPlayed if nothing else came up
             Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), matchId -> match(clientId, matchId));
             return new Change<>(advance.career(), advance.played(), advance.decision());
         });
+        ahead.submit(clientId);
+        return decision;
     }
 
     public void apply(UUID clientId, int clubId) {
@@ -211,10 +226,12 @@ public class CareerService {
 
     public void accept(UUID clientId, int clubId) {
         change(clientId, career -> engine.accept(career, clubId));
+        ahead.cancel(clientId);
     }
 
     public void resign(UUID clientId) {
         change(clientId, engine::resign);
+        ahead.cancel(clientId);
     }
 
     private void change(UUID clientId, UnaryOperator<Career> change) {

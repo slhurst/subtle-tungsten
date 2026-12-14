@@ -47,9 +47,11 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.OptionalInt;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
@@ -199,7 +201,7 @@ public final class CareerEngine {
             Blocked blocked = blocked(career, matches);
             career = blocked.career();
             if (blocked.decision() != null) {
-                return new Advance(decidedAhead(career), blocked.decision(), played);
+                return new Advance(career, blocked.decision(), played);
             }
             // Read after blocked, which has taken in the result of a match of the user's that's over
             boolean ownWeek = !own(career).isEmpty();
@@ -410,22 +412,47 @@ public final class CareerEngine {
     }
 
     /**
-     * Plays as much of the week as doesn't wait on the user's fixtures, once, so that the other clubs' results are in
-     * the tables and on the fixtures page while the user plays theirs, rather than only once the week is over. The
-     * week takes them as they are, so they're what it would have played anyway, unless the user does business with
-     * one of those clubs before the week is played: the fixtures have been played by then, as one of the user's own
-     * would have been, and stand.
+     * @return whether the user has a fixture of their own still to be played this week, and the others' haven't been
+     * decided ahead of it
      */
-    private Career decidedAhead(Career career) {
-        if (!career.decided().isEmpty()) {
-            return career;
-        }
+    public boolean wantsDecidingAhead(Career career) {
+        return career.week() >= 1 && career.decided().isEmpty() && own(career).stream()
+                .anyMatch(f -> career.own().stream()
+                        .noneMatch(o -> o.fixtureId() == f.id() && (o.isSimulated() || o.result() != null)));
+    }
+
+    /**
+     * Plays as much of the week as doesn't wait on the user's fixtures, so that the other clubs' results are in the
+     * tables and on the fixtures page while the user plays theirs, rather than only once the week is over. It's the
+     * slow part of a week and changes nothing, so it can be done outside the career's lock, with {@link #withDecided}
+     * to take in what it comes to.
+     *
+     * @param cancelled whether to give up, which leaves nothing decided
+     */
+    public List<DecidedFixture> decideAhead(Career career, BooleanSupplier cancelled) {
         Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
-        List<DecidedFixture> decided = new Weekly(repository, simulator, choicesFor(career), observer)
-                .decideAhead(career, waiting);
-        List<FixtureResult> results = new ArrayList<>(career.competition().results());
+        return new Weekly(repository, simulator, choicesFor(career), observer).decideAhead(career, waiting, cancelled);
+    }
+
+    /**
+     * Takes in what {@link #decideAhead} came to, unless the career has since moved on. The week takes the fixtures as
+     * they are, so they're what it would have played anyway, unless the user has done business with one of those clubs:
+     * the fixtures have been played by then, as one of the user's own would have been, and stand.
+     *
+     * @param current  the career as it is now
+     * @param snapshot the career the fixtures were decided from
+     * @return the current career with the results, or itself if they're for another week, club or career, or it has
+     * results already
+     */
+    public Career withDecided(Career current, Career snapshot, List<DecidedFixture> decided) {
+        boolean same = Objects.equals(current.id(), snapshot.id()) && current.season() == snapshot.season()
+                && current.week() == snapshot.week() && current.userClub().equals(snapshot.userClub());
+        if (!same || !current.decided().isEmpty() || decided.isEmpty()) {
+            return current;
+        }
+        List<FixtureResult> results = new ArrayList<>(current.competition().results());
         decided.forEach(d -> results.add(d.result().slim()));
-        return career.withCompetition(career.competition().withResults(results)).withDecided(decided);
+        return current.withCompetition(current.competition().withResults(results)).withDecided(decided);
     }
 
     /**
