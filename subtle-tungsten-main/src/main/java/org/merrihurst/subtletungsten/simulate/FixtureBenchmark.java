@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerRole;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -31,8 +32,8 @@ import java.util.SplittableRandom;
  * defaults to every format.
  * <p>
  * Each format's fixtures are the same from run to run and are played on one thread, a round after a round, with the
- * first rounds thrown away while the JIT warms up. The checksum is of every result and ball count, so a change that is
- * only meant to be faster must leave it alone.
+ * first rounds thrown away while the JIT warms up. The checksum is of every ball's runs and wicket and every result,
+ * so a change that is only meant to be faster must leave it alone.
  */
 public final class FixtureBenchmark {
 
@@ -51,6 +52,9 @@ public final class FixtureBenchmark {
     public static void main(String[] args) {
         int matches = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_MATCHES;
         int rounds = args.length > 1 ? Integer.parseInt(args[1]) : DEFAULT_ROUNDS;
+        if (matches < 1 || rounds < 1) {
+            throw new IllegalArgumentException("There must be at least one match and one round");
+        }
         List<CompetitionFormat> formats = args.length > 2
                 ? Arrays.stream(args[2].split(",")).map(CompetitionFormat::valueOf).toList()
                 : List.of(CompetitionFormat.values());
@@ -69,18 +73,19 @@ public final class FixtureBenchmark {
                 setups.add(FixtureSetup.of(fixture, home, away, PitchType.values()[i % PitchType.values().length],
                         FixtureSimulator.seedFor(42, i + 1)));
             }
-            Round best = null;
-            for (int round = 0; round < WARM_UP_ROUNDS + rounds; round++) {
+            for (int round = 0; round < WARM_UP_ROUNDS; round++) {
+                play(simulator, setups);
+            }
+            Round best = play(simulator, setups);
+            for (int round = 1; round < rounds; round++) {
                 Round played = play(simulator, setups);
-                if (round >= WARM_UP_ROUNDS && (best == null || played.nanos < best.nanos)) {
+                if (played.nanos < best.nanos) {
                     best = played;
                 }
             }
-            if (best != null) {
-                System.out.printf(Locale.ROOT, "%-9s %8d %10.2f %12.0f %12.0f  %08x%n", format, matches,
-                        best.nanos / 1e6 / matches, (double) best.balls / matches, (double) best.nanos / best.balls,
-                        best.checksum);
-            }
+            System.out.printf(Locale.ROOT, "%-9s %8d %10.2f %12.0f %12.0f  %08x%n", format, matches,
+                    best.nanos / 1e6 / matches, (double) best.balls / matches, (double) best.nanos / best.balls,
+                    best.checksum);
         }
     }
 
@@ -96,14 +101,15 @@ public final class FixtureBenchmark {
         long start = System.nanoTime();
         for (FixtureSetup setup : setups) {
             FixtureSimulator.Simulation simulation = simulator.simulate(setup);
-            int matchBalls = 0;
             for (Innings innings : simulation.match().inningses()) {
                 for (Over over : innings.getOvers()) {
-                    matchBalls += over.ballResults().size();
+                    for (BallResult ball : over.ballResults()) {
+                        balls++;
+                        checksum = 31 * (31 * checksum + ball.runs()) + (ball.wicket() ? 1 : 0);
+                    }
                 }
             }
-            balls += matchBalls;
-            checksum = 31 * (31 * checksum + simulation.played().result().summary().hashCode()) + matchBalls;
+            checksum = 31 * checksum + simulation.played().result().summary().hashCode();
         }
         return new Round(System.nanoTime() - start, balls, checksum);
     }
