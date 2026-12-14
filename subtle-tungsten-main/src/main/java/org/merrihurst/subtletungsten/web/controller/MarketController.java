@@ -346,6 +346,9 @@ public class MarketController {
         return switch (role) {
             case KEEPER -> "Keeper";
             case BATTER -> "Batter";
+            case BATTING_ALL_ROUNDER -> "Batting all-rounder";
+            case TRUE_ALL_ROUNDER -> "All-rounder";
+            case BOWLING_ALL_ROUNDER -> "Bowling all-rounder";
             case PACE -> "Pace bowler";
             case SPIN -> "Spin bowler";
         };

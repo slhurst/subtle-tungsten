@@ -220,7 +220,7 @@ public final class ComputerMarket {
         boolean freeAgentSigned = false;
         for (int signed = 0; signed < SIGNINGS_PER_ROUND; signed++) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
-            Optional<Role> need = need(own);
+            Optional<SquadNeed> need = need(own);
             boolean shortHanded = own.size() < TARGET_ROSTER;
             int regular = starterStandard(own);
             double floor = need.isPresent() || shortHanded
@@ -233,7 +233,7 @@ public final class ComputerMarket {
                     // Anyone under contract, or a free agent the club wants if it hasn't signed one this round
                     .filter(p -> book.contract(p.id()).isPresent()
                             || (mayTakeFreeAgent && wantsFreeAgent(p, need.isPresent(), shortHanded, regular, week)))
-                    .filter(p -> need.map(role -> Role.of(p.player()) == role).orElse(true))
+                    .filter(p -> need.map(role -> SquadNeed.of(p.player()) == role).orElse(true))
                     .sorted(BEST_FIRST)
                     .filter(p -> available(book, p, clubId, userClubs))
                     .limit(CANDIDATES_TRIED)
@@ -264,11 +264,11 @@ public final class ComputerMarket {
         return needed || (midSeason && (shortHanded || PlayerValuation.ability(player.player()) > regular));
     }
 
-    private static Optional<Role> need(List<LeaguePlayer> own) {
-        Role worst = null;
+    private static Optional<SquadNeed> need(List<LeaguePlayer> own) {
+        SquadNeed worst = null;
         double shortest = 0;
-        for (Role role : Role.values()) {
-            long have = own.stream().filter(p -> Role.of(p.player()) == role).count();
+        for (SquadNeed role : SquadNeed.values()) {
+            long have = own.stream().filter(p -> SquadNeed.of(p.player()) == role).count();
             double shortfall = (role.wanted() - have) / (double) role.wanted();
             if (shortfall > shortest) {
                 worst = role;
