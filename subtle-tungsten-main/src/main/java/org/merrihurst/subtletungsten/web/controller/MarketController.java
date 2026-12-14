@@ -107,7 +107,7 @@ public class MarketController {
     /**
      * A hidden field of the form that saves the search shown.
      */
-    public record Field(String name, String value) {
+    public record HiddenField(String name, String value) {
     }
 
     /**
@@ -133,7 +133,7 @@ public class MarketController {
                       List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash,
                       String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
-                      List<Field> fields, List<Saved> saved, boolean anySaved, boolean full) {
+                      List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full) {
     }
 
     /**
@@ -178,11 +178,14 @@ public class MarketController {
             return elsewhere.get();
         }
         Career career = visit.career().orElseThrow();
+        if (clear != null) {
+            // Back to a bare address, so that a refresh doesn't go on forgetting
+            LastSearch.forget(request, response);
+            return new ModelAndView("redirect:/career/market");
+        }
         boolean showing = form.asked();
         UserMarket.Search asked = form.toSearch();
-        if (clear != null) {
-            LastSearch.forget(request, response);
-        } else if (!showing && !full) {
+        if (!showing && !full) {
             // Coming back to the market finds it as it was left
             Optional<String> last = LastSearch.recall(career, request);
             if (last.isPresent()) {
@@ -215,7 +218,7 @@ public class MarketController {
                 !career.squads().desk().approaches().isEmpty(), loans(career), !market.loans(career).isEmpty(),
                 found.stream().map(this::found).toList(), !found.isEmpty(),
                 showing ? "Players found" : "Free agents", showing,
-                params.entrySet().stream().map(e -> new Field(e.getKey(), e.getValue())).toList(), saved,
+                params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
                 !saved.isEmpty(), full));
     }
 
