@@ -4,21 +4,58 @@ import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 
 /**
  * A line of career figures: some set of fixtures added up.
+ *
+ * @param bestRuns the runs conceded in the best figures, or {@code null} if there's no wicket or they're from before
+ *                 it was kept
  */
 public record CareerLine(int matches, int innings, int dismissals, int runs, int ballsFaced, int highScore,
-                         int ballsBowled, int runsConceded, int wickets, int bestWickets, int catches, int stumpings) {
+                         int ballsBowled, int runsConceded, int wickets, int bestWickets, int catches, int stumpings,
+                         Integer bestRuns) {
     public static final CareerLine NONE = new CareerLine(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    public CareerLine(int matches, int innings, int dismissals, int runs, int ballsFaced, int highScore,
+                      int ballsBowled, int runsConceded, int wickets, int bestWickets, int catches, int stumpings) {
+        this(matches, innings, dismissals, runs, ballsFaced, highScore, ballsBowled, runsConceded, wickets,
+                bestWickets, catches, stumpings, null);
+    }
 
     public static CareerLine of(PlayerPerformance p) {
         return new CareerLine(1, p.innings(), p.dismissals(), p.runs(), p.ballsFaced(), p.highScore(), p.ballsBowled(),
-                p.runsConceded(), p.wickets(), p.bestWickets(), p.catches(), p.stumpings());
+                p.runsConceded(), p.wickets(), p.bestWickets(), p.catches(), p.stumpings(),
+                p.bestRuns());
     }
 
     public CareerLine plus(CareerLine other) {
         return new CareerLine(matches + other.matches, innings + other.innings, dismissals + other.dismissals,
                 runs + other.runs, ballsFaced + other.ballsFaced, Math.max(highScore, other.highScore),
                 ballsBowled + other.ballsBowled, runsConceded + other.runsConceded, wickets + other.wickets,
-                Math.max(bestWickets, other.bestWickets), catches + other.catches, stumpings + other.stumpings);
+                Math.max(bestWickets, other.bestWickets), catches + other.catches, stumpings + other.stumpings,
+                betterBowling(other).bestRuns);
+    }
+
+    /**
+     * @return whichever of this line and the other has the better best figures: more wickets, then fewer runs, with
+     * figures whose runs are known ahead of those whose aren't
+     */
+    private CareerLine betterBowling(CareerLine other) {
+        if (bestWickets != other.bestWickets) {
+            return bestWickets > other.bestWickets ? this : other;
+        }
+        if (bestRuns == null || other.bestRuns == null) {
+            return bestRuns == null ? other : this;
+        }
+        return bestRuns <= other.bestRuns ? this : other;
+    }
+
+    /**
+     * @return the best figures as wickets for runs, the wickets alone if the runs weren't kept, or a dash without a
+     * wicket
+     */
+    public String bestFigures() {
+        if (bestWickets == 0) {
+            return "-";
+        }
+        return bestRuns == null ? String.valueOf(bestWickets) : bestWickets + "/" + bestRuns;
     }
 
     /**
