@@ -234,6 +234,60 @@ class MarketBookTest {
     }
 
     @Test
+    void whatABookRemembersOfItsClubsFollowsEveryDeal() {
+        MarketWorld world = world();
+        LeaguePlayer free = world.freeAgent(Role.PACE, 55, 25);
+        LeaguePlayer lent = world.signed(2, Role.PACE, 40, 19);
+        LeaguePlayer youngster = world.signed(2, Role.BATTER, 40, 19);
+        MarketBook book = MarketBook.open(new MarketState(world.season, world.players, world.clubs, world.contracts,
+                List.of(new PlayerLoan(lent.id(), 2, 3, 0, 24, 25, 0, true))), 12);
+        assertSameAsOpenedAfresh(book);
+
+        book.transfer(new Bid(1, FIRST_AT_TWO, book.askingPrice(FIRST_AT_TWO)), book.demand(FIRST_AT_TWO, 1));
+        assertSameAsOpenedAfresh(book);
+        book.signFreeAgent(free.id(), 2, book.demand(free.id(), 2));
+        assertSameAsOpenedAfresh(book);
+        book.release(3);
+        assertSameAsOpenedAfresh(book);
+        book.recall(lent.id());
+        assertSameAsOpenedAfresh(book);
+        book.loan(new PlayerLoan(youngster.id(), 2, 3, 12, 24, 25, 500, true));
+        assertSameAsOpenedAfresh(book);
+        book.expireContracts();
+        assertSameAsOpenedAfresh(book);
+    }
+
+    @Test
+    void aClubAsksMoreForItsBestAndLessForThoseItHardlyUses() {
+        MarketWorld world = world();
+        LeaguePlayer star = world.signed(1, Role.BATTER, 95, 25);
+        LeaguePlayer fringe = world.signed(1, Role.BATTER, 30, 25);
+        MarketBook book = world.open(0);
+
+        assertEquals(PlayerValuation.roundToHundred(book.value(star.id()) * 1.5), book.askingPrice(star.id()));
+        assertEquals(PlayerValuation.roundToHundred(book.value(fringe.id()) * 0.85), book.askingPrice(fringe.id()));
+        assertEquals(0, book.askingPrice(world.freeAgent(Role.PACE, 50, 25).id()));
+    }
+
+    /**
+     * What a book that has been asked before says of each club, against one that has never been asked. Prices aren't
+     * compared, because a book values players against the divisions as they stood when it was opened.
+     */
+    private static void assertSameAsOpenedAfresh(MarketBook book) {
+        MarketBook afresh = MarketBook.open(book.state(), 12);
+        for (int clubId = 1; clubId <= 3; clubId++) {
+            assertEquals(afresh.ownPlayers(clubId), book.ownPlayers(clubId), "own players of " + clubId);
+            assertEquals(afresh.roster(clubId), book.roster(clubId), "roster of " + clubId);
+            assertEquals(afresh.wageBill(clubId), book.wageBill(clubId), "wage bill of " + clubId);
+            assertEquals(afresh.hasRoom(clubId), book.hasRoom(clubId), "room at " + clubId);
+            for (LeaguePlayer player : afresh.ownPlayers(clubId)) {
+                assertEquals(afresh.canSpare(clubId, player.id()), book.canSpare(clubId, player.id()),
+                        "sparing " + player.id());
+            }
+        }
+    }
+
+    @Test
     void loansAreRefusedOutsideTheRules() {
         MarketWorld world = world();
         List<LeaguePlayer> young = java.util.stream.IntStream.range(0, 6)

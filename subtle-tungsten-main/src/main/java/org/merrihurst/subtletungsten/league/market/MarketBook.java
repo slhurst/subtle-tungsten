@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,9 @@ import java.util.Optional;
  * <p>Two limits keep every roster legal whatever loans end or are recalled. A club's own players, less those it has lent
  * out, never drop below the minimum through business, and its own players plus those it has borrowed never exceed the
  * maximum.
+ *
+ * <p>A book belongs to whoever opened it: it changes as deals are made and remembers what it is asked, so it mustn't be
+ * shared between threads, even to read.
  */
 public final class MarketBook {
     private static final double[] DEFAULT_TYPICAL = {75, 68, 62, 57, 45};
@@ -54,6 +58,13 @@ public final class MarketBook {
     private final Map<Integer, Map<Integer, Contract>> byClub = new LinkedHashMap<>();
     private final Map<Integer, Double> typical = new LinkedHashMap<>();
     private final List<Deal> deals = new ArrayList<>();
+    /**
+     * Each club's own players and the loans it has taken, as last worked out. A computer club's shopping asks for them
+     * of every club for every player it considers, between deals that change them only now and then, so they are kept
+     * until a contract or a loan changes.
+     */
+    private final Map<Integer, List<LeaguePlayer>> ownPlayers = new HashMap<>();
+    private final Map<Integer, List<PlayerLoan>> loansIn = new HashMap<>();
 
     private MarketBook(MarketState state, int week) {
         this.season = state.season();
@@ -155,8 +166,8 @@ public final class MarketBook {
      * @return the club's contracted players who aren't out on loan
      */
     public List<LeaguePlayer> ownPlayers(int clubId) {
-        return byClub.getOrDefault(clubId, Map.of()).keySet().stream().filter(id -> !loans.containsKey(id))
-                .map(this::player).toList();
+        return ownPlayers.computeIfAbsent(clubId, _ -> byClub.getOrDefault(clubId, Map.of()).keySet().stream()
+                .filter(id -> !loans.containsKey(id)).map(this::player).toList());
     }
 
     /**
@@ -219,12 +230,20 @@ public final class MarketBook {
      * @return whether the club can lose one of its own players and still keep a legal roster that can field a side
      */
     public boolean canSpare(int clubId, int playerId) {
-        List<LeaguePlayer> left = ownPlayers(clubId).stream().filter(p -> p.id() != playerId).toList();
+        int left = 0;
+        int keepers = 0;
+        int home = 0;
+        for (LeaguePlayer player : ownPlayers(clubId)) {
+            if (player.id() != playerId) {
+                left++;
+                keepers += player.player().wicketkeeper() ? 1 : 0;
+                home += player.overseas() ? 0 : 1;
+            }
+        }
         LeaguePlayer leaving = player(playerId);
-        return left.size() >= MarketRules.MIN_ROSTER
-                && (!leaving.player().wicketkeeper() || left.stream().anyMatch(p -> p.player().wicketkeeper()))
-                && (leaving.overseas()
-                || left.stream().filter(p -> !p.overseas()).count() >= MarketRules.MIN_HOME_PLAYERS);
+        return left >= MarketRules.MIN_ROSTER
+                && (!leaving.player().wicketkeeper() || keepers > 0)
+                && (leaving.overseas() || home >= MarketRules.MIN_HOME_PLAYERS);
     }
 
     public boolean hasRoom(int clubId) {
@@ -259,9 +278,11 @@ public final class MarketBook {
         if (contract == null) {
             return 0;
         }
-        long better = ownPlayers(contract.clubId()).stream()
-                .filter(p -> PlayerValuation.ability(p.player()) > PlayerValuation.ability(player(playerId).player()))
-                .count();
+        int ability = PlayerValuation.ability(player(playerId).player());
+        int better = 0;
+        for (LeaguePlayer player : ownPlayers(contract.clubId())) {
+            better += PlayerValuation.ability(player.player()) > ability ? 1 : 0;
+        }
         double premium = better < 5 ? 1.5 : better < 14 ? 1.15 : 0.85;
         return PlayerValuation.roundToHundred(value(playerId) * premium);
     }
@@ -589,6 +610,7 @@ public final class MarketBook {
         loanBlock(loan).ifPresent(MarketBook::refuse);
         pay(loan.borrowingClubId(), loan.parentClubId(), loan.fee());
         loans.put(loan.playerId(), loan);
+        rostersChanged();
         return record(new Deal(DealType.LOAN, loan.playerId(), loan.parentClubId(), loan.borrowingClubId(), loan.fee(),
                 contracts.get(loan.playerId()).annualWage()));
     }
@@ -602,6 +624,7 @@ public final class MarketBook {
             refuse("They can't be recalled");
         }
         loans.remove(playerId);
+        rostersChanged();
         return record(new Deal(DealType.RECALL, playerId, loan.borrowingClubId(), loan.parentClubId(), 0,
                 contracts.get(playerId).annualWage()));
     }
@@ -610,6 +633,7 @@ public final class MarketBook {
 
     void endLoans() {
         loans.clear();
+        rostersChanged();
     }
 
     /**
@@ -618,6 +642,7 @@ public final class MarketBook {
      */
     public List<Deal> expireContracts() {
         loans.clear();
+        rostersChanged();
         List<Deal> expired = contracts.values().stream().filter(c -> c.expirySeason() <= season)
                 .map(c -> new Deal(DealType.EXPIRY, c.playerId(), c.clubId(), 0, 0, 0)).toList();
         expired.forEach(d -> {
@@ -678,13 +703,21 @@ public final class MarketBook {
         remove(contract.playerId());
         contracts.put(contract.playerId(), contract);
         byClub.computeIfAbsent(contract.clubId(), _ -> new LinkedHashMap<>()).put(contract.playerId(), contract);
+        rostersChanged();
     }
 
     private void remove(int playerId) {
         Contract old = contracts.remove(playerId);
         if (old != null) {
             byClub.get(old.clubId()).remove(playerId);
+            rostersChanged();
         }
+    }
+
+    /** Forgets what was worked out from the contracts and loans. Every change to either must call it. */
+    private void rostersChanged() {
+        ownPlayers.clear();
+        loansIn.clear();
     }
 
     private void pay(int payerId, int payeeId, long amount) {
@@ -693,8 +726,9 @@ public final class MarketBook {
     }
 
     private List<PlayerLoan> loansIn(int clubId) {
-        return loans.values().stream().filter(l -> l.borrowingClubId() == clubId)
-                .sorted(Comparator.comparingInt(PlayerLoan::playerId)).toList();
+        return loansIn.computeIfAbsent(clubId, _ -> loans.values().stream()
+                .filter(l -> l.borrowingClubId() == clubId).sorted(Comparator.comparingInt(PlayerLoan::playerId))
+                .toList());
     }
 
     private Deal record(Deal deal) {
