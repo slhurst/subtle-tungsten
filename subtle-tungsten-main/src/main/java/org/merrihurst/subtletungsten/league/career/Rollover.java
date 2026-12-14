@@ -383,7 +383,8 @@ final class Rollover {
     }
 
     /**
-     * The winter: players a year older and moved towards their potential or away from it, and some retire.
+     * The winter: players a year older and moved towards their potential or away from it, and some retire or, long
+     * without a club, drift out of the game.
      */
     private Developed develop(Career career, Clubs clubs) {
         List<NewsItem> news = new ArrayList<>();
@@ -395,6 +396,7 @@ final class Rollover {
         Set<Integer> retired = new HashSet<>();
         List<String> faded = new ArrayList<>();
         OptionalInt user = career.userClub();
+        Map<Integer, Integer> unsigned = new HashMap<>();
         for (LeaguePlayer player : career.market().players().stream()
                 .sorted(java.util.Comparator.comparingInt(LeaguePlayer::id)).toList()) {
             Contract contract = contracts.get(player.id());
@@ -405,7 +407,9 @@ final class Rollover {
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, random);
             // Contracts haven't run out yet, so this is whether they had a club when the season ended
-            if (Development.retires(older, contract != null, random)) {
+            int seasonsUnsigned = contract != null ? 0
+                    : career.squads().unsigned().getOrDefault(player.id(), 0) + 1;
+            if (Development.retires(older, seasonsUnsigned, random)) {
                 retired.add(player.id());
                 gone.add(older);
                 if (yours) {
@@ -414,6 +418,9 @@ final class Rollover {
                 }
             } else {
                 kept.add(older);
+                if (seasonsUnsigned > 0) {
+                    unsigned.put(player.id(), seasonsUnsigned);
+                }
                 int was = PlayerValuation.ability(player.player());
                 int is = PlayerValuation.ability(older.player());
                 if (yours && older.age() > Ageing.of(older.player()).peak() && was - is >= NOTICEABLE_DECLINE) {
@@ -432,7 +439,8 @@ final class Rollover {
                 market.loans().stream().filter(l -> !retired.contains(l.playerId())).toList());
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         retired.forEach(conditions::remove);
-        Career wintered = career.withMarket(moved).withSquads(career.squads().withConditions(conditions));
+        Career wintered = career.withMarket(moved)
+                .withSquads(career.squads().withConditions(conditions).withUnsigned(unsigned));
         return new Developed(wintered, gone, news);
     }
 

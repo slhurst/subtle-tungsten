@@ -73,7 +73,7 @@ class CareerStateRoundTripTest {
         FixtureResult ahead = new FixtureResult(9, Outcome.HOME_WIN, new SideScore(200, 4, 120),
                 new SideScore(150, 10, 120), List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0)),
                 "Kent won by 50 runs", 1);
-        return season.withSquads(season.squads().withDesk(desk))
+        return season.withSquads(season.squads().withDesk(desk).withUnsigned(Map.of(ids.getFirst(), 2)))
                 .withMoney(season.money().withFinances(finances).withCommerce(commerce))
                 .withDecided(List.of(new DecidedFixture(ahead, java.util.Set.of(1))));
     }
@@ -121,7 +121,7 @@ class CareerStateRoundTripTest {
         StoredSnapshot saved = CareerMapper.encode(career);
         ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
         ((ObjectNode) root.get("management")).remove(List.of("jobs", "seasons"));
-        ((ObjectNode) root.get("squads")).remove("desk");
+        ((ObjectNode) root.get("squads")).remove(List.of("desk", "unsigned"));
         root.get("management").get("targets").forEach(t -> ((ObjectNode) t).remove("raisedIn"));
         root.remove("decided");
         ((ObjectNode) root.get("money")).remove("commerce");
@@ -146,6 +146,7 @@ class CareerStateRoundTripTest {
         assertTrue(read.management().jobs().isEmpty());
         assertTrue(read.management().seasons().isEmpty());
         assertEquals(Desk.EMPTY, read.squads().desk());
+        assertTrue(read.squads().unsigned().isEmpty());
         assertTrue(read.management().targets().stream().allMatch(t -> t.raisedIn() == 0));
         assertEquals(Commerce.NONE, read.money().commerce());
         assertTrue(read.money().sponsorships().values().stream().flatMap(List::stream)

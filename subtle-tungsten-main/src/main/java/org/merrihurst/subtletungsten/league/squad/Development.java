@@ -38,6 +38,18 @@ public final class Development {
     /** The added chance for someone old enough to retire whom no club has kept on. */
     static final double UNWANTED = 0.25;
 
+    /** The season without a club from which a player of any age may drift out of the game. */
+    static final int DRIFTS_FROM = 2;
+
+    /** The season without a club by which they all have. */
+    static final int GONE_BY = 4;
+
+    /** The added chance of drifting out for each season without a club. */
+    static final double DRIFT_PER_SEASON = 0.25;
+
+    /** The least chance of drifting out, however good the player, once they may. */
+    static final double LEAST_DRIFT = 0.1;
+
     private Development() {
     }
 
@@ -121,16 +133,39 @@ public final class Development {
     }
 
     /**
-     * @param attached whether a club has them under contract
-     * @return whether the player, as they are after the winter, gives the game up. Nobody does before the age their
-     * {@link Ageing} gives, and everybody has by its last
+     * @param seasonsUnsigned how many seasons running have ended with no club having them under contract, 0 for a
+     *                        player who has one
+     * @return whether the player, as they are after the winter, gives the game up, through age or for want of a club.
+     * One draw decides both
      */
-    public static boolean retires(LeaguePlayer player, boolean attached, RandomGenerator random) {
-        return random.nextDouble() < retirementChance(player, attached);
+    public static boolean retires(LeaguePlayer player, int seasonsUnsigned, RandomGenerator random) {
+        double stays = (1 - retirementChance(player, seasonsUnsigned == 0))
+                * (1 - driftChance(player, seasonsUnsigned));
+        return random.nextDouble() >= stays;
     }
 
     /**
-     * @return the chance that the player, at their age and ability, retires
+     * @return the chance that the player, having gone so long without a club, drifts out of the game whatever their
+     * age. Without this the youngsters clubs let go would pile up for years, until they were old enough to retire
+     */
+    static double driftChance(LeaguePlayer player, int seasonsUnsigned) {
+        if (seasonsUnsigned < DRIFTS_FROM) {
+            return 0;
+        }
+        if (seasonsUnsigned >= GONE_BY) {
+            return 1;
+        }
+        double chance = (seasonsUnsigned - DRIFTS_FROM + 1) * DRIFT_PER_SEASON + (55 - ability(player)) * 0.01;
+        return Math.clamp(chance, LEAST_DRIFT, 1);
+    }
+
+    private static int ability(LeaguePlayer player) {
+        return Math.max(player.player().battingAttributes().overallRating(),
+                player.player().bowlingAttributes().overallRating());
+    }
+
+    /**
+     * @return the chance that the player, at their age and ability, retires for their years
      */
     static double retirementChance(LeaguePlayer player, boolean attached) {
         Ageing ageing = Ageing.of(player.player());
@@ -140,10 +175,8 @@ public final class Development {
         if (player.age() < ageing.retiringFrom()) {
             return 0;
         }
-        int ability = Math.max(player.player().battingAttributes().overallRating(),
-                player.player().bowlingAttributes().overallRating());
         double chance = (player.age() - ageing.retiringFrom() + 1) * RETIREMENT_PER_YEAR
-                + Math.max(0, 55 - ability) * 0.01 + (attached ? 0 : UNWANTED);
+                + Math.max(0, 55 - ability(player)) * 0.01 + (attached ? 0 : UNWANTED);
         return Math.min(1, chance);
     }
 }
