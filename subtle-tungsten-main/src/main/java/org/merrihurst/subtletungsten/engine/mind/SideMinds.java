@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableMap;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -73,7 +74,17 @@ public final class SideMinds {
      * Shows the ball to every player in the side.
      */
     public void observe(BallResult ball) {
-        minds.values().forEach(m -> m.observe(ball));
+        // A side's players start from one pressure and see the same balls, so it's worked out again only for a player
+        // who feels another
+        Pressure before = null;
+        Pressure after = null;
+        for (PlayerMind mind : minds.values()) {
+            if (after == null || !mind.pressure().equals(before)) {
+                before = mind.pressure();
+                after = before.after(ball);
+            }
+            mind.observe(ball, after);
+        }
     }
 
     /**

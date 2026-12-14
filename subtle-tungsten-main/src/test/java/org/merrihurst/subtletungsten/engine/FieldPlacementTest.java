@@ -13,8 +13,15 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -77,5 +84,74 @@ class FieldPlacementTest {
         FieldPlacement placement = FieldPlacement.of(FIELD, team, team.players().getFirst());
 
         assertEquals(Optional.of(Position.LONG_LEG), placement.positionOf(weak));
+    }
+
+    @Test
+    void aSideIsPlacedAsSortingAndLimitingItWouldPlaceIt() {
+        Random random = new Random(11);
+        List<Position> everywhere = new ArrayList<>(List.of(Position.values()));
+        for (int trial = 0; trial < 2_000; trial++) {
+            // Few ratings among many fielders, so that most trials turn on how equals are ordered
+            List<Player> players = new ArrayList<>();
+            for (int i = 0; i < 11; i++) {
+                players.add(rated("Player " + i, random.nextInt(4), random.nextInt(4)));
+            }
+            Team side = new Team(players, "fielders", 1);
+            if (random.nextBoolean()) {
+                // Sometimes the bowler chosen below, who then both bowls and keeps as far as placing goes
+                Player keeper = Players.named("Keeper").keeper().build()
+                        .withFielding(new FieldingAttributes(random.nextInt(4), 0, random.nextInt(4)));
+                players.set(random.nextInt(11), keeper);
+                side = new Team(players, "fielders", 1, keeper);
+            }
+            Player bowler = players.get(random.nextInt(11));
+            Collections.shuffle(everywhere, random);
+            Field field = new Field(everywhere.subList(0, Field.SIZE));
+
+            assertEquals(sortedAndLimited(field, side, bowler), FieldPlacement.of(field, side, bowler).players(),
+                    "trial " + trial);
+        }
+    }
+
+    /**
+     * The placement as it was first written, which says what it means more plainly than the one that is quick enough
+     * to be asked every over.
+     */
+    private static Map<Position, Player> sortedAndLimited(Field field, Team bowlingTeam, Player bowler) {
+        Player keeper = bowlingTeam.wicketkeeper();
+        List<Player> byCatching = bowlingTeam.players().stream()
+                .filter(p -> !p.equals(bowler) && !p.equals(keeper))
+                .sorted(Comparator.comparingInt((Player p) -> p.fielding().fielding()).reversed())
+                .limit(field.positions().size())
+                .toList();
+        Map<Depth, List<Position>> positions = new EnumMap<>(Depth.class);
+        for (Depth depth : Depth.values()) {
+            positions.put(depth, field.positions().stream().filter(p -> p.depth() == depth).toList());
+        }
+        int close = positions.get(Depth.CLOSE).size();
+        List<Player> rest = byCatching.subList(close, byCatching.size());
+        Comparator<Integer> quickestFirst = Comparator.comparingInt((Integer i) -> rest.get(i).fielding().speed())
+                .reversed();
+        Comparator<Integer> laterFirst = Comparator.reverseOrder();
+        Set<Integer> deepIndexes = IntStream.range(0, rest.size()).boxed()
+                .sorted(quickestFirst.thenComparing(laterFirst))
+                .limit(positions.get(Depth.DEEP).size())
+                .collect(Collectors.toSet());
+        List<Player> deep = new ArrayList<>();
+        List<Player> ring = new ArrayList<>();
+        for (int i = 0; i < rest.size(); i++) {
+            (deepIndexes.contains(i) ? deep : ring).add(rest.get(i));
+        }
+        Map<Position, Player> players = new EnumMap<>(Position.class);
+        place(players, positions.get(Depth.CLOSE), byCatching);
+        place(players, positions.get(Depth.RING), ring);
+        place(players, positions.get(Depth.DEEP), deep);
+        return players;
+    }
+
+    private static void place(Map<Position, Player> players, List<Position> positions, List<Player> fielders) {
+        for (int i = 0; i < positions.size(); i++) {
+            players.put(positions.get(i), fielders.get(i));
+        }
     }
 }

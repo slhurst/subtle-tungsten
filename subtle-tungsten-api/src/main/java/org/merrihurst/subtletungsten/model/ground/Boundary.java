@@ -83,7 +83,12 @@ public record Boundary(List<Double> radiiM) {
     public boolean circular() {
         // Exact, as a round rope's radii are copies of one distance (see round and shaped)
         double first = radiiM.getFirst();
-        return radiiM.stream().allMatch(radius -> radius == first);
+        for (int i = 1; i < BEARINGS; i++) {
+            if (radiiM.get(i) != first) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

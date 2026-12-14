@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -81,6 +82,22 @@ class SideMindsTest {
         for (PlayerMind mind : minds.minds()) {
             assertEquals(0, mind.pressure().dotBalls());
             assertEquals(1, mind.pressure().partnershipBalls());
+        }
+    }
+
+    @Test
+    void aPlayerUnderAnotherPressureKeepsTheirOwn() {
+        Player apart = team.players().get(5);
+        Pressure built = new Pressure(4, 20);
+        SideMinds minds = new SideMinds(team, captain, p -> new PlayerMind(p, NEUTRAL, 0, 0, BatterState.NEW,
+                p.equals(apart) ? built : Pressure.NONE));
+        BallResult dot = new BallResult(0, false, team.players().getFirst(), null);
+
+        minds.observe(dot);
+
+        for (PlayerMind mind : minds.minds()) {
+            assertEquals(mind.player().equals(apart) ? new Pressure(5, 21) : new Pressure(1, 1), mind.pressure(),
+                    mind.player().name());
         }
     }
 }

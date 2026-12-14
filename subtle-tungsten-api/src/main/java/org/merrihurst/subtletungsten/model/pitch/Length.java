@@ -17,6 +17,9 @@ public enum Length {
     /** Short enough to pull, cut or duck. */
     SHORT(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
 
+    /** The lengths, kept because {@code values()} copies them each time it's asked, which is several times a ball. */
+    private static final Length[] LENGTHS = values();
+
     /** The speed at which the spinner's lengths apply, and anything slower. */
     static final int SPIN_MPH = 50;
 
@@ -37,7 +40,7 @@ public enum Length {
      * evenly from one to the other. A ball exactly on the boundary between two lengths counts as the fuller one.
      */
     public static Length of(PitchSpot spot, int speedInMph) {
-        for (Length length : values()) {
+        for (Length length : LENGTHS) {
             if (length != SHORT && spot.fromStumpsM() <= length.upToM(speedInMph)) {
                 return length;
             }
@@ -68,7 +71,7 @@ public enum Length {
             case YORKER, FULL, GOOD, BACK_OF_LENGTH -> this;
         };
         // The lengths are declared from fullest to shortest, so each starts where the one declared before it ends
-        return (measured.upToM(speedInMph) - values()[measured.ordinal() - 1].upToM(speedInMph)) / 2;
+        return (measured.upToM(speedInMph) - LENGTHS[measured.ordinal() - 1].upToM(speedInMph)) / 2;
     }
 
     /**

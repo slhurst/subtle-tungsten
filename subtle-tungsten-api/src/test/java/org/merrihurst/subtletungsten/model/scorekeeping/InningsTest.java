@@ -106,6 +106,20 @@ class InningsTest {
     }
 
     @Test
+    void theOversHandedOutAreThoseBowledSoFarAndStayAsTheyWere() {
+        Innings innings = innings(MatchType.TEST);
+        innings.addOver(over(1));
+        List<Over> afterOne = innings.getOvers();
+        // Asked again before another over, it's the same overs, which needn't be copied a second time
+        assertSame(afterOne, innings.getOvers());
+
+        innings.addOver(over(2));
+
+        assertEquals(List.of(over(1), over(2)), innings.getOvers());
+        assertEquals(List.of(over(1)), afterOne);
+    }
+
+    @Test
     void rejectsOversOnceComplete() {
         Innings innings = innings(MatchType.TEST);
         innings.declare();

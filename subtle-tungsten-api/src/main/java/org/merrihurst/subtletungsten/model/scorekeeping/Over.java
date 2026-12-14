@@ -25,6 +25,10 @@ public record Over(Player bowler, ImmutableList<BallResult> ballResults, Player 
      * @return how many of the balls count towards an over, leaving out wides and no-balls
      */
     public static int legalBalls(List<BallResult> balls) {
-        return (int) balls.stream().filter(BallResult::isLegal).count();
+        int legal = 0;
+        for (int i = 0; i < balls.size(); i++) {
+            legal += balls.get(i).isLegal() ? 1 : 0;
+        }
+        return legal;
     }
 }
