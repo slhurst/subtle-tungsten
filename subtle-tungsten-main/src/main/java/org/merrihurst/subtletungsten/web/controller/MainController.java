@@ -525,7 +525,7 @@ public class MainController {
         Match m = refusalAsHttpError(() -> matchSetup.afterInnings(clientId, matchId));
         MatchDto match = MatchDto.fromMatch(clientId, m);
         MatchResult result = m.result();
-        boolean decided = result != null && !result.drawn();
+        boolean decided = result != null && !result.drawn() && !result.noResult();
         List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
         String saveWarning = matchService.saveWarning(clientId, matchId);
         if (result != null) {

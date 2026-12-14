@@ -127,7 +127,7 @@ public final class MomentRule {
             return Optional.empty();
         }
         MatchResult result = match.result();
-        if (result == null || result.drawn()) {
+        if (result == null || result.drawn() || result.noResult()) {
             return Optional.empty();
         }
         if (result.isTie()) {

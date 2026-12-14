@@ -80,7 +80,7 @@ class RainForecastTest {
                 assertEquals(1, weather.stoppages().size());
                 assertEquals(0, delay.from());
                 assertEquals(Stoppage.Cause.RAIN, delay.cause());
-                assertTrue(type.getMaxOvers() - delay.overs() >= RainForecast.fewestOvers(type));
+                assertTrue(type.getMaxOvers() - delay.overs() >= type.fewestOvers());
             }
         }
     }

@@ -46,13 +46,6 @@ public class RainForecast {
     static final double OVERCAST_DELAY = 0.3;
 
     /**
-     * @return the fewest overs a delay leaves each side in a limited-overs match, as the laws need for a result
-     */
-    public static int fewestOvers(MatchType type) {
-        return type == MatchType.TWENTY_OVER ? 5 : 20;
-    }
-
-    /**
      * @return the weather with the match's stoppages drawn for it
      */
     public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
@@ -98,7 +91,7 @@ public class RainForecast {
         }
         // Squared, so short delays are much commoner than long ones
         double length = random.nextDouble();
-        int lost = 1 + (int) (length * length * (type.getMaxOvers() - fewestOvers(type)));
+        int lost = 1 + (int) (length * length * (type.getMaxOvers() - type.fewestOvers()));
         return List.of(new Stoppage(Stoppage.Cause.RAIN, 0, lost));
     }
 }
