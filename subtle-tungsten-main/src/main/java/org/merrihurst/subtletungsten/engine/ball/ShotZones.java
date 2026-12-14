@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 
-
 /**
  * How often shots go to each {@link Zone}. It's in the engine so that what a field is worth (see {@link FieldEffect})
  * and where the page draws each ball use the same numbers. The weights are only relative to each other, in the order of

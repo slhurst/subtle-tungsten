@@ -1,8 +1,9 @@
 package org.merrihurst.subtletungsten.model.pitch;
 
-import java.util.ArrayList;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -47,7 +48,7 @@ public record PitchSurface(PitchType type, List<PitchFeature> features) {
                 under.add(feature);
             }
         }
-        return under == null ? List.of() : List.copyOf(under);
+        return under == null ? List.of() : Collections.unmodifiableList(under);
     }
 
     /**

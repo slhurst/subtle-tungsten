@@ -176,4 +176,26 @@ class DeliveringTest {
         assertEquals(Delivering.PATCH_CHANCE, share(balls, t -> t.bounce() == Bounce.STEEP), 0.01);
         assertEquals(0, share(balls, t -> t.bounce() == Bounce.KEPT_LOW));
     }
+
+    @Test
+    void bowlersOfDifferentAccuracyBowlingInTurnEachBowlAsTheyWouldAlone() {
+        // The spread of a bowler's accuracy is kept from one ball to the next, which mustn't hand it to another bowler
+        List<BowlingSituation> situations = List.of(
+                BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 90), BATTER),
+                BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 30), BATTER),
+                BowlingSituation.of(bowler(BowlingArm.LEFT, BowlingStyle.FINGER_SPIN, 60), BATTER));
+        Random kept = new Random(7);
+        Random afresh = new Random(7);
+        Delivering delivering = Delivering.seeded(kept);
+
+        for (int ball = 0; ball < 60; ball++) {
+            // Two balls a bowler, so that a spread is used again as well as replaced
+            BowlingSituation situation = situations.get(ball / 2 % situations.size());
+            BowlingPlan plan = TargetChooser.choose(situation);
+
+            // The same draws through a Delivering that has kept nothing
+            assertEquals(Delivering.seeded(afresh).bowl(situation, plan, _ -> PitchAttributes.MIDWAY),
+                    delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY), "ball " + ball);
+        }
+    }
 }

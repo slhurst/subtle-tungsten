@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.engine;
 
-import org.merrihurst.subtletungsten.model.pitch.PitchArea;
-import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
@@ -23,6 +21,8 @@ import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
@@ -129,7 +129,6 @@ public class OverCalculator {
         // Who stands where is the same all over, as the field and the bowler are, so it's worked out for the first
         // ball that needs it and kept
         FieldPlacement placement = null;
-        // So is what the bowler can see of the pitch at the end they bowl to
         EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
         while (legalBalls < 6) {
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping);

@@ -54,7 +54,8 @@ public final class Delivering implements TrajectoryModel {
     /**
      * The last quantile found, as a bowler's accuracy on the day is the same for every ball of an over and finding
      * one takes forty steps. It's kept whole in one field that never changes once made, so that threads sharing this
-     * can only ever see a pair that belongs together.
+     * can only ever see a pair that belongs together. Matches bowling at once through one of these each find the
+     * other's quantile here and work their own out again, which is slower for them but never wrong.
      */
     private Quantile lastQuantile = new Quantile(Double.NaN, Double.NaN);
 

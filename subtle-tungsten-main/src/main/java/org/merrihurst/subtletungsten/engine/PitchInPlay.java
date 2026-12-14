@@ -77,8 +77,9 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
      */
     Bounce bounceBiasAt(End end, PitchSpot spot) {
         for (PitchFeature feature : surface.featuresAt(end, spot)) {
-            if (feature.bounceBias() != Bounce.TRUE) {
-                return feature.bounceBias();
+            Bounce bias = feature.bounceBias();
+            if (bias != Bounce.TRUE) {
+                return bias;
             }
         }
         return Bounce.TRUE;
