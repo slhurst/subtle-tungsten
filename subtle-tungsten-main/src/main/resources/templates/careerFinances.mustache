@@ -10,7 +10,8 @@
     {{> partials/careerNav}}
     {{> partials/moneyNav}}
     <div class="vstack gap-4">
-        {{#administration}}<div class="alert alert-danger" role="alert" id="administrationWarning">The club is in administration: it can't buy players or borrow until it's back in the black.</div>{{/administration}}
+        {{#administration}}<div class="alert alert-danger" role="alert" id="administrationWarning">{{insolvency}} Until then it can't buy players or borrow.</div>{{/administration}}
+        {{#breach}}{{^administration}}<div class="alert alert-danger" role="alert" id="lowPointWarning">On this forecast the club is down to {{lowBalance}} by {{lowWhen}}, past its overdraft limit of {{overdraft}}: it would go into administration and lose points. Cut the wage bill or raise money before then.</div>{{/administration}}{{/breach}}
         {{#danger}}<div class="alert alert-danger" role="alert" id="dangerWarning">The club is {{balance}} overdrawn, near its limit of {{overdraft}}. Past it, the club goes into administration, loses points and has to sell players.</div>{{/danger}}
         {{#overdrawn}}<div class="alert alert-warning" role="alert" id="overdrawnWarning">The club is overdrawn ({{balance}}). Its limit is {{overdraft}}.</div>{{/overdrawn}}
         {{#forecastNegative}}<div class="alert alert-warning" role="alert" id="forecastWarning">At this rate the club ends the season at {{forecast}}.</div>{{/forecastNegative}}
@@ -24,8 +25,46 @@
                     <dt class="col-6 col-sm-4">Wage bill</dt><dd class="col-6 col-sm-8" id="wageBill">{{wageBill}} a year{{#wageBudget}}, against the board's budget of {{wageBudget}}{{#overBudget}} <span class="text-danger">(over budget)</span>{{/overBudget}}{{/wageBudget}}</dd>
                     <dt class="col-6 col-sm-4">Ticket prices</dt><dd class="col-6 col-sm-8" id="ticketPrices">{{ticketPrices}} <a class="small" href="/career/tickets">(change them)</a></dd>
                     <dt class="col-6 col-sm-4">Forecast</dt><dd class="col-6 col-sm-8" id="forecast">{{forecast}} at the end of the season <span class="text-body-secondary small">(an estimate: cup ties and signings will change it)</span></dd>
+                    <dt class="col-6 col-sm-4">After the winter</dt><dd class="col-6 col-sm-8" id="spring">{{spring}} <span class="text-body-secondary small">(wages are paid all year; gates only come in during the season)</span></dd>
                     <dt class="col-6 col-sm-4">Bank loans</dt><dd class="col-6 col-sm-8">{{debt}} owed; the bank would lend {{borrowing}} more</dd>
                 </dl>
+            </div>
+        </section>
+
+        {{#anyUpcoming}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Coming up</h2>
+                <p class="fs-5 mb-1" id="lowPoint">Lowest expected balance: <strong class="{{#breach}}text-danger{{/breach}}">{{lowBalance}}</strong> in {{lowWhen}}. The administration limit is {{overdraft}} overdrawn{{^breach}}, leaving {{headroom}} to spare{{/breach}}.</p>
+                <p class="text-body-secondary small">Wages, staff, central money, sponsors and loans are paid every week, winter included. The merit payment assumes a mid-table finish. Cup ties, signings and next season's memberships aren't included.</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle st-fit" id="upcoming">
+                        <thead><tr><th>When</th><th class="text-end">Gates</th><th class="text-end">Central and grants</th><th class="text-end">Sponsors</th><th class="text-end">Merit</th><th class="text-end">Wages</th><th class="text-end">Staff, ground and travel</th><th class="text-end">Loans</th><th class="text-end">Balance after</th></tr></thead>
+                        <tbody>
+                        {{#upcoming}}<tr><td>{{when}}</td><td class="text-end">{{gates}}</td><td class="text-end">{{grants}}</td><td class="text-end">{{sponsors}}</td><td class="text-end">{{merit}}</td><td class="text-end">{{wages}}</td><td class="text-end">{{running}}</td><td class="text-end">{{loans}}</td><td class="text-end {{#breach}}text-danger fw-bold{{/breach}}">{{balance}}</td></tr>{{/upcoming}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        {{/anyUpcoming}}
+
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Profit and loss</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle st-fit" id="profitAndLoss">
+                        <thead><tr><th>&nbsp;</th>{{#periods}}<th class="text-end">{{label}}</th>{{/periods}}</tr></thead>
+                        <tbody>
+                        <tr><th>Income</th>{{#periods}}<td class="text-end">{{income}}</td>{{/periods}}</tr>
+                        <tr><th>Running costs</th>{{#periods}}<td class="text-end">{{costs}}</td>{{/periods}}</tr>
+                        <tr class="table-light"><th>Profit or loss</th>{{#periods}}<td class="text-end fw-bold {{#loss}}text-danger{{/loss}}{{^loss}}text-success{{/loss}}">{{profit}}</td>{{/periods}}</tr>
+                        <tr><th>Building and loans</th>{{#periods}}<td class="text-end">{{buildingAndLoans}}</td>{{/periods}}</tr>
+                        <tr><th>Change in balance</th>{{#periods}}<td class="text-end">{{change}}</td>{{/periods}}</tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-body-secondary small mb-0">A season's figures take in the winter after it. Money borrowed, loan principal repaid and building work are kept out of the profit or loss.</p>
             </div>
         </section>
 
@@ -50,11 +89,13 @@
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Bank loans</h2>
+                <p class="fs-5 fw-semibold mb-1" id="loanInterest">Interest paid this season: {{interestSeason}}. Still to pay: {{interestToCome}}.</p>
+                <p class="text-body-secondary small">A new loan costs {{loanRate}} interest a year. Paying one off early saves the interest still to come.</p>
                 {{#loans}}
                 <p class="d-flex justify-content-between align-items-center mb-2">
-                    <span>{{principal}} borrowed; {{repayment}} a week for {{weeksLeft}} more weeks; {{outstanding}} still owed</span>
+                    <span>{{principal}} borrowed at <strong>{{rate}} interest</strong>; {{repayment}} a week ({{weeklyInterest}} of it interest) for {{weeksLeft}} more weeks; {{outstanding}} still owed, with <strong>{{interestToCome}} interest</strong> to come</span>
                     <form action="/career/finances/repay" method="post">
-                        <input type="hidden" name="loan" value="{{index}}"><input type="hidden" name="owing" value="{{owing}}"><input type="hidden" name="owing" value="{{owing}}">
+                        <input type="hidden" name="loan" value="{{index}}"><input type="hidden" name="owing" value="{{owing}}">
                         <button type="submit" class="btn btn-sm btn-outline-primary">Pay off now</button>
                     </form>
                 </p>
@@ -62,6 +103,22 @@
                 {{^anyLoans}}<p class="text-body-secondary mb-0">The club owes the bank nothing.</p>{{/anyLoans}}
             </div>
         </section>
+
+        {{#anyHistory}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">History</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-top st-fit" id="history">
+                        <thead><tr><th>Season</th><th class="text-end">Income</th><th class="text-end">Running costs</th><th class="text-end">Profit or loss</th><th class="text-end">Building and loans</th><th class="text-end">Balance after</th></tr></thead>
+                        <tbody>
+                        {{#history}}<tr><td><details><summary>{{season}}</summary>{{#kinds}}<div class="d-flex justify-content-between gap-3 small"><span>{{category}}</span><span>{{amount}}</span></div>{{/kinds}}</details></td><td class="text-end">{{income}}</td><td class="text-end">{{costs}}</td><td class="text-end {{#loss}}text-danger{{/loss}}">{{profit}}</td><td class="text-end">{{buildingAndLoans}}</td><td class="text-end">{{closing}}</td></tr>{{/history}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        {{/anyHistory}}
     </div>
 </main>
 </body>

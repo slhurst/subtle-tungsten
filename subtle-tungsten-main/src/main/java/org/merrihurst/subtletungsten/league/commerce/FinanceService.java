@@ -3,22 +3,18 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
+import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.finance.Sponsorship;
-import org.merrihurst.subtletungsten.league.finance.Stadium;
-import org.merrihurst.subtletungsten.league.finance.StaffBudget;
-import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
+import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.stereotype.Component;
 
@@ -29,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.UUID;
 
 /**
@@ -62,17 +57,56 @@ public class FinanceService {
     /**
      * @param wageBudget   the board's budget, or empty if it hasn't set one
      * @param forecast     the balance expected when the season's weeks are played
+     * @param upcoming     what's due week by week until the next season
      * @param overdraft    how far into the red the club may go before it goes into administration
      * @param borrowing    how much more the club could borrow
      * @param lines        everything that has been posted, income first
      * @param loans        the bank loans, oldest first
+     * @param week         what the latest week settled made, if any has been
+     * @param seasons      every season's totals, oldest first, this one included once anything is posted
+     * @param insolvency   why the club is in administration, if it is
      */
     public record Report(long balance, Standing standing, long overdraft, long wageBill, Optional<Long> wageBudget,
-                         long forecast, long borrowing, long debt, List<Line> lines, List<BankLoan> loans,
-                         int season) {
+                         long forecast, List<CashForecast.Week> upcoming, long borrowing, long debt, List<Line> lines,
+                         List<BankLoan> loans, int season, Optional<Week> week, List<SeasonSummary> seasons,
+                         Optional<Insolvency> insolvency) {
+
+        /**
+         * @return the balance expected when the winter is over too
+         */
+        public long spring() {
+            return upcoming.isEmpty() ? balance : upcoming.getLast().balance();
+        }
+
+        /**
+         * @return the week to come with the least in the bank, which is the one that matters to the overdraft limit
+         */
+        public Optional<CashForecast.Week> lowPoint() {
+            return upcoming.stream().min(Comparator.comparingLong(CashForecast.Week::balance));
+        }
     }
 
-    private static final int SEATS_PER_BOX = 10;
+    /**
+     * One week's money, as a season's totals are held.
+     */
+    public record Week(int week, SeasonSummary totals) {
+    }
+
+    /**
+     * How a club came to be in administration: the balance that did it, and the cash in and out over the weeks that
+     * led there, which are the winter's if it went under in it and otherwise the season's so far.
+     *
+     * @param balance   negative
+     * @param income    all that came in over those weeks
+     * @param costs     all that went out, as a positive sum
+     * @param wages     the players' wages among the costs
+     */
+    public record Insolvency(int season, int week, long balance, long overdraft, long income, long costs,
+                             long wages) {
+        public boolean winter() {
+            return week > FinanceEngine.SEASON_WEEKS;
+        }
+    }
 
     private final CareerRepository careers;
 
@@ -96,10 +130,58 @@ public class FinanceService {
         }
         lines.sort(Comparator.comparing((Line l) -> !l.category().income())
                 .thenComparing(l -> l.category().ordinal()));
+        List<CashForecast.Week> upcoming = CashForecast.weeks(career, club);
         return new Report(finances.balance(), standing(finances, tier), tier.overdraft(), wages,
-                career.management().targetsFor(club).map(t -> t.wageBudget()), forecast(career, club),
-                FinanceEngine.borrowingLimit(finances, division), finances.debt(), lines, finances.loans(),
-                career.season());
+                career.management().targetsFor(club).map(t -> t.wageBudget()),
+                forecast(finances.balance(), upcoming), upcoming, FinanceEngine.borrowingLimit(finances, division), finances.debt(),
+                lines, finances.loans(), career.season(), latestWeek(finances.ledger()), finances.ledger().seasons(),
+                insolvency(finances, tier));
+    }
+
+    /**
+     * @return the latest week the books were settled for, which every week's central money marks
+     */
+    static Optional<Week> latestWeek(Ledger ledger) {
+        return ledger.entries().stream()
+                .filter(e -> e.category() == LedgerCategory.CENTRAL)
+                .max(Comparator.comparingInt(LedgerEntry::season).thenComparingInt(LedgerEntry::week))
+                .map(latest -> {
+                    Map<LedgerCategory, Long> totals = new EnumMap<>(LedgerCategory.class);
+                    ledger.entries().stream()
+                            .filter(e -> e.season() == latest.season() && e.week() == latest.week())
+                            .forEach(e -> totals.merge(e.category(), e.amount(), Long::sum));
+                    return new Week(latest.week(), new SeasonSummary(latest.season(), totals, ledger.balance()));
+                });
+    }
+
+    public static Optional<Insolvency> insolvency(ClubFinances finances, TierEconomics tier) {
+        Administration administration = finances.administration();
+        if (administration == null) {
+            return Optional.empty();
+        }
+        int season = administration.season();
+        int week = administration.week();
+        List<LedgerEntry> entries = finances.ledger().entries();
+        int first = week > FinanceEngine.SEASON_WEEKS ? FinanceEngine.SEASON_WEEKS + 1 : 0;
+        List<LedgerEntry> led = entries.stream()
+                .filter(e -> e.season() == season && e.week() >= first && e.week() <= week)
+                .toList();
+        long balance = administration.balance();
+        if (balance == 0) {
+            // An older save didn't remember it, so it's worked back from today's by what has been posted since
+            int last = entries.size() - 1;
+            while (last >= 0 && !(entries.get(last).season() == season && entries.get(last).week() == week)) {
+                last--;
+            }
+            balance = finances.balance()
+                    - entries.subList(last + 1, entries.size()).stream().mapToLong(LedgerEntry::amount).sum();
+        }
+        return Optional.of(new Insolvency(season, week, balance,
+                administration.overdraft() == 0 ? tier.overdraft() : administration.overdraft(),
+                led.stream().mapToLong(LedgerEntry::amount).filter(a -> a > 0).sum(),
+                -led.stream().mapToLong(LedgerEntry::amount).filter(a -> a < 0).sum(),
+                -led.stream().filter(e -> e.category() == LedgerCategory.WAGES).mapToLong(LedgerEntry::amount)
+                        .sum()));
     }
 
     public static Standing standing(ClubFinances finances, TierEconomics tier) {
@@ -118,73 +200,16 @@ public class FinanceService {
     }
 
     /**
-     * The balance the club can expect when the season is over: the steady flows of the weeks to come, and the home
-     * and away days still to play at what the home days have drawn so far. It is an estimate, which cup ties and
-     * signings will change.
+     * The balance the club can expect when the season's weeks are played, before its merit payment.
      */
     static long forecast(Career career, int club) {
-        ClubFinances finances = career.money().finances().get(club);
-        Division division = career.competition().divisions().get(club);
-        TierEconomics tier = TierEconomics.of(division);
-        Stadium stadium = career.money().stadiums().get(club);
-        int season = career.season();
-        int weeks = Math.max(0, SeasonCalendar.WEEKS - Math.max(1, career.week()) + 1);
-        long income = tier.centralMoney() + StaffBudget.groundsGrant(division);
-        for (Sponsorship deal : career.money().sponsorships().getOrDefault(club, List.of())) {
-            if (deal.activeIn(season)) {
-                income += deal.annualFee();
-            }
-        }
-        if (finances.parachute() != null) {
-            income += finances.parachute().annual(season, division);
-        }
-        var staff = career.money().staff().get(club);
-        long costs = wageBill(career, club) + FinanceEngine.upkeep(stadium.ground())
-                + (staff == null ? 0 : staff.total())
-                + career.groundstaff().annualWage(club);
-        long steady = (income - costs) * weeks / Ledger.WEEKS;
-        long loans = finances.loans().stream().mapToLong(l -> l.repayment() * Math.min(weeks, l.weeksLeft())).sum();
+        return forecast(career.money().finances().get(club).balance(), CashForecast.weeks(career, club));
+    }
 
-        TicketPrices prices = career.money().ticketPrices(club, division);
-        Map<CompetitionFormat, List<Commerce.Crowd>> held = new EnumMap<>(CompetitionFormat.class);
-        Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
-        // Home days still to come in each format, whose crowds and prices differ
-        Map<CompetitionFormat, Integer> homeDays = new EnumMap<>(CompetitionFormat.class);
-        int awayDays = 0;
-        for (Fixture fixture : career.competition().fixtures()) {
-            if (fixture.isCup() || fixture.neutralVenue() || !fixture.involves(club)) {
-                continue;
-            }
-            int days = fixture.format() == CompetitionFormat.FOUR_DAY ? 3 : 1;
-            if (fixture.week() >= Math.max(1, career.week())) {
-                if (fixture.homeClubId() == club) {
-                    homeDays.merge(fixture.format(), days, Integer::sum);
-                } else {
-                    awayDays += days;
-                }
-            } else if (fixture.homeClubId() == club && crowds.containsKey(fixture.id())) {
-                held.computeIfAbsent(fixture.format(), _ -> new ArrayList<>()).add(crowds.get(fixture.id()));
-            }
-        }
-        // A format's crowds so far; failing those, the other formats' crowds as a T20 would have drawn them, scaled to
-        // what this format draws; or a guess before any
-        OptionalDouble asT20 = held.entrySet().stream().flatMapToDouble(e -> e.getValue().stream()
-                .mapToDouble(c -> c.crowd() / AttendanceModel.formatDraw(e.getKey()))).average();
-        long gates = 0;
-        for (var entry : homeDays.entrySet()) {
-            CompetitionFormat format = entry.getKey();
-            double guess = asT20.isPresent()
-                    ? Math.min(stadium.openCapacity(), asT20.getAsDouble() * AttendanceModel.formatDraw(format))
-                    : stadium.openCapacity() * 0.55;
-            double crowd = held.getOrDefault(format, List.of()).stream().mapToInt(Commerce.Crowd::crowd)
-                    .average().orElse(guess);
-            double fill = stadium.openCapacity() == 0 ? 0 : Math.min(1, crowd / stadium.openCapacity());
-            long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
-                    * tier.boxSeatPrice();
-            gates += entry.getValue()
-                    * (Math.round(crowd * (prices.price(entry.getKey()) + tier.cateringPerHead())) + box);
-        }
-        return finances.balance() + steady - loans + gates - awayDays * tier.awayTrip();
+    private static long forecast(long balance, List<CashForecast.Week> weeks) {
+        return weeks.stream().filter(w -> w.week() <= SeasonCalendar.WEEKS).reduce((_, later) -> later)
+                .map(w -> w.balance() - w.merit())
+                .orElse(balance);
     }
 
     /**
