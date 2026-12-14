@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.model.Match;
@@ -375,6 +376,8 @@ public class FixtureSimulator {
          */
         private Workload workload;
         private Match workloadOf;
+        /** Follows the innings being played, so that the minds needn't read every ball of it before each over. */
+        private final MatchMinds.Following minds = new MatchMinds.Following();
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -470,7 +473,8 @@ public class FixtureSimulator {
                     innings.battersAtTheCrease(), unfit);
             captain.instructBatters(innings);
             int before = innings.getOvers().size();
-            inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(match.ground()).calculateNextOver(innings, bowler,
+            inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(match.ground()).following(minds)
+                    .calculateNextOver(innings, bowler,
                     InningsCalculator.Captains.both(captain), match.pitch(), stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {

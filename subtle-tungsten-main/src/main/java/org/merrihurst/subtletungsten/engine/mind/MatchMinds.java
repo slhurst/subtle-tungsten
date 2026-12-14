@@ -79,7 +79,34 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      */
     public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
                                 Captain bowlingCaptain, OptionalLong homeTeamId) {
+        return of(innings, current, workload, battingCaptain, bowlingCaptain, homeTeamId, null);
+    }
+
+    /**
+     * As {@link #of(Innings, PartOver, Workload, Captain, Captain, OptionalLong)}, for a caller playing a whole
+     * innings, which has followed its finished overs so far, so that they aren't read again before each over.
+     *
+     * @param following what has followed this innings, or {@code null} to read every over of it
+     */
+    public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
+                                Captain bowlingCaptain, OptionalLong homeTeamId, Following following) {
         List<Over> overs = innings.getOvers();
+        if (following != null) {
+            following.catchUp(innings, overs, workload);
+            Map<Player, BatterState> batters = new HashMap<>(following.batters);
+            Pressure pressure = following.pressure;
+            // A break just before the over in progress still counts, as the batters walk out after it
+            if (!overs.isEmpty() && workload.oversBeforeLatestBreak(overs.size()) == overs.size()) {
+                batters.replaceAll((_, state) -> state.afterBreak());
+            }
+            if (current != null) {
+                for (BallResult ball : current.balls()) {
+                    batters.put(ball.batter(), batters.getOrDefault(ball.batter(), BatterState.NEW).after(ball));
+                    pressure = pressure.after(ball);
+                }
+            }
+            return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure);
+        }
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
         balls.add(current == null ? List.of() : current.balls());
@@ -99,6 +126,48 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             }
         }
 
+        return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure);
+    }
+
+    /**
+     * Follows one innings as it's played, keeping where each batter's innings and the pressure had got to after its
+     * finished overs, for whoever plays a whole innings over by over. It isn't safe to share between threads.
+     * <p>
+     * It unsettles the batters at every break as it comes, where reading the whole innings only does at the latest.
+     * Those come to the same, as a break only starts the count of balls since one again. It relies on the workload's
+     * breaks being the same each time it's asked, as they are for one innings. If it's shown another innings, or fewer
+     * overs than it has counted, it starts again.
+     */
+    public static final class Following {
+        private Innings innings;
+        private int counted;
+        private final Map<Player, BatterState> batters = new HashMap<>();
+        private Pressure pressure = Pressure.NONE;
+
+        private void catchUp(Innings innings, List<Over> overs, Workload workload) {
+            if (innings != this.innings || overs.size() < counted) {
+                this.innings = innings;
+                counted = 0;
+                batters.clear();
+                pressure = Pressure.NONE;
+            }
+            for (int i = counted; i < overs.size(); i++) {
+                // One before the first over is no break for the batters, who haven't faced a ball yet
+                if (i > 0 && workload.oversBeforeLatestBreak(i) == i) {
+                    batters.replaceAll((_, state) -> state.afterBreak());
+                }
+                for (BallResult ball : overs.get(i).ballResults()) {
+                    batters.put(ball.batter(), batters.getOrDefault(ball.batter(), BatterState.NEW).after(ball));
+                    pressure = pressure.after(ball);
+                }
+            }
+            counted = overs.size();
+        }
+    }
+
+    private static MatchMinds of(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
+                                 Captain bowlingCaptain, OptionalLong homeTeamId, Map<Player, BatterState> batters,
+                                 Pressure pressure) {
         Pressure sharedPressure = pressure;
         double groundEdge = groundEdge(innings, homeTeamId);
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs

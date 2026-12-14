@@ -335,6 +335,75 @@ class MatchMindsTest {
         }
     }
 
+    private void assertFollows(MatchMinds.Following following, Innings innings, PartOver current, Workload workload) {
+        MatchMinds read = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain);
+        MatchMinds followed = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        for (Team team : List.of(batting, bowling)) {
+            for (Player player : team.players()) {
+                String who = player.name() + " after " + innings.getOvers().size() + " overs";
+                assertEquals(read.mind(player).batterState(), followed.mind(player).batterState(), who);
+                assertEquals(read.mind(player).pressure(), followed.mind(player).pressure(), who);
+                assertEquals(read.mind(player).fatigue(), followed.mind(player).fatigue(), who);
+            }
+        }
+    }
+
+    @Test
+    void followingAnInningsGivesTheMindsThatReadingAllOfItDoesWhereverTheBreaksFall() {
+        for (int session = 1; session <= 7; session++) {
+            for (int start = 0; start < session; start++) {
+                Workload workload = new Workload(ImmutableMap.of(), start, session);
+                InningsCalculator calculator = new InningsCalculator(new OverCalculator(countingBalls()));
+                Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+                MatchMinds.Following following = new MatchMinds.Following();
+                for (int over = 0; over < 30 && innings.getStatus() != InningsStatus.COMPLETE; over++) {
+                    assertFollows(following, innings, null, workload);
+                    OverOutcome outcome = calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2),
+                            TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
+                    while (outcome instanceof OverOutcome.NeedsBatter(PartOver stopped)) {
+                        assertFollows(following, innings, stopped, workload);
+                        outcome = calculator.sendInBatter(innings, innings.yetToBat().getLast(), null,
+                                TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
+                    }
+                }
+                assertFollows(following, innings, null, workload);
+            }
+        }
+    }
+
+    @Test
+    void aFollowerShownAnotherInningsStartsAgain() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        MatchMinds.Following following = new MatchMinds.Following();
+        assertFollows(following, innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build(),
+                null, workload);
+
+        assertFollows(following, innings(batting, bowling, MatchType.TEST).runs(7).overs(9).inProgress().build(),
+                null, workload);
+        assertFollows(following, innings(batting, bowling, MatchType.TEST).overs(2).inProgress().build(), null,
+                workload);
+    }
+
+    @Test
+    void anInningsPlayedWithAFollowerIsBowledAsOneWithout() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        Innings plain = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+        Innings followed = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(countingBalls()));
+        InningsCalculator following = new InningsCalculator(new OverCalculator(countingBalls()))
+                .following(new MatchMinds.Following());
+        for (int over = 0; over < 12; over++) {
+            Player bowler = bowling.players().get(9 + over % 2);
+            calculator.calculateNextOver(plain, bowler, TestCaptains.COMPUTER, PitchAttributes.MIDWAY, workload,
+                    Weather.NEUTRAL);
+            following.calculateNextOver(followed, bowler, TestCaptains.COMPUTER, PitchAttributes.MIDWAY, workload,
+                    Weather.NEUTRAL);
+        }
+
+        assertEquals(plain.getOvers(), followed.getOvers());
+    }
+
     @Test
     void bowlersFeelTheirWorkload() {
         Innings innings = innings(batting, bowling, MatchType.TEST).overs(12).inProgress().build();

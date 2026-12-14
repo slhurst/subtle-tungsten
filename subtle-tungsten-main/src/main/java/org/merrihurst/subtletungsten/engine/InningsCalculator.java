@@ -49,14 +49,20 @@ public class InningsCalculator {
 
     private final GroundEffect ground;
 
+    /**
+     * What has followed the innings being played so far, for a caller playing a whole one, or {@code null}.
+     */
+    private final MatchMinds.Following following;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL);
+        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, null);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
-                              OptionalLong homeTeamId, GroundEffect ground) {
+                              OptionalLong homeTeamId, GroundEffect ground, MatchMinds.Following following) {
         this.overCalculator = overCalculator;
+        this.following = following;
         this.landingOn = landingOn;
         this.fieldsFor = fieldsFor;
         this.homeTeamId = homeTeamId;
@@ -69,7 +75,7 @@ public class InningsCalculator {
      */
     public InningsCalculator on(PitchInPlay pitch) {
         return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
-                ground);
+                ground, following);
     }
 
     /**
@@ -79,7 +85,7 @@ public class InningsCalculator {
      */
     public InningsCalculator settingFields(MatchStage stage) {
         return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
-                ground);
+                ground, following);
     }
 
     /**
@@ -90,7 +96,7 @@ public class InningsCalculator {
      */
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
-                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground));
+                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), following);
     }
 
     /**
@@ -99,7 +105,18 @@ public class InningsCalculator {
      */
     public InningsCalculator at(GroundEffect ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
-                Objects.requireNonNull(ground, "ground"));
+                Objects.requireNonNull(ground, "ground"), following);
+    }
+
+    /**
+     * For a caller playing a whole innings over by over: the minds are caught up from what has followed the innings so
+     * far, rather than from every ball of it before each over.
+     *
+     * @param following what follows the innings to be bowled, kept by the caller from one over to the next
+     */
+    public InningsCalculator following(MatchMinds.Following following) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
+                Objects.requireNonNull(following, "following"));
     }
 
     /**
@@ -320,7 +337,7 @@ public class InningsCalculator {
         // review decided. The innings' overs don't include it, so the bowler is as tired as when it started. The
         // minds follow the over from here, including after a wicket that stops it, so they're built only once
         MatchMinds minds = MatchMinds.of(innings, start, workload, captains.batting(),
-                captains.bowling(), homeTeamId);
+                captains.bowling(), homeTeamId, following);
         boolean homeBowling = homeTeamId.isPresent() && innings.getBowlingTeam().id() == homeTeamId.getAsLong();
         PitchInPlay landing = landingOn != null && homeBowling ? landingOn.knowingEveryPatch() : landingOn;
         int runsInFinishedOvers = innings.getOvers().stream().flatMap(o -> o.ballResults().stream())
