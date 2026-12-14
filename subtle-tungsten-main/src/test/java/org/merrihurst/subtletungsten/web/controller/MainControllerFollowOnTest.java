@@ -76,7 +76,7 @@ class MainControllerFollowOnTest {
                 .withInnings(declared(them, you, 60)));
         Map<String, Object> model = new HashMap<>();
         assertEquals("endMatch", controller.afterInnings(id, client, false, model).getViewName());
-        assertEquals("You lead by 40", ((List<?>) model.get("innings")).stream()
+        assertEquals("Target 101. You lead by 40", ((List<?>) model.get("innings")).stream()
                 .map(card -> ((Scorecard) card).lead()).reduce((_, last) -> last).orElseThrow());
     }
 

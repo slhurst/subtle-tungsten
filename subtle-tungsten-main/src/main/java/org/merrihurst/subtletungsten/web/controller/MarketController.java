@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
+import org.merrihurst.subtletungsten.league.career.SavedFilter;
 import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
@@ -23,10 +24,12 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -35,6 +38,11 @@ import java.util.stream.Stream;
  */
 @Controller
 public class MarketController {
+
+    /**
+     * The most of a name searched for that's kept, so that the last search fits in a cookie.
+     */
+    private static final int LONGEST_SEARCHED_NAME = 100;
 
     private final ClientSession clientSession;
     private final CareerService careers;
@@ -97,30 +105,72 @@ public class MarketController {
     }
 
     /**
+     * A hidden field of the form that saves the search shown.
+     */
+    public record HiddenField(String name, String value) {
+    }
+
+    /**
+     * A search the user has saved.
+     *
+     * @param query the search as a query string, put in the template unescaped as {@link MarketPage}'s is
+     */
+    public record Saved(String name, String query) {
+    }
+
+    /**
      * The market: the window, the search and its results, and the bids and loans in hand.
      *
-     * @param query the search as a query string without its order, which the results' column headings add theirs to.
-     *              The template puts it in unescaped, because Mustache would escape its {@code =}s, so everything
-     *              in it is URL-encoded
+     * @param query   the search as a query string without its order, which the results' column headings add theirs to.
+     *                The template puts it in unescaped, because Mustache would escape its {@code =}s, so everything
+     *                in it is URL-encoded
+     * @param showing whether there's a search to save, rather than the free agents shown without one
+     * @param fields  the search shown, order included, for the form that saves it
+     * @param full    whether a search couldn't be saved because there are too many already
      */
     record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
-                      List<RoleChoice> roles, String minBatting, String minBowling, String minKeeping,
+                      List<RoleChoice> roles, String minBatting, String minBowling, String minKeeping, String maxWage,
                       List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash,
-                      String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans, boolean anyLoans, List<Found> results,
-                      boolean anyResults, String resultsTitle) {
+                      String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
+                      boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
+                      List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full) {
+    }
+
+    /**
+     * The search as the page's forms and links send it. Anything left out is null.
+     */
+    record SearchForm(String q, String role, Integer maxAge, Boolean free, Integer minBatting, Integer minBowling,
+                      Integer minKeeping, Long maxWage, String sort, String interest, String search) {
+
+        /**
+         * @return whether anything has been asked for, without which the free agents are shown
+         */
+        boolean asked() {
+            return search != null || q != null || MarketController.role(role) != null || positive(maxAge)
+                    || Boolean.TRUE.equals(free) || positive(minBatting) || positive(minBowling)
+                    || positive(minKeeping) || maxWage != null && maxWage > 0 || sort != null
+                    || MarketController.interest(interest) != null;
+        }
+
+        UserMarket.Search toSearch() {
+            String name = q == null ? "" : q.substring(0, Math.min(q.length(), LONGEST_SEARCHED_NAME));
+            return new UserMarket.Search(name, MarketController.role(role), orNone(maxAge),
+                    Boolean.TRUE.equals(free), orNone(minBatting), orNone(minBowling), orNone(minKeeping),
+                    order(sort), MarketController.interest(interest), maxWage == null ? 0 : Math.max(0, maxWage));
+        }
+
+        private static boolean positive(Integer number) {
+            return number != null && number > 0;
+        }
+
+        private static int orNone(Integer number) {
+            return number == null ? 0 : Math.max(0, number);
+        }
     }
 
     @GetMapping("/career/market")
-    public ModelAndView market(@RequestParam(name = "q", required = false) String name,
-                               @RequestParam(name = "role", required = false) String role,
-                               @RequestParam(name = "maxAge", defaultValue = "0") int maxAge,
-                               @RequestParam(name = "free", defaultValue = "false") boolean free,
-                               @RequestParam(name = "minBatting", defaultValue = "0") int minBatting,
-                               @RequestParam(name = "minBowling", defaultValue = "0") int minBowling,
-                               @RequestParam(name = "minKeeping", defaultValue = "0") int minKeeping,
-                               @RequestParam(name = "sort", required = false) String sort,
-                               @RequestParam(name = "interest", required = false) String interest,
-                               @RequestParam(name = "search", required = false) String searched,
+    public ModelAndView market(SearchForm form, @RequestParam(name = "clear", required = false) String clear,
+                               @RequestParam(name = "full", defaultValue = "false") boolean full,
                                HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
@@ -128,32 +178,105 @@ public class MarketController {
             return elsewhere.get();
         }
         Career career = visit.career().orElseThrow();
-        Role wanted = role(role);
-        UserMarket.Order order = order(sort);
-        Scouting.Interest least = interest(interest);
-        UserMarket.Means means = market.means(career);
+        if (clear != null) {
+            // Back to a bare address, so that a refresh doesn't go on forgetting
+            LastSearch.forget(request, response);
+            return new ModelAndView("redirect:/career/market");
+        }
+        boolean showing = form.asked();
+        UserMarket.Search asked = form.toSearch();
+        if (!showing && !full) {
+            // Coming back to the market finds it as it was left
+            Optional<String> last = LastSearch.recall(career, request);
+            if (last.isPresent()) {
+                return new ModelAndView("redirect:/career/market?" + last.get());
+            }
+        }
+        Map<String, String> params = params(asked);
+        if (showing) {
+            LastSearch.remember(career, query(params), request, response);
+        }
         // Without a search the market's best free agents are the place to start
-        boolean showing = searched != null || name != null || wanted != null || maxAge > 0 || free
-                || minBatting > 0 || minBowling > 0 || minKeeping > 0 || sort != null
-                || least != null;
-        List<UserMarket.Listing> found = market.search(career, new UserMarket.Search(name, wanted, maxAge,
-                free || !showing, minBatting, minBowling, minKeeping, order, least));
-        String query = "search=1&q=" + encoded(name == null ? "" : name) + "&role=" + (wanted == null ? ""
-                : wanted.name()) + "&maxAge=" + Math.max(0, maxAge) + (free ? "&free=true" : "")
-                + "&minBatting=" + Math.max(0, minBatting) + "&minBowling=" + Math.max(0, minBowling)
-                + "&minKeeping=" + Math.max(0, minKeeping) + "&interest=" + (least == null ? "" : least.name());
+        UserMarket.Search search = showing ? asked : new UserMarket.Search("", null, 0, true);
+        UserMarket.Means means = market.means(career);
+        List<UserMarket.Listing> found = market.search(career, search);
+        Map<String, String> unordered = new LinkedHashMap<>(params);
+        unordered.remove("sort");
+        List<Saved> saved = career.squads().desk().filters().stream()
+                .map(f -> new Saved(f.name(), query(params(f.search())))).toList();
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
-                windowText(career), UserMarket.window(career).isPresent(), name == null ? "" : name,
-                shown(maxAge), free, Arrays.stream(Role.values())
-                .map(r -> new RoleChoice(r.name(), roleLabel(r), r == wanted)).toList(), shown(minBatting),
-                shown(minBowling), shown(minKeeping), Arrays.stream(UserMarket.Order.values())
-                .map(o -> new OrderChoice(o.name(), orderLabel(o), o == order)).toList(),
+                windowText(career), UserMarket.window(career).isPresent(), search.name(),
+                shown(search.maxAge()), showing && search.freeOnly(), Arrays.stream(Role.values())
+                .map(r -> new RoleChoice(r.name(), roleLabel(r), r == search.role())).toList(),
+                shown(search.minBatting()), shown(search.minBowling()), shown(search.minKeeping()),
+                shown(search.maxWage()), Arrays.stream(UserMarket.Order.values())
+                .map(o -> new OrderChoice(o.name(), orderLabel(o), o == search.order())).toList(),
                 Stream.of(Scouting.Interest.KEEN, Scouting.Interest.MIGHT_LISTEN)
-                        .map(i -> new InterestChoice(i.name(), interestLabel(i), i == least)).toList(), query,
+                        .map(i -> new InterestChoice(i.name(), interestLabel(i), i == search.interest()))
+                        .toList(), query(unordered),
                 CareerPages.pounds(means.cash()), wageRoomText(means.wageRoom()), approaches(career),
                 !career.squads().desk().approaches().isEmpty(), loans(career), !market.loans(career).isEmpty(),
                 found.stream().map(this::found).toList(), !found.isEmpty(),
-                showing ? "Players found" : "Free agents"));
+                showing ? "Players found" : "Free agents", showing,
+                params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
+                !saved.isEmpty(), full));
+    }
+
+    /**
+     * @return the search as the parameters that ask for it
+     */
+    private static Map<String, String> params(UserMarket.Search search) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("search", "1");
+        params.put("q", search.name() == null ? "" : search.name());
+        params.put("role", search.role() == null ? "" : search.role().name());
+        params.put("maxAge", String.valueOf(search.maxAge()));
+        if (search.freeOnly()) {
+            params.put("free", "true");
+        }
+        params.put("minBatting", String.valueOf(search.minBatting()));
+        params.put("minBowling", String.valueOf(search.minBowling()));
+        params.put("minKeeping", String.valueOf(search.minKeeping()));
+        params.put("maxWage", String.valueOf(search.maxWage()));
+        params.put("interest", search.interest() == null ? "" : search.interest().name());
+        params.put("sort", search.order().name());
+        return params;
+    }
+
+    private static String query(Map<String, String> params) {
+        return params.entrySet().stream().map(e -> e.getKey() + "=" + encoded(e.getValue()))
+                .collect(Collectors.joining("&"));
+    }
+
+    // Saved searches
+
+    @PostMapping("/career/market/filters")
+    public ModelAndView saveFilter(@RequestParam("filterName") String filterName, SearchForm form,
+                                   HttpServletRequest request, HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        String name = filterName.strip();
+        if (name.isEmpty() || name.length() > SavedFilter.LONGEST_NAME) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A filter's name is 1 to "
+                    + SavedFilter.LONGEST_NAME + " characters");
+        }
+        UserMarket.Search search = form.toSearch();
+        try {
+            club.saveFilter(clientId, new SavedFilter(name, search));
+        } catch (IllegalStateException e) {
+            return new ModelAndView("redirect:/career/market?" + query(params(search)) + "&full=true");
+        }
+        return new ModelAndView("redirect:/career/market?" + query(params(search)));
+    }
+
+    @PostMapping("/career/market/filters/delete")
+    public ModelAndView deleteFilter(@RequestParam("filterName") String filterName, HttpServletRequest request,
+                                     HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        SquadController.call(() -> {
+            club.deleteFilter(clientId, filterName);
+            return null;
+        });
+        return new ModelAndView("redirect:/career/market");
     }
 
     private static Role role(String name) {
@@ -170,7 +293,7 @@ public class MarketController {
     /**
      * @return a number from the search to put back in its form, where nothing is asked for is left empty
      */
-    private static String shown(int number) {
+    private static String shown(long number) {
         return number > 0 ? String.valueOf(number) : "";
     }
 
@@ -279,13 +402,13 @@ public class MarketController {
                                @RequestParam(name = "fee", defaultValue = "0") long fee,
                                HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        UserMarket.Outcome outcome = SquadController.call(() -> switch (action) {
+        SquadController.call(() -> switch (action) {
             case "accept" -> club.accept(clientId, id);
             case "decline" -> club.decline(clientId, id);
             case "counter" -> club.counter(clientId, id, fee);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
         });
-        return new ModelAndView("redirect:/career/market" + (outcome.done() ? "" : "?search=1"));
+        return new ModelAndView("redirect:/career/market");
     }
 
     // One player

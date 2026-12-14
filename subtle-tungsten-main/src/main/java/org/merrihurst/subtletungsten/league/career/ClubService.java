@@ -13,8 +13,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * What a client does with their club: picking its sides and doing its business in the transfer market. Each call is one
- * change to the client's career under its lock, saved before it returns. A change that wasn't made, because the other
- * side wouldn't agree, saves nothing.
+ * change to the client's career under its lock, saved before it returns. A call that leaves the career as it was saves
+ * nothing.
  */
 @Component
 public class ClubService {
@@ -43,7 +43,26 @@ public class ClubService {
         change(clientId, career -> squad.clearPick(career, fixtureId));
     }
 
+    // The board
+
+    public UserMarket.Outcome askForWages(UUID clientId) {
+        return act(clientId, market::askForWages);
+    }
+
     // The market
+
+    /**
+     * @throws IllegalStateException if there are as many saved as there can be, and this isn't one of them
+     */
+    public void saveFilter(UUID clientId, SavedFilter filter) {
+        change(clientId, career -> career.withSquads(career.squads().withDesk(
+                career.squads().desk().withFilter(filter))));
+    }
+
+    public void deleteFilter(UUID clientId, String name) {
+        change(clientId, career -> career.withSquads(career.squads().withDesk(
+                career.squads().desk().withoutFilter(name))));
+    }
 
     public UserMarket.Outcome offer(UUID clientId, int playerId, long fee, PersonalTerms terms) {
         return act(clientId, career -> market.offer(career, playerId, fee, terms));
@@ -88,7 +107,8 @@ public class ClubService {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             UserMarket.Outcome outcome = action.apply(career);
-            return outcome.done() ? Change.of(outcome.career(), outcome) : Change.unchanged(outcome);
+            // An offer turned down can still change the career: the player remembers how hard they were pushed
+            return outcome.career() != career ? Change.of(outcome.career(), outcome) : Change.unchanged(outcome);
         });
     }
 

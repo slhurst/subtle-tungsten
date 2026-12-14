@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
@@ -16,7 +17,7 @@ class MoneySponsorTest {
 
     private static Sponsorship deal(SlotType type, String sponsor, int first, int seasons) {
         return Sponsorship.of(new SponsorOffer(new SponsorSlot(type, null), sponsor, seasons, 1_000, 0, 0, 0, false),
-                first);
+                first, Division.TWO);
     }
 
     @Test

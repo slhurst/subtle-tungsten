@@ -23,7 +23,7 @@ public final class Worlds {
             CLUBS = new ClubRepository(create);
         }
         PlayerGenerator players = new PlayerGenerator();
-        ComputerChoices computer = new ComputerChoices();
+        ComputerChoices computer = new ComputerChoices(CLUBS);
         ENGINE = engine(players, computer, new FixtureSimulator(new RainForecast()));
         QUICK = engine(players, computer, new QuickFixtures());
     }
@@ -38,7 +38,7 @@ public final class Worlds {
      */
     static CareerEngine over(FixtureSimulator simulator) {
         PlayerGenerator players = new PlayerGenerator();
-        ComputerChoices computer = new ComputerChoices();
+        ComputerChoices computer = new ComputerChoices(CLUBS);
         return engine(players, computer, simulator);
     }
 

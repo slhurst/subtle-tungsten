@@ -34,6 +34,7 @@
             <div class="card-body p-4">
                 <h2 id="offerTitle" class="h5">{{#free}}Sign him{{/free}}{{^free}}Make an offer{{/free}}</h2>
                 <p class="small text-body-secondary">{{window}}.</p>
+                <p class="small text-body-secondary" id="haggling">He may sign for a little less than he asks, but make too many low offers in a week and he'll stop haggling.</p>
                 <form action="/career/market/offer" method="post" class="row g-2 align-items-end" id="offerForm">
                     <input type="hidden" name="id" value="{{id}}">
                     {{^free}}<div class="col-auto"><label class="form-label" for="fee">Fee</label><input class="form-control" type="number" min="0" step="100" id="fee" name="fee" value="{{fee}}"></div>{{/free}}

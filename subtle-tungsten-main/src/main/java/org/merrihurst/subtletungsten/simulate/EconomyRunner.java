@@ -63,7 +63,7 @@ public final class EconomyRunner {
      */
     private static final Set<LedgerCategory> OPERATING_INCOME = EnumSet.of(LedgerCategory.GATE,
             LedgerCategory.MEMBERSHIP, LedgerCategory.CENTRAL, LedgerCategory.GROUNDS_GRANT, LedgerCategory.MERIT,
-            LedgerCategory.PARACHUTE, LedgerCategory.SPONSORSHIP, LedgerCategory.SPONSOR_BONUS,
+            LedgerCategory.PRIZE, LedgerCategory.PARACHUTE, LedgerCategory.SPONSORSHIP, LedgerCategory.SPONSOR_BONUS,
             LedgerCategory.HOSPITALITY, LedgerCategory.CATERING, LedgerCategory.CUP_PRIZE, LedgerCategory.CUP_GATE);
 
     /**
@@ -93,7 +93,7 @@ public final class EconomyRunner {
             clubs = new ClubRepository(create);
         }
         PlayerGenerator players = new PlayerGenerator();
-        ComputerChoices computer = new ComputerChoices();
+        ComputerChoices computer = new ComputerChoices(clubs);
         return new CareerEngine(clubs, new YoungPlayers(players), new WorldGenerator(players),
                 new FixtureSimulator(new RainForecast()), new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));

@@ -54,7 +54,7 @@ final class TypicalSeason {
             Set<String> taken = deals.stream().map(Sponsorship::sponsor).collect(Collectors.toSet());
             SponsorOffer best = ComputerClubPolicy.bestOffer(SponsorshipMarket.offers(slot, division,
                     Popularity.ORDINARY, 0, taken, random)).orElseThrow();
-            deals.add(Sponsorship.of(best, 1900));
+            deals.add(Sponsorship.of(best, 1900, division));
         }
         ClubFinances finances = ClubFinances.opening(1, 0);
         for (int week = 1; week <= Ledger.WEEKS; week++) {

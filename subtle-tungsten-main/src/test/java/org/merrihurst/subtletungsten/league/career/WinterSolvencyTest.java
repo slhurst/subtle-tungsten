@@ -35,7 +35,8 @@ class WinterSolvencyTest {
         long winter = entries.stream().filter(e -> e.week() > Weekly.SEASON_WEEKS).mapToLong(LedgerEntry::amount)
                 .sum();
         long prizes = entries.stream()
-                .filter(e -> e.category() == LedgerCategory.MERIT || e.category() == LedgerCategory.SPONSOR_BONUS)
+                .filter(e -> e.category() == LedgerCategory.MERIT || e.category() == LedgerCategory.PRIZE
+                        || e.category() == LedgerCategory.SPONSOR_BONUS)
                 .mapToLong(LedgerEntry::amount).sum();
         long overdraft = TierEconomics.of(HELD.competition().divisions().get(CLUB)).overdraft();
         assertTrue(winter < 0 && prizes > 0, "winter " + winter + ", prizes " + prizes);

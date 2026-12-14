@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.league.squad.SquadSelector;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -21,10 +22,16 @@ import java.util.Optional;
 
 /**
  * How a computer club decides, by rule: the best offer, building what ground grading asks and then more seats if its
- * crowds keep filling the ground, ticket prices that follow its crowds, and the squad selector's side.
+ * crowds keep filling the ground, ticket prices that suit its following and its ground, and the squad selector's side.
  */
 @Component
 public final class ComputerChoices implements ClubChoices {
+
+    private final ClubRepository repository;
+
+    public ComputerChoices(ClubRepository repository) {
+        this.repository = repository;
+    }
 
     @Override
     public Optional<SponsorOffer> sponsor(Career career, int clubId, SponsorSlot slot, List<SponsorOffer> offers) {
@@ -60,9 +67,8 @@ public final class ComputerChoices implements ClubChoices {
 
     @Override
     public TicketPrices ticketPrices(Career career, int clubId) {
-        Division division = career.competition().divisions().get(clubId);
-        return ComputerClubPolicy.ticketPrices(division, career.money().ticketPrices(clubId, division),
-                career.money().fills().getOrDefault(clubId, List.of()));
+        Clubs clubs = new Clubs(repository, career);
+        return ComputerClubPolicy.ticketPrices(clubs.support(clubId), clubs.capacity(clubId));
     }
 
     @Override

@@ -58,10 +58,13 @@ public final class MomentDirector {
         BallResult result = ball.result();
         BattingHand hand = result.batter().battingAttributes().hand();
         BowlingAttributes bowling = ball.bowler().bowlingAttributes();
-        // The shot is made up from the trajectory as saved, even if that's none, as the ground picture's is
-        Shot shot = result.shot() != null ? result.shot() : Strokeplay.madeUp(ball.matchId(), ball.innings(),
-                ball.over(), ball.delivery(), result, ball.bowler(), ball.keeper(), result.trajectory(),
-                ball.placement());
+        // A catch behind that a review overturns was placed as the catch the umpire gave, which would show a ball
+        // the batter never touched as one hit on to the grass. Like an appeal turned down, it went past the edge.
+        // Otherwise the shot is made up from the trajectory as saved, even if that's none, as the ground picture's is
+        Shot shot = result.appeal() != null && !result.wicket() ? Shot.NOWHERE
+                : result.shot() != null ? result.shot()
+                : Strokeplay.madeUp(ball.matchId(), ball.innings(), ball.over(), ball.delivery(), result,
+                        ball.bowler(), ball.keeper(), result.trajectory(), ball.placement());
         Trajectory trajectory = result.trajectory() != null ? result.trajectory() : MadeUpTrajectory.of(ball);
 
         Outfield outfield = new Outfield(ball.boundary(), ball.end(), hand);

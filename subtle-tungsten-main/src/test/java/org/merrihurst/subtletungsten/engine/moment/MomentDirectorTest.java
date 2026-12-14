@@ -296,6 +296,19 @@ class MomentDirectorTest {
     }
 
     @Test
+    void anOverturnedCatchBehindGoesThroughToTheKeeperUntouched() {
+        // The ball was placed as the catch the umpire gave, before the review found the batter hadn't hit it
+        Appeal appeal = new Appeal(WicketType.CAUGHT, KEEPER, true, false, 90, Appeal.Status.OVERTURNED);
+        BallResult overturned = new BallResult(0, false, RIGHT_HANDER, null).withTrajectory(CHANNEL)
+                .withShot(new Shot(172, 19, false, null)).withAppeal(appeal);
+        for (Player bowler : List.of(QUICK, SPINNER)) {
+            MomentScript script = script(overturned, bowler);
+            assertEquals(script(overturned.withShot(Shot.NOWHERE), bowler), script);
+            assertTrue(last(script, "ball").y() > 0.2, "it's taken, not run along the grass");
+        }
+    }
+
+    @Test
     void catchDownTheLegSideComesOffTheInsideEdge() {
         BallResult behind = result(0, WicketType.CAUGHT, KEEPER, CHANNEL, new Shot(-172, 19, true, null));
         MomentScript script = script(behind, QUICK);

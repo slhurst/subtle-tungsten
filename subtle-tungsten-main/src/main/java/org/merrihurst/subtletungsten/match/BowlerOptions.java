@@ -18,18 +18,18 @@ final class BowlerOptions {
     /**
      * The rating points lost at which a bowler counts as tired, rather than only tiring.
      */
-    static final double TIRED_AT = 4;
+    static final double TIRED_AT = 6;
 
     /**
      * The rating points lost at which a bowler counts as exhausted.
      */
-    static final double EXHAUSTED_AT = 8;
+    static final double EXHAUSTED_AT = 12;
 
     /**
-     * The tiredness that fills the gauge. {@link Workload} costs nothing up to 1.5 and 4 rating points for each unit
+     * The tiredness that fills the gauge. {@link Workload} costs nothing up to 1.8 and 6 rating points for each unit
      * beyond, so this is where the cost reaches {@link #EXHAUSTED_AT}.
      */
-    private static final double FULL_GAUGE = 3.5;
+    private static final double FULL_GAUGE = 3.8;
 
     private BowlerOptions() {
     }

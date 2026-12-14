@@ -15,8 +15,8 @@ import java.util.random.RandomGenerator;
  * @param appearances the fixtures played this season, which the winter's development counts
  */
 public record PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances) {
-    /** The share of carried tiredness still felt after a day: half is gone in a little over four days. */
-    static final double LOAD_KEPT_PER_DAY = 0.85;
+    /** The share of carried tiredness still felt after a day: half is gone in a little over five days. */
+    static final double LOAD_KEPT_PER_DAY = 0.88;
 
     /** The share of form still there after a day without playing, so that a month off loses over half. */
     static final double FORM_KEPT_PER_DAY = 0.97;

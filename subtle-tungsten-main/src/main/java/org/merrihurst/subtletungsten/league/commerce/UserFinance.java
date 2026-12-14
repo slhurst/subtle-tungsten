@@ -87,7 +87,7 @@ public final class UserFinance {
     static Career sign(Career career, int clubId, SponsorOffer offer, String lead) {
         Map<Integer, List<Sponsorship>> all = new HashMap<>(career.money().sponsorships());
         List<Sponsorship> deals = new ArrayList<>(all.getOrDefault(clubId, List.of()));
-        deals.add(Sponsorship.of(offer, career.season()));
+        deals.add(Sponsorship.of(offer, career.season(), career.competition().divisions().get(clubId)));
         all.put(clubId, deals);
         Commerce commerce = career.money().commerce();
         List<OpenOffer> rest = commerce.offers().stream()

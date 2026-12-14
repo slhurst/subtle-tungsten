@@ -8,7 +8,7 @@ import java.util.Optional;
 public enum TransferWindow {
     PRE_SEASON, MID_SEASON;
 
-    private static final int MID_SEASON_OPENS = 12;
+    public static final int MID_SEASON_OPENS = 12;
     private static final int MID_SEASON_CLOSES = 13;
 
     /**

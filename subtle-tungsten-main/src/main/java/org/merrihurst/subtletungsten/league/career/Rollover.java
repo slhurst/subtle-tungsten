@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSeasonEnd;
@@ -145,9 +146,10 @@ final class Rollover {
 
         // The season's prize money is banked before the winter's bills, which a club may need it to pay. The sponsors'
         // deals only change afterwards, as they pay through the winter as they stood.
-        Career career = offSeasonMoney(seasonMoney(start, tables, promoted, relegated, cup.winner()), news);
+        Career career = offSeasonMoney(seasonMoney(start, before, tables, divisions, promoted, cup.winner(), news),
+                news);
         Clubs clubs = new Clubs(repository, career);
-        career = seasonDeals(career, tables, promoted, relegated, cup.winner());
+        career = seasonDeals(career, tables, divisions, cup.winner());
         career = changeDivisions(career, clubs, movement, divisions, news);
         Map<Division, Integer> champions = new EnumMap<>(Division.class);
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
@@ -271,20 +273,29 @@ final class Rollover {
     }
 
     /**
-     * Merit payments and sponsors' bonuses.
+     * Prize money for where each club finished and for going up, and sponsors' bonuses.
+     *
+     * @param next the division each club plays in next season
      */
-    private Career seasonMoney(Career career, Map<Division, LeagueTable> tables, Set<Integer> promoted,
-                               Set<Integer> relegated, int cupWinner) {
+    private Career seasonMoney(Career career, Clubs clubs, Map<Division, LeagueTable> tables,
+                               Map<Integer, Division> next, Set<Integer> promoted, int cupWinner,
+                               List<NewsItem> news) {
         int season = career.season();
         Money money = career.money();
         for (LeagueTable table : tables.values()) {
             for (Standing standing : table.standings()) {
                 int club = standing.clubId();
-                money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, List.of(
-                        FinanceEngine.meritPayment(table.division(), standing.position(), table.standings().size())));
+                List<Cash> prizes = PrizeMoney.season(table.division(), standing.position(),
+                        table.standings().size(), promoted.contains(club));
+                money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, prizes);
+                long won = prizes.stream().mapToLong(Cash::amount).sum();
+                if (won > 0 && career.userClub().equals(OptionalInt.of(club))) {
+                    news.add(new NewsItem(season, Weekly.SEASON_WEEKS, clubs.club(club).name() + " receive "
+                            + PrizeMoney.pounds(won) + " in League prize money"));
+                }
                 boolean trophy = standing.position() == 1 || club == cupWinner;
                 SponsorSeasonEnd end = SponsorshipMarket.seasonEnd(money.sponsorships().getOrDefault(club, List.of()),
-                        season, promoted.contains(club), relegated.contains(club), trophy);
+                        season, table.division(), next.get(club), trophy);
                 money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, end.bonuses());
             }
         }
@@ -292,10 +303,11 @@ final class Rollover {
     }
 
     /**
-     * Sponsors cut their deals with a relegated club or walk away, and deals that have run out end.
+     * Sponsors cut their deals with a club below the division they signed it in or walk away, and deals that have run
+     * out end.
      */
-    private Career seasonDeals(Career career, Map<Division, LeagueTable> tables, Set<Integer> promoted,
-                               Set<Integer> relegated, int cupWinner) {
+    private Career seasonDeals(Career career, Map<Division, LeagueTable> tables, Map<Integer, Division> next,
+                               int cupWinner) {
         Money money = career.money();
         Map<Integer, List<Sponsorship>> sponsorships = new HashMap<>(money.sponsorships());
         for (LeagueTable table : tables.values()) {
@@ -303,7 +315,7 @@ final class Rollover {
                 int club = standing.clubId();
                 boolean trophy = standing.position() == 1 || club == cupWinner;
                 sponsorships.put(club, SponsorshipMarket.seasonEnd(sponsorships.getOrDefault(club, List.of()),
-                        career.season(), promoted.contains(club), relegated.contains(club), trophy).deals());
+                        career.season(), table.division(), next.get(club), trophy).deals());
             }
         }
         return career.withMoney(money.withSponsorships(sponsorships));
@@ -591,7 +603,7 @@ final class Rollover {
             for (SponsorSlot slot : SponsorshipMarket.vacant(clubs.ground(clubId), deals, season)) {
                 List<SponsorOffer> offers = SponsorshipMarket.offers(slot, division, popularity, 0, taken, random);
                 choices.of(clubId).sponsor(career, clubId, slot, offers).ifPresent(offer -> {
-                    deals.add(Sponsorship.of(offer, season));
+                    deals.add(Sponsorship.of(offer, season, division));
                     taken.add(offer.sponsor());
                 });
             }

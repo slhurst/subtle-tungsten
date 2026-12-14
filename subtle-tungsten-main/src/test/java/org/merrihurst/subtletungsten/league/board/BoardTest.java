@@ -21,6 +21,7 @@ class BoardTest {
                 new ClubOutlook(4, Division.NATIONAL_NORTH, 100_000, 100, 0),
                 new ClubOutlook(5, Division.TWO, 1, 1, 0),
                 new ClubOutlook(6, Division.THREE, 1, 1, 0)));
+        assertTrue(targets.stream().allMatch(t -> t.raisedIn() == 0), "each season the budget can be asked about again");
         SeasonTargets richest = targets.stream().filter(t -> t.clubId() == 2).findFirst().orElseThrow();
         SeasonTargets poorest = targets.stream().filter(t -> t.clubId() == 1).findFirst().orElseThrow();
         SeasonTargets unknownIncome = targets.stream().filter(t -> t.clubId() == 3).findFirst().orElseThrow();
