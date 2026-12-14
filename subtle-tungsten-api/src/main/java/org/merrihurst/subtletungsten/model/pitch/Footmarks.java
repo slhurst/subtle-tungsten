@@ -117,20 +117,72 @@ public record Footmarks(List<Rough> patches) {
      * The rough left by these balls. Their order doesn't matter.
      */
     public static Footmarks of(List<FollowThrough> balls) {
-        List<Rough> patches = new ArrayList<>();
-        for (End end : End.values()) {
-            for (int side : new int[]{-1, 1}) {
-                double wear = balls.stream()
-                        .filter(ball -> ball.bowledFrom() == end && side(ball) == side)
-                        .mapToDouble(Footmarks::wear)
-                        .sum();
-                if (wear > 0) {
-                    patches.add(new Rough(end, new PitchSpot(CENTRE_FROM_STUMPS_M, side * CENTRE_LINE_CM),
-                            wear / (wear + HALF_DEPTH_WEAR)));
+        Wear wear = new Wear();
+        for (FollowThrough ball : balls) {
+            wear.add(ball.bowledFrom(), ball.arm(), ball.angle(), ball.speedInMph());
+        }
+        return wear.footmarks();
+    }
+
+    /**
+     * The wear of the balls bowled so far, to which more can be added, so that the rough can be had after every over
+     * of a match without adding up the whole match again. It isn't safe to share between threads.
+     * <p>
+     * Each side of each end keeps a compensated sum, exactly as {@code DoubleStream.sum} adds, which is how the wear
+     * was first added up: the rough it gives is the same to the last bit, as a seeded match needs it to be.
+     */
+    public static final class Wear {
+        private static final End[] ENDS = End.values();
+
+        /** For each side of each end, the sum so far and what rounding has lost from it. */
+        private final double[] sums = new double[ENDS.length * 2];
+        private final double[] lost = new double[ENDS.length * 2];
+
+        public Wear() {
+        }
+
+        private Wear(Wear other) {
+            System.arraycopy(other.sums, 0, sums, 0, sums.length);
+            System.arraycopy(other.lost, 0, lost, 0, lost.length);
+        }
+
+        /**
+         * Adds one ball's follow-through (see {@link FollowThrough}).
+         */
+        public void add(End bowledFrom, BowlingArm arm, Angle angle, int speedInMph) {
+            int index = bowledFrom.ordinal() * 2 + (side(arm, angle) < 0 ? 0 : 1);
+            double value = wear(speedInMph) - lost[index];
+            double sum = sums[index];
+            double next = sum + value;
+            lost[index] = (next - sum) - value;
+            sums[index] = next;
+        }
+
+        /**
+         * @return wear that starts as this is and can be added to without changing it
+         */
+        public Wear copy() {
+            return new Wear(this);
+        }
+
+        /**
+         * @return the rough there is so far
+         */
+        public Footmarks footmarks() {
+            List<Rough> patches = new ArrayList<>();
+            for (End end : ENDS) {
+                for (int side = 0; side < 2; side++) {
+                    int index = end.ordinal() * 2 + side;
+                    double wear = sums[index] - lost[index];
+                    if (wear > 0) {
+                        patches.add(new Rough(end,
+                                new PitchSpot(CENTRE_FROM_STUMPS_M, (side == 0 ? -1 : 1) * CENTRE_LINE_CM),
+                                wear / (wear + HALF_DEPTH_WEAR)));
+                    }
                 }
             }
+            return new Footmarks(patches);
         }
-        return new Footmarks(patches);
     }
 
     /**
@@ -168,16 +220,16 @@ public record Footmarks(List<Rough> patches) {
      * right-armer over the wicket runs through on the side that's outside a left-hander's off stump, which is positive;
      * changing either the arm or the angle swaps sides.
      */
-    private static int side(FollowThrough ball) {
-        boolean rightArm = ball.arm() == BowlingArm.RIGHT;
-        boolean over = ball.angle() == Angle.OVER_THE_WICKET;
+    private static int side(BowlingArm arm, Angle angle) {
+        boolean rightArm = arm == BowlingArm.RIGHT;
+        boolean over = angle == Angle.OVER_THE_WICKET;
         return rightArm == over ? 1 : -1;
     }
 
-    private static double wear(FollowThrough ball) {
+    private static double wear(int speedInMph) {
         // The same speeds separate a spinner's lengths from a fast bowler's.
         double pace = Math.clamp(
-                (ball.speedInMph() - Length.SPIN_MPH) / (double) (Length.PACE_MPH - Length.SPIN_MPH), 0, 1);
+                (speedInMph - Length.SPIN_MPH) / (double) (Length.PACE_MPH - Length.SPIN_MPH), 0, 1);
         return SPIN_WEAR + (PACE_WEAR - SPIN_WEAR) * pace;
     }
 }
