@@ -423,6 +423,7 @@ class UserMarketTest {
         PersonalTerms enough = new PersonalTerms(least, asked.seasons(), asked.fullTime());
         UserMarket.Outcome refused = MARKET.offer(pushed, id, wanted.asking(), enough);
         assertFalse(refused.done(), "it isn't any more");
+        assertSame(pushed, refused.career(), "and there's nothing more to remember");
         assertEquals(asked.annualWage(), refused.counterTerms().annualWage());
         assertTrue(MARKET.offer(career, id, wanted.asking(), enough).done(), "as it was before they were pushed");
         assertTrue(MARKET.offer(pushed, id, wanted.asking(), asked).done(), "all they ask still does it");

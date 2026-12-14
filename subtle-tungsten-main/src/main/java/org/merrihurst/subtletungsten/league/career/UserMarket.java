@@ -391,7 +391,8 @@ public final class UserMarket {
         if (!aboutWages(response)) {
             return Outcome.refused(career, response.reason());
         }
-        Career pushed = career.withSquads(career.squads().withDesk(
+        // Once they've stopped haggling there's nothing more to remember, so nothing to save
+        Career pushed = lowOffers(career, playerId) >= PATIENCE ? career : career.withSquads(career.squads().withDesk(
                 career.squads().desk().withLowOffer(playerId, career.season(), career.week())));
         if (lowOffers(pushed, playerId) >= PATIENCE) {
             PersonalTerms asked = demand(pushed, playerId);
