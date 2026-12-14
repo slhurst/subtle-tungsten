@@ -96,6 +96,8 @@ class DecidingAheadTest {
 
         Career nextWeek = snapshot.at(snapshot.season(), snapshot.week() + 1);
         assertSame(nextWeek, Worlds.QUICK.withDecided(nextWeek, snapshot, decided));
+        Career nextSeason = snapshot.at(snapshot.season() + 1, snapshot.week());
+        assertSame(nextSeason, Worlds.QUICK.withDecided(nextSeason, snapshot, decided));
         Career resigned = Worlds.QUICK.resign(snapshot);
         assertSame(resigned, Worlds.QUICK.withDecided(resigned, snapshot, decided));
         Career replaced = snapshot.withId(UUID.randomUUID());
@@ -133,6 +135,29 @@ class DecidingAheadTest {
         assertDoesNotThrow(() -> assertTrue(simulating.join(Duration.ofSeconds(10))));
         queued.remove().run();
         assertTrue(career().decided().isEmpty(), "it was given up on");
+    }
+
+    @Test
+    void aJobWaitedForTooLongIsGivenUpOn() throws InterruptedException {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CareerEngine slow = spy(Worlds.QUICK);
+        doAnswer(call -> {
+            started.countDown();
+            release.await();
+            return call.callRealMethod();
+        }).when(slow).decideAhead(any(), any());
+        Thread[] worker = new Thread[1];
+        DecidingAhead ahead = new DecidingAhead(careers, slow,
+                job -> worker[0] = Thread.ofPlatform().start(job), Duration.ofMillis(100));
+        service(ahead).continueCareer(client);
+        assertTrue(started.await(30, TimeUnit.SECONDS));
+
+        ahead.await(client);
+        assertFalse(ahead.running(client));
+        release.countDown();
+        assertTrue(worker[0].join(Duration.ofSeconds(30)));
+        assertTrue(career().decided().isEmpty());
     }
 
     @Test

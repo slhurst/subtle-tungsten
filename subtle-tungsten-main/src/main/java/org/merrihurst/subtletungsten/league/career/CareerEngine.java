@@ -428,6 +428,7 @@ public final class CareerEngine {
      * to take in what it comes to.
      *
      * @param cancelled whether to give up, which leaves nothing decided
+     * @return the fixtures decided, or none if cancelled
      */
     public List<DecidedFixture> decideAhead(Career career, BooleanSupplier cancelled) {
         Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());

@@ -119,6 +119,8 @@ public class DecidingAhead {
                 return;
             }
             List<DecidedFixture> decided = engine.decideAhead(snapshot.get(), job::isCancelled);
+            // A job cancelled during its last day still gets here, which is harmless: the results are what the week would
+            // play, and withDecided drops them if it has moved on
             careers.update(clientId, current -> {
                 Career updated = current.map(c -> engine.withDecided(c, snapshot.get(), decided)).orElse(null);
                 return updated == current.orElse(null) ? Change.unchanged(null) : Change.of(updated, null);
