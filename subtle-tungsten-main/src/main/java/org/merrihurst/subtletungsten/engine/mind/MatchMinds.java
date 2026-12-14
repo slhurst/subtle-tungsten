@@ -134,25 +134,30 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * finished overs, for whoever plays a whole innings over by over. It isn't safe to share between threads.
      * <p>
      * It unsettles the batters at every break as it comes, where reading the whole innings only does at the latest.
-     * Those come to the same, as a break only starts the count of balls since one again. It relies on the workload's
-     * breaks being the same each time it's asked, as they are for one innings. If it's shown another innings, or fewer
-     * overs than it has counted, it starts again.
+     * Those come to the same, as a break only starts the count of balls since one again, so long as the breaks don't
+     * move. If it's shown another innings, a workload whose breaks may fall elsewhere, or fewer overs than it has
+     * counted, it starts again.
      */
     public static final class Following {
         private Innings innings;
+        private Workload workload;
         private int counted;
         private final Map<Player, BatterState> batters = new HashMap<>();
         private Pressure pressure = Pressure.NONE;
 
         private void catchUp(Innings innings, List<Over> overs, Workload workload) {
-            if (innings != this.innings || overs.size() < counted) {
+            // The same workload has the same breaks. In an innings it's the very same one, so this seldom compares them
+            boolean sameBreaks = workload == this.workload || workload.equals(this.workload);
+            if (innings != this.innings || !sameBreaks || overs.size() < counted) {
                 this.innings = innings;
+                this.workload = workload;
                 counted = 0;
                 batters.clear();
                 pressure = Pressure.NONE;
             }
             for (int i = counted; i < overs.size(); i++) {
-                // One before the first over is no break for the batters, who haven't faced a ball yet
+                // One before the first over is no break for the batters, who haven't faced a ball yet. It has to be
+                // left out by hand, as no overs have been bowled before the latest break when there hasn't been one
                 if (i > 0 && workload.oversBeforeLatestBreak(i) == i) {
                     batters.replaceAll((_, state) -> state.afterBreak());
                 }

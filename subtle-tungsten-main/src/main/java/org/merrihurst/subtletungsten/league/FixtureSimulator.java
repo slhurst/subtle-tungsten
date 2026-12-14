@@ -473,9 +473,12 @@ public class FixtureSimulator {
                     innings.battersAtTheCrease(), unfit);
             captain.instructBatters(innings);
             int before = innings.getOvers().size();
-            inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(match.ground()).following(minds)
-                    .calculateNextOver(innings, bowler,
-                    InningsCalculator.Captains.both(captain), match.pitch(), stage.workload(), match.weatherNow());
+            inningsCalculator.on(PitchInPlay.of(match, stage))
+                    .settingFields(stage)
+                    .at(match.ground())
+                    .following(minds)
+                    .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), match.pitch(),
+                            stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {
                 throw new IllegalStateException("Fixture " + setup.fixture().id() + " has stopped going on");

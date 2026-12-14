@@ -331,10 +331,12 @@ public class InningsSimulator {
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
                 int before = ballsIn(innings);
-                inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(GroundEffect.of(match.ground()))
+                inningsCalculator.on(PitchInPlay.of(match, stage))
+                        .settingFields(stage)
+                        .at(GroundEffect.of(match.ground()))
                         .following(minds)
-                        .calculateNextOver(innings, bowler,
-                        captains, match.pitch(), stage.workload(), match.weatherNow());
+                        .calculateNextOver(innings, bowler, captains, match.pitch(), stage.workload(),
+                                match.weatherNow());
                 // Otherwise the match would never end, and the whole analysis would wait on it for ever
                 if (ballsIn(innings) == before && innings.getStatus() != InningsStatus.COMPLETE) {
                     throw new IllegalStateException("Innings " + match.inningses().size() + " of match " + seed

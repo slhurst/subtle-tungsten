@@ -386,6 +386,17 @@ class MatchMindsTest {
     }
 
     @Test
+    void aFollowerShownBreaksThatFallElsewhereStartsAgain() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
+        MatchMinds.Following following = new MatchMinds.Following();
+        // A break after every fourth over, then one after every ninth: the earlier breaks are no longer breaks
+        assertFollows(following, innings, null, new Workload(ImmutableMap.of(), 0, 4));
+
+        assertFollows(following, innings, null, new Workload(ImmutableMap.of(), 0, 30));
+        assertFollows(following, innings, null, new Workload(ImmutableMap.of(), 0, 3));
+    }
+
+    @Test
     void anInningsPlayedWithAFollowerIsBowledAsOneWithout() {
         Workload workload = new Workload(ImmutableMap.of(), 0, 4);
         Innings plain = new Innings(bowling, batting, _ -> false, MatchType.TEST);

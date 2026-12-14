@@ -112,6 +112,10 @@ public class InningsCalculator {
      * For a caller playing a whole innings over by over: the minds are caught up from what has followed the innings so
      * far, rather than from every ball of it before each over.
      *
+     * <p>
+     * What follows an innings changes as it's played and isn't safe to share, so neither is the calculator this gives:
+     * it's for the one innings, on the one thread, and never for a calculator kept for every match, as the app's is.
+     *
      * @param following what follows the innings to be bowled, kept by the caller from one over to the next
      */
     public InningsCalculator following(MatchMinds.Following following) {
