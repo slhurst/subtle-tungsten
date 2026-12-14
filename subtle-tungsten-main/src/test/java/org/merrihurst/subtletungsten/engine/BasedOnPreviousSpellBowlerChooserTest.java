@@ -85,6 +85,16 @@ class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
+    void aBowlerIsBowledOutAsSoonAsThereHaveBeenOversEnoughForIt() {
+        // The fewest overs after which a bowler can have bowled out and still be due at this end: all two of theirs,
+        // and one from the other end
+        ImmutableList<Over> overs = overs(0, 0, 1);
+        assertEquals(players.get(0), objUnderTest.choose(team, overs, 3, MatchStage.NO_MATCH, NO_BATTERS),
+                "an over left, so the spell goes on");
+        assertEquals(players.get(2), objUnderTest.choose(team, overs, 2, MatchStage.NO_MATCH, NO_BATTERS));
+    }
+
+    @Test
     void partTimerBowlsOnceTheFrontLineHaveBowledOut() {
         ImmutableList<Over> overs = overs(0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3, 4);
         assertEquals(players.get(5), objUnderTest.choose(team, overs, 4, MatchStage.NO_MATCH, NO_BATTERS),
