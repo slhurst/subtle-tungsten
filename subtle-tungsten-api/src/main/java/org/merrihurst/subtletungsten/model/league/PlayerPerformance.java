@@ -8,8 +8,17 @@ package org.merrihurst.subtletungsten.model.league;
  * @param highScore   the most runs they made in one innings
  * @param ballsBowled legal balls
  * @param bestWickets the most wickets they took in one innings
+ * @param bestRuns    the runs they conceded in the innings of those best figures, or {@code null} if they took no
+ *                    wicket, or the result was saved before it was kept
  */
 public record PlayerPerformance(int playerId, int clubId, int innings, int dismissals, int runs, int ballsFaced,
                                 int highScore, int ballsBowled, int runsConceded, int wickets, int bestWickets,
-                                int catches, int stumpings) {
+                                int catches, int stumpings, Integer bestRuns) {
+
+    public PlayerPerformance(int playerId, int clubId, int innings, int dismissals, int runs, int ballsFaced,
+                             int highScore, int ballsBowled, int runsConceded, int wickets, int bestWickets,
+                             int catches, int stumpings) {
+        this(playerId, clubId, innings, dismissals, runs, ballsFaced, highScore, ballsBowled, runsConceded, wickets,
+                bestWickets, catches, stumpings, null);
+    }
 }

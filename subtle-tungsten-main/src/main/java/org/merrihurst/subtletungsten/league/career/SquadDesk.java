@@ -186,6 +186,14 @@ public final class SquadDesk {
         return problem(selection, roster, fixture).isEmpty() ? Optional.of(selection) : Optional.empty();
     }
 
+    /**
+     * @return why a side the user did pick for the fixture can no longer be played, if that's so
+     */
+    public Optional<String> lapsed(Career career, Fixture fixture, List<Candidate> roster) {
+        return Optional.ofNullable(career.squads().desk().picks().get(fixture.id()))
+                .flatMap(selection -> problem(selection, roster, fixture));
+    }
+
     private static Optional<String> problem(Selection selection, List<Candidate> roster, Fixture fixture) {
         int day = SeasonDays.start(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));

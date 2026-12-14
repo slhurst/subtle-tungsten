@@ -36,7 +36,10 @@ public enum LedgerCategory {
     GROUND_STAFF(false),
     UPKEEP(false),
     TRAVEL(false),
+    /** The part of a bank loan's instalment that pays off what was borrowed (older saves' include the interest). */
     LOAN_REPAYMENT(false),
+    /** What the bank charges for its loans. */
+    LOAN_INTEREST(false),
     TRANSFER_FEE_OUT(false),
     /** What a club pays a player it releases before his contract ends. */
     SEVERANCE(false),
@@ -52,5 +55,13 @@ public enum LedgerCategory {
 
     public boolean income() {
         return income;
+    }
+
+    /**
+     * @return whether it counts towards a profit or loss. Borrowing, repaying what was borrowed and building move cash
+     * about without being earnings or running costs.
+     */
+    public boolean earnings() {
+        return this != BORROWING && this != LOAN_REPAYMENT && this != BUILDING;
     }
 }
