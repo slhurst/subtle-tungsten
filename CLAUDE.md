@@ -98,6 +98,8 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - A career draws each fixture's injuries from a generator of its own (`Streams.of` with the fixture's id), so they
+    don't depend on which other fixtures have been played.
   - Where a ball lands and what it does come from `Delivering`, which has its own generator too. Where the batter
     hits it comes from `Strokeplay`, with another, split off last; neither is drawn when balls aren't landed.
   - The pitch's type and features (`PitchPreparation`) are drawn with the form too. The simulator's neutral

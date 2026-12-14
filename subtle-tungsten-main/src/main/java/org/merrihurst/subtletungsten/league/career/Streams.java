@@ -22,14 +22,15 @@ public final class Streams {
 
     /**
      * Like {@link #of(long, Purpose, int, int, int)}, for an id too large to be added to the week without running into
-     * another week's.
+     * another week's. It's a different stream from the {@code int} one's for the same numbers, so changing a caller
+     * from one to the other changes how saved careers draw.
      *
      * @param extra tells apart the generators of one purpose within a week, e.g. a fixture's id
      */
     public static RandomGenerator of(long seed, Purpose purpose, int season, int week, long extra) {
-        long when = season * 1_000_003L + week * 1_009L;
+        long weekKey = season * 1_000_003L + week * 1_009L;
         // The id is scrambled before it's mixed in, so that it can't make up for a difference between weeks
-        return seeded(seed, purpose, new SplittableRandom(when).nextLong() + extra);
+        return seeded(seed, purpose, new SplittableRandom(weekKey).nextLong() + extra);
     }
 
     private static RandomGenerator seeded(long seed, Purpose purpose, long when) {
