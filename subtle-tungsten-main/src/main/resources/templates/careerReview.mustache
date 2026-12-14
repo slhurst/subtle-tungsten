@@ -40,6 +40,18 @@
             </div>
         </section>
         {{/-last}}{{/leaders}}
+        {{#retirements}}{{#-first}}
+        <section class="card" aria-labelledby="retirementsTitle" id="retirements">
+            <div class="card-body p-4">
+                <h2 class="h5" id="retirementsTitle">Retirements</h2>
+                <ul class="mb-0">
+        {{/-first}}
+                    <li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}, {{age}}{{#club}} ({{club}}){{/club}}: {{matches}} matches, {{runs}} runs, {{wickets}} wickets</li>
+        {{#-last}}
+                </ul>
+            </div>
+        </section>
+        {{/-last}}{{/retirements}}
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5">Movement</h2>

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
+import org.merrihurst.subtletungsten.league.squad.Ageing;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -22,6 +23,9 @@ final class PlayerPages {
     record WeekChoice(int week, String label, boolean last) {
     }
 
+    /** How many years up to their peak a player counts as in their prime. */
+    private static final int PRIME_YEARS = 4;
+
     /**
      * Who a player is and how good, as the squad and market pages describe them.
      *
@@ -29,14 +33,30 @@ final class PlayerPages {
      *                keeping rating but only a keeper's means anything to a club
      */
     record Profile(String name, int age, String nationality, boolean overseas, int ability, int batting, int bowling,
-                   String bowlingType, boolean keeper, Integer keeping, int potential) implements PageModel.Part {
+                   String bowlingType, boolean keeper, Integer keeping, int potential, String stage)
+            implements PageModel.Part {
     }
 
     static Profile profile(LeaguePlayer league, int ability) {
         Player player = league.player();
         return new Profile(player.name(), league.age(), league.nationality(), league.overseas(), ability,
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
-                player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential());
+                player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential(),
+                stage(league));
+    }
+
+    /**
+     * Where a player stands in their career, so that the user can see decline and retirement coming.
+     */
+    static String stage(LeaguePlayer player) {
+        Ageing ageing = Ageing.of(player.player());
+        if (player.age() >= ageing.retiringFrom()) {
+            return "In the twilight of their career: they may retire in any winter";
+        }
+        if (player.age() > ageing.peak()) {
+            return "Past their peak, and likely to decline";
+        }
+        return player.age() >= ageing.peak() - PRIME_YEARS ? "In their prime" : "Still developing";
     }
 
     /**

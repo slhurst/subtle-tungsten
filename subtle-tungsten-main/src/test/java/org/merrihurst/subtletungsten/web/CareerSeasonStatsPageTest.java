@@ -84,7 +84,7 @@ class CareerSeasonStatsPageTest {
                 List.of(new SeasonReview.Leader(1, "Never Out", club, 3, 140, null)), List.of(),
                 List.of(new SeasonReview.Leader(2, "Long Gone", 0, 3, 9, null)));
         honours.add(new Honour(last.season(), last.champions(), last.cupWinner(), last.moves(),
-                new SeasonReview(last.review().tables(), List.of(), List.of(leaders))));
+                new SeasonReview(last.review().tables(), List.of(), List.of(leaders), List.of())));
         UUID client = UUID.randomUUID();
         careers.start(client, career.withCompetition(career.competition().withHonours(honours)));
 

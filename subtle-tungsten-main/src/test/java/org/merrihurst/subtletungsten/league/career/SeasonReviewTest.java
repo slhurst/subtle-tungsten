@@ -128,7 +128,7 @@ class SeasonReviewTest {
 
     @Test
     void anOldReviewReadsWithoutTablesOrAwards() {
-        SeasonReview review = new SeasonReview(null, null, null);
+        SeasonReview review = new SeasonReview(null, null, null, null);
         assertTrue(review.tables().isEmpty());
         assertTrue(review.awards().isEmpty());
         assertTrue(review.leaders().isEmpty());

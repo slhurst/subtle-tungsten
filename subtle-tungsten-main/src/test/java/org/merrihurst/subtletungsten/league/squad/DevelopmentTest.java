@@ -77,12 +77,42 @@ class DevelopmentTest {
         Random random = new Random(1);
         LeaguePlayer young = SquadFixtures.batter(1, 40);
         LeaguePlayer veteran = SquadFixtures.player(2, 60, 10, BowlingStyle.MEDIUM, false, 35, false);
-        LeaguePlayer ancient = SquadFixtures.player(3, 90, 10, BowlingStyle.MEDIUM, false, 43, false);
-        LeaguePlayer quick = SquadFixtures.player(4, 20, 60, BowlingStyle.FAST, false, 35, false);
-        assertFalse(Development.retires(young, random));
-        assertTrue(Development.retires(ancient, random));
-        assertTrue(Development.retirementChance(veteran) > 0);
-        assertTrue(Development.retirementChance(quick) > Development.retirementChance(veteran));
+        LeaguePlayer ancient = SquadFixtures.player(3, 90, 10, BowlingStyle.MEDIUM, false, 44, false);
+        assertFalse(Development.retires(young, false, random));
+        assertTrue(Development.retires(ancient, true, random));
+        assertTrue(Development.retirementChance(veteran, true) > 0);
+        assertTrue(Development.retirementChance(veteran, false) > Development.retirementChance(veteran, true));
+    }
+
+    @Test
+    void quickBowlersRetireBeforeBattersWhoRetireBeforeSpinners() {
+        double quick = Development.retirementChance(
+                SquadFixtures.player(1, 20, 60, BowlingStyle.FAST, false, 35, false), true);
+        double batter = Development.retirementChance(
+                SquadFixtures.player(2, 60, 10, BowlingStyle.FAST, false, 35, false), true);
+        double spinner = Development.retirementChance(
+                SquadFixtures.player(3, 20, 60, BowlingStyle.FINGER_SPIN, false, 35, false), true);
+        assertTrue(quick > batter);
+        assertTrue(batter > spinner);
+    }
+
+    @Test
+    void anAllRounderAgesByTheBowlingTheyDo() {
+        assertEquals(Ageing.QUICK, Ageing.of(
+                SquadFixtures.player(1, 60, 55, BowlingStyle.FAST_MEDIUM, false, 30, false).player()));
+        assertEquals(Ageing.BATTER, Ageing.of(
+                SquadFixtures.player(2, 60, 20, BowlingStyle.FAST_MEDIUM, false, 30, false).player()));
+        assertEquals(Ageing.KEEPER, Ageing.of(SquadFixtures.keeper(3, 50).player()));
+    }
+
+    @Test
+    void keepersFadeMoreSlowlyThanBatters() {
+        LeaguePlayer keeper = SquadFixtures.keeper(1, 70);
+        LeaguePlayer old = new LeaguePlayer(1, keeper.player(), 33, keeper.nationality(), false, 70);
+        LeaguePlayer batter = SquadFixtures.player(2, 70, 10, BowlingStyle.MEDIUM, false, 33, false);
+        Random random = new Random(1);
+        assertTrue(after(old, 4, 20, 3, true, random).player().battingAttributes().overallRating()
+                > after(batter, 4, 20, 3, true, random).player().battingAttributes().overallRating());
     }
 
     @Test
