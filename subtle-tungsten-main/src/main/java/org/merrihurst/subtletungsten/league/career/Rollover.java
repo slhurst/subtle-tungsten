@@ -431,7 +431,8 @@ final class Rollover {
                 market.loans().stream().filter(l -> !retired.contains(l.playerId())).toList());
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         retired.forEach(conditions::remove);
-        return new Developed(career.withMarket(moved).withSquads(career.squads().withConditions(conditions)), gone, news);
+        Career wintered = career.withMarket(moved).withSquads(career.squads().withConditions(conditions));
+        return new Developed(wintered, gone, news);
     }
 
     /**

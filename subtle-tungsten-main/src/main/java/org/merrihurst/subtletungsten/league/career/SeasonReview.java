@@ -42,6 +42,9 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
      */
     public static final int NOTABLE_RETIREMENTS = 8;
 
+    /** What a wicket is worth in runs, when weighing one player's career against another's. */
+    private static final int RUNS_PER_WICKET = 25;
+
     /**
      * @param player  the name, kept as text since the player is gone
      * @param age     their age when they retired
@@ -116,6 +119,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
     static List<Retirement> retirements(Career start, List<LeaguePlayer> retired, Career after) {
         Map<Integer, Integer> clubOf = new HashMap<>();
         start.market().contracts().forEach(c -> clubOf.put(c.playerId(), c.clubId()));
+        // Both, for a user who moved over the winter: those they've left behind and those they've come to
         Set<Integer> yours = new HashSet<>();
         start.userClub().ifPresent(yours::add);
         after.userClub().ifPresent(yours::add);
@@ -137,9 +141,6 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         own.addAll(others.stream().limit(NOTABLE_RETIREMENTS).toList());
         return own;
     }
-
-    /** What a wicket is worth in runs, when weighing one player's career against another's. */
-    private static final int RUNS_PER_WICKET = 25;
 
     /**
      * Reviews the season the career has just played, from its tables and its players' figures for the season.

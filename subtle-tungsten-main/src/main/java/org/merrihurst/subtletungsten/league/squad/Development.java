@@ -132,7 +132,7 @@ public final class Development {
     /**
      * @return the chance that the player, at their age and ability, retires
      */
-    public static double retirementChance(LeaguePlayer player, boolean attached) {
+    static double retirementChance(LeaguePlayer player, boolean attached) {
         Ageing ageing = Ageing.of(player.player());
         if (player.age() >= ageing.retiredBy()) {
             return 1;

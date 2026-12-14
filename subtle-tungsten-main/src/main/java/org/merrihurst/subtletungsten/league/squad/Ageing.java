@@ -9,7 +9,8 @@ import org.merrihurst.subtletungsten.model.players.Player;
  * <p>
  * Each of a player's disciplines declines at its own rate ({@link #batting}, {@link #bowling}), while when they retire
  * follows the one their body answers to ({@link #of}). Both go by what the player can do rather than by a named role,
- * so that an all-rounder of any kind needs no rule of their own.
+ * so that an all-rounder of any kind needs no rule of their own. The two can differ: a fast-bowling all-rounder retires
+ * as early as a quick, while their batting fades as slowly as any batter's.
  */
 public enum Ageing {
     QUICK(27, 0.9, 31, 41),

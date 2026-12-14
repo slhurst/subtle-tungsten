@@ -106,6 +106,14 @@ class DevelopmentTest {
     }
 
     @Test
+    void bowlingCountsForTheBodyUpToTenPointsBehindTheBatting() {
+        assertEquals(Ageing.SPINNER, Ageing.of(
+                SquadFixtures.player(1, 60, 50, BowlingStyle.WRIST_SPIN, false, 30, false).player()));
+        assertEquals(Ageing.BATTER, Ageing.of(
+                SquadFixtures.player(2, 60, 49, BowlingStyle.WRIST_SPIN, false, 30, false).player()));
+    }
+
+    @Test
     void keepersFadeMoreSlowlyThanBatters() {
         LeaguePlayer keeper = SquadFixtures.keeper(1, 70);
         LeaguePlayer old = new LeaguePlayer(1, keeper.player(), 33, keeper.nationality(), false, 70);
