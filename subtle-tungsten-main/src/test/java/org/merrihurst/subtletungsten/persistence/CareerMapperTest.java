@@ -65,6 +65,16 @@ class CareerMapperTest {
     }
 
     @Test
+    void theRunsOfTheBestFiguresFollowTheOtherNumbersWhereKnown() throws Exception {
+        CareerLine known = new CareerLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1, 17);
+        Career career = withRecords(Map.of(7, new CareerRecord(List.of(
+                new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, known)))));
+        StoredSnapshot saved = CareerMapper.encode(career);
+        assertTrue(json(saved).contains("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1,17]"));
+        assertEquals(career.squads().records(), CareerMapper.decode(saved).squads().records());
+    }
+
+    @Test
     void figuresSavedBeforeSeasonsWereKeptReadAsOfNoSeason() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
                 new CareerRecord.Entry(2027, 4, Division.ONE, CompetitionFormat.T20, LINE)))));
@@ -87,7 +97,7 @@ class CareerMapperTest {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
                 new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
         String json = json(CareerMapper.encode(career));
-        for (String damaged : new String[]{json.replace("3,2,1,1]", "3,2,1,1,9]"), json.replace("3,2,1,1]", "3,2,1]"),
+        for (String damaged : new String[]{json.replace("3,2,1,1]", "3,2,1,1,9,9]"), json.replace("3,2,1,1]", "3,2,1]"),
                 json.replace("[2027,4,null,\"T20\",3", "[2027,4,null,\"T20\",\"x\""),
                 json.replace("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]", "{\"division\":null}")}) {
             assertNotEquals(json, damaged);
@@ -211,6 +221,19 @@ class CareerMapperTest {
         FixtureResult read = CareerMapper.decode(new StoredResult(9, 2027, 3, 1, old));
         assertEquals(List.of(), read.innings());
         assertEquals("Kent won by 50 runs", read.summary());
+    }
+
+    @Test
+    void aPerformanceSavedBeforeTheRunsOfItsBestFiguresWereKeptDoesNotKnowThem() {
+        String old = """
+                {"fixtureId":9,"outcome":"HOME_WIN","home":{"runs":200,"wickets":4,"netRunRateBalls":120},
+                "away":{"runs":150,"wickets":10,"netRunRateBalls":120},"performances":[{"playerId":1,"clubId":2,
+                "innings":1,"dismissals":1,"runs":50,"ballsFaced":40,"highScore":50,"ballsBowled":24,
+                "runsConceded":20,"wickets":3,"bestWickets":3,"catches":0,"stumpings":0}],
+                "summary":"Kent won by 50 runs","daysPlayed":1}""";
+        PlayerPerformance read = CareerMapper.decode(new StoredResult(9, 2027, 3, 1, old)).performances().getFirst();
+        assertEquals(3, read.bestWickets());
+        assertNull(read.bestRuns());
     }
 
     @Test
