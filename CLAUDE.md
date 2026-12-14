@@ -113,7 +113,9 @@ ball calculator profiles.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match on
   each request. A simulator plays a whole match on one thread, so it carries them from over to over instead:
   `PitchWear.Tracker`, `MatchMinds.Following` (`InningsCalculator.following`), and `Workload.Following` and
-  `NewBallRule.Following` (`RulebookCaptain.followingTheInnings`). Each must give exactly what reading the whole
+  `NewBallRule.Following` (`RulebookCaptain.followingTheInnings`). `MatchMinds.Following` keeps an innings' minds
+  as well, and `PlayerMind.settle` leaves each as one built afresh before every over, so a new thing a mind holds is
+  a new parameter to it. Each must give exactly what reading the whole
   match gives, and none may reach anything shared between matches, such as the app's `InningsCalculator` or
   `RulebookCaptain`.
   `FixtureBenchmark` times a simulated match and prints a checksum of every ball, which a change meant only to be

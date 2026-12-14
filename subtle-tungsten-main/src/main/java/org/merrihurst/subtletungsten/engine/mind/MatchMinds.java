@@ -105,8 +105,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                     pressure = pressure.after(ball);
                 }
             }
-            return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure,
-                    following.bowlersTiredness);
+            return following.minds(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters,
+                    pressure);
         }
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
@@ -139,6 +139,10 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * Those come to the same, as a break only starts the count of balls since one again, so long as the breaks don't
      * move. If it's shown another innings, a workload whose breaks may fall elsewhere, or overs that don't carry on
      * from the ones it has counted, it starts again.
+     * <p>
+     * It keeps the innings' minds too, and gives the same ones before every over, each left as one built afresh
+     * would be ({@link PlayerMind#settle}). So the minds it gave for one over mustn't be read once it has been asked
+     * for the next.
      */
     public static final class Following {
         private Innings innings;
@@ -149,12 +153,49 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private Pressure pressure = Pressure.NONE;
         /** How tired the bowlers were after the same overs. */
         private final Workload.Following bowlersTiredness = new Workload.Following();
+        /** The minds given for the last over, which are the next over's too if it's the same innings and captains. */
+        private MatchMinds minds;
+        private OptionalLong homeTeamId;
+
+        /**
+         * The minds for the next over. An innings keeps its minds, as making 22 before every over costs a simulated
+         * match a good deal, so the ones given before are no longer the minds of the over they were given for.
+         * Whatever they've observed since, each is left as one built afresh would be.
+         */
+        private MatchMinds minds(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
+                                 Captain bowlingCaptain, OptionalLong homeTeamId, Map<Player, BatterState> batters,
+                                 Pressure pressure) {
+            // The innings is the one last caught up with, so only the captains and the ground are left to compare
+            if (minds == null || minds.batting().captain() != battingCaptain
+                    || minds.bowling().captain() != bowlingCaptain || !homeTeamId.equals(this.homeTeamId)) {
+                this.homeTeamId = homeTeamId;
+                minds = of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure,
+                        bowlersTiredness);
+                return minds;
+            }
+            for (PlayerMind mind : minds.batting().minds()) {
+                Player player = mind.player();
+                mind.settle(innings.getAggression(player), 0, batters.getOrDefault(player, BatterState.NEW), pressure);
+            }
+            Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
+                    bowlersTiredness);
+            for (PlayerMind mind : minds.bowling().minds()) {
+                Player player = mind.player();
+                mind.settle(innings.getAggression(player), Workload.ratingCost(tiredness.get(player).total()),
+                        batters.getOrDefault(player, BatterState.NEW), pressure);
+            }
+            return minds;
+        }
 
         private void catchUp(Innings innings, List<Over> overs, Workload workload) {
             // The same workload has the same breaks. In an innings it's the very same one, so this seldom compares them
             boolean sameBreaks = workload == this.workload || workload.equals(this.workload);
             // The same overs with more added: the last one counted is still in its place
             boolean carriesOn = overs.size() >= counted && (counted == 0 || overs.get(counted - 1) == lastCounted);
+            if (innings != this.innings) {
+                // Another innings has other sides, or the same ones the other way round
+                minds = null;
+            }
             if (innings != this.innings || !sameBreaks || !carriesOn) {
                 this.innings = innings;
                 this.workload = workload;

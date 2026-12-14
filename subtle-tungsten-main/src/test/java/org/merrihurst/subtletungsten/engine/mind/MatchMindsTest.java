@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -345,6 +346,8 @@ class MatchMindsTest {
                 assertEquals(read.mind(player).batterState(), followed.mind(player).batterState(), who);
                 assertEquals(read.mind(player).pressure(), followed.mind(player).pressure(), who);
                 assertEquals(read.mind(player).fatigue(), followed.mind(player).fatigue(), who);
+                assertEquals(read.mind(player).intent(), followed.mind(player).intent(), who);
+                assertEquals(read.mind(player).bowlingRatingLost(), followed.mind(player).bowlingRatingLost(), who);
             }
         }
     }
@@ -370,6 +373,49 @@ class MatchMindsTest {
                 assertFollows(following, innings, null, workload);
             }
         }
+    }
+
+    @Test
+    void anInningsKeepsItsMindsWhichForgetWhatTheyWereShown() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        Innings innings = innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
+        MatchMinds.Following following = new MatchMinds.Following();
+        MatchMinds first = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        // What an over does to its minds, and an instruction from the captain, before they're asked for again
+        Player striker = batter(1);
+        for (int ball = 0; ball < 6; ball++) {
+            first.observe(new BallResult(0, false, striker, null));
+        }
+        first.observeBreak();
+        innings.setAggression(striker, ATTACK);
+
+        assertFollows(following, innings, null, workload);
+        assertSame(first, MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following));
+        assertEquals(ATTACK, first.mind(striker).intent());
+    }
+
+    @Test
+    void anInningsWithOtherCaptainsOrAtAnotherGroundGetsNewMinds() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        Innings innings = innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
+        MatchMinds.Following following = new MatchMinds.Following();
+        MatchMinds first = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+
+        Captain other = new RulebookCaptain();
+        MatchMinds captained = MatchMinds.of(innings, null, workload, other, bowlingCaptain, OptionalLong.empty(),
+                following);
+        assertSame(other, captained.batting().captain());
+        MatchMinds atHome = MatchMinds.of(innings, null, workload, other, bowlingCaptain,
+                OptionalLong.of(bowling.id()), following);
+        Player bowler = bowling.players().getLast();
+        assertEquals(-MatchMinds.homeEdge(MatchType.TEST), atHome.mind(bowler).bowlingRatingLost()
+                - captained.mind(bowler).bowlingRatingLost(), 1e-12, "the home bowlers know their ground");
+        MatchMinds another = MatchMinds.of(innings(batting, bowling, MatchType.TEST).overs(2).inProgress().build(),
+                null, workload, other, bowlingCaptain, OptionalLong.of(bowling.id()), following);
+        assertNotSame(atHome, another);
     }
 
     @Test
