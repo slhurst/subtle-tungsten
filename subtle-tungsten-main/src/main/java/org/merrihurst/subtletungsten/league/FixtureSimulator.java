@@ -368,6 +368,13 @@ public class FixtureSimulator {
         private final Map<Player, Workload.Tiredness> tiredness = new HashMap<>();
         private final Map<Player, LeaguePlayer> leaguePlayers = new HashMap<>();
         private final Set<Player> unfit = new HashSet<>();
+        /**
+         * The fielding side's workload in the innings being played, and the match it was worked out for. It only
+         * depends on the inningses before the latest, so it's the same for every over of an innings, and a match is a
+         * new one each time an innings is added.
+         */
+        private Workload workload;
+        private Match workloadOf;
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -451,8 +458,11 @@ public class FixtureSimulator {
         }
 
         private void bowlOver(Match match, Innings innings, PitchWear.Tracker wear) {
-            MatchStage stage = MatchStage.of(match, tiredness.isEmpty() ? Workload.of(match)
-                    : Workload.of(match, tiredness), wear);
+            if (match != workloadOf) {
+                workload = tiredness.isEmpty() ? Workload.of(match) : Workload.of(match, tiredness);
+                workloadOf = match;
+            }
+            MatchStage stage = MatchStage.of(match, workload, wear);
             Team bowling = innings.getBowlingTeam();
             Player bowler = bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)

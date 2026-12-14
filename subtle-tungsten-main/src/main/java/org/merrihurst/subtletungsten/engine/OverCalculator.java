@@ -124,6 +124,9 @@ public class OverCalculator {
         OptionalInt runsNeeded = conditions.runsNeeded();
         int legalBalls = Over.legalBalls(balls);
         int keeping = keeping(conditions.bowlingTeam());
+        // Who stands where is the same all over, as the field and the bowler are, so it's worked out for the first
+        // ball that needs it and kept
+        FieldPlacement placement = null;
         while (legalBalls < 6) {
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping);
             Trajectory trajectory = null;
@@ -144,8 +147,10 @@ public class OverCalculator {
                     .withTrajectory(trajectory);
             if (towards != null && conditions.bowlingTeam() != null) {
                 Team side = conditions.bowlingTeam();
-                ballResult = ballResult.withShot(strokeplay.place(ballResult, towards,
-                        FieldPlacement.of(conditions.fieldFor(bowler), side, bowler), bowler,
+                if (placement == null) {
+                    placement = FieldPlacement.of(conditions.fieldFor(bowler), side, bowler);
+                }
+                ballResult = ballResult.withShot(strokeplay.place(ballResult, towards, placement, bowler,
                         side.wicketkeeper()));
             }
             if (ballResult.awaitingReview()) {

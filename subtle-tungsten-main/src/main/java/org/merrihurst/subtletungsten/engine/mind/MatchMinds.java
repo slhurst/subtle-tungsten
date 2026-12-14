@@ -107,8 +107,11 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         SideMinds batting = new SideMinds(innings.getBattingTeam(), battingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge,
                         batters.getOrDefault(p, BatterState.NEW), sharedPressure));
+        // Worked out for the whole side from one reading of the overs, rather than one a player
+        Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs);
         SideMinds bowling = new SideMinds(innings.getBowlingTeam(), bowlingCaptain,
-                p -> new PlayerMind(p, innings.getAggression(p), workload.ratingCost(p, overs), groundEdge,
+                p -> new PlayerMind(p, innings.getAggression(p), Workload.ratingCost(tiredness.get(p).total()),
+                        groundEdge,
                         batters.getOrDefault(p, BatterState.NEW), sharedPressure));
         return new MatchMinds(batting, bowling);
     }

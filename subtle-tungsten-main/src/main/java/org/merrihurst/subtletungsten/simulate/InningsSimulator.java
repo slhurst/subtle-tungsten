@@ -321,8 +321,10 @@ public class InningsSimulator {
             }
             innings.setMaxOvers(match.maxOversForNextInnings());
             match = match.withInnings(innings);
+            // It only depends on the inningses before this one, so it's the same for every over of it
+            Workload workload = Workload.of(match);
             while (innings.getStatus() != InningsStatus.COMPLETE) {
-                MatchStage stage = MatchStage.of(match, Workload.of(match), wear);
+                MatchStage stage = MatchStage.of(match, workload, wear);
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
                 int before = ballsIn(innings);
