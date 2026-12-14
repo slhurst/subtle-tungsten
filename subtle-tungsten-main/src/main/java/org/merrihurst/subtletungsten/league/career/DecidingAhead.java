@@ -44,15 +44,25 @@ public class DecidingAhead {
 
     private final class Job extends FutureTask<Void> {
         private final UUID clientId;
+        private volatile boolean started;
 
         private Job(UUID clientId, Runnable work) {
             super(work, null);
             this.clientId = clientId;
         }
 
+        /**
+         * Leaves the map only once the work has stopped, not as soon as it's cancelled, so that a client never has two
+         * jobs playing at once.
+         */
         @Override
-        protected void done() {
-            jobs.remove(clientId, this);
+        public void run() {
+            started = true;
+            try {
+                super.run();
+            } finally {
+                jobs.remove(clientId, this);
+            }
         }
     }
 
@@ -83,7 +93,8 @@ public class DecidingAhead {
         }
         Job[] submitted = new Job[1];
         jobs.compute(clientId, (_, existing) -> {
-            if (existing != null && !existing.isDone()) {
+            // A cancelled job still here may still be playing
+            if (existing != null && (!existing.isDone() || existing.isCancelled())) {
                 return existing;
             }
             submitted[0] = job(clientId);
@@ -128,11 +139,18 @@ public class DecidingAhead {
 
     /**
      * Waits for the client's job, if it has one, giving up on it after a while: the caller then plays what it would have.
+     * A job still queued behind other clients' is given up on at once, as playing it here is quicker.
      * Mustn't be called with the career's lock held, which the job needs to finish.
      */
     void await(UUID clientId) {
         Job job = jobs.get(clientId);
         if (job == null) {
+            return;
+        }
+        if (!job.started) {
+            // It will never do any work, so it needn't stay to hold off the next
+            job.cancel(false);
+            jobs.remove(clientId, job);
             return;
         }
         try {
@@ -141,6 +159,7 @@ public class DecidingAhead {
             logger.warn("Gave up waiting for the week of client {} to be played ahead", clientId);
             job.cancel(false);
         } catch (InterruptedException e) {
+            // The job is left to finish, as its results are still wanted
             Thread.currentThread().interrupt();
         } catch (CancellationException | ExecutionException e) {
             // Nothing was decided, so the week plays it all

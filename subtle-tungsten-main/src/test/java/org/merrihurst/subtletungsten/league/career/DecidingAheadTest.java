@@ -13,9 +13,13 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 
 @Timeout(60)
 class DecidingAheadTest {
@@ -30,7 +34,11 @@ class DecidingAheadTest {
     }
 
     private DecidingAhead ahead(Executor executor) {
-        return new DecidingAhead(careers, Worlds.QUICK, executor, Duration.ofSeconds(30));
+        return ahead(Worlds.QUICK, executor);
+    }
+
+    private DecidingAhead ahead(CareerEngine engine, Executor executor) {
+        return new DecidingAhead(careers, engine, executor, Duration.ofSeconds(30));
     }
 
     private CareerService service(DecidingAhead ahead) {
@@ -97,9 +105,32 @@ class DecidingAheadTest {
         DecidingAhead ahead = ahead(queued::add);
         service(ahead).continueCareer(client);
         ahead.cancel(client);
+        ahead.submit(client);
+        assertEquals(1, queued.size(), "no second job until the first has stopped");
         queued.remove().run();
         assertTrue(career().decided().isEmpty());
         assertFalse(ahead.running(client));
+        ahead.submit(client);
+        assertEquals(1, queued.size());
+    }
+
+    @Test
+    void givingUpPartWayLeavesNothingDecided() {
+        service(ahead(_ -> { })).continueCareer(client);
+        int[] days = {0};
+        assertTrue(Worlds.QUICK.decideAhead(career(), () -> days[0]++ > 0).isEmpty());
+    }
+
+    @Test
+    void aJobThatHasNotStartedIsNotWaitedFor() {
+        DecidingAhead ahead = ahead(queued::add);
+        CareerService service = service(ahead);
+        long fixture = fixtureOf(service.continueCareer(client));
+        // Its executor never runs it, so waiting for it would time the test out
+        Thread simulating = Thread.ofPlatform().start(() -> service.simulateOwn(client, fixture));
+        assertDoesNotThrow(() -> assertTrue(simulating.join(Duration.ofSeconds(10))));
+        queued.remove().run();
+        assertTrue(career().decided().isEmpty(), "it was given up on");
     }
 
     @Test
@@ -116,16 +147,17 @@ class DecidingAheadTest {
     @Test
     void simulatingWhileAJobIsInFlightWaitsForIt() throws InterruptedException {
         Career expected = playedWithoutDecidingAhead();
+        CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        CareerService service = service(ahead(job -> Thread.ofPlatform().start(() -> {
-            try {
-                release.await();
-            } catch (InterruptedException e) {
-                throw new IllegalStateException(e);
-            }
-            job.run();
-        })));
-        long fixture = fixtureOf(service.pending(client).orElseGet(() -> service.continueCareer(client)));
+        CareerEngine slow = spy(Worlds.QUICK);
+        doAnswer(call -> {
+            started.countDown();
+            release.await();
+            return call.callRealMethod();
+        }).when(slow).decideAhead(any(), any());
+        CareerService service = service(ahead(slow, job -> Thread.ofPlatform().start(job)));
+        long fixture = fixtureOf(service.continueCareer(client));
+        assertTrue(started.await(30, TimeUnit.SECONDS));
 
         Thread simulating = Thread.ofPlatform().start(() -> service.simulateOwn(client, fixture));
         assertFalse(simulating.join(Duration.ofMillis(200)), "it waits for the job");
