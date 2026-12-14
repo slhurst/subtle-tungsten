@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
@@ -309,6 +310,8 @@ public class InningsSimulator {
                 MatchWeather.NEUTRAL, surface);
         // Follows the pitch's wear over by over, rather than working it out from the whole match before each one
         PitchWear.Tracker wear = new PitchWear.Tracker(surface);
+        // And each innings, so that the minds needn't read every ball of it before each over
+        MatchMinds.Following minds = new MatchMinds.Following();
         while (!match.isComplete()) {
             Innings latest = match.getLatestInnings();
             Team batting = latest == null ? battingFirst : latest.getBowlingTeam();
@@ -328,9 +331,12 @@ public class InningsSimulator {
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
                 int before = ballsIn(innings);
-                inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(GroundEffect.of(match.ground()))
-                        .calculateNextOver(innings, bowler,
-                        captains, match.pitch(), stage.workload(), match.weatherNow());
+                inningsCalculator.on(PitchInPlay.of(match, stage))
+                        .settingFields(stage)
+                        .at(GroundEffect.of(match.ground()))
+                        .following(minds)
+                        .calculateNextOver(innings, bowler, captains, match.pitch(), stage.workload(),
+                                match.weatherNow());
                 // Otherwise the match would never end, and the whole analysis would wait on it for ever
                 if (ballsIn(innings) == before && innings.getStatus() != InningsStatus.COMPLETE) {
                     throw new IllegalStateException("Innings " + match.inningses().size() + " of match " + seed
