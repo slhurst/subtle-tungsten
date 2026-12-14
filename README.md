@@ -55,7 +55,7 @@ To time how long a match takes to simulate, run `org.merrihurst.subtletungsten.s
 time on one thread, and prints a checksum of their results, which a change meant only to be faster must leave alone.
 
 To time a whole career instead, run `org.merrihurst.subtletungsten.simulate.CareerBenchmark` with `[seasons [seed]]`
-(default 3 seasons). It plays a career headless, as the economy runner does, and prints how long founding it and each
+(default 3 seasons, seed 1000). It plays a career headless, as the economy runner does, and prints how long founding it and each
 season took, with a checksum of every result. Nothing is warmed up, so the first season is the slowest.
 
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.

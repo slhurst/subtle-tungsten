@@ -15,11 +15,12 @@ import java.util.OptionalInt;
  * seasons.
  * <p>
  * It prints how long founding the career took, then each season: its ticks, the fixtures played and the time. Nothing
- * is warmed up, so the first season is slower than the rest by the time the JIT takes. A week's
- * fixtures are played in parallel, so the time is the clock's; run it with
- * {@code -Djava.util.concurrent.ForkJoinPool.common.parallelism=0} to play them on one thread, when a profile's shares
- * are shares of the time. The checksum is of every fixture's result, scores and figures included, in the order the career records them, so a change that is only
- * meant to be faster must leave it alone.
+ * is warmed up, so the first season is slower than the rest by the time the JIT takes, and the later ones are those to
+ * compare. A week's fixtures are played in parallel, so the time is the clock's; run it with {@code
+ * -Djava.util.concurrent.ForkJoinPool.common.parallelism=0} to play them on one thread, when a profile's shares are
+ * shares of the time. The checksum is of every fixture's result, scores and figures included, in the order the career
+ * records them, and is the same from run to run and whatever the number of threads, so a change that is only meant to
+ * be faster must leave it alone.
  */
 public final class CareerBenchmark {
 
