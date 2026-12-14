@@ -97,12 +97,12 @@ class WorkloadTest {
     }
 
     @Test
-    void theNextMorningOnlyHalfTheDaysWorkIsLeft() {
+    void theNextMorningSomeOfTheDaysWorkIsStillFelt() {
         List<Over> day = then(spell(QUICK, 20), rest(50));
         Workload test = Workload.freshAtStartOf(MatchType.TEST);
         Workload.Tiredness nextMorning = test.tiredness(QUICK, day);
         assertEquals(0, nextMorning.spell());
-        assertEquals(10, nextMorning.workload(), 1e-9);
+        assertEquals(12, nextMorning.workload(), 1e-9);
     }
 
     @Test

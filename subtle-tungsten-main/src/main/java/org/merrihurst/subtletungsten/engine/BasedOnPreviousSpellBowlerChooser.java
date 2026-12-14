@@ -75,15 +75,21 @@ public final class BasedOnPreviousSpellBowlerChooser {
 
     /**
      * How tired (see {@link Workload}) a bowler gets before the chooser takes them off: after five overs for a fresh
-     * fast bowler, six for a medium-fast one, and eleven for a spinner, who puts less into each over.
+     * fast bowler, six for a medium-fast one, and a dozen for a spinner, who puts less into each over.
      */
-    static final double REST_AT = 2.5;
+    static final double REST_AT = 2.8;
+
+    /**
+     * A bowler this far into a spell or less (see {@link Workload.Tiredness#spell()}) keeps going however much they've
+     * bowled before, so that one carrying a heavy workload still gets three overs rather than one at a time.
+     */
+    static final double SHORT_SPELL = 1.5;
 
     /**
      * How much more tiredness the chooser lets a bowler bowl through for each wicket they've taken in the spell, as a
      * captain keeps a bowler on while they're taking wickets: about one more over for a fast bowler.
      */
-    static final double WICKET_LEEWAY = 0.5;
+    static final double WICKET_LEEWAY = 0.6;
 
     /**
      * How far a bowler's last spell must have worn off (see {@link Workload.Tiredness#spell()}) before the chooser
@@ -183,7 +189,9 @@ public final class BasedOnPreviousSpellBowlerChooser {
             return choose(team, previousOvers, maxOversPerBowler, stage, batters);
         }
         if (lastBowlerThisEnd != null && eligible.contains(lastBowlerThisEnd)
-                && tiredness.get(lastBowlerThisEnd).total() < REST_AT + WICKET_LEEWAY * wicketsInSpell(previousOvers, lastBowlerThisEnd)) {
+                && (tiredness.get(lastBowlerThisEnd).spell() < SHORT_SPELL
+                || tiredness.get(lastBowlerThisEnd).total()
+                < REST_AT + WICKET_LEEWAY * wicketsInSpell(previousOvers, lastBowlerThisEnd))) {
             return lastBowlerThisEnd;
         }
         // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell

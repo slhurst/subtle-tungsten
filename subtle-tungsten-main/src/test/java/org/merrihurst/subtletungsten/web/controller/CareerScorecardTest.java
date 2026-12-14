@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -103,6 +104,18 @@ class CareerScorecardTest {
         assertTrue(card.anyBatters() && card.anyBowlers());
         assertFalse(page.innings().get(1).anyBatters(), "a snapshot's copy has only the total");
         assertFalse(page.noFigures() || page.noInnings());
+    }
+
+    @Test
+    void onlyAFourthInningsHasATarget() {
+        Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
+        int home = fixture.homeClubId();
+        int away = fixture.awayClubId();
+        CareerScorecardController.ScorecardPage page = page(fixture, result(fixture, Outcome.AWAY_WIN,
+                "Won by 4 wickets", innings(home, 245, 10, 500, false), innings(away, 300, 8, 600, true),
+                innings(home, 180, 10, 400, false), innings(away, 126, 6, 200, false)));
+        assertEquals(Arrays.asList(null, null, null, 126),
+                page.innings().stream().map(CareerScorecardController.InningsCard::target).toList());
     }
 
     @Test
