@@ -127,4 +127,26 @@ class AttendanceModelTest {
         assertEquals(150, AttendanceModel.membershipPrice(HOME));
         assertEquals(36, AttendanceModel.membershipPrice(village));
     }
+
+    @Test
+    void theDearerTheTicketTheFewerOfThoseInterestedPay() {
+        double last = 1;
+        for (long price : new long[]{1, 10, 25, 40, 75}) {
+            double chance = AttendanceModel.buyingChance(price, 25);
+            assertTrue(chance < last && chance > 0, "at " + price);
+            last = chance;
+        }
+        assertEquals(AttendanceModel.BUY_AT_GOING_PRICE, AttendanceModel.buyingChance(25, 25), 1e-9);
+    }
+
+    @Test
+    void theBestPriceIsTheGoingOneWithSeatsToSpareAndDearerWithoutThem() {
+        assertEquals(25, AttendanceModel.bestPrice(t20(), 0, 13, 75), 1);
+        MatchDay small = MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 5_000);
+        long best = AttendanceModel.bestPrice(small, 0, 13, 75);
+        assertTrue(best > 30, "a small ground charges more: " + best);
+        assertTrue(AttendanceModel.sellOutChance(small) > 0.9);
+        assertEquals(0, AttendanceModel.sellOutChance(t20()));
+        assertEquals(0, AttendanceModel.sellOutChance(MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 0)));
+    }
 }

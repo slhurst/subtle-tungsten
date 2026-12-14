@@ -36,8 +36,15 @@ public final class Labels {
     }
 
     public static String category(LedgerCategory category) {
-        String name = category.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return switch (category) {
+            case MERIT -> "League position prize money";
+            case PRIZE -> "Champions and promotion prizes";
+            case CUP_PRIZE -> "Cup prize money";
+            default -> {
+                String name = category.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+                yield Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            }
+        };
     }
 
     /**

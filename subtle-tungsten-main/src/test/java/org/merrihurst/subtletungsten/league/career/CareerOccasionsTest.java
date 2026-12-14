@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -267,7 +268,7 @@ class CareerOccasionsTest {
 
     private static Sponsorship deal(SlotType type, String sponsor, int season) {
         return Sponsorship.of(new SponsorOffer(new SponsorSlot(type, null), sponsor, 1, 1_000, 0, 0, 0, false),
-                season);
+                season, Division.TWO);
     }
 
     @Test

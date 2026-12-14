@@ -119,7 +119,7 @@ class UserFinanceTest {
         var report = new TicketService(null, Worlds.CLUBS).report(START);
         assertFalse(report.chosen());
         TicketPrices usual = TicketPrices.usual(START.competition().divisions().get(CLUB));
-        assertEquals(usual, report.prices());
+        assertEquals(START.money().ticketPrices().get(CLUB), report.prices(), "the club's rule set them");
         assertTrue(usual.fourDay() < usual.t20(), "a day of four-day cricket costs less");
         TicketPrices doubled = usual.map((_, price) -> price * 2);
         Career set = TicketService.set(START, doubled);
@@ -133,8 +133,11 @@ class UserFinanceTest {
         assertEquals(List.of(CompetitionFormat.values()),
                 report.formats().stream().map(TicketService.FormatReport::format).toList());
         for (TicketService.FormatReport format : report.formats()) {
-            assertEquals(usual.price(format.format()), format.price());
+            assertEquals(report.prices().price(format.format()), format.price());
             assertTrue(format.projections().stream().anyMatch(TicketService.Projection::current));
+            var best = format.projections().stream().filter(TicketService.Projection::best).toList();
+            assertEquals(List.of(format.best()), best.stream().map(TicketService.Projection::price).toList());
+            assertTrue(format.interested() > best.getFirst().crowd(), "not everyone interested pays");
             var crowds = format.projections().stream().map(TicketService.Projection::crowd).toList();
             assertTrue(crowds.getFirst() >= crowds.getLast(), "dearer tickets draw fewer: " + crowds);
         }
@@ -154,7 +157,7 @@ class UserFinanceTest {
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
         assertTrue(TicketService.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
         var choices = new org.merrihurst.subtletungsten.league.career.UserClubChoices(
-                new org.merrihurst.subtletungsten.league.career.ComputerChoices());
+                new org.merrihurst.subtletungsten.league.career.ComputerChoices(Worlds.CLUBS));
         assertEquals(dearest, choices.ticketPrices(set, CLUB));
         TicketPrices kept = choices.ticketPrices(relegated, CLUB);
         for (CompetitionFormat format : CompetitionFormat.values()) {

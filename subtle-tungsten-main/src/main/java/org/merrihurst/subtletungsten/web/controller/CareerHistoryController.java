@@ -2,6 +2,10 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.career.BoardReport;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -33,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /**
  * The League's history: its honours, a review of each season, and a page for each club.
@@ -144,10 +149,11 @@ public class CareerHistoryController {
      * @param previous the season before, or 0 if it's the first
      * @param next     the season after, or 0 if it's the latest
      * @param yours    how the user's club did, if the user had one that season
+     * @param prizes   the prize money the user's club won that season, or null if none or its books are gone
      */
     record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
                       List<TableView> tables, List<MoveView> moves, List<AwardView> awards,
-                      List<LeadersView> leaders, String yours) {
+                      List<LeadersView> leaders, String yours, String prizes) {
     }
 
     @GetMapping("/career/review")
@@ -180,7 +186,20 @@ public class CareerHistoryController {
                 honour.review() == null ? List.of() : honour.review().leaders().stream()
                         .map(l -> leaders(l, names, mine)).toList(),
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
-                        .map(s -> yours(s, names)).orElse(null)));
+                        .map(s -> yours(s, names)).orElse(null), prizes(career, year)));
+    }
+
+    private static String prizes(Career career, int year) {
+        OptionalInt club = userClub(career, year);
+        ClubFinances finances = club.isPresent() ? career.money().finances().get(club.getAsInt()) : null;
+        if (finances == null) {
+            return null;
+        }
+        List<String> parts = Stream.of(LedgerCategory.MERIT, LedgerCategory.PRIZE, LedgerCategory.CUP_PRIZE)
+                .filter(c -> finances.ledger().total(year, c) != 0)
+                .map(c -> Labels.category(c) + " " + PrizeMoney.pounds(finances.ledger().total(year, c)))
+                .toList();
+        return parts.isEmpty() ? null : String.join(", ", parts);
     }
 
     static LeadersView leaders(SeasonReview.Leaders leaders, Clubs names, OptionalInt mine) {

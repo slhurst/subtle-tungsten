@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.SponsorService;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -90,14 +91,14 @@ public class CareerSponsorsController {
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
                         : "Seasons " + d.firstSeason() + " to " + d.lastSeason(),
-                bonuses(d.terms()), clauses(d.terms()))).toList();
+                bonuses(d.terms()), clauses(d.terms(), d.signedIn()))).toList();
         Map<String, SlotView> bySlot = new LinkedHashMap<>();
         report.offers().forEach(open -> {
             SponsorOffer offer = open.offer();
             bySlot.computeIfAbsent(Labels.slot(offer.slot()), slot -> new SlotView(slot, new ArrayList<>()))
                     .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()),
                             SponsorView.of(offer.sponsor()), CareerMoney.pounds(offer.annualFee()), offer.seasons(),
-                            bonuses(offer), clauses(offer),
+                            bonuses(offer), clauses(offer, null),
                             !open.negotiated()));
         });
         List<String> vacant = report.vacant().stream().map(Labels::slot).toList();
@@ -116,9 +117,13 @@ public class CareerSponsorsController {
         return parts.isEmpty() ? "None" : String.join(", ", parts);
     }
 
-    private static String clauses(SponsorOffer offer) {
-        return offer.relegationCut() + "% off if relegated"
-                + (offer.releaseClause() ? "; may walk away if relegated" : "");
+    /**
+     * @param signedIn the division the deal was signed in, or {@code null} for the club's own, as an offer would be
+     */
+    private static String clauses(SponsorOffer offer, Division signedIn) {
+        String than = signedIn == null ? "the division you sign in" : signedIn.inSentence();
+        return offer.relegationCut() + "% off for each division you're below " + than
+                + (offer.releaseClause() ? "; may walk away if you're relegated below it" : "");
     }
 
     @PostMapping("/career/sponsors/accept")

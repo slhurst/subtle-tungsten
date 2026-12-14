@@ -22,7 +22,16 @@ public final class AttendanceModel {
      */
     static final double CATCHMENT_EXPONENT = 0.6;
 
-    static final double PRICE_ELASTICITY = 1.2;
+    /**
+     * The chance that someone interested in a match buys a ticket at the going price.
+     */
+    static final double BUY_AT_GOING_PRICE = 0.35;
+
+    /**
+     * How fast the chance falls as the price rises against the going one. At this figure the takings of a ground with
+     * seats to spare are greatest at the going price, so only a club that can fill its ground gains by charging more.
+     */
+    static final double PRICE_SENSITIVITY = 1 / (1 - BUY_AT_GOING_PRICE);
 
     /**
      * The most a day's crowd varies by chance, either way.
@@ -64,7 +73,8 @@ public final class AttendanceModel {
     }
 
     /**
-     * @return how many would want to come, before chance and the size of the ground
+     * @return how many would want to come, before chance and the size of the ground: the people interested in the
+     * match, each of whom pays the price with {@link #buyingChance}
      */
     public static double expectedDemand(MatchDay match) {
         if (match.washedOut()) {
@@ -74,7 +84,7 @@ public final class AttendanceModel {
                 ? 0.6 * (core(match.home()) + core(match.away()))
                 : core(match.home());
         double demand = core * formatFactor(match) * dayFactor(match) * weatherFactor(match)
-                * Math.pow((double) Math.max(1, match.ticketPrice()) / fairPrice(match), -PRICE_ELASTICITY)
+                * buyingChance(match.ticketPrice(), fairPrice(match)) / BUY_AT_GOING_PRICE
                 * (1 + 0.07 * match.rivalry());
         if (!match.neutralVenue()) {
             demand *= opponentPull(match.home(), match.away());
@@ -86,6 +96,53 @@ public final class AttendanceModel {
             demand *= 1.15;
         }
         return demand;
+    }
+
+    /**
+     * The price each would-be spectator will go to varies, spread as a logistic curve about the going one: nearly
+     * everyone interested in a match pays a little, and hardly anyone pays several times what's usual.
+     *
+     * @return the chance that one of those interested in a match buys a ticket at a price
+     */
+    public static double buyingChance(long price, long goingPrice) {
+        double odds = BUY_AT_GOING_PRICE / (1 - BUY_AT_GOING_PRICE)
+                * Math.exp(-PRICE_SENSITIVITY * ((double) Math.max(1, price) / goingPrice - 1));
+        return odds / (1 + odds);
+    }
+
+    /**
+     * @return the chance that the day sells out, given the chance in how many turn up
+     */
+    public static double sellOutChance(MatchDay match) {
+        double expected = expectedDemand(match);
+        return expected <= 0 || match.capacity() <= 0 ? 0
+                : Math.clamp((1 + NOISE - match.capacity() / expected) / (2 * NOISE), 0, 1);
+    }
+
+    /**
+     * @param perHead what each spectator is worth besides the ticket
+     * @return the price within the range that the day is expected to take the most at, the cheapest of them if level
+     */
+    public static long bestPrice(MatchDay day, long perHead, long cheapest, long dearest) {
+        long best = cheapest;
+        double most = -1;
+        for (long price = cheapest; price <= dearest; price++) {
+            double taken = Math.min(day.capacity(), expectedDemand(day.withTicketPrice(price))) * (price + perHead);
+            if (taken > most) {
+                most = taken;
+                best = price;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * @return the day of a format that prices are judged by: a Saturday T20, a Sunday one-day match, and the first day
+     * of a four-day match in midweek, between a club and one like it
+     */
+    public static MatchDay typicalDay(CompetitionFormat format, Support support, long price, int capacity) {
+        MatchDay day = MatchDay.of(format, support, support, price, capacity);
+        return format == CompetitionFormat.T20 ? day.withDay(DayOfWeek.SATURDAY, false) : day;
     }
 
     /**

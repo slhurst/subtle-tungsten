@@ -123,6 +123,11 @@ class CareerStateRoundTripTest {
         ((ObjectNode) root.get("squads")).remove("desk");
         root.remove("decided");
         ((ObjectNode) root.get("money")).remove("commerce");
+        for (JsonNode deals : root.get("money").get("sponsorships").values()) {
+            for (JsonNode deal : deals) {
+                ((ObjectNode) deal).remove("signedIn");
+            }
+        }
         for (JsonNode honour : root.get("competition").get("honours")) {
             ((ObjectNode) honour).remove("review");
         }
@@ -140,6 +145,8 @@ class CareerStateRoundTripTest {
         assertTrue(read.management().seasons().isEmpty());
         assertEquals(Desk.EMPTY, read.squads().desk());
         assertEquals(Commerce.NONE, read.money().commerce());
+        assertTrue(read.money().sponsorships().values().stream().flatMap(List::stream)
+                .allMatch(d -> d.signedIn() == null));
         assertTrue(read.decided().isEmpty());
         assertTrue(read.competition().honours().stream().allMatch(h -> h.review() == null));
         assertEquals(career.competition().honours().size(), read.competition().honours().size());

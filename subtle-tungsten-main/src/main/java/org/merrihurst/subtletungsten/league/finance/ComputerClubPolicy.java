@@ -13,8 +13,7 @@ import java.util.Optional;
  */
 public final class ComputerClubPolicy {
     static final double FULL = 0.9;
-    static final double EMPTY = 0.4;
-    static final double DEAREST = 1.5;
+    static final double DEAREST = 2;
     static final double CHEAPEST = 0.7;
 
     /**
@@ -31,18 +30,17 @@ public final class ComputerClubPolicy {
     }
 
     /**
-     * Moves the price of every format's ticket a tenth up when crowds are full and down when seats are empty, each kept
-     * within its own format's range.
+     * Charges for each format what a typical day of it is expected to take the most at: about the going price while
+     * there are seats to spare, and more where the club's following is bigger than its ground.
      *
-     * @param prices the prices charged until now
-     * @param fills  the share of seats filled on each recent home day
+     * @param capacity the ground's open seats
      */
-    public static TicketPrices ticketPrices(Division division, TicketPrices prices, List<Double> fills) {
-        TicketPrices usual = TicketPrices.usual(division);
-        double fill = fills.stream().mapToDouble(Double::doubleValue).average().orElse((FULL + EMPTY) / 2);
-        double change = fill >= FULL ? 1.1 : fill <= EMPTY ? 0.9 : 1;
-        return prices.map((format, price) -> Math.round(Math.clamp(price * change,
-                usual.price(format) * CHEAPEST, usual.price(format) * DEAREST)));
+    public static TicketPrices ticketPrices(Support support, int capacity) {
+        TicketPrices usual = TicketPrices.usual(support.division());
+        long catering = TierEconomics.of(support.division()).cateringPerHead();
+        return usual.map((format, price) -> capacity <= 0 ? price
+                : AttendanceModel.bestPrice(AttendanceModel.typicalDay(format, support, price, capacity), catering,
+                Math.round(price * CHEAPEST), Math.round(price * DEAREST)));
     }
 
     /**
