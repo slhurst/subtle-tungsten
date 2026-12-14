@@ -36,7 +36,8 @@ public class CareerTicketsController {
     /**
      * A price and its expected crowd.
      */
-    public record ProjectionView(String price, int crowd, int fill, String gate, boolean current) {
+    public record ProjectionView(String price, int buying, int crowd, int fill, int sellOut, String gate,
+                                 boolean current, boolean best) {
     }
 
     /**
@@ -46,7 +47,8 @@ public class CareerTicketsController {
      * @param sample the day its projections are for
      */
     public record FormatView(String label, String field, long price, String priceText, String usual, long cheapest,
-                             long dearest, String sample, List<ProjectionView> projections) {
+                             long dearest, long best, String bestText, int interested, String sample,
+                             List<ProjectionView> projections) {
     }
 
     /**
@@ -76,8 +78,9 @@ public class CareerTicketsController {
 
     private static FormatView format(TicketService.FormatReport format) {
         List<ProjectionView> projections = format.projections().stream()
-                .map(p -> new ProjectionView(CareerMoney.pounds(p.price()), p.crowd(), p.fillPercent(),
-                        CareerMoney.pounds(p.gate()), p.current())).toList();
+                .map(p -> new ProjectionView(CareerMoney.pounds(p.price()), p.buyingPercent(), p.crowd(),
+                        p.fillPercent(), p.sellOutPercent(), CareerMoney.pounds(p.gate()), p.current(), p.best()))
+                .toList();
         String sample = switch (format.format()) {
             case FOUR_DAY -> "the first day of a four-day match in midweek";
             case ONE_DAY -> "a Sunday one-day match";
@@ -85,7 +88,8 @@ public class CareerTicketsController {
         };
         return new FormatView(TicketService.label(format.format()), field(format.format()), format.price(),
                 CareerMoney.pounds(format.price()), CareerMoney.pounds(format.usual()), format.cheapest(),
-                format.dearest(), sample, projections);
+                format.dearest(), format.best(), CareerMoney.pounds(format.best()), format.interested(), sample,
+                projections);
     }
 
     private static String field(CompetitionFormat format) {

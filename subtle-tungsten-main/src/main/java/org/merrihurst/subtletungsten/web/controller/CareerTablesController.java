@@ -9,6 +9,8 @@ import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.finance.Cash;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -23,6 +25,7 @@ import org.springframework.web.servlet.ModelAndView;
 import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.stream.IntStream;
 
 /**
  * The season's tables, a division at a time.
@@ -64,10 +67,18 @@ public class CareerTablesController {
     }
 
     /**
+     * What a finishing position is paid at the season's end.
+     */
+    public record Prize(int position, String amount) {
+    }
+
+    /**
      * A division's table.
+     *
+     * @param promotionPrize what going up is worth on top, or null for the top division
      */
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions,
-                      List<Scoring> scoring) {
+                      List<Scoring> scoring, List<Prize> prizes, String promotionPrize) {
     }
 
     @GetMapping("/career/tables")
@@ -85,7 +96,15 @@ public class CareerTablesController {
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine)).toList();
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, career),
                 shown.label(), rows, List.of(Division.values()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS)));
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
+                prizes(shown, rows.size()), PrizeMoney.promotion(shown) == 0 ? null
+                : PrizeMoney.pounds(PrizeMoney.promotion(shown))));
+    }
+
+    static List<Prize> prizes(Division division, int clubs) {
+        return IntStream.rangeClosed(1, clubs).mapToObj(position -> new Prize(position, PrizeMoney.pounds(
+                PrizeMoney.season(division, position, clubs, false).stream().mapToLong(Cash::amount).sum())))
+                .toList();
     }
 
     static List<Scoring> scoring(PointsSystem points) {

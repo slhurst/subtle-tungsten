@@ -29,7 +29,7 @@ class FinanceSerialisationTest {
         assertSurvives(finances);
         assertSurvives(new Popularity(61.5));
         assertSurvives(Sponsorship.of(new SponsorOffer(new SponsorSlot(SlotType.STAND_NAME, "North"),
-                "Larchholt Cider", 2, 10, 1, 1, 10, true), 1900));
+                "Larchholt Cider", 2, 10, 1, 1, 10, true), 1900, Division.TWO));
         assertSurvives(Stadium.of(TypicalSeason.ground(Division.ONE))
                 .start(BuildingProject.extendStand("North", 100)));
     }

@@ -63,7 +63,7 @@ class FinanceEngineTest {
         SponsorOffer offer = new SponsorOffer(new SponsorSlot(SlotType.KIT, null), "Wrenfold Mills", 1, 52_000, 0,
                 0, 20, false);
         ClubFinances after = FinanceEngine.settle(ClubFinances.opening(1, 0), week(1)
-                .withSponsorships(List.of(Sponsorship.of(offer, 1900), Sponsorship.of(offer, 1950)))
+                .withSponsorships(List.of(Sponsorship.of(offer, 1900, Division.TWO), Sponsorship.of(offer, 1950, Division.TWO)))
                 .withOther(List.of(new Cash(LedgerCategory.TRANSFER_FEE_IN, 5_000, "A. Player"),
                         new Cash(LedgerCategory.TRANSFER_FEE_OUT, 2_000, "B. Player")))).finances();
         assertEquals(1_000, after.ledger().total(1900, LedgerCategory.SPONSORSHIP));
@@ -135,6 +135,16 @@ class FinanceEngineTest {
         assertEquals(0, parachute.annual(1900, Division.ONE));
         ClubFinances paid = FinanceEngine.settle(finances, week(1)).finances();
         assertTrue(paid.ledger().total(1900, LedgerCategory.PARACHUTE) > 0);
+    }
+
+    @Test
+    void championsAndPromotedClubsWinPrizesOnTopOfMerit() {
+        assertEquals(List.of(LedgerCategory.MERIT, LedgerCategory.PRIZE, LedgerCategory.PRIZE),
+                PrizeMoney.season(Division.TWO, 1, 12, true).stream().map(Cash::category).toList());
+        assertEquals(List.of(), PrizeMoney.season(Division.ONE, 12, 12, false));
+        for (Division division : Division.values()) {
+            assertTrue(PrizeMoney.champions(division) > PrizeMoney.promotion(division));
+        }
     }
 
     @Test

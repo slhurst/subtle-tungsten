@@ -20,6 +20,7 @@
                     {{#latest}} <a class="btn btn-primary btn-sm ms-2" href="/career">On to the next season</a>{{/latest}}
                 </p>
                 {{#yours}}<p class="lead" id="yourSeason">{{yours}}</p>{{/yours}}
+                {{#prizes}}<p id="yourPrizes">Prize money: {{prizes}}.</p>{{/prizes}}
                 {{#cupWinner}}<p>The Challenge Cup was won by <strong>{{cupWinner}}</strong>.</p>{{/cupWinner}}
                 {{#awards}}{{#-first}}<h2 class="h5">Awards</h2><ul>{{/-first}}<li><strong>{{title}}:</strong> {{player}}{{#club}} ({{club}}){{/club}}, {{figure}}</li>{{#-last}}</ul>{{/-last}}{{/awards}}
             </div>

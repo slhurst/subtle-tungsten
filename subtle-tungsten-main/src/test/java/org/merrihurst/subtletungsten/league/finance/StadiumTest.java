@@ -90,20 +90,15 @@ class StadiumTest {
     }
 
     @Test
-    void computerClubsPriceToTheirCrowds() {
-        // Division Two's tickets usually cost 15 for a day of four-day cricket and 20 for limited overs
+    void computerClubsChargeMoreOnlyWhenTheirFollowingOutgrowsTheirGround() {
+        Support club = new Support(1_000_000, Popularity.ORDINARY, Division.TWO);
         TicketPrices usual = TicketPrices.usual(Division.TWO);
-        assertEquals(new TicketPrices(15, 20, 20), usual);
-        assertEquals(new TicketPrices(17, 22, 22), ComputerClubPolicy.ticketPrices(Division.TWO, usual,
-                List.of(1.0, 0.95)));
-        assertEquals(new TicketPrices(14, 18, 18), ComputerClubPolicy.ticketPrices(Division.TWO, usual,
-                List.of(0.2)));
-        assertEquals(usual, ComputerClubPolicy.ticketPrices(Division.TWO, usual, List.of()));
-        // Each format is kept within its own range
-        assertEquals(new TicketPrices(23, 30, 30), ComputerClubPolicy.ticketPrices(Division.TWO,
-                new TicketPrices(30, 30, 30), List.of(1.0)));
-        assertEquals(new TicketPrices(11, 14, 14), ComputerClubPolicy.ticketPrices(Division.TWO,
-                new TicketPrices(10, 14, 14), List.of(0.1)));
+        TicketPrices roomy = ComputerClubPolicy.ticketPrices(club, 100_000);
+        TicketPrices small = ComputerClubPolicy.ticketPrices(club, 4_000);
+        assertTrue(roomy.t20() <= usual.t20() && roomy.t20() >= usual.t20() - 3, roomy.toString());
+        assertTrue(small.t20() > usual.t20(), small.toString());
+        assertTrue(small.t20() <= 2 * usual.t20(), small.toString());
+        assertEquals(usual, ComputerClubPolicy.ticketPrices(club, 0));
     }
 
     @Test

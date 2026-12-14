@@ -65,10 +65,10 @@ class SquadDeskTest {
         assertTrue(chosen.squad().size() >= 15);
         assertEquals(chosen.xi(), chosen.squad().subList(0, 11));
 
-        Selection used = new UserClubChoices(new ComputerChoices()).selection(picked, 18, fixture, roster);
+        Selection used = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(picked, 18, fixture, roster);
         assertEquals(reversed, used.xi());
         // Nobody picked, the selectors do
-        assertEquals(suggested, new UserClubChoices(new ComputerChoices()).selection(career, 18, fixture, roster));
+        assertEquals(suggested, new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(career, 18, fixture, roster));
     }
 
     @Test
@@ -123,7 +123,7 @@ class SquadDeskTest {
                 "the user is told why their side was dropped");
         assertTrue(DESK.lapsed(picked, fixture, DESK.candidates(picked, fixture)).isEmpty());
         assertTrue(DESK.lapsed(career, fixture, DESK.candidates(career, fixture)).isEmpty());
-        Selection fallback = new UserClubChoices(new ComputerChoices()).selection(later, 18, fixture,
+        Selection fallback = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(later, 18, fixture,
                 DESK.candidates(later, fixture));
         assertFalse(fallback.xi().contains(hurt));
     }

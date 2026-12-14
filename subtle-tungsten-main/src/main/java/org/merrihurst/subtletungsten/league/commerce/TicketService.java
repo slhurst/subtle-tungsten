@@ -6,16 +6,17 @@ import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.Support;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
-import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -40,20 +41,26 @@ public class TicketService {
     /**
      * What a price would draw to a day of one format against a club like the home side.
      *
-     * @param crowd the expected crowd
-     * @param gate  the crowd's tickets, before catering and boxes
+     * @param buyingPercent the chance that someone interested buys at this price
+     * @param crowd         the expected crowd
+     * @param sellOutPercent the chance of selling out
+     * @param gate          the crowd's tickets, before catering and boxes
+     * @param best          whether it's the price expected to take the most
      */
-    public record Projection(long price, int crowd, int fillPercent, long gate, boolean current) {
+    public record Projection(long price, int buyingPercent, int crowd, int fillPercent, int sellOutPercent, long gate,
+                             boolean current, boolean best) {
     }
 
     /**
      * One format's price.
      *
      * @param usual       what a club at this level ordinarily charges for it
+     * @param best        the price expected to take the most, counting what a spectator spends on catering
+     * @param interested  how many would think of coming
      * @param projections the prices worth considering, cheapest first
      */
-    public record FormatReport(CompetitionFormat format, long price, long usual, long cheapest, long dearest,
-                               List<Projection> projections) {
+    public record FormatReport(CompetitionFormat format, long price, long usual, long cheapest, long dearest, long best,
+                               int interested, List<Projection> projections) {
     }
 
     /**
@@ -84,31 +91,29 @@ public class TicketService {
 
     private static FormatReport formatReport(CompetitionFormat format, long price, long usual, Support support,
                                              int capacity) {
-        List<Long> prices = new ArrayList<>();
+        long catering = TierEconomics.of(support.division()).cateringPerHead();
+        MatchDay day = AttendanceModel.typicalDay(format, support, price, capacity);
+        long best = capacity == 0 ? usual
+                : AttendanceModel.bestPrice(day, catering, cheapest(usual), dearest(usual));
+        TreeSet<Long> prices = new TreeSet<>(List.of(price, best));
         for (double step : STEPS) {
-            long candidate = Math.round(usual * step);
-            if (candidate != price && !prices.contains(candidate)) {
-                prices.add(candidate);
-            }
+            prices.add(Math.round(usual * step));
         }
-        prices.add(price);
-        prices.sort(Long::compare);
         List<Projection> projections = prices.stream().map(p -> {
-            int crowd = (int) Math.min(capacity, Math.round(AttendanceModel.expectedDemand(
-                    sample(format, support, p, capacity))));
-            return new Projection(p, crowd, capacity == 0 ? 0 : (int) Math.round(100.0 * crowd / capacity),
-                    crowd * p, p == price);
+            MatchDay at = day.withTicketPrice(p);
+            int crowd = (int) Math.min(capacity, Math.round(AttendanceModel.expectedDemand(at)));
+            return new Projection(p, percent(AttendanceModel.buyingChance(p, AttendanceModel.fairPrice(at))), crowd,
+                    capacity == 0 ? 0 : percent((double) crowd / capacity),
+                    percent(AttendanceModel.sellOutChance(at)), crowd * p, p == price, p == best);
         }).toList();
-        return new FormatReport(format, price, usual, cheapest(usual), dearest(usual), projections);
+        MatchDay going = day.withTicketPrice(AttendanceModel.fairPrice(day));
+        int interested = (int) Math.round(AttendanceModel.expectedDemand(going)
+                / AttendanceModel.buyingChance(going.ticketPrice(), going.ticketPrice()));
+        return new FormatReport(format, price, usual, cheapest(usual), dearest(usual), best, interested, projections);
     }
 
-    /**
-     * @return the day each format's projections are for: a Saturday T20, a Sunday one-day match, and the first day of
-     * a four-day match in midweek
-     */
-    static MatchDay sample(CompetitionFormat format, Support support, long price, int capacity) {
-        MatchDay day = MatchDay.of(format, support, support, price, capacity);
-        return format == CompetitionFormat.T20 ? day.withDay(DayOfWeek.SATURDAY, false) : day;
+    private static int percent(double share) {
+        return (int) Math.round(100 * share);
     }
 
     /**
