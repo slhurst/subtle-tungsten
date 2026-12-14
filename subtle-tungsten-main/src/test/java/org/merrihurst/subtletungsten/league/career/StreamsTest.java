@@ -32,4 +32,13 @@ class StreamsTest {
         assertEquals(world.nextLong(), Streams.of(1, Purpose.WORLD, 2027, 0).nextLong());
         assertEquals(Purpose.WORLD, Purpose.values()[0]);
     }
+
+    @Test
+    void eachFixtureHasAStreamOfItsOwn() {
+        long first = Streams.of(7, Purpose.INJURIES, 2027, 3, 5L).nextLong();
+        assertEquals(first, Streams.of(7, Purpose.INJURIES, 2027, 3, 5L).nextLong());
+        assertNotEquals(first, Streams.of(7, Purpose.INJURIES, 2027, 3, 6L).nextLong());
+        assertNotEquals(first, Streams.of(7, Purpose.INJURIES, 2027, 4, 5L).nextLong());
+        assertNotEquals(first, Streams.of(7, Purpose.INJURIES, 2027, 3, 5).nextLong());
+    }
 }
