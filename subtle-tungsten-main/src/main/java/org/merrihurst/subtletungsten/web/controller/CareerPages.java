@@ -64,7 +64,9 @@ final class CareerPages {
     /**
      * A page for the career's own pages: the client, their career and the model's menu.
      *
-     * @param career empty if the client has none, in which case the page redirects to {@link #START}
+     * @param othersPending whether results were still being played before the career was read. A page that may start
+     *                      them being played after that, as the hub does, asks again
+     * @param career        empty if the client has none, in which case the page redirects to {@link #START}
      */
     record Visit(UUID clientId, boolean othersPending, Optional<Career> career) {
     }
