@@ -1,5 +1,9 @@
 # Plan: the same rain for played and simulated matches, with revised targets
 
+All of it is in. What differs from the plan below: the existing bowling allowance never strands a side after a cut, so
+it's unchanged; rain that doesn't end a fixture stops it with a chance of 6% under cloud and 20% under overcast; and
+players hurt in a washed-out first attempt can still bowl on the reserve day.
+
 ## Goal
 
 Today only `FixtureSimulator` can cut a limited-overs match short or wash it out (`LimitedOversRain`), and it decides
