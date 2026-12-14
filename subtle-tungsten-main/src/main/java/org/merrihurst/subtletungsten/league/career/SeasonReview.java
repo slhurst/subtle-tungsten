@@ -12,12 +12,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
@@ -31,7 +30,7 @@ import java.util.function.ToIntFunction;
  * @param awards  the awards, in the order they are shown
  * @param leaders each division's leaders in the division's order, then the cup's; empty for a season reviewed before
  *                they were kept
- * @param retirements those who gave the game up in the winter after it: all of the user's club's, then the most
+ * @param retirements those who gave the game up in the winter after it: all of the club's the user managed, then the most
  *                distinguished of the rest; empty for a season reviewed before they were kept
  */
 public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
@@ -114,15 +113,11 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
      *
      * @param start   the career as the season ended, when those retiring still had their clubs
      * @param retired those retiring, at the ages they retired at
-     * @param after   the career after the winter, whose user may have moved clubs
      */
-    static List<Retirement> retirements(Career start, List<LeaguePlayer> retired, Career after) {
+    static List<Retirement> retirements(Career start, List<LeaguePlayer> retired) {
         Map<Integer, Integer> clubOf = new HashMap<>();
         start.market().contracts().forEach(c -> clubOf.put(c.playerId(), c.clubId()));
-        // Both, for a user who moved over the winter: those they've left behind and those they've come to
-        Set<Integer> yours = new HashSet<>();
-        start.userClub().ifPresent(yours::add);
-        after.userClub().ifPresent(yours::add);
+        OptionalInt yours = start.userClub();
         List<Retirement> own = new ArrayList<>();
         List<Retirement> others = new ArrayList<>();
         for (LeaguePlayer player : retired) {
@@ -130,7 +125,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
             int club = clubOf.getOrDefault(player.id(), 0);
             Retirement retirement = new Retirement(player.player().name(), player.age(), club, line.matches(),
                     line.runs(), line.wickets());
-            if (yours.contains(club)) {
+            if (yours.isPresent() && yours.getAsInt() == club) {
                 own.add(retirement);
             } else if (line.matches() > 0) {
                 others.add(retirement);

@@ -182,7 +182,7 @@ final class Rollover {
         career = winterBuilding(career);
         Developed developed = develop(career, clubs);
         Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
-                review.withRetirements(SeasonReview.retirements(start, developed.retired(), developed.career())));
+                review.withRetirements(SeasonReview.retirements(start, developed.retired())));
         career = developed.career();
         career = Groundspeople.winter(career, news);
         career = contracts(career, news);
@@ -404,6 +404,7 @@ final class Rollover {
             boolean fullTime = contract != null && contract.fullTime();
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, random);
+            // Contracts haven't run out yet, so this is whether they had a club when the season ended
             if (Development.retires(older, contract != null, random)) {
                 retired.add(player.id());
                 gone.add(older);
