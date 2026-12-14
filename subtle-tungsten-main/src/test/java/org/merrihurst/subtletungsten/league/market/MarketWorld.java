@@ -81,7 +81,7 @@ class MarketWorld {
             }
         }
         for (int i = 0; i < 150; i++) {
-            Role role = Role.values()[i % 4];
+            Role role = List.of(Role.KEEPER, Role.BATTER, Role.PACE, Role.SPIN).get(i % 4);
             world.freeAgent(role, 40 + random.nextInt(35), 17 + random.nextInt(18));
         }
         return world;

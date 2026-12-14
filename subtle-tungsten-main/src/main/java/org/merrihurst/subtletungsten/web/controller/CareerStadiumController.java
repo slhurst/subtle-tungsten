@@ -8,6 +8,8 @@ import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.commerce.StadiumService;
+import org.merrihurst.subtletungsten.league.finance.BankLoan;
+import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
@@ -57,7 +59,7 @@ public class CareerStadiumController {
     public record WorkView(String what, int weeksLeft) {
     }
 
-    public record OptionView(String key, String label, String cost, int weeks) {
+    public record OptionView(String key, String label, String cost, int weeks, String interest) {
     }
 
     public record NeedView(String what, String have, String need, boolean met) {
@@ -82,7 +84,7 @@ public class CareerStadiumController {
      */
     record StadiumPage(CareerMoney.Menu menu, String ground, String capacity, String open, boolean someClosed,
                 boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
-                boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String balance,
+                boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String loanRate, String balance,
                 String borrowing, boolean embargoed, HeadView head, boolean hasHead,
                 List<CandidateView> groundspeople, int mostSeasons, int severanceShare,
                 List<StandingView> standing) {
@@ -121,8 +123,9 @@ public class CareerStadiumController {
                 report.target().label(), report.needs().stream()
                         .map(n -> new NeedView(n.what(), n.have(), n.need(), n.met())).toList(),
                 report.options().stream().map(o -> new OptionView(o.key(), o.label(), CareerMoney.pounds(o.cost()),
-                        o.weeks())).toList(),
-                CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
+                        o.weeks(), CareerMoney.pounds(BankLoan.of(o.cost(), BuildingPlan.LOAN_YEARS).interestToCome())))
+                        .toList(),
+                CareerMoney.percent(BankLoan.ANNUAL_RATE), CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
                 report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS,
                 MarketRules.SEVERANCE_SHARE, Arrays.stream(CompetitionFormat.values())
                         .map(f -> new StandingView(f.name(), TicketService.label(f),

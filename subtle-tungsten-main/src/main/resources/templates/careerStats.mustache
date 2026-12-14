@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Stats · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <p class="d-flex flex-wrap gap-2 mb-0">
+            {{#formats}}<a class="btn btn-sm text-capitalize {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="{{href}}">{{label}}</a>{{/formats}}
+        </p>
+        {{#clubName}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{{clubName}} in {{season}}</h1>
+                <p class="small text-body-secondary">League and cup matches played for the club this season.</p>
+                {{^anyBatters}}<p class="mb-0">No matches played yet.</p>{{/anyBatters}}
+                {{#anyBatters}}
+                <h2 class="h6">Batting</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="batting">
+                        <thead>
+                        <tr><th>Player</th><th class="text-end">M</th><th class="text-end">Inns</th><th class="text-end">NO</th><th class="text-end">Runs</th><th class="text-end">HS</th><th class="text-end">Ave</th><th class="text-end">SR</th><th class="text-end">Ct</th><th class="text-end">St</th></tr>
+                        </thead>
+                        <tbody>
+                        {{#batters}}
+                        <tr><td class="text-nowrap">{{#linked}}<a href="/career/squad/player?id={{id}}">{{name}}</a>{{/linked}}{{^linked}}{{name}}{{/linked}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{innings}}</td><td class="text-end">{{notOuts}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{highScore}}</td><td class="text-end">{{average}}</td><td class="text-end">{{strikeRate}}</td><td class="text-end">{{catches}}</td><td class="text-end">{{stumpings}}</td></tr>
+                        {{/batters}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/anyBatters}}
+                {{#anyBowlers}}
+                <h2 class="h6 mt-3">Bowling</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" id="bowling">
+                        <thead>
+                        <tr><th>Player</th><th class="text-end">M</th><th class="text-end">Overs</th><th class="text-end">Runs</th><th class="text-end">Wkts</th><th class="text-end">Ave</th><th class="text-end">Econ</th><th class="text-end">Best</th></tr>
+                        </thead>
+                        <tbody>
+                        {{#bowlers}}
+                        <tr><td class="text-nowrap">{{#linked}}<a href="/career/squad/player?id={{id}}">{{name}}</a>{{/linked}}{{^linked}}{{name}}{{/linked}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{overs}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{wickets}}</td><td class="text-end">{{average}}</td><td class="text-end">{{economy}}</td><td class="text-end">{{best}}</td></tr>
+                        {{/bowlers}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/anyBowlers}}
+            </div>
+        </section>
+        {{/clubName}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">{{competition}} leaders, {{season}}</h2>
+                <p class="d-flex flex-wrap gap-2">
+                    {{#competitions}}<a class="btn btn-sm {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="{{href}}">{{label}}</a>{{/competitions}}
+                </p>
+                <div class="row row-cols-1 row-cols-md-2 g-3" id="leaders">
+                    {{#boards}}
+                    <div class="col">
+                        <h3 class="h6">{{title}}</h3>
+                        {{#empty}}<p class="text-body-secondary mb-0">Nobody yet.</p>{{/empty}}
+                        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                            <tbody>
+                            {{#leaders}}
+                            <tr{{#mine}} class="table-active fw-semibold"{{/mine}}><td>{{name}} <span class="small text-body-secondary">{{club}}, {{matches}} M</span></td><td class="text-end">{{value}}</td></tr>
+                            {{/leaders}}
+                            </tbody>
+                        </table></div>
+                    </div>
+                    {{/boards}}
+                </div>
+                <p class="small text-body-secondary mt-3 mb-0">To be ranked: batting average, {{inningsNeeded}} innings and at least one dismissal; strike rate, {{ballsFacedNeeded}} balls faced; bowling average, {{wicketsNeeded}} wickets; economy, {{ballsBowledNeeded}} balls bowled.</p>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -66,9 +66,12 @@ class ClubPagesTest {
 
         String squad = get("/career/squad");
         assertTrue(squad.contains("Injury risk") && squad.contains("Wage bill"), squad);
+        assertTrue(squad.contains("title=\"Batting rating\"") && squad.contains("title=\"Bowling rating\""),
+                "the two disciplines are shown apart");
         String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
         String page = get(player);
         assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
+        assertTrue(page.contains(">Role</dt>"), page);
         assertTrue(page.contains("in severance"), "the cost of a release is shown before it's made");
         assertEquals(404, send(request("/career/squad/player?id=999999")).statusCode());
         String id = first(player, "id=(\\d+)");
@@ -97,20 +100,22 @@ class ClubPagesTest {
                 .matcher(next).find(), "the hub names the players whose contracts run out");
         String fixture = first(next, "pick\\?fixtureId=(\\d+)");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
-        assertTrue(pick.contains("selectors would pick"), pick);
+        assertTrue(pick.contains("The selectors are picking") && pick.contains("id=\"pickMyself\""), pick);
+        assertFalse(pick.contains("name=\"slot_") || pick.contains("id=\"savePick\""),
+                "there is nothing to fill in while the selectors pick");
         assertTrue(pick.contains("id=\"pitchReport\">A ") && pick.contains("id=\"weatherReport\">Forecast: "),
                 "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
         assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body()
-                .contains("This is your pick"));
+                .contains("You are picking"));
         String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();
         assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&slot_1=x").statusCode());
         assertEquals(404, send(request("/career/squad/pick?fixtureId=" + ("1".equals(fixture) ? "2" : "1"))).statusCode());
         assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=clear").body()
-                .contains("selectors would pick"));
+                .contains("The selectors are picking"));
         assertTrue(post("/career/play", "fixtureId=" + fixture).statusCode() == 200);
 
         // The market
@@ -133,6 +138,8 @@ class ClubPagesTest {
         assertEquals(400, send(request("/career/market?interest=NOPE")).statusCode());
         assertTrue(get("/career/market?q=a&role=PACE&maxAge=30&search=1").contains("Players found"));
         assertEquals(400, send(request("/career/market?role=NOPE")).statusCode());
+        assertTrue(market.contains("value=\"TRUE_ALL_ROUNDER\">All-rounder") && market.contains("Batting all-rounder")
+                && market.contains("Bowling all-rounder"), "all-rounders can be searched for");
         String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");
         String offer = get(agent);
         assertTrue(offer.contains("Sign him"), offer);
