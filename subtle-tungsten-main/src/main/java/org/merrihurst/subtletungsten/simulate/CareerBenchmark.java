@@ -14,7 +14,8 @@ import java.util.OptionalInt;
  * cricket, which {@link FixtureBenchmark} times by itself. Run it with {@code [seasons [seed]]}; it defaults to 3
  * seasons.
  * <p>
- * It prints how long founding the career took, then each season: its weeks, the fixtures played and the time. A week's
+ * It prints how long founding the career took, then each season: its ticks, the fixtures played and the time. Nothing
+ * is warmed up, so the first season is slower than the rest by the time the JIT takes. A week's
  * fixtures are played in parallel, so the time is the clock's; run it with
  * {@code -Djava.util.concurrent.ForkJoinPool.common.parallelism=0} to play them on one thread, when a profile's shares
  * are shares of the time. The checksum is of every fixture's result in the order played, so a change that is only
@@ -24,6 +25,7 @@ public final class CareerBenchmark {
 
     private static final int DEFAULT_SEASONS = 3;
     private static final long DEFAULT_SEED = 1000;
+    /** The club the career is founded at, by its id in {@code clubs.sql}, which never changes. */
     private static final int KENT = 18;
 
     private CareerBenchmark() {
@@ -38,7 +40,7 @@ public final class CareerBenchmark {
         CareerEngine engine = EconomyRunner.engine();
         long start = System.nanoTime();
         Career career = engine.found("Benchmark", OptionalInt.of(KENT), seed);
-        System.out.printf(Locale.ROOT, "founding %38.2f s%n", seconds(start));
+        System.out.printf(Locale.ROOT, "founding: %.2f s%n", seconds(start));
         System.out.printf("%-8s %6s %9s %9s %12s  %s%n", "season", "ticks", "fixtures", "seconds", "ms/fixture",
                 "checksum");
         int checksum = 0;
@@ -50,13 +52,15 @@ public final class CareerBenchmark {
             while (career.season() == season) {
                 Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
                 career = advance.career();
-                if (advance.decision() instanceof Decision.OwnFixture own) {
-                    career = engine.simulateOwn(career, own.fixture().id());
-                }
+                // A tick that rolls the season over is the last of the season it began in
                 ticks++;
                 for (Advance.Result result : advance.played()) {
                     fixtures++;
                     checksum = 31 * checksum + result.result().summary().hashCode();
+                }
+                if (advance.decision() instanceof Decision.OwnFixture own) {
+                    // Its result is among those of the tick that carries the week on, so it's counted then
+                    career = engine.simulateOwn(career, own.fixture().id());
                 }
             }
             double took = seconds(seasonStart);

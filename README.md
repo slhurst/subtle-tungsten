@@ -56,7 +56,7 @@ time on one thread, and prints a checksum of their results, which a change meant
 
 To time a whole career instead, run `org.merrihurst.subtletungsten.simulate.CareerBenchmark` with `[seasons [seed]]`
 (default 3 seasons). It plays a career headless, as the economy runner does, and prints how long founding it and each
-season took, with a checksum of every result.
+season took, with a checksum of every result. Nothing is warmed up, so the first season is the slowest.
 
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
