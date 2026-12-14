@@ -74,7 +74,7 @@ public class SquadController {
      */
     public record Figures(String label, int matches, int innings, int notOuts, int runs, int highScore,
                           String average, String strikeRate, String overs, int runsConceded, int wickets,
-                          String bowlingAverage, int bestWickets, String economy, int catches, int stumpings) {
+                          String bowlingAverage, String best, String economy, int catches, int stumpings) {
     }
 
     /**
@@ -256,7 +256,7 @@ public class SquadController {
     private static Figures figures(String label, CareerLine l) {
         return new Figures(label, l.matches(), l.innings(), l.innings() - l.dismissals(), l.runs(), l.highScore(),
                 number(l.battingAverage()), number(l.strikeRate()), l.ballsBowled() / 6 + "." + l.ballsBowled() % 6,
-                l.runsConceded(), l.wickets(), number(l.bowlingAverage()), l.bestWickets(), number(l.economy()),
+                l.runsConceded(), l.wickets(), number(l.bowlingAverage()), l.bestFigures(), number(l.economy()),
                 l.catches(), l.stumpings());
     }
 
