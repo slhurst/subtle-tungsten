@@ -146,13 +146,11 @@ public final class DeclarationRule {
         int elapsedBefore = match.oversElapsed();
         int oversLeftBefore = match.maxOversForNextInnings();
         double scheduled = elapsedBefore + oversLeftBefore;
+        RunsSoFar scored = new RunsSoFar();
         return overs -> {
-            int runs = runs(overs);
+            int runs = scored.in(overs);
             // The captain knows the time the weather has cost so far, but not what's to come
-            int elapsed = elapsedBefore;
-            for (int over = 0; over < overs.size(); over++) {
-                elapsed = Stoppage.playResumes(match.weather().stoppages(), elapsed + 1);
-            }
+            int elapsed = Stoppage.elapsedAfter(match.weather().stoppages(), elapsedBefore, overs.size());
             return shouldDeclare(match.type(), new Situation(inningsOfMatch, runs, leadBefore + runs,
                     oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled));
         };
@@ -167,21 +165,38 @@ public final class DeclarationRule {
             return _ -> false;
         }
         int scheduled = type.getDays() * type.getOversPerDay();
+        RunsSoFar scored = new RunsSoFar();
         return overs -> {
-            int runs = runs(overs);
+            int runs = scored.in(overs);
             return shouldDeclare(type, new Situation(1, runs, runs, scheduled - overs.size(),
                     (double) overs.size() / scheduled));
         };
     }
 
-    private static int runs(ImmutableList<Over> overs) {
-        // Not a stream, as this is asked after every over of an innings that could be declared
-        int runs = 0;
-        for (Over over : overs) {
-            for (BallResult ball : over.ballResults()) {
-                runs += ball.runs();
+    /**
+     * The runs of the innings a rule is asked about, kept from one over to the next: the rule is asked after every
+     * over, and adding up every ball of the innings each time made a long one cost the square of its length. A rule is
+     * made for one innings, whose overs only ever have more added and never change once bowled, and shown anything
+     * else this starts again. It isn't safe to share between threads, and an innings is only added to under its lock.
+     */
+    private static final class RunsSoFar {
+        private int counted;
+        private Over lastCounted;
+        private int runs;
+
+        int in(ImmutableList<Over> overs) {
+            // The same overs with more added: the last one counted is still in its place
+            if (overs.size() < counted || (counted > 0 && overs.get(counted - 1) != lastCounted)) {
+                counted = 0;
+                runs = 0;
             }
+            while (counted < overs.size()) {
+                lastCounted = overs.get(counted++);
+                for (BallResult ball : lastCounted.ballResults()) {
+                    runs += ball.runs();
+                }
+            }
+            return runs;
         }
-        return runs;
     }
 }

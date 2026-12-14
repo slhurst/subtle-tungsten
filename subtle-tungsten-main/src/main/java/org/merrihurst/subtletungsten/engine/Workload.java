@@ -335,11 +335,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
      * @return how much of the match's time has gone, in overs, counting any the weather has cost during the innings
      */
     int elapsedAfter(int oversBowled) {
-        int elapsed = startElapsed;
-        for (int over = 0; over < oversBowled; over++) {
-            elapsed = Stoppage.playResumes(stoppages, elapsed + 1);
-        }
-        return elapsed;
+        return Stoppage.elapsedAfter(stoppages, startElapsed, oversBowled);
     }
 
     /**
@@ -355,12 +351,26 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         }
         int elapsed = startElapsed;
         int latest = 0;
-        for (int over = 1; over <= oversBowled; over++) {
-            int resumes = Stoppage.playResumes(stoppages, elapsed + 1);
-            if (resumes > elapsed + 1 || resumes / oversPerSession > elapsed / oversPerSession) {
-                latest = over;
+        int over = 0;
+        while (over < oversBowled) {
+            // Overs no stoppage could touch are taken together, as this is asked before every over of an innings: the
+            // only breaks among them are the ends of sessions, of which the last is the one that counts
+            int quiet = Math.min(oversBowled - over, Stoppage.quietOvers(stoppages, elapsed));
+            if (quiet > 0) {
+                int lastSessionEnd = (elapsed + quiet) / oversPerSession * oversPerSession;
+                if (lastSessionEnd > elapsed) {
+                    latest = over + lastSessionEnd - elapsed;
+                }
+                elapsed += quiet;
+                over += quiet;
+            } else {
+                int resumes = Stoppage.playResumes(stoppages, elapsed + 1);
+                over++;
+                if (resumes > elapsed + 1 || resumes / oversPerSession > elapsed / oversPerSession) {
+                    latest = over;
+                }
+                elapsed = resumes;
             }
-            elapsed = resumes;
         }
         return latest;
     }

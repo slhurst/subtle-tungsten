@@ -147,13 +147,21 @@ final class Scoring {
         Map<Player, int[]> bowling = new LinkedHashMap<>(); // balls, runs, wickets
         Set<Player> dismissed = new HashSet<>();
         int balls = 0;
+        Player facing = null;
+        int[] batter = null;
+        Player backingUp = null;
         for (Over over : oversOf(innings)) {
             int[] bowler = bowling.computeIfAbsent(over.bowler(), _ -> new int[3]);
             balls += over.legalBalls();
             for (BallResult ball : over.ballResults()) {
-                int[] batter = batting.computeIfAbsent(ball.batter(), _ -> new int[2]);
-                if (ball.nonStriker() != null) {
-                    batting.computeIfAbsent(ball.nonStriker(), _ -> new int[2]);
+                // The same pair bat ball after ball, so each is only looked up when it isn't who it was last ball
+                if (batter == null || ball.batter() != facing) {
+                    facing = ball.batter();
+                    batter = batting.computeIfAbsent(facing, _ -> new int[2]);
+                }
+                if (ball.nonStriker() != null && ball.nonStriker() != backingUp) {
+                    backingUp = ball.nonStriker();
+                    batting.computeIfAbsent(backingUp, _ -> new int[2]);
                 }
                 batter[0] += ball.batterRuns();
                 batter[1] += ball.faced() ? 1 : 0;
@@ -195,31 +203,43 @@ final class Scoring {
      * Adds an innings to the tallies of whichever of its players have one.
      */
     private static void count(Innings innings, Map<Player, Tally> tallies) {
-        Map<Player, Integer> scores = new HashMap<>();
+        // Everyone who batted, with their runs
+        Map<Player, int[]> scores = new HashMap<>();
         Map<Player, Integer> wicketsTaken = new HashMap<>();
         Map<Player, Integer> conceded = new HashMap<>();
         Set<Player> dismissed = new HashSet<>();
+        // The same pair bat ball after ball, so each is only looked up when it isn't who it was last ball
+        Player facing = null;
+        int[] score = null;
+        Tally batter = null;
+        Player backingUp = null;
         for (Over over : oversOf(innings)) {
             Tally bowler = tallies.get(over.bowler());
+            int concededInOver = 0;
             for (BallResult ball : over.ballResults()) {
-                scores.merge(ball.batter(), ball.batterRuns(), Integer::sum);
-                if (ball.nonStriker() != null) {
-                    scores.merge(ball.nonStriker(), 0, Integer::sum);
+                if (score == null || ball.batter() != facing) {
+                    facing = ball.batter();
+                    score = scores.computeIfAbsent(facing, _ -> new int[1]);
+                    batter = tallies.get(facing);
                 }
-                Tally batter = tallies.get(ball.batter());
+                score[0] += ball.batterRuns();
+                if (ball.nonStriker() != null && ball.nonStriker() != backingUp) {
+                    backingUp = ball.nonStriker();
+                    scores.computeIfAbsent(backingUp, _ -> new int[1]);
+                }
                 if (batter != null && ball.faced()) {
                     batter.ballsFaced++;
                 }
                 if (bowler != null) {
                     bowler.ballsBowled += ball.isLegal() ? 1 : 0;
                     bowler.runsConceded += ball.bowlerRuns();
-                    conceded.merge(over.bowler(), ball.bowlerRuns(), Integer::sum);
+                    concededInOver += ball.bowlerRuns();
                 }
                 if (!ball.wicket()) {
                     continue;
                 }
                 dismissed.add(ball.dismissed());
-                scores.merge(ball.dismissed(), 0, Integer::sum);
+                scores.computeIfAbsent(ball.dismissed(), _ -> new int[1]);
                 if (bowler != null && ball.wicketType() != null && ball.wicketType().bowlerCredit) {
                     wicketsTaken.merge(over.bowler(), 1, Integer::sum);
                 }
@@ -230,14 +250,17 @@ final class Scoring {
                     fielder.stumpings++;
                 }
             }
+            if (bowler != null && !over.ballResults().isEmpty()) {
+                conceded.merge(over.bowler(), concededInOver, Integer::sum);
+            }
         }
         scores.forEach((player, runs) -> {
             Tally tally = tallies.get(player);
             if (tally != null) {
                 tally.innings++;
                 tally.dismissals += dismissed.contains(player) ? 1 : 0;
-                tally.runs += runs;
-                tally.highScore = Math.max(tally.highScore, runs);
+                tally.runs += runs[0];
+                tally.highScore = Math.max(tally.highScore, runs[0]);
             }
         });
         wicketsTaken.forEach((player, wickets) -> {

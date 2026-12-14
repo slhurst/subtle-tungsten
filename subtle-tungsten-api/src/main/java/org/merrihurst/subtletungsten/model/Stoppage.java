@@ -63,4 +63,43 @@ public record Stoppage(Cause cause, int from, int overs) {
         }
         return resumes;
     }
+
+    /**
+     * @param stoppages in the order they come, not overlapping
+     * @return how many overs can be bowled from {@code elapsed} before any stoppage that hasn't ended could hold one
+     * up: those that end before the next stoppage starts. Each of them only moves the time on by one, so whoever
+     * follows a match's time can take them in one step
+     */
+    public static int quietOvers(List<Stoppage> stoppages, int elapsed) {
+        int quiet = Integer.MAX_VALUE;
+        for (int i = 0; i < stoppages.size(); i++) {
+            Stoppage stoppage = stoppages.get(i);
+            if (stoppage.end() > elapsed) {
+                quiet = Math.min(quiet, stoppage.from - elapsed - 1);
+            }
+        }
+        return Math.max(0, quiet);
+    }
+
+    /**
+     * @param stoppages in the order they come, not overlapping
+     * @param elapsed   the time gone before the overs
+     * @param overs     how many overs are then bowled
+     * @return the time gone once they have been, each over taking one and then waiting for any stoppage it ran into:
+     * as asking {@link #playResumes} after every over, without asking about those no stoppage could touch
+     */
+    public static int elapsedAfter(List<Stoppage> stoppages, int elapsed, int overs) {
+        int bowled = 0;
+        while (bowled < overs) {
+            int quiet = Math.min(overs - bowled, quietOvers(stoppages, elapsed));
+            if (quiet > 0) {
+                elapsed += quiet;
+                bowled += quiet;
+            } else {
+                elapsed = playResumes(stoppages, elapsed + 1);
+                bowled++;
+            }
+        }
+        return elapsed;
+    }
 }

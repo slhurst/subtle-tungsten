@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -264,5 +265,37 @@ class WorkloadTest {
 
         assertEquals(workload.tiredness(namesake, spell(QUICK, 5)), together.get(QUICK));
         assertEquals(workload.tiredness(OTHER, spell(QUICK, 5)), together.get(OTHER));
+    }
+
+    @Test
+    void theLatestBreakIsWhereGoingThroughEveryOverFindsIt() {
+        Random random = new Random(9);
+        for (int trial = 0; trial < 2_000; trial++) {
+            List<Stoppage> stoppages = new ArrayList<>();
+            int from = random.nextInt(40);
+            for (int i = random.nextInt(4); i > 0; i--) {
+                Stoppage stoppage = new Stoppage(Stoppage.Cause.RAIN, from, 1 + random.nextInt(25));
+                stoppages.add(stoppage);
+                from = stoppage.end() + (random.nextBoolean() ? 0 : random.nextInt(60));
+            }
+            int start = random.nextInt(100);
+            int oversPerSession = 5 + random.nextInt(30);
+            Workload workload = new Workload(ImmutableMap.of(), start, oversPerSession, stoppages);
+            int overs = random.nextInt(150);
+            // Every over in turn: a break is a stoppage it ran into, or the end of a session
+            int elapsed = start;
+            int latest = 0;
+            for (int over = 1; over <= overs; over++) {
+                int resumes = Stoppage.playResumes(stoppages, elapsed + 1);
+                if (resumes > elapsed + 1 || resumes / oversPerSession > elapsed / oversPerSession) {
+                    latest = over;
+                }
+                elapsed = resumes;
+            }
+
+            assertEquals(latest, workload.oversBeforeLatestBreak(overs),
+                    overs + " overs from " + start + ", " + oversPerSession + " a session, through " + stoppages);
+            assertEquals(elapsed, workload.elapsedAfter(overs));
+        }
     }
 }

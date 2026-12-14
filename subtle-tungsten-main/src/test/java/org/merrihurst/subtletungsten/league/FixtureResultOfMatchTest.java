@@ -4,8 +4,10 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
@@ -14,11 +16,14 @@ import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
+import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.stream.Collectors;
@@ -68,6 +73,39 @@ class FixtureResultOfMatchTest {
         assertEquals(200, result.performances().stream().limit(11).mapToInt(PlayerPerformance::runs).sum());
         assertEquals(10, result.performances().stream().skip(11).mapToInt(PlayerPerformance::wickets).sum());
         assertEquals(240, result.performances().stream().skip(11).mapToInt(PlayerPerformance::ballsBowled).sum());
+    }
+
+    @Test
+    void battersWhoChangeEndsEveryBallEachKeepTheirOwnFigures() {
+        Player first = kent.players().get(0);
+        Player second = kent.players().get(1);
+        Player third = kent.players().get(2);
+        Player bowler = essex.players().get(10);
+        // The strike changes with every single, the second ball names nobody at the other end, and a wicket brings
+        // in a third batter who is only ever seen backing up
+        ImmutableList<BallResult> balls = ImmutableList.of(
+                new BallResult(1, false, first, null).withNonStriker(second),
+                new BallResult(1, false, second, null),
+                new BallResult(4, false, first, null).withNonStriker(second),
+                new BallResult(3, false, first, null).withNonStriker(second),
+                new BallResult(0, true, second, WicketType.BOWLED).withNonStriker(first),
+                new BallResult(1, false, first, null).withNonStriker(third));
+        Innings innings = new Innings(essex, kent, _ -> false, MatchType.FIFTY_OVER);
+        innings.addOver(new Over(bowler, balls, third, first));
+        Match match = match(MatchType.FIFTY_OVER, innings);
+
+        List<PlayerPerformance> batting = Scoring.performances(match, oneDay.home());
+        assertEquals(List.of(9, 1, 0), batting.stream().limit(3).map(PlayerPerformance::runs).toList());
+        assertEquals(List.of(4, 2, 0), batting.stream().limit(3).map(PlayerPerformance::ballsFaced).toList());
+        assertEquals(List.of(1, 1, 1, 0), batting.stream().limit(4).map(PlayerPerformance::innings).toList());
+        assertEquals(List.of(0, 1, 0), batting.stream().limit(3).map(PlayerPerformance::dismissals).toList());
+        PlayerPerformance bowling = Scoring.performances(match, oneDay.away()).get(10);
+        assertEquals(List.of(6, 10, 1, 10), List.of(bowling.ballsBowled(), bowling.runsConceded(), bowling.wickets(),
+                bowling.bestRuns()));
+        InningsScore card = Scoring.innings(match, oneDay.home(), oneDay.away()).getFirst();
+        assertEquals(List.of(first.name(), second.name(), third.name()),
+                card.batters().stream().map(InningsScore.Batting::name).toList());
+        assertEquals(List.of(9, 1, 0), card.batters().stream().map(InningsScore.Batting::runs).toList());
     }
 
     @Test

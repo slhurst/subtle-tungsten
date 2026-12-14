@@ -78,12 +78,14 @@ public final class SideMinds {
         // who feels another
         Pressure before = null;
         Pressure after = null;
+        // Looked up once, where each of the eleven asked whether the batter was them
+        PlayerMind batter = ball.batter() == null ? null : minds.get(ball.batter());
         for (PlayerMind mind : minds.values()) {
             if (after == null || !mind.pressure().equals(before)) {
                 before = mind.pressure();
                 after = before.after(ball);
             }
-            mind.observe(ball, after);
+            mind.observe(ball, after, mind == batter);
         }
     }
 
