@@ -45,6 +45,19 @@ public class ClubService {
 
     // The market
 
+    /**
+     * @throws IllegalStateException if there are as many saved as there can be, and this isn't one of them
+     */
+    public void saveFilter(UUID clientId, SavedFilter filter) {
+        change(clientId, career -> career.withSquads(career.squads().withDesk(
+                career.squads().desk().withFilter(filter))));
+    }
+
+    public void deleteFilter(UUID clientId, String name) {
+        change(clientId, career -> career.withSquads(career.squads().withDesk(
+                career.squads().desk().withoutFilter(name))));
+    }
+
     public UserMarket.Outcome offer(UUID clientId, int playerId, long fee, PersonalTerms terms) {
         return act(clientId, career -> market.offer(career, playerId, fee, terms));
     }

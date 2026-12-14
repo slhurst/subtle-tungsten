@@ -155,6 +155,43 @@ class ClubPagesTest {
     }
 
     @Test
+    void aMarketSearchIsRememberedAndCanBeSavedByName() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=42");
+        assertFalse(get("/career/market").contains("id=\"saveFilter\""), "nothing has been searched for yet");
+
+        String searched = get("/career/market?search=1&q=&role=PACE&maxWage=30000");
+        assertTrue(searched.contains("id=\"saveFilter\"") && searched.contains("value=\"30000\""), searched);
+        String back = get("/career/market");
+        assertTrue(back.contains("Players found") && back.contains("value=\"PACE\" selected")
+                && back.contains("value=\"30000\""), "the last search is still there");
+
+        String saved = post("/career/market/filters", "filterName=+Cheap+%26+quick+&search=1&role=PACE&maxWage=30000")
+                .body();
+        assertTrue(saved.contains(">Cheap &amp; quick</a>"), saved);
+        String cleared = get("/career/market?clear=1");
+        assertTrue(cleared.contains("Free agents") && !cleared.contains("value=\"PACE\" selected"), cleared);
+        assertFalse(get("/career/market").contains("Players found"), "clearing forgets the last search");
+        String link = first(cleared, "href=\"(/career/market\\?search=1[^\"]*)\">Cheap");
+        assertTrue(get(link).contains("value=\"PACE\" selected"), "a saved filter is run again by its name");
+
+        for (int i = 1; i < 20; i++) {
+            post("/career/market/filters", "filterName=f" + i + "&search=1");
+        }
+        assertTrue(post("/career/market/filters", "filterName=more&search=1").body().contains("id=\"filtersFull\""));
+        assertFalse(post("/career/market/filters", "filterName=cheap+%26+quick&search=1&role=SPIN").body()
+                .contains("id=\"filtersFull\""), "one of the same name is replaced");
+        assertFalse(post("/career/market/filters/delete", "filterName=cheap+%26+quick").body()
+                .contains(">cheap &amp; quick</a>"));
+        assertEquals(400, post("/career/market/filters", "filterName=+&search=1").statusCode());
+        assertEquals(400, post("/career/market/filters", "filterName=x&role=NOPE").statusCode());
+        assertEquals(400, send(request("/career/market?maxWage=lots")).statusCode());
+
+        post("/career/new", "name=Sam&club=18&seed=43&replace=yes");
+        assertFalse(get("/career/market").contains("Players found"), "a new career starts without the last search");
+    }
+
+    @Test
     void aManagerWithoutAClubHasNoSquadOrMarket() throws Exception {
         get("/");
         post("/career/new", "name=Sam&club=18&seed=42");
