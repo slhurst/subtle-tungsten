@@ -21,6 +21,8 @@ import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
@@ -127,12 +129,13 @@ public class OverCalculator {
         // Who stands where is the same all over, as the field and the bowler are, so it's worked out for the first
         // ball that needs it and kept
         FieldPlacement placement = null;
+        EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
         while (legalBalls < 6) {
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping);
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
-                trajectory = trajectory(delivery, conditions);
+                trajectory = trajectory(delivery, conditions, endInView);
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
                 towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),
                         delivery.reading());
@@ -203,9 +206,23 @@ public class OverCalculator {
     }
 
     /**
+     * What a bowler can see and has learnt of the end they bowl to, and the wide lines they bowl within, none of which
+     * changes during an over.
+     */
+    private record EndInView(List<Footmarks.Rough> rough, List<PitchArea> cracks, List<PitchArea> patches,
+                             WideLines wideLines) {
+        static EndInView of(Conditions conditions) {
+            PitchInPlay pitch = conditions.landingOn();
+            End end = conditions.end();
+            return new EndInView(pitch.roughAt(end), pitch.cracksAt(end), pitch.patchesAt(end),
+                    WideLines.of(conditions.matchType()));
+        }
+    }
+
+    /**
      * Has the bowler decide where to aim, and bowls it.
      */
-    private Trajectory trajectory(Delivery delivery, Conditions conditions) {
+    private Trajectory trajectory(Delivery delivery, Conditions conditions, EndInView endInView) {
         PitchInPlay pitch = conditions.landingOn();
         End end = conditions.end();
         BowlingSituation situation = BowlingSituation.of(delivery.bowler(), delivery.batter())
@@ -213,11 +230,11 @@ public class OverCalculator {
                 .withBallAge(delivery.ballAge())
                 .withFatigue(delivery.fatigue())
                 .withWeather(delivery.weather())
-                .withRough(pitch.roughAt(end))
-                .withCracks(pitch.cracksAt(end))
-                .withPatches(pitch.patchesAt(end))
+                .withRough(endInView.rough())
+                .withCracks(endInView.cracks())
+                .withPatches(endInView.patches())
                 .withField(delivery.field())
-                .withWideLines(WideLines.of(delivery.matchType()));
+                .withWideLines(endInView.wideLines());
         BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
         return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
             @Override

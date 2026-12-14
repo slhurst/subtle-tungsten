@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.model.pitch;
 
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,7 +37,18 @@ public record PitchSurface(PitchType type, List<PitchFeature> features) {
      * @return the features under a spot at this end
      */
     public List<PitchFeature> featuresAt(End end, PitchSpot spot) {
-        return features.stream().filter(f -> f.end() == end && f.area().contains(spot)).toList();
+        // Not a stream, as this is asked more than once a ball, and most spots have no feature under them
+        List<PitchFeature> under = null;
+        for (int i = 0; i < features.size(); i++) {
+            PitchFeature feature = features.get(i);
+            if (feature.end() == end && feature.area().contains(spot)) {
+                if (under == null) {
+                    under = new ArrayList<>();
+                }
+                under.add(feature);
+            }
+        }
+        return under == null ? List.of() : Collections.unmodifiableList(under);
     }
 
     /**

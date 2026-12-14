@@ -51,6 +51,17 @@ public final class Delivering implements TrajectoryModel {
 
     private final Supplier<RandomGenerator> random;
 
+    /**
+     * The last quantile found, as a bowler's accuracy on the day is the same for every ball of an over and finding
+     * one takes forty steps. It's kept whole in one field that never changes once made, so that threads sharing this
+     * can only ever see a pair that belongs together. Matches bowling at once through one of these each find the
+     * other's quantile here and work their own out again, which is slower for them but never wrong.
+     */
+    private Quantile lastQuantile = new Quantile(Double.NaN, Double.NaN);
+
+    private record Quantile(double probability, double deviations) {
+    }
+
     private Delivering(Supplier<RandomGenerator> random) {
         this.random = random;
     }
@@ -95,7 +106,7 @@ public final class Delivering implements TrajectoryModel {
         double movement = Math.clamp(bowling.movement() + onTheDay, 0, 100) / 100;
 
         // Length and line are independent, so each is hit with the square root of the chance of hitting both
-        double z = twoSidedQuantile(Math.sqrt(hitChance(bowling.accuracy() + onTheDay)));
+        double z = quantile(Math.sqrt(hitChance(bowling.accuracy() + onTheDay)));
         PitchSpot target = plan.target();
         int speed = bowling.speedInMph();
         // The same whatever the target: a full length is twice as long as a good one, which doesn't make a bowler aiming
@@ -163,6 +174,18 @@ public final class Delivering implements TrajectoryModel {
         int direction = (bowling.arm() == BowlingArm.RIGHT ? -1 : 1) * (reverses ? -1 : 1);
         // A ball wet from the dew is hard to keep shiny on one side
         return direction * SWING_CM * movement * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
+    }
+
+    /**
+     * @return {@link #twoSidedQuantile} of the probability, which is the last one found if it's asked for again
+     */
+    private double quantile(double probability) {
+        Quantile last = lastQuantile;
+        if (last.probability() != probability) {
+            last = new Quantile(probability, twoSidedQuantile(probability));
+            lastQuantile = last;
+        }
+        return last.deviations();
     }
 
     /**

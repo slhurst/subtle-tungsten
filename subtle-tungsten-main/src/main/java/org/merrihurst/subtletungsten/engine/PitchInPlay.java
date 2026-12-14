@@ -76,11 +76,13 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
      * {@link Bounce#TRUE} where there's none
      */
     Bounce bounceBiasAt(End end, PitchSpot spot) {
-        return surface.featuresAt(end, spot).stream()
-                .map(PitchFeature::bounceBias)
-                .filter(bias -> bias != Bounce.TRUE)
-                .findFirst()
-                .orElse(Bounce.TRUE);
+        for (PitchFeature feature : surface.featuresAt(end, spot)) {
+            Bounce bias = feature.bounceBias();
+            if (bias != Bounce.TRUE) {
+                return bias;
+            }
+        }
+        return Bounce.TRUE;
     }
 
     /**

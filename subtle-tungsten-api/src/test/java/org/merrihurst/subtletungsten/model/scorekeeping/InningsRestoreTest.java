@@ -48,6 +48,7 @@ class InningsRestoreTest {
                 40, Map.of(nonStriker, BattingAggression.ATTACK)));
 
         assertEquals(24, restored.getRuns());
+        assertEquals(20, restored.getRunsInFinishedOvers(), "leaving out the over in progress");
         assertEquals(1, restored.getWickets());
         assertEquals(played.getOvers(), restored.getOvers());
         assertEquals(partOver, restored.getPartOver());
