@@ -92,4 +92,28 @@ class InningsRestoreTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Innings.State(List.of(), null, InningsStatus.IN_PROGRESS, true, null, 90, Map.of()));
     }
+
+    @Test
+    void restoredInningsCountsItsOversAsThePlayedOneDid() {
+        Innings played = InningsFixtures.innings(batting, bowling, MatchType.TEST).runs(60).overs(12).wickets(3)
+                .inProgress().build();
+
+        Innings restored = restore(new Innings.State(played.getOvers(), null, InningsStatus.IN_PROGRESS, false, null,
+                MatchType.TEST.getMaxOvers(), Map.of()));
+
+        assertEquals(played.getRuns(), restored.getRuns());
+        assertEquals(played.getWickets(), restored.getWickets());
+        assertEquals(played.yetToBat(), restored.yetToBat());
+        assertEquals(played.ballsBowled(null), restored.ballsBowled(null));
+        assertEquals(played.getOvers().stream().mapToInt(o -> o.ballResults().size()).sum(),
+                restored.ballsBowled(null));
+        for (Player batter : batting.players()) {
+            assertEquals(played.ballsFaced(batter, null), restored.ballsFaced(batter, null), batter.name());
+        }
+        for (Player bowler : bowling.players()) {
+            assertEquals(played.hasBowledOutAllowance(bowler), restored.hasBowledOutAllowance(bowler), bowler.name());
+        }
+        // Three are out and two are in, and everyone who has been in has faced a ball or stood at the other end
+        assertEquals(6, restored.yetToBat().size());
+    }
 }

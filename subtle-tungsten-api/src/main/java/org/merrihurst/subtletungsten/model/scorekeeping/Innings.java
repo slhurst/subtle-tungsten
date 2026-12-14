@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -23,7 +24,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
@@ -49,6 +49,18 @@ public class Innings {
     private final List<FieldChange> fieldChanges = new ArrayList<>();
     private final Map<Player, FieldSetting> keptFields = new HashMap<>();
     private final Set<Player> unfit = new HashSet<>();
+    /*
+     * What the finished overs come to, counted as each is added rather than from every ball each time it's asked: a
+     * whole match is simulated by asking these before every over. A part-over's balls are never in them.
+     */
+    private int runsInOvers;
+    private int wicketsInOvers;
+    private int ballsInOvers;
+    /** Everyone who has batted at either end. */
+    private final Set<Player> battedInOvers = new HashSet<>();
+    private final Map<Player, Integer> facedInOvers = new HashMap<>();
+    private final Map<Player, Integer> oversBowledBy = new HashMap<>();
+    private final Map<Appeal.Side, Integer> reviewsLostInOvers = new EnumMap<>(Appeal.Side.class);
 
     /**
      * @param shouldDeclare asked after each over whether the batting side declares, given the overs bowled so far. It's
@@ -129,7 +141,10 @@ public class Innings {
                                   Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType,
                                   State state) {
         Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare, matchType);
-        innings.overs.addAll(state.overs());
+        for (Over over : state.overs()) {
+            innings.overs.add(over);
+            innings.count(over);
+        }
         innings.partOver = state.partOver();
         innings.status = state.status();
         innings.declared = state.declared();
@@ -143,15 +158,41 @@ public class Innings {
         return innings;
     }
 
-    private void extractRunsAndWickets() {
-        int runs = 0;
-        int wickets = 0;
-        List<List<BallResult>> balls = new ArrayList<>(overs.stream().<List<BallResult>>map(Over::ballResults).toList());
-        if (partOver != null) {
-            balls.add(partOver.balls());
+    /**
+     * Adds a finished over to what the finished overs come to.
+     */
+    private void count(Over over) {
+        oversBowledBy.merge(over.bowler(), 1, Integer::sum);
+        for (BallResult ball : over.ballResults()) {
+            ballsInOvers++;
+            runsInOvers += ball.runs();
+            if (ball.wicket()) {
+                wicketsInOvers++;
+            }
+            // The non-striker isn't known for a ball built outside OverCalculator
+            if (ball.batter() != null) {
+                battedInOvers.add(ball.batter());
+                if (ball.faced()) {
+                    facedInOvers.merge(ball.batter(), 1, Integer::sum);
+                }
+            }
+            if (ball.nonStriker() != null) {
+                battedInOvers.add(ball.nonStriker());
+            }
         }
-        for (List<BallResult> over : balls) {
-            for (BallResult ballResult : over) {
+        for (Appeal.Side side : Appeal.Side.values()) {
+            int lost = Appeal.reviewsLost(over.ballResults(), side);
+            if (lost > 0) {
+                reviewsLostInOvers.merge(side, lost, Integer::sum);
+            }
+        }
+    }
+
+    private void extractRunsAndWickets() {
+        int runs = runsInOvers;
+        int wickets = wicketsInOvers;
+        if (partOver != null) {
+            for (BallResult ballResult : partOver.balls()) {
                 runs += ballResult.runs();
                 if (ballResult.wicket()) {
                     wickets++;
@@ -205,6 +246,7 @@ public class Innings {
         this.status = IN_PROGRESS;
         this.partOver = null;
         this.overs.add(over);
+        this.count(over);
         this.extractRunsAndWickets();
         if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin)) {
             this.status = COMPLETE;
@@ -286,7 +328,7 @@ public class Innings {
      * @return whether the bowler has bowled all the overs they're allowed in this innings
      */
     public boolean hasBowledOutAllowance(Player bowler) {
-        return overs.stream().filter(o -> o.bowler().equals(bowler)).count() >= getMaxOversPerBowler();
+        return oversBowledBy.getOrDefault(bowler, 0) >= getMaxOversPerBowler();
     }
 
     public MatchType getMatchType() {
@@ -364,13 +406,20 @@ public class Innings {
     public List<Player> yetToBat(PartOver current) {
         // A batter can come in at the non-striker's end and be run out there without facing a ball. The non-striker
         // isn't known for a ball built outside OverCalculator, and an end can be empty, so nulls are left out
-        Set<Player> batted = Stream.concat(
-                        Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()), current.balls().stream())
-                                .flatMap(b -> Stream.of(b.batter(), b.nonStriker())),
-                        Stream.of(current.striker(), current.nonStriker()))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        return battingTeam.players().stream().filter(p -> !batted.contains(p)).toList();
+        Set<Player> inCurrent = new HashSet<>();
+        for (BallResult ball : current.balls()) {
+            inCurrent.add(ball.batter());
+            inCurrent.add(ball.nonStriker());
+        }
+        inCurrent.add(current.striker());
+        inCurrent.add(current.nonStriker());
+        List<Player> yetToBat = new ArrayList<>();
+        for (Player player : battingTeam.players()) {
+            if (!battedInOvers.contains(player) && !inCurrent.contains(player)) {
+                yetToBat.add(player);
+            }
+        }
+        return List.copyOf(yetToBat);
     }
 
     /**
@@ -386,9 +435,9 @@ public class Innings {
      * @return how many reviews the side has left this innings
      */
     public int reviewsLeft(Appeal.Side side, PartOver current) {
-        Stream<BallResult> balls = Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()),
-                current == null ? Stream.empty() : current.balls().stream());
-        return Math.max(0, matchType.reviewsPerInnings() - Appeal.reviewsLost(balls.toList(), side));
+        int lost = reviewsLostInOvers.getOrDefault(side, 0)
+                + (current == null ? 0 : Appeal.reviewsLost(current.balls(), side));
+        return Math.max(0, matchType.reviewsPerInnings() - lost);
     }
 
     /**
@@ -398,9 +447,15 @@ public class Innings {
      * counting wides
      */
     public int ballsFaced(Player batter, PartOver current) {
-        Stream<BallResult> balls = Stream.concat(overs.stream().flatMap(o -> o.ballResults().stream()),
-                current == null ? Stream.empty() : current.balls().stream());
-        return (int) balls.filter(b -> b.faced() && batter.equals(b.batter())).count();
+        int faced = facedInOvers.getOrDefault(batter, 0);
+        if (current != null) {
+            for (BallResult ball : current.balls()) {
+                if (ball.faced() && batter.equals(ball.batter())) {
+                    faced++;
+                }
+            }
+        }
+        return faced;
     }
 
     /**
@@ -453,8 +508,7 @@ public class Innings {
      * @return how many balls have been bowled in the innings, wides and no-balls included
      */
     public int ballsBowled(PartOver current) {
-        return overs.stream().mapToInt(o -> o.ballResults().size()).sum()
-                + (current == null ? 0 : current.balls().size());
+        return ballsInOvers + (current == null ? 0 : current.balls().size());
     }
 
     /**
