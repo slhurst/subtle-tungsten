@@ -56,7 +56,8 @@ public record Pressure(int dotBalls, int partnershipBalls) {
             List<BallResult> balls = overs.get(o).ballResults();
             for (int b = balls.size() - 1; b >= 0 && !(runSeen && wicketSeen); b--) {
                 BallResult ball = balls.get(b);
-                // As after(): any run ends the dot balls, and the ball a wicket falls to isn't the new pair's
+                // As after(): any run ends the dot balls, so the ball it came off isn't one, and the ball a wicket
+                // falls to isn't the new pair's, so each is looked for before it is counted
                 runSeen |= ball.runs() > 0;
                 dots += runSeen ? 0 : 1;
                 wicketSeen |= ball.wicket();

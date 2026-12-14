@@ -70,6 +70,22 @@ class PressureTest {
         assertThrows(IllegalArgumentException.class, () -> new Pressure(0, -1));
     }
 
+    private static Over over(BallResult... balls) {
+        return new Over(FIELDER, ImmutableList.copyOf(balls), BATTER, BATTER);
+    }
+
+    @Test
+    void theLastRunAndTheLastWicketMayBeOversBack() {
+        BallResult bowled = new BallResult(0, true, BATTER, WicketType.BOWLED);
+        // A wicket, then a run two balls later, then two maidens either side of an over nobody bowled a ball of
+        List<Over> overs = List.of(over(SINGLE, SINGLE, SINGLE), over(DOT, bowled, DOT, SINGLE, DOT, DOT),
+                over(DOT, DOT, DOT, DOT, DOT, DOT), over(), over(DOT, DOT, DOT, DOT, DOT, DOT));
+
+        assertEquals(new Pressure(14, 16), Pressure.afterOvers(overs));
+        // Nothing before the wicket and the run is read, so what was there makes no difference
+        assertEquals(new Pressure(14, 16), Pressure.afterOvers(overs.subList(1, overs.size())));
+    }
+
     @Test
     void readBackFromTheLastOverItIsWhatEveryBallFromTheFirstGives() {
         List<BallResult> kinds = List.of(DOT, DOT, DOT, SINGLE, new BallResult(4, false, BATTER, null),

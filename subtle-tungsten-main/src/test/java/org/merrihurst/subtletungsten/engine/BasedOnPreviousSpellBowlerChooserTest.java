@@ -107,6 +107,20 @@ class BasedOnPreviousSpellBowlerChooserTest {
     }
 
     @Test
+    void bowlersRatedAlikeAreTakenInTheOrderOfTheSide() {
+        ImmutableList<Player> alike = IntStream.range(0, 11)
+                .mapToObj(i -> Players.named("Alike " + i).batting(0)
+                        .bowling(60, BowlingArm.RIGHT, BowlingStyle.FAST).build())
+                .collect(ImmutableList.toImmutableList());
+        Team side = new Team(alike, "Alike", 2);
+        Over first = new Over(alike.get(0), ImmutableList.of(new BallResult(0, false, batter, null)), batter, batter);
+
+        assertEquals(alike.get(0), unlimited(side, ImmutableList.of(), MatchStage.NO_MATCH));
+        // The first is at the other end, so the next of them in the side
+        assertEquals(alike.get(1), unlimited(side, ImmutableList.of(first), MatchStage.NO_MATCH));
+    }
+
+    @Test
     void testChoose_firstOver() {
         assertEquals(players.get(0), unlimited(team, ImmutableList.of(), MatchStage.NO_MATCH), "Should choose the best bowler for over 1");
     }
