@@ -38,7 +38,5 @@ The four ideas below are now planned in `grounds.md`.
 ## Longer arcs
 
 - **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.
-- **Rain-revised targets.** Rain only delays the start of a limited-overs match, so both sides lose the same overs. With
-  a revised target (DLS-style), it could also stop either innings part way through.
 - **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew
   assumes a limited-overs match has exactly two innings, which a super over would break.

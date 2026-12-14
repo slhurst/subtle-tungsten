@@ -66,7 +66,7 @@ public class CareerHubController {
     /**
      * One of the user's fixtures that needs a decision.
      */
-    public record OwnFixtureView(long id, String description, String format) {
+    public record OwnFixtureView(long id, String description, String format, boolean reserveDay) {
     }
 
     /**
@@ -164,10 +164,12 @@ public class CareerHubController {
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = visit.career().get();
+        Career visited = visit.career().get();
+        Optional<Decision> pending = careers.pending(visit.clientId());
+        // Asking what's pending may have sent a washed-out cup tie to its reserve day
+        Career career = careers.career(visit.clientId()).orElse(visited);
         Clubs names = new Clubs(clubs, career);
         OptionalInt club = career.userClub();
-        Optional<Decision> pending = careers.pending(visit.clientId());
         return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
                 career.userName(),
                 CareerPages.when(career),
@@ -176,7 +178,7 @@ public class CareerHubController {
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
                 club.isPresent() ? ClubPages.business(career, names) : null,
                 club.isPresent() ? null : jobs(career, names),
-                pending.map(decision -> ownFixture(decision, names)).orElse(null),
+                pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
                 MoneyAlerts.section(career), celebrations(career),
                 club.isPresent() ? latest(career, names, club.getAsInt()) : null));
@@ -280,11 +282,13 @@ public class CareerHubController {
                 career.competition().divisions().get(vacancy.clubId()).label(), vacancy.userApplied());
     }
 
-    private static OwnFixtureView ownFixture(Decision decision, Clubs names) {
+    private static OwnFixtureView ownFixture(Decision decision, Clubs names, Career career) {
         if (decision instanceof Decision.OwnFixture own) {
             Fixture fixture = own.fixture();
+            // One already decided on is only asked about again for its reserve day
+            boolean reserveDay = career.own().stream().anyMatch(o -> o.fixtureId() == fixture.id());
             return new OwnFixtureView(fixture.id(), names.describe(fixture),
-                    fixture.format().name().replace('_', ' ').toLowerCase());
+                    fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay);
         }
         return null;
     }

@@ -339,10 +339,45 @@ public final class CareerEngine {
     }
 
     /**
+     * Sends any cup tie the user played and rain washed out to its reserve day, as a simulated one would go.
+     *
+     * @return the career with each such fixture waiting to be played again
+     */
+    public Career withReserveDays(Career career, LongFunction<Optional<Match>> matches) {
+        if (career.userClub().isEmpty() || career.week() < 1) {
+            return career;
+        }
+        Career updated = career;
+        for (Fixture fixture : own(career)) {
+            Optional<OwnFixture> own = updated.own().stream()
+                    .filter(o -> o.fixtureId() == fixture.id() && fixture.isCup() && !o.isSimulated()
+                            && o.result() == null && o.washedOutDays() == null)
+                    .findFirst();
+            Optional<Match> match = own.flatMap(o -> matches.apply(o.matchId()))
+                    .filter(m -> m.isComplete() && m.result().noResult());
+            if (match.isPresent()) {
+                PlayedFixture first = simulator.playedOf(setup(updated, fixture, own.get()), match.get());
+                OwnFixture waiting = own.get().washedOut(first.result().daysPlayed(), first.injured());
+                updated = updated.withOwn(updated.own().stream()
+                        .map(o -> o.fixtureId() == fixture.id() ? waiting : o)
+                        .toList());
+            }
+        }
+        return updated;
+    }
+
+    /**
+     * @return whether the user is yet to finish playing a fixture on its reserve day
+     */
+    public boolean isReserveDay(Career career, long fixtureId) {
+        return career.own().stream().anyMatch(o -> o.fixtureId() == fixtureId && o.washedOutDays() != null);
+    }
+
+    /**
      * Whether the user's own fixtures this week hold things up, taking in the result of one whose match is over.
      */
     private Blocked blocked(Career start, LongFunction<Optional<Match>> matches) {
-        Career career = start;
+        Career career = withReserveDays(start, matches);
         OptionalInt club = career.userClub();
         if (club.isEmpty() || career.week() < 1) {
             return new Blocked(career, null);
@@ -356,11 +391,17 @@ public final class CareerEngine {
             if (own.isSimulated() || own.result() != null) {
                 continue;
             }
+            if (own.awaitsReserveDay()) {
+                return new Blocked(career, new Decision.OwnFixture(fixture));
+            }
             Optional<Match> match = matches.apply(own.matchId());
             if (match.isEmpty() || !match.get().isComplete()) {
                 return new Blocked(career, new Decision.AwaitingMatch(fixture, own.matchId()));
             }
-            PlayedFixture played = simulator.playedOf(setup(career, fixture, own), match.get());
+            PlayedFixture played = own.washedOutDays() == null
+                    ? simulator.playedOf(setup(career, fixture, own), match.get())
+                    : simulator.playedOnReserveDay(setup(career, fixture, own), match.get(), own.washedOutDays(),
+                            own.injured());
             career = career.withOwn(career.own().stream()
                     .map(o -> o.fixtureId() == fixture.id() ? o.withResult(played.result(), played.injured()) : o)
                     .toList());
@@ -441,7 +482,9 @@ public final class CareerEngine {
         MatchType type = FixtureSetup.matchType(fixture.format());
         Clubs clubs = new Clubs(repository, career);
         Groundkeeping keeping = clubs.groundkeeping(fixture);
-        return new Conditions(type, simulator.weatherOf(type, keeping, seed),
+        MatchWeather weather = isReserveDay(career, fixture.id())
+                ? simulator.reserveDayWeatherOf(type, keeping, seed) : simulator.weatherOf(type, keeping, seed);
+        return new Conditions(type, weather,
                 Pitches.of(career, clubs, fixture).surface(seed));
     }
 
@@ -473,9 +516,11 @@ public final class CareerEngine {
         MatchType type = FixtureSetup.matchType(fixture.format());
         OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
                 away.selection().xi(), away.selection().keeperId(), null);
+        boolean reserveDay = isReserveDay(career, fixtureId);
         Conditions conditions = conditionsOf(career, fixture);
         return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
-                conditions.weather(), conditions.surface(), FixtureSimulator.coinOf(seed), link,
+                conditions.weather(), conditions.surface(),
+                reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
                 FixtureSimulator.fitnessOf(matchmaking.setup(fixture, home, away, career.squads().conditions())),
                 clubs.venue(fixture));
     }
@@ -487,8 +532,12 @@ public final class CareerEngine {
         OwnFixture link = prepared.link();
         List<OwnFixture> own = new ArrayList<>(career.own().stream()
                 .filter(o -> o.fixtureId() != link.fixtureId()).toList());
+        // What the washed-out attempt left is kept for the reserve day
+        Optional<OwnFixture> before = career.own().stream()
+                .filter(o -> o.fixtureId() == link.fixtureId() && o.washedOutDays() != null).findFirst();
         own.add(new OwnFixture(link.fixtureId(), matchId, link.homeXi(), link.homeKeeper(), link.awayXi(),
-                link.awayKeeper(), null));
+                link.awayKeeper(), null, before.map(OwnFixture::injured).orElse(Set.of()),
+                before.map(OwnFixture::washedOutDays).orElse(null)));
         return career.withOwn(own);
     }
 

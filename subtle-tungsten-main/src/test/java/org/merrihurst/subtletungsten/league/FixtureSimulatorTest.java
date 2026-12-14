@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
@@ -395,5 +396,34 @@ class FixtureSimulatorTest {
                 .count();
 
         assertTrue(dustbowls >= 8, "only " + dustbowls);
+    }
+
+    @Test
+    void theReserveDaysWeatherAndCoinAreTheOnesASimulationDraws() {
+        FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
+                s -> s.played().result().outcome() == Outcome.ABANDONED);
+        FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
+
+        Match replayed = simulator.simulate(cup).match();
+
+        assertEquals(replayed.weather(),
+                simulator.reserveDayWeatherOf(MatchType.FIFTY_OVER, cup.groundkeeping(), cup.seed()));
+        if (replayed.toss() != null) {
+            assertEquals(replayed.toss().landed(), FixtureSimulator.reserveDayCoinOf(cup.seed()));
+        }
+    }
+
+    @Test
+    void aWashoutOnTheReserveDayIsStillSettled() {
+        FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
+                s -> s.played().result().outcome() == Outcome.ABANDONED);
+        FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
+        int hurt = cup.home().xi().getFirst().id();
+
+        PlayedFixture played = simulator.playedOnReserveDay(cup, league.match(), 1, Set.of(hurt));
+
+        assertTrue(played.result().outcome() == Outcome.HOME_WIN || played.result().outcome() == Outcome.AWAY_WIN);
+        assertEquals(1, played.result().daysPlayed());
+        assertEquals(Set.of(hurt), played.injured());
     }
 }
