@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -198,5 +199,23 @@ class WorkloadTest {
         assertEquals(35, workload.startElapsed());
         assertEquals(wet.stoppages(), workload.stoppages());
         assertEquals(0, workload.tiredness(b.players().get(10), List.of()).spell());
+    }
+
+    @Test
+    void aWholeSidesTirednessIsEachBowlersOwn() {
+        List<Player> side = List.of(QUICK, SPINNER, OTHER);
+        // Spells either side of lunch and of rain, by bowlers who start the innings carrying different work
+        List<Over> overs = then(then(spell(QUICK, 14), spell(SPINNER, 9)), then(rest(3), spell(QUICK, 6)));
+        Workload workload = new Workload(ImmutableMap.of(QUICK, new Workload.Tiredness(1.5, 12)), 7, 30,
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 25, 8)));
+
+        for (int bowled = 0; bowled <= overs.size(); bowled++) {
+            List<Over> soFar = overs.subList(0, bowled);
+            Map<Player, Workload.Tiredness> together = workload.tiredness(side, soFar);
+            for (Player bowler : side) {
+                assertEquals(workload.tiredness(bowler, soFar), together.get(bowler),
+                        bowler.name() + " after " + bowled);
+            }
+        }
     }
 }

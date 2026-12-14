@@ -405,7 +405,8 @@ public class Innings {
      */
     public List<Player> yetToBat(PartOver current) {
         // A batter can come in at the non-striker's end and be run out there without facing a ball. The non-striker
-        // isn't known for a ball built outside OverCalculator, and an end can be empty, so nulls are left out
+        // isn't known for a ball built outside OverCalculator, and an end can be empty. Those nulls go into the set,
+        // which is harmless, as no player equals one
         Set<Player> inCurrent = new HashSet<>();
         for (BallResult ball : current.balls()) {
             inCurrent.add(ball.batter());

@@ -14,12 +14,11 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
-import java.util.stream.Collectors;
 
 /**
  * Keeps a bowler on until they're tired (see {@link Workload}), bowling through a little more tiredness for each
@@ -175,15 +174,19 @@ public final class BasedOnPreviousSpellBowlerChooser {
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
         Player lastButOneBowlerThisEnd = size >= 3 ? previousOvers.get(size - 3).bowler() : null;
         Workload workload = stage.workload();
-        Map<Player, Workload.Tiredness> tiredness = team.players().stream().collect(Collectors.toMap(Function.identity(),
-                p -> workload.tiredness(p, previousOvers)));
+        Map<Player, Workload.Tiredness> tiredness = workload.tiredness(team.players(), previousOvers);
+        // Counted once for the whole side, rather than from every over for each player
+        Map<Player, Integer> oversBowled = new HashMap<>();
+        for (Over over : previousOvers) {
+            oversBowled.merge(over.bowler(), 1, Integer::sum);
+        }
 
         // A bowler who has used up their overs comes off, even part way through a spell
         List<Player> eligible = team.players().stream()
                 .filter(player -> !player.equals(team.wicketkeeper())
                         && !player.equals(lastBowlerOtherEnd)
                         && !unfit.contains(player)
-                        && oversBowled(player, previousOvers) < maxOversPerBowler)
+                        && oversBowled.getOrDefault(player, 0) < maxOversPerBowler)
                 .toList();
         if (eligible.isEmpty() && !unfit.isEmpty()) {
             return choose(team, previousOvers, maxOversPerBowler, stage, batters);
@@ -248,10 +251,6 @@ public final class BasedOnPreviousSpellBowlerChooser {
             return 0;
         }
         return NEW_BALL_SEAM_PREFERENCE;
-    }
-
-    private static long oversBowled(Player bowler, ImmutableList<Over> previousOvers) {
-        return previousOvers.stream().filter(over -> over.bowler().equals(bowler)).count();
     }
 
     /**

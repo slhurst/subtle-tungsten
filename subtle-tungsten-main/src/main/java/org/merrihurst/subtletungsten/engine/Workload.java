@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -239,6 +240,41 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
+     * As {@link #tiredness(Player, List)} for several bowlers at once, reading the innings' overs once rather than
+     * once a bowler: a captain asks this of the whole side before every over.
+     *
+     * @return how tired each of the bowlers is before the next over of the innings
+     */
+    public Map<Player, Tiredness> tiredness(Collection<Player> bowlers, List<Over> overs) {
+        Player[] players = bowlers.toArray(Player[]::new);
+        Tiredness[] tiredness = new Tiredness[players.length];
+        double[] effort = new double[players.length];
+        for (int i = 0; i < players.length; i++) {
+            tiredness[i] = carried.getOrDefault(players[i], Tiredness.FRESH);
+            effort[i] = effort(players[i]);
+        }
+        int elapsed = startElapsed;
+        for (Over over : overs) {
+            int after = ++elapsed;
+            int resumes = Stoppage.playResumes(stoppages, after);
+            for (int i = 0; i < players.length; i++) {
+                Tiredness now = after(tiredness[i], over.bowler().equals(players[i]) ? effort[i] : 0, after,
+                        oversPerSession);
+                for (int rested = after; rested < resumes; ) {
+                    now = after(now, 0, ++rested, oversPerSession);
+                }
+                tiredness[i] = now;
+            }
+            elapsed = Math.max(after, resumes);
+        }
+        Map<Player, Tiredness> byBowler = new HashMap<>();
+        for (int i = 0; i < players.length; i++) {
+            byBowler.put(players[i], tiredness[i]);
+        }
+        return byBowler;
+    }
+
+    /**
      * @param oversBowled the innings' overs so far
      * @return how much of the match's time has gone, in overs, counting any the weather has cost during the innings
      */
@@ -280,7 +316,14 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         return ratingCost(tiredness(bowler, overs).total());
     }
 
-    static double ratingCost(double tiredness) {
+    /**
+     * Public for whoever has a whole side's tiredness already (see {@link #tiredness(Collection, List)}), so that the
+     * overs needn't be read again for each bowler.
+     *
+     * @param tiredness a bowler's {@linkplain Tiredness#total() total} tiredness
+     * @return the bowling rating points it costs them
+     */
+    public static double ratingCost(double tiredness) {
         return Math.max(0, tiredness - FRESH) * RATING_PER_TIREDNESS;
     }
 }
