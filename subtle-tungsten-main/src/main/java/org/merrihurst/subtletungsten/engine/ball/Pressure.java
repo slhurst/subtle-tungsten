@@ -2,6 +2,9 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+
+import java.util.List;
 
 /**
  * How much pressure the batting side is under before a ball, worked out from the balls bowled so far rather than
@@ -35,6 +38,33 @@ public record Pressure(int dotBalls, int partnershipBalls) {
             pressure = pressure.after(ball);
         }
         return pressure;
+    }
+
+    /**
+     * As {@link #of}, for whoever has the innings as its overs and asks every over. Only the balls since the last run
+     * and the last wicket count, so they're read back from the end, and not all of them from the start.
+     *
+     * @param overs the overs of the innings so far, in order
+     * @return the pressure for the ball after them
+     */
+    public static Pressure afterOvers(List<Over> overs) {
+        int dots = 0;
+        int partnership = 0;
+        boolean runSeen = false;
+        boolean wicketSeen = false;
+        for (int o = overs.size() - 1; o >= 0 && !(runSeen && wicketSeen); o--) {
+            List<BallResult> balls = overs.get(o).ballResults();
+            for (int b = balls.size() - 1; b >= 0 && !(runSeen && wicketSeen); b--) {
+                BallResult ball = balls.get(b);
+                // As after(): any run ends the dot balls, so the ball it came off isn't one, and the ball a wicket
+                // falls to isn't the new pair's, so each is looked for before it is counted
+                runSeen |= ball.runs() > 0;
+                dots += runSeen ? 0 : 1;
+                wicketSeen |= ball.wicket();
+                partnership += !wicketSeen && ball.faced() ? 1 : 0;
+            }
+        }
+        return new Pressure(dots, partnership);
     }
 
     /**

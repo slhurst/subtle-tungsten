@@ -60,7 +60,7 @@ final class BowlerStrengths {
      * @param ballAge the age in overs of the ball in use after {@code previousOvers}
      */
     static ToDoubleFunction<Player> preference(MatchStage stage, ImmutableList<Over> previousOvers, int ballAge) {
-        Pressure pressure = Pressure.of(previousOvers.stream().flatMap(over -> over.ballResults().stream()).toList());
+        Pressure pressure = Pressure.afterOvers(previousOvers);
         boolean buildPressure = pressure.building(stage.matchType()) || pressure.settledPartnership(stage.matchType());
         return bowler -> preference(bowler.bowlingAttributes(), stage, ballAge, buildPressure);
     }
