@@ -114,7 +114,9 @@ class FinanceEngineTest {
         }
         assertTrue(finances.loans().isEmpty());
         long repaid = -finances.ledger().total(1900, LedgerCategory.LOAN_REPAYMENT);
-        assertTrue(repaid > 102_000 && repaid < 106_000, "repaid " + repaid);
+        assertEquals(100_000, repaid, "the principal is what's repaid");
+        long interest = -finances.ledger().total(1900, LedgerCategory.LOAN_INTEREST);
+        assertTrue(interest > 6_000 && interest < 7_000, "interest " + interest);
         ClubFinances now = finances;
         assertThrows(IllegalArgumentException.class,
                 () -> FinanceEngine.borrow(now, Division.FOUR, 2_000_000, 5, 1900, 1));
@@ -172,7 +174,7 @@ class FinanceEngineTest {
         }
         assertEquals(520, weeks);
         assertEquals(0, loan.outstanding());
-        assertTrue(paid > 1_000_000 && paid < 1_600_000);
+        assertTrue(paid > 1_000_000 && paid < 1_800_000);
     }
 
     @Test

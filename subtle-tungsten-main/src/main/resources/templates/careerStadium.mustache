@@ -99,11 +99,12 @@
                 {{#embargoed}}<p class="text-danger mb-0">A club in administration can't start building.</p>{{/embargoed}}
                 {{^embargoed}}
                 <p class="text-body-secondary small">You have {{balance}}, and the bank would lend {{borrowing}}. Work is paid for when it starts. A stand being extended is closed until it's done.</p>
+                <p class="fw-semibold" id="loanRate">Bank loans cost {{loanRate}} interest a year, repaid over ten years.</p>
                 <form action="/career/stadium/build" method="post" class="row g-2 align-items-end">
                     <div class="col-12 col-md-6">
                         <label for="project" class="form-label">What</label>
                         <select class="form-select" id="project" name="project">
-                            {{#options}}<option value="{{key}}">{{label}}: {{cost}}, {{weeks}} weeks</option>{{/options}}
+                            {{#options}}<option value="{{key}}">{{label}}: {{cost}}, {{weeks}} weeks ({{interest}} interest if borrowed)</option>{{/options}}
                         </select>
                     </div>
                     <div class="col-12 col-md-4">
