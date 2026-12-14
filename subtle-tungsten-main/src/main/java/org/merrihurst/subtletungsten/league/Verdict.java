@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league;
 
-import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.league.Outcome;
@@ -26,6 +25,9 @@ record Verdict(Outcome outcome, String summary) {
         }
         if (match.isComplete()) {
             MatchResult result = match.result();
+            if (result.noResult()) {
+                return new Verdict(Outcome.NO_RESULT, "No result");
+            }
             if (result.drawn()) {
                 return new Verdict(Outcome.DRAW, result.summary());
             }
@@ -42,7 +44,7 @@ record Verdict(Outcome outcome, String summary) {
 
     private static Verdict onRunRate(Match match, Team home) {
         if (match.inningses().size() < 2
-                || Scoring.legalBalls(match.getLatestInnings()) < 6 * RainForecast.fewestOvers(match.type())) {
+                || Scoring.legalBalls(match.getLatestInnings()) < 6 * match.type().fewestOvers()) {
             return new Verdict(Outcome.NO_RESULT, "No result");
         }
         Innings first = match.inningses().getFirst();

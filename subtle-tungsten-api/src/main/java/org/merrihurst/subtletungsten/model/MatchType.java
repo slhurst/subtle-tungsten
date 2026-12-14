@@ -57,6 +57,13 @@ public enum MatchType {
     }
 
     /**
+     * @return the fewest overs the side batting second must be able to face for a limited-overs match to have a result
+     */
+    public int fewestOvers() {
+        return this == TWENTY_OVER ? 5 : 20;
+    }
+
+    /**
      * The laws of limited-overs cricket let each bowler bowl a fifth of the innings' overs, with one more when they
      * don't divide by five, so a side can always get through the innings with five bowlers. A multi-day match has no limit, even
      * when time running out has capped the innings' overs.

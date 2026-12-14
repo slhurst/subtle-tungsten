@@ -86,6 +86,10 @@ final class AfterInningsPage {
         Team second = first.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
         List<TeamScore> teamScores = List.of(teamScore(first, result, scorecards),
                 teamScore(second, result, scorecards));
+        if (result.noResult()) {
+            return new Result("No result", "Rain ended the match before either side could win it.", null, teamScores,
+                    performers(scorecards));
+        }
         if (result.drawn()) {
             int lost = match.oversLostToWeather();
             return new Result("Match drawn", "Time ran out after " + match.type().getDays() + " days."

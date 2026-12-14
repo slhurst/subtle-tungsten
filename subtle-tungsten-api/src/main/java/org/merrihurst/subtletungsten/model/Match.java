@@ -167,7 +167,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * match is also over once its last day's overs have been bowled.
      */
     public boolean isComplete() {
-        return isDecided() || isOutOfTime();
+        return isRainedOff() || isDecided() || isOutOfTime();
     }
 
     /**
@@ -179,17 +179,29 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         }
         int playerRuns = runsFor(playerTeam);
         int opposingRuns = runsFor(opposingTeam);
+        if (isRainedOff()) {
+            return MatchResult.noResult(playerRuns, opposingRuns);
+        }
         if (!isDecided()) {
             return new MatchResult(null, null, playerRuns, opposingRuns, "", true);
         }
-        if (playerRuns == opposingRuns) {
+        // How far the side batting last finished ahead of level: against its target if it had one, which rain may have
+        // revised, and otherwise against the other side's total.
+        Team lastBatting = getLatestInnings().getBattingTeam();
+        Team other = lastBatting.equals(playerTeam) ? opposingTeam : playerTeam;
+        Integer chaseTarget = inningses.size() == totalInningses() ? getLatestInnings().getRunsToWin() : null;
+        int lead = chaseTarget == null ? runsFor(lastBatting) - runsFor(other)
+                : getLatestInnings().getRuns() - (chaseTarget - 1);
+        // Only rain gives a limited-overs chase a target other than one more than the first innings
+        boolean revised = !type.isMultiDay() && chaseTarget != null && chaseTarget != runsFor(other) + 1;
+        if (lead == 0) {
             return new MatchResult(null, null, playerRuns, opposingRuns, "");
         }
-        Team winner = playerRuns > opposingRuns ? playerTeam : opposingTeam;
+        Team winner = lead > 0 ? lastBatting : other;
         Team loser = winner.equals(playerTeam) ? opposingTeam : playerTeam;
-        int winnerRuns = Math.max(playerRuns, opposingRuns);
-        int loserRuns = Math.min(playerRuns, opposingRuns);
-        int difference = winnerRuns - loserRuns;
+        int winnerRuns = runsFor(winner);
+        int loserRuns = runsFor(loser);
+        int difference = Math.abs(lead);
 
         String margin;
         int ballsRemaining = 0;
@@ -204,6 +216,9 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             }
         } else {
             margin = "by " + plural(difference, "run");
+        }
+        if (revised) {
+            margin += " (DLS method)";
         }
         return new MatchResult(winner, loser, winnerRuns, loserRuns, margin, false, ballsRemaining);
     }
@@ -286,6 +301,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return the runs the chasing side must score to pass the defending side's total, which may be zero or less once it has
      */
     private int runsNeeded(Team chasing, Team defending) {
+        Innings latest = getLatestInnings();
+        if (latest.getBattingTeam().equals(chasing) && latest.getStatus() != InningsStatus.COMPLETE
+                && latest.getRunsToWin() != null) {
+            return latest.getRunsToWin() - latest.getRuns();
+        }
         return runsFor(defending) - runsFor(chasing) + 1;
     }
 
@@ -428,7 +448,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public int oversLostToWeather() {
         if (!type.isMultiDay()) {
-            return weather.stoppages().stream().mapToInt(Stoppage::overs).sum();
+            return type.getMaxOvers() - (inningses.size() > 1 ? allotment().second() : allotment().first());
         }
         return clockBefore(inningses.size()).lost();
     }
@@ -440,7 +460,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * limited-overs match
      */
     public int oversPerInnings() {
-        return type.isMultiDay() ? type.getMaxOvers() : Math.max(1, type.getMaxOvers() - oversLostToWeather());
+        return type.isMultiDay() ? type.getMaxOvers() : allotment().first();
     }
 
     /**
@@ -449,7 +469,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public int maxOversForNextInnings() {
         if (!type.isMultiDay()) {
-            return oversPerInnings();
+            return inningses.isEmpty() ? allotment().first() : allotment().second();
         }
         return Math.min(type.getMaxOvers(), oversLeftInMatch());
     }
@@ -459,7 +479,10 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * weather may have taken time from it since it started
      */
     public int oversAvailableToLatestInnings() {
-        return type.isMultiDay() ? getLatestInnings().getOvers().size() + oversLeftInMatch() : oversPerInnings();
+        if (type.isMultiDay()) {
+            return getLatestInnings().getOvers().size() + oversLeftInMatch();
+        }
+        return inningses.size() > 1 ? allotment().second() : allotment().first();
     }
 
     /**
@@ -522,6 +545,63 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public double progress() {
         return (double) oversElapsed() / scheduledOvers();
+    }
+
+    /**
+     * The overs each side of a limited-overs match has, as the stoppages so far leave them.
+     */
+    private record Allotment(int first, int second) {
+    }
+
+    /**
+     * Works out what the weather has left each side, from the stoppages play has got to: one that hasn't come yet
+     * changes nothing. A delayed start takes the same from both sides. Time lost during the first innings is shared
+     * between them as evenly as the overs already bowled allow, and time lost after it comes off the second.
+     */
+    private Allotment allotment() {
+        int first = type.getMaxOvers();
+        int second = type.getMaxOvers();
+        int bowled = oversBowled();
+        Innings opening = inningses.isEmpty() ? null : inningses.getFirst();
+        int openingOvers = opening == null ? 0 : opening.getOvers().size();
+        for (Stoppage stoppage : weather.stoppages()) {
+            int from = stoppage.from();
+            int lost = stoppage.overs();
+            if (from == 0) {
+                first = Math.max(0, first - lost);
+                second = Math.max(0, second - lost);
+            } else if (from > bowled) {
+                break;
+            } else if (from < openingOvers || from == openingOvers && from < first
+                    && !opening.isAllOut() && !opening.isDeclared()) {
+                int fromFirst = Math.min(Math.ceilDiv(lost, 2), first - from);
+                first -= fromFirst;
+                second = Math.max(0, second - Math.max(fromFirst, lost - fromFirst));
+            } else {
+                second = Math.max(from - openingOvers, second - lost);
+            }
+        }
+        return new Allotment(first, second);
+    }
+
+    /**
+     * @return whether rain has ended a limited-overs match without a result: the second side can't have the fewest
+     * overs that make one, and it wasn't bowled out or past its target first
+     */
+    private boolean isRainedOff() {
+        if (type.isMultiDay() || allotment().second() >= type.fewestOvers()) {
+            return false;
+        }
+        Innings latest = getLatestInnings();
+        if (latest == null) {
+            return true;
+        }
+        if (latest.getStatus() != InningsStatus.COMPLETE) {
+            return false;
+        }
+        boolean chaseSettled = inningses.size() == totalInningses() && (latest.isAllOut()
+                || latest.getRunsToWin() != null && latest.getRuns() >= latest.getRunsToWin());
+        return !chaseSettled;
     }
 
     private int scheduledOvers() {
