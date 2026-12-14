@@ -51,9 +51,10 @@ public class CareerScorecardController {
     /**
      * @param heading e.g. {@code Kent, first innings}
      * @param total   e.g. {@code 245/6 dec (88.2 ov)}
+     * @param target  the runs a fourth innings needed to win, or {@code null} for any other innings
      */
     record InningsCard(String heading, String total, List<Figure> batters, List<Figure> bowlers, boolean anyBatters,
-                       boolean anyBowlers) {
+                       boolean anyBowlers, Integer target) {
     }
 
     /**
@@ -93,10 +94,13 @@ public class CareerScorecardController {
         Map<Integer, Integer> battedBefore = new HashMap<>();
         List<InningsCard> cards = new ArrayList<>();
         for (InningsScore innings : result.innings()) {
+            // One more than the other side has scored beyond what the chasers already have
+            Integer target = cards.size() == 3 ? result.innings().subList(0, 3).stream()
+                    .mapToInt(i -> i.clubId() == innings.clubId() ? -i.runs() : i.runs()).sum() + 1 : null;
             int nth = battedBefore.merge(innings.clubId(), 1, Integer::sum);
             String name = names.club(innings.clubId()).name();
             cards.add(card(limited ? name : name + ", " + (nth == 1 ? "first" : "second") + " innings",
-                    innings));
+                    innings, target));
         }
         boolean noFigures = !cards.isEmpty() && result.innings().stream()
                 .allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty());
@@ -105,13 +109,13 @@ public class CareerScorecardController {
                 cards.isEmpty() && result.outcome() != Outcome.ABANDONED);
     }
 
-    private static InningsCard card(String heading, InningsScore innings) {
+    private static InningsCard card(String heading, InningsScore innings, Integer target) {
         List<Figure> batters = innings.batters().stream().map(b -> new Figure(b.name(),
                 b.runs() + (b.notOut() ? "*" : "") + " (" + b.balls() + ")")).toList();
         List<Figure> bowlers = innings.bowlers().stream().map(b -> new Figure(b.name(),
                 b.wickets() + "/" + b.runs() + " (" + Scorecard.formatOvers(b.balls()) + " ov)")).toList();
         // Every innings has a total; the overs it took are worth saying even without a limit
         String total = FixtureScores.innings(innings, true);
-        return new InningsCard(heading, total, batters, bowlers, !batters.isEmpty(), !bowlers.isEmpty());
+        return new InningsCard(heading, total, batters, bowlers, !batters.isEmpty(), !bowlers.isEmpty(), target);
     }
 }

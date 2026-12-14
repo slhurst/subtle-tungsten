@@ -46,6 +46,19 @@ class AfterInningsPageTest {
     private record Holder(PageModel.Part headline) {
     }
 
+    @Test
+    void aFourthInningsSaysWhatItWasChasing() {
+        Match match = match(MatchType.TEST,
+                innings(you, them, 300), innings(them, you, 200), innings(you, them, 150), innings(them, you, 120));
+        List<String> leads = MainController.scorecardsWithLeads(match.inningses(), true).stream()
+                .map(Scorecard::lead).toList();
+        assertEquals(List.of("", "You lead by 100", "You lead by 250", "Target 251"), leads);
+    }
+
+    private static Innings innings(Team batting, Team bowling, int runs) {
+        return InningsFixtures.innings(batting, bowling, MatchType.TEST).runs(runs).wickets(10).overs(90).build();
+    }
+
     private static Map<String, Object> breakPage(Match match) {
         return new HashMap<>(PageModel.of(new Holder(AfterInningsPage.breakOf(match,
                 MainController.scorecardsWithLeads(match.inningses(), false)))));

@@ -142,8 +142,8 @@ class BowlerOptionsTest {
     void tirednessIsDescribedByWhatItCosts() {
         assertEquals("Fresh", BowlerOptions.describe(0.4));
         assertEquals("Tiring, rating down 1", BowlerOptions.describe(0.5));
-        assertEquals("Tired, rating down 4", BowlerOptions.describe(BowlerOptions.TIRED_AT));
-        assertEquals("Exhausted, rating down 8", BowlerOptions.describe(BowlerOptions.EXHAUSTED_AT));
+        assertEquals("Tired, rating down 6", BowlerOptions.describe(BowlerOptions.TIRED_AT));
+        assertEquals("Exhausted, rating down 12", BowlerOptions.describe(BowlerOptions.EXHAUSTED_AT));
     }
 
     @Test

@@ -50,9 +50,9 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     /**
      * The spell tiredness a bowler sheds for each over they don't bowl. A spell adds an over's effort, at most 1, for
      * each over bowled and takes this off for the over at the other end, so a fast bowler's spell tiredness builds
-     * by half an over each over, and a spinner's builds slowly.
+     * by a little over half an over each over, and a spinner's builds more slowly.
      */
-    static final double RECOVERY_PER_OVER = 0.5;
+    static final double RECOVERY_PER_OVER = 0.4;
 
     /**
      * Lunch or tea rests a bowler as much as this many overs of play do, which clears a normal spell.
@@ -60,28 +60,28 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     static final int OVERS_RESTED_PER_BREAK = 10;
 
     /**
-     * How much of a day's workload counts towards tiredness: a fast bowler who has bowled 20 overs today is as tired,
-     * once rested, as one an over into a spell.
+     * How much of a day's workload counts towards tiredness: a fast bowler who has bowled 25 overs today is as tired,
+     * once rested, as one who has just come to the end of their first few.
      */
-    static final double WORKLOAD_WEIGHT = 0.05;
+    static final double WORKLOAD_WEIGHT = 0.06;
 
     /**
      * The share of a day's workload still felt the next morning.
      */
-    static final double OVERNIGHT_CARRY = 0.5;
+    static final double OVERNIGHT_CARRY = 0.6;
 
     /**
-     * Tiredness up to this costs a bowler nothing, so a fast bowler only starts to feel a spell in its
+     * Tiredness up to this costs a bowler nothing, so a fresh fast bowler only starts to feel a spell in its
      * fourth over.
      */
-    static final double FRESH = 1.5;
+    static final double FRESH = 1.8;
 
     /**
-     * Bowling rating points lost per unit of tiredness beyond {@link #FRESH}. A fresh fast bowler loses about 3 points in
-     * the fifth over of a spell, 5 in the sixth and 7 in the seventh, so keeping a quick on for long costs the
-     * bowling side.
+     * Bowling rating points lost per unit of tiredness beyond {@link #FRESH}. A fresh fast bowler loses about a point in
+     * the fourth over of a spell, 5 in the fifth and 9 in the sixth, so keeping a quick on for long costs the
+     * bowling side dearly.
      */
-    static final double RATING_PER_TIREDNESS = 4;
+    static final double RATING_PER_TIREDNESS = 6;
 
     /**
      * Everyone fresh, with no breaks: an innings outside a match.
@@ -212,7 +212,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
             case FAST_MEDIUM -> 0.95;
             case MEDIUM_FAST -> 0.9;
             case MEDIUM -> 0.85;
-            case FINGER_SPIN, WRIST_SPIN -> 0.7;
+            case FINGER_SPIN, WRIST_SPIN -> 0.6;
         };
     }
 

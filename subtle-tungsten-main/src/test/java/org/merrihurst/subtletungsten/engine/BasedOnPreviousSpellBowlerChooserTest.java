@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BasedOnPreviousSpellBowlerChooserTest {
@@ -162,6 +163,14 @@ class BasedOnPreviousSpellBowlerChooserTest {
     void aBowlerStillTiredFromTheirLastSpellIsRested() {
         Workload tiredBest = new Workload(ImmutableMap.of(players.get(0), new Workload.Tiredness(2, 0)), 0, 0);
         assertEquals(players.get(1), unlimited(team, ImmutableList.of(), MatchStage.NO_MATCH.withWorkload(tiredBest)));
+    }
+
+    @Test
+    void aHeavilyWorkedBowlerStillGetsThreeOversBeforeBeingRested() {
+        Workload heavy = new Workload(ImmutableMap.of(players.get(0), new Workload.Tiredness(0, 60)), 0, 0);
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(heavy);
+        assertEquals(players.get(0), unlimited(team, overs(0, 1, 0, 1), stage), "third over");
+        assertNotEquals(players.get(0), unlimited(team, overs(0, 1, 0, 1, 0, 1), stage), "fourth over");
     }
 
     /** A side with one seamer and one spinner worth bowling, and nine others who barely bowl. */

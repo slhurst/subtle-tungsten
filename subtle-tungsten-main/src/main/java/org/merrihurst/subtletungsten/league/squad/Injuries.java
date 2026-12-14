@@ -30,7 +30,7 @@ public final class Injuries {
     static final double SAFE_LOAD = 20;
     static final double LOAD_DOUBLING = 20;
 
-    /** Tiredness in a match that costs nothing, as it costs no skill (see {@code Workload}). */
+    /** Tiredness in a match that adds no risk: less than a bowler feels before it costs any skill. */
     static final double SAFE_TIREDNESS = 1.5;
     static final double PER_TIREDNESS = 0.5;
 
