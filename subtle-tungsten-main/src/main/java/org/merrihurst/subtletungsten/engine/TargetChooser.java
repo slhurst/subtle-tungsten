@@ -164,10 +164,6 @@ public final class TargetChooser {
     }
 
     /**
-     * @return whether a ball landing there would still ask something of the batter: about a good length, and on the
-     * stumps or just outside off
-     */
-    /**
      * @return the middle of the first of the areas worth hitting, or {@code null} if none is
      */
     private static PitchSpot worthHitting(List<PitchArea> areas, BowlingAttributes bowling, BattingHand hand) {
@@ -180,6 +176,10 @@ public final class TargetChooser {
         return null;
     }
 
+    /**
+     * @return whether a ball landing there would still ask something of the batter: about a good length, and on the
+     * stumps or just outside off
+     */
     private static boolean worthHitting(PitchSpot spot, BowlingAttributes bowling, BattingHand hand) {
         Length length = Length.of(spot, bowling.speedInMph());
         Line line = Line.of(spot, hand);

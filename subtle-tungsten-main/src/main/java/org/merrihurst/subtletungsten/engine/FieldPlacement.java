@@ -70,7 +70,11 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
         for (int chosen = 0; chosen < deep; chosen++) {
             int quickest = -1;
             for (int i = 0; i < rest; i++) {
-                if (!inTheDeep[i] && (quickest < 0 || speed(byCatching[close + i]) >= speed(byCatching[close + quickest]))) {
+                if (inTheDeep[i]) {
+                    continue;
+                }
+                // The later of two as quick, so not strictly quicker
+                if (quickest < 0 || speed(byCatching[close + i]) >= speed(byCatching[close + quickest])) {
                     quickest = i;
                 }
             }
