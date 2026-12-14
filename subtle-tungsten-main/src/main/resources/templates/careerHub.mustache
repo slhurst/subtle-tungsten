@@ -82,6 +82,7 @@
                 <h2 id="nextTitle" class="h5">Next</h2>
                 {{#ownFixture}}
                 <p class="mb-3">Your fixture: <strong>{{description}}</strong> ({{format}}).</p>
+                {{#reserveDay}}<p class="mb-3" id="reserveDay">Rain washed out the first attempt, so it's played again on the reserve day.</p>{{/reserveDay}}
                 <div class="d-flex gap-2 flex-wrap">
                     <a class="btn btn-outline-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
                     <form action="/career/play" method="post">

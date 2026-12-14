@@ -134,6 +134,24 @@ public class FixtureSimulator {
     }
 
     /**
+     * @return the weather of a cup tie's reserve day, as {@link #play} draws it when the first day is washed out
+     */
+    public MatchWeather reserveDayWeatherOf(MatchType type, Groundkeeping keeping, int seed) {
+        SplittableRandom weather = Splits.of(seed).weather();
+        draw(type, keeping, weather);
+        return draw(type, keeping, weather);
+    }
+
+    /**
+     * @return which way the coin lands on a cup tie's reserve day, as {@link #play} flips it
+     */
+    public static Toss.Coin reserveDayCoinOf(int seed) {
+        SplittableRandom toss = Splits.of(seed).toss();
+        toss.nextBoolean();
+        return toss.nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;
+    }
+
+    /**
      * @return which way the coin lands for a fixture of this seed, as {@link #play} flips it
      */
     public static Toss.Coin coinOf(int seed) {
@@ -235,6 +253,24 @@ public class FixtureSimulator {
      * As {@link #resultOf}, with who the match injured, as {@link #play} gives them.
      */
     public PlayedFixture playedOf(FixtureSetup setup, Match match) {
+        return played(setup, match, true, 0, Set.of());
+    }
+
+    /**
+     * As {@link #playedOf}, for a cup tie played again on its reserve day. If that's washed out too, a super over may
+     * not be possible, as when simulated.
+     *
+     * @param daysBefore the days the washed-out attempt was played on
+     * @param hurtBefore the ids of the players it injured
+     */
+    public PlayedFixture playedOnReserveDay(FixtureSetup setup, Match match, int daysBefore, Set<Integer> hurtBefore) {
+        boolean superOverPlayable = !match.isComplete() || !match.result().noResult()
+                || new SplittableRandom(setup.seed()).nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
+        return played(setup, match, superOverPlayable, daysBefore, hurtBefore);
+    }
+
+    private PlayedFixture played(FixtureSetup setup, Match match, boolean superOverPlayable, int daysBefore,
+                                 Set<Integer> hurtBefore) {
         if (!match.isComplete()) {
             throw new IllegalArgumentException("The match isn't over yet");
         }
@@ -242,15 +278,16 @@ public class FixtureSimulator {
         Team away = teamOf(match, setup.away());
         Verdict verdict = Verdict.of(match, home);
         if (setup.fixture().isCup()) {
-            verdict = settleCupTie(setup, match, home, away, verdict, true,
+            verdict = settleCupTie(setup, match, home, away, verdict, superOverPlayable,
                     new TieBreaker(new SplittableRandom(setup.seed()), match.injured()));
         }
         Set<String> hurt = match.injured().stream().map(Player::name).collect(Collectors.toSet());
         Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .filter(p -> hurt.contains(p.player().name()))
+                .filter(p -> hurt.contains(p.player().name()) || hurtBefore.contains(p.id()))
                 .map(LeaguePlayer::id)
                 .collect(Collectors.toSet());
-        return new PlayedFixture(result(setup, match, home, away, verdict, Scoring.daysPlayed(match)), injured);
+        return new PlayedFixture(result(setup, match, home, away, verdict,
+                daysBefore + Scoring.daysPlayed(match)), injured);
     }
 
     /**

@@ -14,11 +14,18 @@ import java.util.Set;
  * @param result    what came of the match once it was over, otherwise {@code null}
  * @param injured   the ids of the players the match injured, as {@code PlayedFixture.injured}. A career saved before
  *                  they were kept reads as none
+ * @param washedOutDays for a cup tie the user played and rain washed out, so that it goes to the reserve day, the days
+ *                  the first attempt was played on. {@code null} for any other fixture
  */
 public record OwnFixture(long fixtureId, long matchId, List<Integer> homeXi, int homeKeeper, List<Integer> awayXi,
-                         int awayKeeper, FixtureResult result, Set<Integer> injured) {
+                         int awayKeeper, FixtureResult result, Set<Integer> injured, Integer washedOutDays) {
 
     public static final long SIMULATED = 0;
+
+    /**
+     * The match id of a washed-out cup tie whose reserve day hasn't been started.
+     */
+    public static final long AWAITING_RESERVE_DAY = -1;
 
     public OwnFixture {
         homeXi = List.copyOf(homeXi);
@@ -31,11 +38,24 @@ public record OwnFixture(long fixtureId, long matchId, List<Integer> homeXi, int
      */
     public OwnFixture(long fixtureId, long matchId, List<Integer> homeXi, int homeKeeper, List<Integer> awayXi,
                       int awayKeeper, FixtureResult result) {
-        this(fixtureId, matchId, homeXi, homeKeeper, awayXi, awayKeeper, result, Set.of());
+        this(fixtureId, matchId, homeXi, homeKeeper, awayXi, awayKeeper, result, Set.of(), null);
     }
 
     public static OwnFixture simulated(long fixtureId) {
         return new OwnFixture(fixtureId, SIMULATED, List.of(), 0, List.of(), 0, null);
+    }
+
+    public boolean awaitsReserveDay() {
+        return matchId == AWAITING_RESERVE_DAY;
+    }
+
+    /**
+     * @param days the days the washed-out attempt was played on
+     * @param hurt the ids of the players it injured
+     * @return this fixture, waiting to be played again
+     */
+    public OwnFixture washedOut(int days, Set<Integer> hurt) {
+        return new OwnFixture(fixtureId, AWAITING_RESERVE_DAY, homeXi, homeKeeper, awayXi, awayKeeper, null, hurt, days);
     }
 
     public boolean isSimulated() {
@@ -50,6 +70,7 @@ public record OwnFixture(long fixtureId, long matchId, List<Integer> homeXi, int
      * @param hurt the ids of the players the match injured
      */
     public OwnFixture withResult(FixtureResult newResult, Set<Integer> hurt) {
-        return new OwnFixture(fixtureId, matchId, homeXi, homeKeeper, awayXi, awayKeeper, newResult, hurt);
+        return new OwnFixture(fixtureId, matchId, homeXi, homeKeeper, awayXi, awayKeeper, newResult, hurt,
+                washedOutDays);
     }
 }

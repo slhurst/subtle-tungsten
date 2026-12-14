@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
@@ -394,5 +396,34 @@ class CareerEngineTest {
         assertTrue(advance.career().week() > 1);
         assertTrue(advance.career().userClub().isEmpty());
         assertFalse(advance.played().isEmpty());
+    }
+
+    @Test
+    void aWashedOutCupTieTheUserPlaysGoesToTheReserveDay() {
+        Career career = carryOn(Worlds.founded()).career();
+        while (ENGINE.own(career).stream().noneMatch(Fixture::isCup)) {
+            for (Fixture fixture : ENGINE.own(career)) {
+                career = ENGINE.simulateOwn(career, fixture.id());
+            }
+            career = carryOn(career).career();
+        }
+        Fixture tie = ENGINE.own(career).stream().filter(Fixture::isCup).findFirst().orElseThrow();
+        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, tie.id());
+        Career linked = ENGINE.linked(career, prepared, 7);
+        Match washedOut = new Match(7, com.google.common.collect.ImmutableList.of(), prepared.playerTeam(),
+                prepared.opposition(), prepared.type(), null, MatchWeather.NEUTRAL.withStoppages(
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 0, prepared.type().getMaxOvers()))));
+
+        Career waiting = ENGINE.withReserveDays(linked, _ -> Optional.of(washedOut));
+
+        OwnFixture own = waiting.own().stream().filter(o -> o.fixtureId() == tie.id()).findFirst().orElseThrow();
+        assertTrue(own.awaitsReserveDay());
+        assertTrue(ENGINE.isReserveDay(waiting, tie.id()));
+        assertSame(waiting, ENGINE.withReserveDays(waiting, _ -> Optional.of(washedOut)));
+        CareerEngine.OwnMatch again = ENGINE.prepareOwn(waiting, tie.id());
+        assertEquals(ENGINE.conditionsOf(waiting, tie).weather(), again.weather());
+        OwnFixture replay = ENGINE.linked(waiting, again, 8).own().stream()
+                .filter(o -> o.fixtureId() == tie.id()).findFirst().orElseThrow();
+        assertEquals(0, replay.washedOutDays());
     }
 }

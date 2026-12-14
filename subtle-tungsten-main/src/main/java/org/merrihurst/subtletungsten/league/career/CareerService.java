@@ -136,9 +136,13 @@ public class CareerService {
      */
     public Optional<Decision> pending(UUID clientId) {
         return careers.update(clientId, current -> {
-            Optional<Decision> pending = current.flatMap(career ->
-                    engine.pending(career, matchId -> match(clientId, matchId)));
-            return Change.unchanged(pending);
+            if (current.isEmpty()) {
+                return Change.unchanged(Optional.empty());
+            }
+            Career career = engine.withReserveDays(current.get(), matchId -> match(clientId, matchId));
+            Optional<Decision> pending = engine.pending(career, matchId -> match(clientId, matchId));
+            // A washout is saved as soon as it's seen, so that picking the side shows the reserve day's weather
+            return career == current.get() ? Change.unchanged(pending) : Change.of(career, pending);
         });
     }
 
@@ -150,9 +154,12 @@ public class CareerService {
      */
     public long playOwn(UUID clientId, long fixtureId) {
         return careers.update(clientId, current -> {
-            Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
+            Career career = engine.withReserveDays(
+                    current.orElseThrow(() -> new IllegalStateException("There's no career")),
+                    matchId -> match(clientId, matchId));
             Optional<OwnFixture> existing = career.own().stream()
-                    .filter(o -> o.fixtureId() == fixtureId && !o.isSimulated()).findFirst();
+                    .filter(o -> o.fixtureId() == fixtureId && !o.isSimulated() && !o.awaitsReserveDay())
+                    .findFirst();
             if (existing.isPresent()) {
                 return Change.unchanged(existing.get().matchId());
             }
@@ -160,6 +167,10 @@ public class CareerService {
             Career identified = career.id() == null ? career.withId(UUID.randomUUID()) : career;
             CareerEngine.OwnMatch prepared = engine.prepareOwn(identified, fixtureId);
             UUID token = tokenFor(identified, fixtureId);
+            if (engine.isReserveDay(identified, fixtureId)) {
+                // The reserve day is another match
+                token = UUID.nameUUIDFromBytes((token + " reserve day").getBytes(StandardCharsets.UTF_8));
+            }
             Match match = setup.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness(),
                     prepared.ground());
