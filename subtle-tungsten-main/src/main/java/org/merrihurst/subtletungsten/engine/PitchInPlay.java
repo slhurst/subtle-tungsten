@@ -43,6 +43,17 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
     }
 
     /**
+     * As {@link #of(Match)}, for a caller that has the match's stage already, so that the rough and the patches aren't
+     * worked out from every ball of the match a second time.
+     *
+     * @param stage the stage of this match as it stands
+     */
+    public static PitchInPlay of(Match match, MatchStage stage) {
+        return new PitchInPlay(match.surface(), stage.footmarks(), match.progress(), match.pitchDays(),
+                stage.patches());
+    }
+
+    /**
      * @return this pitch as a home side's bowlers know it: they've played on their own ground's pitches, so know
      * where its low patches and high spots are from the start, where visitors only find them out as balls land on them
      */

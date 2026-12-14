@@ -326,10 +326,7 @@ public class InningsSimulator {
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings);
                 int before = ballsIn(innings);
-                // As PitchInPlay.of(match), but without working out the rough and the patches from every ball again
-                PitchInPlay pitch = new PitchInPlay(match.surface(), stage.footmarks(), match.progress(),
-                        match.pitchDays(), stage.patches());
-                inningsCalculator.on(pitch).settingFields(stage).at(GroundEffect.of(match.ground()))
+                inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(GroundEffect.of(match.ground()))
                         .calculateNextOver(innings, bowler,
                         captains, match.pitch(), stage.workload(), match.weatherNow());
                 // Otherwise the match would never end, and the whole analysis would wait on it for ever

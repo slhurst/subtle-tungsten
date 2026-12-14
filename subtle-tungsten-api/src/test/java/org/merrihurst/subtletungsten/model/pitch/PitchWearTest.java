@@ -168,4 +168,16 @@ class PitchWearTest {
         assertTrue(tracker.learntPatches(List.of(innings(over(Collections.nCopies(6, ball(Bounce.KEPT_LOW))))))
                 .isEmpty());
     }
+
+    @Test
+    void aTrackerShownAnotherInningsOfTheSameLengthStartsAgain() {
+        PitchSurface surface = patchySurface();
+        PitchWear.Tracker tracker = new PitchWear.Tracker(surface);
+        assertFollows(surface, tracker, List.of(innings(over(Collections.nCopies(6, ball(Bounce.KEPT_LOW))))));
+
+        List<Innings> another = List.of(innings(over(List.of(ball(Bounce.TRUE)))));
+
+        assertFollows(surface, tracker, another);
+        assertTrue(tracker.learntPatches(another).isEmpty());
+    }
 }

@@ -130,7 +130,7 @@ public final class PitchWear {
      * <p>
      * It's for one match, whose inningses it's given each time, and isn't safe to share between threads. It relies on
      * a match only ever growing at its end: an over is added to the latest innings, or a new innings is begun. If it's
-     * shown fewer overs or inningses than it has counted, it starts again from the first ball.
+     * shown other inningses than the ones it has counted, or fewer of their overs, it starts again from the first ball.
      */
     public static final class Tracker {
         private final List<PitchFeature> hidden;
@@ -138,6 +138,8 @@ public final class PitchWear {
         private int[] shown;
         /** How many overs of each innings have been counted. Every innings but the last has been counted whole. */
         private final List<Integer> counted = new ArrayList<>();
+        /** The inningses counted, to tell when it's shown another match's. */
+        private final List<Innings> seen = new ArrayList<>();
 
         public Tracker(PitchSurface surface) {
             this.hidden = hidden(surface);
@@ -191,6 +193,7 @@ public final class PitchWear {
                 wear = new Footmarks.Wear();
                 shown = new int[hidden.size()];
                 counted.clear();
+                seen.clear();
             }
             for (int n = Math.max(0, counted.size() - 1); n < inningses.size(); n++) {
                 Innings innings = inningses.get(n);
@@ -210,6 +213,7 @@ public final class PitchWear {
                     counted.set(n, overs.size());
                 } else {
                     counted.add(overs.size());
+                    seen.add(innings);
                 }
             }
         }
@@ -222,6 +226,10 @@ public final class PitchWear {
                 return false;
             }
             for (int n = 0; n < counted.size(); n++) {
+                // The very innings, as another with as many overs would pass for it
+                if (inningses.get(n) != seen.get(n)) {
+                    return false;
+                }
                 int overs = inningses.get(n).getOvers().size();
                 boolean latestCounted = n == counted.size() - 1;
                 if (latestCounted ? overs < counted.get(n) : overs != counted.get(n)) {

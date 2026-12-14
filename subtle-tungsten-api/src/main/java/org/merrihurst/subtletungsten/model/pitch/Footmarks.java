@@ -147,7 +147,7 @@ public record Footmarks(List<Rough> patches) {
         }
 
         /**
-         * Adds one ball's follow-through (see {@link FollowThrough}).
+         * Adds one ball's follow-through (see {@link FollowThrough}) to this wear, changing it.
          */
         public void add(End bowledFrom, BowlingArm arm, Angle angle, int speedInMph) {
             int index = bowledFrom.ordinal() * 2 + (side(arm, angle) < 0 ? 0 : 1);

@@ -460,10 +460,7 @@ public class FixtureSimulator {
                     innings.battersAtTheCrease(), unfit);
             captain.instructBatters(innings);
             int before = innings.getOvers().size();
-            // As PitchInPlay.of(match), but without working out the rough and the patches from every ball a second time
-            PitchInPlay pitch = new PitchInPlay(surface, stage.footmarks(), stage.progress(), match.pitchDays(),
-                    stage.patches());
-            inningsCalculator.on(pitch).settingFields(stage).at(match.ground()).calculateNextOver(innings, bowler,
+            inningsCalculator.on(PitchInPlay.of(match, stage)).settingFields(stage).at(match.ground()).calculateNextOver(innings, bowler,
                     InningsCalculator.Captains.both(captain), match.pitch(), stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {
