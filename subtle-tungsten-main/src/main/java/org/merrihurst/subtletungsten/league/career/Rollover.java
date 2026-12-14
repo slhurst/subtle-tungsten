@@ -276,7 +276,7 @@ final class Rollover {
                 money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, prizes);
                 long won = prizes.stream().mapToLong(Cash::amount).sum();
                 if (won > 0 && career.userClub().equals(OptionalInt.of(club))) {
-                    news.add(new NewsItem(season, 24, clubs.club(club).name() + " receive "
+                    news.add(new NewsItem(season, Weekly.SEASON_WEEKS, clubs.club(club).name() + " receive "
                             + PrizeMoney.pounds(won) + " in League prize money"));
                 }
                 boolean trophy = standing.position() == 1 || club == cupWinner;

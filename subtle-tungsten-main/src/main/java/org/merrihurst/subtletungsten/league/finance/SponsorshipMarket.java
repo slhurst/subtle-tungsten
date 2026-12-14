@@ -74,7 +74,7 @@ public final class SponsorshipMarket {
     /**
      * Pays bonuses, drops the deals that have run out, and judges the rest by how far the club will now be below the
      * division it signed them in: a sponsor that signed a club in that division has nothing to complain of, however
-     * far it has been up and back since.
+     * far it has been up and back since. A release clause is used only in a season that relegates the club.
      *
      * @param from the division the club has just played in
      * @param to   the division it plays in next season

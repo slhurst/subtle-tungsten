@@ -108,6 +108,8 @@ class SponsorshipMarketTest {
                 .deals().getFirst();
         assertEquals(750, promoted.annualFee());
         assertEquals(Division.THREE, promoted.signedIn());
+        assertEquals(750, SponsorshipMarket.seasonEnd(old, 1900, Division.THREE, Division.FOUR, false)
+                .deals().getFirst().annualFee(), "a fee already cut isn't cut again for the same drop");
     }
 
     @Test
