@@ -105,7 +105,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                     pressure = pressure.after(ball);
                 }
             }
-            return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure);
+            return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure,
+                    following.tiredness);
         }
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
@@ -126,7 +127,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             }
         }
 
-        return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure);
+        return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters, pressure,
+                new Workload.Following());
     }
 
     /**
@@ -135,20 +137,25 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * <p>
      * It unsettles the batters at every break as it comes, where reading the whole innings only does at the latest.
      * Those come to the same, as a break only starts the count of balls since one again, so long as the breaks don't
-     * move. If it's shown another innings, a workload whose breaks may fall elsewhere, or fewer overs than it has
-     * counted, it starts again.
+     * move. If it's shown another innings, a workload whose breaks may fall elsewhere, or overs that don't carry on
+     * from the ones it has counted, it starts again.
      */
     public static final class Following {
         private Innings innings;
         private Workload workload;
         private int counted;
+        private Over lastCounted;
         private final Map<Player, BatterState> batters = new HashMap<>();
         private Pressure pressure = Pressure.NONE;
+        /** How tired the bowlers were after the same overs. */
+        private final Workload.Following tiredness = new Workload.Following();
 
         private void catchUp(Innings innings, List<Over> overs, Workload workload) {
             // The same workload has the same breaks. In an innings it's the very same one, so this seldom compares them
             boolean sameBreaks = workload == this.workload || workload.equals(this.workload);
-            if (innings != this.innings || !sameBreaks || overs.size() < counted) {
+            // The same overs with more added: the last one counted is still in its place
+            boolean carriesOn = overs.size() >= counted && (counted == 0 || overs.get(counted - 1) == lastCounted);
+            if (innings != this.innings || !sameBreaks || !carriesOn) {
                 this.innings = innings;
                 this.workload = workload;
                 counted = 0;
@@ -167,12 +174,13 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 }
             }
             counted = overs.size();
+            lastCounted = overs.isEmpty() ? null : overs.getLast();
         }
     }
 
     private static MatchMinds of(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
                                  Captain bowlingCaptain, OptionalLong homeTeamId, Map<Player, BatterState> batters,
-                                 Pressure pressure) {
+                                 Pressure pressure, Workload.Following tired) {
         Pressure sharedPressure = pressure;
         double groundEdge = groundEdge(innings, homeTeamId);
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
@@ -182,7 +190,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge,
                         batters.getOrDefault(p, BatterState.NEW), sharedPressure));
         // Worked out for the whole side from one reading of the overs, rather than one a player
-        Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs);
+        Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
+                tired);
         SideMinds bowling = new SideMinds(innings.getBowlingTeam(), bowlingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), Workload.ratingCost(tiredness.get(p).total()),
                         groundEdge,

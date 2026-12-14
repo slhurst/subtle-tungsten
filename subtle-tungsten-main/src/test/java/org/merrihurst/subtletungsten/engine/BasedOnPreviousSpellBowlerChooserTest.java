@@ -414,4 +414,20 @@ class BasedOnPreviousSpellBowlerChooserTest {
         assertEquals(seamer, objUnderTest.choose(side, one, Integer.MAX_VALUE,
                 MatchStage.NO_MATCH.withFootmarks(atB), batters));
     }
+
+    @Test
+    void aChooserThatFollowsTheInningsChoosesAsOneThatReadsAllOfIt() {
+        BasedOnPreviousSpellBowlerChooser following =
+                new BasedOnPreviousSpellBowlerChooser(new Workload.Following());
+        // A day of a Test with lunch and tea, so that spells, rests and breaks all come into it
+        MatchStage stage = new MatchStage(0.3, false, new Workload(ImmutableMap.of(), 0, 30));
+        ImmutableList<Over> overs = ImmutableList.of();
+        for (int over = 0; over < 90; over++) {
+            Player chosen = objUnderTest.choose(team, overs, Integer.MAX_VALUE, stage, NO_BATTERS);
+
+            assertEquals(chosen, following.choose(team, overs, Integer.MAX_VALUE, stage, NO_BATTERS),
+                    "after " + over + " overs");
+            overs = append(overs, over(players.indexOf(chosen), over % 7 == 0));
+        }
+    }
 }

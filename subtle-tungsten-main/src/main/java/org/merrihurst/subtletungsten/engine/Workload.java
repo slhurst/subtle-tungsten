@@ -246,32 +246,86 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
      * @return how tired each of the bowlers is before the next over of the innings
      */
     public Map<Player, Tiredness> tiredness(Collection<Player> bowlers, List<Over> overs) {
-        Player[] players = bowlers.toArray(Player[]::new);
-        Tiredness[] tiredness = new Tiredness[players.length];
-        double[] effort = new double[players.length];
-        for (int i = 0; i < players.length; i++) {
-            tiredness[i] = carried.getOrDefault(players[i], Tiredness.FRESH);
-            effort[i] = effort(players[i]);
-        }
-        int elapsed = startElapsed;
-        for (Over over : overs) {
-            int after = ++elapsed;
-            int resumes = Stoppage.playResumes(stoppages, after);
-            for (int i = 0; i < players.length; i++) {
-                Tiredness now = after(tiredness[i], over.bowler().equals(players[i]) ? effort[i] : 0, after,
-                        oversPerSession);
-                for (int rested = after; rested < resumes; ) {
-                    now = after(now, 0, ++rested, oversPerSession);
-                }
-                tiredness[i] = now;
-            }
-            elapsed = Math.max(after, resumes);
-        }
+        return tiredness(bowlers, overs, new Following());
+    }
+
+    /**
+     * As {@link #tiredness(Collection, List)}, for a caller playing a whole innings, which has followed its overs so
+     * far, so that only the ones bowled since are read.
+     *
+     * @param following what has followed this innings' overs for these bowlers, kept by the caller from one over to
+     *                  the next
+     */
+    public Map<Player, Tiredness> tiredness(Collection<Player> bowlers, List<Over> overs, Following following) {
+        following.catchUp(this, bowlers, overs);
         Map<Player, Tiredness> byBowler = new HashMap<>();
-        for (int i = 0; i < players.length; i++) {
-            byBowler.put(players[i], tiredness[i]);
+        for (int i = 0; i < following.players.length; i++) {
+            byBowler.put(following.players[i], following.tiredness[i]);
         }
         return byBowler;
+    }
+
+    /**
+     * How tired a side's bowlers were after the overs of an innings bowled so far, which more overs can be added to.
+     * It isn't safe to share between threads. If it's shown another workload or side, or overs that don't carry on
+     * from the ones it has counted, it starts again from the first over.
+     */
+    public static final class Following {
+        private Workload workload;
+        private Collection<Player> bowlers;
+        private Player[] players = new Player[0];
+        private Tiredness[] tiredness = new Tiredness[0];
+        private double[] effort = new double[0];
+        /** Each player's place in the arrays, or {@code null} if two share a name, when each is asked in turn. */
+        private Map<Player, Integer> places;
+        private int counted;
+        private Over lastCounted;
+        private int elapsed;
+
+        private void catchUp(Workload workload, Collection<Player> bowlers, List<Over> overs) {
+            // The very workload and side, and the same overs with more added: the last one counted is still in place
+            boolean carriesOn = workload == this.workload && bowlers == this.bowlers && overs.size() >= counted
+                    && (counted == 0 || overs.get(counted - 1) == lastCounted);
+            if (!carriesOn) {
+                start(workload, bowlers);
+            }
+            for (int n = counted; n < overs.size(); n++) {
+                Over over = overs.get(n);
+                int after = ++elapsed;
+                int resumes = Stoppage.playResumes(workload.stoppages, after);
+                Integer bowling = places == null ? null : places.get(over.bowler());
+                for (int i = 0; i < players.length; i++) {
+                    boolean bowled = places == null ? over.bowler().equals(players[i])
+                            : bowling != null && bowling == i;
+                    Tiredness now = after(tiredness[i], bowled ? effort[i] : 0, after, workload.oversPerSession);
+                    for (int rested = after; rested < resumes; ) {
+                        now = after(now, 0, ++rested, workload.oversPerSession);
+                    }
+                    tiredness[i] = now;
+                }
+                elapsed = Math.max(after, resumes);
+                lastCounted = over;
+            }
+            counted = overs.size();
+        }
+
+        private void start(Workload workload, Collection<Player> bowlers) {
+            this.workload = workload;
+            this.bowlers = bowlers;
+            players = bowlers.toArray(Player[]::new);
+            tiredness = new Tiredness[players.length];
+            effort = new double[players.length];
+            Map<Player, Integer> places = new HashMap<>();
+            for (int i = 0; i < players.length; i++) {
+                tiredness[i] = workload.carried.getOrDefault(players[i], Tiredness.FRESH);
+                effort[i] = effort(players[i]);
+                places.put(players[i], i);
+            }
+            this.places = places.size() == players.length ? places : null;
+            counted = 0;
+            lastCounted = null;
+            elapsed = workload.startElapsed;
+        }
     }
 
     /**

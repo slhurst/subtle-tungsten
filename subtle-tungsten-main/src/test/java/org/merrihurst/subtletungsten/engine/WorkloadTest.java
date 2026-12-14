@@ -218,4 +218,51 @@ class WorkloadTest {
             }
         }
     }
+
+    private static void assertFollows(Workload.Following following, Workload workload, List<Player> side,
+                                      List<Over> overs) {
+        assertEquals(workload.tiredness(side, overs), workload.tiredness(side, overs, following),
+                "after " + overs.size() + " overs");
+    }
+
+    @Test
+    void followedTirednessIsWhatReadingEveryOverGives() {
+        List<Player> side = List.of(QUICK, SPINNER, OTHER);
+        List<Over> overs = then(then(spell(QUICK, 14), spell(SPINNER, 9)), then(rest(3), spell(QUICK, 6)));
+        Workload workload = new Workload(ImmutableMap.of(QUICK, new Workload.Tiredness(1.5, 12)), 7, 30,
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 25, 8)));
+        Workload.Following following = new Workload.Following();
+
+        for (int bowled = 0; bowled <= overs.size(); bowled++) {
+            assertFollows(following, workload, side, overs.subList(0, bowled));
+        }
+    }
+
+    @Test
+    void aFollowerStartsAgainWhenTheOversDontCarryOn() {
+        List<Player> side = List.of(QUICK, SPINNER, OTHER);
+        Workload workload = new Workload(ImmutableMap.of(), 0, 30);
+        Workload.Following following = new Workload.Following();
+        assertFollows(following, workload, side, spell(QUICK, 6));
+
+        // As many overs, but other ones; then fewer; then another side, and another workload
+        assertFollows(following, workload, side, spell(SPINNER, 6));
+        assertFollows(following, workload, side, spell(SPINNER, 2));
+        assertFollows(following, workload, List.of(SPINNER, QUICK), spell(SPINNER, 4));
+        assertFollows(following, new Workload(ImmutableMap.of(), 20, 30), List.of(SPINNER, QUICK), spell(SPINNER, 4));
+    }
+
+    @Test
+    void aNamesakeTiresFromTheOversOfTheBowlerTheyShareANameWith() {
+        // Players are equal by name, so an over by one is an over by the other, and the later of them is the one
+        // found under the name
+        Player namesake = bowler("Quick", BowlingStyle.FINGER_SPIN);
+        List<Player> side = List.of(QUICK, namesake, OTHER);
+        Workload workload = new Workload(ImmutableMap.of(), 0, 30);
+
+        Map<Player, Workload.Tiredness> together = workload.tiredness(side, spell(QUICK, 5));
+
+        assertEquals(workload.tiredness(namesake, spell(QUICK, 5)), together.get(QUICK));
+        assertEquals(workload.tiredness(OTHER, spell(QUICK, 5)), together.get(OTHER));
+    }
 }

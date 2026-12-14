@@ -223,7 +223,7 @@ public class InningsSimulator {
         OverCalculator overCalculator = play.overCalculator();
         PitchSurface surface = play.surface();
         // Both sides are captained by the same rules
-        Captain captain = new RulebookCaptain();
+        Captain captain = RulebookCaptain.followingTheInnings();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator)
                 .at(new GroundEffect(play.boundary()));
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
@@ -303,7 +303,7 @@ public class InningsSimulator {
         Team battingFirst = play.battingTeam();
         OverCalculator overCalculator = play.overCalculator();
         PitchSurface surface = play.surface();
-        Captain captain = new RulebookCaptain();
+        Captain captain = RulebookCaptain.followingTheInnings();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Match match = new Match(seed, ImmutableList.of(), battingFirst, bowlingFirst, matchType, null,
