@@ -31,6 +31,16 @@ class DeskAndTitlesTest {
     }
 
     @Test
+    void savedFiltersGoWithTheUserToAnotherClub() {
+        SavedFilter filter = new SavedFilter("Quicks", new UserMarket.Search("", Role.PACE, 0, false));
+        Career saved = CAREER.withSquads(CAREER.squads().withDesk(CAREER.squads().desk().withFilter(filter)));
+
+        Career resigned = Worlds.ENGINE.resign(saved);
+
+        assertEquals(List.of(filter), resigned.squads().desk().filters());
+    }
+
+    @Test
     void theDeskStaysWhileTheUserKeepsTheirClub() {
         Career busy = withApproach();
         assertEquals(busy.squads().desk(), busy.withManagement(busy.management()).squads().desk());
