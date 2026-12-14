@@ -101,6 +101,7 @@
                         <exclude>org/merrihurst/subtletungsten/simulate/InningsSimulatorRunner*</exclude>
                         <exclude>org/merrihurst/subtletungsten/simulate/EconomyRunner*</exclude>
                         <exclude>org/merrihurst/subtletungsten/simulate/FixtureBenchmark*</exclude>
+                        <exclude>org/merrihurst/subtletungsten/simulate/CareerBenchmark*</exclude>
                     </excludes>
                 </configuration>
                 <executions>

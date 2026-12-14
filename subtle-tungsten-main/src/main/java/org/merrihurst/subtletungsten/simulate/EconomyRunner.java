@@ -87,7 +87,7 @@ public final class EconomyRunner {
         System.out.print(new EconomyReport(played).render());
     }
 
-    private static CareerEngine engine() {
+    static CareerEngine engine() {
         ClubRepository clubs;
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);

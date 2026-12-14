@@ -1,0 +1,71 @@
+package org.merrihurst.subtletungsten.simulate;
+
+import org.merrihurst.subtletungsten.league.career.Advance;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CareerEngine;
+import org.merrihurst.subtletungsten.league.career.Decision;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/**
+ * Times a career played headless with computer managers everywhere, to tell where a season's time goes beyond its
+ * cricket, which {@link FixtureBenchmark} times by itself. Run it with {@code [seasons [seed]]}; it defaults to 3
+ * seasons.
+ * <p>
+ * It prints how long founding the career took, then each season: its weeks, the fixtures played and the time. A week's
+ * fixtures are played in parallel, so the time is the clock's; run it with
+ * {@code -Djava.util.concurrent.ForkJoinPool.common.parallelism=0} to play them on one thread, when a profile's shares
+ * are shares of the time. The checksum is of every fixture's result in the order played, so a change that is only
+ * meant to be faster must leave it alone.
+ */
+public final class CareerBenchmark {
+
+    private static final int DEFAULT_SEASONS = 3;
+    private static final long DEFAULT_SEED = 1000;
+    private static final int KENT = 18;
+
+    private CareerBenchmark() {
+    }
+
+    public static void main(String[] args) {
+        int seasons = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_SEASONS;
+        long seed = args.length > 1 ? Long.parseLong(args[1]) : DEFAULT_SEED;
+        if (seasons < 1) {
+            throw new IllegalArgumentException("There must be at least one season");
+        }
+        CareerEngine engine = EconomyRunner.engine();
+        long start = System.nanoTime();
+        Career career = engine.found("Benchmark", OptionalInt.of(KENT), seed);
+        System.out.printf(Locale.ROOT, "founding %38.2f s%n", seconds(start));
+        System.out.printf("%-8s %6s %9s %9s %12s  %s%n", "season", "ticks", "fixtures", "seconds", "ms/fixture",
+                "checksum");
+        int checksum = 0;
+        for (int played = 0; played < seasons; played++) {
+            int season = career.season();
+            int ticks = 0;
+            int fixtures = 0;
+            long seasonStart = System.nanoTime();
+            while (career.season() == season) {
+                Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+                career = advance.career();
+                if (advance.decision() instanceof Decision.OwnFixture own) {
+                    career = engine.simulateOwn(career, own.fixture().id());
+                }
+                ticks++;
+                for (Advance.Result result : advance.played()) {
+                    fixtures++;
+                    checksum = 31 * checksum + result.result().summary().hashCode();
+                }
+            }
+            double took = seconds(seasonStart);
+            System.out.printf(Locale.ROOT, "%-8d %6d %9d %9.2f %12.2f  %08x%n", season, ticks, fixtures, took,
+                    took * 1000 / Math.max(1, fixtures), checksum);
+        }
+    }
+
+    private static double seconds(long since) {
+        return (System.nanoTime() - since) / 1e9;
+    }
+}
