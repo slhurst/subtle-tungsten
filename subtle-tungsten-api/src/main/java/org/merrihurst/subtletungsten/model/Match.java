@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -390,7 +391,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public int oversElapsedBefore(int inningsIndex) {
         if (!type.isMultiDay()) {
-            return inningses.subList(0, inningsIndex).stream().mapToInt(i -> i.getOvers().size()).sum();
+            int overs = 0;
+            for (int i = 0; i < inningsIndex; i++) {
+                overs += inningses.get(i).getOvers().size();
+            }
+            return overs;
         }
         return clockBefore(inningsIndex).elapsed();
     }
@@ -422,9 +427,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             int overs = innings.getOvers().size();
             // Only a stoppage that hasn't ended can hold the clock up, and the clock only goes forward, so a
             // match with none left can be moved on over by over without asking each time
-            List<Stoppage> ahead = weather.stoppages();
-            int goneBy = clock.elapsed();
-            ahead = ahead.stream().filter(s -> s.end() > goneBy).toList();
+            List<Stoppage> ahead = stoppagesAhead(clock.elapsed());
             if (overs == 0) {
                 // Nothing bowled, so the clock stays as it was
             } else if (ahead.isEmpty()) {
@@ -454,6 +457,24 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             }
         }
         return clock;
+    }
+
+    /**
+     * @return the stoppages that haven't ended once {@code elapsed} overs have gone, in their order
+     */
+    private List<Stoppage> stoppagesAhead(int elapsed) {
+        List<Stoppage> all = weather.stoppages();
+        List<Stoppage> ahead = null;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).end() > elapsed) {
+                if (ahead == null) {
+                    ahead = new ArrayList<>(all.size() - i);
+                }
+                ahead.add(all.get(i));
+            }
+        }
+        // Most matches see no weather, and most of a match that does is played after it has cleared
+        return ahead == null ? List.of() : ahead;
     }
 
     /**

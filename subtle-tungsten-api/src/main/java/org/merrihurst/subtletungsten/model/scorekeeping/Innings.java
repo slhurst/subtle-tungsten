@@ -36,6 +36,11 @@ public class Innings {
     private int runs;
     private int wickets;
     private final List<Over> overs;
+    /**
+     * The overs as last handed out, until another is bowled. They're asked for many times between one over and the
+     * next, and copying them each time made a long innings cost the square of its length.
+     */
+    private ImmutableList<Over> oversHandedOut;
     private InningsStatus status;
     private final Team battingTeam;
     private final Team bowlingTeam;
@@ -143,6 +148,7 @@ public class Innings {
         Innings innings = new Innings(bowlingTeam, battingTeam, shouldDeclare, matchType);
         for (Over over : state.overs()) {
             innings.overs.add(over);
+            innings.oversHandedOut = null;
             innings.count(over);
         }
         innings.partOver = state.partOver();
@@ -219,7 +225,12 @@ public class Innings {
     }
 
     public ImmutableList<Over> getOvers() {
-        return ImmutableList.copyOf(overs);
+        ImmutableList<Over> handedOut = oversHandedOut;
+        if (handedOut == null) {
+            handedOut = ImmutableList.copyOf(overs);
+            oversHandedOut = handedOut;
+        }
+        return handedOut;
     }
 
     public InningsStatus getStatus() {
@@ -253,11 +264,12 @@ public class Innings {
         this.status = IN_PROGRESS;
         this.partOver = null;
         this.overs.add(over);
+        this.oversHandedOut = null;
         this.count(over);
         this.extractRunsAndWickets();
         if (allOut(over) || this.overs.size() >= getMaxOvers() || (runsToWin != null && runs >= runsToWin)) {
             this.status = COMPLETE;
-        } else if (canDeclare() && shouldDeclare.apply(ImmutableList.copyOf(overs))) {
+        } else if (canDeclare() && shouldDeclare.apply(getOvers())) {
             declare();
         }
 

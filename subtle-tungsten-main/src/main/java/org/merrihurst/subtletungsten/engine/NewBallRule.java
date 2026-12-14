@@ -63,7 +63,10 @@ public final class NewBallRule {
         // 0 until a wicket has fallen to the bowling
         int lastWicketOver = 0;
         for (int bowled = 1; bowled <= overs.size(); bowled++) {
-            for (BallResult ball : overs.get(bowled - 1).ballResults()) {
+            // By index, as every ball of the innings is gone through here several times an over
+            List<BallResult> balls = overs.get(bowled - 1).ballResults();
+            for (int i = 0; i < balls.size(); i++) {
+                BallResult ball = balls.get(i);
                 if (ball.wicket()) {
                     wickets++;
                     // A run out says nothing about what the ball is doing

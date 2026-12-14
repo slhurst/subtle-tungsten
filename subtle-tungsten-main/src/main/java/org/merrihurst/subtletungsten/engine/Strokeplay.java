@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -21,7 +22,6 @@ import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
-import java.util.stream.IntStream;
 
 /**
  * Decides where the batter hits each ball. Before the ball is decided, it {@linkplain #aim aims} the shot at a
@@ -37,6 +37,9 @@ import java.util.stream.IntStream;
  * as a {@link Position}'s are.
  */
 public final class Strokeplay {
+
+    /** The zones, kept because {@code values()} copies them each time it is asked. */
+    private static final Zone[] ZONES = Zone.values();
 
     /** The reach of a ball that gets to the rope. */
     static final int BOUNDARY = 100;
@@ -98,7 +101,7 @@ public final class Strokeplay {
             return weights;
         }
         int[] aimed = weights.clone();
-        for (Zone zone : Zone.values()) {
+        for (Zone zone : ZONES) {
             if (field.count(p -> p.zone() == zone && p.depth() == open) == 0) {
                 aimed[zone.ordinal()] *= GAP_PULL;
             }
@@ -128,7 +131,7 @@ public final class Strokeplay {
             pick -= weights[i];
             i++;
         }
-        return Zone.values()[i];
+        return ZONES[i];
     }
 
     /**
@@ -218,7 +221,12 @@ public final class Strokeplay {
         if (runs <= 1) {
             // A dot ball is stopped close in or in the ring, and a single goes to the ring or beyond
             Depth not = runs == 0 ? Depth.DEEP : Depth.CLOSE;
-            List<Position> there = in(placement, towards).stream().filter(p -> p.depth() != not).toList();
+            List<Position> there = new ArrayList<>(Field.SIZE);
+            for (Position position : placement.field().positions()) {
+                if (position.zone() == towards && position.depth() != not) {
+                    there.add(position);
+                }
+            }
             if (!there.isEmpty()) {
                 return toFielder(random, there.get(random.nextInt(there.size())), false);
             }
@@ -272,11 +280,22 @@ public final class Strokeplay {
      * @return an angle in the zone that keeps clear of the fielders on the rope there, if there's room
      */
     private static int pastTheRope(RandomGenerator random, Zone towards, FieldPlacement placement) {
-        List<Position> deep = in(placement, towards).stream().filter(p -> p.depth() == Depth.DEEP).toList();
-        int[] clear = IntStream.rangeClosed(towards.from(), towards.to())
-                .filter(angle -> deep.stream().allMatch(p -> Math.abs(p.angle() - angle) > PAST_A_FIELDER))
-                .toArray();
-        return clear.length == 0 ? angleIn(random, towards) : clear[random.nextInt(clear.length)];
+        List<Position> positions = placement.field().positions();
+        // The angles clear of everyone on the rope in the zone, in order, counted as they're found
+        int[] clear = new int[towards.to() - towards.from() + 1];
+        int found = 0;
+        for (int angle = towards.from(); angle <= towards.to(); angle++) {
+            boolean past = true;
+            for (int i = 0; past && i < positions.size(); i++) {
+                Position position = positions.get(i);
+                past = position.zone() != towards || position.depth() != Depth.DEEP
+                        || Math.abs(position.angle() - angle) > PAST_A_FIELDER;
+            }
+            if (past) {
+                clear[found++] = angle;
+            }
+        }
+        return found == 0 ? angleIn(random, towards) : clear[random.nextInt(found)];
     }
 
     /**

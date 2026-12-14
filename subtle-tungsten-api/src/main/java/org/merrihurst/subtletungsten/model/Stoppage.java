@@ -54,7 +54,9 @@ public record Stoppage(Cause cause, int from, int overs) {
      */
     public static int playResumes(List<Stoppage> stoppages, int time) {
         int resumes = time;
-        for (Stoppage stoppage : stoppages) {
+        // By index, as this is asked for every over of a match's clock and an iterator each time adds up
+        for (int i = 0; i < stoppages.size(); i++) {
+            Stoppage stoppage = stoppages.get(i);
             if (stoppage.from <= resumes && resumes < stoppage.end()) {
                 resumes = stoppage.end();
             }

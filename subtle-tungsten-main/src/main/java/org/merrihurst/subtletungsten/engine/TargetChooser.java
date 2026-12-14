@@ -19,8 +19,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 
-import java.util.Optional;
-import java.util.stream.Stream;
+import java.util.List;
 
 /**
  * The rulebook for where a bowler aims. It draws no random numbers, so the same situation always gets the same plan.
@@ -78,12 +77,13 @@ public final class TargetChooser {
                 : Angle.OVER_THE_WICKET;
 
         if (bowling.style().isSpin()) {
-            Optional<Footmarks.Rough> rough = situation.rough().stream()
-                    .filter(r -> worthAimingAt(r, hand, situation.wideLines()))
-                    .findFirst();
-            if (rough.isPresent()) {
-                PitchSpot centre = rough.get().centre();
-                return new BowlingPlan(angleFrom(bowling.arm(), centre.lineCm()), centre);
+            // By index here and for the blemishes below, as a plan is made for every ball
+            List<Footmarks.Rough> roughs = situation.rough();
+            for (int i = 0; i < roughs.size(); i++) {
+                if (worthAimingAt(roughs.get(i), hand, situation.wideLines())) {
+                    PitchSpot centre = roughs.get(i).centre();
+                    return new BowlingPlan(angleFrom(bowling.arm(), centre.lineCm()), centre);
+                }
             }
         }
 
@@ -110,12 +110,12 @@ public final class TargetChooser {
         }
         // Yorkers and short balls are bowled for what they are, whatever is on a good length
         if (length != Length.YORKER && length != Length.SHORT) {
-            Optional<PitchSpot> blemish = Stream.concat(situation.cracks().stream(), situation.patches().stream())
-                    .map(PitchArea::centre)
-                    .filter(spot -> worthHitting(spot, bowling, hand))
-                    .findFirst();
-            if (blemish.isPresent()) {
-                return new BowlingPlan(angle, blemish.get());
+            PitchSpot blemish = worthHitting(situation.cracks(), bowling, hand);
+            if (blemish == null) {
+                blemish = worthHitting(situation.patches(), bowling, hand);
+            }
+            if (blemish != null) {
+                return new BowlingPlan(angle, blemish);
             }
             line = towards(field, line);
         }
@@ -161,6 +161,19 @@ public final class TargetChooser {
         return rough.depth() >= ROUGH_WORTH_AIMING_AT
                 && offside > PitchSpot.HALF_STUMPS_CM
                 && offside <= wideLines.offsideCm() - ROUGH_CLEAR_OF_WIDE_LINE_CM;
+    }
+
+    /**
+     * @return the middle of the first of the areas worth hitting, or {@code null} if none is
+     */
+    private static PitchSpot worthHitting(List<PitchArea> areas, BowlingAttributes bowling, BattingHand hand) {
+        for (int i = 0; i < areas.size(); i++) {
+            PitchSpot centre = areas.get(i).centre();
+            if (worthHitting(centre, bowling, hand)) {
+                return centre;
+            }
+        }
+        return null;
     }
 
     /**
