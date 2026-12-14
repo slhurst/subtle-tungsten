@@ -411,6 +411,7 @@ class MatchMindsTest {
         Captain other = new RulebookCaptain();
         MatchMinds captained = MatchMinds.of(innings, null, workload, other, bowlingCaptain, OptionalLong.empty(),
                 following);
+        assertNotSame(first, captained);
         assertSame(other, captained.batting().captain());
         MatchMinds atHome = MatchMinds.of(innings, null, workload, other, bowlingCaptain,
                 OptionalLong.of(bowling.id()), following);

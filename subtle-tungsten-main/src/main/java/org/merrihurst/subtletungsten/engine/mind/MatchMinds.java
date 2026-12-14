@@ -105,7 +105,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                     pressure = pressure.after(ball);
                 }
             }
-            return following.minds(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters,
+            return following.mindsFor(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, batters,
                     pressure);
         }
         List<List<BallResult>> balls = new ArrayList<>();
@@ -162,12 +162,12 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
          * match a good deal, so the ones given before are no longer the minds of the over they were given for.
          * Whatever they've observed since, each is left as one built afresh would be.
          */
-        private MatchMinds minds(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
-                                 Captain bowlingCaptain, OptionalLong homeTeamId, Map<Player, BatterState> batters,
-                                 Pressure pressure) {
+        private MatchMinds mindsFor(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
+                                    Captain bowlingCaptain, OptionalLong homeTeamId,
+                                    Map<Player, BatterState> batters, Pressure pressure) {
             // Asked only once catchUp has seen the innings, which drops the minds of any other, so only the captains
             // and the ground are left to compare. A captain is compared by identity: another one is another captain,
-            // however alike
+            // however alike. An innings' sides are the same eleven throughout, so the minds are still theirs
             if (minds == null || minds.batting().captain() != battingCaptain
                     || minds.bowling().captain() != bowlingCaptain || !homeTeamId.equals(this.homeTeamId)) {
                 this.homeTeamId = homeTeamId;

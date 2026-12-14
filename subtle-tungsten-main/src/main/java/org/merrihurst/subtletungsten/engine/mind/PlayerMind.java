@@ -65,13 +65,16 @@ public final class PlayerMind {
      * everything that can change through here, so that a mind kept from over to over can't differ from a new one.
      */
     void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure) {
-        this.instruction = Objects.requireNonNull(instruction, "instruction");
+        Objects.requireNonNull(instruction, "instruction");
+        Objects.requireNonNull(batterState, "batterState");
+        Objects.requireNonNull(pressure, "pressure");
         if (fatigue < 0) {
             throw new IllegalArgumentException("Fatigue can't be negative");
         }
+        this.instruction = instruction;
         this.fatigue = fatigue;
-        this.batterState = Objects.requireNonNull(batterState, "batterState");
-        this.pressure = Objects.requireNonNull(pressure, "pressure");
+        this.batterState = batterState;
+        this.pressure = pressure;
     }
 
     public Player player() {
