@@ -168,7 +168,7 @@
                 {{#newsWeeks}}
                 <h3 class="h6 text-body-secondary mt-3 mb-1">{{heading}}</h3>
                 <ul class="list-unstyled mb-0">
-                    {{#items}}<li class="mb-1{{#mine}} st-mine{{/mine}}">{{text}}</li>{{/items}}
+                    {{#items}}<li class="mb-1{{#mine}} st-mine{{/mine}}">{{#segments}}{{> partials/linked}}{{/segments}}</li>{{/items}}
                 </ul>
                 {{/newsWeeks}}
                 {{^newsWeeks}}<p class="text-body-secondary mb-0">Nothing yet.</p>{{/newsWeeks}}

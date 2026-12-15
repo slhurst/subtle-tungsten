@@ -316,6 +316,11 @@ public class SquadPickController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             return page(fixtureId, e.getMessage(), request, response);
         }
-        return new ModelAndView("redirect:/career/squad/pick?fixtureId=" + fixtureId);
+        CareerNotices.Done done = switch (action) {
+            case "suggest" -> CareerNotices.Done.SUGGESTED;
+            case "clear" -> CareerNotices.Done.CLEARED;
+            default -> CareerNotices.Done.PICKED;
+        };
+        return new ModelAndView(done.redirect("/career/squad/pick?fixtureId=" + fixtureId));
     }
 }

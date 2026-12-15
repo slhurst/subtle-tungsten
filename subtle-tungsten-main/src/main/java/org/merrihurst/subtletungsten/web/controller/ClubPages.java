@@ -27,6 +27,14 @@ final class ClubPages {
     }
 
     /**
+     * @return {@link #href(Clubs, int)}, saying which page the link is on so that the club's leads back to it
+     */
+    static String href(Clubs names, int clubId, String from) {
+        String href = href(names, clubId);
+        return href == null ? null : href + "?from=" + from;
+    }
+
+    /**
      * The weeks at the end of the season in which contracts that run out are an alert at the top of the hub, as well as
      * business further down it: the last month, which takes in the week Continue stops to say so.
      */

@@ -198,7 +198,8 @@ public class CareerHubController {
                 career.userName(),
                 CareerPages.when(career),
                 HubDashboard.news(career.news().stream().limit(NEWS_SHOWN).toList(),
-                        club.isPresent() ? names.club(club.getAsInt()).name() : null),
+                        club.isPresent() ? names.club(club.getAsInt()).name() : null,
+                        NameLinks.of(career, names, "hub")),
                 careers.unsaved(visit.clientId()) ? UNSAVED : null, club.isPresent(),
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
                 club.isPresent() ? ClubPages.business(career, names) : null,
@@ -354,12 +355,17 @@ public class CareerHubController {
         // Where the career was, so the hub can say how far Continue took it
         String from = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
         try {
-            String destination = CareerArrivals.destination(careers.continueCareer(clientId));
-            return new ModelAndView(destination.equals("redirect:/career") && from != null
-                    ? destination + "?from=" + from : destination);
+            return new ModelAndView(since(CareerArrivals.destination(careers.continueCareer(clientId)), from));
         } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
+    }
+
+    /**
+     * @return the destination, telling the hub where the career was, if it's where the browser is going
+     */
+    private static String since(String destination, String from) {
+        return destination.equals("redirect:/career") && from != null ? destination + "?from=" + from : destination;
     }
 
     /**
@@ -397,9 +403,10 @@ public class CareerHubController {
     public ModelAndView simulate(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
                                  HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        String from = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
         try {
             // The week is played at once, so the browser goes where Continue would, where the hub has the result
-            return new ModelAndView(CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)));
+            return new ModelAndView(since(CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)), from));
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }
@@ -410,6 +417,8 @@ public class CareerHubController {
                             @RequestParam(name = "clubId", defaultValue = "0") int clubId,
                             HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        // Resigning leaves no club to name, so it's read first
+        int left = careers.career(clientId).map(c -> c.userClub().orElse(0)).orElse(0);
         try {
             switch (action) {
                 case "apply" -> careers.apply(clientId, clubId);
@@ -420,6 +429,11 @@ public class CareerHubController {
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, String.valueOf(e.getMessage()));
         }
-        return new ModelAndView("redirect:/career");
+        String done = switch (action) {
+            case "apply" -> CareerNotices.Done.APPLIED.redirectForClub("/career", clubId);
+            case "accept" -> CareerNotices.Done.ACCEPTED.redirectForClub("/career", clubId);
+            default -> CareerNotices.Done.RESIGNED.redirectForClub("/career", left);
+        };
+        return new ModelAndView(done);
     }
 }

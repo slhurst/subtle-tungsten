@@ -8,7 +8,11 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What the squad and market pages say about a player alike.
@@ -22,6 +26,44 @@ final class PlayerPages {
      * A week to choose, as the last of a loan.
      */
     record WeekChoice(int week, String label, boolean last) {
+    }
+
+    /**
+     * Which players have a page, and where.
+     *
+     * @param mine    those under contract to the user's club or on loan to it, whose pages are the squad's
+     * @param others  everyone else the market knows
+     * @param hasClub whether the user has a club, without which neither kind of page can be opened
+     */
+    record Links(Set<Integer> mine, Set<Integer> others, boolean hasClub, String from) {
+
+        boolean own(int id) {
+            return mine.contains(id);
+        }
+
+        /**
+         * @return the player's page, or {@code null} if they have none
+         */
+        String href(int id) {
+            if (!hasClub || !own(id) && !others.contains(id)) {
+                return null;
+            }
+            return (own(id) ? "/career/squad/player?id=" : "/career/market/player?id=") + id + "&from=" + from;
+        }
+    }
+
+    static Links links(Career career, String from) {
+        Set<Integer> mine = new HashSet<>();
+        OptionalInt club = career.userClub();
+        if (club.isPresent()) {
+            int me = club.getAsInt();
+            career.market().contracts().stream().filter(c -> c.clubId() == me).forEach(c -> mine.add(c.playerId()));
+            career.market().loans().stream().filter(l -> l.borrowingClubId() == me)
+                    .forEach(l -> mine.add(l.playerId()));
+        }
+        Set<Integer> others = career.market().players().stream().map(LeaguePlayer::id)
+                .filter(id -> !mine.contains(id)).collect(Collectors.toSet());
+        return new Links(mine, others, club.isPresent(), from);
     }
 
     /** How many years up to their peak a player counts as in their prime. */

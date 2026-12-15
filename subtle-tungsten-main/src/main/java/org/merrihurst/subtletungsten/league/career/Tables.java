@@ -3,12 +3,19 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * The season's tables, worked out from the fixtures and results as they stand.
@@ -24,6 +31,45 @@ public final class Tables {
     }
 
     public static LeagueTable of(Career career, Division division) {
+        return of(career, division, career.competition().results());
+    }
+
+    /**
+     * Where a club stood once a week's matches were in.
+     */
+    public record WeekPosition(int week, int position, int points) {
+    }
+
+    /**
+     * A club's place in its division's league through the season, worked out again from the results so far, so that
+     * nothing more is saved. A points deduction isn't dated, so it counts from the first week, which keeps the last
+     * place the one the table shows now.
+     *
+     * @return a place for each week from the club's first league match to the division's latest result, or none before
+     * the club has played
+     */
+    public static List<WeekPosition> byWeek(Career career, Division division, int clubId) {
+        Competition competition = career.competition();
+        Set<Long> played = competition.results().stream().map(FixtureResult::fixtureId).collect(Collectors.toSet());
+        List<Fixture> counted = competition.fixtures().stream()
+                .filter(f -> !f.isCup() && f.division() == division && played.contains(f.id()))
+                .toList();
+        OptionalInt first = counted.stream().filter(f -> f.involves(clubId)).mapToInt(Fixture::week).min();
+        if (first.isEmpty()) {
+            return List.of();
+        }
+        int last = counted.stream().mapToInt(Fixture::week).max().orElseThrow();
+        Map<Long, Integer> weekOf = counted.stream().collect(Collectors.toMap(Fixture::id, Fixture::week));
+        return IntStream.rangeClosed(first.getAsInt(), last).mapToObj(week -> {
+            List<FixtureResult> soFar = competition.results().stream()
+                    .filter(r -> weekOf.getOrDefault(r.fixtureId(), Integer.MAX_VALUE) <= week)
+                    .toList();
+            Standing standing = of(career, division, soFar).standingOf(clubId);
+            return new WeekPosition(week, standing.position(), standing.points());
+        }).toList();
+    }
+
+    private static LeagueTable of(Career career, Division division, List<FixtureResult> results) {
         Competition competition = career.competition();
         List<PointsDeduction> deductions = competition.deductions().stream()
                 .filter(d -> d.season() == career.season())
@@ -31,7 +77,7 @@ public final class Tables {
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
         return LeagueTable.of(division, competition.members().get(division), competition.fixtures(),
-                competition.results(), deductions, POINTS,
+                results, deductions, POINTS,
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 

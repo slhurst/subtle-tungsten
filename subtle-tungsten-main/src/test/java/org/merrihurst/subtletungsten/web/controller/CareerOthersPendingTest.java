@@ -51,6 +51,6 @@ class CareerOthersPendingTest {
 
         assertSaysSo(new CareerHubController(session, careers, Worlds.CLUBS, new org.merrihurst.subtletungsten.league.career.SquadDesk(Worlds.CLUBS)).hub(null, null, null));
         assertSaysSo(new CareerTablesController(session, careers, Worlds.CLUBS).tables(null, null, null));
-        assertSaysSo(new CareerFixturesController(session, careers, Worlds.CLUBS, null).fixtures(null, null, null));
+        assertSaysSo(new CareerFixturesController(session, careers, Worlds.CLUBS, null).fixtures(null, null, null, null));
     }
 }

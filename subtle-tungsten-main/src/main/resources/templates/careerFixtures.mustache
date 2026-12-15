@@ -13,6 +13,7 @@
         <section class="card">
             <div class="card-body p-4">
                 <h1 class="h4 mb-3">Week {{shownWeek}}</h1>
+                {{#hasClub}}<p><a href="/career/fixtures?club=mine" id="mySeason">My club&rsquo;s season</a></p>{{/hasClub}}
                 <p class="d-flex gap-2">
                     {{#hasPrevious}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{previousWeek}}">Previous week</a>{{/hasPrevious}}
                     {{#hasNext}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{nextWeek}}">Next week</a>{{/hasNext}}
@@ -20,24 +21,6 @@
                 {{> partials/careerLines}}
             </div>
         </section>
-        {{#anyOwn}}
-        <section class="card">
-            <div class="card-body p-4">
-                <h2 class="h5 mb-3">Your season</h2>
-                {{#ownLines}}
-                {{#line}}<p class="mb-2"><span class="text-body-secondary">Week {{week}}.</span> {{#homeHref}}<a href="{{homeHref}}">{{home}}</a>{{/homeHref}}{{^homeHref}}{{home}}{{/homeHref}} v {{#awayHref}}<a href="{{awayHref}}">{{away}}</a>{{/awayHref}}{{^awayHref}}{{away}}{{/awayHref}} ({{competition}}, {{format}}){{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>{{/line}}
-                {{#askable}}<form action="/career/fixtures/pitch" method="post" class="d-flex gap-2 align-items-center mb-3 small">
-                    <input type="hidden" name="fixtureId" value="{{line.id}}">
-                    <label for="pitch-{{line.id}}" class="text-body-secondary">Pitch</label>
-                    <select class="form-select form-select-sm w-auto" id="pitch-{{line.id}}" name="type">
-                        {{#choices}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/choices}}
-                    </select>
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Ask</button>
-                </form>{{/askable}}
-                {{/ownLines}}
-            </div>
-        </section>
-        {{/anyOwn}}
     </div>
 </main>
 </body>

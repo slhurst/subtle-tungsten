@@ -108,11 +108,12 @@ public class CareerTablesController {
      * @param categories a tab for each game, men's and women's, or none while there's only the one
      * @param tabbed     whether there are tabs
      * @param paid       whether the division's clubs are paid prize money, which the women's aren't yet
+     * @param chart      the user's club's place week by week, on its own division's table once it has played
      * @param promotionPrize what going up is worth on top, or null for the top division
      */
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> categories,
                       List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
-                      boolean othersPending, boolean tabbed, boolean paid) {
+                      boolean othersPending, boolean tabbed, boolean paid, PositionChart chart) {
     }
 
     @GetMapping("/career/tables")
@@ -137,6 +138,14 @@ public class CareerTablesController {
         int clubs = table.standings().size();
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine,
                 zone(s.position(), clubs, shown), form.getOrDefault(s.clubId(), List.of()))).toList();
+        // Only the user's own division has their line
+        PositionChart chart = null;
+        if (mine.isPresent() && career.competition().divisions().get(mine.getAsInt()) == shown) {
+            List<Tables.WeekPosition> places = Tables.byWeek(career, shown, mine.getAsInt());
+            if (!places.isEmpty()) {
+                chart = PositionChart.of(names.club(mine.getAsInt()).name(), places, clubs);
+            }
+        }
         // A tab for each game, once there's more than one; each opens on its top division
         List<Choice> categories = !whole.women().founded() ? List.of() : Arrays.stream(Category.values())
                 .map(c -> Division.of(c).getFirst())
@@ -148,7 +157,7 @@ public class CareerTablesController {
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
-                visit.othersPending(), !categories.isEmpty(), !women));
+                visit.othersPending(), !categories.isEmpty(), !women, chart));
     }
 
     static List<Prize> prizes(Division division, int clubs) {

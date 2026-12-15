@@ -196,7 +196,7 @@ public class MarketController {
             // Coming back to the market finds it as it was left
             Optional<String> last = LastSearch.recall(career, request);
             if (last.isPresent()) {
-                return new ModelAndView("redirect:/career/market?" + last.get());
+                return new ModelAndView("redirect:/career/market?" + last.get() + CareerNotices.carried(request));
             }
         }
         Map<String, String> params = params(asked);
@@ -282,7 +282,7 @@ public class MarketController {
         } catch (IllegalStateException e) {
             return new ModelAndView("redirect:/career/market?" + query(params(search)) + "&full=true");
         }
-        return new ModelAndView("redirect:/career/market?" + query(params(search)));
+        return new ModelAndView(CareerNotices.Done.FILTER_SAVED.redirect("/career/market?" + query(params(search))));
     }
 
     @PostMapping("/career/market/filters/delete")
@@ -293,7 +293,7 @@ public class MarketController {
             club.deleteFilter(clientId, filterName);
             return null;
         });
-        return new ModelAndView("redirect:/career/market");
+        return new ModelAndView(CareerNotices.Done.FILTER_DELETED.redirect("/career/market"));
     }
 
     private static Role role(String name) {
@@ -433,13 +433,19 @@ public class MarketController {
                                @RequestParam(name = "fee", defaultValue = "0") long fee,
                                HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        SquadController.call(() -> switch (action) {
+        UserMarket.Outcome outcome = SquadController.call(() -> switch (action) {
             case "accept" -> club.accept(clientId, id);
             case "decline" -> club.decline(clientId, id);
             case "counter" -> club.counter(clientId, id, fee);
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
         });
-        return new ModelAndView("redirect:/career/market");
+        if (!outcome.done()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, outcome.message());
+        }
+        // A bid accepted, or countered with what the bidder will pay, sells the player
+        CareerNotices.Done done = action.equals("decline") ? CareerNotices.Done.BID_DECLINED
+                : outcome.verdict() == Verdict.REJECT ? CareerNotices.Done.WALKED_AWAY : CareerNotices.Done.SOLD;
+        return new ModelAndView(done.redirect("/career/market", id));
     }
 
     // One player
@@ -452,12 +458,13 @@ public class MarketController {
                                @RequestParam(name = "wage", required = false) Long wage,
                                @RequestParam(name = "seasons", required = false) Integer seasons,
                                @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
+                               @RequestParam(name = "from", required = false) String from,
                                HttpServletRequest request, HttpServletResponse response) {
         Offer offered = wage == null || seasons == null ? null : new Offer(fee == null ? 0 : fee, wage, seasons,
                 fullTime);
         String shown = notice == null ? null
                 : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
-        return playerPage(id, shown, countered, offered, request, response);
+        return playerPage(id, shown, countered, offered, from, request, response);
     }
 
     /**
@@ -468,13 +475,13 @@ public class MarketController {
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, int id, Found found, boolean free,
                       String window, long fee, long wage, int seasons, boolean fullTime, boolean askedFullTime,
-                      List<PlayerPages.WeekChoice> untilWeeks, String message, Boolean countered) {
+                      List<PlayerPages.WeekChoice> untilWeeks, String message, Boolean countered, BackLink back) {
     }
 
     /**
      * @param offered what the user last offered, or the counter-offer to put in its place, which the page starts from
      */
-    private ModelAndView playerPage(int id, String message, boolean countered, Offer offered,
+    private ModelAndView playerPage(int id, String message, boolean countered, Offer offered, String from,
                                     HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
@@ -499,7 +506,8 @@ public class MarketController {
                 PlayerPages.profile(listing.player(), listing.ability()), id, found(listing),
                 listing.contract() == null, windowText(career), start.fee(), start.wage(), start.seasons(),
                 start.fullTime(), asked.fullTime(), PlayerPages.weeks(career), message,
-                message != null ? countered : null));
+                message != null ? countered : null,
+                BackLink.of(from, new BackLink("/career/market", "The market"))));
     }
 
     private record Offer(long fee, long wage, int seasons, boolean fullTime) {
@@ -514,7 +522,7 @@ public class MarketController {
         PersonalTerms terms = new PersonalTerms(wage, seasons, fullTime);
         UserMarket.Outcome outcome = SquadController.call(() -> club.offer(clientId, id, fee, terms));
         if (outcome.done()) {
-            return new ModelAndView("redirect:/career/squad");
+            return new ModelAndView(CareerNotices.Done.SIGNED.redirect("/career/squad", id, seasons));
         }
         // A counter-offer goes into the form, so that accepting it is one click
         Offer next = new Offer(outcome.counterFee() != null ? outcome.counterFee() : fee,
@@ -534,7 +542,7 @@ public class MarketController {
         UserMarket.Outcome outcome = SquadController.call(() -> club.borrow(clientId, id, wageShare, fee, until,
                 recallable));
         if (outcome.done()) {
-            return new ModelAndView("redirect:/career/squad");
+            return new ModelAndView(CareerNotices.Done.BORROWED.redirect("/career/squad", id));
         }
         return new ModelAndView("redirect:/career/market/player?id=" + id + "&notice=" + encoded(outcome.message()));
     }

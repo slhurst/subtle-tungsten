@@ -80,9 +80,12 @@ public class CareerStatsController {
     /**
      * A place on a board of leaders.
      *
-     * @param mine whether he played for the user's club
+     * @param href     the player's page, or {@code null} if they have none
+     * @param clubHref the club's page, or {@code null} if it has none
+     * @param mine     whether he played for the user's club
      */
-    public record Leader(String name, String club, boolean mine, int matches, String value) {
+    public record Leader(String name, String href, String club, String clubHref, boolean mine, int matches,
+                         String value) {
     }
 
     public record LeaderBoard(String title, List<Leader> leaders, boolean empty) {
@@ -131,11 +134,15 @@ public class CareerStatsController {
         List<SeasonStats.Player> pool = SeasonStats.of(career, career.userCategory(),
                 e -> e.division() == division && (only == null || e.format() == only));
         int qualification = SeasonStats.qualification(pool);
+        // What the pages the leaders link to lead back to
+        String from = "stats-" + (division == null ? CUP : division.name());
+        PlayerPages.Links pages = PlayerPages.links(career, from);
         List<LeaderBoard> boards = new ArrayList<>();
         for (SeasonStats.Board board : SeasonStats.Board.values()) {
             List<Leader> leaders = board.leaders(pool, qualification, LEADERS).stream()
                     .map(p -> new Leader(players.getOrDefault(p.playerId(), "A former player"),
-                            names.club(p.clubId()).name(), mine.isPresent() && mine.getAsInt() == p.clubId(),
+                            pages.href(p.playerId()), names.club(p.clubId()).name(),
+                            ClubPages.href(names, p.clubId(), from), mine.isPresent() && mine.getAsInt() == p.clubId(),
                             p.line().matches(), value(board, p.line())))
                     .toList();
             boards.add(new LeaderBoard(board.label(), leaders, leaders.isEmpty()));

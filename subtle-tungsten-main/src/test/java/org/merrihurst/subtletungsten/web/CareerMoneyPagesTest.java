@@ -86,7 +86,6 @@ class CareerMoneyPagesTest {
         assertTrue(setStaff.body().contains("id=\"done\"") && setStaff.body().contains("Staff budgets saved."),
                 "the page the form returns to says what it did");
         assertFalse(get("/career/staff?done=NOPE").contains("id=\"done\""), "only what a form did is said");
-        assertFalse(get("/career/finances?done=STAFF").contains("id=\"done\""), "and only on the money pages' forms");
         // Coaching is what the coaches are paid, which the form doesn't change
         assertEquals(String.valueOf(coaching),
                 first(setStaff.body(), "id=\"coaching\" name=\"coaching\"[^>]*value=\"(\\d+)\""));
@@ -174,7 +173,7 @@ class CareerMoneyPagesTest {
         String asked = post("/career/stadium/pitches", "FOUR_DAY=DUSTBOWL&ONE_DAY=&T20=ROAD").body();
         assertTrue(asked.contains("<option value=\"DUSTBOWL\" selected>") && asked.contains(
                 "<option value=\"ROAD\" selected>"), asked);
-        String fixtures = get("/career/fixtures");
+        String fixtures = get("/career/fixtures?club=mine");
         String fixture = first(fixtures, "name=\"fixtureId\" value=\"(\\d+)\"");
         assertEquals(409, post("/career/fixtures/pitch", "fixtureId=-1&type=ROAD").statusCode());
         String single = post("/career/fixtures/pitch", "fixtureId=" + fixture + "&type=GREEN_SEAMER").body();

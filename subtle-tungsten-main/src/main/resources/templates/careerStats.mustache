@@ -65,7 +65,7 @@
                         <div class="table-responsive"><table class="table table-sm align-middle mb-0">
                             <tbody>
                             {{#leaders}}
-                            <tr{{#mine}} class="table-active fw-semibold"{{/mine}}><td>{{name}} <span class="small text-body-secondary">{{club}}, {{matches}} M</span></td><td class="text-end">{{value}}</td></tr>
+                            <tr{{#mine}} class="table-active fw-semibold"{{/mine}}><td>{{#href}}<a href="{{href}}">{{name}}</a>{{/href}}{{^href}}{{name}}{{/href}} <span class="small text-body-secondary">{{#clubHref}}<a href="{{clubHref}}">{{club}}</a>{{/clubHref}}{{^clubHref}}{{club}}{{/clubHref}}, {{matches}} M</span></td><td class="text-end">{{value}}</td></tr>
                             {{/leaders}}
                             </tbody>
                         </table></div>

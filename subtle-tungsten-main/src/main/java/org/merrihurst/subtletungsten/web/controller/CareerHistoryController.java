@@ -332,7 +332,7 @@ public class CareerHistoryController {
     record ClubPage(CareerPages.Menu menu, String name, String division, String reputation, long following,
                     int titles, int cups, String manager, boolean yours, List<NamedYear> won, List<NamedYear> cupYears,
                     List<RecordView> records, List<GreatView> greats, String ground, String capacity, int pavilion,
-                    boolean floodlights, int boundary, String pitch, List<RivalView> rivals) {
+                    boolean floodlights, int boundary, String pitch, List<RivalView> rivals, BackLink back) {
     }
 
     /**
@@ -344,7 +344,9 @@ public class CareerHistoryController {
     }
 
     @GetMapping("/career/clubs/{id}")
-    public ModelAndView club(@PathVariable("id") int id, HttpServletRequest request, HttpServletResponse response) {
+    public ModelAndView club(@PathVariable("id") int id,
+                             @RequestParam(name = "from", required = false) String from,
+                             HttpServletRequest request, HttpServletResponse response) {
         Optional<Career> found = career(request, response);
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -386,6 +388,6 @@ public class CareerHistoryController {
                     int other = r.clubId() == id ? r.otherClubId() : r.clubId();
                     return new RivalView(other, names.club(other).name(), Rivalries.describe(r.strength()),
                             r.strength());
-                }).toList()));
+                }).toList(), BackLink.of(from, new BackLink("/career/clubs", "Clubs"))));
     }
 }

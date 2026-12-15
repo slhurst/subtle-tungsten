@@ -168,7 +168,7 @@ public class CareerStartController {
         } catch (CareerService.Busy e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), e);
         }
-        return new ModelAndView("redirect:/career");
+        return new ModelAndView(CareerNotices.Done.STARTED.redirect("/career"));
     }
 
     private OptionalInt chosen(String club) {
