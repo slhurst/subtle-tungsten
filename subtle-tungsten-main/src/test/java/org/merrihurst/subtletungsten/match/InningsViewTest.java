@@ -469,7 +469,7 @@ class InningsViewTest {
                 .valueToTree(InningsView.of(match(innings), new RulebookCaptain()).toMatchState());
         Set<String> keys = new HashSet<>(json.propertyNames());
         assertTrue(keys.containsAll(Set.of("balls", "batterChoices", "canDeclare", "day", "declareWarning", "defaultBowler", "error",
-                "inningsComplete", "intervalTitle", "matchId", "needsBatter", "nextBowler", "nextBowlerType", "nextBreak",
+                "inningsComplete", "intervalTitle", "matchId", "needsBatter", "nextBowler", "nextBowlerType", "nextBowlerAbility", "nextBreak",
                 "nonStriker", "nonStrikerAggression", "nonStrikerHand", "nonStrikerScore", "overs", "resumeLabel", "runs",
                 "saveWarning", "scorecard", "striker", "strikerAggression", "strikerHand", "strikerScore", "summary", "thisOver", "wicket",
                 "wickets")), keys::toString);

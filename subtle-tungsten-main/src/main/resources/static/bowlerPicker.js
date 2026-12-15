@@ -10,7 +10,7 @@ function createBowlerPicker() {
         var row = chosenInput().closest(".bowler-option");
         $("#chosenBowler").text(chosenInput().val() || "");
         $("#chosenBowlerDetail").text(row.length
-                ? row.find(".bowler-figures").text() + " · " + row.find(".bowler-tiredness").text() : "");
+                ? row.find(".bowler-ability").text() + " · " + row.find(".bowler-figures").text() + " · " + row.find(".bowler-tiredness").text() : "");
     }
 
     function span(cls, text) {
@@ -38,7 +38,8 @@ function createBowlerPicker() {
                         span("d-flex justify-content-between gap-2")
                                 .append(name, " ", span("bowler-figures", bowler.figures)), " ",
                         span("d-flex justify-content-between gap-2 small text-body-secondary")
-                                .append(span("bowler-type", bowler.type), " ",
+                                .append($("<span>").append(span("bowler-type", bowler.type), " · ",
+                                        span("bowler-ability", "Bowling " + bowler.ability)), " ",
                                         $("<span>").text(bowler.unavailable || bowler.oversLeft || "")), " ",
                         span("d-flex align-items-center gap-2 small")
                                 .append(gauge, span("bowler-tiredness", bowler.tiredness))));

@@ -48,7 +48,8 @@ final class BowlerOptions {
             double cost = workload.ratingCost(bowler, overs);
             double tiredness = workload.tiredness(bowler, overs).total();
             int percent = (int) Math.min(100, Math.round(tiredness / FULL_GAUGE * 100));
-            return new BowlerOption(bowler.name(), bowler.bowlingAttributes().bowlingType(), figures(scorecard, bowler),
+            return new BowlerOption(bowler.name(), bowler.bowlingAttributes().bowlingType(),
+                    bowler.bowlingAttributes().overallRating(), figures(scorecard, bowler),
                     oversLeft(innings, bowler), describe(cost), percent,
                     unavailable(innings, bowler, lastBowler), bowler.equals(offered), bowler.equals(suggested));
         }).toList();

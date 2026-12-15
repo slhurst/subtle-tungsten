@@ -78,7 +78,7 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
      *
      * @param declareWarning what declaring now would cost, if it can declare and is behind
      */
-    record Batting(boolean playerBatting, String nextBowler, String nextBowlerType, boolean canDeclare,
+    record Batting(boolean playerBatting, String nextBowler, String nextBowlerType, int nextBowlerAbility, boolean canDeclare,
                    String declareWarning) implements PageModel.Part {
     }
 
@@ -92,7 +92,8 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                 // The feed reads newest first
                 scorecard, view.commentary().reversed(), view.bowlingTeam(),
                 view.playerBatting() ? new Batting(true, view.nextBowler().name(),
-                        view.nextBowler().bowlingAttributes().bowlingType(), view.canDeclare(), view.declareWarning())
+                        view.nextBowler().bowlingAttributes().bowlingType(),
+                        view.nextBowler().bowlingAttributes().overallRating(), view.canDeclare(), view.declareWarning())
                         : null,
                 view.playerBatting() ? null : view.controls().bowlers(), view.runs(), view.wickets(),
                 scorecard.overs(), scorecard.runsPerOver(),

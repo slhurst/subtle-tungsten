@@ -39,6 +39,7 @@ import java.util.List;
  * @param nextBowler           who will bowl the next over at the user's side, or who is bowling the over in progress;
  *                             {@code null} when the user's side is bowling and chooses for itself
  * @param nextBowlerType       e.g. "Right-arm fast-medium"
+ * @param nextBowlerAbility    their general bowling ability, or {@code null} if there's no {@code nextBowler}
  * @param defaultBowler        when the user's side is bowling, who bowled the last over from this end, to offer first;
  *                             otherwise {@code null}
  * @param canDeclare           whether the batting side may declare now
@@ -67,7 +68,8 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          String striker, String strikerHand, int strikerScore, BattingAggression strikerAggression,
                          String nonStriker, String nonStrikerHand, int nonStrikerScore, BattingAggression nonStrikerAggression,
                          boolean needsBatter, List<Candidate> batterChoices, String wicket,
-                         String nextBowler, String nextBowlerType, String defaultBowler,
+                         String nextBowler, String nextBowlerType, Integer nextBowlerAbility,
+                         String defaultBowler,
                          boolean canDeclare, String declareWarning,
                          int day, String nextBreak, String intervalTitle, String resumeLabel,
                          String breakDetail,
@@ -310,6 +312,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private String wicket;
         private String nextBowler;
         private String nextBowlerType;
+        private Integer nextBowlerAbility;
         private String defaultBowler;
         private boolean canDeclare;
         private String declareWarning;
@@ -447,6 +450,11 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder nextBowlerAbility(Integer nextBowlerAbility) {
+            this.nextBowlerAbility = nextBowlerAbility;
+            return this;
+        }
+
         public Builder nextBowlerType(String nextBowlerType) {
             this.nextBowlerType = nextBowlerType;
             return this;
@@ -546,7 +554,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
                     nonStriker, nonStrikerHand, nonStrikerScore, nonStrikerAggression,
-                    needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, defaultBowler,
+                    needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, nextBowlerAbility, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
                     insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls, field,
                     setting);

@@ -28,6 +28,7 @@ public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, S
      *
      * @param name             the bowler's name
      * @param type             e.g. "Right-arm fast-medium"
+     * @param ability          their general bowling ability, before anything tiredness takes off it
      * @param figures          overs, maidens, runs and wickets this innings, e.g. {@code "4-1-23-2"}, or
      *                         {@code "Yet to bowl"}
      * @param oversLeft        e.g. {@code "2 overs left"}, or {@code null} if there's no limit
@@ -38,7 +39,7 @@ public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, S
      * @param offered          whether to select them for the user to begin with
      * @param suggested        whether they're the {@code suggestedBowler}
      */
-    public record BowlerOption(String name, String type, String figures, String oversLeft, String tiredness,
+    public record BowlerOption(String name, String type, int ability, String figures, String oversLeft, String tiredness,
                                int tirednessPercent, String unavailable, boolean offered,
                                boolean suggested) {
     }
