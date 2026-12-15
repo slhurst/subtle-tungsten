@@ -82,4 +82,14 @@ class ConcessionsTest {
         Concessions spend = Concessions.of(new Support(100_000, Popularity.ORDINARY, null));
         assertEquals(0, spend.perHead(CompetitionFormat.T20), 1e-9);
     }
+
+    @Test
+    void everyTradeThatSellsAtTheGroundIsOneASponsorCanHave() {
+        // The trades are matched by name, so a renamed trade in SponsorProfile would quietly stop counting
+        for (String sponsor : List.of("Quillgate Brewery", "Quillgate Cider", "Quillgate Foods", "Quillgate Dairies")) {
+            assertTrue(Concessions.caterer(sponsor), sponsor);
+        }
+        assertTrue(Concessions.outfitter("Quillgate Sportswear"));
+        assertFalse(Concessions.caterer("Quillgate Motors"));
+    }
 }

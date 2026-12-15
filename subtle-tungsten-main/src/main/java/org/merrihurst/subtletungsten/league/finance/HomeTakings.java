@@ -13,7 +13,7 @@ public final class HomeTakings {
 
     /**
      * A board budgets on this share of what its crowds should bring, so that a wet summer or a poor run doesn't leave the
-     * wages unpaid. At this share an ordinary club's budget came out about where it was when boards reckoned on a fixed
+     * wages unpaid. At this share an ordinary club's budget matched what it was when boards reckoned on a fixed
      * share of their seats.
      */
     static final double PRUDENCE = 0.6;
@@ -26,7 +26,7 @@ public final class HomeTakings {
      * @param capacity the ground's open seats
      * @param spend    what its spectators spend beyond their tickets
      * @param days     the days of league cricket it has at home, by format, leaving out cup ties, whose gates are shared
- *                 and can't be counted on
+     *                 and can't be counted on
      * @return the gates and concessions a board expects of the season
      */
     public static long expected(Support support, TicketPrices prices, int capacity, Concessions spend,
