@@ -85,7 +85,8 @@ final class FieldViews {
         }
         Field standard = FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style());
         FieldReading reading = FieldReader.read(setting.field(), standard, innings.getMatchType(),
-                innings.getAggression(striker), innings.ballsFaced(striker, innings.getPartOver()));
+                innings.getAggression(striker), innings.ballsFaced(striker, innings.getPartOver()),
+                striker.battingAttributes(), bowler.bowlingAttributes().speedInMph());
         return reading == FieldReading.NONE ? null : striker.name() + " is " + reading.description();
     }
 

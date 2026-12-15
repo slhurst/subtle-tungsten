@@ -525,7 +525,7 @@ class InningsViewTest {
                 innings.setAggression(striker, instruction);
                 FieldReading engine = MatchMinds.of(innings, innings.getPartOver(), Workload.NONE,
                         new RulebookCaptain(), new RulebookCaptain()).mind(striker).read(field, standard,
-                        MatchType.TEST);
+                        MatchType.TEST, bowler.bowlingAttributes().speedInMph());
                 String page = FieldViews.reading(innings, new FieldSetting(field, preset), bowler, striker);
                 assertEquals(engine == FieldReading.NONE ? null : striker.name() + " is " + engine.description(),
                         page, preset + " " + instruction);

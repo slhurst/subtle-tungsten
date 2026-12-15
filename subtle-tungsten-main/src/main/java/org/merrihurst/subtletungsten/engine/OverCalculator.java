@@ -382,7 +382,8 @@ public class OverCalculator {
             return switch (field) {
                 case FieldEffect.Standard _ -> FieldReading.NONE;
                 case FieldEffect.Placed(Field placed) -> batter.read(placed,
-                        FieldPreset.STANDARD.field(phase, bowler.bowlingAttributes().style()), matchType);
+                        FieldPreset.STANDARD.field(phase, bowler.bowlingAttributes().style()), matchType,
+                        bowler.bowlingAttributes().speedInMph());
             };
         }
 

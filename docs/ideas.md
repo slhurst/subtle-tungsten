@@ -24,8 +24,6 @@ The four ideas below are now planned in `grounds.md`.
 - **More from field settings** (see `field-settings.md`):
   - **Placing named players.** Let the user choose who stands where, rather than the captain putting the best
     catchers close in and the quickest in the deep. Left out because it's a lot of clicking for little difference.
-  - **Batters reading more of the field.** Batters now read catchers and men on the rope (`FieldReader`). They could
-    also read the short-ball trap (ducking or hooking by their short-ball ability) and a packed off or leg side.
 
 ## Players
 

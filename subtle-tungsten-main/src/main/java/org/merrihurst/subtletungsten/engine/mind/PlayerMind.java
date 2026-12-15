@@ -119,10 +119,12 @@ public final class PlayerMind {
      * What the player makes of the field as a batter, which is their own decision rather than their captain's: how to
      * play it within what they've been told (see {@link FieldReader}).
      *
-     * @param standard the standard field for the phase and bowler, which a batter takes as the usual
+     * @param standard  the standard field for the phase and bowler, which a batter takes as the usual
+     * @param bowlerMph how fast the bowler is, which says whether a field set for the short ball will get it
      */
-    public FieldReading read(Field field, Field standard, MatchType matchType) {
-        return FieldReader.read(field, standard, matchType, instruction, batterState.ballsFaced());
+    public FieldReading read(Field field, Field standard, MatchType matchType, int bowlerMph) {
+        return FieldReader.read(field, standard, matchType, instruction, batterState.ballsFaced(),
+                player.battingAttributes(), bowlerMph);
     }
 
     /**

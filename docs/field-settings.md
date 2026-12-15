@@ -200,13 +200,29 @@ and the simulator's neutral mode is unchanged.
 | Two or more extra catchers      | Anyone else                                | Soft hands     |
 | Two or more extra men on the rope | Not told to attack                       | Work the singles |
 | Fewer on the rope, no extra catchers | Told to attack, or set and not told to defend | Take on |
+| Set for the short ball (below), to a quick bowler | Told to attack, or as good against the short ball as overall, and not told to defend | Hook |
+| Set for the short ball, to a quick bowler | Anyone else                             | Duck           |
+| A packed off or leg side (below) | Not told to defend                          | Into the open side |
+
+The rows are tried from the short ball down, then in the order shown. A field is set for the short ball, and a
+side is packed, as the bowler judges it (`TargetChooser`: a close catcher on the leg side and two out at square or
+behind, or six on the leg side or seven on the off), and only when the standard field isn't, so the batter reads the
+field as the bowler bowls to it. The short ball comes first because a quick bowler bowls short to that field whatever
+else it says, and only a bowler quick enough to bowl short (80 mph) is read for it. A batter weak against the short
+ball, whom the computer sets the trap for, ducks, so the trap stops runs more than it takes wickets, unless they've been
+told to attack. No preset packs a side, so only a field the user has moved fielders in is read that way.
 
 "Set" is as `FieldChooser` counts it (60 balls in a multi-day match, 20 otherwise). Each reading trades something
 for what it gains (`BallOdds.Approach.of(FieldReading, ...)`), more so for a batter good at what it asks of them:
 working the singles (running) scores off more balls but finds the rope less; taking on (aggression) finds more
-boundaries and is caught more; soft hands (defence) get out less and score less. When the ball lands, a batter working
+boundaries and is caught more; soft hands (defence) get out less and score less; hooking (short-ball ability) finds more boundaries and is caught
+more, the more so the worse the batter is at it; ducking (short-ball ability) gets out less and scores much less; and
+hitting into the open side (aggression) scores off more balls and gets out a little more, playing against the line.
+When the ball lands, a batter working
 the singles aims twice as often at zones with nobody in the ring, and one taking on at zones with nobody on the rope
 (`Strokeplay.gaps`, drawn from `Strokeplay`'s own generator), which is what makes leaving or closing a gap matter.
+One hitting into the open side aims twice as often at that side's zones. Hooking and ducking leave the aim alone, as the
+short ball already sends shots square and behind on the leg side.
 
 The page says what the striker makes of the next ball's field under their name (`MatchState.FieldView.reading`). It's
 worked out again for the page rather than saved, so a ball's own field says nothing of it.
@@ -217,5 +233,9 @@ field takes fewer wickets (soft hands) and concedes less, and the defensive fiel
 boundaries. In a T20 the computer's presets have at most one more man on the rope than the standard field, except at
 the death, where the batters are told to attack and keep swinging, so they read nothing into them and the detailed
 mode's T20 results are unchanged.
+
+Reading the short-ball trap, in the detailed mode with the computer's fields, takes the trap's economy from about 3.5
+to 3.0 an over in a Test and from 7.2 to 6.2 in a T20, as the batters it's set for duck, while it takes about as many
+wickets as before (within the sample's noise). Every measure of the innings stays in range. Packed sides aren't played by the computer, so they don't show.
 
 The user placing named players is in `docs/ideas.md`.
