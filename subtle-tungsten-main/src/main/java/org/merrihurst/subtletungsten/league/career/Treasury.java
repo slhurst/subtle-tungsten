@@ -40,6 +40,7 @@ final class Treasury {
         if (finances == null || cash.isEmpty()) {
             return money;
         }
+        // The side posted to decides whose the money is, whatever side the lines were made for
         Category side = ClubIds.categoryOf(sideId);
         List<Cash> sided = side == Category.MEN ? cash : cash.stream().map(c -> c.forSide(side)).toList();
         Map<Integer, ClubFinances> updated = new HashMap<>(money.finances());

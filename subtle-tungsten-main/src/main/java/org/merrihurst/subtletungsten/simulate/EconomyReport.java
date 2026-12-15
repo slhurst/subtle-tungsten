@@ -10,8 +10,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -427,17 +429,18 @@ public record EconomyReport(List<Career> careers) {
     /**
      * @return a women's division's mean of a figure of its sides' books, over the seasons it was played
      */
-    double women(java.util.function.ToDoubleFunction<Books> figure, Division division) {
-        return everySeason().stream().map(s -> s.women().get(division)).filter(java.util.Objects::nonNull)
+    double women(ToDoubleFunction<Books> figure, Division division) {
+        // A figure of nothing is a season the side's money wasn't seen in, as with the men's spreads
+        return everySeason().stream().map(s -> s.women().get(division)).filter(Objects::nonNull)
                 .mapToDouble(figure).filter(x -> x != 0).average().orElse(0);
     }
 
     /**
      * @return a division's mean of a figure of its clubs' holdings, over the seasons in a range of the careers' years
      */
-    double holding(java.util.function.ToDoubleFunction<Holdings> figure, Division division, int from, int to) {
+    double holding(ToDoubleFunction<Holdings> figure, Division division, int from, int to) {
         return careers.stream().flatMap(c -> c.seasons().stream().skip(from).limit(Math.max(0, to - from)))
-                .map(s -> s.holdings().get(division)).filter(java.util.Objects::nonNull).mapToDouble(figure)
+                .map(s -> s.holdings().get(division)).filter(Objects::nonNull).mapToDouble(figure)
                 .average().orElse(0);
     }
 

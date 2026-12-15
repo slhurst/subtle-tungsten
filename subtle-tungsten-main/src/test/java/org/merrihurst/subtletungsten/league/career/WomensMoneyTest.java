@@ -30,7 +30,8 @@ class WomensMoneyTest {
         Map<Integer, Integer> towns = WomensMoney.townSides(career);
         assertFalse(towns.isEmpty());
         towns.keySet().forEach(town -> {
-            assertTrue(town >= ClubIds.FIRST_TOWN && town <= ClubIds.LAST_TOWN);
+            assertTrue(ClubIds.isTown(town));
+            assertFalse(ClubIds.isTown(KENT));
             assertTrue(career.money().finances().get(town).balance() > 0, town + " has money");
         });
         assertSame(career, WomensMoney.opened(career));

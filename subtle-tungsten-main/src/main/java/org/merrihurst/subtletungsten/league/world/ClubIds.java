@@ -28,6 +28,13 @@ public final class ClubIds {
     }
 
     /**
+     * @return whether it's a town club's id, a club with only a women's side
+     */
+    public static boolean isTown(int clubId) {
+        return clubId >= FIRST_TOWN && clubId <= LAST_TOWN;
+    }
+
+    /**
      * @return whether a county or city club is a Welsh one, so most of its players are
      */
     public static boolean isWelsh(int clubId) {

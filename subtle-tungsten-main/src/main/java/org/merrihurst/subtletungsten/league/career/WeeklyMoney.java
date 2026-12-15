@@ -194,7 +194,8 @@ final class WeeklyMoney implements WeeklyStep {
             money.homeDays.forEach(day -> into.homeDays.add(day.forSide(Category.WOMEN)));
             money.other.forEach(cash -> into.other.add(cash.forSide(Category.WOMEN)));
             // Travel is paid at the rate of the division the club is settled by, as the men's is, but posted as the
-            // women's own so that the two sides' money can be told apart
+            // women's own so that the two sides' money can be told apart. A club settled by no division isn't settled
+            // at all this week, so its travel would have gone nowhere as part of its takings either
             Division settledBy = towns.containsKey(club) ? career.women().divisions().get(side)
                     : career.competition().divisions().get(club);
             if (settledBy != null) {

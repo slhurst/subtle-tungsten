@@ -24,10 +24,10 @@ import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.history.PreHistory;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
-import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -126,7 +126,7 @@ public final class EconomyRunner {
                     }
                     newest = Math.max(newest, when);
                     boolean women = entry.side() == Category.WOMEN
-                            || club >= ClubIds.FIRST_TOWN && club <= ClubIds.LAST_TOWN;
+                            || ClubIds.isTown(club);
                     (women ? womenBySeason : bySeason).computeIfAbsent(entry.season(), _ -> new HashMap<>())
                             .computeIfAbsent(club, _ -> new EnumMap<>(LedgerCategory.class))
                             .merge(entry.category(), entry.amount(), Long::sum);
