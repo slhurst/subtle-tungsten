@@ -23,6 +23,7 @@ public final class Reputation {
             case THREE -> 45;
             case FOUR -> 35;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 20;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> of(division.standing());
         };
     }
 
@@ -36,6 +37,7 @@ public final class Reputation {
             case THREE -> 38;
             case FOUR -> 28;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 0;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> wantedBy(division.standing());
         };
     }
 

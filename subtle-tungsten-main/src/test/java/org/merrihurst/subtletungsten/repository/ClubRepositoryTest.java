@@ -5,17 +5,21 @@ import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
+import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Region;
 
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -48,6 +52,50 @@ class ClubRepositoryTest {
     }
 
     @Test
+    void sevenTownClubsHaveOnlyAWomensSide() {
+        assertEquals(IntStream.rangeClosed(ClubIds.FIRST_TOWN, ClubIds.LAST_TOWN).boxed().toList(),
+                clubs.towns().stream().map(Club::id).toList());
+        for (Club town : clubs.towns()) {
+            assertEquals(ClubKind.TOWN, town.kind());
+            assertEquals(town, clubs.club(town.id()));
+            assertNotNull(clubs.ground(town.id()), town.name());
+            assertTrue(clubs.countyOf(town.id()).isPresent(), town.name() + " shares a county's catchment");
+            assertFalse(clubs.startingDivisions().containsKey(town.id()), "no men's division");
+        }
+        assertEquals("Loughborough", clubs.club(ClubIds.FIRST_TOWN).name());
+        assertEquals("Exeter", clubs.club(ClubIds.LAST_TOWN).name());
+        assertEquals(77, Stream.concat(clubs.clubs().stream(), clubs.towns().stream()).map(Club::name).distinct()
+                .count());
+    }
+
+    @Test
+    void everyClubHasItsMensSideAndFortyWomensSidesFillTheWomensPyramid() {
+        assertEquals(clubs.clubs().stream().map(Club::id).toList(),
+                clubs.sides(Category.MEN).stream().map(ClubSide::clubId).toList());
+        assertTrue(clubs.sides(Category.MEN).stream().allMatch(side -> side.startingDivision() == null
+                && side.founded() == clubs.club(side.clubId()).founded()));
+
+        List<ClubSide> womens = clubs.sides(Category.WOMEN);
+        assertTrue(womens.stream().map(ClubSide::clubId).collect(Collectors.toSet())
+                .containsAll(clubs.towns().stream().map(Club::id).toList()));
+        Map<Division, Long> sizes = womens.stream().filter(side -> side.startingDivision() != null)
+                .collect(Collectors.groupingBy(ClubSide::startingDivision, Collectors.counting()));
+        assertEquals(Map.of(Division.WOMEN_PREMIER, 10L, Division.WOMEN_CHAMPIONSHIP, 10L, Division.WOMEN_NORTH, 10L,
+                Division.WOMEN_SOUTH, 10L), sizes);
+        for (ClubSide side : womens) {
+            Club club = clubs.club(side.clubId());
+            assertTrue(side.founded() >= club.founded(), club.name() + "'s women can't be older than the club");
+            if (side.startingDivision() == Division.WOMEN_NORTH || side.startingDivision() == Division.WOMEN_SOUTH) {
+                assertEquals(side.startingDivision() == Division.WOMEN_NORTH, club.region() == Region.NORTH,
+                        club.name());
+            }
+        }
+        assertTrue(womens.stream().anyMatch(side -> side.startingDivision() == null), "some start outside it");
+        assertTrue(clubs.sides(Category.MEN).stream().map(side -> clubs.startingDivisions().get(side.clubId()))
+                .filter(Division.ONE::equals).count() > 0);
+    }
+
+    @Test
     void theClubIdRangesMatchTheData() {
         for (Club club : clubs.clubs()) {
             assertEquals(club.id() >= ClubIds.FIRST_COUNTY && club.id() <= ClubIds.LAST_COUNTY,
@@ -63,7 +111,7 @@ class ClubRepositoryTest {
     @Test
     void unknownClubsAreRefused() {
         assertThrows(IllegalArgumentException.class, () -> clubs.club(0));
-        assertThrows(IllegalArgumentException.class, () -> clubs.ground(71));
+        assertThrows(IllegalArgumentException.class, () -> clubs.ground(ClubIds.LAST_TOWN + 1));
     }
 
     @Test

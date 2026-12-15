@@ -29,6 +29,7 @@ final class TypicalSeason {
             case THREE -> 600_000;
             case FOUR -> 400_000;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 250_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> people(division.standing());
         };
     }
 

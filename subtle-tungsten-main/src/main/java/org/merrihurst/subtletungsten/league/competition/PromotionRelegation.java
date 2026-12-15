@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -24,25 +25,25 @@ public class PromotionRelegation {
 
     /**
      * @return how many clubs at the top of the division go up at the season's end if their grounds grade: two in the
-     * League below the top, a National League region's champions
+     * League below the top, a National League region's champions, and the same in the women's pyramid
      */
     public static int promotionPlaces(Division division) {
         return switch (division) {
-            case ONE -> 0;
-            case TWO, THREE, FOUR -> PLACES;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 1;
+            case ONE, WOMEN_PREMIER -> 0;
+            case TWO, THREE, FOUR, WOMEN_CHAMPIONSHIP -> PLACES;
+            case NATIONAL_NORTH, NATIONAL_SOUTH, WOMEN_NORTH, WOMEN_SOUTH -> 1;
         };
     }
 
     /**
      * @return how many clubs at the bottom of the division go down at the season's end, as many as come up to it when
      * every ground grades: two from each League division, one for each National League region's champions from the
-     * bottom one
+     * bottom one, and the same in the women's pyramid
      */
     public static int relegationPlaces(Division division) {
         return switch (division) {
-            case ONE, TWO, THREE, FOUR -> PLACES;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 0;
+            case ONE, TWO, THREE, FOUR, WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> PLACES;
+            case NATIONAL_NORTH, NATIONAL_SOUTH, WOMEN_NORTH, WOMEN_SOUTH -> 0;
         };
     }
 
@@ -56,7 +57,7 @@ public class PromotionRelegation {
     public SeasonMovement settle(Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
                                  Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
         Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
-        for (Division division : Division.values()) {
+        for (Division division : Division.of(Category.MEN)) {
             LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.inSentence());
             divisions.put(division, new ArrayList<>(table.clubIds()));
         }

@@ -240,6 +240,7 @@ public final class JobMarket {
             case THREE -> 40_000;
             case FOUR -> 25_000;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 10_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> compensation(from.standing());
         };
     }
 

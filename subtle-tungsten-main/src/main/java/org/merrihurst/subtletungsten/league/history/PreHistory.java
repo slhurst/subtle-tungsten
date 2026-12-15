@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.league.world.Standard;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -207,7 +208,7 @@ public final class PreHistory {
 
         private History.Season playSeason(Era era, int season) {
             Map<Division, LeagueTable> played = new EnumMap<>(Division.class);
-            for (Division division : Division.values()) {
+            for (Division division : Division.of(Category.MEN)) {
                 List<Integer> members = members(division, era);
                 if (members.size() >= 2) {
                     played.put(division, playDivision(division, members, era, season));
@@ -216,7 +217,7 @@ public final class PreHistory {
             int[] cup = playCup(era, season);
             List<ClubMove> moves = new ArrayList<>();
             Map<Division, LeagueTable> settling = new EnumMap<>(Division.class);
-            for (Division division : Division.values()) {
+            for (Division division : Division.of(Category.MEN)) {
                 boolean counts = division.professional() || season >= 1946;
                 settling.put(division, counts && played.containsKey(division) ? played.get(division)
                         : new LeagueTable(division, List.of()));
@@ -598,7 +599,7 @@ public final class PreHistory {
         private void checkShape(Map<Integer, Division> start) {
             Map<Division, Integer> counts = new EnumMap<>(Division.class);
             start.values().forEach(division -> counts.merge(division, 1, Integer::sum));
-            for (Division division : Division.values()) {
+            for (Division division : Division.of(Category.MEN)) {
                 int wanted = division.professional() ? 12 : 11;
                 if (counts.getOrDefault(division, 0) != wanted) {
                     throw new IllegalStateException("The history left " + counts.getOrDefault(division, 0) + " clubs in "
@@ -630,6 +631,8 @@ public final class PreHistory {
                 case THREE -> Division.TWO;
                 case FOUR -> Division.THREE;
                 case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
+                case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> Division.WOMEN_PREMIER;
+                case WOMEN_NORTH, WOMEN_SOUTH -> Division.WOMEN_CHAMPIONSHIP;
             };
         }
 
@@ -757,6 +760,7 @@ public final class PreHistory {
             case THREE -> 40;
             case FOUR -> 30;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 15;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> prestige(division.standing());
         };
     }
 
@@ -767,6 +771,7 @@ public final class PreHistory {
             case THREE -> 6_500;
             case FOUR -> 3_800;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 2_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> tierBase(division.standing());
         };
     }
 

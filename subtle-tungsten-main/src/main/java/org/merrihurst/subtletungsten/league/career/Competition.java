@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -51,7 +52,7 @@ public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtur
      */
     public Map<Division, List<Integer>> members() {
         Map<Division, List<Integer>> members = new EnumMap<>(Division.class);
-        for (Division division : Division.values()) {
+        for (Division division : Division.of(Category.MEN)) {
             members.put(division, List.of());
         }
         divisions.entrySet().stream().collect(Collectors.groupingBy(Map.Entry::getValue,

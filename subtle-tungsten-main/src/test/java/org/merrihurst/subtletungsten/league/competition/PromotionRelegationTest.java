@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.*;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import tools.jackson.databind.json.JsonMapper;
@@ -60,6 +61,14 @@ class PromotionRelegationTest {
         for (int id : ids) {
             assertTrue(movement.divisions().get(to).contains(id), id + " should be in " + to.label());
         }
+    }
+
+    @Test
+    void theWomensPyramidMovesAsTheMensDoes() {
+        assertEquals(List.of(0, 2, 1, 1), Division.of(Category.WOMEN).stream()
+                .map(PromotionRelegation::promotionPlaces).toList());
+        assertEquals(List.of(2, 2, 0, 0), Division.of(Category.WOMEN).stream()
+                .map(PromotionRelegation::relegationPlaces).toList());
     }
 
     @Test

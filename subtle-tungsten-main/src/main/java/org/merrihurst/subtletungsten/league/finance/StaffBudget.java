@@ -28,6 +28,7 @@ public record StaffBudget(long coaching, long medical, long youth, long groundSt
             case THREE -> new StaffBudget(140_000, 60_000, 100_000, 50_000);
             case FOUR -> new StaffBudget(90_000, 40_000, 60_000, 35_000);
             case NATIONAL_NORTH, NATIONAL_SOUTH -> new StaffBudget(20_000, 6_000, 10_000, 6_000);
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> standard(division.standing());
         };
     }
 

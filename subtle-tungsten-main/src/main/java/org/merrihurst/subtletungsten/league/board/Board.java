@@ -78,15 +78,22 @@ public final class Board {
     }
 
     private static int cupTarget(Division division, int finish, int clubs) {
-        // The rounds the tiers enter in: the National League in the second qualifying round, then up the divisions
-        int entry = switch (division) {
+        int further = finish <= clubs / 3 ? 2 : finish <= clubs * 2 / 3 ? 1 : 0;
+        return entryRound(division) + further;
+    }
+
+    /**
+     * @return the round a division's clubs enter the cup in: the National League in the second qualifying round, then
+     * up the divisions
+     */
+    private static int entryRound(Division division) {
+        return switch (division) {
             case ONE -> 5;
             case TWO -> 4;
             case THREE, FOUR -> 3;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 2;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> entryRound(division.standing());
         };
-        int further = finish <= clubs / 3 ? 2 : finish <= clubs * 2 / 3 ? 1 : 0;
-        return entry + further;
     }
 
     private static long wageBudget(ClubOutlook club) {

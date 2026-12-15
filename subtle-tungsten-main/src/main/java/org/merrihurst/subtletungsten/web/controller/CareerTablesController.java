@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -125,7 +126,7 @@ public class CareerTablesController {
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine,
                 zone(s.position(), clubs, shown), form.getOrDefault(s.clubId(), List.of()))).toList();
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, career),
-                shown.label(), rows, List.of(Division.values()).stream()
+                shown.label(), rows, Division.of(Category.MEN).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
                 prizes(shown, rows.size()), PrizeMoney.promotion(shown) == 0 ? null
                 : PrizeMoney.pounds(PrizeMoney.promotion(shown)), visit.othersPending()));

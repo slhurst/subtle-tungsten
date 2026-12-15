@@ -39,6 +39,7 @@ public enum Standard {
             case THREE -> DIVISION_THREE;
             case FOUR -> DIVISION_FOUR;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> NATIONAL;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> of(division.standing());
             case null -> AMATEUR;
         };
     }

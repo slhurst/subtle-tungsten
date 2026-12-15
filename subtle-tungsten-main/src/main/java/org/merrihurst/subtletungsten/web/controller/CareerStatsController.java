@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SeasonStats;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -145,7 +146,7 @@ public class CareerStatsController {
                         f == null ? "All formats" : SquadController.format(f), f == only))
                 .toList();
         List<Choice> competitions = new ArrayList<>();
-        for (Division d : Division.values()) {
+        for (Division d : Division.of(Category.MEN)) {
             competitions.add(new Choice(href(d.name(), chosen), d.label(), d == division));
         }
         competitions.add(new Choice(href(CUP, chosen), CUP_LABEL, division == null));

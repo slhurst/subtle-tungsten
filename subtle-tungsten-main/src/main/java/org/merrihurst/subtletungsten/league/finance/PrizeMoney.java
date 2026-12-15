@@ -26,6 +26,7 @@ public final class PrizeMoney {
             case THREE -> 75_000;
             case FOUR -> 50_000;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 20_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> champions(division.standing());
         };
     }
 
@@ -39,6 +40,7 @@ public final class PrizeMoney {
             case THREE -> 50_000;
             case FOUR -> 30_000;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 15_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> promotion(division.standing());
         };
     }
 
