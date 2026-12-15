@@ -510,6 +510,11 @@ by `PlayerMind` from the start of the match to its end, carried by `FixtureSetup
 `MatchFitness.nerves` (saved with the match, format 16) for the user's. Nothing is drawn for them, and a match that
 isn't a derby has none, so it's decided exactly as before.
 
+**On the pages.** A club's page lists its rivals, fiercest first, in words (neighbours up to 3, rivals up to 6,
+fierce rivals up to 8, bitter rivals beyond). A fixture between clubs whose rivalry is above 3 is a derby
+(`Rivalries.derby`), flagged on the fixtures and cup pages, and the team sheet for one says so and names the three of
+the user's players who will feel it most.
+
 ## Sponsorship
 
 A club sells sponsorship in slots:

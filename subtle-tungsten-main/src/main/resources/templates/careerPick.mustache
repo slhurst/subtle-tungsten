@@ -14,6 +14,7 @@
             <div class="card-body p-4">
                 <h1 class="h4 mb-1">Team sheet</h1>
                 <p class="text-body-secondary">Week {{week}}: {{fixture}}</p>
+                {{#derby}}<p class="alert alert-info py-2 small" id="derby">{{derby}}</p>{{/derby}}
                 <div class="mb-3">{{> partials/outlook}}</div>
                 <form action="/career/squad/pick" method="post" class="border rounded p-3 mb-3" id="whoPicks">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">

@@ -21,8 +21,8 @@ import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.players.Players;
-
 import org.merrihurst.subtletungsten.league.squad.Temperament;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -93,7 +93,7 @@ class FixtureSimulatorTest {
     @Test
     void aDerbysNervesChangeHowItPlaysAndNoneChangeNothing() {
         FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
-        Map<Integer, Double> nervous = new java.util.HashMap<>();
+        Map<Integer, Double> nervous = new HashMap<>();
         Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
                 .forEach(p -> nervous.put(p.id(), Temperament.MOST_NERVES));
 

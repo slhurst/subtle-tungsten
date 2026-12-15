@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -112,9 +114,38 @@ public class SquadPickController {
      * @param lapsed  why a side the user saved can no longer be played, so the selectors are picking after all
      * @param outlook the pitch and weather the fixture will start in
      * @param message why the user's last pick was refused, if it was
+     * @param derby   what the fixture means if it's a derby, and who will feel it most, otherwise {@code null}
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
-                    List<Candidacy> candidates, boolean picked, String lapsed, int maxOverseas, Outlook outlook, String message) {
+                    List<Candidacy> candidates, boolean picked, String lapsed, int maxOverseas, Outlook outlook, String message,
+                    String derby) {
+    }
+
+    /** How many of the players who'll feel a derby most the team sheet names. */
+    static final int NERVOUS_NAMED = 3;
+
+    /**
+     * @return what a derby means, and which of the club's players will feel it most, or {@code null} if the fixture
+     * isn't one
+     */
+    static String derby(Career career, Clubs clubs, Fixture fixture, List<Candidate> roster) {
+        int rivalry = clubs.rivalry(fixture.homeClubId(), fixture.awayClubId());
+        if (!Rivalries.derby(rivalry)) {
+            return null;
+        }
+        int mine = career.userClub().orElseThrow();
+        int other = fixture.homeClubId() == mine ? fixture.awayClubId() : fixture.homeClubId();
+        Map<Integer, CareerRecord> records = career.squads().records();
+        List<String> nervous = roster.stream()
+                .sorted(Comparator.comparingDouble((Candidate c) -> -Temperament.nerves(rivalry,
+                        Temperament.loyalty(Temperament.seasonsAt(
+                                records.getOrDefault(c.player().id(), CareerRecord.NONE), mine)),
+                        Temperament.susceptibility(c.player()))).thenComparing(c -> c.player().player().name()))
+                .limit(NERVOUS_NAMED).map(c -> c.player().player().name()).toList();
+        String said = "A derby: " + clubs.club(other).name() + " are "
+                + Rivalries.describe(rivalry).toLowerCase(java.util.Locale.UK) + ". Those long at the club, and the"
+                + " young, feel it most";
+        return nervous.isEmpty() ? said + "." : said + ", " + String.join(", ", nervous) + " above all.";
     }
 
     private ModelAndView page(Long fixtureId, String message, HttpServletRequest request,
@@ -141,7 +172,7 @@ public class SquadPickController {
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
                 candidates, picked.isPresent(), squad.lapsed(career, fixture, roster).orElse(null),
                 SquadSelector.MAX_OVERSEAS, Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
-                message));
+                message, derby(career, new Clubs(clubs, career), fixture, roster)));
     }
 
     /**

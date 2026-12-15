@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -319,7 +320,15 @@ public class CareerHistoryController {
     record ClubPage(CareerPages.Menu menu, String name, String division, String reputation, long following,
                     int titles, int cups, String manager, boolean yours, List<NamedYear> won, List<NamedYear> cupYears,
                     List<RecordView> records, List<GreatView> greats, String ground, String capacity, int pavilion,
-                    boolean floodlights, int boundary, String pitch) {
+                    boolean floodlights, int boundary, String pitch, List<RivalView> rivals) {
+    }
+
+    /**
+     * One of a club's rivals, fiercest first.
+     *
+     * @param how the rivalry in words, e.g. "Fierce rivals"
+     */
+    record RivalView(int id, String name, String how, int strength) {
     }
 
     @GetMapping("/career/clubs/{id}")
@@ -358,6 +367,11 @@ public class CareerHistoryController {
                                 g.born())).toList()).orElse(List.of()),
                 ground.name(), String.format(java.util.Locale.UK, "%,d", names.capacity(id)), ground.pavilion(),
                 ground.floodlights(), ground.boundaryMetres(),
-                ground.pitchLeaning().name().toLowerCase().replace('_', ' ')));
+                ground.pitchLeaning().name().toLowerCase().replace('_', ' '),
+                names.rivalsOf(id).stream().map(r -> {
+                    int other = r.clubId() == id ? r.otherClubId() : r.clubId();
+                    return new RivalView(other, names.club(other).name(), Rivalries.describe(r.strength()),
+                            r.strength());
+                }).toList()));
     }
 }
