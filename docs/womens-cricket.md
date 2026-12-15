@@ -84,8 +84,7 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   kept as the women's honours. A fixture between women's sides is a women's match (`FixtureSimulator` takes the
   category from the home side's id). The tables page has a tab for each game once the women are founded; the women's
   divisions show no prize money, as none is paid until stage 9. Left for later: the calendar's own days and shared
-  grounds (a women's fixture is on the days of its standing's, and nothing yet stops a ground being used twice, as
-  nothing yet depends on it), the women's `RainRule` constants (nothing uses the rule yet), the other pages' category
+  grounds, and the women's `RainRule` constants (both built since, below), the other pages' category
   switch, and the women's winter (built since, below). The women's fixtures weren't decided ahead while the user plays
   theirs, so a week took longer to end (they are since, below).
 - **Stage 8 is built.** The Women's Cup: its amateurs are the women's sides of the first 40 of the men's cup's
@@ -176,7 +175,6 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
       men's club of its standing (`WomensMoney.SHIRT_SHARE`), paid without a deal.
     - There's no wage-split control. The cash share above stands in for the computer's split.
     - Nothing is extra for staff and groundstaff with a second side.
-    - Double-headers aren't one crowd, as the women's fixtures don't share days with the men's yet.
     - `EconomyRunner` has no women's checks.
     - The cash forecast on the finances page leaves the women's side out.
   - **Founding.** A founded women's side's contracts are fitted to what its board would allow
@@ -194,6 +192,24 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
     - Wages, fees, money gap, movement, the market, free agents and points all passed.
     - The most successful club won 45% of its career's County Championships, against a target of at most 40%. Ten
       seasons is a short sample for that check.
+- **Stage 7's leftovers are built: shared grounds, double-headers and the women's rain rule.**
+  - **Days.** A professional women's side plays its 50-over matches on Saturdays, and the Women's Cup is on Tuesdays
+    (`SeasonCalendar.matchDays`, which `SeasonDays` now follows). The rest are on their standing's days, so the T20s
+    are on the men's evenings.
+  - **Shared grounds.** The men's fixtures are made first. Where a women's home fixture falls on a day its club's men
+    are at home, `SharedGrounds.arranged` swaps it to the other side's ground, if that's free. This draws nothing.
+    In a founded career's first season, 83 of the 540 women's fixtures clashed before; 36 still do, because both
+    grounds are taken. Departures from the plan:
+    - There are no outgrounds yet, so a fixture whose grounds are both taken is played at home anyway.
+    - The swaps aren't rebalanced, so a side can have one more or one fewer home match than the scheduler gave it.
+    - Cup ties are drawn week by week, so they aren't checked against the other side's fixtures.
+    - Women's four-day matches are still Monday to Thursday, not Tuesday to Friday as planned. In weeks 8, 9 and 17
+      the professional four-day and T20 rounds share a week, and the T20 is on Friday.
+  - **Double-headers.** Two league T20s on one evening at a club's ground are one crowd (32 a season in a founded
+    career). That crowd is the bigger of the two plus a tenth, but never more than the two would have drawn apart
+    (`WeeklyMoney.sharedCrowd`). Each side is paid for the share of it that its own crowd was.
+  - **Rain.** `RainRule.of(type, Category.WOMEN)` has its own constants, fitted by `RainRuleCalibrationTest`, which now
+    samples both games. Nothing uses the rule yet.
 
 ## Principles
 

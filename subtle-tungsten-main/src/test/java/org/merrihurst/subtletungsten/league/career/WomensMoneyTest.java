@@ -74,4 +74,12 @@ class WomensMoneyTest {
         assertTrue(bill <= budget + 100L * dear.size(), bill + " for a budget of " + budget);
         assertTrue(bill > budget / 2, "cut to the budget, not below it");
     }
+
+    @Test
+    void aDoubleHeadersCrowdIsTheBiggerAndATenthSharedByTheirOwnCrowds() {
+        assertArrayEquals(new int[]{6_188, 2_062}, WeeklyMoney.sharedCrowd(7_500, 2_500));
+        // Never more than the two would have drawn apart
+        assertArrayEquals(new int[]{1_000, 50}, WeeklyMoney.sharedCrowd(1_000, 50));
+        assertArrayEquals(new int[]{0, 0}, WeeklyMoney.sharedCrowd(0, 0));
+    }
 }
