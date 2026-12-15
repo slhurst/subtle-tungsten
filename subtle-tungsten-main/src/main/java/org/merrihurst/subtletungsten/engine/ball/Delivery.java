@@ -26,7 +26,8 @@ import java.util.Objects;
  *                    {@code PlayerMind.bowlingRatingLost})
  * @param keeping     the wicketkeeper's keeping rating (see {@link FieldingAttributes#keeping()}), or
  *                    {@link FieldingAttributes#AVERAGE_RATING} if there isn't one
- * @param pressure    the dot balls in a row and the length of the partnership up to this ball
+ * @param pressure    the dot balls in a row and the length of the partnership up to this ball, and the batter's
+ *                    nerves
  * @param weather     the weather the ball is bowled in
  * @param phase       the phase of the innings the ball is bowled in, which sets the fielding
  *                    restrictions (see {@link InningsPhase#of})

@@ -741,7 +741,8 @@ public class MatchService {
      * Call it while holding the latest innings' lock.
      */
     private InningsCalculator calculator(Match match) {
-        return inningsCalculator.on(PitchInPlay.of(match)).settingFields(MatchStage.of(match)).at(match.ground());
+        return inningsCalculator.on(PitchInPlay.of(match)).settingFields(MatchStage.of(match)).at(match.ground())
+                .feeling(match.fitness().nerves());
     }
 
     private InningsCalculator.Captains captains(Match match, Innings innings) {

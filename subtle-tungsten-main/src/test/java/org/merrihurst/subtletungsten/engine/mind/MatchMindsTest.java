@@ -546,4 +546,29 @@ class MatchMindsTest {
                 OptionalLong.of(99)).mind(batter(1));
         assertEquals(0, batter.bowlingRatingLost(), "nor the side batting");
     }
+
+    @Test
+    void eachPlayerFeelsTheirOwnNervesWhetherFollowedOrNot() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        Innings innings = innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
+        Player bowler = bowling.players().getLast();
+        java.util.Map<String, Double> nerves = java.util.Map.of(batter(1).name(), 0.1, bowler.name(), 0.05);
+        MatchMinds.Following following = new MatchMinds.Following();
+        MatchMinds calm = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        for (MatchMinds minds : List.of(
+                MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain, OptionalLong.empty(), nerves,
+                        null),
+                MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain, OptionalLong.empty(), nerves,
+                        following))) {
+            assertEquals(0.1, minds.mind(batter(1)).pressure().nerves());
+            assertEquals(0, minds.mind(batter(2)).pressure().nerves());
+            assertEquals(0.05, minds.mind(bowler).nerves());
+        }
+        // Nerves that change are new minds, as the captains and the ground are
+        MatchMinds again = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        assertNotSame(calm, again);
+        assertEquals(0, again.mind(batter(1)).pressure().nerves());
+    }
 }

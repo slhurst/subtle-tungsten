@@ -15,17 +15,35 @@ import java.util.List;
  *                         doesn't end the run, as the new batter walks in to the same pressure
  * @param partnershipBalls the balls the batters at the crease have faced together since the last wicket, not counting
  *                         wides, as in the partnership the match insight shows
+ * @param nerves           how much more likely the occasion makes the batter to get out, as a share of the usual
+ *                         chance: a derby weighs on a player who has been at the club a long time and feels it. It's
+ *                         the batter's own, where the rest is the side's, and the balls don't change it. 0 for an
+ *                         ordinary match, which changes nothing
  */
-public record Pressure(int dotBalls, int partnershipBalls) {
+public record Pressure(int dotBalls, int partnershipBalls, double nerves) {
     /**
      * The start of an innings: no dot balls yet, and a partnership that hasn't faced a ball.
      */
     public static final Pressure NONE = new Pressure(0, 0);
 
     public Pressure {
-        if (dotBalls < 0 || partnershipBalls < 0) {
-            throw new IllegalArgumentException("dotBalls and partnershipBalls can't be negative");
+        if (dotBalls < 0 || partnershipBalls < 0 || nerves < 0) {
+            throw new IllegalArgumentException("dotBalls, partnershipBalls and nerves can't be negative");
         }
+    }
+
+    /**
+     * The pressure of an ordinary match, which only the balls bowled make.
+     */
+    public Pressure(int dotBalls, int partnershipBalls) {
+        this(dotBalls, partnershipBalls, 0);
+    }
+
+    /**
+     * @return this pressure as a batter with these nerves feels it
+     */
+    public Pressure feeling(double newNerves) {
+        return newNerves == nerves ? this : new Pressure(dotBalls, partnershipBalls, newNerves);
     }
 
     /**
@@ -74,7 +92,7 @@ public record Pressure(int dotBalls, int partnershipBalls) {
     public Pressure after(BallResult ball) {
         int dots = ball.runs() > 0 ? 0 : dotBalls + 1;
         int partnership = ball.wicket() ? 0 : partnershipBalls + (ball.faced() ? 1 : 0);
-        return new Pressure(dots, partnership);
+        return new Pressure(dots, partnership, nerves);
     }
 
     /**

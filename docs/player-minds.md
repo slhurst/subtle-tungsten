@@ -41,6 +41,7 @@ feature PRs.
 | How to play the field            | Nobody (added later, `FieldReader`)                       | The batter, `PlayerMind.read` |
 | How tired a bowler is            | `Workload.ratingCost`                                     | The bowler's own perception   |
 | Pressure on the batting side     | `Pressure`, counted from the scorecard                    | Each batter's perception      |
+| Nerves on a big occasion         | Nobody (added later, `Temperament` in a career's derbies) | Each player, `PlayerMind.nerves` |
 | Who fields a chance, drops       | `Fielding` (own random stream)                            | Stays as is for now (see later) |
 | The umpire's decision            | `Umpiring` (own random stream)                            | Stays as is for now           |
 

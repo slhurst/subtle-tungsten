@@ -298,6 +298,7 @@ public class FixtureSimulator {
     public static MatchFitness fitnessOf(FixtureSetup setup) {
         Map<String, Double> carried = new HashMap<>();
         Map<String, Double> overRisk = new HashMap<>();
+        Map<String, Double> nerves = nervesOf(setup);
         for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
             Double load = setup.tiredness().get(player.id());
             if (load != null && load > 0) {
@@ -307,7 +308,21 @@ public class FixtureSimulator {
                 overRisk.put(player.player().name(), setup.injuries().overRisk(player));
             }
         }
-        return new MatchFitness(carried, overRisk);
+        return new MatchFitness(carried, overRisk, nerves);
+    }
+
+    /**
+     * @return by player name, how much the occasion weighs on each of the setup's players who feels it
+     */
+    static Map<String, Double> nervesOf(FixtureSetup setup) {
+        Map<String, Double> nerves = new HashMap<>();
+        for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
+            Double felt = setup.nerves().get(player.id());
+            if (felt != null && felt > 0) {
+                nerves.put(player.player().name(), felt);
+            }
+        }
+        return nerves;
     }
 
     private static Team teamOf(Match match, FixtureSide side) {
@@ -382,10 +397,13 @@ public class FixtureSimulator {
         private Match workloadOf;
         /** Follows the innings being played, so that the minds needn't read every ball of it before each over. */
         private final MatchMinds.Following minds = new MatchMinds.Following();
+        /** By player name, how much the occasion weighs on each player who feels it. */
+        private final Map<String, Double> nerves;
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
             this.type = setup.matchType();
+            this.nerves = nervesOf(setup);
             SplittableRandom formRandom = new SplittableRandom(setup.seed());
             // The side that bats first without a toss has its form drawn second, as in the simulator
             this.away = Form.drawOnto(setup.away().team(), formRandom);
@@ -480,6 +498,7 @@ public class FixtureSimulator {
             inningsCalculator.on(PitchInPlay.of(match, stage))
                     .settingFields(stage)
                     .at(match.ground())
+                    .feeling(nerves)
                     .following(minds)
                     .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), match.pitch(),
                             stage.workload(), match.weatherNow());

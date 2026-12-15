@@ -27,10 +27,17 @@ import java.util.Objects;
  */
 public final class PlayerMind {
 
+    /**
+     * The bowling rating points a bowler loses for each whole of nerves, so that the most a derby weighs on anyone
+     * (a fifth) costs two points, about twice what a home bowler gains from knowing the ground.
+     */
+    static final double NERVOUS_BOWLING = 10;
+
     private final Player player;
     private BattingAggression instruction;
     private double fatigue;
     private final double groundEdge;
+    private final double nerves;
     private BatterState batterState;
     private Pressure pressure;
 
@@ -55,8 +62,26 @@ public final class PlayerMind {
      */
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge,
                BatterState batterState, Pressure pressure) {
+        this(player, instruction, fatigue, groundEdge, 0, batterState, pressure);
+    }
+
+    /**
+     * As {@link #PlayerMind(Player, BattingAggression, double, double, BatterState, Pressure)}, on an occasion the
+     * player feels.
+     *
+     * @param nerves   how much the occasion weighs on the player, which they bring into the match and keep through it
+     *                 (see {@code MatchFitness.nerves}): as a batter, the share more likely they are to get out; as a
+     *                 bowler, {@value #NERVOUS_BOWLING} rating points for each whole of it. 0 changes nothing
+     * @param pressure the pressure on the batting side before the next ball, which the player's nerves are added to
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
+               BatterState batterState, Pressure pressure) {
         this.player = Objects.requireNonNull(player, "player");
         this.groundEdge = groundEdge;
+        if (nerves < 0) {
+            throw new IllegalArgumentException("Nerves can't be negative");
+        }
+        this.nerves = nerves;
         settle(instruction, fatigue, batterState, pressure);
     }
 
@@ -74,7 +99,8 @@ public final class PlayerMind {
         this.instruction = instruction;
         this.fatigue = fatigue;
         this.batterState = batterState;
-        this.pressure = pressure;
+        // The side's pressure, which the player feels with their own nerves
+        this.pressure = pressure.feeling(nerves);
     }
 
     public Player player() {
@@ -109,14 +135,23 @@ public final class PlayerMind {
 
     /**
      * The rating points the player's bowling is down on what it would be, fresh, at a ground that's neither side's:
-     * their {@link #fatigue()}, less what they know of the ground they're bowling at. A home bowler knows how it
+     * their {@link #fatigue()}, less what they know of the ground they're bowling at, and more for their nerves. A home bowler knows how it
      * plays, and a visitor has to find out, so it can be negative for a home bowler who isn't tired. It's taken off
      * the bowler only, which shifts each ball between bat and ball the same way whichever side the home side is on:
      * a home side's bowlers are a little better than they would be, and a visiting side's a little worse, which
      * helps the home batters as much.
      */
     public double bowlingRatingLost() {
-        return fatigue - groundEdge;
+        // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
+        return nerves == 0 ? fatigue - groundEdge : fatigue - groundEdge + nerves * NERVOUS_BOWLING;
+    }
+
+    /**
+     * @return how much the occasion weighs on the player (see
+     * {@link #PlayerMind(Player, BattingAggression, double, double, double, BatterState, Pressure)})
+     */
+    public double nerves() {
+        return nerves;
     }
 
     /**

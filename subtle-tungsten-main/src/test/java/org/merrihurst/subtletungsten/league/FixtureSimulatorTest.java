@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.players.Players;
 
+import org.merrihurst.subtletungsten.league.squad.Temperament;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,6 +88,24 @@ class FixtureSimulatorTest {
         assertEquals(MatchGround.NEUTRAL, atNeutral.match().ground());
         assertEquals(atNeutral.played(), elsewhere.played(), "a ground that's neither side's plays as before");
         assertNotEquals(atNeutral.played(), atHome.played(), "the home side knows its ground");
+    }
+
+    @Test
+    void aDerbysNervesChangeHowItPlaysAndNoneChangeNothing() {
+        FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        Map<Integer, Double> nervous = new java.util.HashMap<>();
+        Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
+                .forEach(p -> nervous.put(p.id(), Temperament.MOST_NERVES));
+
+        FixtureSimulator.Simulation calm = simulator.simulate(setup);
+        assertEquals(calm.played(), simulator.simulate(setup.withNerves(Map.of())).played());
+        assertNotEquals(calm.match().inningses().toString(),
+                simulator.simulate(setup.withNerves(nervous)).match().inningses().toString());
+        // The user plays it with the same nerves
+        LeaguePlayer first = setup.home().xi().getFirst();
+        assertEquals(Temperament.MOST_NERVES,
+                FixtureSimulator.fitnessOf(setup.withNerves(nervous)).nerves().get(first.player().name()));
+        assertTrue(FixtureSimulator.fitnessOf(setup).nerves().isEmpty());
     }
 
     @Test

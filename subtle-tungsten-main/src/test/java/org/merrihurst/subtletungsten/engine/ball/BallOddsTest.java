@@ -724,4 +724,15 @@ class BallOddsTest {
         }
         return counts;
     }
+
+    @Test
+    void nervesMakeAWicketLikelierAndNoneChangeNothing() {
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        Pressure calm = new Pressure(2, 10);
+        assertEquals(odds.underPressure(BallOdds.Approach.NEUTRAL, calm),
+                odds.underPressure(BallOdds.Approach.NEUTRAL, calm.feeling(0)));
+        double usual = odds.underPressure(BallOdds.Approach.NEUTRAL, calm).wicketFactor();
+        double nervous = odds.underPressure(BallOdds.Approach.NEUTRAL, calm.feeling(0.1)).wicketFactor();
+        assertEquals(usual * 1.1, nervous, 1e-12);
+    }
 }
