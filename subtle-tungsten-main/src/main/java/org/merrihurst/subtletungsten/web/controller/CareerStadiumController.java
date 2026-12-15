@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
@@ -82,7 +83,7 @@ public class CareerStadiumController {
     /**
      * The stadium page: the ground, the work under way, what the next division needs, and what could be built.
      */
-    record StadiumPage(CareerMoney.Menu menu, String ground, String capacity, String open, boolean someClosed,
+    record StadiumPage(CareerMoney.Menu menu, String ground, String boundary, String leaning, String capacity, String open, boolean someClosed,
                 boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
                 boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String loanRate, String balance,
                 String borrowing, boolean embargoed, HeadView head, boolean hasHead,
@@ -117,7 +118,9 @@ public class CareerStadiumController {
         List<WorkView> works = report.works().stream()
                 .map(w -> new WorkView(Labels.project(w.project()), w.weeksLeft())).toList();
         return PageModel.view("careerStadium", new StadiumPage(CareerMoney.menu(CareerMoney.Tab.STADIUM, career),
-                ground.name(), String.format(Locale.UK, "%,d", ground.capacity()),
+                ground.name(), GroundCondition.dimensions(ground.boundary()),
+                pitches(ground.pitchLeaning()).toLowerCase(Locale.UK),
+                String.format(Locale.UK, "%,d", ground.capacity()),
                 String.format(Locale.UK, "%,d", report.openCapacity()), report.openCapacity() < ground.capacity(),
                 ground.floodlights(), ground.pavilion(), ground.hospitalityBoxes(), stands, works, !works.isEmpty(),
                 report.target().label(), report.needs().stream()

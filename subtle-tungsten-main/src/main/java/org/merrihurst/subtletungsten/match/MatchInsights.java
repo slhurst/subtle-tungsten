@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ball.BallCondition;
+import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
@@ -10,6 +11,8 @@ import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -83,10 +86,15 @@ final class MatchInsights {
         BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls());
         WeatherCondition weather = WeatherCondition.of(match.weatherNow(), match.isDewToCome());
         InningsPhase phase = InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size());
+        // Before a new batter comes in, the ground is described for a right-hander
+        Player striker = innings.nextStriker();
+        GroundCondition ground = GroundCondition.of(match.ground(), End.of(innings.getOvers().size()).opposite(),
+                striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand());
         return new MatchInsight(partnership(innings, stand), List.copyOf(fallen), List.copyOf(recent),
                 List.copyOf(progress), match.type().isMultiDay() ? 0 : innings.getMaxOvers(), innings.getRunsToWin(),
                 new MatchInsight.Conditions(pitch.name(), pitch.detail(), ball.name(), ball.detail(), weather.name(),
-                        weather.detail() + timeLost(match), phase.label(), phase.detail()));
+                        weather.detail() + timeLost(match), phase.label(), phase.detail(), ground.name(),
+                        ground.detail()));
     }
 
     /**

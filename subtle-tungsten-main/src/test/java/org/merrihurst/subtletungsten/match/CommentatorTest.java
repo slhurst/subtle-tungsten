@@ -3,6 +3,9 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import com.google.common.collect.ImmutableList;
@@ -36,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -443,5 +447,28 @@ class CommentatorTest {
                 lines.get(1).text());
         assertTrue(lines.get(2).text().matches(".*SIX (over|straight down).*"), lines.get(2).text());
         assertTrue(lines.get(3).text().matches(".*caught by Africa4 at .*"), lines.get(3).text());
+    }
+
+    /**
+     * @return the commentary on a six hit at {@code angle} in the first over of an innings at a ground with that rope
+     */
+    private String sixAt(Boundary boundary, int angle) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(runs(6).withShot(new Shot(angle, 100, true,
+                null))), amla, cook));
+        Match match = match(1, innings).withGround(new MatchGround("The Parks", boundary, OptionalLong.empty()));
+        return Commentator.commentary(match).getFirst().text();
+    }
+
+    @Test
+    void aSixOverAShortOrLongRopeSaysSo() {
+        // The first over is bowled towards end B, where a right-hander's leg side is towards bearing 90, the short side
+        Boundary offCentre = Boundary.shaped(70, 66, 10);
+        assertTrue(sixAt(offCentre, -90).contains("SIX over square leg, clearing the short boundary, "),
+                sixAt(offCentre, -90));
+        assertFalse(sixAt(offCentre, 90).contains("boundary"), sixAt(offCentre, 90));
+        assertTrue(sixAt(Boundary.shaped(76, 64, 0), 0).contains("SIX straight down the ground, all of 76 m, "),
+                sixAt(Boundary.shaped(76, 64, 0), 0));
+        assertFalse(sixAt(Boundary.round(60), -90).contains("boundary"), "a round rope is the same everywhere");
     }
 }

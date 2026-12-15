@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -17,11 +18,13 @@ import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -104,6 +107,13 @@ final class Commentator {
     /** A close catcher further round than this is behind the bat, so catches off the edge. */
     private static final int SQUARE_DEGREES = 100;
 
+    /**
+     * How many metres shorter or longer than the ground's average the rope has to be where a six goes for the
+     * commentary to remark on it. Most shaped grounds are a few metres longer straight than square, so this picks out
+     * the short side of a ground whose pitch is off centre, and the longest hits on the biggest.
+     */
+    static final double ROPE_NOTED_M = 5;
+
     private final Match match;
     /** The rough before each over that has needed it, as working it out goes through every earlier ball. */
     private final Map<Integer, Footmarks> roughBefore = new HashMap<>();
@@ -121,6 +131,8 @@ final class Commentator {
     /** What each bowler's field was when they last bowled, to tell when it changes. */
     private final Map<Player, Object> fields = new HashMap<>();
     private int bowled;
+    /** The ground with the over being described bowled towards its end, for where a six cleared the rope. */
+    private GroundEffect ground;
 
     private Commentator(Match match, Function<BallResult, Trajectory> trajectories) {
         this.trajectories = trajectories;
@@ -185,6 +197,8 @@ final class Commentator {
     }
 
     private void over(int number, Player bowler, List<BallResult> balls, List<CommentaryLine> lines) {
+        // Overs alternate ends, as the engine bowls them
+        ground = GroundEffect.of(match.ground()).bowledTowards(End.of(number - 1).opposite());
         int legalBalls = 0;
         int conceded = 0;
         boolean wicket = false;
@@ -404,7 +418,7 @@ final class Commentator {
                 case 1 -> "1 run, " + toFielder(shot, SINGLE_TO, SINGLE, wording);
                 case 2 -> "2 runs, " + pick(TWO, wording);
                 case 4 -> "FOUR" + through(shot) + ", " + pick(FOUR, wording);
-                case 6 -> "SIX" + over(shot) + ", " + pick(SIX, wording);
+                case 6 -> "SIX" + over(shot) + rope(shot) + ", " + pick(SIX, wording);
                 default -> ball.runs() + " runs, " + pick(SEVERAL, wording);
             };
         }
@@ -413,7 +427,7 @@ final class Commentator {
             case NO_BALL -> "no-ball" + switch (ball.batterRuns()) {
                 case 0 -> "";
                 case 4 -> " hit for FOUR" + through(shot);
-                case 6 -> " hit for SIX" + over(shot);
+                case 6 -> " hit for SIX" + over(shot) + rope(shot);
                 default -> ", " + count(ball.runs(), "run");
             } + ", " + pick(NO_BALL, wording);
             case BYE -> count(ball.runs(), "bye") + ", " + pick(BYE, wording);
@@ -434,6 +448,25 @@ final class Commentator {
             return " straight down the ground";
         }
         return (shot.aerial() ? " over " : " through the gap at ") + shot.region();
+    }
+
+    /**
+     * @return a word on the rope where a six went, if it's far shorter or longer there than the ground's average, with
+     * a comma before it, or nothing
+     */
+    private String rope(MatchState.Shot shot) {
+        Boundary boundary = ground.boundary();
+        if (shot == null || boundary.circular()) {
+            return "";
+        }
+        // A shot's bearing is clockwise from straight towards the batter's off side, which is the angle a
+        // right-hander's shot that way would have
+        int offSide = shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
+        double rope = boundary.distanceTowards(ground.bearing(offSide, BattingHand.RIGHT));
+        if (rope <= boundary.meanM() - ROPE_NOTED_M) {
+            return ", clearing the short boundary";
+        }
+        return rope >= boundary.meanM() + ROPE_NOTED_M ? ", all of " + Math.round(rope) + " m" : "";
     }
 
     private static String over(MatchState.Shot shot) {

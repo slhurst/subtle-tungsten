@@ -96,6 +96,13 @@ season. In eight weeks of real cricket the computer asked for a pitch at 45% of 
 marked six of them down, all limited-overs. No four-day match was won inside two days, so the four-day trigger may
 need loosening.
 
+The page (below) is done but for the stadium page's plan. The conditions panel names the ground and gives its size
+and shape, with the short square boundary for the batter facing from this end (`GroundCondition`), and the commentary
+says when a six clears a rope 5 m or more shorter than the ground's average, or carries one as much longer
+(`Commentator.rope`). The stadium page gives the ground's rope straight and square and the pitches it leans to. Left
+for later: a drawn plan of the ground on the stadium page, and its record of pitches and results, which the head
+groundsperson's record covers in part.
+
 ## Principles
 
 - **A neutral ground changes nothing.** `MatchGround.NEUTRAL` is a round ground of the reference size with no home

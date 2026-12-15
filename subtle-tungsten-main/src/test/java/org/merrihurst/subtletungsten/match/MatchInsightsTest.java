@@ -78,6 +78,9 @@ class MatchInsightsTest {
         // A one-day pitch barely wears, so it plays about as a typical one does from start to finish
         assertEquals("Used pitch", insight.conditions().pitch());
         assertEquals("Cloudy", insight.conditions().weather());
+        assertEquals("Neutral ground", insight.conditions().ground());
+        assertEquals("A ground of the usual size. The rope is 68 m away all round.",
+                insight.conditions().groundDetail());
     }
 
     @Test
