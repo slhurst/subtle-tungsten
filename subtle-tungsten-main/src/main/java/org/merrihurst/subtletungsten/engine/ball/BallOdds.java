@@ -274,7 +274,8 @@ final class BallOdds {
 
     /**
      * As {@link #whenFaced(Approach, BatterState)}, for a batter who feels the nineties as much as {@code calm} says
-     * (see {@link #calm}). A calm of 1 multiplies exactly, so leaves the odds exactly as they were.
+     * (see {@link #calm}): both the risk they add and the care that slows the scoring, as a batter who doesn't feel
+     * them plays on as before. A calm of 1 multiplies exactly, so leaves the odds exactly as they were.
      */
     Approach whenFaced(Approach approach, BatterState batter, double calm) {
         int settled = Math.min(batter.ballsFaced(), batter.ballsSinceBreak() + BALLS_SET_AFTER_A_BREAK);
@@ -379,7 +380,7 @@ final class BallOdds {
     }
 
     /**
-     * @return how much of what pressure and the nineties add to the chance of a wicket the batter feels: 1 for a batter
+     * @return how much of what pressure and the nineties do to the batter they feel: 1 for a batter
      * whose composure equals their overall rating, falling evenly to none {@link #COMPOSURE_POINTS} above it and
      * rising to twice as much as far below
      */

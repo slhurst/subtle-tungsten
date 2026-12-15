@@ -86,6 +86,12 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     static final double RATING_PER_TIREDNESS = 6;
 
     /**
+     * How far a bowler's stamina must be above their overall rating for them to tire half as fast, or below it to tire
+     * half as fast again (see {@link #staminaFactor}).
+     */
+    static final double STAMINA_POINTS = 32;
+
+    /**
      * Everyone fresh, with no breaks: an innings outside a match.
      */
     public static final Workload NONE = new Workload(ImmutableMap.of(), 0, 0);
@@ -217,12 +223,6 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
             case FINGER_SPIN, WRIST_SPIN -> 0.6;
         };
     }
-
-    /**
-     * How far a bowler's stamina must be above their overall rating for them to tire half as fast, or below it to tire
-     * half as fast again (see {@link #staminaFactor}).
-     */
-    static final double STAMINA_POINTS = 32;
 
     /**
      * @return how much an over takes out of this bowler: their style's effort (see {@link #effort(BowlingStyle)}),
