@@ -1,0 +1,116 @@
+# Captaincy
+
+## Goal
+
+`player-minds.md` left the captain as a role with no player behind it: every side decided by the engine's rules of
+thumb, whoever was in its XI. This gives the role to a player. Every player has captaincy attributes, the user chooses
+their side's captain, and who captains changes how the side plays and decides.
+
+## The attributes
+
+`model.players.CaptaincyAttributes`, on `Player.captaincy`, each out of 100 with an average of
+`CaptaincyAttributes.AVERAGE_RATING` (50):
+
+| Attribute      | What it does                                                                     |
+|----------------|----------------------------------------------------------------------------------|
+| `management`   | lifts the rest of the side above themselves, or lowers them below                |
+| `tactics`      | how often the captain makes the right call                                       |
+
+How a captain handles pressure isn't a new attribute: it's their existing `composure`, measured as the other finer
+attributes are, by its gap from their overall batting rating. A player whose composure nobody has rated (the tail and
+the part-time batters, whose composure is their batting) handles the job as an average captain does.
+
+## Who captains
+
+`Team.captain` is one of the XI, or `null`. A side with no captain plays and decides exactly as every side did before
+captains were, which is what keeps `InningsSimulatorDeterminismTest`, the calibrations and every match outside a career
+unchanged:
+
+- **Outside a career** nobody captains. The static sides (`teams.sql`) have no captaincy ratings, so there's nothing
+  to choose between.
+- **In a career** every club's side has a captain. `Team.bestCaptain` is the selectors' choice: the highest
+  management plus tactics plus composure gap, the first in the order between equals. It names nobody in a side none of
+  whose captaincy is rated, so a side of unrated players still has no captain (`FixtureSimulatorParityTest`).
+- **The user** chooses their captain on the team sheet (`careerPick`, `SquadDesk.pick`), beside the keeper. A
+  `Selection` with no `captainId` leaves it to the selectors, as the computer's do and as a career saved before
+  captains reads.
+- **A concussed captain** hands over to the best captain of the rest, not the replacement just arrived
+  (`Team.withReplacement`).
+
+## What a captain does
+
+All of it is in `engine.mind.Captaincy`.
+
+### Management and the burden of the job
+
+`Captaincy.lift` gives each player the rating points they play above themselves (a `PlayerMind.lift`, set by
+`MatchMinds`): for the rest of the side, the captain's management, from `-MANAGEMENT_POINTS` (3) at 0 to as many
+above at 100; for the captain themselves, their composure gap over `COMPOSURE_POINTS` (20), up to `BURDEN_POINTS` (4)
+either way. A captain's own management doesn't lift them.
+
+It reaches the ball as a `Leadership` component on `Delivery` (the batter's and the bowler's), which the
+attribute-based calculator adds to their ratings as it adds form. `Leadership.NONE` is left out of the sums, so a match
+without captains adds nothing. The probability-based calculator and `Delivering` (where the ball lands) ignore it.
+
+### Tactics and critical moments
+
+The rules of thumb (`RulebookCaptain`'s choosers) are the right call. A captain misses a call with
+`Captaincy.lapseChance`: `MOST_LAPSES` (a quarter) at tactics 0, falling evenly to none at 100, so an average captain
+misses one in eight. At a critical moment that's multiplied by their calm, as a batter's pressure is: none for a captain
+whose composure is 20 or more above their batting, twice as many for one 20 or more below.
+
+A critical moment (`Captaincy.critical`) is a collapse (two or more quick wickets, as `Pressure` counts them), or a
+chase whose end is close with the result in doubt: in limited-overs cricket, the last six overs with no more than two
+runs a ball wanted; in a multi-day match, once seven wickets are down. The toss is never one.
+
+What a missed call is:
+
+| Call                | Missed                                                                          |
+|---------------------|---------------------------------------------------------------------------------|
+| Who bowls           | the bowler the rules would have turned to without the one they chose            |
+| How the batters bat | normally when they should attack or defend; attack or defend when they should play normally |
+| The field           | the standard field when the situation asked for another (`FieldChooser.standard`) |
+| The toss            | the other choice                                                                |
+
+Only the computer's decisions can be missed. The user makes their own, so their captain's tactics count where the
+computer decides for them: the suggested bowler, auto-play's stand-in, advice at the toss.
+
+### The umpire
+
+The umpire is a little slower to give out the captain of a side batting at its own ground: a few more of their
+appeals are turned down, and fewer of them are given out wrongly (`FallibleUmpiring.HOME_REPRIEVE` and
+`HOME_WRONG_OUT`, through `OverCalculator.homeCaptain`). It leans towards no other batter, and outside a career, where
+nobody captains, towards nobody.
+
+### Determinism
+
+Whether a call is missed comes from a `SplittableRandom` seeded from the innings as it stands (the sides, the overs,
+the score, the balls of the over in progress), the call and the captain's name (`Captaincy.situation`), or for the toss
+the match's id. So asking again about the same innings gives the same answer, as a `Captain` must (`InningsView`
+suggests a bowler and the next over asks again), and nothing is drawn from any match's generators.
+
+## Generation and saves
+
+- `FinerAttributes.captaincy` gives a career's player their management and tactics from their id alone, each
+  Gaussian about 50 with a spread of 15, from a generator of its own, so nothing the world or the other finer attributes
+  draw changes. A fine batter is no likelier to be a fine captain. `Development` leaves captaincy alone.
+- `CareerMapper` format 9 gives an older career's players theirs on loading, as a new career would.
+- `MatchMapper` format 22 saves each player's captaincy and each side's captain. A match saved before reads with
+  nobody captaining, so it plays on as it would have.
+
+## Pages
+
+- The team sheet has a captain column: a choice when the user picks, a tick for the selectors' choice otherwise, and
+  each player's management/tactics with how they handle pressure.
+- A match's sides mark the captain "(c)", and the captain's card shows their management and tactics.
+
+## Still open
+
+- **A captain for the season.** The captain is chosen fixture by fixture, as the keeper is. A club captain, appointed
+  for the season, would save the user choosing each week, and could have morale effects when changed.
+- **Reviews, declarations and the new ball.** `Captain.review` isn't told which side reviews, and declarations and the
+  new ball are rules the innings keeps, so a captain's tactics don't reach them yet.
+- **Growth.** Captaincy could grow with experience of the job.
+- **Calibration.** Every career side now misses some calls, and management averages out at nothing. The career
+  calibrations should be rerun to check totals and results are still realistic.
+- **The market.** Captaincy isn't valued or searched for yet.

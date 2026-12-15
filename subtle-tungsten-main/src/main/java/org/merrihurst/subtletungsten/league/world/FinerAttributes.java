@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -18,6 +19,8 @@ import java.util.SplittableRandom;
  * As the world rates a batter's other traits only for those picked to bat, and a bowler's accuracy and movement only
  * for those picked to bowl, only they get composure, or stamina and death bowling, of their own; anyone else's equal
  * their overall rating. Everyone fields, so everyone's close catching and throwing are their own.
+ * <p>
+ * Everyone could captain, so everyone's captaincy is their own too (see {@link #captaincy}).
  */
 public final class FinerAttributes {
 
@@ -27,8 +30,17 @@ public final class FinerAttributes {
     /** The standard deviation of the gaps between the other finer attributes and their headlines, in rating points. */
     static final double SPREAD = 8;
 
+    /** The standard deviation of a player's management and tactics about an average captain's, in rating points. */
+    static final double CAPTAINCY_SPREAD = 15;
+
     /** Mixes a player's id into the seed of their finer attributes, so they're unrelated to anything else of theirs. */
     private static final long SALT = 0x2545F4914F6CDD1DL;
+
+    /**
+     * Mixes a player's id into the seed of their captaincy. It has a generator of its own, as captaincy came after the
+     * rest, and drawing it from theirs would have changed nothing of what's drawn there.
+     */
+    private static final long CAPTAINCY_SALT = 0x9E3779B97F4A7C15L;
 
     private FinerAttributes() {
     }
@@ -65,7 +77,20 @@ public final class FinerAttributes {
         FieldingAttributes fielding = player.fielding();
         return new Player(player.name(), batting.withComposure(composure), bowlingAfter, player.wicketkeeper(),
                 player.form(), fielding.withCloseCatchingAndThrowing(
-                rating(fielding.fielding() + closeCatching * SPREAD), rating(fielding.speed() + throwing * SPREAD)));
+                rating(fielding.fielding() + closeCatching * SPREAD), rating(fielding.speed() + throwing * SPREAD)),
+                captaincy(id));
+    }
+
+    /**
+     * @return the player's management and tactics, from their id alone, each about an average captain's. Nothing else
+     * of theirs counts, so a fine batter is no likelier to be a fine captain, and a career saved before captains were
+     * gives each player exactly the captaincy a new one would
+     */
+    public static CaptaincyAttributes captaincy(int id) {
+        SplittableRandom random = new SplittableRandom(id * CAPTAINCY_SALT);
+        int management = rating(CaptaincyAttributes.AVERAGE_RATING + random.nextGaussian() * CAPTAINCY_SPREAD);
+        int tactics = rating(CaptaincyAttributes.AVERAGE_RATING + random.nextGaussian() * CAPTAINCY_SPREAD);
+        return new CaptaincyAttributes(management, tactics);
     }
 
     private static int rating(double rating) {

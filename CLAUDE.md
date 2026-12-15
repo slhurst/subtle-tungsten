@@ -31,6 +31,10 @@ ball calculator profiles.
   (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match);
   `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
+- A player who captains (`Team.captain`, chosen by the user or `Team.bestCaptain`) brings their `CaptaincyAttributes`:
+  `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
+  and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
+  exactly as before. `docs/captaincy.md` has the design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish

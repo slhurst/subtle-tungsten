@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Farming;
+import org.merrihurst.subtletungsten.engine.ball.Leadership;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -45,6 +46,7 @@ public final class PlayerMind {
     private final double groundEdge;
     private final double nerves;
     private final double confidence;
+    private final double lift;
     private BatterState batterState;
     private Pressure pressure;
 
@@ -95,6 +97,18 @@ public final class PlayerMind {
      */
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
                double confidence, BatterState batterState, Pressure pressure) {
+        this(player, instruction, fatigue, groundEdge, nerves, confidence, 0, batterState, pressure);
+    }
+
+    /**
+     * As {@link #PlayerMind(Player, BattingAggression, double, double, double, double, BatterState, Pressure)}, for a
+     * player in a side with a captain.
+     *
+     * @param lift the rating points the player plays above themselves for their captain, or below if negative (see
+     *             {@link Captaincy#lift}), which they keep through the match. 0 changes nothing
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
+               double confidence, double lift, BatterState batterState, Pressure pressure) {
         this.player = Objects.requireNonNull(player, "player");
         this.groundEdge = groundEdge;
         if (nerves < 0) {
@@ -105,6 +119,7 @@ public final class PlayerMind {
         }
         this.nerves = nerves;
         this.confidence = confidence;
+        this.lift = lift;
         settle(instruction, fatigue, batterState, pressure);
     }
 
@@ -215,6 +230,22 @@ public final class PlayerMind {
         // Left as the constant in an ordinary match, which the calculator knows to leave alone
         return confidence == 0 && bowler.confidence == 0 ? Confidence.NONE
                 : new Confidence(confidence, bowler.confidence);
+    }
+
+    /**
+     * @return the rating points the player plays above themselves for their captain, or below if negative (see
+     * {@link Captaincy#lift})
+     */
+    public double lift() {
+        return lift;
+    }
+
+    /**
+     * @return what this player, as the batter, and {@code bowler} make of playing under their captains
+     */
+    public Leadership facingUnder(PlayerMind bowler) {
+        // Left as the constant without captains, which the calculator knows to leave alone
+        return lift == 0 && bowler.lift == 0 ? Leadership.NONE : new Leadership(lift, bowler.lift);
     }
 
     /**

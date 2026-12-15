@@ -21,12 +21,13 @@ import java.util.Map;
  * @param form       the rating points the player's form adds for this match, signed, e.g. {@code +3}
  * @param confidence how sure of themselves the player is from the matches before, in words, or {@code null} if they
  *                   brought nothing either way, as nobody does outside a career
+ * @param captain    whether they captain the side, whose management and tactics are then shown: nobody else's count
  */
 record PlayerCard(String name, String team, boolean keeper, String hand, int batting, int seam, int spin,
                   int attacking, int defending, int running, int power, int shortBall, int composure,
                   String bowlingType, int bowling, int speed, int accuracy, int movement, int stamina, int death,
                   int fielding, int keeping, int quickness, int closeCatching, int throwing, String form,
-                  String confidence) {
+                  String confidence, boolean captain, int management, int tactics) {
 
     static PlayerCard of(Player player, Team team) {
         return of(player, team, Map.of());
@@ -48,7 +49,8 @@ record PlayerCard(String name, String team, boolean keeper, String hand, int bat
                 bowl.speedInMph(), bowl.accuracy(), bowl.movement(), bowl.stamina(), bowl.death(), field.fielding(),
                 field.keeping(), field.speed(), field.closeCatching(), field.throwing(),
                 String.format(Locale.ROOT, "%+d", player.form()),
-                brought == null ? null : SquadDesk.confidence(brought).toLowerCase(Locale.ROOT));
+                brought == null ? null : SquadDesk.confidence(brought).toLowerCase(Locale.ROOT),
+                player.equals(team.captain()), player.captaincy().management(), player.captaincy().tactics());
     }
 
     /**

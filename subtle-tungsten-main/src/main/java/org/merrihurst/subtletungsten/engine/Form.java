@@ -44,16 +44,13 @@ public final class Form {
      * @return the same team, in the same order, with each player's form for a match
      */
     public static Team drawOnto(Team team, RandomGenerator random) {
-        return new Team(team.players().stream()
-                .map(player -> player.withForm(Math.clamp(player.form() + draw(random), -LIMIT, LIMIT))).toList(),
-                team.name(), team.id(), team.wicketkeeper());
+        return team.withEach(player -> player.withForm(Math.clamp(player.form() + draw(random), -LIMIT, LIMIT)));
     }
 
     /**
      * @return the same team, in the same order, with each player's form drawn for a match
      */
     public static Team drawFor(Team team, RandomGenerator random) {
-        return new Team(team.players().stream().map(player -> player.withForm(draw(random))).toList(), team.name(),
-                team.id(), team.wicketkeeper());
+        return team.withEach(player -> player.withForm(draw(random)));
     }
 }

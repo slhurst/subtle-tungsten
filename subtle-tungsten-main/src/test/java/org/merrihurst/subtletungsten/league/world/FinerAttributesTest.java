@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -118,5 +119,23 @@ class FinerAttributesTest {
             rated += player.player().fielding().closeCatching() != player.player().fielding().fielding() ? 1 : 0;
         }
         assertTrue(rated > 30, "most fielders' close catching is their own: " + rated);
+    }
+
+    @Test
+    void captaincyComesFromTheIdAloneAboutAnAverageCaptain() {
+        Player rated = FinerAttributes.of(5, player(RATED_BATTING, RATED_BOWLING));
+        Player tail = FinerAttributes.of(5, player(new BattingAttributes(20), new BowlingAttributes(30)));
+        assertEquals(FinerAttributes.captaincy(5), rated.captaincy());
+        assertEquals(rated.captaincy(), tail.captaincy());
+
+        int n = 4000;
+        double management = 0;
+        double tactics = 0;
+        for (int id = 0; id < n; id++) {
+            management += FinerAttributes.captaincy(id).management();
+            tactics += FinerAttributes.captaincy(id).tactics();
+        }
+        assertEquals(CaptaincyAttributes.AVERAGE_RATING, management / n, 1);
+        assertEquals(CaptaincyAttributes.AVERAGE_RATING, tactics / n, 1);
     }
 }

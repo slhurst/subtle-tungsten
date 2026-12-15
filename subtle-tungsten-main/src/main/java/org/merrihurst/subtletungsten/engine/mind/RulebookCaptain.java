@@ -15,6 +15,8 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -23,11 +25,17 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
- * A captain who goes by the engine's rules of thumb, so decides exactly as the computer did before it had a captain.
+ * A captain who goes by the engine's rules of thumb, so decides exactly as the computer did before it had a captain,
+ * for a side with nobody named as captain. For a side with a captain, the rules of thumb are the right call, which the
+ * player who captains now and then misses, by their tactics and nerve (see {@link Captaincy#lapses}): they bring on
+ * the bowler the rules would have turned to next, misjudge how the batters should play, set the standard field when the
+ * situation asked for another, or choose the other way at the toss.
  */
 @Component
 public class RulebookCaptain implements Captain {
@@ -62,18 +70,46 @@ public class RulebookCaptain implements Captain {
 
     @Override
     public Player chooseBowler(Innings innings, MatchStage stage) {
-        return bowlerChooser.choose(innings.getBowlingTeam(), innings.getOvers(), innings.getMaxOversPerBowler(),
-                stage, innings.battersAtTheCrease(), innings.getUnfit());
+        Team side = innings.getBowlingTeam();
+        Player chosen = bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
+                innings.battersAtTheCrease(), innings.getUnfit());
+        if (!Captaincy.lapses(side, Captaincy.Call.BOWLER, innings, null)) {
+            return chosen;
+        }
+        // The one the rules would have turned to without them, who is whoever's left if there's nobody else
+        Set<Player> passedOver = new HashSet<>(innings.getUnfit());
+        passedOver.add(chosen);
+        return bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
+                innings.battersAtTheCrease(), passedOver);
     }
 
     @Override
     public void instructBatters(Innings innings, int lead) {
-        battingApproachChooser.applyTo(innings, lead);
+        BattingAggression approach = battingApproachChooser.choose(innings, lead);
+        Team side = innings.getBattingTeam();
+        BattingAggression told = Captaincy.lapses(side, Captaincy.Call.BATTING, innings, null)
+                ? misjudged(approach, innings) : approach;
+        // Every batter on the side, so that one who comes in part way through the over plays the same way
+        side.players().forEach(batter -> innings.setAggression(batter, told));
+    }
+
+    /**
+     * @return how a captain who misjudges the situation tells the batters to play: normally when they should attack
+     * or defend, and when they should play normally, one or the other, by the overs bowled
+     */
+    private static BattingAggression misjudged(BattingAggression approach, Innings innings) {
+        if (approach != BattingAggression.NEUTRAL) {
+            return BattingAggression.NEUTRAL;
+        }
+        return innings.getOvers().size() % 2 == 0 ? BattingAggression.ATTACK : BattingAggression.DEFEND;
     }
 
     @Override
     public void setField(Innings innings, PartOver current, MatchStage stage) {
-        innings.setField(FieldChooser.choose(innings, current, stage, takeNewBall(innings).age()), current);
+        FieldSetting field = Captaincy.lapses(innings.getBowlingTeam(), Captaincy.Call.FIELD, innings, current)
+                ? FieldChooser.standard(innings, current, stage)
+                : FieldChooser.choose(innings, current, stage, takeNewBall(innings).age());
+        innings.setField(field, current);
     }
 
     @Override
@@ -107,8 +143,10 @@ public class RulebookCaptain implements Captain {
 
     @Override
     public boolean batFirst(Match match, Team side) {
-        return TossChooser.batsFirst(match.type(), TossChooser.pitchAsRead(match.surface().type(), match.ground(), side),
-                match.weather());
+        boolean batFirst = TossChooser.batsFirst(match.type(),
+                TossChooser.pitchAsRead(match.surface().type(), match.ground(), side), match.weather());
+        // The toss is never a critical moment: nothing has happened yet
+        return batFirst != Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id());
     }
 
     @Override

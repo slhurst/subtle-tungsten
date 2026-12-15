@@ -272,17 +272,19 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
         // The batting side's edge is the opposite of the bowling side's. Nothing reads it while they bat, but it keeps
         // every mind's view of the ground the same whichever end of the innings it's built from
-        SideMinds batting = new SideMinds(innings.getBattingTeam(), battingCaptain,
+        Team battingTeam = innings.getBattingTeam();
+        SideMinds batting = new SideMinds(battingTeam, battingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge, nerves.getOrDefault(p.name(), 0.0),
-                        confidence.getOrDefault(p.name(), 0.0), batters.getOrDefault(p, BatterState.NEW),
-                        sharedPressure));
+                        confidence.getOrDefault(p.name(), 0.0), Captaincy.lift(battingTeam, p),
+                        batters.getOrDefault(p, BatterState.NEW), sharedPressure));
         // Worked out for the whole side from one reading of the overs, rather than one a player
         Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
                 tired);
-        SideMinds bowling = new SideMinds(innings.getBowlingTeam(), bowlingCaptain,
+        Team bowlingTeam = innings.getBowlingTeam();
+        SideMinds bowling = new SideMinds(bowlingTeam, bowlingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), Workload.ratingCost(tiredness.get(p).total()),
                         groundEdge, nerves.getOrDefault(p.name(), 0.0), confidence.getOrDefault(p.name(), 0.0),
-                        batters.getOrDefault(p, BatterState.NEW), sharedPressure));
+                        Captaincy.lift(bowlingTeam, p), batters.getOrDefault(p, BatterState.NEW), sharedPressure));
         return new MatchMinds(batting, bowling);
     }
 

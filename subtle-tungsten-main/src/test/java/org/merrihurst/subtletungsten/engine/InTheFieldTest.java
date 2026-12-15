@@ -1,6 +1,10 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,5 +49,21 @@ class InTheFieldTest {
         assertThrows(IllegalArgumentException.class, () -> new InTheField(-0.1, true, true, false));
         assertThrows(IllegalArgumentException.class, () -> new InTheField(1.1, true, true, false));
         assertThrows(IllegalArgumentException.class, () -> new InTheField(Double.NaN, true, true, false));
+    }
+
+    @Test
+    void theUmpireLeansOnlyTowardsTheCaptainOfASideAtHome() {
+        Team side = Teams.numbered("Home", 1, "Home", (i, b) -> b.keeper(i == 1));
+        Team captained = side.captainedBy(side.players().get(2));
+        InTheField home = InTheField.of(10, InTheField.SESSION_OVERS, true);
+        InTheField away = InTheField.of(10, InTheField.SESSION_OVERS, false);
+        BallResult captainOut = new BallResult(0, true, side.players().get(2), WicketType.LBW);
+        BallResult otherOut = new BallResult(0, true, side.players().get(3), WicketType.LBW);
+
+        assertTrue(OverCalculator.homeCaptain(home, captained, captainOut));
+        assertFalse(OverCalculator.homeCaptain(home, captained, otherOut));
+        assertFalse(OverCalculator.homeCaptain(away, captained, captainOut));
+        // Outside a career nobody captains, so the umpire leans towards nobody
+        assertFalse(OverCalculator.homeCaptain(home, side, captainOut));
     }
 }

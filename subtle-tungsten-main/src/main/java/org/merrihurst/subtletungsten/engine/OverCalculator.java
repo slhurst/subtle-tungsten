@@ -205,7 +205,7 @@ public class OverCalculator {
                     trajectory, towards, conditions.ground(), inTheField.errors());
             // The umpire is only asked about LBWs and catches behind, neither of which is out off a free hit
             ballResult = (freeHit ? ballResult : umpiring.umpire(ballResult, conditions.bowlingTeam(),
-                    conditions.matchType(), inTheField.homeBatting()))
+                    conditions.matchType(), homeCaptain(inTheField, conditions.minds().batting().team(), ballResult)))
                     .withNonStriker(nonStriker)
                     .withTrajectory(trajectory);
             if (towards != null && conditions.bowlingTeam() != null) {
@@ -413,9 +413,18 @@ public class OverCalculator {
      * @param knockRisk   the chance of a knock at the reference speed (see {@link Knocks}), or none, as outside a
      *                    career, for no batter to retire hurt
      * @param inTheField  how tired the fielders are, whether they fumble, whether the keeper chooses where to stand
-     *                    and whether the umpire leans towards the batting side. It's the same for the whole over, as
-     *                    the breaks that rest the fielders only come between overs
+     *                    and whether the umpire leans towards the batting side's captain. It's the same for the whole
+     *                    over, as the breaks that rest the fielders only come between overs
      */
+    /**
+     * @return whether the ball's batter is the captain of a side batting at its own ground, whom the umpire is a little
+     * slower to give out (see {@code FallibleUmpiring}). Never in a side with no captain, so outside a career the
+     * umpire leans towards nobody
+     */
+    static boolean homeCaptain(InTheField inTheField, Team batting, BallResult ball) {
+        return inTheField.homeBatting() && batting.captain() != null && batting.captain().equals(ball.batter());
+    }
+
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
@@ -527,7 +536,7 @@ public class OverCalculator {
                     bowling.bowlingRatingLost(), keeping, batter.pressure(), weather, phase, nonStriker,
                     Landing.NEUTRAL, field, null, ground, reading(batter, bowler), category, arm,
                     batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE,
-                    bouncersBowled, batter.facing(bowling));
+                    bouncersBowled, batter.facing(bowling), batter.facingUnder(bowling));
         }
 
         /**

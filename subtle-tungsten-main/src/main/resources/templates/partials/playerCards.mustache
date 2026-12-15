@@ -6,13 +6,13 @@
         <div class="col-sm-6">
             <h2 class="h6">{{battingTeam}}</h2>
             <ol class="list-unstyled mb-0 small">
-                {{#battingXi}}<li><button type="button" class="player-link" data-player="{{name}}" data-side="batting">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/battingXi}}
+                {{#battingXi}}<li><button type="button" class="player-link" data-player="{{name}}" data-side="batting">{{name}}</button>{{#captain}} <span class="text-body-secondary">(c)</span>{{/captain}}{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/battingXi}}
             </ol>
         </div>
         <div class="col-sm-6">
             <h2 class="h6">{{bowlingTeam}}</h2>
             <ol class="list-unstyled mb-0 small">
-                {{#bowlingXi}}<li><button type="button" class="player-link" data-player="{{name}}" data-side="bowling">{{name}}</button>{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/bowlingXi}}
+                {{#bowlingXi}}<li><button type="button" class="player-link" data-player="{{name}}" data-side="bowling">{{name}}</button>{{#captain}} <span class="text-body-secondary">(c)</span>{{/captain}}{{#keeper}} <span class="text-body-secondary">(wk)</span>{{/keeper}}</li>{{/bowlingXi}}
             </ol>
         </div>
     </div>

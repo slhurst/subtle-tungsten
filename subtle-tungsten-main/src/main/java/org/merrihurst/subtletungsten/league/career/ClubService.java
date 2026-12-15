@@ -32,7 +32,15 @@ public class ClubService {
     // The side
 
     public void pick(UUID clientId, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper) {
-        change(clientId, career -> squad.pick(career, fixtureId, batting, reserves, keeper));
+        pick(clientId, fixtureId, batting, reserves, keeper, null);
+    }
+
+    /**
+     * @param captain the id of who captains, or {@code null} to leave it to the selectors
+     */
+    public void pick(UUID clientId, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper,
+                     Integer captain) {
+        change(clientId, career -> squad.pick(career, fixtureId, batting, reserves, keeper, captain));
     }
 
     public void useSuggestion(UUID clientId, long fixtureId) {

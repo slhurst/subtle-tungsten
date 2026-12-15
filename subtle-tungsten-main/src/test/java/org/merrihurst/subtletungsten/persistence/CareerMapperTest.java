@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
@@ -170,6 +171,29 @@ class CareerMapperTest {
         assertEquals(40, player.get("bowlingAttributes").get("death").asInt());
         assertEquals(55, player.get("fielding").get("closeCatching").asInt());
         assertEquals(65, player.get("fielding").get("throwing").asInt());
+    }
+
+    @Test
+    void aCareerSavedBeforeCaptaincyGivesItsPlayersTheirsAsANewCareerWould() throws Exception {
+        Career career = Worlds.founded();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replaceAll(",\"captaincy\":\\{\"management\":\\d+,\"tactics\":\\d+}", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 8, gzip(old)));
+        var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+        assertEquals(mapper.readTree(json), mapper.readTree(json(CareerMapper.encode(read))));
+    }
+
+    @Test
+    void aPlayerSavedBeforeCaptaincyWithoutAnIdIsAnAverageCaptain() {
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var node = json.readTree("""
+                {"xi":[{"name":"A","battingAttributes":{"overallRating":60},"bowlingAttributes":{"overallRating":40},
+                "fielding":{"fielding":55,"speed":65}}]}""");
+        CareerMapper.captaincy(node);
+        var captaincy = node.get("xi").get(0).get("captaincy");
+        assertEquals(CaptaincyAttributes.AVERAGE_RATING, captaincy.get("management").asInt());
+        assertEquals(CaptaincyAttributes.AVERAGE_RATING, captaincy.get("tactics").asInt());
     }
 
     @Test

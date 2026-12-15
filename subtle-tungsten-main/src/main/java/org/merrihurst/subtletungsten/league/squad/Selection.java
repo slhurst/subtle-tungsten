@@ -17,14 +17,41 @@ import java.util.stream.Collectors;
  * @param squad    the match squad's player ids, the XI first
  * @param xi       the XI's player ids, in batting order
  * @param keeperId who keeps wicket
+ * @param captainId who captains, or {@code null} for whoever of the XI would best captain it (see
+ *                  {@link Team#bestCaptain}), as the computer's selectors choose and a career saved before captains
+ *                  reads
  */
-public record Selection(List<Integer> squad, List<Integer> xi, int keeperId) {
+public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Integer captainId) {
     public Selection {
         squad = List.copyOf(squad);
         xi = List.copyOf(xi);
         if (!xi.contains(keeperId)) {
             throw new IllegalArgumentException("The keeper " + keeperId + " isn't in the XI");
         }
+        if (captainId != null && !xi.contains(captainId)) {
+            throw new IllegalArgumentException("The captain " + captainId + " isn't in the XI");
+        }
+    }
+
+    /**
+     * A selection whose captain is whoever of the XI would best captain it.
+     */
+    public Selection(List<Integer> squad, List<Integer> xi, int keeperId) {
+        this(squad, xi, keeperId, null);
+    }
+
+    /**
+     * @return the id of who captains: the one chosen, or whoever of the XI would best captain it, or {@code null} if
+     * nobody would (see {@link Team#bestCaptain})
+     */
+    public Integer captainIn(List<Candidate> roster) {
+        if (captainId != null) {
+            return captainId;
+        }
+        Map<Integer, Candidate> candidates = byId(roster);
+        Player best = Team.bestCaptain(xi.stream().map(id -> candidates.get(id).player().player()).toList());
+        return best == null ? null
+                : xi.stream().filter(id -> candidates.get(id).player().player().equals(best)).findFirst().orElseThrow();
     }
 
     /**
@@ -46,7 +73,8 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId) {
         List<Player> players = xi.stream().map(candidates::get)
                 .map(c -> c.player().player().withForm(c.condition().matchForm(random)))
                 .toList();
-        return new Team(players, name, id, players.get(xi.indexOf(keeperId)));
+        Team team = new Team(players, name, id, players.get(xi.indexOf(keeperId)));
+        return team.captainedBy(captainId == null ? Team.bestCaptain(players) : players.get(xi.indexOf(captainId)));
     }
 
     private static Map<Integer, Candidate> byId(List<Candidate> roster) {

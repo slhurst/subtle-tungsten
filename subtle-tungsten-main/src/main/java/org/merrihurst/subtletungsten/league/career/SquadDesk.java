@@ -246,6 +246,17 @@ public final class SquadDesk {
      * @throws IllegalArgumentException if the side isn't a legal one, with why
      */
     public Career pick(Career career, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper) {
+        return pick(career, fixtureId, batting, reserves, keeper, null);
+    }
+
+    /**
+     * As {@link #pick(Career, long, List, Set, int)}, with a captain.
+     *
+     * @param captain the id of who captains, or {@code null} to leave it to the selectors, who choose whoever of the
+     *                XI would best captain it
+     */
+    public Career pick(Career career, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper,
+                       Integer captain) {
         Fixture fixture = upcoming(career, fixtureId);
         List<Candidate> roster = candidates(career, fixture);
         Set<Integer> reserve = new HashSet<>(reserves);
@@ -262,9 +273,12 @@ public final class SquadDesk {
                 squad.add(id);
             }
         }
+        if (captain != null && !batting.contains(captain)) {
+            throw new IllegalArgumentException("The captain must be in the XI");
+        }
         Selection selection;
         try {
-            selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper);
+            selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper, captain);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("The wicketkeeper must be in the XI");
         }

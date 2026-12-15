@@ -109,8 +109,11 @@ class ClubPagesTest {
                 "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
-        assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body()
-                .contains("You are picking"));
+        assertTrue(pick.contains("<span title=\"Captains\">&#10003;</span>"), "the selectors name a captain");
+        String picking = post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body();
+        assertTrue(picking.contains("You are picking"));
+        assertTrue(Pattern.compile("type=\"radio\" name=\"captain\" value=\"\\d+\" checked").matcher(picking).find(),
+                "the user starts from the selectors' captain, and can choose another");
         String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();
         assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());

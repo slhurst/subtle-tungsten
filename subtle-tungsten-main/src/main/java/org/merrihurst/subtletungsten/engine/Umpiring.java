@@ -27,12 +27,12 @@ public interface Umpiring {
     BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType);
 
     /**
-     * As {@link #umpire(BallResult, Team, MatchType)}, by an umpire who may lean a little towards the batters at their
-     * own ground.
+     * As {@link #umpire(BallResult, Team, MatchType)}, by an umpire who may lean a little towards the captain of the
+     * side batting at its own ground.
      *
-     * @param homeBatting whether the batting side is at its own ground. An umpire who doesn't lean ignores it
+     * @param homeCaptain whether the ball's batter is the home side's captain. An umpire who doesn't lean ignores it
      */
-    default BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType, boolean homeBatting) {
+    default BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType, boolean homeCaptain) {
         return umpire(ball, bowlingTeam, matchType);
     }
 

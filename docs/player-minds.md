@@ -47,7 +47,7 @@ feature PRs.
 | Who fields a chance, drops       | `Fielding` (own random stream)                            | `Fielding`, by fielders who tire through a session (`InTheField`) |
 | Misfields and overthrows         | Nobody (added later, `Fumbling`, own random stream)       | `Fumbling`, by the same tired fielders |
 | Where the keeper stands          | Nobody (added later, `StandingUp`)                        | The keeper, up to a medium pacer or back |
-| The umpire's decision            | `Umpiring` (own random stream)                            | `Umpiring`, a little slower to give a home batter out |
+| The umpire's decision            | `Umpiring` (own random stream)                            | `Umpiring`, a little slower to give the home captain out |
 
 The ball itself stays with `BallCalculator`: minds supply intent (the `Delivery`'s aggression) and state (batter
 state, fatigue, pressure), and the calculator stays the neutral "world" that resolves a ball.
@@ -80,8 +80,8 @@ New package `org.merrihurst.subtletungsten.engine.mind`.
   earlier matches) will need `SavedMatch`/`MatchMapper` changes. That's a later decision.
 - **Locking.** Building or consulting minds happens under the innings' lock, inside `MatchService.play`, like the
   choosers today. Minds hold no reference to the `Innings` afterwards.
-- **Captain identity.** Decided: the captain is a role (`engine.mind.Captain`) with no player behind it, so it decides
-  the same way whoever is in the XI. Giving a player the role, and `Team` a captain, is a later, separate step.
+- **Captain identity.** The captain is a role (`engine.mind.Captain`), and a side may name a player to it
+  (`Team.captain`), whose captaincy then changes how the role decides and how the side plays. See `captaincy.md`.
 
 ## Steps (one PR each, determinism test green throughout)
 
@@ -142,7 +142,7 @@ before it.
   attribute-based calculator resolves both from `Delivery.setUp`. Nothing is drawn for the read: the chance is weighed
   into the edges, and the set-up is worked out again from where the over's balls were aimed, so nothing new is saved.
 - Fielder and umpire minds, done as rules rather than `PlayerMind`s: how tired the fielders are, whether the keeper
-  stands up and whether the umpire leans to the home side are worked out for each over (`InTheField`), from the overs
+  stands up and whether the umpire leans to the home captain are worked out for each over (`InTheField`), from the overs
   since the last break, so they need no follower. `Fielding`, `Fumbling` and `Umpiring` keep their own random streams,
   and the simulator's neutral mode plays without any of it (`InTheField.AS_CALIBRATED`).
 - Minds acting in the `simulate.des` events (`BatterMeetsBallEvent` and the rest).

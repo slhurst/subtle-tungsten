@@ -52,6 +52,7 @@ public final class Players {
         private boolean wicketkeeper;
         private int form;
         private FieldingAttributes fielding = FieldingAttributes.AVERAGE;
+        private CaptaincyAttributes captaincy = CaptaincyAttributes.AVERAGE;
         // Single traits, applied over the batting and bowling when built, so they hold whichever is chosen first
         private Integer accuracy;
         private Integer movement;
@@ -195,6 +196,14 @@ public final class Players {
         }
 
         /**
+         * How they'd captain, if their side names them.
+         */
+        public Builder captaincy(int management, int tactics) {
+            this.captaincy = new CaptaincyAttributes(management, tactics);
+            return this;
+        }
+
+        /**
          * Fielding at average speed.
          */
         public Builder fielding(int catching, int keeping) {
@@ -211,7 +220,7 @@ public final class Players {
             BowlingAttributes bowled = new BowlingAttributes(bowl.overallRating(), bowl.arm(), bowl.style(),
                     bowl.speedInMph(), or(accuracy, bowl.accuracy()), or(movement, bowl.movement()),
                     or(stamina, bowl.stamina()), or(death, bowl.death()));
-            return new Player(name, batted, bowled, wicketkeeper, form, fielding);
+            return new Player(name, batted, bowled, wicketkeeper, form, fielding, captaincy);
         }
 
         private static int or(Integer chosen, int otherwise) {

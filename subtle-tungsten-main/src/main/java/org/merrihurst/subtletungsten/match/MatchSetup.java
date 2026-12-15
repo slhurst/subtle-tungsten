@@ -209,7 +209,8 @@ public class MatchSetup {
     }
 
     /**
-     * @return whether the match is between these XIs, in these batting orders and with these keepers, in this format
+     * @return whether the match is between these XIs, in these batting orders and with these keepers and captains, in
+     * this format
      */
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type) {
         return match.type() == type && sameXi(match.playerTeam(), playerTeam)
@@ -234,7 +235,8 @@ public class MatchSetup {
 
     private static boolean sameXi(Team one, Team other) {
         return one.equals(other) && one.players().equals(other.players())
-                && Objects.equals(one.wicketkeeper(), other.wicketkeeper());
+                && Objects.equals(one.wicketkeeper(), other.wicketkeeper())
+                && Objects.equals(one.captain(), other.captain());
     }
 
     /**

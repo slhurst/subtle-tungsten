@@ -653,4 +653,22 @@ class MatchMindsTest {
                 OptionalLong.empty(), following);
         assertEquals(0, again.mind(batter(1)).confidence());
     }
+
+    @Test
+    void eachPlayerPlaysUnderTheirSidesCaptainWhetherFollowedOrNot() {
+        Team captained = Teams.numbered("Bat", 1, "Bat", (i, b) -> b.bowling(40 + i).keeper(i == 1)
+                .captaincy(i == 2 ? 100 : 50, 50));
+        Team withCaptain = captained.captainedBy(captained.players().get(1));
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        Innings innings = innings(withCaptain, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
+        for (MatchMinds.Following following : java.util.Arrays.asList(null, new MatchMinds.Following())) {
+            MatchMinds minds = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), following);
+            assertEquals(Captaincy.lift(withCaptain, withCaptain.players().getFirst()),
+                    minds.mind(withCaptain.players().getFirst()).lift());
+            assertTrue(minds.mind(withCaptain.players().getFirst()).lift() > 0);
+            // The bowling side has no captain, so nobody in it is lifted
+            bowling.players().forEach(p -> assertEquals(0, minds.mind(p).lift()));
+        }
+    }
 }

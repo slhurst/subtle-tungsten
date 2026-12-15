@@ -68,6 +68,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a batter sure of themselves from a run of scores in the matches before gets set more surely, and one
  *     out of form is scratchier until they have; a bowler among the wickets finds a few more (see
  *     {@link BallOdds#withConfidence})</li>
+ *     <li>a captain's management lifts or lowers the rest of their side, and the captain plays above or below
+ *     themselves by how well they carry the job, as rating points added like form (see {@link Leadership})</li>
  *     <li>a set batter farming the strike from a tailender turns down singles early in the over and looks for one
  *     at its end (see {@link Farming})</li>
  *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
@@ -312,6 +314,14 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge, category)
                 + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue()
                 + deathRating(bowling, delivery.phase());
+        // Captains lift or lower their players as form does, but only where there are any, so that a match without
+        // them adds nothing to the sums
+        Leadership leadership = delivery.leadership();
+        double batterLift = 0;
+        if (!leadership.none()) {
+            bowlingRating += leadership.bowler();
+            batterLift = leadership.batter();
+        }
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -322,12 +332,12 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // alike, so it adds to both edges in full.
         // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
         double shortBall = shortBallEdge(batting, bowling, category);
-        double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating
+        double survivalEdge = (againstStyle + approach) / 2 + batter.form() + batterLift - bowlingRating
                 - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
                 + landing.survivalEdge() + delivery.setUp().survivalEdge();
-        double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
-                - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge()
-                + delivery.setUp().scoringEdge();
+        double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() + batterLift
+                - bowlingRating - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall
+                + landing.scoringEdge() + delivery.setUp().scoringEdge();
 
         double calm = BallOdds.calm(batting);
         BallOdds.Approach told = BallOdds.Approach.of(aggression, batting)

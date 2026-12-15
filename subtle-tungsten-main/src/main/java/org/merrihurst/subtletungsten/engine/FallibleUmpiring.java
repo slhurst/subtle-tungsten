@@ -27,14 +27,14 @@ final class FallibleUmpiring implements Umpiring {
     static final int TURNED_DOWN_PER_WRONG_OUT = 8;
 
     /**
-     * How much likelier a batter at their own ground is to be given not out when out, as an umpire is a little slower
-     * to raise the finger against the side the crowd is behind. It's small and fixed, so it never decides a match by
-     * itself: about one appeal in thirty.
+     * How much likelier the home side's captain is to be given not out when out, as an umpire is a little slower to
+     * raise the finger against the player the crowd has come to see lead their side. It's small and fixed, so it never
+     * decides a match by itself: about one of their appeals in thirty.
      */
     static final double HOME_REPRIEVE = 0.03;
 
     /**
-     * How many times as often as a visiting batter a batter at their own ground is wrongly given out.
+     * How many times as often as any other batter the home side's captain is wrongly given out.
      */
     static final double HOME_WRONG_OUT = 0.7;
 
@@ -70,10 +70,10 @@ final class FallibleUmpiring implements Umpiring {
     }
 
     /**
-     * Draws as many numbers for a batter at home as for any other, so leaning only changes how they're read.
+     * Draws as many numbers for the home captain as for any other batter, so leaning only changes how they're read.
      */
     @Override
-    public BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType, boolean homeBatting) {
+    public BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType, boolean homeCaptain) {
         if (bowlingTeam == null) {
             return ball;
         }
@@ -84,7 +84,7 @@ final class FallibleUmpiring implements Umpiring {
                 return ball;
             }
             RandomGenerator random = this.random.get();
-            boolean givenOut = random.nextDouble() >= OUT_MISSED + (homeBatting ? HOME_REPRIEVE : 0);
+            boolean givenOut = random.nextDouble() >= OUT_MISSED + (homeCaptain ? HOME_REPRIEVE : 0);
             return ball.withAppeal(Appeal.pending(ball.wicketType(), behind ? keeper : null, givenOut, true,
                     doubt(random, !givenOut)));
         }
@@ -98,7 +98,7 @@ final class FallibleUmpiring implements Umpiring {
         if (draw >= wrongOut * (1 + TURNED_DOWN_PER_WRONG_OUT)) {
             return ball;
         }
-        boolean givenOut = draw < (homeBatting ? wrongOut * HOME_WRONG_OUT : wrongOut);
+        boolean givenOut = draw < (homeCaptain ? wrongOut * HOME_WRONG_OUT : wrongOut);
         boolean behind = keeper != null && random.nextBoolean();
         return ball.withAppeal(Appeal.pending(behind ? WicketType.CAUGHT : WicketType.LBW, behind ? keeper : null,
                 givenOut, false, doubt(random, givenOut)));
