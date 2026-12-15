@@ -47,11 +47,12 @@ public final class SetUpReader {
         if (kind == SetUp.Kind.NONE) {
             return SetUp.NONE;
         }
+        // Every kind listed, so that a new one can't be read against the wrong ability without the compiler saying
         int ability = switch (kind) {
+            case THE_OTHER_WAY -> batting.seamAbility();
             case FULL_AFTER_SHORT -> batting.shortBallAbility();
             case STRAIGHT_ON -> batting.spinAbility();
-            // The one that comes back
-            default -> batting.seamAbility();
+            case NONE -> throw new IllegalStateException("Already returned for an ordinary ball");
         };
         double chance = BASE_CHANCE + (batting.composure() - 50) * PER_COMPOSURE_POINT
                 + (ability - 50) * PER_ABILITY_POINT + SET * Math.min(1.0, (double) ballsFaced / SET_BALLS);
