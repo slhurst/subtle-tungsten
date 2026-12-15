@@ -147,7 +147,8 @@ public record Rivalries(List<Heat> heat) {
 
     /**
      * @return whether a fixture between clubs whose rivalry is this strong is a derby, which the pages flag and a
-     * crowd turns out for: neighbours' meetings are only a little more than ordinary
+     * crowd turns out for: neighbours' meetings are only a little more than ordinary. A derby always has a
+     * {@link #describe description}, which the pages rely on
      */
     public static boolean derby(int strength) {
         return strength > 3;

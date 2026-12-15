@@ -142,6 +142,7 @@ public class SquadPickController {
                                 records.getOrDefault(c.player().id(), CareerRecord.NONE), mine)),
                         Temperament.susceptibility(c.player()))).thenComparing(c -> c.player().player().name()))
                 .limit(NERVOUS_NAMED).map(c -> c.player().player().name()).toList();
+        // As Temperament weighs a derby: by seasons at the club, and by age as well as nature
         String said = "A derby: " + clubs.club(other).name() + " are "
                 + Rivalries.describe(rivalry).toLowerCase(java.util.Locale.UK) + ". Those long at the club, and the"
                 + " young, feel it most";
