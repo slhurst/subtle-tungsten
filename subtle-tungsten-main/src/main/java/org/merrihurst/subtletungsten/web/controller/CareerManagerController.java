@@ -205,8 +205,14 @@ public class CareerManagerController {
      * @param club the user's club, if they have one
      */
     record JobsPage(CareerPages.Menu menu, ManagerReputation reputation, boolean employed, Club club, List<JobView> offers,
-                    boolean anyOffers, List<JobView> vacancies, boolean anyVacancies, List<String> news,
+                    boolean anyOffers, List<JobView> vacancies, boolean anyVacancies, List<NewsText> news,
                     List<DivisionView> divisions, List<StintView> stints) {
+    }
+
+    /**
+     * An item of news, in pieces so that the names in it can be linked.
+     */
+    record NewsText(List<NameLinks.Segment> segments) {
     }
 
     @GetMapping("/career/jobs")
@@ -218,6 +224,7 @@ public class CareerManagerController {
         Career career = visit.career().get();
         ManagementState management = career.management();
         Clubs names = new Clubs(clubs, career);
+        NameLinks links = NameLinks.of(WomensSeason.forUser(career), names, "jobs");
         List<JobView> offers = management.offers().stream()
                 .map(o -> job(career, names, o.clubId(), false)).toList();
         List<JobView> vacancies = management.vacancies().stream()
@@ -228,7 +235,7 @@ public class CareerManagerController {
         return PageModel.view("careerJobs", new JobsPage(CareerPages.menu(CareerPages.Page.JOBS, career),
                 reputation(management), career.userClub().isPresent(), club(career, names), offers,
                 !offers.isEmpty(), vacancies, !vacancies.isEmpty(),
-                career.news().stream().limit(NEWS_SHOWN).map(CareerManagerController::describe).toList(),
+                career.news().stream().limit(NEWS_SHOWN).map(item -> new NewsText(links.split(describe(item)))).toList(),
                 managers(career, names), stints(career, names)));
     }
 
@@ -298,6 +305,8 @@ public class CareerManagerController {
                             @RequestParam(name = "clubId", defaultValue = "0") int clubId,
                             HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        // Resigning leaves no club to name, so it's read first
+        int left = careers.career(clientId).map(c -> c.userClub().orElse(0)).orElse(0);
         try {
             switch (action) {
                 case "apply" -> careers.apply(clientId, clubId);
@@ -308,6 +317,11 @@ public class CareerManagerController {
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, String.valueOf(e.getMessage()));
         }
-        return new ModelAndView("redirect:/career/jobs");
+        String done = switch (action) {
+            case "apply" -> CareerNotices.Done.APPLIED.redirectForClub("/career/jobs", clubId);
+            case "accept" -> CareerNotices.Done.ACCEPTED.redirectForClub("/career/jobs", clubId);
+            default -> CareerNotices.Done.RESIGNED.redirectForClub("/career/jobs", left);
+        };
+        return new ModelAndView(done);
     }
 }

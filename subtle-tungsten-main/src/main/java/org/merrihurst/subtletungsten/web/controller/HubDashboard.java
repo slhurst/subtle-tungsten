@@ -128,15 +128,15 @@ final class HubDashboard {
     /**
      * An item of news, marked if it's about the user's club.
      */
-    record NewsLine(String text, boolean mine) {
+    record NewsLine(List<NameLinks.Segment> segments, boolean mine) {
     }
 
-    static List<NewsWeek> news(List<NewsItem> news, String club) {
+    static List<NewsWeek> news(List<NewsItem> news, String club, NameLinks links) {
         Map<String, List<NewsLine>> weeks = new LinkedHashMap<>();
         for (NewsItem item : news) {
             String heading = (item.week() == 0 ? "Pre-season " : "Week " + item.week() + ", ") + item.season();
             weeks.computeIfAbsent(heading, _ -> new ArrayList<>())
-                    .add(new NewsLine(item.text(), club != null && item.text().contains(club)));
+                    .add(new NewsLine(links.split(item.text()), club != null && item.text().contains(club)));
         }
         return weeks.entrySet().stream().map(e -> new NewsWeek(e.getKey(), List.copyOf(e.getValue()))).toList();
     }

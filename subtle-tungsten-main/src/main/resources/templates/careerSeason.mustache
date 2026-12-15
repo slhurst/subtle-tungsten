@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>My club&rsquo;s season · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    {{> partials/othersPending}}
+    <p class="st-back"><a href="/career/fixtures" id="back">&larr; The week&rsquo;s fixtures</a></p>
+    <section class="card">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-3">{{clubName}}: season {{season}}</h1>
+            {{#ownLines}}
+            {{#line}}<p class="mb-2"><span class="text-body-secondary">Week {{week}}.</span> {{#homeHref}}<a href="{{homeHref}}">{{home}}</a>{{/homeHref}}{{^homeHref}}{{home}}{{/homeHref}} v {{#awayHref}}<a href="{{awayHref}}">{{away}}</a>{{/awayHref}}{{^awayHref}}{{away}}{{/awayHref}} ({{competition}}, {{format}}){{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>{{/line}}
+            {{#askable}}<form action="/career/fixtures/pitch" method="post" class="d-flex gap-2 align-items-center mb-3 small">
+                <input type="hidden" name="fixtureId" value="{{line.id}}">
+                <label for="pitch-{{line.id}}" class="text-body-secondary">Pitch</label>
+                <select class="form-select form-select-sm w-auto" id="pitch-{{line.id}}" name="type">
+                    {{#choices}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/choices}}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Ask</button>
+            </form>{{/askable}}
+            {{/ownLines}}
+            {{#noFixtures}}<p class="text-body-secondary mb-0">No fixtures this season.</p>{{/noFixtures}}
+        </div>
+    </section>
+</main>
+</body>
+</html>

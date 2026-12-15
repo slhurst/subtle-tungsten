@@ -138,6 +138,22 @@ class CareerPagesRenderTest {
     }
 
     @Test
+    void theTablesPageChartsTheClubsPlaceOnceItHasPlayed() throws Exception {
+        String page = get("/career/tables");
+        assertTrue(page.contains("id=\"positionChart\""), page);
+        assertTrue(page.contains("<title>Week 1: "), page);
+    }
+
+    @Test
+    void theClubsSeasonRendersWholeAndIsLinkedBothWays() throws Exception {
+        assertTrue(get("/career/fixtures").contains("href=\"/career/fixtures?club=mine\""));
+        String page = get("/career/fixtures?club=mine");
+        assertEquals(List.of(), problems("/career/fixtures?club=mine", page));
+        assertTrue(page.contains("href=\"/career/fixtures\" id=\"back\""), page);
+        assertTrue(page.contains("href=\"/career/scorecard?fixtureId="), "the first week's result is there");
+    }
+
+    @Test
     void theGuardFindsABlankKey() {
         String broken = "<html><head><title> · Subtle Tungsten</title></head><body><main><h1>Squad</h1>"
                 + "<p>Position  (0 points from 0)</p><h2 class=\"h5\"></h2><ul></ul></main></body></html>";
@@ -151,7 +167,8 @@ class CareerPagesRenderTest {
      */
     static List<String> problems(String path, String html) {
         List<String> found = new ArrayList<>();
-        if (!Pattern.compile("<h1\\b[^>]*>\\s*[^<\\s]").matcher(html).find()) {
+        // A heading may start with a link, as a scorecard's clubs do
+        if (!Pattern.compile("<h1\\b[^>]*>\\s*(<a\\b[^>]*>\\s*)?[^<\\s]").matcher(html).find()) {
             found.add(path + ": no heading");
         }
         // Every page's title ends with the app's name, after the page's own, which a blank key would leave out

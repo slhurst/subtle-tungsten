@@ -44,17 +44,19 @@ public class CareerScorecardController {
     }
 
     /**
+     * @param href    the player's page, or {@code null} if they have none
      * @param figures e.g. {@code 78* (64)} for a batter or {@code 3/24 (10 ov)} for a bowler
      */
-    record Figure(String name, String figures) {
+    record Figure(String name, String href, String figures) {
     }
 
     /**
-     * @param heading e.g. {@code Kent, first innings}
+     * @param heading e.g. {@code Kent, first innings}: the side and then {@code which}
+     * @param href    the side's page, or {@code null} if it has none
      * @param total   e.g. {@code 245/6 dec (88.2 ov)}
      * @param target  the runs a fourth innings needed to win, or {@code null} for any other innings
      */
-    record InningsCard(String heading, String total, List<Figure> batters, List<Figure> bowlers, boolean anyBatters,
+    record InningsCard(String heading, String club, String which, String href, String total, List<Figure> batters, List<Figure> bowlers, boolean anyBatters,
                        boolean anyBowlers, Integer target) {
     }
 
@@ -63,7 +65,7 @@ public class CareerScorecardController {
      * @param noInnings whether none of the fixture's inningses were kept, as for one saved before they were. A match
      *                  abandoned without a ball had none to keep
      */
-    record ScorecardPage(CareerPages.Menu menu, String home, String away, String competition, int week,
+    record ScorecardPage(CareerPages.Menu menu, String home, String homeHref, String away, String awayHref, String competition, int week,
                          String score, String summary, List<InningsCard> innings, boolean noFigures,
                          boolean noInnings) {
     }
@@ -86,14 +88,18 @@ public class CareerScorecardController {
         // The career keeps only the totals; the batting and bowling are with the full result
         FixtureResult result = careers.fullResult(visit.clientId(), fixtureId)
                 .filter(full -> !full.innings().isEmpty()).orElse(kept);
+        Clubs names = new Clubs(clubs, career);
         return PageModel.view("careerScorecard", page(CareerPages.menu(CareerPages.Page.FIXTURES, career), fixture,
-                result, new Clubs(clubs, career)));
+                result, names, NameLinks.of(career, names, "scorecard-" + fixture.id())));
     }
 
-    static ScorecardPage page(CareerPages.Menu menu, Fixture fixture, FixtureResult result, Clubs names) {
+    static ScorecardPage page(CareerPages.Menu menu, Fixture fixture, FixtureResult result, Clubs names,
+                              NameLinks players) {
         String competition = fixture.isCup() ? CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label() + ", " + fixture.format().name().replace('_', ' ').toLowerCase();
         boolean limited = FixtureScores.isLimitedOvers(fixture);
+        // What the clubs' pages lead back to
+        String from = "scorecard-" + fixture.id();
         Map<Integer, Integer> battedBefore = new HashMap<>();
         List<InningsCard> cards = new ArrayList<>();
         for (InningsScore innings : result.innings()) {
@@ -102,23 +108,25 @@ public class CareerScorecardController {
                     .mapToInt(i -> i.clubId() == innings.clubId() ? -i.runs() : i.runs()).sum() + 1 : null;
             int nth = battedBefore.merge(innings.clubId(), 1, Integer::sum);
             String name = names.club(innings.clubId()).name();
-            cards.add(card(limited ? name : name + ", " + (nth == 1 ? "first" : "second") + " innings",
-                    innings, target));
+            cards.add(card(name, limited ? "" : ", " + (nth == 1 ? "first" : "second") + " innings",
+                    ClubPages.href(names, innings.clubId(), from), innings, target, players));
         }
         boolean noFigures = !cards.isEmpty() && result.innings().stream()
                 .allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty());
-        return new ScorecardPage(menu, names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
-                competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(), cards, noFigures,
+        return new ScorecardPage(menu, names.club(fixture.homeClubId()).name(),
+                ClubPages.href(names, fixture.homeClubId(), from), names.club(fixture.awayClubId()).name(),
+                ClubPages.href(names, fixture.awayClubId(), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(), cards, noFigures,
                 cards.isEmpty() && result.outcome() != Outcome.ABANDONED);
     }
 
-    private static InningsCard card(String heading, InningsScore innings, Integer target) {
-        List<Figure> batters = innings.batters().stream().map(b -> new Figure(b.name(),
+    private static InningsCard card(String club, String which, String href, InningsScore innings,
+                                    Integer target, NameLinks players) {
+        List<Figure> batters = innings.batters().stream().map(b -> new Figure(b.name(), players.href(b.name()),
                 b.runs() + (b.notOut() ? "*" : "") + " (" + b.balls() + ")")).toList();
-        List<Figure> bowlers = innings.bowlers().stream().map(b -> new Figure(b.name(),
+        List<Figure> bowlers = innings.bowlers().stream().map(b -> new Figure(b.name(), players.href(b.name()),
                 b.wickets() + "/" + b.runs() + " (" + Scorecard.formatOvers(b.balls()) + " ov)")).toList();
         // Every innings has a total; the overs it took are worth saying even without a limit
         String total = FixtureScores.innings(innings, true);
-        return new InningsCard(heading, total, batters, bowlers, !batters.isEmpty(), !bowlers.isEmpty(), target);
+        return new InningsCard(club + which, club, which, href, total, batters, bowlers, !batters.isEmpty(), !bowlers.isEmpty(), target);
     }
 }

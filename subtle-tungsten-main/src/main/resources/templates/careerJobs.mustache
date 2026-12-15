@@ -82,7 +82,7 @@
         <section class="card" aria-labelledby="newsTitle">
             <div class="card-body p-4">
                 <h2 id="newsTitle" class="h5">Latest news</h2>
-                {{#news}}<p class="mb-1">{{.}}</p>{{/news}}
+                {{#news}}<p class="mb-1">{{#segments}}{{> partials/linked}}{{/segments}}</p>{{/news}}
             </div>
         </section>
         <section class="card" aria-labelledby="mgrTitle">

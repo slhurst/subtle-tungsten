@@ -12,7 +12,7 @@
     <div class="vstack gap-4">
         <section class="card" aria-labelledby="scorecardTitle">
             <div class="card-body p-4">
-                <h1 id="scorecardTitle" class="h4 mb-1">{{home}} v {{away}}</h1>
+                <h1 id="scorecardTitle" class="h4 mb-1">{{#homeHref}}<a href="{{homeHref}}">{{home}}</a>{{/homeHref}}{{^homeHref}}{{home}}{{/homeHref}} v {{#awayHref}}<a href="{{awayHref}}">{{away}}</a>{{/awayHref}}{{^awayHref}}{{away}}{{/awayHref}}</h1>
                 <p class="text-body-secondary mb-3">{{competition}}, week {{week}}</p>
                 <p class="mb-1"><strong id="scorecardScore">{{score}}</strong></p>
                 <p id="scorecardSummary" class="mb-0">{{summary}}</p>
@@ -22,7 +22,7 @@
         <section class="card scorecard-innings">
             <div class="card-body p-4">
                 <h2 class="h5 d-flex justify-content-between gap-3">
-                    <span>{{heading}}</span><span class="innings-total">{{total}}</span>
+                    <span>{{#href}}<a href="{{href}}">{{club}}</a>{{/href}}{{^href}}{{club}}{{/href}}{{which}}</span><span class="innings-total">{{total}}</span>
                 </h2>
                 {{#target}}<p class="text-body-secondary innings-target">Target {{target}}</p>{{/target}}
                 <div class="row g-4">
@@ -30,7 +30,7 @@
                     <div class="col-md-6">
                         <h3 class="h6 text-body-secondary">Batting</h3>
                         <ul class="list-unstyled mb-0">
-                            {{#batters}}<li class="d-flex justify-content-between"><span>{{name}}</span><span>{{figures}}</span></li>{{/batters}}
+                            {{#batters}}<li class="d-flex justify-content-between"><span>{{#href}}<a href="{{href}}">{{name}}</a>{{/href}}{{^href}}{{name}}{{/href}}</span><span>{{figures}}</span></li>{{/batters}}
                         </ul>
                     </div>
                     {{/anyBatters}}
@@ -38,7 +38,7 @@
                     <div class="col-md-6">
                         <h3 class="h6 text-body-secondary">Bowling</h3>
                         <ul class="list-unstyled mb-0">
-                            {{#bowlers}}<li class="d-flex justify-content-between"><span>{{name}}</span><span>{{figures}}</span></li>{{/bowlers}}
+                            {{#bowlers}}<li class="d-flex justify-content-between"><span>{{#href}}<a href="{{href}}">{{name}}</a>{{/href}}{{^href}}{{name}}{{/href}}</span><span>{{figures}}</span></li>{{/bowlers}}
                         </ul>
                     </div>
                     {{/anyBowlers}}

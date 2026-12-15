@@ -184,9 +184,10 @@ public class SquadController {
     @GetMapping("/career/squad/player")
     public ModelAndView player(@RequestParam("id") int id,
                                @RequestParam(name = "notice", required = false) String notice,
+                               @RequestParam(name = "from", required = false) String from,
                                HttpServletRequest request, HttpServletResponse response) {
         return playerPage(id, notice == null ? null : notice.substring(0, Math.min(notice.length(), LONGEST_NOTICE)),
-                request, response);
+                from, request, response);
     }
 
     /**
@@ -213,10 +214,11 @@ public class SquadController {
      * @param terms   what the user can do with him, if he's theirs
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player, List<Figures> figures,
-                      List<SeasonFigures> seasons, String message, boolean mine, Terms terms) {
+                      List<SeasonFigures> seasons, String message, boolean mine, Terms terms, BackLink back) {
     }
 
-    private ModelAndView playerPage(int id, String message, HttpServletRequest request, HttpServletResponse response) {
+    private ModelAndView playerPage(int id, String message, String from, HttpServletRequest request,
+                                    HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -234,7 +236,8 @@ public class SquadController {
                 PlayerPages.profile(found.player(), found.ability()),
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
                 figures(record), seasons(record, new Clubs(clubs, career)), message, mine,
-                mine ? terms(career, me, id) : null));
+                mine ? terms(career, me, id) : null,
+                BackLink.of(from, new BackLink("/career/squad", "The squad"))));
     }
 
     private Terms terms(Career career, int me, int id) {
@@ -304,14 +307,16 @@ public class SquadController {
                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.renew(clientId, id, new PersonalTerms(wage, seasons, fullTime))));
+        return outcome(id, call(() -> club.renew(clientId, id, new PersonalTerms(wage, seasons, fullTime))),
+                CareerNotices.Done.RENEWED.redirect("/career/squad", id, seasons));
     }
 
     @PostMapping("/career/squad/release")
     public ModelAndView release(@RequestParam("id") int id, HttpServletRequest request,
                                 HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.release(clientId, id)));
+        return outcome(id, call(() -> club.release(clientId, id)),
+                CareerNotices.Done.RELEASED.redirect("/career/squad", id));
     }
 
     @PostMapping("/career/squad/lend")
@@ -320,22 +325,24 @@ public class SquadController {
                              @RequestParam(name = "recallable", defaultValue = "false") boolean recallable,
                              HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.lendOut(clientId, id, borrower, wageShare, 0, until, recallable)));
+        return outcome(id, call(() -> club.lendOut(clientId, id, borrower, wageShare, 0, until, recallable)),
+                CareerNotices.Done.LENT.redirect("/career/squad", id));
     }
 
     @PostMapping("/career/squad/recall")
     public ModelAndView recall(@RequestParam("id") int id, HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.recall(clientId, id)));
+        return outcome(id, call(() -> club.recall(clientId, id)),
+                CareerNotices.Done.RECALLED.redirect("/career/squad", id));
     }
 
     /**
      * Both outcomes redirect, so that a refresh asks for the page again rather than to send the form again: a
      * refusal goes back to the player with what to tell the user.
      */
-    private ModelAndView outcome(int id, UserMarket.Outcome outcome) {
+    private ModelAndView outcome(int id, UserMarket.Outcome outcome, String done) {
         if (outcome.done()) {
-            return new ModelAndView("redirect:/career/squad");
+            return new ModelAndView(done);
         }
         return new ModelAndView("redirect:/career/squad/player?id=" + id + "&notice="
                 + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8));

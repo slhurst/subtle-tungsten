@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,10 +46,10 @@ class HubDashboardTest {
     void newsIsGroupedByWeekWithTheClubsOwnMarked() {
         String name = names.club(club).name();
         List<HubDashboard.NewsWeek> weeks = HubDashboard.news(List.of(new NewsItem(2027, 2, name + " sign a bowler"),
-                new NewsItem(2027, 2, "Essex sack their manager"), new NewsItem(2027, 1, "The season begins")), name);
+                new NewsItem(2027, 2, "Essex sack their manager"), new NewsItem(2027, 1, "The season begins")), name, new NameLinks(Map.of()));
         assertEquals(List.of("Week 2, 2027", "Week 1, 2027"), weeks.stream().map(HubDashboard.NewsWeek::heading).toList());
         assertEquals(List.of(true, false), weeks.getFirst().items().stream().map(HubDashboard.NewsLine::mine).toList());
-        assertEquals("Pre-season 2027", HubDashboard.news(List.of(new NewsItem(2027, 0, "x")), null).getFirst().heading());
+        assertEquals("Pre-season 2027", HubDashboard.news(List.of(new NewsItem(2027, 0, "x")), null, new NameLinks(Map.of())).getFirst().heading());
     }
 
     @Test

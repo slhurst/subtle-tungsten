@@ -98,9 +98,9 @@ class CareerScorecardTest {
                 page.innings().stream().map(CareerScorecardController.InningsCard::heading).toList());
         CareerScorecardController.InningsCard card = page.innings().getFirst();
         assertEquals("245 (83.2 ov)", card.total());
-        assertEquals(List.of(new CareerScorecardController.Figure("A Opener", "102 (180)"),
-                new CareerScorecardController.Figure("B Middle", "40* (60)")), card.batters());
-        assertEquals(List.of(new CareerScorecardController.Figure("C Seamer", "5/55 (20 ov)")), card.bowlers());
+        assertEquals(List.of(new CareerScorecardController.Figure("A Opener", null, "102 (180)"),
+                new CareerScorecardController.Figure("B Middle", null, "40* (60)")), card.batters());
+        assertEquals(List.of(new CareerScorecardController.Figure("C Seamer", null, "5/55 (20 ov)")), card.bowlers());
         assertTrue(card.anyBatters() && card.anyBowlers());
         assertFalse(page.innings().get(1).anyBatters(), "a snapshot's copy has only the total");
         assertFalse(page.noFigures() || page.noInnings());
@@ -138,6 +138,6 @@ class CareerScorecardTest {
 
     private CareerScorecardController.ScorecardPage page(Fixture fixture, FixtureResult result) {
         return CareerScorecardController.page(CareerPages.menu(CareerPages.Page.FIXTURES, career), fixture, result,
-                names);
+                names, new NameLinks(java.util.Map.of()));
     }
 }

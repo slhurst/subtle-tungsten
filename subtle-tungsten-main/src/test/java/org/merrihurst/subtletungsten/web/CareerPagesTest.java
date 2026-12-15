@@ -136,13 +136,17 @@ class CareerPagesTest {
         assertTrue(simulated.contains("id=\"latestResults\"") && simulated.contains("(week 1)"), simulated);
         assertTrue(simulated.matches("(?s).*class=\"badge [^\"]+ me-1\">(Won|Lost|Tied|Drawn|No result|Abandoned)</span>.*"),
                 simulated);
-        assertTrue(get("/career/fixtures").contains("Your season"));
+        String season = get("/career/fixtures?club=mine");
+        assertTrue(season.contains("href=\"/career/scorecard?fixtureId=" + id + "\""),
+                "the club's season has the result and its scorecard");
+        assertTrue(season.contains("Week 2."), "and the fixtures still to come");
+        assertTrue(season.contains("href=\"/career/fixtures\" id=\"back\""), "with a way back");
+        assertTrue(get("/career/fixtures").contains("href=\"/career/fixtures?club=mine\""), "and a way there");
         assertTrue(simulated.contains("href=\"/career/scorecard?fixtureId=" + id + "\""), "the hub leads to its scorecard");
         String scorecard = get("/career/scorecard?fixtureId=" + id);
         assertTrue(scorecard.contains("id=\"scorecardSummary\""), scorecard);
         // Unless rain stopped it before it began, it was kept with its batting and bowling
         assertTrue(scorecard.contains("Batting") || scorecard.contains("abandoned"), scorecard);
-        assertTrue(get("/career/fixtures").contains("/career/scorecard?fixtureId="));
         assertEquals(404, send(request("/career/scorecard?fixtureId=999999999")).statusCode());
         assertTrue(get("/career/cup").contains("Round") || get("/career/cup").contains("hasn't"));
     }

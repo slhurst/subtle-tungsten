@@ -113,23 +113,25 @@ public class AcademyController {
     public ModelAndView promote(@RequestParam("id") int id, HttpServletRequest request,
                                 HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(SquadController.call(() -> club.promote(clientId, id)));
+        return outcome(SquadController.call(() -> club.promote(clientId, id)),
+                CareerNotices.Done.PROMOTED.redirect("/career/academy", id));
     }
 
     @PostMapping("/career/academy/release")
     public ModelAndView release(@RequestParam("id") int id, HttpServletRequest request,
                                 HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(SquadController.call(() -> club.letGo(clientId, id)));
+        return outcome(SquadController.call(() -> club.letGo(clientId, id)),
+                CareerNotices.Done.LET_GO.redirect("/career/academy", id));
     }
 
     /**
      * Both outcomes redirect back to the academy, so that a refresh asks for the page rather than sending the form
      * again; a refusal says why.
      */
-    private static ModelAndView outcome(UserMarket.Outcome outcome) {
+    private static ModelAndView outcome(UserMarket.Outcome outcome, String done) {
         if (outcome.done()) {
-            return new ModelAndView("redirect:/career/academy");
+            return new ModelAndView(done);
         }
         return new ModelAndView("redirect:/career/academy?notice="
                 + URLEncoder.encode(outcome.message(), StandardCharsets.UTF_8));

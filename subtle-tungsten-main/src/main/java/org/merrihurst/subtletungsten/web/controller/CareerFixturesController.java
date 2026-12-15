@@ -35,7 +35,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Fixtures and results: the user's own for the season, and every fixture of a week.
+ * Fixtures and results: every fixture of a week, and the user's club's for the season.
  */
 @Controller
 public class CareerFixturesController {
@@ -88,15 +88,25 @@ public class CareerFixturesController {
     }
 
     /**
-     * A week's fixtures, with the way to the weeks either side, and the user's own for the season.
+     * A week's fixtures, with the way to the weeks either side.
+     *
+     * @param hasClub whether the user has a club, whose season is then a link away
      */
     record FixturesPage(CareerPages.Menu menu, int shownWeek, int previousWeek, int nextWeek, boolean hasPrevious,
                 boolean hasNext, List<Line> weekLines, List<Line> mineThisWeek, List<Group> groups,
-                List<OwnLine> ownLines, boolean anyOwn, boolean othersPending) {
+                boolean hasClub, boolean othersPending) {
+    }
+
+    /**
+     * The user's club's fixtures and results for the season, league and cup, in the order they're played.
+     */
+    record SeasonPage(CareerPages.Menu menu, String clubName, List<OwnLine> ownLines, boolean noFixtures,
+                      boolean othersPending) {
     }
 
     @GetMapping("/career/fixtures")
     public ModelAndView fixtures(@RequestParam(name = "week", required = false) Integer week,
+                                 @RequestParam(name = "club", required = false) String club,
                                  HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
@@ -107,19 +117,24 @@ public class CareerFixturesController {
         OptionalInt mine = career.userClub();
         Map<Long, FixtureResult> results = new HashMap<>();
         career.competition().results().forEach(r -> results.put(r.fixtureId(), r));
-        int shown = Math.clamp(week != null ? week : Math.max(1, career.week()), 1, SeasonCalendar.WEEKS);
         List<Fixture> all = career.competition().fixtures().stream()
                 .sorted(Comparator.comparingInt(Fixture::week).thenComparingLong(Fixture::id)).toList();
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
+        CareerPages.Menu menu = CareerPages.menu(CareerPages.Page.FIXTURES, career);
+        // Without a club there's no season of its own to show, so the week is shown instead
+        if ("mine".equals(club) && mine.isPresent()) {
+            List<OwnLine> own = all.stream().filter(f -> f.involves(mine.getAsInt()))
+                    .map(f -> own(career, f, crowded(line(f, names, results, mine), crowds.get(f.id())))).toList();
+            return PageModel.view("careerSeason", new SeasonPage(menu, names.club(mine.getAsInt()).name(), own,
+                    own.isEmpty(), visit.othersPending()));
+        }
+        int shown = Math.clamp(week != null ? week : Math.max(1, career.week()), 1, SeasonCalendar.WEEKS);
         List<Line> weekLines = all.stream().filter(f -> f.week() == shown)
                 .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
-        List<OwnLine> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
-                .map(f -> own(career, f, crowded(line(f, names, results, mine), crowds.get(f.id())))).toList();
         Division division = mine.isPresent() ? career.competition().divisions().get(mine.getAsInt()) : null;
-        return PageModel.view("careerFixtures", new FixturesPage(CareerPages.menu(CareerPages.Page.FIXTURES, career), shown,
-                shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines,
-                weekLines.stream().filter(Line::mine).toList(), groups(weekLines, division), own, !own.isEmpty(),
-                visit.othersPending()));
+        return PageModel.view("careerFixtures", new FixturesPage(menu, shown, shown - 1, shown + 1, shown > 1,
+                shown < SeasonCalendar.WEEKS, weekLines, weekLines.stream().filter(Line::mine).toList(),
+                groups(weekLines, division), mine.isPresent(), visit.othersPending()));
     }
 
     /**
@@ -163,7 +178,7 @@ public class CareerFixturesController {
         UUID clientId = clientSession.clientId(request, response);
         PitchType asked = CareerStadiumController.pitchType(type);
         CareerMoney.change(() -> groundstaff.askFor(clientId, fixtureId, asked));
-        return new ModelAndView("redirect:/career/fixtures");
+        return new ModelAndView(CareerNotices.Done.PITCH_ASKED.redirect("/career/fixtures?club=mine"));
     }
 
     static Line line(Fixture fixture, Clubs names, Map<Long, FixtureResult> results, OptionalInt mine) {

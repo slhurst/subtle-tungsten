@@ -519,7 +519,7 @@ body {
     font-weight: 600;
 }
 
-/* A chart drawn on the server (BalanceChart): one series in the app's green over recessive gridlines, the zero line a
+/* A chart drawn on the server (BalanceChart, PositionChart): one series in the app's green over recessive gridlines, the zero line a
    little stronger, and the administration limit dashed in the danger colour with its name beside it */
 .st-chart { max-width: 46rem; }
 .st-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -531,6 +531,6 @@ body {
 .st-chart .tick { fill: var(--bs-secondary-color); font-size: 11px; font-variant-numeric: tabular-nums; }
 .st-chart .area { fill: rgba(var(--st-green-rgb), .12); stroke: none; }
 .st-chart .line { fill: none; stroke: var(--st-green-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.st-chart .low { fill: var(--st-green-text); stroke: var(--bs-body-bg); stroke-width: 2; }
+.st-chart .low, .st-chart .latest { fill: var(--st-green-text); stroke: var(--bs-body-bg); stroke-width: 2; }
 .st-chart .hit { fill: transparent; }
 .st-chart .hit:hover { fill: rgba(var(--st-green-rgb), .25); }

@@ -1,0 +1,23 @@
+{{! The club's league position week by week (PositionChart), first place at the top. Each week's point names it on
+    hover, and the table below has every figure }}
+{{#chart}}
+<h2 class="h5 mt-4">Your position by week</h2>
+<figure class="st-chart mb-2" id="positionChart">
+    <svg viewBox="0 0 640 180" role="img" aria-labelledby="positionChartSummary" preserveAspectRatio="xMidYMid meet">
+        <desc id="positionChartSummary">{{summary}}</desc>
+        {{#yTicks}}<line class="grid" x1="48" x2="628" y1="{{at}}" y2="{{at}}"/><text class="tick" x="40" y="{{at}}" text-anchor="end" dominant-baseline="middle">{{label}}</text>{{/yTicks}}
+        <polyline class="line" points="{{line}}"/>
+        {{#weeks}}{{#latest}}<circle class="latest" cx="{{x}}" cy="{{y}}" r="4.5"/>{{/latest}}<circle class="hit" cx="{{x}}" cy="{{y}}" r="9"><title>{{title}}</title></circle>{{/weeks}}
+        {{#xTicks}}<text class="tick" x="{{at}}" y="174" text-anchor="middle">{{label}}</text>{{/xTicks}}
+    </svg>
+</figure>
+<details id="positions" class="mb-2">
+    <summary class="btn btn-sm btn-outline-secondary">Position by week</summary>
+    <div class="table-responsive mt-3">
+        <table class="table table-sm align-middle w-auto">
+            <thead><tr><th>Week</th><th class="text-end">Position</th><th class="text-end">Points</th></tr></thead>
+            <tbody>{{#weeks}}<tr><td>{{week}}</td><td class="text-end">{{place}}</td><td class="text-end">{{points}}</td></tr>{{/weeks}}</tbody>
+        </table>
+    </div>
+</details>
+{{/chart}}

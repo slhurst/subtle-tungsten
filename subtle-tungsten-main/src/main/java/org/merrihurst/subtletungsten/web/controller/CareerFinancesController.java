@@ -227,6 +227,6 @@ public class CareerFinancesController {
                               HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> finances.repay(clientId, loan, owing));
-        return new ModelAndView("redirect:/career/finances");
+        return new ModelAndView(CareerNotices.Done.REPAID.redirect("/career/finances"));
     }
 }
