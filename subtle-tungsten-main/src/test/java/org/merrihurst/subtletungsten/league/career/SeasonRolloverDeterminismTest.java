@@ -30,5 +30,7 @@ class SeasonRolloverDeterminismTest {
                 + wages + " " + career.news().size();
     }
 
-    private static final String PINNED_DIGEST = "1735 1561 144670769 176598700 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when crowds were made to follow popularity more steeply and concessions were added: a founded world's
+    // clubs are less popular than they become, so they take less in their first season and sign fewer players
+    private static final String PINNED_DIGEST = "1779 1508 96570773 169864500 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

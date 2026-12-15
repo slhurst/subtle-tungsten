@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.HomeDay;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
@@ -98,6 +99,7 @@ final class WeeklyMoney implements WeeklyStep {
                     .withStaff(career.money().staff().get(clubId))
                     .withGroundsperson(career.groundstaff().annualWage(clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
+                    .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
                     .withCricket(club.homeDays, club.travelDays)
                     .withOther(club.other);
             accounts = MarketAccounts.apply(accounts, book, clubId, List.of());
@@ -261,7 +263,8 @@ final class WeeklyMoney implements WeeklyStep {
             gate += attendance.crowd() * price;
             if (!neutral) {
                 takings.computeIfAbsent(home, _ -> new Takings()).homeDays
-                        .add(new HomeDay(attendance.crowd(), price, fixture.isCup()));
+                        .add(new HomeDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
+                                matchDay.forecast()));
             }
         }
         // Only the user's own crowds are read, so only they are kept

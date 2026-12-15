@@ -1,7 +1,8 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 /**
- * How popular a club is, from 0 to 100, with 50 an ordinary following. It follows results with a lag: quickly on the
+ * How popular a club is, from 0 to 100, with 50 an ordinary following, though results, cup runs and stars keep an
+ * established club's nearer {@link #TYPICAL}. It follows results with a lag: quickly on the
  * way up and slowly on the way down, so a relegated club keeps its crowd for a while.
  *
  * @param score the popularity, out of 100
@@ -13,6 +14,28 @@ public record Popularity(double score) {
     static final double FALL = 0.04;
     static final double PROMOTION_LIFT = 10;
     static final double RELEGATION_DROP = 4;
+    /** What winning a division or the cup does for a club's following, beyond the results that won it. */
+    static final double HONOUR_LIFT = 6;
+
+    /**
+     * Where an established League club's popularity sits: results, cup runs and stars keep most clubs well above an
+     * ordinary 50.
+     */
+    public static final double TYPICAL = 75;
+
+    /**
+     * The crowd a club of {@link #TYPICAL} popularity draws against an ordinary following's, which is what it drew when
+     * the factor was in proportion to popularity. Anchoring the factor there kept a typical club's crowds, sponsors and
+     * so the League's money where they were when the factor was made steeper.
+     */
+    static final double TYPICAL_FACTOR = 1.3;
+
+    /**
+     * How steeply a crowd follows popularity: the factor grows by e^SPREAD for every 50 points, so it doubles in about 20.
+     * Tuned against the economy report, where it took the County Championship's spread of income between its richest and
+     * poorest thirds from 1.9 times to 2.3.
+     */
+    static final double SPREAD = 1.75;
 
     public Popularity {
         if (!(score >= 0 && score <= 100)) {
@@ -21,10 +44,14 @@ public record Popularity(double score) {
     }
 
     /**
-     * @return the multiplier on a club's ordinary crowd, 1 for an ordinary following
+     * Exponential rather than in proportion, so that the clubs whose results have made them popular draw crowds well
+     * beyond the rest of their division, while an unloved club still has a following.
+     *
+     * @return the multiplier on a club's crowd, from 0.1 at no popularity to 3.1 at the most, and 1.3 for a typical
+     * established club
      */
     public double factor() {
-        return 0.4 + 1.2 * score / 100;
+        return TYPICAL_FACTOR * Math.exp(SPREAD * (score - TYPICAL) / 50);
     }
 
     /**
@@ -42,6 +69,13 @@ public record Popularity(double score) {
 
     public Popularity promoted() {
         return new Popularity(clamp(score + PROMOTION_LIFT));
+    }
+
+    /**
+     * @return the popularity after winning a division or the cup
+     */
+    public Popularity honoured() {
+        return new Popularity(clamp(score + HONOUR_LIFT));
     }
 
     public Popularity relegated() {

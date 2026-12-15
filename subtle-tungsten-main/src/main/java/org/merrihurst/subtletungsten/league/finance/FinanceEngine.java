@@ -80,11 +80,16 @@ public final class FinanceEngine {
     }
 
     private static void gameDays(List<Cash> cash, WeekAccounts week, TierEconomics tier) {
+        Concessions spend = Concessions.of(week.division(), week.popularity(), week.sponsorships(), week.season());
         for (HomeDay day : week.homeDays()) {
             if (!day.cup()) {
                 cash.add(new Cash(LedgerCategory.GATE, day.crowd() * day.ticketPrice(), "Gate"));
             }
-            cash.add(new Cash(LedgerCategory.CATERING, day.crowd() * tier.cateringPerHead(), "Catering"));
+            // A cup tie's concessions are the home club's own, though its gate is shared
+            cash.add(new Cash(LedgerCategory.CATERING,
+                    Math.round(day.crowd() * spend.foodAndDrink(day.format(), day.sky())), "Food and drink"));
+            cash.add(new Cash(LedgerCategory.MERCHANDISE,
+                    Math.round(day.crowd() * spend.merchandise(day.format())), "Programmes and the shop"));
             // Boxes sell as well as the ground does
             double demand = week.ground().capacity() == 0 ? 0
                     : Math.min(1, (double) day.crowd() / week.ground().capacity());

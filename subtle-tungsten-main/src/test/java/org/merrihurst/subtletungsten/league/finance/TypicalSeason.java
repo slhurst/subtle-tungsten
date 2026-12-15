@@ -44,8 +44,12 @@ final class TypicalSeason {
     }
 
     static ClubFinances play(Division division, RandomGenerator random) {
+        return play(division, new Popularity(Popularity.TYPICAL), random);
+    }
+
+    static ClubFinances play(Division division, Popularity popularity, RandomGenerator random) {
         TierEconomics tier = TierEconomics.of(division);
-        Support support = new Support(people(division), Popularity.ORDINARY, division);
+        Support support = new Support(people(division), popularity, division);
         Ground ground = ground(division);
         List<Contract> contracts = IntStream.range(0, 22)
                 .mapToObj(i -> new Contract(i, 1, tier.averageWage(), 2000, division.professional()))
@@ -54,7 +58,7 @@ final class TypicalSeason {
         for (SponsorSlot slot : SponsorshipMarket.vacant(ground, deals, 1900)) {
             Set<String> taken = deals.stream().map(Sponsorship::sponsor).collect(Collectors.toSet());
             SponsorOffer best = ComputerClubPolicy.bestOffer(SponsorshipMarket.offers(slot, division,
-                    Popularity.ORDINARY, 0, taken, random)).orElseThrow();
+                    popularity, 0, taken, random)).orElseThrow();
             deals.add(Sponsorship.of(best, 1900, division));
         }
         ClubFinances finances = ClubFinances.opening(1, 0);
@@ -81,6 +85,7 @@ final class TypicalSeason {
             List<Cash> other = week == 1 ? List.of(FinanceEngine.memberships(support),
                     FinanceEngine.meritPayment(division, 6, 12)) : List.of();
             Settlement settled = FinanceEngine.settle(finances, WeekAccounts.of(1900, week, division, ground)
+                    .withPopularity(popularity)
                     .withContracts(contracts).withSponsorships(deals).withCricket(days, travel).withOther(other));
             finances = settled.finances();
         }
@@ -92,6 +97,7 @@ final class TypicalSeason {
         MatchDay match = MatchDay.of(format, support, support, 0, ground.capacity())
                 .withFloodlights(ground.floodlights()).withDayOfMatch(dayOfMatch);
         match = match.withTicketPrice(AttendanceModel.fairPrice(match));
-        return new HomeDay(AttendanceModel.attendance(match, random).crowd(), match.ticketPrice(), false);
+        return new HomeDay(AttendanceModel.attendance(match, random).crowd(), match.ticketPrice(), false, format,
+                match.forecast());
     }
 }

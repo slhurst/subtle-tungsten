@@ -97,13 +97,18 @@ public record EconomyReport(List<Career> careers) {
      * @param champions         each division's champion
      * @param promoted          the clubs that went up
      * @param relegated         the clubs that went down
+     * @param spread            how far apart a division's richest and poorest clubs were, by division
+     * @param sources           where a division's money came from, by division
      */
     public record Season(int number, double meanWage, double meanFee, int transfers, int loans, double headroom,
                          FreeAgency freeAgency, Map<Division, Double> income,
                          Map<Division, Double> wages, Map<Division, Double> net, Shares shares,
                          Map<Division, Integer> administrations, int clubSeasons,
-                         Map<Division, Integer> champions, Set<Integer> promoted, Set<Integer> relegated) {
+                         Map<Division, Integer> champions, Set<Integer> promoted, Set<Integer> relegated,
+                         Map<Division, Spread> spread, Map<Division, Sources> sources) {
         public Season {
+            spread = Map.copyOf(spread);
+            sources = Map.copyOf(sources);
             income = Map.copyOf(income);
             wages = Map.copyOf(wages);
             net = Map.copyOf(net);
@@ -112,6 +117,43 @@ public record EconomyReport(List<Career> careers) {
             promoted = Set.copyOf(promoted);
             relegated = Set.copyOf(relegated);
         }
+    }
+
+    /**
+     * How far apart a division's clubs were in a season: the mean of its top third over the mean of its bottom third.
+     *
+     * @param income operating income
+     * @param wages  the wage bill
+     */
+    public record Spread(double income, double wages) {
+        /**
+         * @return the top third's mean over the bottom third's, or 0 when there are too few to tell
+         */
+        public static double of(List<Double> values) {
+            List<Double> sorted = values.stream().sorted().toList();
+            int third = sorted.size() / 3;
+            if (third == 0) {
+                return 0;
+            }
+            double bottom = sorted.subList(0, third).stream().mapToDouble(Double::doubleValue).average().orElse(0);
+            double top = sorted.subList(sorted.size() - third, sorted.size()).stream()
+                    .mapToDouble(Double::doubleValue).average().orElse(0);
+            return bottom <= 0 ? 0 : top / bottom;
+        }
+    }
+
+    /**
+     * Where a division's clubs' money came from in a season, a club's mean of each, and how popular its clubs were.
+     *
+     * @param gates          league gates and memberships
+     * @param concessions    food and drink, programmes and the shop, and hospitality
+     * @param sponsors       sponsors' fees and bonuses
+     * @param central        central money and the grounds grant
+     * @param leastPopular   the mean popularity of the bottom third
+     * @param mostPopular    the mean popularity of the top third
+     */
+    public record Sources(double gates, double concessions, double sponsors, double central, double leastPopular,
+                          double mostPopular) {
     }
 
     /**
@@ -221,6 +263,18 @@ public record EconomyReport(List<Career> careers) {
     private double divisionMean(java.util.function.Function<Season, Map<Division, Double>> figure, Division division) {
         return everySeason().stream().map(figure).map(m -> m.get(division)).filter(java.util.Objects::nonNull)
                 .mapToDouble(Double::doubleValue).average().orElse(0);
+    }
+
+    /**
+     * @return a division's mean spread of a figure over the seasons it was measured in
+     */
+    double spread(java.util.function.ToDoubleFunction<Spread> figure, Division division) {
+        return everySeason().stream().map(s -> s.spread().get(division)).filter(java.util.Objects::nonNull)
+                .mapToDouble(figure).filter(x -> x > 0).average().orElse(0);
+    }
+
+    private static double mean(List<Sources> sources, java.util.function.ToDoubleFunction<Sources> figure) {
+        return sources.stream().mapToDouble(figure).average().orElse(0);
     }
 
     public double moneyGap() {
@@ -354,14 +408,30 @@ public record EconomyReport(List<Career> careers) {
             out.append(String.format(Locale.ROOT, "  %-4s %-16s %s (target: %s)%n", check.passed() ? "ok" : "FAIL",
                     check.name(), check.figure(), check.target()));
         }
-        out.append("Per division, a club's mean a season (income / wage bill / net):\n");
+        out.append("Per division, a club's mean a season (income / wage bill / net), and how many times the bottom"
+                + " third's the top third's income and wages were:\n");
         for (Division division : Division.of(Category.MEN)) {
             double income = divisionMean(Season::income, division);
             if (income > 0) {
-                out.append(String.format(Locale.ROOT, "  %-22s %,12.0f / %,12.0f / %,12.0f  administrations %d%n",
+                out.append(String.format(Locale.ROOT,
+                        "  %-22s %,12.0f / %,12.0f / %,12.0f  administrations %d  spread %.2f / %.2f%n",
                         division.label(), income, divisionMean(Season::wages, division),
                         divisionMean(Season::net, division),
-                        everySeason().stream().mapToInt(x -> x.administrations().getOrDefault(division, 0)).sum()));
+                        everySeason().stream().mapToInt(x -> x.administrations().getOrDefault(division, 0)).sum(),
+                        spread(Spread::income, division), spread(Spread::wages, division)));
+            }
+        }
+        out.append("Per division, a club's mean a season from gates / concessions / sponsors / central money, and the"
+                + " popularity of its bottom and top thirds:\n");
+        for (Division division : Division.of(Category.MEN)) {
+            List<Sources> sources = everySeason().stream().map(s -> s.sources().get(division))
+                    .filter(java.util.Objects::nonNull).toList();
+            if (!sources.isEmpty()) {
+                out.append(String.format(Locale.ROOT,
+                        "  %-22s %,12.0f / %,12.0f / %,12.0f / %,12.0f  popularity %.0f to %.0f%n", division.label(),
+                        mean(sources, Sources::gates), mean(sources, Sources::concessions),
+                        mean(sources, Sources::sponsors), mean(sources, Sources::central),
+                        mean(sources, Sources::leastPopular), mean(sources, Sources::mostPopular)));
             }
         }
         List<Season> seasons = everySeason();

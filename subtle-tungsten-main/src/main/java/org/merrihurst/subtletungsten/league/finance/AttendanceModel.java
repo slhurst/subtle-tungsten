@@ -123,7 +123,7 @@ public final class AttendanceModel {
      * @param perHead what each spectator is worth besides the ticket
      * @return the price within the range that the day is expected to take the most at, the cheapest of them if level
      */
-    public static long bestPrice(MatchDay day, long perHead, long cheapest, long dearest) {
+    public static long bestPrice(MatchDay day, double perHead, long cheapest, long dearest) {
         long best = cheapest;
         double most = -1;
         for (long price = cheapest; price <= dearest; price++) {

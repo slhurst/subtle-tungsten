@@ -28,7 +28,9 @@ class EconomyReportTest {
                                                 int champion, Set<Integer> up, Set<Integer> down) {
         return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, pool, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
                 Map.of(Division.ONE, 1.0), Map.of(Division.ONE, 0.1), shares,
-                administrations == 0 ? Map.of() : Map.of(Division.FOUR, administrations), 60, Map.of(Division.ONE, champion), up, down);
+                administrations == 0 ? Map.of() : Map.of(Division.FOUR, administrations), 60, Map.of(Division.ONE, champion), up, down,
+                Map.of(Division.ONE, new EconomyReport.Spread(2, 3)),
+                Map.of(Division.ONE, new EconomyReport.Sources(10, 2, 3, 1, 40, 70)));
     }
 
     private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
@@ -134,5 +136,16 @@ class EconomyReportTest {
         EconomyReport report = new EconomyReport(List.of(new EconomyReport.Career(1, List.of())));
         assertFalse(report.passed());
         assertTrue(report.render().contains("too few seasons"));
+    }
+
+    @Test
+    void spreadIsTheTopThirdsMeanOverTheBottomThirds() {
+        assertEquals(6.5, EconomyReport.Spread.of(List.of(1.0, 3.0, 2.0, 9.0, 4.0, 1.0)), 1e-9);
+        assertEquals(0, EconomyReport.Spread.of(List.of(1.0, 2.0)), 1e-9);
+        assertEquals(0, EconomyReport.Spread.of(List.of(0.0, 2.0, 3.0)), 1e-9);
+        EconomyReport report = report(0, 10, GOOD, 0, false);
+        assertEquals(2, report.spread(EconomyReport.Spread::income, Division.ONE), 1e-9);
+        assertTrue(report.render().contains("spread 2.00 / 3.00"), report.render());
+        assertTrue(report.render().contains("popularity 40 to 70"), report.render());
     }
 }

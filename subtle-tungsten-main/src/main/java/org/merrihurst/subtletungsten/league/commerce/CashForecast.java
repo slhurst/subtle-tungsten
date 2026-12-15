@@ -4,9 +4,11 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
+import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
@@ -40,7 +42,7 @@ public final class CashForecast {
      * A week to come; costs are positive sums.
      *
      * @param week    from 1 to {@link Ledger#WEEKS}, those past the season's being the winter's
-     * @param gates   the home days' gates, catering and hospitality
+     * @param gates   the home days' gates, concessions and hospitality
      * @param income  central money, the grounds grant and any parachute payment
      * @param running staff, groundsperson and ground upkeep
      * @param loans   bank loan instalments, interest and all
@@ -106,6 +108,9 @@ public final class CashForecast {
         TierEconomics tier = TierEconomics.of(division);
         Stadium stadium = career.money().stadiums().get(club);
         TicketPrices prices = career.money().ticketPrices(club, division);
+        Concessions spend = Concessions.of(division,
+                career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
+                career.money().sponsorships().getOrDefault(club, List.of()), career.season());
         Map<CompetitionFormat, List<Commerce.Crowd>> held = new EnumMap<>(CompetitionFormat.class);
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
         List<Fixture> toCome = new ArrayList<>();
@@ -139,7 +144,7 @@ public final class CashForecast {
             long box = Math.round(stadium.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * fill))
                     * tier.boxSeatPrice();
             gates.merge(fixture.week(),
-                    days * (Math.round(crowd * (prices.price(format) + tier.cateringPerHead())) + box), Long::sum);
+                    days * (Math.round(crowd * (prices.price(format) + spend.perHead(format))) + box), Long::sum);
         }
     }
 }

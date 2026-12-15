@@ -27,4 +27,17 @@ class PopularityTest {
         assertThrows(IllegalArgumentException.class, () -> new Popularity(101));
         assertThrows(IllegalArgumentException.class, () -> new Popularity(Double.NaN));
     }
+
+    @Test
+    void honoursLiftAFollowingWithinBounds() {
+        assertEquals(50 + Popularity.HONOUR_LIFT, Popularity.ORDINARY.honoured().score());
+        assertEquals(100, new Popularity(98).honoured().score());
+    }
+
+    @Test
+    void aPopularClubDrawsManyTimesAnUnlovedOneAndATypicalOneAsItAlwaysDid() {
+        assertEquals(Popularity.TYPICAL_FACTOR, new Popularity(Popularity.TYPICAL).factor(), 1e-9);
+        assertTrue(new Popularity(90).factor() > 2 * new Popularity(60).factor());
+        assertTrue(new Popularity(100).factor() > 3 && new Popularity(0).factor() > 0.05);
+    }
 }

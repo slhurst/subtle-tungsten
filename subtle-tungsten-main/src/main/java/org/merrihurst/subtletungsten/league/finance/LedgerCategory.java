@@ -17,7 +17,10 @@ public enum LedgerCategory {
     SPONSORSHIP(true),
     SPONSOR_BONUS(true),
     HOSPITALITY(true),
+    /** What spectators spend on food and drink, after its cost. */
     CATERING(true),
+    /** What spectators spend on programmes and in the club shop, after their cost. */
+    MERCHANDISE(true),
     CUP_PRIZE(true),
     CUP_GATE(true),
     TRANSFER_FEE_IN(true),

@@ -95,7 +95,9 @@ class StadiumTest {
         TicketPrices usual = TicketPrices.usual(Division.TWO);
         TicketPrices roomy = ComputerClubPolicy.ticketPrices(club, 100_000);
         TicketPrices small = ComputerClubPolicy.ticketPrices(club, 4_000);
-        assertTrue(roomy.t20() <= usual.t20() && roomy.t20() >= usual.t20() - 3, roomy.toString());
+        // With seats to spare, a club charges a little under the going price for the crowd's spending inside
+        assertTrue(roomy.t20() <= usual.t20() && roomy.t20() >= usual.t20() * ComputerClubPolicy.CHEAPEST,
+                roomy.toString());
         assertTrue(small.t20() > usual.t20(), small.toString());
         assertTrue(small.t20() <= 2 * usual.t20(), small.toString());
         assertEquals(usual, ComputerClubPolicy.ticketPrices(club, 0));

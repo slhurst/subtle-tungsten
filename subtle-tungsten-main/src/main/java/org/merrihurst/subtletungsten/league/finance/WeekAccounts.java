@@ -22,12 +22,15 @@ import java.util.Objects;
  *                     merit payments and sponsors' bonuses
  * @param assets       the players it could be made to sell
  * @param groundsperson what it pays its head groundsperson a year
+ * @param popularity   its following, which decides what its crowds spend in the shop
  */
 public record WeekAccounts(int season, int week, Division division, List<Contract> contracts, StaffBudget staff,
                            Ground ground, List<Sponsorship> sponsorships, List<HomeDay> homeDays, int travelDays,
-                           List<Cash> other, List<SquadAsset> assets, long groundsperson) {
+                           List<Cash> other, List<SquadAsset> assets, long groundsperson,
+                           Popularity popularity) {
     public WeekAccounts {
         Objects.requireNonNull(division, "division");
+        Objects.requireNonNull(popularity, "popularity");
         Objects.requireNonNull(staff, "staff");
         Objects.requireNonNull(ground, "ground");
         if (week < 1 || week > Ledger.WEEKS) {
@@ -45,41 +48,46 @@ public record WeekAccounts(int season, int week, Division division, List<Contrac
      */
     public static WeekAccounts of(int season, int week, Division division, Ground ground) {
         return new WeekAccounts(season, week, division, List.of(), StaffBudget.standard(division), ground, List.of(),
-                List.of(), 0, List.of(), List.of(), 0);
+                List.of(), 0, List.of(), List.of(), 0, Popularity.ORDINARY);
     }
 
     public WeekAccounts withContracts(List<Contract> newContracts) {
         return new WeekAccounts(season, week, division, newContracts, staff, ground, sponsorships, homeDays,
-                travelDays, other, assets, groundsperson);
+                travelDays, other, assets, groundsperson, popularity);
     }
 
     public WeekAccounts withStaff(StaffBudget newStaff) {
         return new WeekAccounts(season, week, division, contracts, newStaff, ground, sponsorships, homeDays,
-                travelDays, other, assets, groundsperson);
+                travelDays, other, assets, groundsperson, popularity);
     }
 
     public WeekAccounts withSponsorships(List<Sponsorship> newSponsorships) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, newSponsorships, homeDays,
-                travelDays, other, assets, groundsperson);
+                travelDays, other, assets, groundsperson, popularity);
     }
 
     public WeekAccounts withCricket(List<HomeDay> newHomeDays, int newTravelDays) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, newHomeDays,
-                newTravelDays, other, assets, groundsperson);
+                newTravelDays, other, assets, groundsperson, popularity);
     }
 
     public WeekAccounts withOther(List<Cash> newOther) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
-                newOther, assets, groundsperson);
+                newOther, assets, groundsperson, popularity);
     }
 
     public WeekAccounts withAssets(List<SquadAsset> newAssets) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
-                other, newAssets, groundsperson);
+                other, newAssets, groundsperson, popularity);
     }
 
     public WeekAccounts withGroundsperson(long annualWage) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
-                other, assets, annualWage);
+                other, assets, annualWage, popularity);
+    }
+
+    public WeekAccounts withPopularity(Popularity newPopularity) {
+        return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, homeDays, travelDays,
+                other, assets, groundsperson, newPopularity);
     }
 }

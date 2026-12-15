@@ -1,0 +1,85 @@
+package org.merrihurst.subtletungsten.league.finance;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ConcessionsTest {
+
+    private static Sponsorship deal(SlotType slot, String sponsor) {
+        return Sponsorship.of(new SponsorOffer(new SponsorSlot(slot, null), sponsor, 2, 10_000, 0, 0, 20, false),
+                1900, Division.TWO);
+    }
+
+    private static Concessions ordinary(List<Sponsorship> deals) {
+        return Concessions.of(Division.TWO, new Popularity(Popularity.TYPICAL), deals, 1900);
+    }
+
+    @Test
+    void anOrdinaryCrowdSpendsWhatItsDivisionDoes() {
+        Concessions spend = ordinary(List.of());
+        TierEconomics tier = TierEconomics.of(Division.TWO);
+        assertEquals(tier.cateringPerHead(), spend.foodAndDrink(CompetitionFormat.ONE_DAY, Weather.Sky.CLOUDY), 1e-9);
+        assertEquals(tier.merchandisePerHead(), spend.merchandise(CompetitionFormat.ONE_DAY), 1e-9);
+        assertEquals(tier.cateringPerHead() + tier.merchandisePerHead(), spend.perHead(CompetitionFormat.ONE_DAY),
+                1e-9);
+    }
+
+    @Test
+    void aSunnyT20SellsMostAndAGreyFourDayDayLeast() {
+        Concessions spend = ordinary(List.of());
+        double sunnyT20 = spend.foodAndDrink(CompetitionFormat.T20, Weather.Sky.CLEAR);
+        double greyFourDay = spend.foodAndDrink(CompetitionFormat.FOUR_DAY, Weather.Sky.OVERCAST);
+        assertTrue(sunnyT20 > spend.foodAndDrink(CompetitionFormat.ONE_DAY, null));
+        assertTrue(greyFourDay < spend.foodAndDrink(CompetitionFormat.FOUR_DAY, null));
+        assertTrue(spend.merchandise(CompetitionFormat.T20) > spend.merchandise(CompetitionFormat.FOUR_DAY));
+    }
+
+    @Test
+    void popularClubsSellMoreInTheShopButNotAtTheBar() {
+        Concessions ordinary = ordinary(List.of());
+        Concessions popular = Concessions.of(Division.TWO, new Popularity(95), List.of(), 1900);
+        assertTrue(popular.merchandise(CompetitionFormat.T20) > ordinary.merchandise(CompetitionFormat.T20) * 1.5);
+        assertEquals(ordinary.foodAndDrink(CompetitionFormat.T20, null),
+                popular.foodAndDrink(CompetitionFormat.T20, null), 1e-9);
+    }
+
+    @Test
+    void aBrewerySponsorSellsMoreDrink() {
+        Concessions spend = ordinary(List.of(deal(SlotType.BOUNDARY_BOARDS, "Quillgate Brewery")));
+        assertTrue(spend.caterer());
+        assertEquals(TierEconomics.of(Division.TWO).cateringPerHead() * Concessions.CATERER_LIFT,
+                spend.foodAndDrink(CompetitionFormat.ONE_DAY, null), 1e-9);
+        assertFalse(spend.outfitter());
+    }
+
+    @Test
+    void onlyASportswearKitSupplierStocksTheShop() {
+        assertTrue(ordinary(List.of(deal(SlotType.KIT, "Quillgate Sportswear"))).outfitter());
+        assertFalse(ordinary(List.of(deal(SlotType.SHIRT, "Quillgate Sportswear"))).outfitter());
+        assertFalse(ordinary(List.of(deal(SlotType.KIT, "Quillgate Insurance"))).outfitter());
+        assertEquals(TierEconomics.of(Division.TWO).merchandisePerHead() * Concessions.OUTFITTER_LIFT,
+                ordinary(List.of(deal(SlotType.KIT, "Quillgate Sportswear"))).merchandise(CompetitionFormat.ONE_DAY),
+                1e-9);
+    }
+
+    @Test
+    void aDealOutOfItsSeasonsDoesNothing() {
+        Concessions spend = Concessions.of(Division.TWO, Popularity.ORDINARY,
+                List.of(deal(SlotType.GROUND_NAME, "Quillgate Brewery")), 1950);
+        assertFalse(spend.caterer());
+    }
+
+    @Test
+    void anAmateurCrowdBuysNothing() {
+        Concessions spend = Concessions.of(new Support(100_000, Popularity.ORDINARY, null));
+        assertEquals(0, spend.perHead(CompetitionFormat.T20), 1e-9);
+    }
+}

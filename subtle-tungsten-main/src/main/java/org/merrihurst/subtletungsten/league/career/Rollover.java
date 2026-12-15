@@ -18,8 +18,10 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
+import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
+import org.merrihurst.subtletungsten.league.finance.HomeTakings;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
@@ -61,6 +63,7 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -68,6 +71,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -98,13 +102,6 @@ final class Rollover {
 
     /** The week after the season's last, whose generators the winter's business draws from. */
     private static final int WINTER_WEEK = Weekly.SEASON_WEEKS + 1;
-
-    /**
-     * Gates a season's worth for the board's idea of what a club will take in.
-     */
-    private static final int HOME_DAYS = 16;
-
-    private static final double USUAL_FILL = 0.55;
 
     /** How strong a rivalry has to become, or fall below, for the user to be told of it. */
     static final int NOTEWORTHY_RIVALRY = 3;
@@ -165,6 +162,7 @@ final class Rollover {
         career = changeDivisions(career, clubs, movement, divisions, news);
         Map<Division, Integer> champions = new EnumMap<>(Division.class);
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
+        career = honoured(career, champions.values(), cup.winner());
         champions.forEach((division, club) -> news.add(new NewsItem(season, 24, clubs.club(club).name()
                 + " are champions of " + division.inSentence())));
         if (cup.winner() != 0) {
@@ -393,6 +391,22 @@ final class Rollover {
             }
         }
         return career.withMoney(money.withSponsorships(sponsorships));
+    }
+
+    /**
+     * Lifts the following of each division's champions and the cup's winner, beyond what their results did.
+     *
+     * @param cupWinner the cup's winner, or 0 if it has none
+     */
+    private static Career honoured(Career career, Collection<Integer> champions, int cupWinner) {
+        Map<Integer, Popularity> popularity = new HashMap<>(career.money().popularity());
+        Set<Integer> winners = new TreeSet<>(champions);
+        if (cupWinner != 0) {
+            winners.add(cupWinner);
+        }
+        winners.forEach(club -> popularity.put(club,
+                popularity.getOrDefault(club, Popularity.ORDINARY).honoured()));
+        return career.withMoney(career.money().withPopularity(popularity));
     }
 
     /**
@@ -626,18 +640,20 @@ final class Rollover {
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(Treasury.sync(career), 0);
         List<ClubOutlook> outlooks = new ArrayList<>();
+        Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(career);
         for (var entry : career.competition().divisions().entrySet()) {
             int clubId = entry.getKey();
             Division division = entry.getValue();
             TierEconomics tier = TierEconomics.of(division);
-            // Priced at a limited-overs ticket, as the boards have always reckoned their gates
-            long price = career.money().ticketPrices(clubId, division).t20();
             long sponsors = career.money().sponsorships().getOrDefault(clubId, List.of()).stream()
                     .filter(s -> s.activeIn(career.season())).mapToLong(Sponsorship::annualFee).sum();
-            long crowds = Math.round(clubs.capacity(clubId) * USUAL_FILL * HOME_DAYS);
-            // Gates alone left out the catering and memberships that come with them, so every board's wage budget
-            // sat far below the wages a club pays and every manager lost confidence for it each week
-            long gates = crowds * (price + tier.cateringPerHead());
+            // The crowds the club's following should bring, rather than a share of its seats, so that the wages a
+            // board allows follow its club's popularity and not only the size of its ground
+            Concessions spend = Concessions.of(division,
+                    career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY),
+                    career.money().sponsorships().getOrDefault(clubId, List.of()), career.season());
+            long gates = HomeTakings.expected(clubs.support(clubId), career.money().ticketPrices(clubId, division),
+                    clubs.capacity(clubId), spend, days.getOrDefault(clubId, Map.of()));
             long members = FinanceEngine.memberships(clubs.support(clubId)).amount();
             outlooks.add(new ClubOutlook(clubId, division, book.wageBill(clubId),
                     tier.centralMoney() + sponsors + gates + members, career.money().finances().get(ClubIds.clubOf(clubId)).balance()));
@@ -666,6 +682,22 @@ final class Rollover {
         });
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         return Board.setTargets(outlooks);
+    }
+
+    /**
+     * @return the days of league cricket each club has at home this season, by format, counting four for a four-day
+     * match
+     */
+    private static Map<Integer, Map<CompetitionFormat, Integer>> homeDays(Career career) {
+        Map<Integer, Map<CompetitionFormat, Integer>> days = new HashMap<>();
+        for (Fixture fixture : career.competition().fixtures()) {
+            if (fixture.season() != career.season() || fixture.isCup() || fixture.neutralVenue()) {
+                continue;
+            }
+            days.computeIfAbsent(fixture.homeClubId(), _ -> new EnumMap<>(CompetitionFormat.class))
+                    .merge(fixture.format(), fixture.format() == CompetitionFormat.FOUR_DAY ? 4 : 1, Integer::sum);
+        }
+        return days;
     }
 
     /**
