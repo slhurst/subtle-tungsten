@@ -6,8 +6,18 @@
     --st-green-text: #1f5f3f;
     --st-green-rgb: 31, 95, 63;
     --st-page-bg: #f7f4ec;
+    /* Bootstrap reads its primary colour, and its links' colour, from separate variables, some as a colour and some as
+       the colour's channels, so each is set or something is left in Bootstrap's blue */
+    --bs-primary: #1f5f3f;
+    --bs-primary-rgb: 31, 95, 63;
+    --bs-primary-text-emphasis: #164430;
+    --bs-primary-bg-subtle: #d6e8dd;
+    --bs-primary-border-subtle: #a9cdb8;
+    --bs-link-color: #1f5f3f;
     --bs-link-color-rgb: 31, 95, 63;
+    --bs-link-hover-color: #164430;
     --bs-link-hover-color-rgb: 22, 68, 48;
+    --bs-focus-ring-color: rgba(31, 95, 63, .25);
 }
 
 /* The dark green would vanish against a dark page, so text, links and outlines use a lighter one */
@@ -17,8 +27,14 @@
     --st-page-bg: #141a17;
     --bs-body-bg: #141a17;
     --bs-tertiary-bg: #1c2420;
+    --bs-primary-text-emphasis: #a3d8b9;
+    --bs-primary-bg-subtle: #16301f;
+    --bs-primary-border-subtle: #2f6b49;
+    --bs-link-color: #7cc49b;
     --bs-link-color-rgb: 124, 196, 155;
+    --bs-link-hover-color: #a3d8b9;
     --bs-link-hover-color-rgb: 163, 216, 185;
+    --bs-focus-ring-color: rgba(124, 196, 155, .35);
 }
 
 [data-bs-theme=dark] .card {
@@ -42,10 +58,23 @@ body {
    career's pages do too: they hold wide tables (the market, picking a side, the squad, a player's figures), and the
    row of pages above them, which would otherwise wrap or scroll sideways. The header widens with the page below it */
 .st-container.st-wide,
-.st-container.st-career,
-body:has(> main.st-wide, > main.st-career) .st-navbar > .st-container {
+.st-container.st-career {
     max-width: 1280px;
 }
+
+/* The header is as wide as a career's page on every page, narrow ones included, so its links stay put as the user goes
+   from the hub to the toss and back */
+.st-navbar > .st-container {
+    max-width: 1280px;
+}
+
+/* Form fields as wide as what they hold, the same on every page: a small number such as an age or a rating, an amount
+   of money, a choice of seasons, a place in the batting order, and a name */
+.st-number { width: 6rem; }
+.st-money { width: 9rem; }
+.st-seasons { width: 8.5rem; }
+.st-place { min-width: 7.5rem; }
+.st-name { width: 14rem; }
 
 /* A career page's facts (a club's division, a ground's capacity) keep their labels close to them on the wide page:
    a quarter of it would leave a wide gap, so the label column stops at about its longest label, and the facts take
@@ -147,9 +176,57 @@ body:has(> main.st-wide, > main.st-career) .st-navbar > .st-container {
     --bs-btn-disabled-border-color: var(--st-green-text);
 }
 
-.form-select:focus, .form-control:focus, .btn:focus-visible, .btn-check:focus-visible + .btn {
+.form-select:focus, .form-control:focus, .form-check-input:focus, .btn:focus-visible, .btn-check:focus-visible + .btn,
+.nav-link:focus-visible {
     border-color: var(--st-green-text);
     box-shadow: 0 0 0 .25rem rgba(var(--st-green-rgb), .25);
+}
+
+/* What Bootstrap colours blue outside its variables: the active pill and list item, a progress bar, a ticked box and
+   a slider's thumb. Fills behind white text take the dark green in both themes */
+.nav-pills {
+    --bs-nav-pills-link-active-bg: var(--st-green);
+}
+
+.list-group {
+    --bs-list-group-active-bg: var(--st-green);
+    --bs-list-group-active-border-color: var(--st-green);
+}
+
+.progress {
+    --bs-progress-bar-bg: var(--st-green);
+}
+
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
+    background-color: var(--st-green);
+    border-color: var(--st-green);
+}
+
+[data-bs-theme=dark] .form-check-input:checked {
+    background-color: #2f7d55;
+    border-color: #2f7d55;
+}
+
+.form-switch .form-check-input:focus:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%237cc49b'/%3e%3c/svg%3e");
+}
+
+.form-range::-webkit-slider-thumb {
+    background-color: var(--st-green-text);
+}
+
+.form-range::-moz-range-thumb {
+    background-color: var(--st-green-text);
+}
+
+/* Apart, as a browser drops a whole rule that names another browser's pseudo-element */
+.form-range:focus::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem rgba(var(--st-green-rgb), .25);
+}
+
+.form-range:focus::-moz-range-thumb {
+    box-shadow: 0 0 0 1px var(--bs-body-bg), 0 0 0 .25rem rgba(var(--st-green-rgb), .25);
 }
 
 .text-bg-st {
@@ -329,18 +406,44 @@ body:has(> main.st-wide, > main.st-career) .st-navbar > .st-container {
     line-height: 1;
 }
 
+/* A square that holds the widest of its three symbols, so the half-filled circle isn't cut off at the edge */
+.theme-toggle:not(.main-menu) {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .theme-toggle.main-menu {
     font-size: 1rem;
 }
 
+.main-menu .st-icon {
+    display: none;
+}
+
+/* On a narrow phone the header's links are symbols, so the toggle isn't pushed off the screen. The words stay for
+   screen readers */
 @media (max-width: 399.98px) {
-    .theme-toggle.main-menu {
-        font-size: .875rem;
+    .main-menu .st-icon {
+        display: inline;
+    }
+
+    .main-menu .st-words {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
     }
 }
 
 /* The toggle names itself after the one choice displayed */
-.theme-toggle > span {
+.theme-toggle:not(.main-menu) > span {
     display: none;
 }
 

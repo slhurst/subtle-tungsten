@@ -289,3 +289,14 @@ have a heading, mark itself in the menu, and have no element that's never meant 
 table body, a link) with nothing in it, nor a gap in its writing where a blank key would leave one ("( )", "for .").
 It found the cup's and the clubs' pages without a heading, the sponsors' heading only when there were offers, and a
 manager's past job with an empty list of seasons.
+
+## What was done
+
+- **A.** Bootstrap's primary, link, focus-ring, pill, list-group, progress-bar, checkbox and slider colours are the
+  app's green in both themes (the fills behind white text keep the dark green, as buttons do). The header is 1280 px
+  wide on every page, the theme toggle is a fixed square with drawn symbols (the half-filled circle's glyph was
+  missing its outline in some fonts), and below 400 px the header's links become symbols with their words kept for
+  screen readers. The inline widths of the market's, stadium's and pick page's fields are named classes, and the
+  groundsperson's seasons select is wide enough for "3 seasons". The contrast check (7.3) found every pair in AA
+  already: secondary text on the cream page is 6.4:1, the scoreboard's 75% labels on the green 5.1:1, the dark
+  theme's links on a card 7.7:1, so no colour changed for it.

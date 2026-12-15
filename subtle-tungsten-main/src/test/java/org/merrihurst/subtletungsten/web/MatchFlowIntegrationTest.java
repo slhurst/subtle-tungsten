@@ -345,9 +345,9 @@ class MatchFlowIntegrationTest {
         String menu = alice.get("/").body();
         assertTrue(menu.contains("<optgroup label=\"Finished\">") && !menu.contains("<optgroup label=\"In progress\">"),
                 "a finished match can be looked back at");
-        assertFalse(menu.contains(">Main menu</a>"), "the main menu needn't link to itself");
+        assertFalse(menu.contains(">Main menu</span></a>"), "the main menu needn't link to itself");
         String reopened = alice.get("/match?matchId=1").body();
-        assertTrue(reopened.contains("Match end") && reopened.contains(">Main menu</a>"));
+        assertTrue(reopened.contains("Match end") && reopened.contains(">Main menu</span></a>"));
         assertFalse(reopened.contains("Career hub"), "a friendly has no career to go back to");
         assertTrue(result.body().indexOf("New match") < result.body().indexOf("<details"),
                 "the result should come before the scorecards");
