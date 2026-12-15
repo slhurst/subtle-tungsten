@@ -144,6 +144,13 @@ public class StaffService {
         return Math.round(share * 100);
     }
 
+    /**
+     * @return what the board lets the club spend on staff in all
+     */
+    static long ceiling(Career career, int club) {
+        return ceiling(StaffBudget.standard(career.competition().divisions().get(club)), headroom(career, club));
+    }
+
     private static long ceiling(StaffBudget standard, Optional<Long> headroom) {
         return standard.total() + headroom.map(h -> Math.max(0, h)).orElse(0L);
     }

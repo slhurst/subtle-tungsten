@@ -373,7 +373,10 @@ A club without a coach in a role (only possible briefly, as vacancies are filled
 the usual skill.
 
 **Hiring.** Staff aren't bound by the transfer windows, so the user can hire from the pool on the staff page in any
-week. The new coach replaces the one in that role, who joins the pool and is paid half their remaining wages
+week (`CoachService`, `/career/staff/coach`), which shows each role's coach and what each free one would do at the
+club's level. The coaching line there can't be typed over: it shows what the coaches cost.
+A hire that takes the staff's cost past what the board allows is refused, as setting the lines would be, unless it
+costs less than before. The new coach replaces the one in that role, who joins the pool and is paid half their remaining wages
 (`MarketRules.SEVERANCE_SHARE`), as a groundsperson is. A coach turns down a wage below their demand.
 
 **The computer keeps the standard.** Its clubs hire the best coach whose demand is no more than the usual wage for
