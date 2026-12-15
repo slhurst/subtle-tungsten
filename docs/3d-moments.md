@@ -1,56 +1,28 @@
 # Key moments in 3D
 
-## Goal
+## Overview
 
-A ball is shown as a line on the ground picture, a dot on the pitch map, a line of commentary and, for a wicket
-or a boundary, a flourish on the scoreboard (`atmosphere.js`). Without more, the match is read, never watched.
+A ball is shown as a line on the ground picture, a dot on the pitch map, a line of commentary and, for a wicket or a
+boundary, a flourish on the scoreboard (`atmosphere.js`). The balls that matter also get a few seconds of 3D: the
+bowler runs in, the ball swings, pitches where it really pitched, and the off stump goes, or the catch is held at
+second slip, or the ball clears the rope at long on into the stand the user built last winter. Everything else is quick.
 
-The balls that matter get a few seconds of 3D: the bowler runs in, the ball swings, pitches where it really pitched,
-and the off stump goes, or the catch is held at second slip, or the ball clears the rope at long on into the stand the
-user built last winter. Everything else stays as quick as it is now.
+A career's fixture has a ground with stands, a boundary, floodlights, a crowd and two clubs' colours, and a season has
+moments of its own (a title, a promotion, a cup win); see `league.md`.
 
-It builds on `league.md`, where a fixture has a ground with stands, a boundary size, floodlights, a crowd and two
-clubs with colours, and a season has moments of its own (a title, a promotion, a cup final).
+- **Scripts** cover any ball off the bat, left or missed, bowled, LBW, caught, boundaries, run outs, stumpings, hit
+  wicket, dropped catches and missed stumpings; the batters run the runs of any ball, and a milestone or a win is
+  celebrated for a couple of seconds longer (`Party`). Over six seeded matches played in detail, about one in
+  twenty-five of the dismissals, missed chances and boundaries need the ball moved more than 15 cm from where its saved
+  movement takes it (`SimulatedMomentsTest` has the count and the most it allows). Wides, byes and leg byes, and the
+  dismissals that aren't about the ball (obstructing the field, hit the ball twice, retired out, timed out), have no
+  script and keep the flourish.
+- **The stage** (`static/moments3d.js`, `createStage`) plays any script in the contract's shape. The development page
+  (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds: the simpler ones written
+  out there, the rest the director's own (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
+  marks (rough and cracks) aren't drawn, because a script doesn't carry them.
 
-## Status
-
-All nine steps are built, and this is how it works rather than a plan. What each step left:
-
-- **Moments (1).** `engine.moment` has `Moment`, `MomentRule`, `MomentThreshold` and `Stakes`, every
-  `MatchState.Ball` carries its `moment`, and the flourish and sound follow it.
-- **Scripts (2, 5).** `MomentDirector.script(MomentBall)` scripts any ball off the bat, left or missed, bowled, LBW,
-  caught, boundaries, run outs, stumpings, hit wicket, dropped catches and missed stumpings, the batters run the runs
-  of any ball, and a milestone or a win is celebrated for a couple of seconds longer (`Party`). Over six seeded
-  matches played in detail, about one in twenty-five of the dismissals, missed chances and boundaries needed the ball
-  moved more than 15 cm from where its saved movement took it (`SimulatedMomentsTest` has the count and the most it
-  allows). Wides, byes and leg byes, and the dismissals that aren't about the ball (obstructing the field, hit the
-  ball twice, retired out, timed out), have no script and keep the flourish.
-- **The stage (3).** `static/moments3d.js` (`createStage`) plays any script in the contract's shape, and the
-  development page (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds: the
-  simpler ones written out there, the rest the director's own (`/dev/moments/script/{kind}`,
-  `/dev/moments/season/{kind}`). The pitch's marks (rough and cracks) aren't drawn, because a script doesn't carry
-  them.
-- **Playing a moment (4).** A moment's script is sent on its ball (`InningsView.replayBalls`), cut down to what the
-  page asking will play (`MomentScripts`, and the `moments` header in the contract). The innings page plays it
-  (`static/moments.js`), the replay holds for it, and the user chooses how much they're shown.
-- **Reviews (6).** A ball whose appeal was reviewed is scripted as the appeal, the decision, the review, the ball
-  looked at again and the verdict (`Reviewing`), and an LBW's second look is ball-tracking (`BallTracking`). The
-  engine records the decision and the truth but not why, and has no umpire's call, so the tracking is chosen to give
-  the verdict (see "Reviews" below). Over thirty seeded short matches all 11 reviews for LBW could be tracked
-  (`SimulatedMomentsTest`). A reviewed ball ends on its verdict, with no more made of a milestone or a win it brings.
-  A review the user decides is played too: the appeal's ball keeps its script back until the decision is settled,
-  and the reply to the decision sends it.
-- **The League's grounds (7).** A career's fixture is played at the home club's ground (`CareerOccasions`,
-  `Occasion`, `Stands`): its rope, its stands sized and placed from their capacities, a stand being extended closed
-  and a new one going up, floodlights, the crowd the fixture draws in the two clubs' colours, the weather's sky and
-  the sides' kits. It's sent once with each reply (`MatchState.setting`), not in every script. A cup tie and a
-  fixture in the run-in that can still decide a title, promotion or relegation lift their moments (`FixtureStakes`).
-- **Highlights (8).** A played match's end page lists its moments and plays them again as a reel
-  (`match.Highlights`, `/match/highlights`, `static/highlights.js`), each the moment the innings page showed. A
-  simulated fixture has none (open questions 1 and 2).
-- **Season moments (9).** In the pre-season after the user's club won its division, the cup or promotion, the hub
-  plays the celebration once (`SeasonMoments`, `SeasonDirector`, `/career/moment`, `static/seasonMoments.js`), and
-  offers it again beside the news.
+`3d-moments-surprises.md` lists the behaviour that might not be expected.
 
 ## Principles
 
@@ -69,7 +41,7 @@ All nine steps are built, and this is how it works rather than a plan. What each
 - **Rare, short and skippable.** A moment is three to five seconds, and most overs have none. The skip key skips it,
   `prefers-reduced-motion` never shows one, and the user can turn them down or off. The replay speed doesn't
   decide whether one is shown: the instant speed shows an over at once but for a ball whose moment is played.
-- **The page works without it.** No WebGL, a lost context or a failed load falls back to today's flourish. The canvas
+- **The page works without it.** No WebGL, a lost context or a failed load falls back to the flourish. The canvas
   is hidden from screen readers, who are told the result by `app.js` already.
 - **No build step, no assets.** The page's scripts are plain files and stay so. Figures and stands are built from
   primitives in code, in club colours, so there are no models or textures to source, license or load.
@@ -78,8 +50,8 @@ All nine steps are built, and this is how it works rather than a plan. What each
 
 ### Which balls are moments (`engine.moment`)
 
-Today the page decides, from the ball's symbol (`ballKind`). It can't know a fifty, a hat-trick or the winning runs,
-so the server decides instead. `MomentRule.of(match, innings, stakes)` gives, for each ball of each over, a
+The server decides which balls are moments, as the page can't know a fifty, a hat-trick or the winning runs from a
+ball's symbol. `MomentRule.of(match, innings, stakes)` gives, for each ball of each over, a
 `Moment(kind, weight)` or none. It needs the match to know that the innings' last ball ended it. A ball that is
 several things has the kind listed first here, at the weight of the heaviest:
 
@@ -110,7 +82,7 @@ Fours only pass a threshold when the match is on the line.
 
 `MatchState.Ball` gains `moment`, and `atmosphere.js` takes its flourish and sound from that rather than `ballKind`.
 Every moment gets its flourish whatever it weighs, except a dropped chance and a review that ends not out, which
-never had one; the threshold only governs the 3D.
+have none; the threshold only governs the 3D.
 
 ### The script (`engine.moment`)
 
@@ -265,7 +237,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
   ballRadiusM)`, with `bowlerPace` one of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up. `category` is `MEN` or
   `WOMEN`, and draws the players (not the umpires) as men or women; `ballRadiusM` is the ball's size. A script without
-  them, from before there were women's matches, is a men's (`docs/womens-cricket.md`). `batting` and `fielding` are each a
+  them is a men's (`docs/womens-cricket.md`). `batting` and `fielding` are each a
   `Kit(shirt, trousers, cap, sponsor)` of CSS hex colours, or `null` to take the setting's, as a script from the
   server does; with neither, the page's own. A multi-day match is played in whites with the club's colour for a cap
   (and a batter's helmet); any other in the club's colour with its second colour for a cap, the side that isn't the
@@ -444,8 +416,8 @@ has simulated keeps only a summary, so it has none (see the open questions).
   innings (every one, or one). `Highlights.reel` takes the moments of the kind and innings chosen that are heavy
   enough. A reel is asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the heaviest
   three of the kind and innings chosen instead (of those some setting would show), and it's never more than the
-  heaviest twelve, the earlier of two that weigh the same. They're shown in the order they happened. The default,
-  every kind in every innings at `BIG_MOMENTS`, is the reel as it was before there was a choice.
+  heaviest twelve, the earlier of two that weigh the same. They're shown in the order they happened. The default
+  is every kind in every innings at `BIG_MOMENTS`.
 - **The same moment.** Nothing is kept: a highlight is described by the code that described its over as it was
   bowled (`InningsView.overBalls`, with `InningsView.moments`), so its kind, weight and script are what the innings
   page was sent. Only the match's last ball is its `RESULT`.
@@ -478,46 +450,25 @@ has simulated keeps only a summary, so it has none (see the open questions).
   plays until it's asked for, so the reel plays whatever the setting and under `prefers-reduced-motion`; without
   WebGL 2 the buttons aren't offered.
 
-## Steps (one PR each, all merged)
-
-1. **Moments.** `Moment`, `MomentRule` and `MatchState.Ball.moment`, with the flourish and sound following it. The
-   page looks the same but for milestones and results getting a flourish.
-2. **Scripts.** `MomentScript` and `MomentDirector` for the delivery and for bowled, LBW, caught and boundaries, with
-   tests that a bowled ball's path ends on the stumps, a six's beyond the rope, a catch's in the fielder's hands, and
-   that every path passes through the saved landing spot.
-3. **The stage.** The webjar, the import map, the lazy load, the stage, and the fall-back. A development-only page
-   plays a canned script of each kind, which is how the drawing gets checked.
-4. **Playing a moment.** The ball, the figures and poses, the cameras, the hold in `replay.js`, skip, and the
-   setting. This is the first step a user sees in a match.
-5. **The rest of the kinds.** Run outs, stumpings, hit wicket, drops, milestones and results.
-6. **Reviews.** Ball-tracking for an LBW review: where it pitched, where it struck, and a projected path that agrees
-   with the verdict `ReviewRule` gave, umpire's call included.
-7. **The League's grounds.** Stands, crowds, colours, floodlights and weather, and the stakes in a moment's weight.
-8. **Highlights.** The reel on the end page.
-9. **Season moments.** The title, the cup and promotion, celebrated on the hub.
-
 ## Risks
 
-- **It looks cheap.** Capsule figures suit a stylised look, and step 3's development page shows whether it's good
-  enough before the wiring in step 4. If it isn't, the fall-back is to drop the figures and show the ball alone,
-  Hawk-Eye style, which steps 2 and 3 already support.
+- **It looks cheap.** Capsule figures suit a stylised look. The fall-back is to drop the figures and show the ball
+  alone, Hawk-Eye style, which the scripts and the stage support.
 - **The picture and the result disagree.** Solving the unmodelled parts to fit can strain against the saved ones (a
-  big deviation away from a batter who was bowled). The director's tests take balls from seeded detailed-mode
-  innings and check every dismissal can be scripted, and count how many need more than a set correction.
-- **Pace.** A moment every over would make a Test unplayable. The default threshold aims for about one a session in
-  a four-day match and three or four in a T20 innings, measured over simulated matches.
+  big deviation away from a batter who was bowled). The director's tests take balls from seeded detailed-mode innings,
+  check every dismissal can be scripted, and count how many need more than a set correction.
+- **Pace.** A moment every over would make a Test unplayable. The default threshold aims for about one a session in a
+  four-day match and three or four in a T20 innings, measured over simulated matches.
 - **Payload.** A script is a few kilobytes (about 3 KB of JSON for a ball that bowls the batter and 6 KB for a six,
-  against 30 KB for the rest of a reply in the middle of a T20 innings), and "every wicket and six" in a T20 over
-  could carry three. They're sent with the over, as its balls are, so the server sends each script once, and only to
-  a page that will play it (see the contract). At the default setting most replies carry none.
+  against 30 KB for the rest of a reply in the middle of a T20 innings), and "every wicket and six" in a T20 over could
+  carry three. They're sent with the over, as its balls are, so the server sends each script once, and only to a page
+  that will play it (see the contract). At the default setting most replies carry none.
 
 ## Open questions
 
-1. Should a simulated fixture of the user's keep its moments' balls, so the result page can show highlights? It
-   means `FixtureSimulator` keeping the trajectory, shot and field of perhaps a dozen balls. Suggested: yes, after
-   step 8, for the user's fixtures only.
+1. Should a simulated fixture of the user's keep its moments' balls, so the result page can show highlights? It means
+   `FixtureSimulator` keeping the trajectory, shot and field of perhaps a dozen balls. Suggested: yes, for the user's
+   fixtures only.
 2. Should computer fixtures that decide a title or a cup final get highlights on the same terms?
-   Both are still open now that step 8 is built: the reel only reads a match that was played, which is saved ball
-   by ball.
 3. Full-window by default on a phone, where the panel is small?
-4. Should the user be able to replay the last moment on demand, and from other angles?
+4. Should a moment be replayable from other angles?

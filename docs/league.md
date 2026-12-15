@@ -1,23 +1,21 @@
-# Plan: the League
+# The League
 
 ## Goal
 
-Today a match stands alone: two sides, one format, and nothing carried to the next. The user picks England or South
-Africa, plays, and starts again.
+A match outside a career stands alone: two sides, one format, and nothing carried to the next.
 
-This plan sets every match inside an alternate history in which county cricket went the way of English football. There's
+The League sets every match of a career inside an alternate history in which county cricket went the way of English football. There's
 a pyramid of divisions with promotion and relegation every year, an open cup that any club can enter, big crowds and
 sponsors at the top, and wages that fall away as you go down the tiers until the clubs are semi-professional. Players
 move between clubs for fees. The user is a club's manager who runs both the cricket and the money, and can be sacked
 and hired elsewhere.
 
-It takes in the "Series and seasons" and "Injuries" ideas from `ideas.md`: form and workload carried from match to
-match, career statistics, choosing the squad between matches, and injuries.
+A career carries form and workload from match to match, and has career statistics, choosing the squad between matches, and injuries.
 
-## Status
+## Overview
 
-All twelve roadmap steps are built and merged: the world, fixtures, season, cup, finances, market, board, pre-history,
-career pages and `EconomyReport`. "Known issues" lists what is left, and "The economy report" has the tuned numbers.
+The world, fixtures, season, cup, finances, market, board, pre-history, career pages and `EconomyReport` described here
+are built. "Known issues" lists what is left, and "The economy report" has what the money is tuned to.
 
 ## Principles
 
@@ -86,7 +84,7 @@ The static database (`clubs.sql`) holds them, and `ClubRepository` loads them:
   founding year, colours, the county a city club shares its catchment with, and the division it starts in until there's
   a pre-history to say.
 - `ground` and `stand`: a name, its starting stands, its pitch leaning (a `PitchType` it tends to) and its boundary
-  size. This takes on the "Grounds" idea in `ideas.md`. The ground with club id 0 is the headquarters, for the cup
+  size (see `grounds.md`). The ground with club id 0 is the headquarters, for the cup
   final.
 - `rivalry`: pairs of clubs and how strong the rivalry is, from geography. A career starts from these, and its seasons
   change them ("Rivalries").
@@ -94,7 +92,7 @@ The static database (`clubs.sql`) holds them, and `ClubRepository` loads them:
 Counties have ids 1 to 52 (England 1 to 39, then Wales 40 to 52), cities 53 to 70, and a career's amateur clubs 1001
 upwards.
 
-Stable ids matter. Today `TeamRepository` numbers squads as it loads them, so an id can change between restarts. A
+Stable ids matter. `TeamRepository` numbers squads as it loads them, so those ids can change between restarts. A
 league fixture refers to clubs by id for years, so a club's id must never change.
 
 ## The pyramid
@@ -209,7 +207,7 @@ their T20s are on Saturday evenings. A four-day match fills the weekend, so the 
 
 ### A four-day format
 
-`MatchType` gets `FOUR_DAY`: two innings each, four days of 96 overs, and a follow-on at 150. The Javadoc of
+`MatchType.FOUR_DAY` is two innings each, four days of 96 overs, and a follow-on at 150. The Javadoc of
 `MatchType` already says how the follow-on scales with the match's length.
 
 The 96 overs a day are deliberate. They're the county game's daily minimum, where a Test's is 90, and four-day sides
@@ -273,7 +271,7 @@ There are no real players. A seeded generator (`league.world`) makes about 1,600
 players and the amateur clubs' squads. Each player has:
 
 - a name, an age and a nationality;
-- every attribute the `player` table has now (batting, bowling, fielding and keeping);
+- every attribute the `player` table has (batting, bowling, fielding and keeping);
 - a potential, the ceiling their abilities grow towards.
 
 Strength falls by tier on average, but the spread is wide. A Division Three side has a player or two who would walk into
@@ -291,14 +289,14 @@ At most two overseas players play in an XI.
 
 ### Carried between matches
 
-- **Form** is no longer drawn fresh for each match. It's a rolling value that moves with each innings and spell, and
+- **Form** isn't drawn fresh for each match. It's a rolling value that moves with each innings and spell, and
   falls back towards zero. `Form.draw` still gives the starting value and the small random part each match.
 - **Workload** carries between matches. `Workload` already has a `carried` map. A league keeps its tiredness from one
   match to the next and lets it recover over rest days. This makes quick bowlers worth resting and rotating.
 - **Career statistics** are kept per player, for each season, club, competition and format (`CareerRecord`), so they
   add up to a career's figures, a season-by-season record on the player's page, and each season's leading
   run-scorers, wicket-takers and catchers in each competition, which `SeasonReview` keeps with the season's honours.
-  Figures from a save made before seasons were kept apart have no season (0): they count to the career, not to any
+  Figures in a save that doesn't keep seasons apart have no season (0): they count to the career, not to any
   season. They're kept for good, so the save writes each entry as a bare array of numbers (`CompactRecords`), which
   costs a long career about 80 KB of compressed snapshot a season.
 
@@ -367,15 +365,14 @@ potential, those in their last year marked, and buttons to promote one or let th
 agent, and costs nothing as they have no contract.
 
 A new career's academies are founded with it, as if they had been running for years: twice a winter's intake, of every
-age from 16 to 19, those who have been there longer the further on. A career saved before there were academies has
+age from 16 to 19, those who have been there longer the further on. A career saved without academies has
 its founded in its next winter. Intakes draw from the youth generator as before, and growth from another of the same
 purpose, so neither touches anything else's draws.
 
 ### Coaches
 
 A club employs three named coaches: a head coach, a batting coach and a bowling coach. Better ones help players reach
-their potential sooner and keep them in better form. Coaching was a staff cost with nothing to buy; now what it pays
-for is the coaches.
+their potential sooner and keep them in better form. The coaching spending is what the coaches cost.
 
 **Who they are** (`Coach`, `CoachContract` in `model.league`):
 
@@ -388,13 +385,13 @@ for is the coaches.
 **What they cost.** A coach's wage follows their skill against what's usual at the club's level, as a groundsperson's
 does (`CoachMarket.demand`): the role's share of the division's standard coaching spending, scaled by the square of
 their skill against the usual skill. The head coach's share is 3/7 and the other two 2/7 each, so a club whose three
-coaches are of the usual skill pays the standard coaching line, as every club did before. The coaching line of the
+coaches are of the usual skill pays the standard coaching line. The coaching line of the
 staff budget (`StaffBudget.coaching`) is kept equal to the coaches' wages, so the ledger, the forecast and anything
-else that reads the line still see what the club spends; the user no longer sets it as a figure, but by whom they
+else that reads the line still see what the club spends; the user sets it not as a figure but by whom they
 hire.
 
 **What they do.** Each role is judged by its coach's skill against the usual skill at the club's level
-(`Coaching`), so a club with the usual coaches develops and plays exactly as before, at every level. Ten points of
+(`Coaching`), so a club with the usual coaches develops and plays as if coaching made no difference, at every level. Ten points of
 skill above the usual are worth:
 
 - **Development.** The batting coach speeds batting growth towards potential by 6%, the bowling coach bowling's, and
@@ -424,19 +421,16 @@ stays near the standard.
 `league.coaches` holds the rules (`Coaches`, `CoachMarket`, `Coaching`), and `CoachingStaff` joins them to the
 career: founding, the winter (after the groundspeople's), hiring, and keeping the coaching line equal to the wages.
 
-**Saving.** The coaches (pool and contracts) are saved with the career. A career saved before there were coaches
-gets them when it loads, as a new one does, and its coaching line becomes their wages.
+**Saving.** The coaches (pool and contracts) are saved with the career. A career saved without coaches gets them
+when it loads, as a new one does, and its coaching line becomes their wages.
 
 ### Stopgaps
 
 A club that can't field a legal roster (eighteen players, a wicketkeeper and nine home players) signs whoever it
-needs, whatever its budget: before the season, in the weeks of the season, and when contracts run out. It used to sign
-the best free agent up to a little above its division's typical player, and failing that whoever was left. The free
-agents left by then are mostly those nobody wanted, so a county side whose contracts all ran out filled its dressing
-room with club cricketers, no better than a National League side's would have been.
+needs, whatever its budget: before the season, in the weeks of the season, and when contracts run out.
 
-Now a club won't go further for a free agent than it would to fill a gap in the market: eight points below its
-division's typical player. If nobody that good is free, it signs a stopgap instead, a player made for it
+A club won't go further for a free agent than it would to fill a gap in the market: eight points below its division's
+typical player. If nobody that good is free, it signs a stopgap instead, a player made for it
 (`market.Stopgaps`, made by `YoungPlayers.stopgap` through `career.Newcomers`). A stopgap is aged 26 to 32, a home
 player of the club's region, a keeper if that's what's missing, and has no more to come. Their ability is the club's
 floor, moved by its following: half a point for every five points of popularity above or below the ordinary, so the
@@ -467,7 +461,7 @@ Injuries are rare. They are more likely for a tired quick bowler (the carried wo
   (`StaffBudget.medicalShare`), scales what a match leaves: 20% less at twice the standard, 20% more with nothing
   (`AfterFixture.loadKept`). Physios and fitness staff can't make a spell less tiring on the day, which is the engine's
   (`Workload`), so nothing in a match changes and the simulator plays as before. At the standard the factor is exactly
-  1, so a club spending it carries tiredness as every club did before; amateur clubs have no budget and count as the
+  1; amateur clubs have no budget and count as the
   standard. Less carried tiredness means a fresher attack and a lower injury risk at the next fixture.
 
 The risk isn't hidden. The squad page shows each bowler's tiredness and an injury-risk rating from it, so resting a
@@ -508,7 +502,7 @@ Each club has a bank balance and a weekly ledger. The user's club keeps two seas
 total by category for every season before them. A club with a women's side keeps both sides' money in its one ledger,
 and each line says whose it was (`LedgerEntry.side`): the women's gates, concessions, travel, wages, central money,
 sponsors, prizes and fees are theirs, and the club's own costs, its staff and its ground, are counted as the men's. A
-line saved before the sides were told apart reads as the men's.
+line saved without a side reads as the men's.
 
 Wages and staff are paid all year but gates only come in during the season, so the finances page forecasts the balance
 after the winter too. The season's merit payments and sponsors' bonuses are banked before the winter's bills.
@@ -580,11 +574,9 @@ it and nothing is drawn.
 
 The shop's figures are for a club of typical popularity, and scale with the popularity factor over its typical 1.3.
 
-Concessions used to be a flat £2 a head of food and drink at every level. When they were raised, central money was cut
-(the County Championship's from £1.4m to £0.6m, Division One's from £1.7m to £1.1m, Two's from £1.0m to £0.92m,
-Three's from £0.85m to £0.82m), so that more of a club's money follows its crowds and less is shared out alike. A club of
-typical popularity still runs a surplus at every level, as clubs did before, but an unloved County Championship club
-now loses money where a popular one makes it (`FinanceSerialisationTest`).
+Central money is set (see `TierEconomics`) so that much of a club's money follows its crowds. A club of typical
+popularity runs a surplus at every level, but an unloved County Championship club loses money where a popular one makes
+it (`FinanceSerialisationTest`).
 
 ## Crowds
 
@@ -622,17 +614,14 @@ it within a season (in one seed, divisions' means of 53 to 63 at founding agains
 following does, and a settling lift of 7 for the rest: the weekly following rises faster than it falls, and cup ties
 and honours lift it, where the pre-history moves a club once a season on its whole season's results. The 7 is measured:
 with it, each division's mean popularity at founding is within about two points of its mean a season and two seasons on,
-and its spread, which comes from the history, is kept. Before, a career's first season took noticeably less at the
-gate, and its boards budgeted for less, than the seasons after it.
+and its spread, which comes from the history, is kept.
 
 A crowd follows popularity exponentially (`Popularity.factor`): `1.3 * e^(1.75 * (score - 75) / 50)`, which doubles
 in about 20 points. Results, cup runs and stars keep an established club's popularity at about 75 rather than 50, so the
-curve is anchored there, at the 1.3 that the old factor gave it, and a typical club draws and earns what it did. Above
-it, a club of 90 draws 2.2 and one of 100 3.1; below it, one of 60 draws 0.8 and an ordinary following of 50 0.5. The
-factor used to be in proportion, from 0.4 to 1.6, so that within a division, whose clubs' popularity runs from the low
-70s in its bottom third to the high 80s in its top, the most popular drew only 15% more than the least and couldn't
-fill a bigger ground. Now they draw about 70% more, fill their grounds, charge more and sell more besides, and their
-sponsors pay the square of it.
+curve is anchored there, at 1.3. Above it, a club of 90 draws 2.2 and one of 100 3.1; below it, one of 60 draws 0.8 and
+an ordinary following of 50 0.5. Within a division, whose clubs' popularity runs from the low 70s in its bottom third
+to the high 80s in its top, the most popular draw about 70% more than the least, fill their grounds, charge more and
+sell more besides, and their sponsors pay the square of it.
 
 `AttendanceModel` is given each day's crowd as a `MatchDay`. A catchment counts less than in proportion to its size,
 so small counties still draw and the biggest can't fill several grounds. `Catchments` shares a county with its city
@@ -656,7 +645,7 @@ though never by less than half of what geography gave them.
 - geographic rivals two or more tiers apart next season lose 0.5, down to half their geographic strength.
 
 A rivalry's strength is geography's plus its heat, rounded and kept between 0 and 10. Only the heat is saved, on the
-career's `Competition`, so a career saved before rivalries changed reads as geography alone. Only the pyramid's clubs
+career's `Competition`, so a career saved without heat reads as geography alone. Only the pyramid's clubs
 keep heat: the cup's amateurs make no lasting rivals. The user is told when their club gains a rival of strength 3 or
 more, or loses one.
 
@@ -772,8 +761,8 @@ towards a project, after the season's ground grading has been judged.
 **Wages.** What a player asks is the division's average wage, more for a better player and less for the young and the old.
 Every ten points of ability double it, up to five points above the division's typical player; past them each point adds
 more than the last, twice as much ten points further on (`PlayerValuation.wage`), so the best players cost far more than the
-merely good: a player twenty points above the typical asks about eight times the average, where he asked under four
-before "Steeper wages for the best". Past six times the average, ability adds less and less, towards a limit of sixteen
+merely good: a player twenty points above the typical asks about eight times the average (see "Steep wages for the
+best"). Past six times the average, ability adds less and less, towards a limit of sixteen
 that nobody reaches, and each player asks up to 15% more or less than the going rate. So the best don't all ask one
 figure. A player good enough for a higher division asks no more than it would pay him (`MarketBook.goingRate`), since
 the curve is measured against each division's typical player: a lower division's best would otherwise ask more of his
@@ -832,7 +821,7 @@ A promoted club needs 15 full-time contracts.
 
 - buy for need (a keeper, a spinner, a quick) within their budget;
 - pay above what a player asks when they have money to spare (`ComputerMarket.premium`): as far over the going rate
-  as it takes for their squad, at those wages, to cost 80% of the board's budget, and at most 2.5 times (1.5 before
+  as it takes for their squad, at those wages, to cost 80% of the board's budget, and at most 2.5 times (see
   "Spending a surplus"). The premium is on the going rate, not on what the player is paid now, or a player passed
   between rich clubs would cost more each time.
   Signings, renewals and the full-time contracts of a promoted club are all paid it;
@@ -860,9 +849,8 @@ Each pre-season the board sets:
 
 The wage budget comes from the club's expected income and bank balance, with a floor. The gates and concessions in
 that income are what the club's following should bring to its home days (`finance.HomeTakings`), at its prices and
-capped by its ground, of which the board counts 60% to allow for weather and a poor run. They used to be a fixed share
-of the seats, so a big ground earned a big budget whether or not anyone came, and a popular club no more than an
-unpopular one with the same ground.
+capped by its ground, of which the board counts 60% to allow for weather and a poor run. A share of the
+seats would give a big ground a big budget whether or not anyone came.
 
 The manager can ask the board for more (`WageRequest`), once before the mid-season window and once after. A board that
 is at least fairly happy with them (40 or more) and isn't in debt raises the budget by 5%, 10% or 15% the more
@@ -893,14 +881,12 @@ The club approaches only if its bank balance covers the compensation it owes the
 worth more the higher that club plays (£100,000 from the County Championship, £60,000, £40,000, £25,000, and £10,000 from the
 National League; `JobMarket.compensation`). Each vacancy makes one approach, and the manager takes it half the time,
 drawn from a generator of its own (`Purpose.HEADHUNTING`, the week's), so a week with no approach draws from the
-boards' generator just as before. Turned down, the club appoints as it always did. Taken, the manager starts afresh at
+boards' generator for it. Turned down, the club appoints from the other candidates. Taken, the manager starts afresh at
 the new club (its board's confidence at 60 and their grace period counting again, so they can't be taken again at
 once), the compensation goes through both ledgers (`MANAGER_COMPENSATION_IN` and `_OUT`), the news says who went where
 and for how much, and their old job falls vacant, which the user may be offered as with any vacancy. The user is never
 headhunted this way: they get offers instead. A job left behind can itself headhunt from further down three weeks
-later, so a good manager's move can ripple down the pyramid. In one seeded run of five seasons (`Worlds.QUICK`) there
-were none in the first season and one to three a season after, and sackings were as without headhunting (48 against
-49 in all).
+later, so a good manager's move can ripple down the pyramid.
 
 The user may resign and take another job. A career continues through any number of clubs.
 
@@ -1048,9 +1034,8 @@ of the seasons after a burn-in of six with the first third, on the mean full-tim
 The men's figures count only the men's lines of a club's ledger, so a club's women's money doesn't swell its men's
 income or wages. The report then shows the women's sides on their own: for each women's division, a side's mean
 income, wage bill and net of what it spends itself (its club's staff and ground aren't counted against it), with its
-spreads. A town club has only a women's side, so all its money is theirs. Before the sides were told apart the report
-counted a club's women's money with its men's, which made the lower divisions' spreads look far wider than they were:
-only some of their clubs have a women's side, and a side in a higher women's division earns as a men's side there does. The report also shows, for
+spreads. A town club has only a women's side, so all its money is theirs. A side in a higher women's
+division earns as a men's side there does. The report also shows, for
 each division after the winter, the median and the richest club's balance, the mean and the biggest ground, and what a
 club spent a season on building and staff. It shows each division's wage bill as a share of its income, a club's best-paid player's
 wage and the division's highest by third of the career, and the County Championship's median and richest balance after
@@ -1058,115 +1043,41 @@ each winter, so that whether the balances still grow can be read season by seaso
 
 ### As tuned
 
-The last run (20 seasons, 4 careers) passes every check:
+A run of 20 seasons of 4 careers checks:
 
-| Check | Result | Target |
-|-------|--------|--------|
-| Wages | last third +3% on the first | within 25% |
-| Transfer fees | +16% | within 25% |
-| Money gap | County Championship earns 8.1 times Division Three | 5 to 60 times |
-| Administrations | 0.25% of club-seasons | at most 1% |
-| Movement | 233 clubs went up and down; 19 different County Championship winners in 80 seasons, the best club winning 30% of its career's | at least 8; at most 40% |
-| Transfers | 10.9 paid transfers a club a season | at least 0.25 |
-| Loans | 1.76 players on loan a club | at least 0.1 |
-| Wage headroom | 96% of clubs within their wage budget | at least 60% |
-| Free agents | 485 as good as a typical Division Three player when a window opens, 325 as good as Division One's | at least 30 |
-| Points | four-day 53.4%, 50-over 26.9%, T20 19.7% | 50 to 60%; 15% each |
+| Check | Target |
+|-------|--------|
+| Wages, last third on the first | within 25% |
+| Transfer fees, likewise | within 25% |
+| Money gap, County Championship over Division Three | 5 to 60 times |
+| Administrations | at most 1% of club-seasons |
+| Movement: clubs that go up or down | at least 8 |
+| The most successful club's share of its career's County Championships | at most 40% |
+| Paid transfers a club a season | at least 0.25 |
+| Players on loan a club | at least 0.1 |
+| Clubs within their wage budget | at least 60% |
+| Free agents as good as a typical Division Three player when a window opens | at least 30 |
+| Points from the four-day game / each short format | 50 to 60% / at least 15% |
 
-What the tuning changed, without touching the match engine: central money (County Championship 1.4m, Division One 1.7m, Two 1.0m, Three
-0.85m, National 0.2m, so the lower divisions are viable), overdrafts and credit, a first-year parachute of 3m and a second
-of 1.5m, T20 win points 4 to 5 and the points for a tie or no result 2 to 3, and a cap on a transfer fee at an eighth of the buying club's wage bill,
-which stopped rich clubs bidding ever higher.
+The title share moves by several points from one change to the next and runs close to its limit, so a short run can
+fail it by chance. The mean wage rises over a career's first few seasons, as contracts are renewed at the premium, and
+then holds, which is why the inflation checks count only after a burn-in.
 
-**Free agents.** The board's wage budget was held at 65% of income, and computer clubs left a reserve of 30 free agents
-unsigned, for fear that bigger budgets would let them sign every free agent before the user saw the market. The runs
-never showed that: the reserve never came into play, with hundreds of free agents in the pool. What they did show is
-whose look came first. On the same engine, before this change, computer clubs signed 64 free agents a season and all but
-one of them at the turn of the year, in the pre-season business done before the user's window opens, taking the best of
-the players whose contracts had just run out for any club below its target roster of 22; and the most successful club
-won 43% of its career's County Championship titles, failing that check. Now a computer club signs a free agent only for a role
-it's short of before the season, and in the mid-season window, once the user has had theirs, to make up its numbers or
-for someone better than its weakest regular; at most one a round. The reserve is gone and the board's budget is 75% of
-income. Computer clubs sign 62 free agents a season, 54 of them before the user looks (for a gap in a role, or to field
-a legal side), and about the same share of clubs (45%, against 42%) signs one. In earlier, shorter runs a budget of 80%
-passed less reliably: the richest clubs took more titles (44 to 50%) and fees rose faster (+41% in one).
+What the figures rest on, besides the tables above:
 
-The unit tests that pinned the old figures (Division Three's central money, T20 points, fixtures' ids) were updated to match.
+- **The lower divisions are viable** through central money (`TierEconomics`), overdrafts and credit, and parachute
+  payments of £3m and then £1.5m.
+- **A transfer fee is capped** at an eighth of the buying club's wage bill, which stops rich clubs bidding ever higher.
+- **The user has the first look at free agents.** A computer club signs one before the user's window only for a role
+  it's short of or to field a legal side, and at most one a round. The board's wage budget is 75% of income.
+- **Money follows popularity** through the crowd's steep popularity factor (see "Crowds"), concessions and the boards'
+  crowd-based budgets.
+- **Money buys quality:** a club with money to spare pays above the going rate, signs for a smaller upgrade, and keeps
+  the players it pays well, since they ask as much again to move sideways (see "Transfers, contracts and loans").
 
-**Popularity and concessions.** The report now also prints, for each division, how many times the poorest third's the
-richest third's income and wage bill are (the spread), a club's mean takings from gates, concessions, sponsors and
-central money, and the popularity of its bottom and top thirds. Runs of 16 seasons of 4 careers before and after the
-steeper popularity factor, concessions and the boards' crowd-based budgets (every check passed in both):
-
-| | Before | After |
-|---|---|---|
-| County Championship income a club | £19.3m | £26.1m |
-| County Championship income spread | 1.87 | 2.32 |
-| Division One income spread | 1.85 | 2.06 |
-| Division Two income spread | 1.68 | 1.89 |
-| Division Three income spread | 1.67 | 1.74 |
-| County Championship concessions and hospitality a club | £1.25m | £4.75m |
-| County Championship sponsors a club | £3.6m | £6.4m |
-| Wage bill spread, the four divisions | 1.86 to 1.97 | 1.84 to 2.03 |
-| Administrations | 0.49% | 0.31% |
-| Transfer fees, last third on first | +14% | +12% |
-| The most successful club's share of titles | 33% | 28% |
-
-The money now follows popularity, but the wage bills don't yet follow the money: a computer club signs for need or for
-someone clearly better than its weakest regular, and a player asks the same wage of any club in a division, so a rich
-club's budget mostly goes unspent (nine clubs in ten are within theirs) and its surplus piles up. Letting money buy
-quality is for the market's rules, not the economy's.
-
-A founded world's clubs were less popular (about 45 to 80) than they became once results, cups and stars had had a
-season to work (about 70 to 87), and the curve is anchored on the latter, so a career's first season took less at the
-gate than it did before. Founding now gives them the following their stars bring (see "Crowds").
-
-**Money buys quality.** Before this, a player asked every club in a division the same wage and a computer club signed
-only for need or a clear upgrade, so a rich club's budget went unspent: wage bills were about a third of County
-Championship income, and the top third's bill was no more than twice the bottom third's while its income was over two
-times. Now a club with money to spare pays above the going rate, signs for a smaller upgrade, and keeps the players it
-pays well, since they ask as much again to move sideways (see "Transfers, contracts and loans"). Runs of 16 seasons of 4
-careers on the same engine, with founding at an established following and the women's money (every check passed in
-both):
-
-| | Before | After |
-|---|---|---|
-| County Championship wage bill a club | £15.0m | £20.2m |
-| County Championship net a club | £22.0m | £15.5m |
-| County Championship income spread | 2.76 | 2.92 |
-| County Championship wage spread | 2.30 | 2.70 |
-| Mean full-time wage, seasons 11 to 16 | £164k | £238k |
-| Administrations | 0.07% | 0.33% |
-| Transfer fees, last third on first | +5% | -1% |
-| The most successful club's share of titles | 28% | 36% |
-| Paid transfers a club a season | 15.5 | 15.6 |
-
-The lower divisions' spreads (about 3.5 for income and 4 for wages, before and after) were the report's, which counted
-a club's women's money with its men's. Counting the men's lines alone, a run of 16 seasons of 4 careers on the same
-engine gives income and wage spreads of 2.18 and 2.15 in the County Championship, 2.14 and 2.02 in Division One, 1.85
-and 1.84 in Division Two and 1.70 and 1.98 in Division Three, and every check passes (titles 36%, administrations 0.27%,
-fees -1%). The women's sides, counted on their own, earn a Premier Division side £16.9m a season and pay £12.4m in
-wages (spreads 2.28 and 2.31), and a Championship side £7.3m and £4.7m; the National Leagues' spreads (3 to 6) are wide
-because some of their sides are a town club's and others a county's.
-
-The mean wage rises once, over the first few seasons, as contracts are renewed at the premium, and then holds (the
-inflation check counts only after a burn-in). Tried and dropped:
-
-- A premium of up to 1.75 on 80% of the budget, applied to what the player is paid already rather than the going rate,
-  compounded with every move and more than doubled the mean wage within a career.
-- A cap of 1.75 and an upgrade of two for the richest passed every check before the women's money (wage spread 1.98 to
-  2.32, titles 33%), but once it came the clubs were richer and the most successful club took 47% of the titles.
-- A lower cap (1.5 on 60%) without the bigger appetite for upgrades did little.
-- Letting a fee be an eighth of the bill a club means to have, rather than of what it has, took fee inflation to +23%
-  without widening the wage spread.
-- Letting the clubs that pay most shop first took the title share to 38% for no wider spread.
-
-The title share moves by several points from one run to the next, so 36% is near the 40% limit.
-
-Wage bills still don't reach the richest budgets: the premium is capped and a club can only take players who are there
-to be bought, so the County Championship's clubs still end most seasons with millions to spare, and its richest bank
-balances still grow (to tens of millions within a few seasons). The boards' budgets count a quarter of the balance, so a
-rich club's budget grows with it. Spending it, on the ground or elsewhere, is for the economy's rules.
+The report counts each side of a club separately: the men's figures take only the men's lines of a ledger, and the
+women's sides are shown on their own. Their lower divisions' spreads are wide because some sides are a town club's and
+others a county's.
 
 ### Spending a surplus
 
@@ -1182,120 +1093,43 @@ what a club can already buy. The user's club is left alone: it does its own busi
   the top, so popular clubs with full grounds earn more from it, as the user wants.
 - **Its staff.** Each winter its medical, youth and ground staff go from its division's standard towards twice it as
   its surplus grows, reaching twice it at five seasons' standard staff spending (£8.75m in the County Championship).
-  Twice the standard is where each is worth the most already (`AfterFixture.MOST_MEDICAL_SHARE`,
-  `Groundkeeping.MOST`, and an academy's growth), so nothing is spent that buys nothing. Coaching stays what its
-  coaches cost, which the coaches' market decides.
-- **Its players.** The premium a club pays over the going rate (see "Transfers, contracts and loans") now goes up to
-  2.5 rather than 1.5, so that a wage bill can reach the board's budget, which counts a quarter of the balance. A club
-  still signs for its smallest upgrade at a premium of 1.5 (`ComputerMarket.UPGRADE_PREMIUM`): beyond it, money keeps a
-  side together and pays its players well, but doesn't buy it ever more of the best, which is what kept the title share
-  within its limit.
+  Twice the standard is where each is worth the most (`AfterFixture.MOST_MEDICAL_SHARE`, `Groundkeeping.MOST`, and an
+  academy's growth), so nothing is spent that buys nothing. Coaching is what its coaches cost, which the coaches'
+  market decides.
+- **Its players.** The premium a club pays over the going rate goes up to 2.5, so that a wage bill can reach the
+  board's budget, which counts a quarter of the balance. A club still signs for its smallest upgrade at a premium of
+  1.5 (`ComputerMarket.UPGRADE_PREMIUM`): beyond it, money keeps a side together and pays its players well, but doesn't
+  buy it ever more of the best, which is what keeps the title share within its limit. Bigger grounds and boxes alone
+  earn popular clubs more than they cost, so only wages are big enough to take the money. A premium of up to 3 takes
+  the most successful club past the title-share limit and raises administrations, so 2.5 is the limit.
 
-Runs of 16 seasons of 4 careers before and after, on the same engine (every check passed in both):
+### Steep wages for the best
 
-| | Before | After |
-|---|---|---|
-| County Championship balance after the winter, median / richest | £102m / £268m | £65m / £176m |
-| The same over the last eight seasons | £137m / £379m | £78m / £240m |
-| Division One balance, median / richest | £58m / £191m | £40m / £121m |
-| Division Three balance, median / richest | £8.5m / £46m | £2.9m / £27m |
-| County Championship ground, mean / biggest | 36,300 / 65,400 | 47,300 / 76,000 |
-| County Championship building and staff a club a season | £0.65m / £1.74m | £1.78m / £2.64m |
-| County Championship income / wage bill / net a club | £26.8m / £13.5m / £10.6m | £29.0m / £17.4m / £7.7m |
-| Income spread / wage spread, County Championship | 2.18 / 2.15 | 2.30 / 2.55 |
-| Income spread / wage spread, Division Three | 1.70 / 1.98 | 1.73 / 2.09 |
-| Women's Premier side's net of its own costs | £4.3m | £1.5m |
-| Mean full-time wage, seasons 11 to 16 | £238k | £333k |
-| The most successful club's share of titles | 36% | 36% |
-| Administrations | 0.27% | 0.63% |
-| Transfer fees, last third on first | -1% | -3% |
-
-Bigger grounds and boxes alone (the first two ways, without the premium) earned popular clubs more than they cost:
-County Championship income rose to £28.7m, building to £1.7m a season and staff to £2.7m, but the median balance
-didn't move (£102m) and the richest grew (£291m). Only wages are big enough to take the money. A premium of up to 3
-took the median to £60m and the richest to £135m, but the most successful club won 41% of the titles, failing that
-check, and administrations rose to 0.71%, so 2.5 is the limit.
-
-The balances are about a third lower and still grow, more slowly: a County Championship club still clears about £8m a
-season, as every club's premium is at its limit and wages are about 60% of its income. What's left is that the
-economy's income is high against the going rate of wages at every level (wages were about 45% of income in every
-division before this), which is for the wage scale (`PlayerValuation.averageWage`) or the income side to put right,
-not for more ways to spend. The boards still count a quarter of the balance in their budgets; banking less of it
-there would only make the budgets look smaller, as the premium's limit, not the budget, is what holds wages.
-
-### Steeper wages for the best
-
-Of the two ways to put that right, the wage scale was chosen over cutting income: the best players now cost far more,
-and ordinary ones what they did (see "Transfers, contracts and loans"). Up to five points above a division's typical
-player a wage is what it was; past them it climbs ever faster, to about eight times the average at twenty points above
-(it was under four) and towards a limit of sixteen (it was five and a half). Transfer values have their own, already
-steeper, curve and are left alone; fees follow wages only through the cap of an eighth of the buyer's wage bill.
-
-Looking at the clubs showed why the premium alone couldn't spend the money: the richest County Championship clubs
-held squads no better than the division's, worth £8m to £14m at the going rate, so even two and a half times that was
-far short of budgets of £50m to £100m. Their bills were too small for the fees of the best players, and the best
-players asked too little to matter. With steeper wages a star costs a rich club what it can afford and a poor one more
-than it can, so the stars move to the clubs with money and their wages take it.
+Wages are steep at the top (see "Transfers, contracts and loans"), so that a star costs a rich club what it can afford
+and a poor one more than it can, the stars move to the clubs with money, and their wages take it. Up to five points
+above a division's typical player a wage climbs gently; past them ever faster, to about eight times the average at
+twenty points above and towards a limit of sixteen. Transfer values have their own, already steeper, curve; fees
+follow wages only through the cap of an eighth of the buyer's wage bill.
 
 Measured against a division's own typical player, the curve would have a lower division's best ask more of his club
-than a higher division pays a player as good, since he's a star where he is and ordinary higher up: in a founded world a
-free agent of the County Championship's standard would have asked £740,000 of a Division Two club and £570,000 of a
-County Championship one. So a player at least as good as a higher division's typical player asks no more than it
-would pay him (`MarketBook.goingRate`).
+than a higher division pays a player as good, since he's a star where he is and ordinary higher up. So a player at
+least as good as a higher division's typical player asks no more than it would pay him (`MarketBook.goingRate`).
 
-Runs of 16 seasons of 8 careers before and after, on the same engine (every check passed in both):
+A saved career keeps its contracts' wages; new contracts and renewals follow the curve. Contracts run three seasons at
+most (four for a founded world's), so a saved career settles within about three seasons. A founded world's wages come
+from its own generator (`RosterGenerator`).
 
-| | Before | After |
-|---|---|---|
-| County Championship balance after the winter, median / richest | £76m / £176m | £49m / £94m |
-| The same in season 4 | £58m / £120m | £41m / £87m |
-| The same in season 16 | £111m / £307m | £70m / £116m |
-| Growth a season from season 6 to 16, median / richest | £4.3m / £17.8m | £3.0m / £3.8m |
-| County Championship income / wage bill / net a club | £29.3m / £17.6m / £7.8m | £29.5m / £21.1m / £4.6m |
-| Wages as a share of income, County Championship / Division One / Three | 60% / 56% / 57% | 72% / 58% / 56% |
-| Wage spread, County Championship / Division Three | 2.48 / 2.11 | 3.06 / 2.07 |
-| A County Championship club's best-paid player, seasons 11 to 16 / the highest wage | £3.0m / £5.0m | £5.8m / £14.6m |
-| Division One's best-paid / highest | £1.1m / £2.4m | £1.2m / £2.9m |
-| Mean full-time wage, seasons 11 to 16 | £339k | £377k |
-| Women's Premier side's net of its own costs | £1.7m | -£0.1m |
-| The most successful club's share of titles | 30% | 34% |
-| Administrations | 0.77% | 0.71% |
-| Transfer fees, last third on first | +1% | +16% |
-
-The richest clubs' balances stop running away: after the first few seasons the richest County Championship club holds
-about £75m to £130m where it went on to over £300m. The median still grows, by about £3m a season against £4.3m, so
-the money is not yet in balance: the middle of the County Championship has few stars to pay, and a club's wage bill
-follows its budget only as contracts come up, while the budget counts a quarter of a balance that keeps growing. The
-lower divisions barely change, as their best players soon move up. The women's sides are paid on the same curve, so a
-Premier side now spends about what it earns.
-
-Tried and dropped, mostly on a quicker stand-in for the cricket whose money matched the real runs' closely:
-
-- Milder curves, steepening from eight points above the typical player rather than five, or from six and doubling the
-  steepness over twelve points, left the median balance about £11m higher by the sixteenth season.
-- Steepening faster (from five points, twice as much eight points on, towards a limit of twenty) brought the median
-  balance down a little further, but the most successful club took 45% of the titles and the best wage passed £18m.
-- Lowering the premium's limit from 2.5 to 2 with that faster curve, as steeper wages might have seemed to call for, let
-  fees rise by 28% and the title share reach 52%, and the median balance ended £30m higher: the limit holds back what
-  the rich pay, which is the money to be spent. So it stays at 2.5.
-
-A saved career keeps its contracts' wages; new contracts and renewals follow the new curve. Contracts run three seasons
-at most (four for a founded world's), so a saved career settles within about three seasons, as a new one does: in the
-runs the richest balances fell back in the fifth season and grew only slowly after it. A new career starts as before,
-since a founded world's wages come from its own generator (`RosterGenerator`): the user's club has the same cash, bill
-and budget, and the room in it buys ordinary players as before, though not the best.
+The richest County Championship club holds about £75m to £130m after the first few seasons. The middle of the
+division has few stars to pay, and a club's wage bill follows its budget only as contracts come up.
 
 ### Owners' dividends
 
-Steeper wages stopped the richest balances running away, but the median County Championship balance still grew. A
-rich club earns more than its board can spend: it may pay at most two and a half times the going rate, there are only
-so many good players, and wage bills catch up only as contracts come up. Counting less of the balance in a board's
-budget wouldn't help, since it would only shrink budgets nobody reaches; less income at the top would undo part of
-making the economy less balanced; and a higher premium failed the title-share check before. So the money leaves the
-game: once a money year's last week is in, the owners of each computer club in the four professional divisions take
-half of what it has beyond two seasons' wages, men's and women's (`ComputerClubPolicy.dividend`,
-`Rollover.dividends`). It is posted to the club's ledger as a dividend, at the year's last week, and counts as neither
-earnings nor a running cost, as building doesn't.
+A rich club earns more than its board can spend: it may pay at most two and a half times the going rate, there are only
+so many good players, and wage bills catch up only as contracts come up. So some money leaves the game: once a money
+year's last week is in, the owners of each computer club in the four professional divisions take half of what it has
+beyond two seasons' wages, men's and women's (`ComputerClubPolicy.dividend`, `Rollover.dividends`). It is posted to the
+club's ledger as a dividend, at the year's last week, and counts as neither earnings nor a running cost, as building
+doesn't. With it, the median County Championship balance levels off at about £50m from the tenth season.
 
 - **Two seasons' wages, and half the rest.** The reserve is a season more than the surplus a club spends on its ground
   and staff, so a club paying a dividend still has a season's wages to spare for them, more than either can use.
@@ -1305,29 +1139,22 @@ earnings nor a running cost, as building doesn't.
   as its ground, staff and market are. A club the user leaves pays its owners again from the next year's end.
 - **Not an amateur club,** whose wages are too small a reserve to judge by.
 
-Runs of 16 seasons of 8 careers before and after, on the same engine (every check passed in both):
+### Alternatives dismissed
 
-| | Before | After |
-|---|---|---|
-| County Championship balance after the winter, median / richest | £49m / £98m | £41m / £80m |
-| The same in season 10 | £53m / £90m | £50m / £89m |
-| The same in season 16 | £68m / £141m | £52m / £100m |
-| Median growth a season, seasons 6 to 16 / 10 to 16 | £2.3m / £2.5m | £1.5m / £0.3m |
-| A club's mean dividend a season, County Championship / Division One / Three | | £1.8m / £1.9m / £0.3m |
-| County Championship income / wage bill / net a club | £29.9m / £21.5m / £4.6m | £29.6m / £20.2m / £5.6m |
-| County Championship building and staff a club a season | £1.68m / £2.60m | £1.78m / £2.56m |
-| Division One balance, median / richest | £28m / £78m | £19m / £55m |
-| The most successful club's share of titles | 27% | 38% |
-| Administrations | 0.63% | 0.80% |
-| Wage headroom | 94.6% | 94.5% |
-| Transfer fees, last third on first | +8% | +6% |
-
-The median County Championship balance levels off at about £50m from the tenth season, where it went on growing to
-£68m: the reserve grows only as wage bills do. Building and staff spending are as they were. Wage bills are a little
-lower, as a board counts a quarter of the balance in its budget, but nine clubs in ten are still within theirs. The
-title share and administrations moved within their limits; with eight careers each moves by several points from one
-change to the next, as the before runs here and under "Steeper wages for the best" show (27% and 34% on much the same
-engine).
+- **A premium on the player's own wage** (up to 1.75 on 80% of the budget) compounds with every move and more than
+  doubles the mean wage within a career.
+- **A premium cap of 1.75 with an upgrade of two points for the richest** gives the most successful club 47% of titles.
+- **A lower premium cap** (1.5 on 60% of the budget) without a bigger appetite for upgrades does little.
+- **A transfer fee cap of an eighth of the bill a club means to have**, rather than of what it has, takes fee inflation
+  to +23% without widening the wage spread.
+- **Letting the clubs that pay most shop first** raises the title share for no wider spread.
+- **Board budgets above 75% of income** (80%) give the richest clubs more titles and raise fees faster.
+- **Milder wage curves** (steepening from six or eight points above the typical player) leave the median balance about
+  £11m higher by the sixteenth season.
+- **Steeper ones** (a limit of twenty) give the most successful club 45% of titles and a best wage past £18m, and with
+  a premium limit of 2 fees rise by 28% and the title share reaches 52%, since the limit holds back what the rich pay.
+- **Cutting income at the top** instead of steepening wages would undo part of making the economy unequal.
+- **Banking less of the balance in board budgets** would only shrink budgets nobody reaches.
 
 ## Technical design
 
@@ -1396,8 +1223,7 @@ matches. It holds:
   they're never replayed to rebuild the world. Each `FixtureResult` has every player's figures and each innings
   (`InningsScore`): its total and its best four batters and three bowlers, by player id and name, which the summary
   scorecard (`/career/scorecard`) reads back by fixture id. The snapshot's copy is `FixtureResult.slim`: the innings'
-  totals, for the fixture lists' scores (`245 & 180/6`), without the figures. A result saved before inningses were
-  kept reads back with none, and is shown by its sides' totals.
+  totals, for the fixture lists' scores (`245 & 180/6`), without the figures. A result saved without inningses reads back with none, and is shown by its sides' totals.
 - a format version, with test fixtures of old saves.
 
 Careers are loaded and evicted as matches are, by `MatchRepository` and `IdleClientEvictor`, so the same rule applies:
@@ -1420,66 +1246,32 @@ New Mustache pages:
 "Continue" moves the world on to the next point the user has to decide something: their own fixture, a window
 closing, a sponsor's offer, the season's end, or a sacking.
 
-## Roadmap
-
-Each step is a PR.
-
-1. **Clubs and the generated world.** The static data, stable ids, the player generator and rosters. Club ids are
-   fixed in the static data, not numbered at load. The existing national teams keep resolving as they do now, so
-   matches saved through `MatchMapper` (which embeds its teams) still load.
-2. **Fixtures.** `MatchType.FOUR_DAY` and `FixtureSimulator`. A test plays a seeded fixture with the new influences
-   off and checks it gives the same innings as `InningsSimulator`, and `InningsSimulatorDeterminismTest` stays as it
-   is.
-3. **A season.** The schedule, the table and "Continue".
-4. **Promotion, relegation and the cup.**
-5. **Carried form, workload and career statistics.**
-6. **Finances and crowds.**
-7. **Sponsorship and the stadium.**
-8. **Transfers and contracts.**
-9. **The board and the manager's career.**
-10. **Injuries and loans.**
-11. **The pre-history.**
-12. **`EconomyReport`, and tuning the money and the points balance.**
-
 ## Known issues
 
-Found by playing careers end to end over HTTP (a county club and an unknown National League club, over several seasons,
-with real matches in all three formats and four-day). Most were tuning; what remains is below, and how the rest was
-settled is in the next section.
+- **The CI timeout is 25 minutes**, generous against a build of 8 to 10.
 
-- **The CI timeout is 25 minutes**, a stopgap now the build takes 8 to 10 minutes.
-
-## Boards, grounds and Continue, as tuned
+## Boards, grounds and Continue
 
 - **Sackings.** A board's confidence moves with results against the target (a club within two places of it, which is
   chance, isn't marked down), the bank, the wage bill (a little over budget is a niggle, far over a worry) and crowds.
   Each board has its own patience: the confidence it sacks below is 20 give or take 6, and how hard it feels a bad week
   is 0.75 to 1.25 times the usual, both drawn from a generator of the board's own, seeded by its club and manager, so
-  they're steady and use nothing from the calendar's streams. Boards then reach their verdicts in different weeks:
-  over three seasons of real matches no week had more than three sackings, against seven in one week before. The target
-  is about one manager in ten sacked a season (computer and user alike) as measured, with the season's end
-  adding a few more with the retirements. Missing a cup target costs 3, not 6.
+  they're steady and use nothing from the calendar's streams. Boards therefore reach their verdicts in different weeks.
+  The target is about one manager in ten sacked a season (computer and user alike), with the season's end adding a few
+  more with the retirements. Missing a cup target costs 3.
 - **A manager's own matches.** An `Appointment` records the league matches its manager has taken charge of and how many
   the club had played at the last review, so the eight-match grace period counts from the manager's first match, not
-  the club's. Accepting a job counts from the club's matches that week. A save from before this reads its managers as
-  already settled.
+  the club's. Accepting a job counts from the club's matches that week. A save without this reads its managers as
+  settled.
 - **Grounds.** Seats cost by band within one project: the first thousand are benches and temporary terracing (£120
   each), then £280, £450 and £600, so a National League club's 1,600 seats to Division Three's grading cost about
-  £290,000 against a credit limit raised to £350,000 (Division Three's to £1,200,000). A computer club that can't pay
-  for the whole stand builds it in phases of 250 seats (`BuildingProject.PHASE_SEATS`), so it works towards its
-  grading instead of waiting.
+  £290,000 against a credit limit of £350,000 (Division Three's is £1,200,000). A computer club that can't pay for the
+  whole stand builds it in phases of 250 seats (`BuildingProject.PHASE_SEATS`), so it works towards its grading instead
+  of waiting.
 - **The club picker** shows where the seed's pre-history leaves each club (`PreHistoryBeginnings` keeps the last four
   seeds' beginnings, so founding the career doesn't play the history again).
 - **Posting a squad or market form** always redirects; a refusal goes back to the player's page with the reason in a
   `notice` parameter, and a counter-offer's terms go in the address too.
-- **Continue.** The time is the matches' own: a profile of a season showed the match engine redoing work every over (a
-  workload over every earlier over, twice; a clock stepped over by over; `Zone.values()` copied for each fielder of
-  each ball). Counting the workload once, moving the clock in one step when no stoppage is ahead and not copying the
-  zones made a season's Continues 30% faster (22.1 s to 15.6 s for founding and one season on the dev machine; the
-  slowest week 2.2 s to 1.8 s). `ContinueSpeedTest` guards against it coming back, loosely. What's left is the
+- **Continue.** The time is the matches' own, and `ContinueSpeedTest` guards it, loosely. The remaining costs are the
   quadratic rebuilds of the pitch's footmarks and learnt patches, and the bowler chooser's tiredness replays, each
   over; an incremental form would need the match to keep them.
-
-## Open questions
-
-None at present.

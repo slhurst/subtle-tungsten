@@ -27,7 +27,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
- * The women's game's money (stage 9 of {@code docs/womens-cricket.md}), which is the men's equal: a women's side earns
+ * The women's game's money ({@code docs/womens-cricket.md}, "Money"), which is the men's equal: a women's side earns
  * and costs what a men's side of its division's standing does ({@link TierEconomics#of} maps one to the other), and its
  * money is its club's, posted to the club's one ledger.
  * <p>

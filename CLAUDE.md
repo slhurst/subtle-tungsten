@@ -16,11 +16,10 @@ ball calculator profiles.
 - The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
   somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
-  `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the plan;
-  only its types exist so far.
+  `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by
-  `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` has the plan;
-  nothing uses the rule yet.
+  `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` describes
+  the rain and the targets.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
   the field, reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
