@@ -54,8 +54,8 @@ class WomensCalibrationTest {
 
     @BeforeEach
     void ratedSides() {
-        bowling = WomensSides.of(teams.getTeamByName("sa2016"));
-        batting = WomensSides.of(teams.getTeamByName("eng2016"));
+        bowling = WomensSides.of(teams.getTeamByName(InningsSimulatorRunner.BOWLING_SQUAD));
+        batting = WomensSides.of(teams.getTeamByName(InningsSimulatorRunner.BATTING_SQUAD));
     }
 
     private static void assertOnTarget(CalibrationReport report) {
