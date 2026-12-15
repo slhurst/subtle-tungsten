@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.repository;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -205,10 +206,20 @@ public class MatchRepository {
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type,
                              MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground) {
+        return createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, fitness, ground,
+                Category.MEN);
+    }
+
+    /**
+     * @param category whose game it is
+     */
+    public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type,
+                             MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
+                             Category category) {
         ClientMatches clientMatches = forClient(clientId);
         long id = clientMatches.idCreator.incrementAndGet();
         Match match = new Match(id, ImmutableList.of(), playerTeam, oppositionTeam, type, null, weather, surface,
-                fitness, ground);
+                fitness, ground, category);
         clientMatches.matchesById.put(id, match);
         logger.info("Created new match {}", match);
         return match;
@@ -249,12 +260,22 @@ public class MatchRepository {
     public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
                                  MatchWeather weather, PitchSurface surface, MatchFitness fitness,
                                  MatchGround ground) {
+        return createMatchOnce(clientId, formToken, playerTeam, oppositionTeam, type, weather, surface, fitness, ground,
+                Category.MEN);
+    }
+
+    /**
+     * @param category whose game it is, likewise
+     */
+    public Match createMatchOnce(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
+                                 MatchWeather weather, PitchSurface surface, MatchFitness fitness,
+                                 MatchGround ground, Category category) {
         ClientMatches clientMatches = forClient(clientId);
         // The new match can be seen before its form is recorded here, so a save made by another request in between would
         // leave the token out. The caller saves the match once this has returned, which puts it in
         long id = clientMatches.idsByForm.computeIfAbsent(formToken, token -> {
-            long created = createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, fitness, ground)
-                    .id();
+            long created = createMatch(clientId, playerTeam, oppositionTeam, type, weather, surface, fitness, ground,
+                    category).id();
             clientMatches.formsById.put(created, token);
             return created;
         });

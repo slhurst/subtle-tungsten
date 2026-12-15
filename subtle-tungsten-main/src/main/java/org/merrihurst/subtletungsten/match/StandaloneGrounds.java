@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -87,9 +88,11 @@ public class StandaloneGrounds {
             return Optional.empty();
         }
         // By its rope as well as its name, so that a ground that has changed since, such as in a career, isn't taken
-        // for the one the static data has. No two grounds share both, and if two ever did, the first's stands would do
+        // for the one the static data has. No two grounds share both, and if two ever did, the first's stands would do.
+        // A women's match has the rope brought in
+        boolean women = match.category() == Category.WOMEN;
         return grounds().filter(g -> g.name().equals(ground.name())
-                && g.boundary().equals(ground.boundary())).findFirst().map(g -> {
+                && (women ? g.boundary().forWomen() : g.boundary()).equals(ground.boundary())).findFirst().map(g -> {
             int rope = Math.max(MomentBall.MIN_BOUNDARY_M, (int) Math.round(ground.boundary().meanM()));
             List<Stands.Sized> stands = g.stands().stream()
                     .map(stand -> new Stands.Sized(stand.name(), stand.capacity(), StandState.OPEN, FILL)).toList();

@@ -1,15 +1,23 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
+import org.merrihurst.subtletungsten.engine.moment.MomentRule;
+import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.stream.IntStream;
 
@@ -73,5 +81,37 @@ class WomensCalibrationTest {
     void theSidesBowlAtWomensSpeeds() {
         assertEquals(73, ENGLAND.players().stream().filter(p -> p.name().equals("ST Finn")).findFirst()
                 .orElseThrow().bowlingAttributes().speedInMph());
+    }
+
+    /**
+     * The moments that get past the default threshold an innings, over whole matches of the format.
+     */
+    private static double bigMomentsAnInnings(MatchType matchType, Category category, int matches) {
+        Team southAfrica = category == Category.WOMEN ? SOUTH_AFRICA : InningsSimulatorDeterminismTest.SOUTH_AFRICA;
+        Team england = category == Category.WOMEN ? ENGLAND : InningsSimulatorDeterminismTest.ENGLAND;
+        return IntStream.rangeClosed(1, matches).parallel().mapToObj(seed -> {
+            List<Innings> inningses = InningsSimulator.playMatch(seed % 2 == 0 ? southAfrica : england,
+                    seed % 2 == 0 ? england : southAfrica, seed, matchType, category);
+            Match match = new Match(seed, ImmutableList.copyOf(inningses), inningses.getFirst().getBattingTeam(),
+                    inningses.getFirst().getBowlingTeam(), matchType, null, MatchWeather.NEUTRAL,
+                    PitchSurface.NEUTRAL).withCategory(category);
+            return inningses.stream().mapToLong(innings -> MomentRule.of(match, innings, Stakes.NONE).stream()
+                    .flatMap(List::stream).flatMap(Optional::stream).filter(MomentThreshold.DEFAULT::lets).count())
+                    .boxed().toList();
+        }).flatMap(List::stream).mapToLong(Long::longValue).average().orElseThrow();
+    }
+
+    /**
+     * Fewer sixes and fifties would leave a women's match with fewer moments, so a women's six weighs more and a
+     * woman is set sooner, and about as many balls are stopped for as in a men's match.
+     */
+    @Test
+    void aWomensMatchIsStoppedForAboutAsOftenAsAMens() {
+        for (MatchType matchType : List.of(MatchType.FOUR_DAY, MatchType.TWENTY_OVER)) {
+            int matches = matchType == MatchType.FOUR_DAY ? 20 : 60;
+            double womens = bigMomentsAnInnings(matchType, Category.WOMEN, matches);
+            double mens = bigMomentsAnInnings(matchType, Category.MEN, matches);
+            assertEquals(mens, womens, mens * 0.2, matchType + ": women's moments an innings against men's");
+        }
     }
 }

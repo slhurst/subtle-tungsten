@@ -39,6 +39,13 @@ public record Venue(MatchGround ground, PitchType leaning) {
     }
 
     /**
+     * @return the same ground with the rope brought in for a women's match, and the same pitch
+     */
+    public Venue forWomen() {
+        return new Venue(ground.forWomen(), leaning);
+    }
+
+    /**
      * Prepares the pitch. Like {@link PitchPreparation}, it must never be given the generator that decides each ball.
      *
      * @return the pitch, which at the neutral ground is drawn just as {@link PitchPreparation#draw(RandomGenerator)}

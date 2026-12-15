@@ -654,6 +654,28 @@ class MatchFlowIntegrationTest {
         assertEquals(400, una.post("/teams", "team1=1&team2=2&type=FOUR_DAY&ground=Lords").statusCode());
     }
 
+    @Test
+    void aWomensMatchIsBetweenEachCountrysWomen() throws Exception {
+        Browser wyn = new Browser();
+        wyn.get("/");
+        assertTrue(wyn.get("/teams").body().contains("<option value=\"WOMEN\">Women's</option>"));
+
+        String selection = wyn.post("/teams", "team1=1&team2=2&type=TWENTY_OVER&ground=4&category=WOMEN").body();
+        assertTrue(selection.contains("England 2016 Women"), selection);
+        assertTrue(selection.contains("name=\"category\" value=\"WOMEN\""), "the XI form sends the game on");
+        assertTrue(selection.contains("id=\"groundReport\">Fenside, with a boundary of 58 m<"),
+                "the rope is brought in for women");
+        List<String> xi = picked(selection);
+        assertEquals(11, xi.size());
+        assertTrue(xi.stream().noneMatch(name -> name.equals("JE Root")), xi::toString);
+
+        String match = wyn.post("/selectXI", xiForm("TWENTY_OVER", xi) + "&ground=4&category=WOMEN"
+                + token(selection)).body();
+        assertTrue(match.contains("South Africa 2016 Women"), match);
+
+        assertEquals(400, wyn.post("/teams", "team1=1&team2=2&type=TWENTY_OVER&category=MIXED").statusCode());
+    }
+
     private static String first(Pattern pattern, String page) {
         Matcher matcher = pattern.matcher(page);
         assertTrue(matcher.find(), page);

@@ -38,6 +38,11 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   short-ball rules (`TargetChooser`, `FieldChooser`, the bowler chooser) and through `BowlingSituation.category` and
   `MatchStage.category`. `Boundary.forWomen` and `MatchGround.forWomen` bring the rope in, and `GroundEffect.referenceM`
   judges it against 60 m in a women's match. Nothing outside the simulator plays a women's match yet.
+- **Stage 3 is built.** Under the `singleMatch` profile the new match form plays a women's match between the national
+  squads' women (`WomensSquads`), with the rope brought in, the ground dressed for it, and the match saved as
+  `WOMEN`. `names.properties` has the women's first-name lists (from stage 5, as the squads needed them) and the
+  famous list has famous women. `MomentRule` weighs a women's six more and sets a woman sooner. The 3D still draws
+  men.
 
 ## Principles
 
@@ -156,8 +161,10 @@ Other differences the engine needs:
   It's needed as soon as women's fixtures are played, so it comes with the women's season (stage 7); a rain-hit women's
   fixture never uses the men's constants.
 - **Moments.** `MomentRule`'s weights are tuned against `MomentRateCalibrationTest`. A six is rarer in a women's match,
-  so it's a bigger moment; the rule reads the category and the test gets a women's case, so that about as many balls a
-  match are stopped for.
+  so it's a bigger moment (60 against 45: past the default threshold whenever anything rides on the match), and a
+  woman is set sooner (15, 25 and 40 runs against 20, 30 and 50), since a side makes fewer. Without them a women's T20
+  innings had about 2.6 big moments against a men's 3.3; with them, 3.1. `WomensCalibrationTest` holds a women's
+  match to within a fifth of a men's.
 
 ### Calibrating it
 
@@ -368,14 +375,14 @@ sharing. What's new is how much a women's side brings in and costs.
   same club.
 - **The squad and market** are the user's side's; the market only lists players of that side's category.
 - **The money pages** are the club's, with women's lines marked and the wage split control on the finances page.
-- **Standalone matches.** The new match form gets a Men's / Women's choice once there are women's teams to choose
-  (see the open questions); until then a women's match outside a career can be played between two generated XIs from
-  the form, which is also how the first stage is tried out in the app.
+- **Standalone matches.** The new match form has a Men's / Women's choice. Until there are women's teams (see the
+  open questions), a women's match is between the national squads' women (`WomensSquads`): the men's ratings, at
+  women's speeds, under made-up names from the country's women's list, drawn from the squad's name so that they're
+  the same after a restart. The ground's rope is brought in (`Venue.forWomen`).
 
 ### Saving
 
-- **Matches:** `MatchMapper`'s next format (16 on `master` as this is written; whichever is next when the stage is
-  built) adds `category`; older matches read as `MEN`.
+- **Matches:** `MatchMapper` format 17 adds `category`; older matches read as `MEN`.
 - **Newer saves in an older build.** As for every format change, an older build refuses a save in a format it doesn't
   know (`CareerMapper.decode`), so a career with `WOMEN_*` divisions is never half-read by a build without them.
 - **Careers:** the next free `CareerMapper` format (6 went to the coaches) adds `LeaguePlayer.category`, `LedgerEntry.side`, the women's sides' squads and
@@ -409,8 +416,8 @@ few hundred lines, M up to about a thousand, L more, which may need splitting wh
 4. **Women in 3D.** (M) `MomentCast.category` and `ballRadiusM`, the figures, `DevMomentBalls`' women's balls and the dev
    page's `category` parameter. Checked by eye on `/dev/moments`.
 5. **Clubs and sides in the static data.** (L) `club_side`, the women-only clubs and their grounds, outgrounds,
-   `ClubIds.sideOf` and `clubOf`, the women's `Division` constants with their values in each switch, and the women's
-   name lists. Nothing in a career uses them yet. If it's too big, the `Division` constants and their switches go
+   `ClubIds.sideOf` and `clubOf`, and the women's `Division` constants with their values in each switch (the women's
+   name lists came with stage 3). Nothing in a career uses them yet. If it's too big, the `Division` constants and their switches go
    first, on their own.
 6. **The women's world.** (L) `LeaguePlayer.category`, women's squads generated at founding and for old careers at load,
    the market split by category, the next free `CareerMapper` format (6 went to the coaches). Women's sides exist with squads but play nothing.

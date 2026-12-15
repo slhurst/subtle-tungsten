@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -271,6 +272,35 @@ class MomentRuleTest {
         assertEquals(moment(Moment.Kind.WICKET, MomentRule.WICKET), inATest.getLast(), "20 is only a start in a Test");
         assertTrue(MomentRule.setBatterRuns(MatchType.TWENTY_OVER) < MomentRule.setBatterRuns(MatchType.FIFTY_OVER));
         assertTrue(MomentRule.setBatterRuns(MatchType.FIFTY_OVER) < MomentRule.setBatterRuns(MatchType.FOUR_DAY));
+    }
+
+    @Test
+    void aWomensSixIsABiggerMomentThanAMens() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        over(innings, bowler, runs(6));
+        Match womens = match(MatchType.TWENTY_OVER, innings).withCategory(Category.WOMEN);
+
+        assertEquals(moment(Moment.Kind.SIX, MomentRule.WOMENS_SIX), MomentRule.of(womens, innings, Stakes.NONE)
+                .getLast().getLast());
+        assertTrue(MomentRule.WOMENS_SIX > MomentRule.SIX);
+        assertFalse(MomentThreshold.DEFAULT.lets(new Moment(Moment.Kind.SIX, MomentRule.WOMENS_SIX)),
+                "only on the line or with something riding on it");
+    }
+
+    @Test
+    void aWomanIsSetSoonerThanAMan() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        over(innings, bowler, runs(6), runs(6), runs(4), bowled(striker));
+        Match womens = match(MatchType.TWENTY_OVER, innings).withCategory(Category.WOMEN);
+
+        assertEquals(moment(Moment.Kind.WICKET, MomentRule.SET_BATTER_WICKET),
+                MomentRule.of(womens, innings, Stakes.NONE).getLast().getLast());
+        assertEquals(moment(Moment.Kind.WICKET, MomentRule.WICKET), lastMoment(MatchType.TWENTY_OVER, innings),
+                "16 isn't set in a men's T20");
+        for (MatchType type : MatchType.values()) {
+            assertTrue(MomentRule.setBatterRuns(type, Category.WOMEN) < MomentRule.setBatterRuns(type), type::name);
+            assertEquals(MomentRule.setBatterRuns(type), MomentRule.setBatterRuns(type, Category.MEN), type::name);
+        }
     }
 
     @Test
