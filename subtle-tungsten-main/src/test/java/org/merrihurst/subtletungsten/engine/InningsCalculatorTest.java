@@ -1,5 +1,10 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
@@ -349,6 +354,33 @@ class InningsCalculatorTest {
                 changed |= inPlay != over;
             }
             assertTrue(changed, "the ball was never changed");
+        }
+    }
+
+    @Test
+    void aT20SideBehindTheOverRateHasAFielderBroughtInUnlessPlayedAsCalibrated() {
+        for (boolean calibrated : List.of(false, true)) {
+            // Every ball fetched back from over the rope, so the overs take far longer than they should
+            BallCalculator sixes = d -> new BallResult(6, false, d.batter(), null);
+            InningsCalculator calculator = new InningsCalculator(new OverCalculator(sixes));
+            Innings innings = innings(MatchType.TWENTY_OVER);
+            // Five out all innings long, which nobody checks here until the side falls behind
+            Field fiveOut = FieldPreset.DEATH.field(InningsPhase.DEATH_OVERS, BowlingStyle.MEDIUM);
+            innings.setField(new FieldSetting(fiveOut, FieldPreset.DEATH, true));
+            for (int over = 0; over < 20; over++) {
+                over(calibrated ? calculator.asCalibrated() : calculator, innings, bowling.players().get(2 + over % 5));
+            }
+            int penalised = 0;
+            for (int over = 0; over < 20; over++) {
+                int outside = innings.fieldAt(over * 6).orElseThrow().field().count(Position::isOutsideCircle);
+                if (OverRate.behind(MatchType.TWENTY_OVER, 20, innings.getOvers().subList(0, over)) && !calibrated) {
+                    penalised++;
+                    assertEquals(4, outside, "over " + over);
+                } else {
+                    assertEquals(5, outside, "over " + over);
+                }
+            }
+            assertEquals(calibrated, penalised == 0);
         }
     }
 

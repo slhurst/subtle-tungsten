@@ -21,11 +21,6 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Form across matches.** A run of scores lifts or lowers a player's confidence. It's the "memory across matches" of
   `player-minds.md`, and needs something saved.
 
-## The laws
-
-- **Over-rate penalties.** A slow fielding side loses a boundary fielder for the last overs of a T20, or points in the
-  Championship.
-
 ## Bowling
 
 - **Plans resolved against the batter.** The bowler sets a batter up (two outswingers, then the one that comes back)

@@ -35,10 +35,28 @@ public final class FieldRestrictions {
     }
 
     /**
+     * As {@link #maxOutsideCircle(MatchType, InningsPhase)}, for a side that may be behind the over rate, which in a
+     * T20 has one fewer fielder allowed outside the circle.
+     *
+     * @param behindTheRate whether the side is behind the over rate (see the engine's {@code OverRate})
+     */
+    public static int maxOutsideCircle(MatchType type, InningsPhase phase, boolean behindTheRate) {
+        int most = maxOutsideCircle(type, phase);
+        return behindTheRate && most < Field.SIZE ? most - 1 : most;
+    }
+
+    /**
      * @return why the field isn't allowed, as a sentence for the user, or empty if it is. Only the first broken rule
      * is given.
      */
     public static Optional<String> check(Field field, MatchType type, InningsPhase phase) {
+        return check(field, type, phase, false);
+    }
+
+    /**
+     * As {@link #check(Field, MatchType, InningsPhase)}, for a side that may be behind the over rate.
+     */
+    public static Optional<String> check(Field field, MatchType type, InningsPhase phase, boolean behindTheRate) {
         if (field.count(Position::isBehindSquareOnLegSide) > MAX_BEHIND_SQUARE_ON_LEG_SIDE) {
             return Optional.of("No more than " + MAX_BEHIND_SQUARE_ON_LEG_SIDE
                     + " fielders may be behind square on the leg side.");
@@ -46,9 +64,11 @@ public final class FieldRestrictions {
         if (!type.isMultiDay() && field.count(Position::isLegSide) > MAX_LEG_SIDE) {
             return Optional.of("No more than " + MAX_LEG_SIDE + " fielders may be on the leg side.");
         }
-        int outside = maxOutsideCircle(type, phase);
+        int outside = maxOutsideCircle(type, phase, behindTheRate);
         if (field.count(Position::isOutsideCircle) > outside) {
-            return Optional.of("No more than " + outside + " fielders may be outside the circle now.");
+            return Optional.of("No more than " + outside + " fielders may be outside the circle now"
+                    + (behindTheRate && outside < maxOutsideCircle(type, phase) ? ", as you're behind the over rate."
+                    : "."));
         }
         return Optional.empty();
     }

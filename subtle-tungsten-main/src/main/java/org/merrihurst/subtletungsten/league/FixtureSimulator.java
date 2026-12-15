@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.RainForecast;
@@ -29,6 +30,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -42,9 +44,11 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -377,9 +381,25 @@ public class FixtureSimulator {
     private static FixtureResult result(FixtureSetup setup, Match match, Team home, Team away, Verdict verdict,
                                         int daysPlayed) {
         List<PlayerPerformance> performances = Scoring.performances(match, setup.home(), setup.away());
+        boolean championship = setup.fixture().format() == CompetitionFormat.FOUR_DAY && !setup.fixture().isCup();
         return new FixtureResult(setup.fixture().id(), verdict.outcome(), Scoring.score(match, home),
                 Scoring.score(match, away), performances, verdict.summary(), daysPlayed,
-                Scoring.innings(match, setup.home(), setup.away()));
+                Scoring.innings(match, setup.home(), setup.away()),
+                championship ? oversShort(match, home) : 0, championship ? oversShort(match, away) : 0);
+    }
+
+    /**
+     * @return how many overs short of the Championship's over rate {@code side} was over every over it bowled in the
+     * match (see {@link OverRate#oversShort})
+     */
+    static int oversShort(Match match, Team side) {
+        List<Over> bowled = new ArrayList<>();
+        for (Innings innings : match.inningses()) {
+            if (innings.getBowlingTeam().equals(side)) {
+                bowled.addAll(innings.getOvers());
+            }
+        }
+        return OverRate.oversShort(bowled);
     }
 
     /**
