@@ -138,4 +138,31 @@ class BallResultTest {
         assertEquals(shot, ball.withNonStriker(BATTER).withFielder(null).withTrajectory(null).shot());
         assertNull(new BallResult(1, false, BATTER, null).shot(), "not modelled");
     }
+
+    @Test
+    void aFumbleAddsItsRunsToTheBattersAndKeepsTheRest() {
+        Player fielder = Players.player("F");
+        BallResult single = new BallResult(1, false, BATTER, null).withShot(Shot.NOWHERE);
+        BallResult five = single.withFumble(new Fumble(Fumble.Kind.OVERTHROW, fielder, 4));
+
+        assertEquals(5, five.runs());
+        assertEquals(5, five.batterRuns());
+        assertEquals(Shot.NOWHERE, five.shot());
+        assertTrue(five.fumble().toTheRope());
+        assertEquals(five, five.withNonStriker(null));
+        assertFalse(new Fumble(Fumble.Kind.MISFIELD, fielder, 4).toTheRope());
+        assertFalse(new Fumble(Fumble.Kind.OVERTHROW, fielder, 1).toTheRope());
+    }
+
+    @Test
+    void onlyRunsOffTheBatCanBeFumbled() {
+        Fumble fumble = new Fumble(Fumble.Kind.MISFIELD, Players.player("F"), 1);
+        assertThrows(IllegalArgumentException.class,
+                () -> new BallResult(0, true, BATTER, WicketType.BOWLED).withFumble(fumble));
+        assertThrows(IllegalArgumentException.class, () -> BallResult.extra(Extra.BYE, 1, BATTER).withFumble(fumble));
+        assertThrows(IllegalArgumentException.class, () -> new BallResult(0, false, BATTER, null, null, null, null,
+                false, null, null, null, null, null, fumble));
+        assertThrows(IllegalArgumentException.class, () -> new Fumble(Fumble.Kind.MISFIELD, Players.player("F"), 0));
+        assertThrows(NullPointerException.class, () -> new Fumble(null, Players.player("F"), 1));
+    }
 }

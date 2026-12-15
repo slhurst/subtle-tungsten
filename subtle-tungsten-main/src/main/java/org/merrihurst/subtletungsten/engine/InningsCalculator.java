@@ -74,8 +74,8 @@ public class InningsCalculator {
     private final Category category;
 
     /**
-     * Whether free hits are given, balls changed and slow over rates penalised, which the simulator's neutral mode
-     * plays without.
+     * Whether free hits are given, balls changed, slow over rates penalised and everything {@link InTheField} brings
+     * played, which the simulator's neutral mode plays without.
      */
     private final boolean everyLaw;
 
@@ -189,9 +189,10 @@ public class InningsCalculator {
     }
 
     /**
-     * @return a calculator that plays as the engine was calibrated, without the laws that came later: no free hits
-     * after a no-ball (see {@code FreeHit}), no ball ever changed (see {@link BallChanges}) and no fielder brought
-     * in for a slow over rate (see {@link OverRate}). It's for the
+     * @return a calculator that plays as the engine was calibrated, without the laws and the fielding that came later:
+     * no free hits after a no-ball (see {@code FreeHit}), no ball ever changed (see {@link BallChanges}), no fielder
+     * brought in for a slow over rate (see {@link OverRate}), and the fielders, keeper and umpire
+     * {@linkplain InTheField#AS_CALIBRATED as they were}. It's for the
      * simulator's neutral mode, whose seeded results are pinned. Without it, every law is played
      */
     public InningsCalculator asCalibrated() {
@@ -544,6 +545,11 @@ public class InningsCalculator {
         int age = captains.bowling().takeNewBall(innings).age();
         int ballAge = everyLaw ? BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), age) : age;
         boolean behindTheRate = everyLaw && OverRate.behind(innings);
+        // Breaks only come between overs, so the fielders are as tired for the whole of this one
+        InTheField inTheField = !everyLaw ? InTheField.AS_CALIBRATED : InTheField.of(
+                innings.getOvers().size() - workload.oversBeforeLatestBreak(innings.getOvers().size()),
+                innings.getMatchType().isMultiDay() ? InTheField.SESSION_OVERS : innings.getMaxOvers(),
+                homeTeamId.isPresent() && innings.getBattingTeam().id() == homeTeamId.getAsLong());
         PartOver state = start;
         while (true) {
             PartOver current = state;
@@ -569,7 +575,8 @@ public class InningsCalculator {
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw, knockRisk));
+                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw, knockRisk,
+                    inTheField));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

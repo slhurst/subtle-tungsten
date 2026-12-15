@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -49,6 +50,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFitness;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFielding;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFumble;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedGround;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedInnings;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
@@ -90,11 +92,18 @@ import java.util.stream.Stream;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_RETIREMENTS},
-     * {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the
-     * only versions read: a match saved in any other is refused.
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_FUMBLES},
+     * {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and
+     * {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is refused.
      */
-    public static final int FORMAT_VERSION = 19;
+    public static final int FORMAT_VERSION = 20;
+
+    /**
+     * The version before fielders misfielded and threw overthrows, whose balls are read as having no fumble, as none
+     * then had. It and every older version have ball rows without the fumble. Its match rows are the current
+     * version's.
+     */
+    static final int WITHOUT_FUMBLES = 19;
 
     /**
      * The version before batters could retire hurt and be replaced, whose balls are read as hurting nobody and whose
@@ -176,6 +185,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_FUMBLES -> JSON.readValue(stored.json(), MatchRow.class);
             case WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY, WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
@@ -187,12 +197,12 @@ public final class MatchMapper {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
             boolean old = stored.formatVersion() < FORMAT_VERSION;
-            InningsRow innings = old ? JSON.treeToValue(unhurt(JSON.readTree(storedInnings.json()), "partOver"),
+            InningsRow innings = old ? JSON.treeToValue(filled(JSON.readTree(storedInnings.json()), "partOver"),
                     InningsRow.class) : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
                 checkIndex("Over", over.index(), overs.size());
-                overs.add(old ? JSON.treeToValue(unhurt(JSON.readTree(over.json()), null), SavedOver.class)
+                overs.add(old ? JSON.treeToValue(filled(JSON.readTree(over.json()), null), SavedOver.class)
                         : JSON.readValue(over.json(), SavedOver.class));
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
@@ -205,17 +215,22 @@ public final class MatchMapper {
     }
 
     /**
-     * Gives each ball of a row saved before batters retired hurt the retirement it lacks, which is none.
+     * Gives each ball of a row saved in an older version what it lacks: a retirement, if it was saved before batters
+     * retired hurt, and a fumble, if before fielders fumbled, each of which is none.
      *
      * @param within the field holding the balls' over, or {@code null} if the row is the over
      * @return the row, as the current version would have written it
      */
-    private static JsonNode unhurt(JsonNode row, String within) {
+    private static JsonNode filled(JsonNode row, String within) {
         JsonNode over = within == null ? row : row.get(within);
         if (over != null && over.get("balls") instanceof ArrayNode balls) {
             balls.forEach(ball -> {
-                if (ball instanceof ObjectNode saved && !saved.has("retired")) {
-                    saved.putNull("retired");
+                if (ball instanceof ObjectNode saved) {
+                    for (String lacking : List.of("retired", "fumble")) {
+                        if (!saved.has(lacking)) {
+                            saved.putNull(lacking);
+                        }
+                    }
                 }
             });
         }
@@ -493,7 +508,9 @@ public final class MatchMapper {
                 missed == null ? null : new SavedMissedChance(missed.type(), name(missed.fielder())),
                 saved(ball.appeal()), saved(ball.trajectory()), saved(ball.shot()),
                 ball.retired() == null ? null
-                        : new SavedRetired(ball.retired().injury(), name(ball.retired().replacement())));
+                        : new SavedRetired(ball.retired().injury(), name(ball.retired().replacement())),
+                ball.fumble() == null ? null
+                        : new SavedFumble(ball.fumble().kind(), name(ball.fumble().fielder()), ball.fumble().runs()));
     }
 
     private static SavedShot saved(Shot shot) {
@@ -623,7 +640,9 @@ public final class MatchMapper {
                     missed == null ? null : new MissedChance(missed.type(), bowling.player(missed.fielder())),
                     appeal(ball.appeal(), bowling), trajectory(ball.trajectory()), shot(ball.shot()),
                     ball.retired() == null ? null : new RetiredHurt(ball.retired().injury(),
-                            batting.player(ball.retired().replacement())));
+                            batting.player(ball.retired().replacement())),
+                    ball.fumble() == null ? null : new Fumble(ball.fumble().kind(),
+                            bowling.player(ball.fumble().fielder()), ball.fumble().runs()));
         }).collect(ImmutableList.toImmutableList());
     }
 

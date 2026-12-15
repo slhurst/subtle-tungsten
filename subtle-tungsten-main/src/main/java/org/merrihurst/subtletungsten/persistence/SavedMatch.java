@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.persistence;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -280,10 +281,18 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param retired {@code null} unless the ball hurt the batter, who retired
+     * @param fumble  {@code null} unless a fielder's error gave away some of its runs
      */
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
                             String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
-                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired) {
+                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble) {
+    }
+
+    public record SavedFumble(Fumble.Kind kind, String fielder, int runs) {
+        public SavedFumble {
+            Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(fielder, "fielder");
+        }
     }
 
     /**

@@ -1,8 +1,13 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
+import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -83,8 +88,14 @@ final class TieBreaker {
         innings.setMaxOvers(1);
         innings.setRunsToWin(runsToWin);
         Captain captain = new RulebookCaptain();
-        InningsCalculator calculator = new InningsCalculator(new OverCalculator(new DesBallCalculator(random.nextInt()),
-                Fielding.seeded(new java.util.SplittableRandom(random.nextLong()))));
+        DesBallCalculator balls = new DesBallCalculator(random.nextInt());
+        long fieldingSeed = random.nextLong();
+        // Fumbles come from a stream derived from fielding's seed rather than another draw, so the super over and the
+        // bowl-out draw what they did before fielders fumbled
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(balls,
+                Fielding.seeded(new java.util.SplittableRandom(fieldingSeed)), Umpiring.perfect(),
+                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(),
+                Fumbling.seeded(new java.util.SplittableRandom(fieldingSeed).split())));
         captain.instructBatters(innings);
         calculator.calculateNextOver(innings, bowlers(bowling).getFirst(), InningsCalculator.Captains.both(captain),
                 PitchAttributes.MIDWAY, Workload.NONE, weather);

@@ -74,7 +74,10 @@ class WomensCalibrationTest {
     @Test
     void everyFormatIsOnTargetInDetail() throws ExecutionException, InterruptedException {
         for (MatchType matchType : List.of(MatchType.FOUR_DAY, MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)) {
-            assertOnTarget(inningsSimulator.detailedAnalysis(300, matchType, bowling, batting, Category.WOMEN)
+            // A four-day innings' total varies so much that 300 of them can land several runs either side of the
+            // mean, which sits only a few runs inside its target, so it takes twice as many to judge
+            int innings = matchType.isMultiDay() ? 600 : 300;
+            assertOnTarget(inningsSimulator.detailedAnalysis(innings, matchType, bowling, batting, Category.WOMEN)
                     .report());
         }
     }

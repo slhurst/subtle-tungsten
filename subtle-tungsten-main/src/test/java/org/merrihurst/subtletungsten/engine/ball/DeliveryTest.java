@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -34,7 +35,7 @@ class DeliveryTest {
                         BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
                         FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null,
                         Landing.NEUTRAL, FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE,
-                        Category.MEN, 0, Farming.NONE, false),
+                        Category.MEN, 0, Farming.NONE, false, KeeperStance.USUAL),
                 Delivery.of(BOWLER, BATTER, MatchType.TEST));
     }
 
@@ -55,11 +56,11 @@ class DeliveryTest {
                 .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER).withLanding(landing)
                 .withField(field).withTowards(Zone.COVER).withGround(ground).withReading(FieldReading.TAKE_ON)
                 .withCategory(Category.WOMEN).withArm(3.5).withFarming(Farming.REFUSE_SINGLES)
-                .withFreeHit(true);
+                .withFreeHit(true).withKeeperStance(KeeperStance.UP);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing,
                 field, Zone.COVER, ground, FieldReading.TAKE_ON, Category.WOMEN, 3.5,
-                Farming.REFUSE_SINGLES, true),
+                Farming.REFUSE_SINGLES, true, KeeperStance.UP),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }
@@ -80,6 +81,20 @@ class DeliveryTest {
         assertThrows(NullPointerException.class, () -> ball.withLanding(null));
         assertThrows(NullPointerException.class, () -> ball.withField(null));
         assertThrows(NullPointerException.class, () -> ball.withFarming(null));
+        assertThrows(NullPointerException.class, () -> ball.withKeeperStance(null));
         assertThrows(NullPointerException.class, () -> FieldEffect.of(null));
+    }
+
+    @Test
+    void aKeeperUpToPaceLetsMoreByesThrough() {
+        Player seamer = Players.named("Seamer").bowling(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM).build();
+        Player spinner = Players.named("Spinner").bowling(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).build();
+        Delivery ball = Delivery.of(seamer, BATTER, MatchType.TEST).withKeeping(80);
+
+        assertEquals(80, ball.keepingForByes());
+        assertEquals(80, ball.withKeeperStance(KeeperStance.BACK).keepingForByes());
+        assertEquals(80 - Delivery.STANDING_UP_BYES, ball.withKeeperStance(KeeperStance.UP).keepingForByes());
+        assertEquals(80, Delivery.of(spinner, BATTER, MatchType.TEST).withKeeping(80)
+                .withKeeperStance(KeeperStance.UP).keepingForByes());
     }
 }
