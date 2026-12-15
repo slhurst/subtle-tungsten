@@ -184,6 +184,7 @@ class AfterInningsPageTest {
         Map<String, Object> model = resultPage(match(MatchType.TWENTY_OVER,
                 twenty(you, them, 120, 10), twenty(them, you, 121, 3)));
         assertEquals(false, model.get("won"));
+        assertTrue(model.get("headline").toString().endsWith("."), "a defeat isn't cheered");
         assertEquals("Your side was beaten.", model.get("detail"));
     }
 

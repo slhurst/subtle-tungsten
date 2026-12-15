@@ -59,7 +59,10 @@ class CareerPagesTest {
                 "/career/scorecard?fixtureId=1"}) {
             assertTrue(get(page).contains("Start a career"), page);
         }
-        assertTrue(get("/career/new").contains("An unknown manager"));
+        String picker = get("/career/new");
+        assertTrue(picker.contains("An unknown manager"));
+        assertTrue(picker.contains("data-about=\"A first-class county in the") && picker.contains("It plays at "),
+                "each club says what it's like");
         assertTrue(get("/career/new?seed=42").contains("value=\"42\""), "the picker is for the seed asked about");
         assertEquals(400, post("/career/new", "name=&club=unknown&seed=1").statusCode());
         assertEquals(400, post("/career/new", "name=Sam&club=999&seed=1").statusCode());
@@ -72,9 +75,12 @@ class CareerPagesTest {
         assertEquals(200, started.statusCode(), started.body());
         String withCareer = get("/");
         assertTrue(withCareer.contains("href=\"/resume\"") && withCareer.contains("Kent · Pre-season"), withCareer);
+        assertTrue(withCareer.contains("Your career") && !withCareer.contains("href=\"/career/menu\"")
+                && withCareer.contains("href=\"/career/new\""), "the career has one card, which can start another");
         assertTrue(get("/resume").contains("You are the new manager of"), "Resume carries on with the career");
         assertTrue(started.body().contains("Continue"), started.body());
         assertTrue(started.body().contains("You are the new manager of"));
+        assertTrue(started.body().contains("id=\"firstSteps\""), "the first pre-season explains the career");
         assertTrue(started.body().contains("Not started"), "no place in the table before a match is played");
         assertFalse(started.body().contains("Resign"), "resigning is on the board's page, not the hub");
 
@@ -154,6 +160,7 @@ class CareerPagesTest {
         get("/");
         post("/career/new", "name=Sam&club=18&seed=7");
         String next = post("/career/continue", "").body();
+        assertFalse(next.contains("id=\"firstSteps\""), "once the season starts the help is gone");
         String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
         HttpResponse<String> played = post("/career/play", "fixtureId=" + id);
         assertEquals(200, played.statusCode(), played.body());

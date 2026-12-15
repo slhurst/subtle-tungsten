@@ -100,7 +100,9 @@ final class AfterInningsPage {
             return new Result("It's a tie!", "The scores finished level.", null, teamScores, performers(scorecards));
         }
         boolean won = result.winner().equals(match.playerTeam());
-        return new Result(result.summary() + "!", won ? "Congratulations, your side won." : "Your side was beaten.",
+        // Only a win is cheered: an exclamation over the other side's margin read as if the user had won
+        return new Result(result.summary() + (won ? "!" : "."),
+                won ? "Congratulations, your side won." : "Your side was beaten.",
                 won, teamScores, performers(scorecards));
     }
 

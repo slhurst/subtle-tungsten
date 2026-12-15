@@ -172,7 +172,7 @@ public class CareerHubController {
                 String saveWarning, boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
                 Celebrations celebrate, LatestResults latest, boolean othersPending, HubDashboard.Glance glance,
-                String playedOn) {
+                String playedOn, boolean firstSteps) {
     }
 
     @GetMapping("/career")
@@ -204,7 +204,15 @@ public class CareerHubController {
                 MoneyAlerts.section(career), celebrations(career),
                 club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
-                club.isPresent() ? playedOn(career, club.getAsInt(), from) : null));
+                club.isPresent() ? playedOn(career, club.getAsInt(), from) : null,
+                club.isPresent() && firstSteps(career)));
+    }
+
+    /**
+     * @return whether it's the pre-season of the user's first season, when the hub explains what to do first
+     */
+    static boolean firstSteps(Career career) {
+        return career.week() == 0 && career.management().seasons().isEmpty();
     }
 
     /**
