@@ -82,9 +82,11 @@ public class CareerFinancesController {
 
     /**
      * What's due before next season, and the least the club expects to have in the bank on the way.
+     *
+     * @param chart the balance week by week, drawn, if there are weeks to come
      */
     record Upcoming(List<DueView> upcoming, boolean anyUpcoming, String lowBalance, String lowWhen, String headroom,
-                    boolean breach) implements PageModel.Part {
+                    boolean breach, BalanceChart chart) implements PageModel.Part {
     }
 
     /**
@@ -168,8 +170,9 @@ public class CareerFinancesController {
         }
         return report.lowPoint().map(low -> new Upcoming(rows, true, CareerMoney.pounds(low.balance()),
                         when(low.week()), CareerMoney.pounds(low.balance() + report.overdraft()),
-                        low.balance() < -report.overdraft()))
-                .orElseGet(() -> new Upcoming(rows, false, "", "", "", false));
+                        low.balance() < -report.overdraft(),
+                        weeks.isEmpty() ? null : BalanceChart.of(weeks, report.overdraft())))
+                .orElseGet(() -> new Upcoming(rows, false, "", "", "", false, null));
     }
 
     private static DueView due(List<CashForecast.Week> weeks, long overdraft) {

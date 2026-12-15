@@ -223,6 +223,7 @@ class MatchFlowIntegrationTest {
         assertTrue(innings.body().contains("<span id=\"rpo\" class=\"hidden\">")
                 && innings.body().contains("<span id=\"requiredRpo\" class=\"hidden\">"),
                 "a first innings has no rate before a ball, and nothing required");
+        assertFalse(innings.body().contains("careerContext"), "a match outside a career has no career to describe");
         List<String> bowlers = bowlerNames(innings.body());
         assertTrue(bowlers.size() >= 2, "innings page should list the bowling side");
         assertTrue(innings.body().contains("<span class=\"bowler-type\">Right-arm fast-medium</span>"),
