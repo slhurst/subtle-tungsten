@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.FieldControls;
+import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -51,7 +52,8 @@ final class FieldOptions {
                         .map(p -> new FieldControls.Spot(p.name(), p.label(), FieldViews.bearing(p.angle(), hand),
                                 FieldViews.reach(p), p.isLegSide(), p.isBehindSquareOnLegSide(), p.isOutsideCircle()))
                         .toList(),
-                new FieldControls.Limits(FieldRestrictions.maxOutsideCircle(type, innings.phase()),
+                new FieldControls.Limits(FieldRestrictions.maxOutsideCircle(type, innings.phase(),
+                        OverRate.behind(innings)),
                         type.isMultiDay() ? Field.SIZE : FieldRestrictions.MAX_LEG_SIDE,
                         FieldRestrictions.MAX_BEHIND_SQUARE_ON_LEG_SIDE));
     }

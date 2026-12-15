@@ -262,7 +262,7 @@ class CareerMapperTest {
                 List.of(new InningsScore.Batting(1, "A Batter", 102, 150, true)),
                 List.of(new InningsScore.Bowling(2, "A Bowler", 120, 60, 4)));
         FixtureResult result = new FixtureResult(9, Outcome.DRAW, new SideScore(245, 6, 300), SideScore.NONE,
-                List.of(), "Match drawn", 4, List.of(innings));
+                List.of(), "Match drawn", 4, List.of(innings), 3, 0);
         assertEquals(result, CareerMapper.decode(CareerMapper.encode(2027, 3, result)));
     }
 
@@ -275,6 +275,9 @@ class CareerMapperTest {
         FixtureResult read = CareerMapper.decode(new StoredResult(9, 2027, 3, 1, old));
         assertEquals(List.of(), read.innings());
         assertEquals("Kent won by 50 runs", read.summary());
+        // Nor were over rates
+        assertEquals(0, read.homeOversShort());
+        assertEquals(0, read.awayOversShort());
     }
 
     @Test

@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.BallChanges;
+import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -169,6 +170,25 @@ class CommentatorTest {
         List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
         assertEquals(List.of(Commentator.ballChanged(change)), callouts(lines.getLast(), Kind.BALL_CHANGE));
         assertEquals(1, lines.stream().filter(line -> !callouts(line, Kind.BALL_CHANGE).isEmpty()).count());
+    }
+
+    @Test
+    void fallingBehindTheOverRateIsCalledOutOnceOnTheFirstBallItCosts() {
+        Innings innings = new Innings(africa, england, _ -> false, MatchType.TWENTY_OVER);
+        for (int over = 0; over < 20; over++) {
+            bowl(innings, runs(6), runs(6), runs(6), runs(6), runs(6), runs(6));
+        }
+        int first = 0;
+        while (!OverRate.behind(MatchType.TWENTY_OVER, 20, innings.getOvers().subList(0, first))) {
+            first++;
+        }
+        List<CommentaryLine> lines = Commentator.commentary(
+                new Match(1, ImmutableList.of(innings), england, africa, MatchType.TWENTY_OVER));
+        List<Integer> calledOut = IntStream.range(0, lines.size())
+                .filter(i -> !callouts(lines.get(i), Kind.OVER_RATE).isEmpty()).boxed().toList();
+        assertEquals(List.of(first * 6), calledOut);
+        assertEquals(List.of("Behind the over rate: Africa may have only 4 fielders outside the circle from now on"),
+                callouts(lines.get(first * 6), Kind.OVER_RATE));
     }
 
     @Test

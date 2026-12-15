@@ -6,12 +6,14 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.FreeHit;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -19,6 +21,7 @@ import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
@@ -249,6 +252,13 @@ final class Commentator {
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
             }
+            if (i == 0 && fellBehind(number)) {
+                int outside = FieldRestrictions.maxOutsideCircle(matchType,
+                        InningsPhase.of(matchType, innings.getMaxOvers(), number - 1), true);
+                callouts.addFirst(new Callout(Kind.OVER_RATE, "Behind the over rate: "
+                        + innings.getBowlingTeam().name() + " may have only " + outside
+                        + " fielders outside the circle from now on"));
+            }
             // A no-ball that ends an over has ended the innings, so there's no free hit to come
             boolean last = finished && i == balls.size() - 1;
             if (ball.extra() == Extra.NO_BALL && !last && FreeHit.isNext(matchType, balls.subList(0, i + 1))) {
@@ -268,6 +278,17 @@ final class Commentator {
             }
             lines.add(new CommentaryLine(number, i + 1, label, text, List.copyOf(callouts)));
         }
+    }
+
+    /**
+     * @param over which over of the innings, counting from 1
+     * @return whether the fielding side fell behind the over rate before it, having kept up until the over before
+     */
+    private boolean fellBehind(int over) {
+        List<Over> overs = innings.getOvers();
+        int maxOvers = innings.getMaxOvers();
+        return over >= 2 && OverRate.behind(matchType, maxOvers, overs.subList(0, over - 1))
+                && !OverRate.behind(matchType, maxOvers, overs.subList(0, over - 2));
     }
 
     /**

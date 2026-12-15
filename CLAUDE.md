@@ -111,9 +111,10 @@ ball calculator profiles.
   - The ground (`GroundEffect`) draws nothing, and the reference ground (`GroundEffect.NEUTRAL`) changes nothing. The
     simulator's detailed mode draws each innings' boundary, shape and all, from a generator split off the form's
     last. A round rope's distances are exact (`Boundary.circular`), so a round ground plays as a single distance did.
-  - Free hits (`model.FreeHit`) draw nothing, and a change of ball (`BallChanges`) is drawn from a generator seeded
-    from the over it follows, so it's never saved and the whole innings always finds the same changes. The
-    simulator's neutral mode plays without either (`InningsCalculator.asCalibrated`).
+  - Free hits (`model.FreeHit`) and over rates (`OverRate`, the only measure of time in minutes) draw nothing, and a
+    change of ball (`BallChanges`) is drawn from a generator seeded from the over it follows, so it's never saved
+    and the whole innings always finds the same changes. The simulator's neutral mode plays without any of them
+    (`InningsCalculator.asCalibrated`).
   - Whether a ball hurts the batter, who retires hurt, comes from `Knocks`, with a generator of its own: split off the
     form's last in a fixture. Only a career's matches have a chance of a knock (`MatchFitness.knockRisk`), and with
     none nothing is drawn.

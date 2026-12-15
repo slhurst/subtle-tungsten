@@ -15,6 +15,11 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -69,7 +74,8 @@ public class InningsCalculator {
     private final Category category;
 
     /**
-     * Whether free hits are given and balls changed, which the simulator's neutral mode plays without.
+     * Whether free hits are given, balls changed and slow over rates penalised, which the simulator's neutral mode
+     * plays without.
      */
     private final boolean everyLaw;
 
@@ -184,7 +190,8 @@ public class InningsCalculator {
 
     /**
      * @return a calculator that plays as the engine was calibrated, without the laws that came later: no free hits
-     * after a no-ball (see {@code FreeHit}) and no ball ever changed (see {@link BallChanges}). It's for the
+     * after a no-ball (see {@code FreeHit}), no ball ever changed (see {@link BallChanges}) and no fielder brought
+     * in for a slow over rate (see {@link OverRate}). It's for the
      * simulator's neutral mode, whose seeded results are pinned. Without it, every law is played
      */
     public InningsCalculator asCalibrated() {
@@ -536,12 +543,17 @@ public class InningsCalculator {
         // Only a finished over can change the ball, so it's the same for the whole of this one
         int age = captains.bowling().takeNewBall(innings).age();
         int ballAge = everyLaw ? BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), age) : age;
+        boolean behindTheRate = everyLaw && OverRate.behind(innings);
         PartOver state = start;
         while (true) {
             PartOver current = state;
             // Not when an over resumes after a review that kept the batter in, so that a review can't change the field
-            if (fieldsFor != null && (current.balls().isEmpty() || current.balls().getLast().wicket())) {
+            boolean fieldSet = current.balls().isEmpty() || current.balls().getLast().wicket();
+            if (fieldsFor != null && fieldSet) {
                 captains.bowling().setField(innings, current, fieldsFor);
+            }
+            if (behindTheRate && fieldSet) {
+                bringOneIn(innings, current);
             }
             int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
@@ -583,6 +595,22 @@ public class InningsCalculator {
                 }
             }
         }
+    }
+
+    /**
+     * Brings a fielder in from the deep if the field the over is to be bowled to has more out there than a side behind
+     * the over rate may have, whoever set it. It's set as the field, so that it's the one shown and the one
+     * commentated on.
+     */
+    private static void bringOneIn(Innings innings, PartOver current) {
+        Field field = innings.fieldFor(current);
+        if (field.count(Position::isOutsideCircle)
+                <= FieldRestrictions.maxOutsideCircle(innings.getMatchType(), innings.phase(), true)) {
+            return;
+        }
+        FieldPreset preset = innings.fieldAt(innings.ballsBowled(current)).map(FieldSetting::preset)
+                .orElse(FieldPreset.STANDARD);
+        innings.setField(new FieldSetting(OverRate.broughtIn(field), preset, true), current);
     }
 
     private static OverOutcome rejected(String reason) {

@@ -73,8 +73,8 @@ final class Weekly {
         this.simulator = simulator;
         this.choices = choices;
         this.money = new WeeklyMoney(repository, simulator, observer);
-        this.steps = List.of(new WeeklyPitches(), new ResultsNews(), money, cup, new WeeklyBoards(),
-                new WeeklyStadiums());
+        this.steps = List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), money, cup,
+                new WeeklyBoards(), new WeeklyStadiums());
     }
 
     /**

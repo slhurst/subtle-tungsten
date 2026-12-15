@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
@@ -460,6 +461,10 @@ public class MatchService {
         if (!preset.suits(innings.getMatchType(), phase, style)) {
             return new Reply.Refused("The " + preset.label() + " field doesn't suit " + bowler.name() + " now");
         }
+        // A side behind the over rate has the preset with a fielder brought in, as the engine would bring one in
+        if (FieldRestrictions.check(field, innings.getMatchType(), phase, OverRate.behind(innings)).isPresent()) {
+            return setFieldFor(match, innings, bowler, new FieldSetting(OverRate.broughtIn(field), preset, true));
+        }
         return setFieldFor(match, innings, bowler, new FieldSetting(field, preset));
     }
 
@@ -472,7 +477,8 @@ public class MatchService {
         }
         Field field = new Field(positions);
         InningsPhase phase = innings.phase();
-        Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
+        Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase,
+                OverRate.behind(innings));
         if (broken.isPresent()) {
             return new Reply.Refused(broken.get());
         }

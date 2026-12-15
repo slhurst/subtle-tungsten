@@ -45,4 +45,16 @@ class FieldRestrictionsTest {
                 .orElseThrow().contains("circle"));
         assertTrue(FieldRestrictions.check(field, MatchType.FIFTY_OVER, InningsPhase.MIDDLE_OVERS).isEmpty());
     }
+
+    @Test
+    void aSideBehindTheOverRateHasOneFewerOutsideTheCircle() {
+        assertEquals(4, FieldRestrictions.maxOutsideCircle(MatchType.TWENTY_OVER, InningsPhase.DEATH_OVERS, true));
+        assertEquals(5, FieldRestrictions.maxOutsideCircle(MatchType.TWENTY_OVER, InningsPhase.DEATH_OVERS, false));
+        assertEquals(9, FieldRestrictions.maxOutsideCircle(MatchType.TEST, InningsPhase.NONE, true));
+        Field field = Field.of(FIRST_SLIP, POINT, COVER, MID_OFF, DEEP_POINT, LONG_OFF, LONG_ON, COW_CORNER,
+                DEEP_SQUARE_LEG);
+        assertTrue(FieldRestrictions.check(field, MatchType.TWENTY_OVER, InningsPhase.DEATH_OVERS).isEmpty());
+        assertEquals("No more than 4 fielders may be outside the circle now, as you're behind the over rate.",
+                FieldRestrictions.check(field, MatchType.TWENTY_OVER, InningsPhase.DEATH_OVERS, true).orElseThrow());
+    }
 }
