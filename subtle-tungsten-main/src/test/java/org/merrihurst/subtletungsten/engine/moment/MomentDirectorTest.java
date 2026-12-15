@@ -192,6 +192,9 @@ class MomentDirectorTest {
             Keyframe atBat = ballAt(script, CueKind.BAT);
             assertTrue(atBat.z() < STUMPS_Z - 1.22, "in front of the crease, not " + atBat.z());
             assertTrue(cue(script, CueKind.BAT).t() < cue(script, CueKind.STUMPS).t());
+            // What the page knows a ball that bowls the batter by (bowled in moments3d.js)
+            assertEquals("MISS", cue(script, CueKind.BAT).detail());
+            assertNull(cue(script, CueKind.STUMPS).actor());
         }
     }
 

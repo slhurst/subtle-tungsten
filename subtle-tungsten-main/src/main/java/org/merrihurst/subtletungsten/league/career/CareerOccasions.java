@@ -114,6 +114,11 @@ public class CareerOccasions implements Occasions {
      * says which fixture the match was, so it's found from what the match keeps: whose ground it was at and who
      * played. It's dressed as the fixture was, but with nothing riding on it, as what did can no longer be told, so
      * its moments weigh what they do at a plain ground.
+     * <p>
+     * It's a best guess, as the match doesn't keep its fixture's id: of two fixtures between the same clubs at the
+     * same ground, such as a cup tie and a league fixture, the later is taken, and a match of its own between them at
+     * that ground would be taken for the fixture. Either way only the dress could be wrong, and it would be that of
+     * the same clubs at the same ground.
      *
      * @return the occasion of a match that was one of this season's fixtures at a club's own ground, if the fixture has
      * its result and that ground is still as the match kept it; otherwise empty, as for a match at a neutral ground or
@@ -146,8 +151,10 @@ public class CareerOccasions implements Occasions {
         boolean opposition = sides.contains(match.opposingTeam().name());
         boolean users = career.userClub().isPresent() && (career.userClub().getAsInt() == fixture.homeClubId()
                 || career.userClub().getAsInt() == fixture.awayClubId());
-        return !match.playerTeam().name().equals(match.opposingTeam().name())
-                && (player && opposition || (player || opposition) && users);
+        boolean bothNamed = player && opposition;
+        boolean oneNamedAndTheOtherTheUsers = (player || opposition) && users;
+        boolean twoSides = !match.playerTeam().name().equals(match.opposingTeam().name());
+        return twoSides && (bothNamed || oneNamedAndTheOtherTheUsers);
     }
 
     private Occasion of(Career career, Fixture fixture, Match match) {

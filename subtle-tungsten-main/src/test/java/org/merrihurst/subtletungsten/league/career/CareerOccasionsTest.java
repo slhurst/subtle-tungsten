@@ -168,15 +168,7 @@ class CareerOccasionsTest {
     void aFixtureLookedBackOnAfterItsWeekIsStillAtItsGroundInItsColoursWithNothingRidingOnIt() {
         Played played = playFirst(weekOne);
         Occasion live = occasions.of(played.career(), played.match()).orElseThrow();
-        assertEquals(Optional.empty(), occasions.played(played.career(), played.match()), "not until it has its result");
-        Career later = weekOne;
-        for (int i = 0; i < 10 && !finished(later, played.fixture()); i++) {
-            for (Fixture own : Worlds.ENGINE.own(later)) {
-                later = Worlds.ENGINE.simulateOwn(later, own.id());
-            }
-            later = Worlds.ENGINE.advance(later, _ -> Optional.empty()).career();
-        }
-        assertTrue(finished(later, played.fixture()));
+        Career later = afterItsWeek(played.fixture());
         assertEquals(Optional.empty(), occasions.of(later, played.match()), "the career no longer knows the match");
 
         Occasion after = occasions.played(later, played.match()).orElseThrow();
@@ -189,6 +181,18 @@ class CareerOccasionsTest {
         assertEquals(Stakes.NONE, after.stakes());
         careers.start(client, later);
         assertEquals(after, occasions.of(client, played.match()));
+    }
+
+    @Test
+    void aFixtureIsNotLookedBackOnUntilItHasItsResult() {
+        Played played = playFirst(weekOne);
+        assertEquals(Optional.empty(), occasions.played(played.career(), played.match()));
+    }
+
+    @Test
+    void aMatchThatIsNotThePlayedFixtureIsNotDressedAsIt() {
+        Played played = playFirst(weekOne);
+        Career later = afterItsWeek(played.fixture());
 
         Match elsewhere = played.match().withGround(new MatchGround("Tamar Field", Boundary.round(61),
                 played.match().ground().homeTeamId()));
@@ -197,6 +201,19 @@ class CareerOccasionsTest {
                 Teams.numbered("Strangers", played.fixture().homeClubId(), "Stranger"),
                 Teams.numbered("Visitors", 2, "Visitor"), played.match().type()).withGround(played.match().ground());
         assertEquals(Optional.empty(), occasions.played(later, others), "a match between other sides");
+    }
+
+    /** The career once the fixture's week has been played, with the user's own fixtures played for them. */
+    private Career afterItsWeek(Fixture fixture) {
+        Career later = weekOne;
+        for (int i = 0; i < 10 && !finished(later, fixture); i++) {
+            for (Fixture own : Worlds.ENGINE.own(later)) {
+                later = Worlds.ENGINE.simulateOwn(later, own.id());
+            }
+            later = Worlds.ENGINE.advance(later, _ -> Optional.empty()).career();
+        }
+        assertTrue(finished(later, fixture));
+        return later;
     }
 
     private static boolean finished(Career career, Fixture fixture) {

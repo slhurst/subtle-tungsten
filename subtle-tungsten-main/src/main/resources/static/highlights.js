@@ -297,8 +297,10 @@ $(function () {
     $(document).on("keydown", function (e) {
         if (e.key === "Escape") {
             moments.leaveFullWindow();
-        } else if (running && !$(e.target).is("select, input, textarea") && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            // The arrows step through a reel as they do through anything else that plays
+        } else if (running && !$(e.target).is("select, input, textarea") && !e.ctrlKey && !e.metaKey && !e.altKey
+                && !(e.originalEvent && e.originalEvent.repeat)) {
+            // The arrows step through a reel as they do through anything else that plays, once for each press: a key
+            // held down doesn't run through the reel
             if (e.key === "ArrowRight") {
                 $("#momentSkip").trigger("click");
                 e.preventDefault();
