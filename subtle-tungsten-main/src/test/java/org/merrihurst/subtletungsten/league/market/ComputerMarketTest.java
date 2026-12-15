@@ -489,7 +489,7 @@ class ComputerMarketTest {
             assertTrue(end.deals().stream().anyMatch(d -> d.type() == DealType.RENEWAL));
             bills[i] = MarketBook.open(end.state(), 0).wageBill(1);
         }
-        assertTrue(bills[1] > 1.45 * bills[0], bills[1] + " against " + bills[0]);
+        assertTrue(bills[1] > (ComputerMarket.MOST_PREMIUM - 0.05) * bills[0], bills[1] + " against " + bills[0]);
     }
 
     @Test

@@ -768,7 +768,7 @@ towards a project, after the season's ground grading has been judged.
 **Wages.** What a player asks is the division's average wage, more for a better player and less for the young and the old.
 Past two and a half times the average, ability adds less and less, towards a limit of five and a half that nobody
 reaches, and each player asks up to 15% more or less than the going rate. So the best don't all ask one figure.
-A player under contract asks at least what he's paid now to move within his division or up one (`MarketBook.demand`),
+A player under contract asks at least what he's paid now to move within his division or up (`MarketBook.demand`),
 since nobody moves sideways for a pay cut: a club that pays above the going rate keeps its players from those that don't.
 
 **Haggling.** A player signs for a little less than they ask, down to somewhere between 88% and 98% of it, which they

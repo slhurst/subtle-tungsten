@@ -326,7 +326,7 @@ public final class MarketBook {
                 || club(clubId).division().tier() > club(contract.clubId()).division().tier()) {
             return going;
         }
-        // Nobody moves within a division, or up one, for less than he's paid: a club that pays above the going rate
+        // Nobody moves within a division, or up, for less than he's paid: a club that pays above the going rate
         // keeps its players from those that don't
         return new PersonalTerms(Math.max(going.annualWage(), contract.annualWage()), going.seasons(), going.fullTime());
     }
