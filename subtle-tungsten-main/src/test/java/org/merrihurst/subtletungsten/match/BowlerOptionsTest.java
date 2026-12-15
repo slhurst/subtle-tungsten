@@ -63,6 +63,7 @@ class BowlerOptionsTest {
         assertTrue(offered.suggested());
         assertEquals(controls.suggestedBowler(), offered.name());
         assertEquals("Yet to bowl", offered.figures());
+        assertEquals(50, offered.ability());
         assertEquals("4 overs left", offered.oversLeft());
         assertEquals("Fresh", offered.tiredness());
         assertEquals(0, offered.tirednessPercent());

@@ -544,7 +544,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     .nonStrikerAggression(nonStriker.aggression());
         }
         if (nextBowler != null) {
-            state.nextBowler(nextBowler.name()).nextBowlerType(nextBowler.bowlingAttributes().bowlingType());
+            state.nextBowler(nextBowler.name()).nextBowlerType(nextBowler.bowlingAttributes().bowlingType())
+                    .nextBowlerAbility(nextBowler.bowlingAttributes().overallRating());
         }
         if (defaultBowler != null) {
             state.defaultBowler(defaultBowler.name());
