@@ -8,10 +8,12 @@ import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -147,7 +149,7 @@ public class SquadController {
         if (elsewhere.isPresent()) {
             return elsewhere.get();
         }
-        Career career = visit.career().orElseThrow();
+        Career career = WomensSeason.forUser(visit.career().orElseThrow());
         SquadDesk.SquadView view = squad.squad(career);
         Clubs names = new Clubs(clubs, career);
         return PageModel.view("careerSquad", new SquadPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
@@ -220,7 +222,7 @@ public class SquadController {
         if (elsewhere.isPresent()) {
             return elsewhere.get();
         }
-        Career career = visit.career().orElseThrow();
+        Career career = WomensSeason.forUser(visit.career().orElseThrow());
         int me = career.userClub().orElseThrow();
         SquadDesk.SquadView view = squad.squad(career);
         SquadDesk.Row found = java.util.stream.Stream.concat(view.rows().stream(), view.lentOut().stream())
@@ -241,20 +243,22 @@ public class SquadController {
         // Shown by the button, so the user knows the cost before they let him go
         long severance = market.severance(career, id);
         return new Terms(asked.annualWage(), asked.seasons(), asked.fullTime(), loan.isPresent(),
-                loan.map(l -> new Loan(clubs.club(l.borrowingClubId()).name(), l.untilWeek(), l.recallable()))
+                loan.map(l -> new Loan(new Clubs(clubs, career).club(l.borrowingClubId()).name(), l.untilWeek(), l.recallable()))
                         .orElse(null),
                 loan.isEmpty(), CareerPages.pounds(severance),
-                severance > career.money().finances().get(me).balance(), lendTo(career, me),
+                severance > career.money().finances().get(ClubIds.clubOf(me)).balance(), lendTo(career, me),
                 PlayerPages.weeks(career));
     }
 
     private List<ClubChoice> lendTo(Career career, int me) {
         List<ClubChoice> choices = new ArrayList<>();
+        // A women's side is named as its club's women's side
+        Clubs names = new Clubs(clubs, career);
         career.competition().divisions().entrySet().stream().filter(e -> e.getKey() != me)
                 .sorted(Comparator.comparing((Map.Entry<Integer, Division> e) -> e.getValue())
-                        .thenComparing(e -> clubs.club(e.getKey()).name()))
+                        .thenComparing(e -> names.club(e.getKey()).name()))
                 .forEach(e -> choices.add(new ClubChoice(e.getKey(),
-                        clubs.club(e.getKey()).name() + " (" + e.getValue().label() + ")")));
+                        names.club(e.getKey()).name() + " (" + e.getValue().label() + ")")));
         return choices;
     }
 

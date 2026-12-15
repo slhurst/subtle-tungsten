@@ -483,11 +483,12 @@ class MatchSetupTest extends MatchFixture {
         UUID token = UUID.randomUUID();
 
         Match made = setup.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL, Category.WOMEN);
         Match again = setup.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL, Category.WOMEN);
 
         assertEquals(made.id(), again.id());
+        assertEquals(Category.WOMEN, made.category());
         assertEquals(Toss.Coin.HEADS, setup.toss(client, made.id(), Toss.Coin.HEADS).toss().landed());
         assertTrue(matchRepository.fixedCoin(client, made.id()).isEmpty(), "the coin is only fixed until it's tossed");
     }

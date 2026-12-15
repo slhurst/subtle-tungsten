@@ -168,7 +168,9 @@ public class CareerTablesController {
     private static Division division(Career career, String asked) {
         if (asked == null) {
             OptionalInt mine = career.userClub();
-            return mine.isPresent() ? career.competition().divisions().get(mine.getAsInt()) : Division.ONE;
+            // The user's own division, in their side's game
+            return mine.isPresent() ? WomensSeason.forUser(career).competition().divisions().get(mine.getAsInt())
+                    : Division.ONE;
         }
         try {
             return Division.valueOf(asked);

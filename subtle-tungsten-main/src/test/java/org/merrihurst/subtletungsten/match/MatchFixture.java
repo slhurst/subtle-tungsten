@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.Position;
@@ -95,7 +96,7 @@ abstract class MatchFixture {
      */
     long leagueMatch(MatchFitness fitness) {
         long id = setup.createLeagueMatch(client, UUID.randomUUID(), you, them, MatchType.TEST, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, fitness, MatchGround.NEUTRAL).id();
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, fitness, MatchGround.NEUTRAL, Category.MEN).id();
         setup.toss(client, id, Toss.Coin.HEADS);
         return id;
     }

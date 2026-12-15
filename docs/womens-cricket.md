@@ -113,6 +113,25 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   after. Most of that came from a separate problem: maps by player id were copied with `Map.copyOf`, whose
   linear probing slowed to a crawl in some seasons once the women's ids (from 5,000,000) were in them with the men's.
   They're `HashMap`s now (`ById`), which took it to 3.1 s, and deciding the women ahead took it to 2.4 s.
+- **Stage 10 is built: the user can manage a women's side** (before stage 9, whose economy work was still open). A
+  career founded at, or a job taken with, a women's side has `Career.userClub()` as the side's id;
+  `userBusiness()` is its club, whose money, tickets, sponsors, stadium, staff and groundstaff the user runs as before,
+  and `userCategory()` is whose game it is. The cricket pages (squad, selection, market, academy, fixtures, stats,
+  tables, the board) are seen through `WomensSeason.forUser`, the women's view, and `ClubService` writes their changes
+  back (`fromUser`). The user's own women's fixtures stop the week as the men's do, are played in the app as women's
+  matches (`MatchSetup.createLeagueMatch` takes the category), and the rest of the women's week is decided ahead
+  around them. The club's men's side is the computer's (`BusinessChoices`: the user's business, the computer's
+  selection). Every women's side has a computer manager (`WomensSides.managed`, `JobMarket.appoint`), boards set
+  women's sides targets, and the job market offers them (`WomensSeason.everySide`). The start page lists the women's
+  sides in the pyramid under their own heading. The cup page has the Men's/Women's tabs the tables page has; the
+  stats page shows the user's own game.
+  Departures from the plan:
+  - The women's money still isn't posted (stage 9), including a women's side's transfer fees and wages, so a
+    women's side's board judges its finances by the club's balance, reckons its income as the division's central
+    money, and expects crowds as the men's would be (`crowdRatio` 1).
+  - The women's cup isn't among a board's targets.
+  - The fixtures, honours and clubs pages have no category switch yet (a club's page is a side's, by its id), and the
+    hub has no line for the other side's latest result.
 
 ## Principles
 

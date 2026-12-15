@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
@@ -129,7 +130,7 @@ public class FinanceService {
 
     public static Report report(Career career) {
         int club = Edits.club(career);
-        ClubFinances finances = career.money().finances().get(club);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         Division division = career.competition().divisions().get(club);
         TierEconomics tier = TierEconomics.of(division);
         long wages = wageBill(career, club);
@@ -216,7 +217,7 @@ public class FinanceService {
      * The balance the club can expect when the season's weeks are played, before its merit payment.
      */
     static long forecast(Career career, int club) {
-        return forecast(career.money().finances().get(club).balance(), CashForecast.weeks(career, club));
+        return forecast(career.money().finances().get(ClubIds.clubOf(club)).balance(), CashForecast.weeks(career, club));
     }
 
     private static long forecast(long balance, List<CashForecast.Week> weeks) {
@@ -238,7 +239,7 @@ public class FinanceService {
 
     static Career repay(Career career, int index, long outstanding) {
         int club = Edits.club(career);
-        ClubFinances finances = career.money().finances().get(club);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         if (index < 0 || index >= finances.loans().size()) {
             throw new IllegalArgumentException("There's no such loan");
         }

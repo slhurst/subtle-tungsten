@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -74,7 +75,9 @@ public class CareerScorecardController {
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = visit.career().get();
+        // A women's fixture is the women's competition's
+        Career career = WomensSeason.isWomens(fixtureId) ? WomensSeason.view(visit.career().get())
+                : visit.career().get();
         Fixture fixture = career.competition().fixtures().stream().filter(f -> f.id() == fixtureId).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No fixture " + fixtureId));
         FixtureResult kept = career.competition().results().stream().filter(r -> r.fixtureId() == fixtureId)

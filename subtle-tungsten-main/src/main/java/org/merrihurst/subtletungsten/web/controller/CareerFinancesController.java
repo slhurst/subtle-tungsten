@@ -116,7 +116,7 @@ public class CareerFinancesController {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
-        if (career.userClub().isEmpty()) {
+        if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
         FinanceService.Report report = FinanceService.report(career);
@@ -140,7 +140,7 @@ public class CareerFinancesController {
                 CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.overdraft()),
                 CareerMoney.pounds(report.forecast()), report.forecast() < 0, CareerMoney.pounds(report.wageBill()),
                 report.wageBudget().map(b -> new Budget(CareerMoney.pounds(b), report.wageBill() > b)).orElse(null),
-                CareerMoney.ticketPrices(career, career.userClub().getAsInt()),
+                CareerMoney.ticketPrices(career, career.userBusiness().getAsInt()),
                 CareerMoney.pounds(report.borrowing()), CareerMoney.pounds(report.debt()), report.season(),
                 report.season() - 1, report.standing() == FinanceService.Standing.ADMINISTRATION,
                 report.standing() == FinanceService.Standing.DANGER,

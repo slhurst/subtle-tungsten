@@ -63,10 +63,10 @@ public final class CoachingStaff {
         Map<Integer, Division> divisions = career.competition().divisions();
         RandomGenerator random = Streams.of(career.seed(), Purpose.COACHES, season, WINTER_WEEK);
         Set<String> taken = taken(career);
-        CoachMarket.Winter winter = CoachMarket.winter(career.coaches(), divisions, career.userClubs(), season, taken,
+        CoachMarket.Winter winter = CoachMarket.winter(career.coaches(), divisions, businesses(career), season, taken,
                 random);
         CoachMarket.Filled filled = CoachMarket.fill(winter.coaches(), divisions, season + 1, taken, random);
-        OptionalInt user = career.userClub();
+        OptionalInt user = career.userBusiness();
         if (user.isPresent()) {
             int club = user.getAsInt();
             winter.retired().stream().filter(r -> r.clubId().equals(OptionalInt.of(club))).forEach(r ->
@@ -90,7 +90,7 @@ public final class CoachingStaff {
      *                                  won't come
      */
     public static Career hire(Career career, int clubId, int coachId, long wage, int seasons) {
-        ClubFinances finances = career.money().finances().get(clubId);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(clubId));
         if (finances.embargoed()) {
             throw new IllegalArgumentException("A club in administration can't take on staff");
         }
@@ -121,6 +121,13 @@ public final class CoachingStaff {
     public static long severance(Career career, int clubId, Coach coach) {
         return career.coaches().contract(clubId, coach.role())
                 .map(c -> CoachMarket.severance(c, career.season(), career.week())).orElse(0L);
+    }
+
+    /**
+     * @return the clubs whose staff the user hires: the club of the side they manage
+     */
+    static Set<Integer> businesses(Career career) {
+        return career.userBusiness().isPresent() ? Set.of(career.userBusiness().getAsInt()) : Set.of();
     }
 
     /**

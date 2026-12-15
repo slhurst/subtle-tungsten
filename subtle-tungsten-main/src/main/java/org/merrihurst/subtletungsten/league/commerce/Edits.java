@@ -21,7 +21,7 @@ final class Edits {
      * @throws IllegalStateException if they're out of work
      */
     static int club(Career career) {
-        return career.userClub().orElseThrow(() -> new IllegalStateException("You have no club to do that for"));
+        return career.userBusiness().orElseThrow(() -> new IllegalStateException("You have no club to do that for"));
     }
 
     static void edit(CareerRepository careers, UUID clientId, UnaryOperator<Career> change) {

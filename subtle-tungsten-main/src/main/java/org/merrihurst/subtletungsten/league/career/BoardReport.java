@@ -5,6 +5,8 @@ import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
@@ -36,7 +38,9 @@ public record BoardReport(int confidence, SeasonTargets targets, int position, i
     /**
      * @return the report on the club's manager, or empty if the club has none or no targets
      */
-    public static Optional<BoardReport> of(Career career, int clubId) {
+    public static Optional<BoardReport> of(Career whole, int clubId) {
+        // A women's side's board reads the women's tables
+        Career career = ClubIds.categoryOf(clubId) == Category.WOMEN ? WomensSeason.view(whole) : whole;
         Optional<Appointment> held = career.management().appointment(clubId);
         Optional<SeasonTargets> asked = career.management().targetsFor(clubId);
         Division division = career.competition().divisions().get(clubId);
@@ -47,7 +51,7 @@ public record BoardReport(int confidence, SeasonTargets targets, int position, i
         Standing standing = Tables.of(career, division).standingOf(clubId);
         int clubs = career.competition().members().get(division).size();
         long wages = MarketBook.open(career.market(), career.week()).wageBill(clubId);
-        long balance = career.money().finances().get(clubId).balance();
+        long balance = career.money().finances().get(ClubIds.clubOf(clubId)).balance();
         List<Double> fills = career.money().fills().getOrDefault(clubId, List.of());
         double crowd = fills.isEmpty() ? 1 : fills.stream().mapToDouble(Double::doubleValue).average().orElse(0.6) / 0.6;
         int cup = career.competition().cup().reached().getOrDefault(clubId, 0);

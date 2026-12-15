@@ -88,8 +88,11 @@ final class Weekly {
         // The market does its business before play, so it isn't one of the steps, which run after.
         Career career = WomensSeason.prepare(WeeklyMarket.business(start, week,
                 new Newcomers(start, repository, players), news, arrivals), repository, players);
-        List<DecidedFixture> womensDecided = career.decided().stream()
-                .filter(d -> WomensSeason.isWomens(d.result().fixtureId())).toList();
+        // The women's played ahead, and the user's own women's fixtures they've played or had simulated already
+        List<DecidedFixture> womensDecided = new ArrayList<>(career.decided().stream()
+                .filter(d -> WomensSeason.isWomens(d.result().fixtureId())).toList());
+        career.own().stream().filter(o -> o.result() != null && WomensSeason.isWomens(o.fixtureId()))
+                .forEach(o -> womensDecided.add(new DecidedFixture(o.result(), o.injured())));
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), week);
 
@@ -164,6 +167,8 @@ final class Weekly {
             career = step.apply(career, thisWeek);
         }
         career = WomensSeason.play(career, repository, simulator, choices, womensDecided);
+        // The user's own women's fixtures of the week are played now too
+        career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
     }
 

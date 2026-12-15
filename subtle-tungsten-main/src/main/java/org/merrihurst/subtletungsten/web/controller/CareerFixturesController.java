@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
@@ -101,7 +102,7 @@ public class CareerFixturesController {
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = visit.career().get();
+        Career career = WomensSeason.forUser(visit.career().get());
         Clubs names = new Clubs(clubs, career);
         OptionalInt mine = career.userClub();
         Map<Long, FixtureResult> results = new HashMap<>();

@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.career.BoardReport;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
@@ -18,6 +19,8 @@ import org.merrihurst.subtletungsten.league.career.Titles;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.history.History;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -194,7 +197,7 @@ public class CareerHistoryController {
 
     private static String prizes(Career career, int year) {
         OptionalInt club = userClub(career, year);
-        ClubFinances finances = club.isPresent() ? career.money().finances().get(club.getAsInt()) : null;
+        ClubFinances finances = club.isPresent() ? career.money().finances().get(ClubIds.clubOf(club.getAsInt())) : null;
         if (finances == null) {
             return null;
         }
@@ -337,7 +340,8 @@ public class CareerHistoryController {
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = found.get();
+        // A women's side's page is its game's: its division, honours and manager
+        Career career = ClubIds.categoryOf(id) == Category.WOMEN ? WomensSeason.view(found.get()) : found.get();
         if (!career.competition().divisions().containsKey(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No club " + id);
         }
@@ -348,14 +352,15 @@ public class CareerHistoryController {
             honour.champions().entrySet().stream().filter(e -> e.getValue() == id)
                     .forEach(e -> won.add(new NamedYear(honour.season() + ", " + e.getKey().label())));
             if (honour.cupWinner() == id) {
-                cupYears.add(new NamedYear(String.valueOf(honour.season())));
+                cupYears.add(new NamedYear((ClubIds.categoryOf(id) == Category.WOMEN ? "Women's Cup "
+                        : "Challenge Cup ") + honour.season()));
             }
         }
         Optional<History> history = career.world().history();
         Ground ground = names.ground(id);
         return PageModel.view("careerClub", new ClubPage(CareerPages.menu(CareerPages.Page.CLUBS, career),
                 names.club(id).name(), career.competition().divisions().get(id).label(), reputation(career, id),
-                Math.round(career.money().popularity().getOrDefault(id, Popularity.ORDINARY).score()),
+                Math.round(career.money().popularity().getOrDefault(ClubIds.clubOf(id), Popularity.ORDINARY).score()),
                 titles(career, id), cups(career, id),
                 career.management().appointment(id).map(a -> career.management().manager(a.managerId()).name())
                         .orElse("None"),

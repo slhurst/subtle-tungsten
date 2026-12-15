@@ -49,6 +49,8 @@ import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -134,6 +136,7 @@ final class Rollover {
         // played in, before their season ends
         Map<Integer, Coaching> womensCoaching = CoachingStaff.coaching(ended, ended.women().divisions());
         Career start = WomensSeason.end(ended, repository);
+        List<SeasonOutcome> womensOutcomes = womensOutcomes(ended, start);
         int season = start.season();
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
@@ -178,12 +181,18 @@ final class Rollover {
                         club == cup.winner(), cup.reached().getOrDefault(club, 0)));
             }
         }
+        outcomes.addAll(womensOutcomes);
         outcomes.sort(java.util.Comparator.comparingInt(SeasonOutcome::clubId));
-        JobUpdate update = JobMarket.endSeason(career.management(), outcomes, divisions,
+        // Every side's, men's and women's, as the job market has both
+        Map<Integer, Division> sides = new HashMap<>(divisions);
+        sides.putAll(start.women().divisions());
+        JobUpdate update = JobMarket.endSeason(career.management(), outcomes, sides,
                 Streams.of(career.seed(), Purpose.BOARD, season, 25));
         career = career.withManagement(update.state());
         WeeklyBoards.jobNews(career, clubs, update.events(), 24, news, arrivals);
-        career = career.withManagement(CareerCv.afterSeason(start, career.management(), outcomes));
+        // The user's season is judged in the division they played it in, which for a women's side has changed already
+        career = career.withManagement(CareerCv.afterSeason(start.withWomen(ended.women()), career.management(),
+                outcomes));
 
         SeasonReview review = SeasonReview.of(start, tables);
         // From here on the clubs are in the divisions they'll play in next season
@@ -219,6 +228,32 @@ final class Rollover {
         Rolled begun = begin(career);
         arrivals.add(new Decision.NewSeason(season + 1));
         return new Rolled(begun.career(), arrivals);
+    }
+
+    /**
+     * @param ended the career as the women's season ended
+     * @param start the career once it has been settled, with its honours
+     * @return how each women's side's season went, for its board
+     */
+    private static List<SeasonOutcome> womensOutcomes(Career ended, Career start) {
+        List<Honour> honours = start.women().competition().honours();
+        if (ended.women().divisions().isEmpty() || honours.isEmpty()) {
+            return List.of();
+        }
+        List<ClubMove> moves = honours.getLast().moves();
+        CupState cup = ended.women().competition().cup();
+        List<SeasonOutcome> outcomes = new ArrayList<>();
+        for (LeagueTable table : Tables.all(WomensSeason.view(ended), Category.WOMEN).values()) {
+            for (Standing standing : table.standings()) {
+                int side = standing.clubId();
+                outcomes.add(new SeasonOutcome(side, standing.position(), table.standings().size(),
+                        standing.position() == 1,
+                        moves.stream().anyMatch(m -> m.clubId() == side && m.reason() == ClubMove.Reason.PROMOTED),
+                        moves.stream().anyMatch(m -> m.clubId() == side && m.reason() == ClubMove.Reason.RELEGATED),
+                        side == cup.winner(), cup.reached().getOrDefault(side, 0)));
+            }
+        }
+        return outcomes;
     }
 
     /**
@@ -328,7 +363,7 @@ final class Rollover {
                         table.standings().size(), promoted.contains(club));
                 money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, prizes);
                 long won = prizes.stream().mapToLong(Cash::amount).sum();
-                if (won > 0 && career.userClub().equals(OptionalInt.of(club))) {
+                if (won > 0 && career.userBusiness().equals(OptionalInt.of(club))) {
                     news.add(new NewsItem(season, Weekly.SEASON_WEEKS, clubs.club(club).name() + " receive "
                             + PrizeMoney.pounds(won) + " in League prize money"));
                 }
@@ -394,7 +429,7 @@ final class Rollover {
             }
         }
         // The computer keeps the standard, so a club the user has left goes back to it
-        Set<Integer> userClubs = career.userClubs();
+        Set<Integer> userClubs = CoachingStaff.businesses(career);
         for (var entry : divisions.entrySet()) {
             if (!userClubs.contains(entry.getKey()) && staff.containsKey(entry.getKey())) {
                 staff.put(entry.getKey(), StaffBudget.standard(entry.getValue()));
@@ -605,11 +640,32 @@ final class Rollover {
             long gates = crowds * (price + tier.cateringPerHead());
             long members = FinanceEngine.memberships(clubs.support(clubId)).amount();
             outlooks.add(new ClubOutlook(clubId, division, book.wageBill(clubId),
-                    tier.centralMoney() + sponsors + gates + members, career.money().finances().get(clubId).balance()));
+                    tier.centralMoney() + sponsors + gates + members, career.money().finances().get(ClubIds.clubOf(clubId)).balance()));
         }
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
-        List<SeasonTargets> targets = Board.setTargets(outlooks);
+        List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks));
+        targets.addAll(womensTargets(career));
         return career.withManagement(JobMarket.withTargets(career.management(), targets));
+    }
+
+    /**
+     * The women's sides' boards' targets, ranked among the women's sides alone so that the men's are as they were.
+     * What a side takes in isn't counted apart from its club's until the women's money is, so a board reckons on its
+     * division's central money.
+     */
+    private static List<SeasonTargets> womensTargets(Career career) {
+        if (career.women().divisions().isEmpty()) {
+            return List.of();
+        }
+        MarketBook book = MarketBook.open(WomensSeason.view(career).market(), 0);
+        List<ClubOutlook> outlooks = new ArrayList<>();
+        career.women().divisions().forEach((side, division) -> {
+            ClubFinances finances = career.money().finances().get(ClubIds.clubOf(side));
+            outlooks.add(new ClubOutlook(side, division, book.wageBill(side), TierEconomics.of(division).centralMoney(),
+                    finances == null ? 0 : finances.balance()));
+        });
+        outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
+        return Board.setTargets(outlooks);
     }
 
     /**

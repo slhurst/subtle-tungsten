@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>The Cup · Subtle Tungsten</title>
+    <title>{{title}} · Subtle Tungsten</title>
     {{> partials/head}}
 </head>
 <body>
@@ -9,7 +9,10 @@
 <main class="container st-container st-career">
     {{> partials/careerNav}}
     <div class="vstack gap-4">
-        <h1 class="h4 mb-0">The Cup</h1>
+        <h1 class="h4 mb-0">{{title}}</h1>
+        {{#tabbed}}<ul class="nav nav-tabs" id="categories">
+            {{#categories}}<li class="nav-item"><a class="nav-link{{#selected}} active" aria-current="page{{/selected}}" href="{{href}}">{{label}}</a></li>{{/categories}}
+        </ul>{{/tabbed}}
         {{#rounds}}
         <section class="card">
             <div class="card-body p-4">
@@ -21,8 +24,9 @@
         </section>
         {{/rounds}}
         {{^anyRounds}}
-        <section class="card"><div class="card-body p-4"><p class="mb-0 text-body-secondary">The cup hasn't been drawn yet. The first round is in week 3.</p></div></section>
+        <section class="card"><div class="card-body p-4"><p class="mb-0 text-body-secondary">The cup hasn't been drawn yet.</p></div></section>
         {{/anyRounds}}
+        {{#anyPrizes}}
         <section class="card" id="cupPrizes">
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Prize money</h2>
@@ -35,6 +39,7 @@
                 <p class="small text-body-secondary mb-0">The two clubs also split each tie's gate.</p>
             </div>
         </section>
+        {{/anyPrizes}}
         {{#anyWinners}}
         <section class="card">
             <div class="card-body p-4">

@@ -5,14 +5,19 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
@@ -60,17 +65,22 @@ public class CareerCupController {
     /**
      * The cup's rounds, latest first, its past winners, latest first, and its prize money.
      */
-    record CupPage(CareerPages.Menu menu, List<RoundView> rounds, boolean anyRounds, List<WinnerView> winners,
-                boolean anyWinners, List<Prize> prizes) {
+    record CupPage(CareerPages.Menu menu, String title, List<CareerStatsController.Choice> categories,
+                   boolean tabbed, List<RoundView> rounds, boolean anyRounds, List<WinnerView> winners,
+                   boolean anyWinners, List<Prize> prizes, boolean anyPrizes) {
     }
 
     @GetMapping("/career/cup")
-    public ModelAndView cup(HttpServletRequest request, HttpServletResponse response) {
+    public ModelAndView cup(@RequestParam(name = "category", required = false) String asked,
+                            HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = visit.career().get();
+        Career whole = visit.career().get();
+        Category category = category(whole, asked);
+        // Each game has its cup, and the page opens on the user's
+        Career career = category == Category.WOMEN ? WomensSeason.view(whole) : whole;
         Clubs names = new Clubs(clubs, career);
         OptionalInt mine = career.userClub();
         Map<Long, FixtureResult> results = new HashMap<>();
@@ -84,10 +94,35 @@ public class CareerCupController {
         List<WinnerView> winners = career.competition().honours().stream()
                 .filter(h -> h.cupWinner() != 0)
                 .map(h -> new WinnerView(h.season(), names.club(h.cupWinner()).name())).toList().reversed();
-        return PageModel.view("careerCup", new CupPage(CareerPages.menu(CareerPages.Page.CUP, career),
-                rounds.reversed(), !rounds.isEmpty(), winners, !winners.isEmpty(), Arrays.stream(CupRound.values())
+        List<CareerStatsController.Choice> categories = !whole.women().founded() ? List.of()
+                : Arrays.stream(Category.values()).map(c -> new CareerStatsController.Choice(
+                        "/career/cup?category=" + c.name(), title(c), c == category)).toList();
+        // The women's sides aren't paid prize money until the women's money is kept
+        List<Prize> prizes = category == Category.WOMEN ? List.of() : Arrays.stream(CupRound.values())
                 .map(r -> new Prize(r.label(), PrizeMoney.pounds(r.winnerPrize()),
                         r.loserPrize() == 0 ? null : PrizeMoney.pounds(r.loserPrize())))
-                .toList()));
+                .toList();
+        return PageModel.view("careerCup", new CupPage(CareerPages.menu(CareerPages.Page.CUP, whole),
+                title(category), categories, !categories.isEmpty(), rounds.reversed(), !rounds.isEmpty(), winners,
+                !winners.isEmpty(), prizes, !prizes.isEmpty()));
+    }
+
+    private static String title(Category category) {
+        return category == Category.WOMEN ? "The Women's Cup" : "The Challenge Cup";
+    }
+
+    private static Category category(Career career, String asked) {
+        if (asked == null) {
+            return career.women().founded() ? career.userCategory() : Category.MEN;
+        }
+        try {
+            Category category = Category.valueOf(asked);
+            if (category == Category.WOMEN && !career.women().founded()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The career has no women's sides yet");
+            }
+            return category;
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No category " + asked);
+        }
     }
 }

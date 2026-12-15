@@ -1,10 +1,12 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.commerce.FinanceService;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,17 +67,17 @@ final class MoneyAlerts {
 
     static List<Alert> alerts(Career career) {
         List<Alert> alerts = new ArrayList<>();
-        if (career.userClub().isEmpty()) {
+        if (career.userBusiness().isEmpty()) {
             return alerts;
         }
-        int club = career.userClub().getAsInt();
+        int club = career.userBusiness().getAsInt();
         long offers = career.money().commerce().offersFor(club).stream().map(o -> o.slot()).distinct().count();
         if (offers > 0) {
             alerts.add(new Alert(offers + (offers == 1 ? " sponsor slot has" : " sponsor slots have")
                     + " offers waiting. Carrying on settles them as the club's commercial staff see fit.",
                     "/career/sponsors", false));
         }
-        ClubFinances finances = career.money().finances().get(club);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         TierEconomics tier = TierEconomics.of(career.competition().divisions().get(club));
         FinanceService.Standing standing = FinanceService.standing(finances, tier);
         if (standing == FinanceService.Standing.ADMINISTRATION) {
@@ -91,7 +93,7 @@ final class MoneyAlerts {
                     + "administration before next season.",
                     "/career/finances", true));
         }
-        ClubPages.contractAlert(career).ifPresent(alerts::add);
+        ClubPages.contractAlert(WomensSeason.forUser(career)).ifPresent(alerts::add);
         return alerts;
     }
 }

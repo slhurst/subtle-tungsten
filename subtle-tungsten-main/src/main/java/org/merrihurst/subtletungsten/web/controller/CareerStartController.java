@@ -6,6 +6,8 @@ import org.merrihurst.subtletungsten.league.career.Beginnings;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -65,7 +67,7 @@ public class CareerStartController {
      *
      * @param hasCareer whether starting one would replace a career the client already has
      */
-    record StartPage(List<ClubOption> clubs, long seed, boolean hasCareer) {
+    record StartPage(List<ClubOption> clubs, List<ClubOption> womensSides, long seed, boolean hasCareer) {
     }
 
     /**
@@ -105,7 +107,17 @@ public class CareerStartController {
                 .sorted(Comparator.comparing(Club::name))
                 .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label(), about(c)))
                 .toList();
-        return PageModel.view("careerNew", new StartPage(options, seed, careers.career(clientId).isPresent()));
+        // The women's sides start where the static data has them, as their history isn't played yet
+        List<ClubOption> women = clubs.sides(Category.WOMEN).stream().filter(s -> s.startingDivision() != null)
+                .map(s -> {
+                    Club club = clubs.club(s.clubId());
+                    return new ClubOption(ClubIds.sideOf(s.clubId(), Category.WOMEN), club.name() + " Women",
+                            s.startingDivision().label(), about(club));
+                })
+                .sorted(Comparator.comparing(ClubOption::name))
+                .toList();
+        return PageModel.view("careerNew", new StartPage(options, women, seed,
+                careers.career(clientId).isPresent()));
     }
 
     /**
@@ -162,7 +174,14 @@ public class CareerStartController {
         }
         try {
             int id = Integer.parseInt(club);
-            clubs.club(id);
+            if (ClubIds.categoryOf(id) == Category.WOMEN) {
+                // Only a side in the women's pyramid can be managed
+                clubs.sides(Category.WOMEN).stream().filter(s -> s.startingDivision() != null
+                        && ClubIds.sideOf(s.clubId(), Category.WOMEN) == id).findFirst().orElseThrow(
+                                () -> new IllegalArgumentException("No side " + id));
+            } else {
+                clubs.club(id);
+            }
             return OptionalInt.of(id);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No club " + club);

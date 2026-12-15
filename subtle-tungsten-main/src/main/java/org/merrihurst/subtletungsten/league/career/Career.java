@@ -5,6 +5,8 @@ import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -108,7 +110,8 @@ public record Career(long seed, int season, int week, String userName, World wor
     }
 
     /**
-     * @return the club the user manages, or empty if they're out of work
+     * @return the side the user manages, or empty if they're out of work: a club's id for its men's side, or a women's
+     * side's ({@code ClubIds.sideOf})
      */
     public OptionalInt userClub() {
         return management.userAppointment().map(Appointment::clubId).map(OptionalInt::of)
@@ -116,7 +119,24 @@ public record Career(long seed, int season, int week, String userName, World wor
     }
 
     /**
-     * @return the clubs a person runs, which the computer's market leaves alone
+     * @return the club whose business the user runs (its tickets, sponsors, stadium, staff and money), which is the
+     * club of the side they manage, whichever side it is
+     */
+    public OptionalInt userBusiness() {
+        OptionalInt side = userClub();
+        return side.isPresent() ? OptionalInt.of(ClubIds.clubOf(side.getAsInt())) : side;
+    }
+
+    /**
+     * @return whose game the side the user manages plays, men's when they're out of work
+     */
+    public Category userCategory() {
+        OptionalInt side = userClub();
+        return side.isPresent() ? ClubIds.categoryOf(side.getAsInt()) : Category.MEN;
+    }
+
+    /**
+     * @return the sides a person runs, which the computer's market leaves alone
      */
     public java.util.Set<Integer> userClubs() {
         return userClub().isPresent() ? java.util.Set.of(userClub().getAsInt()) : java.util.Set.of();

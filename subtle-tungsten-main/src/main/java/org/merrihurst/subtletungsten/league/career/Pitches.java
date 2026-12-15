@@ -76,7 +76,7 @@ public final class Pitches {
 
     private static PitchRequest request(Career career, Fixture fixture, int club,
                                         Supplier<Map<Integer, List<Player>>> squads) {
-        OptionalInt user = career.userClub();
+        OptionalInt user = career.userBusiness();
         if (user.isPresent() && user.getAsInt() == club) {
             return career.groundstaff().requests().of(club, fixture.id(), fixture.format());
         }

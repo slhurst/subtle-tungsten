@@ -5,9 +5,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
+import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SavedFilter;
 import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.Verdict;
@@ -180,7 +182,7 @@ public class MarketController {
         if (elsewhere.isPresent()) {
             return elsewhere.get();
         }
-        Career career = visit.career().orElseThrow();
+        Career career = WomensSeason.forUser(visit.career().orElseThrow());
         if (clear != null) {
             // Back to a bare address, so that a refresh doesn't go on forgetting
             LastSearch.forget(request, response);
@@ -390,19 +392,21 @@ public class MarketController {
     }
 
     private List<Approach> approaches(Career career) {
+        Clubs sides = new Clubs(clubs, career);
         return market.bids(career).stream().map(b -> new Approach(b.bid().playerId(), b.player(),
-                clubs.club(b.bid().buyerClubId()).name(), CareerPages.pounds(b.bid().fee()),
+                sides.club(b.bid().buyerClubId()).name(), CareerPages.pounds(b.bid().fee()),
                 CareerPages.pounds(b.value()), b.bid().fee(), Math.round(b.bid().fee() * UserMarket.SUGGESTED_COUNTER / 100) * 100)).toList();
     }
 
     private List<LoanLine> loans(Career career) {
         int me = career.userClub().orElseThrow();
         Map<Integer, String> names = career.market().names();
+        Clubs sides = new Clubs(clubs, career);
         return market.loans(career).stream().map(l -> {
             boolean lent = l.parentClubId() == me;
             String player = names.getOrDefault(l.playerId(), "A player");
             return new LoanLine(l.playerId(), player, lent ? "Lent to" : "Borrowed from",
-                    clubs.club(lent ? l.borrowingClubId() : l.parentClubId()).name(), l.untilWeek(), l.wageShare(),
+                    sides.club(lent ? l.borrowingClubId() : l.parentClubId()).name(), l.untilWeek(), l.wageShare(),
                     l.recallable(), lent && l.recallable() && career.week() > l.fromWeek());
         }).toList();
     }
@@ -462,7 +466,7 @@ public class MarketController {
         if (elsewhere.isPresent()) {
             return elsewhere.get();
         }
-        Career career = visit.career().orElseThrow();
+        Career career = WomensSeason.forUser(visit.career().orElseThrow());
         UserMarket.Listing listing;
         try {
             listing = market.listing(career, id);

@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.CoachingStaff;
 import org.merrihurst.subtletungsten.league.coaches.CoachMarket;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Coach;
 import org.merrihurst.subtletungsten.model.league.CoachContract;
 import org.merrihurst.subtletungsten.model.league.CoachRole;
@@ -67,7 +68,7 @@ public class CoachService {
                     coaches.pool(role).stream().map(c -> new Candidate(c, CoachMarket.demand(c, division),
                             effect(role, c.skill(), division))).toList()));
         }
-        return new Report(List.copyOf(posts), career.money().finances().get(club).embargoed());
+        return new Report(List.copyOf(posts), career.money().finances().get(ClubIds.clubOf(club)).embargoed());
     }
 
     /**

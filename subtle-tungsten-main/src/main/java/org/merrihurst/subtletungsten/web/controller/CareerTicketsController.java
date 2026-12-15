@@ -66,7 +66,7 @@ public class CareerTicketsController {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
-        if (career.userClub().isEmpty()) {
+        if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
         TicketService.Report report = tickets.report(career);

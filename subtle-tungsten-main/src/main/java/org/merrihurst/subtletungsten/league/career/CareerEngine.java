@@ -25,6 +25,7 @@ import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -33,7 +34,9 @@ import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -112,9 +115,16 @@ public final class CareerEngine {
         return new CareerEngine(repository, players, worlds, simulator, beginnings, computer, user, watcher);
     }
 
+    /**
+     * The user makes their side's choices and, if it's a club's women's side, the club's business too, while the
+     * computer picks the club's men's side.
+     */
     private Matchmaking.ClubChoicesFor choicesFor(Career career) {
-        OptionalInt club = career.userClub();
-        return id -> club.isPresent() && club.getAsInt() == id ? user : computer;
+        OptionalInt side = career.userClub();
+        OptionalInt business = career.userBusiness();
+        ClubChoices businessOnly = new BusinessChoices(user, computer);
+        return id -> side.isPresent() && side.getAsInt() == id ? user
+                : business.isPresent() && business.getAsInt() == id ? businessOnly : computer;
     }
 
     // Founding
@@ -159,8 +169,17 @@ public final class CareerEngine {
                 .forEach(p -> conditions.put(p.id(), PlayerCondition.atStartOfSeason(form)));
 
         RandomGenerator board = Streams.of(seed, Purpose.BOARD, season, 0);
+        // A women's side the user starts at is put among the clubs, and the rest are given managers once they exist
+        Map<Integer, Division> start = new HashMap<>(beginning.divisions());
+        if (club.isPresent() && ClubIds.categoryOf(club.getAsInt()) == Category.WOMEN) {
+            ClubSide side = repository.sides(Category.WOMEN).stream()
+                    .filter(s -> ClubIds.sideOf(s.clubId(), Category.WOMEN) == club.getAsInt()
+                            && s.startingDivision() != null)
+                    .findFirst().orElseThrow(() -> new IllegalArgumentException("No side " + club.getAsInt()));
+            start.put(club.getAsInt(), side.startingDivision());
+        }
         ManagementState management = club.isPresent()
-                ? JobMarket.startAt(season, userName, club.getAsInt(), beginning.divisions(), board)
+                ? JobMarket.startAt(season, userName, club.getAsInt(), start, board)
                 : JobMarket.startUnknown(season, userName, beginning.divisions(), board);
 
         Career career = new Career(seed, season, 0, userName,
@@ -173,13 +192,13 @@ public final class CareerEngine {
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players);
-        career = WomensSides.amateurs(WomensSides.found(career, repository, worlds), worlds);
+        career = WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository, worlds), worlds));
         career = career.withMarket(Treasury.sync(career));
         Rollover rollover = new Rollover(repository, players,
                 new Weekly(repository, players, simulator, choicesFor(career), observer), choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
-                + repository.club(begun.userClub().orElseThrow()).name())));
+                + new Clubs(repository, begun).club(begun.userClub().orElseThrow()).name())));
     }
 
     // Continue
@@ -254,7 +273,8 @@ public final class CareerEngine {
      */
     private Career professionalised(Career career) {
         OptionalInt club = career.userClub();
-        if (club.isEmpty()) {
+        // A women's side's contracts aren't the League's business until the women's money is
+        if (club.isEmpty() || career.userCategory() != Category.MEN) {
             return career;
         }
         MarketBook book = MarketBook.open(Treasury.sync(career), 0);
@@ -310,7 +330,7 @@ public final class CareerEngine {
                 arrivals.add(new Decision.WindowClosing(13));
             }
             if (next.week() == RENEWALS_FROM) {
-                int expiring = UserMarket.expiring(next);
+                int expiring = UserMarket.expiring(WomensSeason.forUser(next));
                 if (expiring > 0) {
                     arrivals.add(new Decision.ContractsExpiring(expiring));
                 }
@@ -324,8 +344,8 @@ public final class CareerEngine {
         Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices)
                 .roll(career);
         // A career saved before there were women's sides gets them as its next season begins
-        Career next = WomensSeason.begin(WomensSides.amateurs(WomensSides.found(rolled.career(), repository, worlds),
-                worlds), repository);
+        Career next = WomensSeason.begin(WomensSides.managed(WomensSides.amateurs(
+                WomensSides.found(rolled.career(), repository, worlds), worlds)), repository);
         return new Rollover.Rolled(next, rolled.arrivals());
     }
 
@@ -479,7 +499,7 @@ public final class CareerEngine {
         if (club.isEmpty()) {
             return List.of();
         }
-        return career.competition().fixtures().stream()
+        return WomensSeason.forUser(career).competition().fixtures().stream()
                 .filter(f -> f.week() == career.week() && f.involves(club.getAsInt()))
                 .sorted(Comparator.comparingInt(SeasonDays::start).thenComparingLong(Fixture::id)).toList();
     }
@@ -520,7 +540,8 @@ public final class CareerEngine {
      * @return the weather and pitch the fixture will start in, whether the user plays it or it's simulated: they come
      * from the fixture's seed alone, so they're known before the sides are picked and don't depend on who's picked
      */
-    public Conditions conditionsOf(Career career, Fixture fixture) {
+    public Conditions conditionsOf(Career whole, Fixture fixture) {
+        Career career = WomensSeason.forUser(whole);
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
         MatchType type = FixtureSetup.matchType(fixture.format());
         Clubs clubs = new Clubs(repository, career);
@@ -535,8 +556,9 @@ public final class CareerEngine {
      * Picks the sides for the user's fixture, so that it can be played as a {@link Match}. Nothing is changed until
      * {@link #linked} says what match was made.
      */
-    public OwnMatch prepareOwn(Career career, long fixtureId) {
-        Fixture fixture = requireOwn(career, fixtureId);
+    public OwnMatch prepareOwn(Career whole, long fixtureId) {
+        Fixture fixture = requireOwn(whole, fixtureId);
+        Career career = WomensSeason.forUser(whole);
         int mine = career.userClub().orElseThrow();
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), career.week());
@@ -560,7 +582,7 @@ public final class CareerEngine {
         OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
                 away.selection().xi(), away.selection().keeperId(), null);
         boolean reserveDay = isReserveDay(career, fixtureId);
-        Conditions conditions = conditionsOf(career, fixture);
+        Conditions conditions = conditionsOf(whole, fixture);
         return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
                 conditions.weather(), conditions.surface(),
                 reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
@@ -592,7 +614,8 @@ public final class CareerEngine {
     /**
      * The setup of a fixture the user played, from the XIs picked when its match was made.
      */
-    FixtureSetup setup(Career career, Fixture fixture, OwnFixture own) {
+    FixtureSetup setup(Career whole, Fixture fixture, OwnFixture own) {
+        Career career = WomensSeason.forUser(whole);
         Clubs clubs = new Clubs(repository, career);
         Map<Integer, LeaguePlayer> everyone = new HashMap<>();
         career.market().players().forEach(p -> everyone.put(p.id(), p));
@@ -614,19 +637,22 @@ public final class CareerEngine {
     // The user's job
 
     public Career apply(Career career, int clubId) {
-        if (!career.competition().divisions().containsKey(clubId)) {
+        Map<Integer, Division> sides = WomensSeason.everySide(career);
+        if (!sides.containsKey(clubId)) {
             throw new IllegalArgumentException("No club " + clubId);
         }
         JobUpdate update = JobMarket.apply(career.management(), clubId, career.week(),
-                career.competition().divisions(), Streams.of(career.seed(), Purpose.BOARD, career.season(),
+                sides, Streams.of(career.seed(), Purpose.BOARD, career.season(),
                         career.week(), 1));
         return jobs(career, update);
     }
 
     public Career accept(Career career, int clubId) {
-        Set<Long> played = career.competition().results().stream().map(FixtureResult::fixtureId)
+        Competition competition = ClubIds.categoryOf(clubId) == Category.WOMEN ? career.women().competition()
+                : career.competition();
+        Set<Long> played = competition.results().stream().map(FixtureResult::fixtureId)
                 .collect(Collectors.toSet());
-        int leagueMatches = (int) career.competition().fixtures().stream()
+        int leagueMatches = (int) competition.fixtures().stream()
                 .filter(f -> !f.isCup() && f.involves(clubId) && played.contains(f.id())).count();
         return jobs(career, JobMarket.accept(career.management(), clubId, career.week(), leagueMatches));
     }

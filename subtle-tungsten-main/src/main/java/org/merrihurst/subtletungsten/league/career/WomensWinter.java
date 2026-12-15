@@ -203,7 +203,7 @@ final class WomensWinter {
      * @return the market as the career keeps it, without the view's sides, which {@link WomensSeason#view} makes
      * afresh from their clubs each time
      */
-    private static MarketState kept(MarketState market) {
+    static MarketState kept(MarketState market) {
         return new MarketState(market.season(), market.players(), List.of(), market.contracts(), market.loans());
     }
 }

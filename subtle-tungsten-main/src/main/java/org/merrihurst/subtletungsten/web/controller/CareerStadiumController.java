@@ -98,7 +98,7 @@ public class CareerStadiumController {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
-        if (career.userClub().isEmpty()) {
+        if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
         StadiumService.Report report = StadiumService.report(career);

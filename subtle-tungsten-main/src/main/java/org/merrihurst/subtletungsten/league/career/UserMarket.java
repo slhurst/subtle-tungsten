@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.TermsResponse;
 import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -300,7 +301,7 @@ public final class UserMarket {
         if (targets.isEmpty() || held.isEmpty()) {
             return Outcome.refused(career, "The board hasn't set a budget yet");
         }
-        ClubFinances finances = career.money().finances().get(me);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(me));
         WageRequest.Answer answer = WageRequest.ask(targets.get(), held.get().confidence(), finances.balance(),
                 finances.embargoed(), career.week());
         if (!answer.granted()) {

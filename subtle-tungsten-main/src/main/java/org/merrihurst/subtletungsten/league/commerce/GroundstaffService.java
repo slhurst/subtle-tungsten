@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -51,7 +52,7 @@ public class GroundstaffService {
         Division division = career.competition().divisions().get(club);
         return new Report(staff.employedBy(club), staff.contract(club), Groundspeople.severance(career, club),
                 staff.pool().stream().map(p -> new Candidate(p, GroundspersonMarket.demand(p, division))).toList(),
-                career.money().finances().get(club).embargoed(),
+                career.money().finances().get(ClubIds.clubOf(club)).embargoed(),
                 staff.requests().standing().getOrDefault(club, Map.of()));
     }
 

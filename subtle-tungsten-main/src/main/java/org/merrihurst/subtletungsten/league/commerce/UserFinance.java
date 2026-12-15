@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
@@ -66,7 +67,7 @@ public final class UserFinance {
         if (commerce.offers().isEmpty()) {
             return career;
         }
-        OptionalInt user = career.userClub();
+        OptionalInt user = career.userBusiness();
         Career current = career.withMoney(career.money().withCommerce(commerce.withOffers(List.of())));
         if (user.isEmpty()) {
             return current;
@@ -110,7 +111,7 @@ public final class UserFinance {
     public static Result afterTick(Career before, Career after) {
         Career career = after;
         List<Decision> arrivals = new ArrayList<>();
-        OptionalInt user = after.userClub();
+        OptionalInt user = after.userBusiness();
         if (before.season() != after.season()) {
             career = pruned(career);
         }
@@ -131,7 +132,7 @@ public final class UserFinance {
      * Brings in offers for the vacant slots of a new career, with nothing to announce.
      */
     public static Career withOffers(Career career) {
-        OptionalInt user = career.userClub();
+        OptionalInt user = career.userBusiness();
         return user.isEmpty() ? career : offered(career, user.getAsInt()).career();
     }
 
@@ -176,8 +177,8 @@ public final class UserFinance {
     }
 
     private static Career loans(Career before, Career after, int club, List<Decision> arrivals) {
-        var then = before.money().finances().get(club);
-        var now = after.money().finances().get(club);
+        var then = before.money().finances().get(ClubIds.clubOf(club));
+        var now = after.money().finances().get(ClubIds.clubOf(club));
         if (then == null || now == null) {
             return after;
         }

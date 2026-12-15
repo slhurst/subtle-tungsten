@@ -103,6 +103,39 @@ public final class WomensSeason {
     }
 
     /**
+     * @return the career as the side the user manages sees it: the women's view ({@link #view}) if it's a women's
+     * side, or the career itself. The user's squad, market, picks and fixtures are read and changed through it, and a
+     * change is put back with {@link #fromUser}
+     */
+    public static Career forUser(Career career) {
+        return career.userCategory() == Category.WOMEN && career.women().founded() ? view(career) : career;
+    }
+
+    /**
+     * @param whole the career a {@link #forUser} view was made of
+     * @param seen  that view, as something has changed it
+     * @return the whole career with the change: the women's competition, market and sides outside the pyramid from
+     * the view, and everything else as the view has it
+     */
+    public static Career fromUser(Career whole, Career seen) {
+        if (forUser(whole) == whole) {
+            return seen;
+        }
+        Women women = new Women(seen.competition(), WomensWinter.kept(seen.market()), seen.world().amateurRosters());
+        return seen.withMarket(whole.market()).withCompetition(whole.competition()).withWorld(whole.world())
+                .withWomen(women);
+    }
+
+    /**
+     * @return the division every side plays in, men's and women's, by side id: the job market's clubs
+     */
+    public static Map<Integer, Division> everySide(Career career) {
+        Map<Integer, Division> sides = new HashMap<>(career.competition().divisions());
+        sides.putAll(career.women().divisions());
+        return sides;
+    }
+
+    /**
      * Makes the women's fixtures for the season the career is starting, if it has women's sides and they have none yet.
      */
     static Career begin(Career career, ClubRepository repository) {
@@ -224,7 +257,7 @@ public final class WomensSeason {
     /**
      * @return whether the fixture is a women's, by its id
      */
-    static boolean isWomens(long fixtureId) {
+    public static boolean isWomens(long fixtureId) {
         return fixtureId >= Women.FIRST_FIXTURE_ID;
     }
 
