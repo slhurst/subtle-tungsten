@@ -121,7 +121,7 @@ class UmpiringTest {
     }
 
     @Test
-    void aBatterAtHomeIsALittleSlowerToBeGivenOut() {
+    void aHomeCaptainIsALittleSlowerToBeGivenOut() {
         Umpiring away = Umpiring.seeded(new SplittableRandom(3));
         Umpiring home = Umpiring.seeded(new SplittableRandom(3));
         int awayMissed = 0;
@@ -130,14 +130,14 @@ class UmpiringTest {
             awayMissed += away.umpire(LBW, TEAM, MatchType.TEST, false).wicket() ? 0 : 1;
             homeMissed += home.umpire(LBW, TEAM, MatchType.TEST, true).wicket() ? 0 : 1;
         }
-        // The same draws, read a little more kindly, so every reprieve away is one at home too
+        // The same draws, read a little more kindly, so every reprieve of another batter is one of the home captain too
         assertTrue(homeMissed > awayMissed, homeMissed + " against " + awayMissed);
         double extra = (homeMissed - awayMissed) / 20_000.0;
         assertEquals(FallibleUmpiring.HOME_REPRIEVE, extra, 0.005);
     }
 
     @Test
-    void aBatterAtHomeIsWronglyGivenOutLessOftenButAppealedAgainstAsOften() {
+    void aHomeCaptainIsWronglyGivenOutLessOftenButAppealedAgainstAsOften() {
         Umpiring away = Umpiring.seeded(new SplittableRandom(4));
         Umpiring home = Umpiring.seeded(new SplittableRandom(4));
         int awayAppeals = 0;

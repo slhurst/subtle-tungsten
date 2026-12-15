@@ -14,6 +14,8 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
@@ -21,8 +23,11 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.ATTACK;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.DEFEND;
@@ -138,5 +143,100 @@ class RulebookCaptainTest {
                 }
             }
         }
+    }
+
+    /**
+     * The side bowling, captained by its third player, who has the tactics given.
+     */
+    private static Team captained(String name, long id, int tactics) {
+        Team team = Teams.numbered(name, id, name, (i, b) -> b.bowling(40 + i).keeper(i == 1)
+                .captaincy(60, i == 3 ? tactics : 50));
+        return team.captainedBy(team.players().get(2));
+    }
+
+    @Test
+    void theBestTacticianMakesEveryCallTheRulesWould() {
+        Team perfect = captained("Bowl", 2, 100);
+        RulebookCaptain captain = new RulebookCaptain();
+        for (int overs = 0; overs < 50; overs++) {
+            Innings ruled = innings(batting, bowling, MatchType.FIFTY_OVER).runs(overs * 4).overs(overs).inProgress()
+                    .build();
+            Innings captaining = innings(batting, perfect, MatchType.FIFTY_OVER).runs(overs * 4).overs(overs)
+                    .inProgress().build();
+            assertEquals(captain.chooseBowler(ruled, MatchStage.NO_MATCH),
+                    captain.chooseBowler(captaining, MatchStage.NO_MATCH), overs + " overs");
+        }
+    }
+
+    @Test
+    void aPoorTacticianSometimesBringsOnTheBowlerTheRulesWouldHaveTurnedToNext() {
+        Team poor = captained("Bowl", 2, 0);
+        RulebookCaptain captain = new RulebookCaptain();
+        int missed = 0;
+        for (int overs = 0; overs < 50; overs++) {
+            Innings ruled = innings(batting, bowling, MatchType.FIFTY_OVER).runs(overs * 4).overs(overs).inProgress()
+                    .build();
+            Innings captaining = innings(batting, poor, MatchType.FIFTY_OVER).runs(overs * 4).overs(overs)
+                    .inProgress().build();
+            Player chosen = captain.chooseBowler(captaining, MatchStage.NO_MATCH);
+            assertNotEquals(poor.wicketkeeper(), chosen);
+            if (!chosen.equals(captain.chooseBowler(ruled, MatchStage.NO_MATCH))) {
+                missed++;
+                // Whoever the rules would have chosen next
+                Player passedOver = captain.chooseBowler(ruled, MatchStage.NO_MATCH);
+                assertEquals(new BasedOnPreviousSpellBowlerChooser().choose(poor, captaining.getOvers(),
+                        captaining.getMaxOversPerBowler(), MatchStage.NO_MATCH, captaining.battersAtTheCrease(),
+                        Set.of(passedOver)), chosen);
+            }
+            assertEquals(chosen, captain.chooseBowler(captaining, MatchStage.NO_MATCH), "asked again");
+        }
+        assertTrue(missed > 0 && missed < 25, missed + " of 50");
+    }
+
+    @Test
+    void aPoorTacticianSometimesMisjudgesHowTheBattersShouldPlay() {
+        Team poor = Teams.numbered("Bat", 1, "Bat", (i, b) -> b.keeper(i == 1).captaincy(60, i == 3 ? 0 : 50));
+        Team captainedBatting = poor.captainedBy(poor.players().get(2));
+        RulebookCaptain captain = new RulebookCaptain();
+        int misjudged = 0;
+        for (int overs = 0; overs < 40; overs++) {
+            Innings ruled = innings(batting, bowling, MatchType.FIFTY_OVER).runs(overs * 5).overs(overs).inProgress()
+                    .build();
+            Innings captaining = innings(captainedBatting, bowling, MatchType.FIFTY_OVER).runs(overs * 5)
+                    .overs(overs).inProgress().build();
+            captain.instructBatters(ruled);
+            captain.instructBatters(captaining);
+            BattingAggression told = captaining.getAggression(captainedBatting.players().getFirst());
+            captainedBatting.players().forEach(p -> assertEquals(told, captaining.getAggression(p)));
+            misjudged += told == ruled.getAggression(batting.players().getFirst()) ? 0 : 1;
+        }
+        assertTrue(misjudged > 0 && misjudged < 20, misjudged + " of 40");
+    }
+
+    @Test
+    void aPoorTacticianSometimesSetsTheStandardFieldWhenTheSituationAskedForAnother() {
+        Team poor = captained("Bowl", 2, 0);
+        RulebookCaptain captain = new RulebookCaptain();
+        int standard = 0;
+        // A new ball in a Test, which the rules attack with
+        for (int overs = 1; overs <= 6; overs++) {
+            for (int runs = 0; runs < 8; runs++) {
+                FieldPreset ruled = field(captain, innings(batting, bowling, MatchType.TEST).runs(runs).overs(overs)
+                        .inProgress().build());
+                FieldPreset set = field(captain, innings(batting, poor, MatchType.TEST).runs(runs).overs(overs)
+                        .inProgress().build());
+                assertNotEquals(FieldPreset.STANDARD, ruled);
+                assertTrue(set == ruled || set == FieldPreset.STANDARD, set.name());
+                standard += set == FieldPreset.STANDARD ? 1 : 0;
+            }
+        }
+        assertTrue(standard > 0 && standard < 24, standard + " of 48");
+    }
+
+    private static FieldPreset field(Captain captain, Innings innings) {
+        PartOver current = new PartOver(innings.getBowlingTeam().players().get(5), ImmutableList.of(),
+                innings.nextStriker(), innings.nextNonStriker());
+        captain.setField(innings, current, MatchStage.NO_MATCH);
+        return innings.getField().orElseThrow().preset();
     }
 }

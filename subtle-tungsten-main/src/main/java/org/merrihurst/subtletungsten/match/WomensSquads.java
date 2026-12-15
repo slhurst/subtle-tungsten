@@ -90,7 +90,7 @@ public class WomensSquads {
             String name = WomensNames.next(nationality, taken, random);
             names.put(man.name(), name);
             return new Player(name, man.battingAttributes(), man.bowlingAttributes().atWomensSpeed(),
-                    man.wicketkeeper(), man.form(), man.fielding());
+                    man.wicketkeeper(), man.form(), man.fielding(), man.captaincy());
         }).toList();
         return new Squad(players, mens.name() + " Women", mens.id(),
                 mens.defaultXi().stream().map(names::get).collect(Collectors.toSet()));

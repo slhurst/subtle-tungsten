@@ -118,9 +118,10 @@ public final class Development {
         FieldingAttributes fieldingAfter = new FieldingAttributes(rating(fielding.fielding(), fieldingChange),
                 rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)),
                 rating(fielding.closeCatching(), fieldingChange), rating(fielding.throwing(), Math.min(0, fieldingChange)));
-        // Form is carried in PlayerCondition, so a player comes out of the winter with none
+        // Form is carried in PlayerCondition, so a player comes out of the winter with none. Captaincy isn't a physical
+        // skill, so neither growth nor age moves it
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
-                fieldingAfter);
+                fieldingAfter, before.captaincy());
         return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential(),
                 player.category());
     }

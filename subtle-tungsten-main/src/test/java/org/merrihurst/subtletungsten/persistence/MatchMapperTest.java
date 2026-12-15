@@ -44,6 +44,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -537,6 +538,39 @@ class MatchMapperTest {
         assertEquals(Map.of("You1", 0.05), match.fitness().nerves());
         StoredMatch again = MatchMapper.encode("6c1f3e0a-2b7d-4c55-9a1e-0f3d2b8c4e71", null, match, Progress.NOTHING);
         assertEquals(match.fitness(), MatchMapper.decode(again).fitness());
+    }
+
+    @Test
+    void theCaptainAndEveryonesCaptaincyAreSaved() {
+        Team captained = you.withEach(p -> p.withCaptaincy(new CaptaincyAttributes(30 + p.form() + 6,
+                70 - p.form()))).captainedBy(you.players().get(4));
+
+        Match saved = roundTrip(new Match(14, ImmutableList.of(), captained, them, MatchType.TEST, null));
+
+        assertEquals("You5", saved.playerTeam().captain().name());
+        assertEquals(new CaptaincyAttributes(35, 71), saved.playerTeam().captain().captaincy());
+        assertNull(saved.opposingTeam().captain());
+    }
+
+    @Test
+    void theCaptainAndCaptaincyAreRead() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        assertEquals("You1", match.playerTeam().captain().name());
+        assertEquals(new CaptaincyAttributes(72, 64), match.playerTeam().captain().captaincy());
+        assertNull(match.opposingTeam().captain());
+    }
+
+    /**
+     * Matches saved before captains were are still read, as ones nobody captains. Don't edit the sample to make this
+     * pass.
+     */
+    @Test
+    void aMatchSavedBeforeCaptainsWereIsOneNobodyCaptains() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_CAPTAINS));
+        assertNull(match.playerTeam().captain());
+        assertNull(match.opposingTeam().captain());
+        match.playerTeam().players().forEach(p -> assertEquals(CaptaincyAttributes.AVERAGE, p.captaincy()));
+        assertEquals(Map.of("Them2", -0.6), match.fitness().confidence());
     }
 
     @Test

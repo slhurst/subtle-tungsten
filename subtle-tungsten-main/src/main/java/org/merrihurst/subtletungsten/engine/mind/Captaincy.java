@@ -1,0 +1,207 @@
+package org.merrihurst.subtletungsten.engine.mind;
+
+import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+
+import java.util.List;
+import java.util.SplittableRandom;
+
+/**
+ * What the player who captains a side brings to it (see {@code docs/captaincy.md}). A side with nobody named as
+ * captain gets none of it, so plays and decides exactly as every side did before captains were:
+ * <ul>
+ *     <li>Their management lifts the rest of the side, or lowers it (see {@link #lift}).</li>
+ *     <li>Their composure, how well they handle pressure, decides whether they carry the job, playing above or below
+ *     themselves, and how steady their calls are at a critical moment.</li>
+ *     <li>Their tactics decide how often they make the right call. The engine's rules of thumb are the right call,
+ *     which a captain of the best tactics always makes, and anyone else now and then misses (see
+ *     {@link #lapses}).</li>
+ * </ul>
+ * Nothing here draws from any match's generators. Whether a captain misses a call comes from a generator seeded from
+ * the innings as it stands and the call, so asking again about the same innings gives the same answer, as a
+ * {@link Captain} must.
+ */
+public final class Captaincy {
+
+    /**
+     * The rating points a captain of the best management lifts each of the rest of their side by, and one of the
+     * worst lowers them by: about 4% on the odds, less than a typical day's form (see {@code Form}), as it's spread
+     * over ten players and the whole match.
+     */
+    static final double MANAGEMENT_POINTS = 3;
+
+    /**
+     * The rating points a captain whose composure is {@link #COMPOSURE_POINTS} above their batting plays above
+     * themselves, carrying the job, and one as far below plays below themselves, weighed down by it.
+     */
+    static final double BURDEN_POINTS = 4;
+
+    /**
+     * How far a captain's composure must be from their overall batting rating to carry the job, or be weighed down by
+     * it, as fully as they can: as for a batter's calm under pressure ({@code BallOdds.calm}), beyond the widest gap a
+     * career's players are given, so none is at either end.
+     */
+    static final int COMPOSURE_POINTS = 20;
+
+    /**
+     * The share of calls a captain with no tactical sense at all misses. It falls evenly to none for the best, so an
+     * average captain misses one in eight.
+     */
+    static final double MOST_LAPSES = 0.25;
+
+    /**
+     * How many of the last overs of a limited-overs chase make a close one critical.
+     */
+    static final int CLOSING_OVERS = 6;
+
+    /**
+     * The most runs a ball a close chase can want and still be in doubt.
+     */
+    static final int RUNS_A_BALL_IN_DOUBT = 2;
+
+    private static final int BALLS_PER_OVER = 6;
+
+    /**
+     * The fewest wickets down at which a close chase in a multi-day match is critical, with the tail to come.
+     */
+    static final int TAIL_EXPOSED = 7;
+
+    /**
+     * The calls a captain makes, each of which they can miss on its own.
+     */
+    public enum Call {
+        BOWLER, BATTING, FIELD, TOSS
+    }
+
+    private Captaincy() {
+    }
+
+    /**
+     * @return the rating points {@code player} plays above themselves for their side's captain, or below if negative:
+     * the captain's management for the rest of the side, and for the captain themselves how well they carry the job.
+     * 0 in a side with no captain, which changes nothing
+     */
+    public static double lift(Team side, Player player) {
+        // Management is out of 100 and its average half that, so this is never more than MANAGEMENT_POINTS either way
+        Player captain = side.captain();
+        if (captain == null) {
+            return 0;
+        }
+        if (captain.equals(player)) {
+            return Math.clamp(composureGap(captain) / (double) COMPOSURE_POINTS, -1, 1) * BURDEN_POINTS;
+        }
+        return (captain.captaincy().management() - CaptaincyAttributes.AVERAGE_RATING)
+                / (double) CaptaincyAttributes.AVERAGE_RATING * MANAGEMENT_POINTS;
+    }
+
+    /**
+     * @return the chance that the captain misses a call: from their tactics, and at a critical moment as much again
+     * for one easily rattled, or none at all for the steadiest
+     */
+    public static double lapseChance(Player captain, boolean critical) {
+        double chance = MOST_LAPSES * (100 - captain.captaincy().tactics()) / 100.0;
+        return critical ? chance * calm(captain) : chance;
+    }
+
+    /**
+     * @param side      the side whose captain makes the call
+     * @param critical  whether it's a critical moment (see {@link #critical})
+     * @param situation what the call is made on, which seeds whether it's missed, so that the same situation always
+     *                  gives the same answer (see {@link #situation})
+     * @return whether the side's captain misses the call: never in a side with no captain
+     */
+    public static boolean lapses(Team side, Call call, boolean critical, long situation) {
+        Player captain = side.captain();
+        if (captain == null) {
+            return false;
+        }
+        long seed = (situation * 31 + call.ordinal()) * 31 + captain.name().hashCode();
+        return new SplittableRandom(seed).nextDouble() < lapseChance(captain, critical);
+    }
+
+    /**
+     * As {@link #lapses(Team, Call, boolean, long)}, for a call made on the innings as it stands.
+     *
+     * @param current the over about to be bowled or in progress, which the innings needn't know of yet, or
+     *                {@code null} for the innings' own
+     */
+    public static boolean lapses(Team side, Call call, Innings innings, PartOver current) {
+        // Nothing is worked out for a side with no captain, which never misses a call
+        return side.captain() != null && lapses(side, call, critical(innings), situation(innings, current));
+    }
+
+    /**
+     * @return whether the innings is at a critical moment, when a captain's nerve tells on their calls: the side
+     * batting is in a collapse, or is chasing and the end is close with the result still in doubt. In a limited-overs
+     * match, that's from the start of the last {@value #CLOSING_OVERS} overs with no more than
+     * {@value #RUNS_A_BALL_IN_DOUBT} runs a ball wanted; in a multi-day match, once {@value #TAIL_EXPOSED} wickets
+     * are down. It's as critical for the side bowling as for the side batting, as either can win or lose the match by
+     * a wrong call then, so both captains feel it alike
+     */
+    public static boolean critical(Innings innings) {
+        List<Over> overs = innings.getOvers();
+        if (Pressure.afterOvers(overs).quickWickets() >= 2) {
+            return true;
+        }
+        Integer runsToWin = innings.getRunsToWin();
+        if (runsToWin == null) {
+            return false;
+        }
+        int needed = runsToWin - innings.getRuns();
+        if (needed <= 0) {
+            return false;
+        }
+        if (innings.getMatchType().isMultiDay()) {
+            return innings.getWickets() >= TAIL_EXPOSED;
+        }
+        int oversLeft = innings.getMaxOvers() - innings.getOvers().size();
+        return oversLeft <= CLOSING_OVERS && needed <= RUNS_A_BALL_IN_DOUBT * BALLS_PER_OVER * oversLeft;
+    }
+
+    /**
+     * @return a number for where the innings has got to, which differs from one over to the next and with each ball
+     * of an over in progress, for {@link #lapses} to be seeded with. It's coarse on purpose: who's batting and
+     * bowling don't come into it, as a call is the captain's, not theirs
+     *
+     * @param current the over about to be bowled or in progress, which the innings needn't know of yet, or
+     *                {@code null} for the innings' own
+     */
+    static long situation(Innings innings, PartOver current) {
+        long seed = innings.getBattingTeam().id();
+        seed = seed * 31 + innings.getBowlingTeam().id();
+        seed = seed * 31 + innings.getOvers().size();
+        seed = seed * 31 + innings.getRuns();
+        seed = seed * 31 + innings.getWickets();
+        PartOver over = current == null ? innings.getPartOver() : current;
+        if (over != null) {
+            for (BallResult ball : over.balls()) {
+                seed = seed * 31 + ball.runs() + (ball.wicket() ? 1000 : 0);
+            }
+        }
+        return seed;
+    }
+
+    /**
+     * @return how many rating points the captain's composure is above their batting, or below it if negative: their
+     * temperament, which the same gap measures for a batter under pressure
+     */
+    static int composureGap(Player captain) {
+        BattingAttributes batting = captain.battingAttributes();
+        return batting.composure() - batting.overallRating();
+    }
+
+    /**
+     * @return how much of a critical moment's pressure tells on the captain's calls: 1 for one whose composure equals
+     * their batting, falling evenly to none {@link #COMPOSURE_POINTS} above it and rising to twice as much as far below
+     */
+    static double calm(Player captain) {
+        return Math.clamp(1 - composureGap(captain) / (double) COMPOSURE_POINTS, 0, 2);
+    }
+}

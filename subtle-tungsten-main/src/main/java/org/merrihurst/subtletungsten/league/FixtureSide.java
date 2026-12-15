@@ -16,12 +16,22 @@ import java.util.Objects;
  * @param wicketkeeperId which of them keeps wicket, or {@code null} for the first in the order who can
  * @param reserves       the rest of the match squad, who can replace a concussed batter, in the order the selectors
  *                       would turn to them
+ * @param captainId      which of them captains, or {@code null} for whoever would best captain them (see
+ *                       {@link Team#bestCaptain}). Every club's side has a captain
  */
 public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId,
-                          List<LeaguePlayer> reserves) {
+                          List<LeaguePlayer> reserves, Integer captainId) {
 
     /**
-     * A side with nobody in reserve.
+     * A side captained by whoever would best captain it.
+     */
+    public FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId,
+                       List<LeaguePlayer> reserves) {
+        this(clubId, name, xi, wicketkeeperId, reserves, null);
+    }
+
+    /**
+     * A side with nobody in reserve, captained by whoever would best captain it.
      */
     public FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId) {
         this(clubId, name, xi, wicketkeeperId, List.of());
@@ -40,6 +50,12 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
                 throw new IllegalArgumentException("Player " + id + " can't keep wicket for " + name);
             }
         }
+        if (captainId != null) {
+            int id = captainId;
+            if (xi.stream().noneMatch(p -> p.id() == id)) {
+                throw new IllegalArgumentException("Player " + id + " isn't in the " + name + " XI to captain it");
+            }
+        }
     }
 
     /**
@@ -50,15 +66,20 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
     }
 
     /**
-     * @return the XI as the match engine sees it, with the club's id as the team's
+     * @return the XI as the match engine sees it, with the club's id as the team's, and its captain
      */
     Team team() {
         List<Player> players = xi.stream().map(LeaguePlayer::player).toList();
+        Team team;
         if (wicketkeeperId == null) {
-            return new Team(players, name, clubId);
+            team = new Team(players, name, clubId);
+        } else {
+            team = new Team(players, name, clubId, player(wicketkeeperId));
         }
-        int id = wicketkeeperId;
-        Player keeper = xi.stream().filter(p -> p.id() == id).findFirst().orElseThrow().player();
-        return new Team(players, name, clubId, keeper);
+        return team.captainedBy(captainId == null ? Team.bestCaptain(players) : player(captainId));
+    }
+
+    private Player player(int id) {
+        return xi.stream().filter(p -> p.id() == id).findFirst().orElseThrow().player();
     }
 }

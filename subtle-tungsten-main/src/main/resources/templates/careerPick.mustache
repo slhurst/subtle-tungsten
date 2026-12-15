@@ -29,14 +29,14 @@
                     {{#lapsed}}<p class="text-danger mb-1" id="lapsed">The side you saved can't play: {{.}}. The selectors are picking instead.</p>{{/lapsed}}
                     <p class="small mb-0" id="whoPicksNote">{{#picked}}You are picking. The side you save below is the one that plays. Handing it back to the selectors discards your side.{{/picked}}{{^picked}}The selectors are picking, and you needn't do anything. Below is the side they would name today. To change it, choose "I do" and you'll start from their side.{{/picked}}</p>
                 </form>
-                {{#picked}}<p class="small">Choose eleven, in batting order, with a wicketkeeper, and any reserves. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked.</p>{{/picked}}
+                {{#picked}}<p class="small">Choose eleven, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked.</p>{{/picked}}
                 <form action="/career/squad/pick" method="post" id="pickForm">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
                     <div class="table-responsive">
                         <table class="table table-sm align-middle">
                             <thead>
-                            <tr><th colspan="12"></th><th colspan="2" class="text-center small">Career, {{format}}</th></tr>
-                            <tr><th>Player</th><th>Plays</th><th>Keeps</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="Batting rating">Bat</th><th class="text-end" title="Bowling rating">Bowl</th><th class="text-end">Form</th><th>Tiredness</th><th>Injury risk</th><th class="text-end" title="Fixtures played this season">Played</th><th class="text-end">Runs</th><th class="text-end">Wickets</th></tr>
+                            <tr><th colspan="13"></th><th colspan="2" class="text-center small">Career, {{format}}</th></tr>
+                            <tr><th>Player</th><th>Plays</th><th>Keeps</th><th title="Management/tactics">Captain</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="Batting rating">Bat</th><th class="text-end" title="Bowling rating">Bowl</th><th class="text-end">Form</th><th>Tiredness</th><th>Injury risk</th><th class="text-end" title="Fixtures played this season">Played</th><th class="text-end">Runs</th><th class="text-end">Wickets</th></tr>
                             </thead>
                             <tbody>
                             {{#candidates}}
@@ -44,6 +44,7 @@
                                 <td><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}</span><div class="small text-body-secondary" title="{{styleInFull}}">{{style}}</div></td>
                                 <td class="text-nowrap">{{#pickable}}{{#picked}}<select class="form-select form-select-sm st-place" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/picked}}{{^picked}}{{place}}{{/picked}}{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
                                 <td>{{#canKeep}}{{#pickable}}{{#picked}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{/picked}}{{^picked}}{{#keeper}}<span title="Keeps wicket">&#10003;</span>{{/keeper}}{{/picked}}{{/pickable}}{{/canKeep}}</td>
+                                <td class="text-nowrap" title="{{captaincyInFull}}">{{#pickable}}{{#picked}}<input class="form-check-input me-1" type="radio" name="captain" value="{{id}}"{{#captain}} checked{{/captain}} aria-label="{{name}} captains">{{/picked}}{{^picked}}{{#captain}}<span title="Captains">&#10003;</span> {{/captain}}{{/picked}}{{/pickable}}<span class="small text-body-secondary">{{captaincy}}</span></td>
                                 <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{batting}}</td><td class="text-end">{{bowling}}</td><td class="text-end">{{form}}</td><td>{{tiredness}}</td><td>{{risk}}</td>
                                 <td class="text-end">{{appearances}}</td><td class="text-end text-nowrap">{{runs}}</td><td class="text-end text-nowrap">{{wickets}}</td>
                             </tr>

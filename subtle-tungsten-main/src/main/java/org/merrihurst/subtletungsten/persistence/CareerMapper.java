@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.world.FinerAttributes;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
@@ -41,7 +42,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 8;
+    public static final int FORMAT_VERSION = 9;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -80,6 +81,9 @@ public final class CareerMapper {
             }
             if (snapshot.formatVersion() < 8) {
                 finerAttributes(json);
+            }
+            if (snapshot.formatVersion() < 9) {
+                captaincy(json);
             }
             Career career = JSON.treeToValue(json, Career.class);
             // Version 3 added head groundspeople, and version 6 coaches, whom an older career is given now as a new one
@@ -178,6 +182,29 @@ public final class CareerMapper {
         node.values().forEach(CareerMapper::finerAttributes);
     }
 
+    /**
+     * Brings a version 8 career up to version 9, in which players have captaincy. Each of the world's players is given
+     * theirs as a new career's would be, from their id alone (see {@link FinerAttributes#captaincy}), so nothing is
+     * drawn. A player held anywhere without an id is an average captain. Who captains a side isn't saved but chosen
+     * for each fixture, so an older career's selections read as leaving it to the selectors.
+     */
+    static void captaincy(JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            if (object.get("player") instanceof ObjectNode player && isPlayer(player) && object.get("id") != null
+                    && object.get("id").isInt()) {
+                player.set("captaincy", JSON.valueToTree(FinerAttributes.captaincy(object.get("id").asInt())));
+                return;
+            }
+            if (isPlayer(object)) {
+                if (!object.has("captaincy")) {
+                    object.set("captaincy", JSON.valueToTree(CaptaincyAttributes.AVERAGE));
+                }
+                return;
+            }
+        }
+        node.values().forEach(CareerMapper::captaincy);
+    }
+
     private static boolean isPlayer(ObjectNode node) {
         return node.get("battingAttributes") instanceof ObjectNode && node.get("bowlingAttributes") instanceof ObjectNode
                 && node.get("fielding") instanceof ObjectNode;
@@ -200,6 +227,10 @@ public final class CareerMapper {
         if (!fielding.has("closeCatching")) {
             fielding.set("closeCatching", fielding.get("fielding"));
             fielding.set("throwing", fielding.get("speed"));
+        }
+        // Only so the player can be read: the step for version 9 gives them their own
+        if (!player.has("captaincy")) {
+            player.set("captaincy", JSON.valueToTree(CaptaincyAttributes.AVERAGE));
         }
     }
 

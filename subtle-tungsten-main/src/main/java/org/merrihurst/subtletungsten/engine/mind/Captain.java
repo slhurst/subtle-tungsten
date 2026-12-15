@@ -17,8 +17,9 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * The computer's captain, who makes a side's decisions. It's a role rather than one of the players, so it decides
- * the same way whoever is in the XI; giving a player the role, with their own way of deciding, can come later.
+ * The computer's captain, who makes a side's decisions. It's a role, shared by every side, which decides by the side's
+ * own captain when it names one ({@code Team.captain}): how often that player misses a call is theirs (see
+ * {@link Captaincy}).
  * <p>
  * Implementations must keep to these, as one captain is shared by every request and match:
  * <ul>

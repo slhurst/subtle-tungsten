@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -163,5 +164,37 @@ class SquadDeskTest {
         Career unemployed = Worlds.ENGINE.resign(career);
         assertThrows(IllegalStateException.class, () -> DESK.squad(unemployed));
         assertTrue(DESK.nextFixture(unemployed).isEmpty());
+    }
+
+    @Test
+    void theUserChoosesTheirCaptainOrLeavesItToTheSelectors() {
+        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Fixture first = DESK.nextFixture(week1).orElseThrow();
+        Selection suggested = DESK.suggest(week1, first);
+        List<Candidate> roster = DESK.candidates(week1, first);
+        int captain = suggested.xi().get(6);
+        Career picked = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.keeperId(), captain);
+        assertEquals(captain, DESK.picked(picked, first).orElseThrow().captainIn(roster));
+
+        Map<Integer, String> names = career.market().players().stream()
+                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+        CareerEngine.OwnMatch match = Worlds.ENGINE.prepareOwn(picked, first.id());
+        assertEquals(names.get(captain), match.playerTeam().captain().name());
+
+        // Left to the selectors, whoever of the XI would best captain it does
+        Career theirs = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.keeperId());
+        CareerEngine.OwnMatch selected = Worlds.ENGINE.prepareOwn(theirs, first.id());
+        assertEquals(Team.bestCaptain(selected.playerTeam().players()), selected.playerTeam().captain());
+        assertEquals(names.get(suggested.captainIn(roster)), selected.playerTeam().captain().name());
+        // The opposition has a captain too
+        assertEquals(Team.bestCaptain(selected.opposition().players()), selected.opposition().captain());
+    }
+
+    @Test
+    void aCaptainMustBeInTheXi() {
+        Selection suggested = DESK.suggest(career, fixture);
+        int reserve = suggested.squad().getLast();
+        assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, fixture.id(), suggested.xi(), Set.of(),
+                suggested.keeperId(), reserve), "The captain must be in the XI");
     }
 }

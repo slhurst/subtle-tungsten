@@ -92,11 +92,15 @@ public class SquadPickController {
      * @param appearances the fixtures they've played this season
      * @param runs        their runs in the fixture's format, with their average
      * @param wickets     their wickets in the fixture's format, with their average, or "-" if they've bowled none
+     * @param captain     whether they captain the side shown
+     * @param captaincy   how well they'd captain, in short, such as "62/48"
+     * @param captaincyInFull the same in words, with how they handle pressure
      */
     public record Candidacy(int id, String name, String role, String style, String styleInFull, int age, boolean overseas, int ability,
                             int batting, int bowling, String form, String risk, String tiredness, int appearances,
                             String runs, String wickets, boolean pickable, String why, boolean canKeep,
-                            boolean keeper, String place, List<Slot> slots) {
+                            boolean keeper, String place, List<Slot> slots, boolean captain, String captaincy,
+                            String captaincyInFull) {
     }
 
     @GetMapping("/career/squad/pick")
@@ -166,8 +170,9 @@ public class SquadPickController {
         int day = SeasonDays.start(fixture);
         CareerEngine.Conditions conditions = engine.conditionsOf(career, fixture);
         Map<Integer, CareerRecord> records = career.squads().records();
+        Integer captainId = shown.captainIn(roster);
         List<Candidacy> candidates = roster.stream()
-                .map(c -> candidacy(c, shown, day, records.getOrDefault(c.player().id(), CareerRecord.NONE)
+                .map(c -> candidacy(c, shown, captainId, day, records.getOrDefault(c.player().id(), CareerRecord.NONE)
                         .in(fixture.format())))
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
@@ -192,9 +197,10 @@ public class SquadPickController {
     }
 
     /**
-     * @param figures what they've done in the fixture's format
+     * @param captainId who captains the side shown, or {@code null} if nobody does
+     * @param figures   what they've done in the fixture's format
      */
-    static Candidacy candidacy(Candidate c, Selection shown, int day, CareerLine figures) {
+    static Candidacy candidacy(Candidate c, Selection shown, Integer captainId, int day, CareerLine figures) {
         PlayerCondition condition = c.condition().restedTo(day);
         boolean fit = condition.fitOn(day);
         boolean pickable = fit && c.available();
@@ -216,7 +222,20 @@ public class SquadPickController {
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
                 Injuries.ON.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
-                canKeep && shown.keeperId() == id, place(shown, id), slots);
+                canKeep && shown.keeperId() == id, place(shown, id), slots, captainId != null && captainId == id,
+                player.captaincy().management() + "/" + player.captaincy().tactics(), captaincyInFull(player));
+    }
+
+    /**
+     * @return how well the player would captain, in words: their management, their tactics and how they handle
+     * pressure, which is their composure against their batting
+     */
+    static String captaincyInFull(Player player) {
+        int pressure = player.battingAttributes().composure() - player.battingAttributes().overallRating();
+        String nerve = pressure >= 5 ? "thrives under pressure" : pressure <= -5 ? "feels pressure"
+                : "neither thrives under pressure nor wilts";
+        return "Management " + player.captaincy().management() + ", tactics " + player.captaincy().tactics() + "; "
+                + nerve;
     }
 
     /**
@@ -267,6 +286,7 @@ public class SquadPickController {
     public ModelAndView save(@RequestParam("fixtureId") long fixtureId,
                              @RequestParam(name = "action", defaultValue = "save") String action,
                              @RequestParam(name = "keeper", defaultValue = "0") int keeper,
+                             @RequestParam(name = "captain", required = false) Integer captain,
                              @RequestParam Map<String, String> form, HttpServletRequest request,
                              HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
@@ -287,7 +307,7 @@ public class SquadPickController {
                             }
                         }
                     }
-                    club.pick(clientId, fixtureId, new ArrayList<>(batting.values()), reserves, keeper);
+                    club.pick(clientId, fixtureId, new ArrayList<>(batting.values()), reserves, keeper, captain);
                 }
                 default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
             }

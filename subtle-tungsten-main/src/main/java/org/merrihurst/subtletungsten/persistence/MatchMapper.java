@@ -28,6 +28,7 @@ import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -57,6 +58,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedMissedChance;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPartOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPitch;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedCaptaincy;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPlayer;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedReserves;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedRetired;
@@ -92,12 +94,20 @@ import java.util.stream.Stream;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_CONFIDENCE},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_CAPTAINS},
+     * {@link #WITHOUT_CONFIDENCE},
      * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 21;
+    public static final int FORMAT_VERSION = 22;
+
+    /**
+     * The version before a side had a captain and players had captaincy, whose sides are read as having nobody named as
+     * captain, and whose players as average captains, as nobody then captained. Its innings and over rows are the same
+     * as the current version's.
+     */
+    static final int WITHOUT_CAPTAINS = 21;
 
     /**
      * The version before the players' confidence from the matches before was saved, whose matches are read as ones
@@ -191,7 +201,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
+            case WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
@@ -281,7 +291,17 @@ public final class MatchMapper {
         for (String team : List.of("playerTeam", "opposingTeam")) {
             if (row.get(team) instanceof ObjectNode side && side.get("players") instanceof ArrayNode players) {
                 players.forEach(MatchMapper::unrated);
+                if (!side.has("captain")) {
+                    side.putNull("captain");
+                }
             }
+        }
+        if (row.get("reserves") instanceof ArrayNode reserves) {
+            reserves.forEach(side -> {
+                if (side.get("players") instanceof ArrayNode players) {
+                    players.forEach(MatchMapper::unrated);
+                }
+            });
         }
         return JSON.treeToValue(row, MatchRow.class);
     }
@@ -300,6 +320,10 @@ public final class MatchMapper {
         if (player.get("fielding") instanceof ObjectNode fielding && !fielding.has("closeCatching")) {
             fielding.set("closeCatching", fielding.get("fielding"));
             fielding.set("throwing", fielding.get("speed"));
+        }
+        if (player instanceof ObjectNode saved && !saved.has("captaincy")) {
+            saved.set("captaincy", JSON.valueToTree(new SavedCaptaincy(CaptaincyAttributes.AVERAGE_RATING,
+                    CaptaincyAttributes.AVERAGE_RATING)));
         }
     }
 
@@ -445,7 +469,7 @@ public final class MatchMapper {
 
     private static SavedTeam saved(Team team) {
         return new SavedTeam(team.id(), team.name(), name(team.wicketkeeper()),
-                team.players().stream().map(MatchMapper::saved).toList());
+                team.players().stream().map(MatchMapper::saved).toList(), name(team.captain()));
     }
 
     private static SavedPlayer saved(Player player) {
@@ -460,7 +484,8 @@ public final class MatchMapper {
                         bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death()),
                 player.wicketkeeper(), player.form(),
                 new SavedFielding(player.fielding().fielding(), player.fielding().keeping(),
-                        player.fielding().speed(), player.fielding().closeCatching(), player.fielding().throwing()));
+                        player.fielding().speed(), player.fielding().closeCatching(), player.fielding().throwing()),
+                new SavedCaptaincy(player.captaincy().management(), player.captaincy().tactics()));
     }
 
     private static SavedInnings saved(Innings innings) {
@@ -577,7 +602,8 @@ public final class MatchMapper {
                         throw new IllegalArgumentException(first.name() + " is in the " + saved.name() + " XI twice");
                     }));
             Player keeper = find(byName, saved.name(), saved.wicketkeeper());
-            return new Side(new Team(players, saved.name(), saved.id(), keeper), reserves, byName);
+            Player captain = find(byName, saved.name(), saved.captain());
+            return new Side(new Team(players, saved.name(), saved.id(), keeper, captain), reserves, byName);
         }
 
         /**
@@ -611,7 +637,8 @@ public final class MatchMapper {
                         bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death()),
                 saved.wicketkeeper(), saved.form(),
                 new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping(),
-                        saved.fielding().speed(), saved.fielding().closeCatching(), saved.fielding().throwing()));
+                        saved.fielding().speed(), saved.fielding().closeCatching(), saved.fielding().throwing()),
+                new CaptaincyAttributes(saved.captaincy().management(), saved.captaincy().tactics()));
     }
 
     private static Innings innings(Match before, SavedInnings saved, Side batting, Side bowling) {

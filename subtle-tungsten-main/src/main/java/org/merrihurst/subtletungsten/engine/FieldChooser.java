@@ -80,9 +80,21 @@ public final class FieldChooser {
      * @param ballAge how many overs old the ball is
      */
     public static FieldSetting choose(Innings innings, PartOver current, MatchStage stage, int ballAge) {
+        return set(preference(innings, current, stage, ballAge), innings, current, stage);
+    }
+
+    /**
+     * @return the standard field, set as {@link #choose} would set it: what a captain who misses the call sets, as
+     * they don't see what the situation asks for
+     */
+    public static FieldSetting standard(Innings innings, PartOver current, MatchStage stage) {
+        return set(FieldPreset.STANDARD, innings, current, stage);
+    }
+
+    private static FieldSetting set(FieldPreset preferred, Innings innings, PartOver current, MatchStage stage) {
         InningsPhase phase = innings.phase();
         BowlingAttributes bowling = current.bowler().bowlingAttributes();
-        FieldPreset preset = preference(innings, current, stage, ballAge);
+        FieldPreset preset = preferred;
         if (!preset.suits(innings.getMatchType(), phase, bowling.style())) {
             preset = FieldPreset.STANDARD;
         }

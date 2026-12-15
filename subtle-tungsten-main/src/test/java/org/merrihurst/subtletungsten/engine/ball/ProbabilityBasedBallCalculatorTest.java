@@ -141,4 +141,17 @@ class ProbabilityBasedBallCalculatorTest {
         FieldTotals defensive = bowlTo(preset(FieldPreset.DEFENSIVE));
         assertTrue(defensive.boundaries() < standard.boundaries(), "defensive " + defensive + " vs " + standard);
     }
+
+    @Test
+    void captainsChangeNothingForThisCalculator() {
+        Player bowler = player("Bowler", 10, 60);
+        Player batter = player("Batter", 60, 10);
+        ProbabilityBasedBallCalculator plain = new ProbabilityBasedBallCalculator(42);
+        ProbabilityBasedBallCalculator led = new ProbabilityBasedBallCalculator(42);
+        for (int i = 0; i < 1000; i++) {
+            Delivery delivery = Delivery.of(bowler, batter, MatchType.TWENTY_OVER);
+            assertEquals(plain.calculateBall(delivery),
+                    led.calculateBall(delivery.withLeadership(new Leadership(3, -3))));
+        }
+    }
 }

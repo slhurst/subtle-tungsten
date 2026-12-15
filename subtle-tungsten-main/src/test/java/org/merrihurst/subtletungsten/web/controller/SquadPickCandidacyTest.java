@@ -28,7 +28,7 @@ class SquadPickCandidacyTest {
         PlayerCondition condition = new PlayerCondition(3, 0, 1, 0, 4);
         CareerLine figures = new CareerLine(5, 8, 6, 240, 400, 90, 120, 90, 3, 2, 1, 0);
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
-                new Candidate(player, condition, true), new Selection(List.of(0), List.of(0), 0), 1, figures);
+                new Candidate(player, condition, true), new Selection(List.of(0), List.of(0), 0), 0, 1, figures);
         assertEquals(player.player().battingAttributes().overallRating(), candidacy.batting());
         assertEquals(player.player().bowlingAttributes().overallRating(), candidacy.bowling());
         assertEquals(4, candidacy.appearances());
@@ -45,7 +45,7 @@ class SquadPickCandidacyTest {
         CareerLine figures = new CareerLine(2, 2, 0, 75, 100, 50, 60, 40, 0, 0, 0, 0);
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
                 new Candidate(player, new PlayerCondition(0, 0, 1, 0, 2), true),
-                new Selection(List.of(0), List.of(0), 0), 1, figures);
+                new Selection(List.of(0), List.of(0), 0), 0, 1, figures);
         assertEquals("75, never out", candidacy.runs());
         assertEquals("0", candidacy.wickets());
     }
@@ -63,7 +63,7 @@ class SquadPickCandidacyTest {
         LeaguePlayer player = Worlds.founded().market().players().getFirst();
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
                 new Candidate(player, new PlayerCondition(0, 0, 1, 0, 0), true),
-                new Selection(List.of(0), List.of(0), 0), 1, CareerLine.NONE);
+                new Selection(List.of(0), List.of(0), 0), 0, 1, CareerLine.NONE);
         assertEquals("-", candidacy.runs());
         assertEquals("-", candidacy.wickets());
     }

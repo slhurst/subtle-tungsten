@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
+import org.merrihurst.subtletungsten.engine.ball.Leadership;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
 import org.merrihurst.subtletungsten.engine.SetUpReader;
@@ -183,5 +184,15 @@ class PlayerMindTest {
         assertEquals(0.5, calm.bowlingRatingLost());
         assertThrows(IllegalArgumentException.class,
                 () -> new PlayerMind(batter, NEUTRAL, 0, 0, -0.1, BatterState.NEW, Pressure.NONE));
+    }
+
+    @Test
+    void aBatterAndABowlerFaceEachOtherUnderTheirCaptains() {
+        PlayerMind lifted = new PlayerMind(batter, NEUTRAL, 0, 0, 0, 0, 1.5, BatterState.NEW, Pressure.NONE);
+        PlayerMind lowered = new PlayerMind(batter, NEUTRAL, 0, 0, 0, 0, -0.5, BatterState.NEW, Pressure.NONE);
+        PlayerMind usual = new PlayerMind(batter, NEUTRAL, 0);
+        assertEquals(1.5, lifted.lift());
+        assertEquals(new Leadership(1.5, -0.5), lifted.facingUnder(lowered));
+        assertSame(Leadership.NONE, usual.facingUnder(usual));
     }
 }

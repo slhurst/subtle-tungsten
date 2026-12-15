@@ -9,12 +9,22 @@ import java.util.Objects;
  *                 form and negative when out of it. Squads hold players with no form; each match draws its own, so a
  *                 player's form lasts the whole match but not beyond it.
  * @param fielding how well they catch and keep wicket
+ * @param captaincy how well they captain, which only counts for a side's captain (see {@link Team#captain()})
  */
 public record Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes,
-                     boolean wicketkeeper, int form, FieldingAttributes fielding) {
+                     boolean wicketkeeper, int form, FieldingAttributes fielding, CaptaincyAttributes captaincy) {
 
     public Player {
         Objects.requireNonNull(fielding, "fielding");
+        Objects.requireNonNull(captaincy, "captaincy");
+    }
+
+    /**
+     * A player whose captaincy nobody has rated, who would captain as an average captain does.
+     */
+    public Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes,
+                  boolean wicketkeeper, int form, FieldingAttributes fielding) {
+        this(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, CaptaincyAttributes.AVERAGE);
     }
 
     /**
@@ -37,14 +47,21 @@ public record Player(String name, BattingAttributes battingAttributes, BowlingAt
      * @return the same player, in the given form for a match
      */
     public Player withForm(int form) {
-        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding);
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy);
     }
 
     /**
      * @return the same player, fielding as given
      */
     public Player withFielding(FieldingAttributes fielding) {
-        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding);
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy);
+    }
+
+    /**
+     * @return the same player, captaining as given
+     */
+    public Player withCaptaincy(CaptaincyAttributes captaincy) {
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy);
     }
 
     @Override

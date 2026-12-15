@@ -1001,4 +1001,22 @@ class AttributeBasedBallCalculatorTest {
                 MatchType.FIFTY_OVER);
         assertTrue(outOfForm.wickets() > inForm.wickets() * 1.3, "out of form " + outOfForm + ", in form " + inForm);
     }
+
+    @Test
+    void aBatterLiftedByTheirCaptainGetsOutLessAndABowlerLiftedByTheirsTakesMoreWickets() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals lifted = bowlWith(SEAMER, batter, d -> d.withLeadership(new Leadership(4, 0)), MatchType.FIFTY_OVER);
+        Totals none = bowlWith(SEAMER, batter, d -> d, MatchType.FIFTY_OVER);
+        Totals bowledFor = bowlWith(SEAMER, batter, d -> d.withLeadership(new Leadership(0, 4)),
+                MatchType.FIFTY_OVER);
+        assertTrue(lifted.wickets() < none.wickets() && none.wickets() < bowledFor.wickets(),
+                "lifted " + lifted + ", none " + none + ", bowled for " + bowledFor);
+    }
+
+    @Test
+    void noCaptainsChangeNothing() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowlWith(SEAMER, batter, d -> d, MatchType.TWENTY_OVER),
+                bowlWith(SEAMER, batter, d -> d.withLeadership(new Leadership(0, 0)), MatchType.TWENTY_OVER));
+    }
 }

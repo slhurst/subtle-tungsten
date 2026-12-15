@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 /**
  * What the fielders, the keeper and the umpire bring to an over, beyond how good they are: how tired the fielders
  * are, whether they fumble, whether the keeper chooses where to stand, and whether the umpire is a little slower to
- * give out a batter at their own ground. None of it draws from the ball calculator's stream.
+ * give out the captain of a side at its own ground. None of it draws from the ball calculator's stream.
  * <p>
  * The engine was calibrated before any of it, as {@link #AS_CALIBRATED} plays, which changes no ball and draws nothing
  * more, and that's how the simulator's neutral mode plays, as its seeded results are pinned.
@@ -15,7 +15,7 @@ package org.merrihurst.subtletungsten.engine;
  * @param keeperChooses whether the keeper chooses to stand up to a medium pacer or back (see
  *                      {@code StandingUp}). Otherwise the odds are the usual mix of both
  * @param homeBatting   whether the batting side is at its own ground, where the umpire is a little slower to give its
- *                      batters out (see {@code FallibleUmpiring})
+ *                      captain out (see {@code FallibleUmpiring})
  */
 public record InTheField(double tiredness, boolean fumbles, boolean keeperChooses, boolean homeBatting) {
 

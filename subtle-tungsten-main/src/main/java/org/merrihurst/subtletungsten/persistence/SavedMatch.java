@@ -190,7 +190,10 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param wicketkeeper the keeper's name, or {@code null} if the side has none
      * @param players      in batting order
      */
-    public record SavedTeam(long id, String name, String wicketkeeper, List<SavedPlayer> players) {
+    /**
+     * @param captain the captain's name, or {@code null} if nobody was named
+     */
+    public record SavedTeam(long id, String name, String wicketkeeper, List<SavedPlayer> players, String captain) {
         public SavedTeam {
             Objects.requireNonNull(name, "name");
             players = List.copyOf(players);
@@ -198,13 +201,17 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedPlayer(String name, SavedBatting batting, SavedBowling bowling, boolean wicketkeeper, int form,
-                              SavedFielding fielding) {
+                              SavedFielding fielding, SavedCaptaincy captaincy) {
         public SavedPlayer {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(batting, "batting");
             Objects.requireNonNull(bowling, "bowling");
             Objects.requireNonNull(fielding, "fielding");
+            Objects.requireNonNull(captaincy, "captaincy");
         }
+    }
+
+    public record SavedCaptaincy(int management, int tactics) {
     }
 
     public record SavedBatting(int overallRating, int seamAbility, int spinAbility, int aggressiveAbility,

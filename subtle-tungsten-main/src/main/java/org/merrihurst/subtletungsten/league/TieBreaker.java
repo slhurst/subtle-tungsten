@@ -83,7 +83,7 @@ final class TieBreaker {
         List<Player> order = batting.players().stream()
                 .sorted(Comparator.comparingInt((Player p) -> p.battingAttributes().overallRating()).reversed())
                 .toList();
-        Team lineUp = new Team(order, batting.name(), batting.id(), batting.wicketkeeper());
+        Team lineUp = new Team(order, batting.name(), batting.id(), batting.wicketkeeper(), batting.captain());
         Innings innings = new Innings(bowling, lineUp, _ -> false, MatchType.TWENTY_OVER);
         innings.setMaxOvers(1);
         innings.setRunsToWin(runsToWin);

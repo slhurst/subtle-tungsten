@@ -173,6 +173,7 @@ final class Matchmaking {
         List<LeaguePlayer> reserves = picked.selection().squad().stream()
                 .filter(id -> !picked.selection().xi().contains(id))
                 .map(byId::get).filter(Objects::nonNull).map(Candidate::player).toList();
-        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId(), reserves);
+        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId(), reserves,
+                picked.selection().captainId());
     }
 }
