@@ -59,6 +59,7 @@ public final class Labels {
             case CUP_PRIZE -> "Cup prize money";
             case CATERING -> "Food and drink";
             case MERCHANDISE -> "Programmes and the club shop";
+            case DIVIDEND -> "Dividend to the owners";
             default -> {
                 String name = category.name().toLowerCase(Locale.ROOT).replace('_', ' ');
                 yield Character.toUpperCase(name.charAt(0)) + name.substring(1);

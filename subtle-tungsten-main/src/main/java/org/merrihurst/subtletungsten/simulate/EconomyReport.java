@@ -172,9 +172,10 @@ public record EconomyReport(List<Career> careers) {
      * @param staff         a club's mean spending on coaching, medical, youth and ground staff and its groundsperson
      * @param bestPaid      a club's mean highest wage, at the season's end
      * @param topWage       the division's highest wage
+     * @param dividends     a club's mean dividend to its owners in the season
      */
     public record Holdings(double medianBalance, double topBalance, double meanCapacity, double topCapacity,
-                           double building, double staff, double bestPaid, double topWage) {
+                           double building, double staff, double bestPaid, double topWage, double dividends) {
     }
 
     /**
@@ -453,20 +454,21 @@ public record EconomyReport(List<Career> careers) {
         int years = seasonsPlayed();
         int half = years / 2;
         out.append("Per division, after the winter, the median and the richest club's balance, the mean and the biggest"
-                + " ground, and a club's mean spending a season on building and staff (the whole career; then its last"
-                + " half's balances):\n");
+                + " ground, a club's mean spending a season on building and staff, and its mean dividend (the whole"
+                + " career; then its last half's balances):\n");
         for (Division division : Division.of(Category.MEN)) {
             if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
                 continue;
             }
             out.append(String.format(Locale.ROOT,
                     "  %-22s balance %,12.0f / %,12.0f  ground %,7.0f / %,7.0f  building %,10.0f  staff %,10.0f"
-                            + "  (last half: balance %,12.0f / %,12.0f)%n",
+                            + "  dividend %,11.0f  (last half: balance %,12.0f / %,12.0f)%n",
                     division.label(), holding(Holdings::medianBalance, division, 0, years),
                     holding(Holdings::topBalance, division, 0, years),
                     holding(Holdings::meanCapacity, division, 0, years),
                     holding(Holdings::topCapacity, division, 0, years),
                     holding(Holdings::building, division, 0, years), holding(Holdings::staff, division, 0, years),
+                    holding(Holdings::dividends, division, 0, years),
                     holding(Holdings::medianBalance, division, half, years),
                     holding(Holdings::topBalance, division, half, years)));
         }

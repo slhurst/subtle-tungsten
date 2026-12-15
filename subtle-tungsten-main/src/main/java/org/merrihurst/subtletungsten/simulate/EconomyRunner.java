@@ -72,12 +72,12 @@ public final class EconomyRunner {
 
     /**
      * Money that isn't earned or spent on running the club: what a club borrows, repays, or gets for selling a player
-     * or losing its manager.
+     * or losing its manager, and what its owners take out.
      */
     private static final Set<LedgerCategory> EXCLUDED_FROM_NET = EnumSet.of(LedgerCategory.BORROWING,
             LedgerCategory.LOAN_REPAYMENT, LedgerCategory.LOAN_INTEREST, LedgerCategory.TRANSFER_FEE_IN, LedgerCategory.TRANSFER_FEE_OUT,
             LedgerCategory.LOAN_FEE_IN, LedgerCategory.LOAN_FEE_OUT, LedgerCategory.BUILDING,
-            LedgerCategory.MANAGER_COMPENSATION_IN, LedgerCategory.MANAGER_COMPENSATION_OUT);
+            LedgerCategory.MANAGER_COMPENSATION_IN, LedgerCategory.MANAGER_COMPENSATION_OUT, LedgerCategory.DIVIDEND);
 
     private EconomyRunner() {
     }
@@ -408,7 +408,8 @@ public final class EconomyRunner {
                     -mean(members, ledger, LedgerCategory.COACHING, LedgerCategory.MEDICAL, LedgerCategory.YOUTH,
                             LedgerCategory.GROUND_STAFF, LedgerCategory.GROUNDSPERSON),
                     members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).average().orElse(0),
-                    members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).max().orElse(0)));
+                    members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).max().orElse(0),
+                    -mean(members, ledger, LedgerCategory.DIVIDEND)));
         });
         Map<Division, EconomyReport.Books> women = womensBooks(seen,
                 ledgers.womenBySeason.getOrDefault(seen.season(), Map.of()));

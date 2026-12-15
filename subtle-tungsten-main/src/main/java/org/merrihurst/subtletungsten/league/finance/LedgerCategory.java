@@ -51,7 +51,9 @@ public enum LedgerCategory {
     SEVERANCE(false),
     LOAN_FEE_OUT(false),
     MANAGER_COMPENSATION_OUT(false),
-    BUILDING(false);
+    BUILDING(false),
+    /** What a computer club's owners take out of cash it has no use for, which is no running cost. */
+    DIVIDEND(false);
 
     private final boolean income;
 
@@ -64,10 +66,10 @@ public enum LedgerCategory {
     }
 
     /**
-     * @return whether it counts towards a profit or loss. Borrowing, repaying what was borrowed and building move cash
-     * about without being earnings or running costs.
+     * @return whether it counts towards a profit or loss. Borrowing, repaying what was borrowed, building and paying the
+     * owners move cash about without being earnings or running costs.
      */
     public boolean earnings() {
-        return this != BORROWING && this != LOAN_REPAYMENT && this != BUILDING;
+        return this != BORROWING && this != LOAN_REPAYMENT && this != BUILDING && this != DIVIDEND;
     }
 }

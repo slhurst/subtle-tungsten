@@ -922,6 +922,8 @@ Computer clubs decide by rule:
 - **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there, and improve the ground with a
   surplus.
 - **Staff.** The division's standard, raised with a surplus.
+- **Dividends.** The owners take half of what is in the bank beyond two seasons' wages each year (see "Owners'
+  dividends").
 - **The market.** As above.
 
 ## Pre-history
@@ -1282,6 +1284,50 @@ at most (four for a founded world's), so a saved career settles within about thr
 runs the richest balances fell back in the fifth season and grew only slowly after it. A new career starts as before,
 since a founded world's wages come from its own generator (`RosterGenerator`): the user's club has the same cash, bill
 and budget, and the room in it buys ordinary players as before, though not the best.
+
+### Owners' dividends
+
+Steeper wages stopped the richest balances running away, but the median County Championship balance still grew. A
+rich club earns more than its board can spend: it may pay at most two and a half times the going rate, there are only
+so many good players, and wage bills catch up only as contracts come up. Counting less of the balance in a board's
+budget wouldn't help, since it would only shrink budgets nobody reaches; less income at the top would undo part of
+making the economy less balanced; and a higher premium failed the title-share check before. So the money leaves the
+game: once a money year's last week is in, the owners of each computer club in the four professional divisions take
+half of what it has beyond two seasons' wages, men's and women's (`ComputerClubPolicy.dividend`,
+`Rollover.dividends`). It is posted to the club's ledger as a dividend, at the year's last week, and counts as neither
+earnings nor a running cost, as building doesn't.
+
+- **Two seasons' wages, and half the rest.** The reserve is a season more than the surplus a club spends on its ground
+  and staff, so a club paying a dividend still has a season's wages to spare for them, more than either can use.
+  Taking half rather than all lets a balance settle a little above the reserve and keeps some of a good year.
+- **Not a club in debt or in administration.** The bank and the administrators come first.
+- **Not the user's club.** What the user's club does with its money is theirs to decide, so its balance is left alone,
+  as its ground, staff and market are. A club the user leaves pays its owners again from the next year's end.
+- **Not an amateur club,** whose wages are too small a reserve to judge by.
+
+Runs of 16 seasons of 8 careers before and after, on the same engine (every check passed in both):
+
+| | Before | After |
+|---|---|---|
+| County Championship balance after the winter, median / richest | £49m / £98m | £41m / £80m |
+| The same in season 10 | £53m / £90m | £50m / £89m |
+| The same in season 16 | £68m / £141m | £52m / £100m |
+| Median growth a season, seasons 6 to 16 / 10 to 16 | £2.3m / £2.5m | £1.5m / £0.3m |
+| A club's mean dividend a season, County Championship / Division One / Three | | £1.8m / £1.9m / £0.3m |
+| County Championship income / wage bill / net a club | £29.9m / £21.5m / £4.6m | £29.6m / £20.2m / £5.6m |
+| County Championship building and staff a club a season | £1.68m / £2.60m | £1.78m / £2.56m |
+| Division One balance, median / richest | £28m / £78m | £19m / £55m |
+| The most successful club's share of titles | 27% | 38% |
+| Administrations | 0.63% | 0.80% |
+| Wage headroom | 94.6% | 94.5% |
+| Transfer fees, last third on first | +8% | +6% |
+
+The median County Championship balance levels off at about £50m from the tenth season, where it went on growing to
+£68m: the reserve grows only as wage bills do. Building and staff spending are as they were. Wage bills are a little
+lower, as a board counts a quarter of the balance in its budget, but nine clubs in ten are still within theirs. The
+title share and administrations moved within their limits; with eight careers each moves by several points from one
+change to the next, as the before runs here and under "Steeper wages for the best" show (27% and 34% on much the same
+engine).
 
 ## Technical design
 

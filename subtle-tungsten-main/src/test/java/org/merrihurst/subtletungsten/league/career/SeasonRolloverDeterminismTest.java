@@ -40,5 +40,7 @@ class SeasonRolloverDeterminismTest {
     // Repinned when selection began weighing a bowler's stamina and death bowling (SquadSelector.style), which changes
     // who plays and so who's kept on
     // Repinned when wages rose more steeply for the best players (PlayerValuation.wage)
-    private static final String PINNED_DIGEST = "1720 1567 392368927 219260000 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when the computer clubs' owners began taking dividends (ComputerClubPolicy.dividend), which leaves less
+    // in the bank and so less in the boards' wage budgets
+    private static final String PINNED_DIGEST = "1720 1567 378113538 218921300 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

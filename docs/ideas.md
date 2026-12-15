@@ -41,22 +41,6 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Overthrows and misfields as events.** Throwing is rated, but a shy at the stumps that misses and runs away for four
   would show it.
 
-## The economy
-
-- **Balances that keep growing.** After the steeper wages for the best players (#358), the richest County Championship
-  clubs' balances level off, but the median still grows by about £3m a season (`EconomyReport`, 16 seasons × 8
-  careers). Rich clubs earn more than they can spend: they may pay at most 2.5× the going rate, there are only so many
-  good players to buy, and wage bills catch up only as contracts come up, so their wage budgets already go unspent.
-  Counting less of the balance in a board's budget (a quarter today) wouldn't help: it would shrink budgets nobody
-  reaches. What would:
-  - **Owners take a dividend** from cash above a reserve, such as a season's wages. Balances level off and nothing in
-    the market or on the field changes, but the money leaves the game. It could be the computer's clubs only, or the
-    user's too, on the ledger. The likeliest choice.
-  - **Less income at the top** (central money, the sponsorship spread). Less surplus to begin with, but it undoes part
-    of making the economy less balanced.
-  - **A higher premium**, so money buys more quality. Earlier tries failed the 40% title-share check (#351, #358).
-  - **Leave it.** The median drifts up slowly; the richest are already level.
-
 ## Longer arcs
 
 - **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.
