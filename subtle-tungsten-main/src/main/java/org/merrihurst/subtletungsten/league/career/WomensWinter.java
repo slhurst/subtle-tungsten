@@ -31,9 +31,9 @@ import java.util.stream.Collectors;
  * their business in the windows, as the men's do in {@link Rollover} and {@link WeeklyMarket}.
  * <p>
  * Each looks at the women's game through {@link WomensSeason#view}, so the market's rules work on it as they are, and
- * takes back only the women's market and the academies. It draws only from {@link Purpose#WOMEN}'s generators, after
- * the men's business, so the men's winter is what it would have been without it. A woman's transfer fee and wages
- * aren't posted to her club's books, as nothing of the women's game is until their money is (stage 9).
+ * takes back the women's market, the academies and the fees, which are posted to the sides' clubs' books. It draws only
+ * from {@link Purpose#WOMEN}'s generators, after the men's business, so the men's winter is what it would have been
+ * without it.
  */
 final class WomensWinter {
 
@@ -145,7 +145,8 @@ final class WomensWinter {
         SeasonEnd end = ComputerMarket.endSeason(WomensSeason.view(career).market(), career.userClubs(),
                 newcomers.stopgaps(WINTER_WEEK, 0));
         Career signed = career.withWomen(career.women().withMarket(kept(end.state())))
-                .withSquads(career.squads().withAcademy(newcomers.academy()));
+                .withSquads(career.squads().withAcademy(newcomers.academy()))
+                .withMoney(Treasury.postDeals(career.money(), end.deals(), career.season(), Weekly.SEASON_WEEKS));
         Career left = Academies.leave(WomensSeason.view(signed), Category.WOMEN, news);
         return signed.withWomen(signed.women().withMarket(kept(left.market()))).withSquads(left.squads());
     }
@@ -184,7 +185,8 @@ final class WomensWinter {
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), MARKET, round(week, round)),
                 newcomers.stopgaps(week, round));
         return career.withWomen(career.women().withMarket(kept(traded.state())))
-                .withSquads(career.squads().withAcademy(newcomers.academy()));
+                .withSquads(career.squads().withAcademy(newcomers.academy()))
+                .withMoney(Treasury.postDeals(career.money(), traded.deals(), career.season(), week));
     }
 
     private static Career fill(Career career, int week, int round, ClubRepository repository,
@@ -196,7 +198,8 @@ final class WomensWinter {
             ComputerMarket.fillRoster(book, side.clubId(), stopgaps);
         }
         return career.withWomen(career.women().withMarket(kept(book.state())))
-                .withSquads(career.squads().withAcademy(newcomers.academy()));
+                .withSquads(career.squads().withAcademy(newcomers.academy()))
+                .withMoney(Treasury.postDeals(career.money(), book.deals(), career.season(), week));
     }
 
     /**

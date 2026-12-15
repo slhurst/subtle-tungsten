@@ -132,7 +132,7 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   sides in the pyramid under their own heading. The cup page has the Men's/Women's tabs the tables page has; the
   stats page shows the user's own game.
   Departures from the plan:
-  - The women's money still isn't posted (stage 9), including a women's side's transfer fees and wages, so a
+  - (Until stage 9) The women's money wasn't posted, including a women's side's transfer fees and wages, so a
     women's side's board judges its finances by the club's balance, reckons its income as the division's central
     money, and expects crowds as the men's would be (`crowdRatio` 1).
   - The women's cup isn't among a board's targets.
@@ -153,6 +153,47 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   - Only the honours are kept, in the women's `Competition`, so nothing new is saved. A career whose women were
     founded before this has no women's past, and keeps none.
   - The women's seasons don't lead to season reviews, which are the men's.
+- **Stage 9 is built: the women's money is the men's equal** (after stage 11, waiting on the economy's
+  popularity and concessions, which it builds on). A women's side's money is its club's, posted to the club's one
+  ledger, and each figure is what a men's side of its division's standing (`Division.standing`) would earn or pay.
+  - **In the season.** The women now play before the week's steps, so `WeeklyMoney` takes their crowds as well. A
+    side's home days, with their gates, food and drink, shop and boxes (`Concessions`), go into its club's week, along
+    with its cup gates and prizes and its travel. `WomensMoney.week` adds the side's wages, its division's central
+    money and its own shirt sponsor.
+  - **At the season's end.** Women's League prize money is paid (`WomensMoney.prizes`), and a women's title or cup
+    lifts the club's following (`Rollover.honoured`), as a men's does. Wages and central money go on through the
+    winter.
+  - **The market.** Transfer and loan fees in the women's market are posted to the clubs. A side may spend only its
+    share of its club's cash, by the two sides' central money, and its board's wage budget.
+  - **Boards.** A women's board reckons on its division's central money plus the gates its side's following should
+    bring (`HomeTakings.expected`).
+  - **Town clubs.** A women-only town club has books of its own from the start: half a season's central money, and
+    no staff. It's settled by its side's division. An administration costs the side points, but forces no sales.
+  - **Departures from the plan:**
+    - There's no `LedgerEntry.side`. The women's lines are told apart by their notes ("Women's wages" and so on),
+      and the finances page totals them with the men's.
+    - There's no `WOMEN_SHIRT` sponsorship slot to sell. A side's shirt is worth half the average sponsorship of a
+      men's club of its standing (`WomensMoney.SHIRT_SHARE`), paid without a deal.
+    - There's no wage-split control. The cash share above stands in for the computer's split.
+    - Nothing is extra for staff and groundstaff with a second side.
+    - Double-headers aren't one crowd, as the women's fixtures don't share days with the men's yet.
+    - `EconomyRunner` has no women's checks.
+    - The cash forecast on the finances page leaves the women's side out.
+  - **Founding.** A founded women's side's contracts are fitted to what its board would allow
+    (`WomensMoney.fitted`, from `Rollover.womensTargets`, with a season's usual home days before the fixtures are
+    made). Without that, a side's wages were its division's, whatever its club took in, and the first winter sent
+    three men's clubs into administration where one went without the women's money.
+  - **Tuning.** Checked on five quick-fixture seasons (seed 42), against the men's alone:
+    - On the economy as it was before founded clubs were given an established following (#345), the men's
+      administrations were 2, then 1, 1, 1, 0 a season, against 1, then 2, 1, 0, 0 without the women's money.
+    - Since #345, neither has any administrations, and at most one club is in the red in any season.
+    - Clubs end richer overall, as a second side adds its profit: about 1.7 billion pounds in all after five
+      seasons, against 1.1 billion.
+  - **The real engine.** `EconomyRunner` over 10 seasons and 4 careers, run before the founding fit:
+    - Administrations were 0.86% of club-seasons, within the 1% target.
+    - Wages, fees, money gap, movement, the market, free agents and points all passed.
+    - The most successful club won 45% of its career's County Championships, against a target of at most 40%. Ten
+      seasons is a short sample for that check.
 
 ## Principles
 

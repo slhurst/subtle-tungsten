@@ -15,7 +15,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WinterSolvencyTest {
 
-    private static final Career HELD = Worlds.endOfFirstSeason();
+    /**
+     * The club without its women's side, whose money is the men's equal: Kent's is in the Women's Premier, whose
+     * sponsors keep the club in credit through the winter, so the men's bills alone are what this is about.
+     */
+    private static final Career HELD = Worlds.endOfFirstSeason().withWomen(Women.NONE);
     private static final int CLUB = HELD.userClub().orElseThrow();
 
     private static ClubFinances rolled(long balance) {

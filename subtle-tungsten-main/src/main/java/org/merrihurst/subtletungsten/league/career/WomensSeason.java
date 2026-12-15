@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.SeasonScheduler;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketClub;
@@ -81,20 +82,37 @@ public final class WomensSeason {
     }
 
     /**
+     * @return the share of its club's cash a women's side may spend: all of a town club's, and otherwise its central
+     * money's share of the two sides'
+     */
+    private static double cashShare(Career career, Map.Entry<Integer, Division> side) {
+        Division mens = career.competition().divisions().get(ClubIds.clubOf(side.getKey()));
+        if (mens == null) {
+            return 1;
+        }
+        double womens = TierEconomics.of(side.getValue()).centralMoney();
+        return womens / (womens + TierEconomics.of(mens).centralMoney());
+    }
+
+    /**
      * @return the career with the women's game in the place of the men's: their competition and their market. Money,
      * grounds and staff are the clubs', and a side looks through to its club for them ({@link Clubs})
      */
     public static Career view(Career career) {
         Women women = career.women();
         MarketState market = women.market();
-        // The market's view of the sides, as the men's is made afresh by the treasury: a side's cash is its club's, and a
-        // town club, whose money isn't kept until the women's money is, has none
+        // The market's view of the sides, as the men's is made afresh by the treasury. A side may spend its share of its
+        // club's cash, by the two sides' central money, so that its business doesn't leave the men's side nothing, and
+        // its board's wage budget, or a squad of its division's average wages before it has one
         List<MarketClub> sides = women.divisions().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(entry -> {
-                    ClubFinances finances = career.money().finances().get(ClubIds.clubOf(entry.getKey()));
-                    return new MarketClub(entry.getKey(), entry.getValue(),
-                            PlayerValuation.averageWage(entry.getValue()) * SQUAD,
-                            finances == null ? 0 : finances.balance(), finances != null && finances.embargoed());
+                    int club = ClubIds.clubOf(entry.getKey());
+                    ClubFinances finances = career.money().finances().get(club);
+                    long budget = career.management().targetsFor(entry.getKey()).map(t -> t.wageBudget())
+                            .orElse(PlayerValuation.averageWage(entry.getValue()) * SQUAD);
+                    return new MarketClub(entry.getKey(), entry.getValue(), budget,
+                            finances == null ? 0 : Math.round(finances.balance() * cashShare(career, entry)),
+                            finances != null && finances.embargoed());
                 }).toList();
         World world = career.world();
         return career.withMarket(new MarketState(market.season(), market.players(), sides, market.contracts(),
@@ -444,8 +462,15 @@ public final class WomensSeason {
         honours.add(new Honour(career.season(), champions, competition.cup().winner(), movement.moves()));
         List<Fixture> fourDay = competition.fixtures().stream()
                 .filter(f -> !f.isCup() && f.format() == CompetitionFormat.FOUR_DAY).toList();
-        Competition next = new Competition(divisions, List.of(), List.of(), List.of(), CupState.start(), fourDay,
+        // A side that went into administration late on starts the next season down
+        Competition next = new Competition(divisions, List.of(), List.of(), competition.deductions().stream()
+                .filter(d -> d.season() > career.season()).toList(), CupState.start(), fourDay,
                 competition.nextFixtureId(), honours, competition.rivalries());
-        return career.withWomen(new Women(next, women.market(), women.outside()));
+        Career ended = WomensMoney.prizes(career.withWomen(new Women(next, women.market(), women.outside())), tables,
+                movement.moves());
+        // A women's title or cup lifts its club's following, as a men's does
+        int cupClub = ClubIds.clubOf(competition.cup().winner());
+        return Rollover.honoured(ended, champions.values().stream().map(ClubIds::clubOf).toList(),
+                competition.cup().winner() != 0 && cupClub < ClubIds.FIRST_AMATEUR ? cupClub : 0);
     }
 }

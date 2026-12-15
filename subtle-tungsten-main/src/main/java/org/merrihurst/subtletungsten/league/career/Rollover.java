@@ -310,18 +310,45 @@ final class Rollover {
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
         List<FinanceDecision.ForcedSale> sales = new ArrayList<>();
-        for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
+        // The women's sides' wages and central money go on through the winter too, and a town club is settled by its
+        // side's division, as it is in the season
+        Map<Integer, Integer> towns = WomensMoney.townSides(career);
+        List<SeasonDeduction> womensDeductions = new ArrayList<>(career.women().competition().deductions());
+        List<Integer> settled = new ArrayList<>(career.competition().divisions().keySet());
+        settled.addAll(towns.keySet());
+        Map<Integer, Map<Integer, List<Cash>>> womensWeeks = new HashMap<>();
+        for (int week = Weekly.SEASON_WEEKS + 1; week <= Weekly.SEASON_WEEKS + WINTER_WEEKS; week++) {
+            womensWeeks.put(week, WomensMoney.week(career, week));
+        }
+        for (int clubId : settled.stream().sorted().toList()) {
+            Integer town = towns.get(clubId);
+            if (!finances.containsKey(clubId)) {
+                continue;
+            }
             for (int week = Weekly.SEASON_WEEKS + 1; week <= Weekly.SEASON_WEEKS + WINTER_WEEKS; week++) {
-                WeekAccounts accounts = WeekAccounts.of(career.season(), week,
-                                career.competition().divisions().get(clubId), clubs.ground(clubId))
+                WeekAccounts accounts = WeekAccounts.of(career.season(), week, town == null
+                                ? career.competition().divisions().get(clubId) : career.women().divisions().get(town),
+                                clubs.ground(clubId))
                         .withContracts(contracts.getOrDefault(clubId, List.of()))
-                        .withStaff(career.money().staff().get(clubId))
+                        .withStaff(town == null ? career.money().staff().get(clubId) : WeeklyMoney.NO_STAFF)
                         .withGroundsperson(career.groundstaff().annualWage(clubId))
-                        .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()));
+                        .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
+                        .withOther(womensWeeks.get(week).getOrDefault(clubId, List.of()));
                 Settlement settlement = FinanceEngine.settle(finances.get(clubId), accounts);
                 finances.put(clubId, settlement.finances());
                 for (FinanceDecision decision : settlement.decisions()) {
                     switch (decision) {
+                        case FinanceDecision.PointsDeduction d when town != null -> {
+                            womensDeductions.add(new SeasonDeduction(d.season(),
+                                    PointsDeduction.administration(town)));
+                            news.add(new NewsItem(career.season(), 24, clubs.club(clubId).name()
+                                    + " have gone into administration over the winter"
+                                    + InsolvencyNews.reason(settlement.finances().administration())
+                                    + " and their side start next season on minus " + d.points()));
+                        }
+                        // A town club's players are the women's market's, which isn't made to sell
+                        case FinanceDecision.ForcedSale _ when town != null -> {
+                        }
                         case FinanceDecision.PointsDeduction d -> {
                             deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(clubId)));
                             news.add(new NewsItem(career.season(), 24, clubs.club(clubId).name()
@@ -338,6 +365,11 @@ final class Rollover {
         }
         career = career.withMoney(career.money().withFinances(finances))
                 .withCompetition(career.competition().withDeductions(deductions));
+        if (!womensDeductions.equals(career.women().competition().deductions())) {
+            Women women = career.women();
+            career = career.withWomen(new Women(women.competition().withDeductions(womensDeductions),
+                    women.market(), women.outside()));
+        }
         for (FinanceDecision.ForcedSale sale : sales) {
             career = weekly.forcedSale(career, sale.clubId(), sale.playerIds().size(), news);
         }
@@ -660,28 +692,53 @@ final class Rollover {
         }
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks));
-        targets.addAll(womensTargets(career));
+        targets.addAll(womensTargets(career, repository));
         return career.withManagement(JobMarket.withTargets(career.management(), targets));
     }
 
     /**
-     * The women's sides' boards' targets, ranked among the women's sides alone so that the men's are as they were.
-     * What a side takes in isn't counted apart from its club's until the women's money is, so a board reckons on its
-     * division's central money.
+     * The women's sides' boards' targets, ranked among the women's sides alone so that the men's are as they were. A
+     * board reckons on its division's central money and the gates its side's following should bring; the club's
+     * sponsors and members are counted once, with its men's side.
      */
-    private static List<SeasonTargets> womensTargets(Career career) {
+    static List<SeasonTargets> womensTargets(Career career, ClubRepository repository) {
         if (career.women().divisions().isEmpty()) {
             return List.of();
         }
-        MarketBook book = MarketBook.open(WomensSeason.view(career).market(), 0);
+        Career view = WomensSeason.view(career);
+        Clubs clubs = new Clubs(repository, view);
+        Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(view);
+        MarketBook book = MarketBook.open(view.market(), 0);
+        Map<Division, Long> commercial = WomensMoney.commercial(career);
         List<ClubOutlook> outlooks = new ArrayList<>();
         career.women().divisions().forEach((side, division) -> {
-            ClubFinances finances = career.money().finances().get(ClubIds.clubOf(side));
-            outlooks.add(new ClubOutlook(side, division, book.wageBill(side), TierEconomics.of(division).centralMoney(),
+            int club = ClubIds.clubOf(side);
+            ClubFinances finances = career.money().finances().get(club);
+            Concessions spend = Concessions.of(division,
+                    career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
+                    career.money().sponsorships().getOrDefault(club, List.of()), career.season());
+            long gates = HomeTakings.expected(clubs.support(side), view.money().ticketPrices(side, division),
+                    clubs.capacity(side), spend, days.getOrDefault(side, usualHomeDays(view, division)));
+            outlooks.add(new ClubOutlook(side, division, book.wageBill(side), TierEconomics.of(division).centralMoney()
+                    + commercial.getOrDefault(division.standing(), 0L) + gates,
                     finances == null ? 0 : finances.balance()));
         });
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         return Board.setTargets(outlooks);
+    }
+
+    /**
+     * @return the days of league cricket a side of the division has at home in a season, before its fixtures are made:
+     * half its matches against the rest, once in each format
+     */
+    private static Map<CompetitionFormat, Integer> usualHomeDays(Career career, Division division) {
+        long sides = career.competition().divisions().values().stream().filter(d -> d == division).count();
+        int home = (int) ((sides - 1) / 2);
+        Map<CompetitionFormat, Integer> days = new EnumMap<>(CompetitionFormat.class);
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            days.put(format, format == CompetitionFormat.FOUR_DAY ? 4 * home : home);
+        }
+        return days;
     }
 
     /**

@@ -191,7 +191,8 @@ public final class CareerEngine {
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players);
-        career = WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository, worlds), worlds));
+        career = WomensMoney.opened(WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository,
+                worlds), worlds)));
         career = career.withMarket(Treasury.sync(career));
         career = withStarsFollowing(career);
         Rollover rollover = new Rollover(repository, players,

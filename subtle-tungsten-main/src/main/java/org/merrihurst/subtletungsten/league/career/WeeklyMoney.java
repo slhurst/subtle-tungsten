@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
@@ -51,6 +53,10 @@ final class WeeklyMoney implements WeeklyStep {
      * How many of its latest crowds a club remembers.
      */
     static final int FILLS_KEPT = 8;
+    /** The women's generator's second argument after the season, for the women's crowds; the week comes after. */
+    private static final int WOMENS_CROWDS = 11;
+    /** A town club's staff, which it has none of. */
+    static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
 
     private final ClubRepository repository;
     private final FixtureSimulator simulator;
@@ -87,16 +93,24 @@ final class WeeklyMoney implements WeeklyStep {
                 cupPrizeNews(career, clubs, fixture, results.get(fixture.id()), news);
             }
         }
+        career = WomensMoney.opened(career);
+        Map<Integer, Integer> towns = womensTakings(career, takings);
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
+        List<SeasonDeduction> womensDeductions = new ArrayList<>(career.women().competition().deductions());
         List<Integer> forcedSales = new ArrayList<>();
         List<Integer> forcedCounts = new ArrayList<>();
-        for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
+        List<Integer> settled = new ArrayList<>(career.competition().divisions().keySet());
+        settled.addAll(towns.keySet());
+        for (int clubId : settled.stream().sorted().toList()) {
             Takings club = takings.getOrDefault(clubId, new Takings());
             ClubFinances before = finances.get(clubId);
-            WeekAccounts accounts = WeekAccounts.of(season, week, career.competition().divisions().get(clubId),
+            // A town club has only its women's side, and no staff of its own
+            Integer town = towns.get(clubId);
+            WeekAccounts accounts = WeekAccounts.of(season, week, town == null
+                            ? career.competition().divisions().get(clubId) : career.women().divisions().get(town),
                             clubs.ground(clubId))
-                    .withStaff(career.money().staff().get(clubId))
+                    .withStaff(town == null ? career.money().staff().get(clubId) : NO_STAFF)
                     .withGroundsperson(career.groundstaff().annualWage(clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
@@ -108,11 +122,20 @@ final class WeeklyMoney implements WeeklyStep {
             for (FinanceDecision decision : settlement.decisions()) {
                 String name = clubs.club(decision.clubId()).name();
                 switch (decision) {
+                    case FinanceDecision.PointsDeduction d when town != null -> {
+                        womensDeductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(town)));
+                        news.add(new NewsItem(season, week, name + " have gone into administration"
+                                + InsolvencyNews.reason(settlement.finances().administration()) + " and their side lose "
+                                + d.points() + " points"));
+                    }
                     case FinanceDecision.PointsDeduction d -> {
                         deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(d.clubId())));
                         news.add(new NewsItem(season, week, name + " have gone into administration"
                                 + InsolvencyNews.reason(settlement.finances().administration()) + " and lose "
                                 + d.points() + " points"));
+                    }
+                    // A town club's players are the women's market's, which isn't made to sell
+                    case FinanceDecision.ForcedSale _ when town != null -> {
                     }
                     case FinanceDecision.ForcedSale d -> {
                         forcedSales.add(d.clubId());
@@ -130,11 +153,51 @@ final class WeeklyMoney implements WeeklyStep {
         Career updated = career.withMoney(career.money().withFinances(finances).withFills(fills)
                         .withCommerce(career.money().commerce().withCrowdsAdded(crowdsHeld)))
                 .withCompetition(career.competition().withDeductions(deductions));
+        if (!womensDeductions.equals(career.women().competition().deductions())) {
+            Women women = updated.women();
+            updated = updated.withWomen(new Women(women.competition().withDeductions(womensDeductions),
+                    women.market(), women.outside()));
+        }
         for (int i = 0; i < forcedSales.size(); i++) {
             updated = forcedSale(updated, forcedSales.get(i), forcedCounts.get(i), news);
         }
         observer.weekSettled(season, week, updated.money());
         return updated.withMoney(Treasury.trim(updated.money(), season, updated.userBusiness()));
+    }
+
+    /**
+     * Adds the women's week to the clubs' takings: their sides' crowds, cup money and travel, wages and central money.
+     *
+     * @return the town clubs, which are settled by their women's side's division, with their sides, by club id
+     */
+    private Map<Integer, Integer> womensTakings(Career career, Map<Integer, Takings> takings) {
+        if (!career.women().founded() || career.women().divisions().isEmpty()) {
+            return Map.of();
+        }
+        Career women = WomensSeason.view(career);
+        Clubs clubs = new Clubs(repository, women);
+        RandomGenerator crowds = Streams.of(career.seed(), Purpose.WOMEN, career.season(), WOMENS_CROWDS,
+                career.week());
+        Map<Long, FixtureResult> results = new HashMap<>();
+        women.competition().results().forEach(r -> results.put(r.fixtureId(), r));
+        Map<Integer, Takings> sides = new HashMap<>();
+        women.competition().fixtures().stream().filter(f -> f.week() == career.week() && results.containsKey(f.id()))
+                .sorted(java.util.Comparator.comparingLong(Fixture::id))
+                // A women's crowd isn't one of the fills a club's prices are judged by
+                .forEach(f -> gate(women, clubs, f, results.get(f.id()), crowds, sides, new HashMap<>()));
+        sides.forEach((side, money) -> {
+            int club = ClubIds.clubOf(side);
+            if (club >= ClubIds.FIRST_AMATEUR) {
+                return;
+            }
+            Takings into = takings.computeIfAbsent(club, _ -> new Takings());
+            into.homeDays.addAll(money.homeDays);
+            into.other.addAll(money.other);
+            into.travelDays += money.travelDays;
+        });
+        WomensMoney.week(career, career.week()).forEach((club, cash) ->
+                takings.computeIfAbsent(club, _ -> new Takings()).other.addAll(cash));
+        return WomensMoney.townSides(career);
     }
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {
