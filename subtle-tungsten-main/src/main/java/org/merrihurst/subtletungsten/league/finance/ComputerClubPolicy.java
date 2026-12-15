@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 
 import java.util.ArrayList;
@@ -20,11 +21,37 @@ public final class ComputerClubPolicy {
      * Crowds must have been full this often among a club's recent days before it builds for them.
      */
     static final double OFTEN_FULL = 0.5;
+    /** The fewest seats a club adds for its crowds, or a fifth of its ground if that's more. */
+    static final int LEAST_SEATS_ADDED = 500;
 
     /**
      * The share of the annual wage bill kept in the bank rather than spent on building.
      */
     static final double RESERVE = 0.25;
+
+    /**
+     * The seasons of wages a club keeps in the bank before it counts anything above them as a surplus to improve its
+     * ground and its staff with.
+     */
+    static final double SURPLUS_RESERVE = 1;
+    /**
+     * Crowds must have been full this often for a club with a surplus to build more seats: its limited-overs days
+     * selling out is reason enough, though its four-day crowds never fill the ground.
+     */
+    static final double OFTEN_FULL_WITH_SURPLUS = 0.25;
+    /**
+     * A club with a surplus adds hospitality boxes until it has one for this many seats.
+     */
+    static final int SEATS_PER_BOX = 400;
+    /** The most boxes added at once. */
+    static final int BOXES_AT_ONCE = 10;
+    /**
+     * The seasons of its division's standard staff spending a club's surplus must come to for it to double its
+     * medical, youth and ground staff, the most any of them is worth.
+     */
+    static final double STAFF_SURPLUS_SEASONS = 5;
+    /** What a staff line can be raised to against the standard, beyond which it buys nothing more. */
+    static final double MOST_STAFF = 2;
 
     private ComputerClubPolicy() {
     }
@@ -55,8 +82,18 @@ public final class ComputerClubPolicy {
     }
 
     /**
+     * @return what a club has in the bank beyond a season's wages, which it can spend on its ground and staff without
+     * going short, or nothing
+     */
+    public static long surplus(ClubFinances finances, long annualWages) {
+        return finances.embargoed() ? 0 : Math.max(0, finances.balance() - Math.round(annualWages * SURPLUS_RESERVE));
+    }
+
+    /**
      * Decides what to build, if anything: first whatever the ground lacks for grading, then more seats if crowds keep
-     * filling it. One thing at a time, and only what cash and credit cover.
+     * filling it, one thing at a time and only what cash and credit cover. A club with a {@link #surplus} then improves
+     * its ground with it, paying in cash, and may have several such works going at once: more seats when its crowds
+     * often fill the ground, floodlights, a better pavilion, and hospitality boxes. Ask again after starting one.
      *
      * @param annualWages the club's wage bill
      * @param fills       the share of seats filled on each recent home day
@@ -64,9 +101,64 @@ public final class ComputerClubPolicy {
     public static Optional<BuildingPlan> building(Stadium stadium, ClubFinances finances, Division division,
                                                   long annualWages, List<Double> fills,
                                                   GroundRequirement requirement) {
-        if (!stadium.works().isEmpty() || finances.embargoed()) {
+        if (finances.embargoed()) {
             return Optional.empty();
         }
+        if (stadium.works().isEmpty()) {
+            Optional<BuildingPlan> needed = needed(stadium, finances, division, annualWages, fills, requirement);
+            if (needed.isPresent()) {
+                return needed;
+            }
+        }
+        long surplus = surplus(finances, annualWages);
+        int pavilion = stadium.ground().pavilion();
+        return improvements(stadium, fills).stream()
+                .filter(p -> stadium.canStart(p) && p.cost(pavilion) <= surplus)
+                .findFirst().map(p -> new BuildingPlan(p, p.cost(pavilion), 0));
+    }
+
+    /**
+     * What a club with money to spare would improve, most wanted first: seats for crowds that often fill the ground,
+     * since they earn the most, then floodlights for evening crowds, then the pavilion, which brings its players on,
+     * then boxes.
+     */
+    private static List<BuildingProject> improvements(Stadium stadium, List<Double> fills) {
+        List<BuildingProject> wanted = new ArrayList<>();
+        Ground ground = stadium.ground();
+        long full = fills.stream().filter(f -> f >= FULL).count();
+        if (!fills.isEmpty() && full >= fills.size() * OFTEN_FULL_WITH_SURPLUS) {
+            wanted.add(moreSeats(stadium, Math.max(LEAST_SEATS_ADDED, ground.capacity() / 5)));
+        }
+        if (!ground.floodlights()) {
+            wanted.add(BuildingProject.floodlights());
+        }
+        if (ground.pavilion() < BuildingProject.BEST_PAVILION) {
+            wanted.add(BuildingProject.pavilion());
+        }
+        int boxes = ground.capacity() / SEATS_PER_BOX - ground.hospitalityBoxes();
+        if (boxes > 0) {
+            wanted.add(BuildingProject.hospitality(Math.min(BOXES_AT_ONCE, boxes)));
+        }
+        return wanted;
+    }
+
+    /**
+     * @return what a computer club spends on its staff for a season: its division's standard, with its medical, youth
+     * and ground staff raised towards twice the standard as its surplus grows, as they're worth no more beyond that.
+     * Coaching is what its coaches cost, which is theirs to decide.
+     */
+    public static StaffBudget staff(Division division, ClubFinances finances, long annualWages) {
+        StaffBudget standard = StaffBudget.standard(division);
+        // Every division's standard is above nothing (StaffBudgetTest checks), so this is a number
+        double lift = Math.min(1, surplus(finances, annualWages) / (STAFF_SURPLUS_SEASONS * standard.total()));
+        double scale = 1 + (MOST_STAFF - 1) * lift;
+        return new StaffBudget(standard.coaching(), Math.round(standard.medical() * scale),
+                Math.round(standard.youth() * scale), Math.round(standard.groundStaff() * scale));
+    }
+
+    private static Optional<BuildingPlan> needed(Stadium stadium, ClubFinances finances, Division division,
+                                                 long annualWages, List<Double> fills,
+                                                 GroundRequirement requirement) {
         long cash = Math.max(0, finances.balance() - Math.round(annualWages * RESERVE));
         long credit = FinanceEngine.borrowingLimit(finances, division);
         for (BuildingProject wantedProject : wanted(stadium, fills, requirement)) {
@@ -120,7 +212,7 @@ public final class ComputerClubPolicy {
         }
         long full = fills.stream().filter(f -> f >= FULL).count();
         if (!fills.isEmpty() && full >= fills.size() * OFTEN_FULL) {
-            wanted.add(moreSeats(stadium, Math.max(500, capacity / 5)));
+            wanted.add(moreSeats(stadium, Math.max(LEAST_SEATS_ADDED, capacity / 5)));
         }
         return wanted;
     }

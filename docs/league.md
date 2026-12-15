@@ -746,7 +746,7 @@ builds too soon can't pay for it.
 
 Building is paid for when it starts. A stand being extended is closed until the work is done, and a new stand closes
 nothing. A computer club builds one thing at a time: first what ground grading asks, then more seats if its crowds
-keep filling the ground.
+keep filling the ground. A computer club with a surplus (see "Spending a surplus") improves its ground besides.
 
 The builders work through the winter too: the 28 weeks between one season's last week and the next one's first count
 towards a project, after the season's ground grading has been judged.
@@ -825,11 +825,12 @@ A promoted club needs 15 full-time contracts.
 
 - buy for need (a keeper, a spinner, a quick) within their budget;
 - pay above what a player asks when they have money to spare (`ComputerMarket.premium`): as far over the going rate
-  as it takes for their squad, at those wages, to cost 80% of the board's budget, and at most 1.5 times. The premium is on
-  the going rate, not on what the player is paid now, or a player passed between rich clubs would cost more each time.
+  as it takes for their squad, at those wages, to cost 80% of the board's budget, and at most 2.5 times (1.5 before
+  "Spending a surplus"). The premium is on the going rate, not on what the player is paid now, or a player passed
+  between rich clubs would cost more each time.
   Signings, renewals and the full-time contracts of a promoted club are all paid it;
 - sign for an upgrade when someone is clearly better than their weakest regular: six points better for a club paying
-  the going rate, and down to three for one whose premium is at its most (`ComputerMarket.upgradeMargin`), so a rich
+  the going rate, and down to three for one whose premium is 1.5 or more (`ComputerMarket.upgradeMargin`), so a rich
   club spends its money on better players and not only on paying the same ones more;
 - sign a free agent only to fill a role they're short of or, in the mid-season window, for someone better than their
   weakest regular, and at most one a round. The pre-season window's business is done before the user sees the market,
@@ -911,7 +912,9 @@ Computer clubs decide by rule:
 - **Ticket prices.** One for each format, set each pre-season to what a typical day of it is expected to take most
   at, between 0.7 and 2 times the division's usual price.
 - **Sponsorship.** Take the best offer.
-- **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there.
+- **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there, and improve the ground with a
+  surplus.
+- **Staff.** The division's standard, raised with a surplus.
 - **The market.** As above.
 
 ## Pre-history
@@ -1153,6 +1156,61 @@ Wage bills still don't reach the richest budgets: the premium is capped and a cl
 to be bought, so the County Championship's clubs still end most seasons with millions to spare, and its richest bank
 balances still grow (to tens of millions within a few seasons). The boards' budgets count a quarter of the balance, so a
 rich club's budget grows with it. Spending it, on the ground or elsewhere, is for the economy's rules.
+
+### Spending a surplus
+
+A computer club counts as having a surplus whatever it has in the bank beyond a season's wages
+(`ComputerClubPolicy.surplus`), and nothing while it's in administration. It spends it three ways, all in keeping with
+what a club can already buy. The user's club is left alone: it does its own business, so none of this is done for it.
+
+- **Its ground.** Each pre-season, once it has started whatever grading or a full ground needs, it improves the ground
+  in cash from its surplus, and may have several works going at once (at most four started a pre-season): more seats
+  if its crowds filled the ground on a quarter of its recent days (its limited-overs days selling out is enough, though
+  its four-day crowds never fill it), floodlights, the pavilion up to its best, which brings its players on, and
+  hospitality boxes until it has one for every 400 seats, ten at a time. A box earns its cost back in a few seasons at
+  the top, so popular clubs with full grounds earn more from it, as the user wants.
+- **Its staff.** Each winter its medical, youth and ground staff go from its division's standard towards twice it as
+  its surplus grows, reaching twice it at five seasons' standard staff spending (£8.75m in the County Championship).
+  Twice the standard is where each is worth the most already (`AfterFixture.MOST_MEDICAL_SHARE`,
+  `Groundkeeping.MOST`, and an academy's growth), so nothing is spent that buys nothing. Coaching stays what its
+  coaches cost, which the coaches' market decides.
+- **Its players.** The premium a club pays over the going rate (see "Transfers, contracts and loans") now goes up to
+  2.5 rather than 1.5, so that a wage bill can reach the board's budget, which counts a quarter of the balance. A club
+  still signs for its smallest upgrade at a premium of 1.5 (`ComputerMarket.UPGRADE_PREMIUM`): beyond it, money keeps a
+  side together and pays its players well, but doesn't buy it ever more of the best, which is what kept the title share
+  within its limit.
+
+Runs of 16 seasons of 4 careers before and after, on the same engine (every check passed in both):
+
+| | Before | After |
+|---|---|---|
+| County Championship balance after the winter, median / richest | £102m / £268m | £65m / £176m |
+| The same over the last eight seasons | £137m / £379m | £78m / £240m |
+| Division One balance, median / richest | £58m / £191m | £40m / £121m |
+| Division Three balance, median / richest | £8.5m / £46m | £2.9m / £27m |
+| County Championship ground, mean / biggest | 36,300 / 65,400 | 47,300 / 76,000 |
+| County Championship building and staff a club a season | £0.65m / £1.74m | £1.78m / £2.64m |
+| County Championship income / wage bill / net a club | £26.8m / £13.5m / £10.6m | £29.0m / £17.4m / £7.7m |
+| Income spread / wage spread, County Championship | 2.18 / 2.15 | 2.30 / 2.55 |
+| Income spread / wage spread, Division Three | 1.70 / 1.98 | 1.73 / 2.09 |
+| Women's Premier side's net of its own costs | £4.3m | £1.5m |
+| Mean full-time wage, seasons 11 to 16 | £238k | £333k |
+| The most successful club's share of titles | 36% | 36% |
+| Administrations | 0.27% | 0.63% |
+| Transfer fees, last third on first | -1% | -3% |
+
+Bigger grounds and boxes alone (the first two ways, without the premium) earned popular clubs more than they cost:
+County Championship income rose to £28.7m, building to £1.7m a season and staff to £2.7m, but the median balance
+didn't move (£102m) and the richest grew (£291m). Only wages are big enough to take the money. A premium of up to 3
+took the median to £60m and the richest to £135m, but the most successful club won 41% of the titles, failing that
+check, and administrations rose to 0.71%, so 2.5 is the limit.
+
+The balances are about a third lower and still grow, more slowly: a County Championship club still clears about £8m a
+season, as every club's premium is at its limit and wages are about 60% of its income. What's left is that the
+economy's income is high against the going rate of wages at every level (wages were about 45% of income in every
+division before this), which is for the wage scale (`PlayerValuation.averageWage`) or the income side to put right,
+not for more ways to spend. The boards still count a quarter of the balance in their budgets; banking less of it
+there would only make the budgets look smaller, as the premium's limit, not the budget, is what holds wages.
 
 ## Technical design
 

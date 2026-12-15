@@ -88,6 +88,8 @@ final class Rollover {
      * How many rounds of business the pre-season window has, before the season starts.
      */
     static final int PRE_SEASON_ROUNDS = 3;
+    /** The most works a club starts on its ground in a pre-season, which only one with money to spare reaches. */
+    static final int MOST_WORKS_STARTED = 4;
 
     /**
      * The weeks of the money year after the season, which {@link #offSeasonMoney} also counts.
@@ -458,11 +460,16 @@ final class Rollover {
                         + move.to().label()));
             }
         }
-        // The computer keeps the standard, so a club the user has left goes back to it
+        // The computer keeps the standard, raised by what it has to spare, so a club the user has left goes back to it
         Set<Integer> userClubs = CoachingStaff.businesses(career);
+        Map<Integer, Long> wageBills = career.market().contracts().stream()
+                .collect(Collectors.groupingBy(Contract::clubId, Collectors.summingLong(Contract::annualWage)));
         for (var entry : divisions.entrySet()) {
-            if (!userClubs.contains(entry.getKey()) && staff.containsKey(entry.getKey())) {
-                staff.put(entry.getKey(), StaffBudget.standard(entry.getValue()));
+            int club = entry.getKey();
+            if (!userClubs.contains(club) && staff.containsKey(club)) {
+                ClubFinances held = finances.get(club);
+                staff.put(club, held == null ? StaffBudget.standard(entry.getValue())
+                        : ComputerClubPolicy.staff(entry.getValue(), held, wageBills.getOrDefault(club, 0L)));
             }
         }
         return career.withMoney(money.withPopularity(popularity).withStaff(staff).withFinances(finances));
@@ -783,13 +790,17 @@ final class Rollover {
     }
 
     /**
-     * Starts the building each club decides on, if any, paying for it from cash or a bank loan.
+     * Starts the building each club decides on, if any, paying for it from cash or a bank loan. A club with money to
+     * spare may start more than one work, each paid in cash.
      */
     private Career buildings(Career career) {
         Career current = career;
         for (int clubId : career.competition().divisions().keySet().stream().sorted().toList()) {
-            var plan = choices.of(clubId).building(current, clubId);
-            if (plan.isPresent()) {
+            for (int started = 0; started < MOST_WORKS_STARTED; started++) {
+                var plan = choices.of(clubId).building(current, clubId);
+                if (plan.isEmpty()) {
+                    break;
+                }
                 Money money = current.money();
                 var built = ComputerClubPolicy.build(plan.get(), money.stadiums().get(clubId),
                         money.finances().get(clubId), current.competition().divisions().get(clubId), current.season(),

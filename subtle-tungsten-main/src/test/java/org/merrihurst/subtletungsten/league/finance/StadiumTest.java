@@ -129,10 +129,12 @@ class StadiumTest {
     void computerClubsBuildOnlyWhatTheyCanPayFor() {
         List<Double> full = List.of(1.0);
         Stadium stadium = Stadium.of(GROUND);
-        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 10_000_000), Division.FOUR, 0,
-                List.of(0.5), GroundRequirement.NONE).isEmpty());
+        // A wage bill as big as the balance leaves nothing to spare for improvements
+        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 10_000_000), Division.FOUR,
+                10_000_000, List.of(0.5), GroundRequirement.NONE).isEmpty());
         assertTrue(ComputerClubPolicy.building(stadium.start(BuildingProject.floodlights()),
-                ClubFinances.opening(1, 10_000_000), Division.FOUR, 0, full, GroundRequirement.NONE).isEmpty());
+                ClubFinances.opening(1, 10_000_000), Division.FOUR, 10_000_000, full, GroundRequirement.NONE)
+                .isEmpty());
         assertTrue(ComputerClubPolicy.building(stadium,
                 ClubFinances.opening(1, 10_000_000).withAdministration(new Administration(1900, 1)), Division.FOUR,
                 0, full, GroundRequirement.NONE).isEmpty());
@@ -174,5 +176,49 @@ class StadiumTest {
         assertTrue(ComputerClubPolicy.building(Stadium.of(small),
                 ClubFinances.opening(1, 0).withLoans(List.of(BankLoan.of(349_000, 10))), Division.NATIONAL_NORTH, 0,
                 List.of(), grading).isEmpty());
+    }
+
+    @Test
+    void aClubWithMoneyToSpareImprovesItsGroundInCashWithSeveralWorksAtOnce() {
+        ClubFinances rich = ClubFinances.opening(1, 10_000_000);
+        // Its limited-overs days sell out though its four-day days don't
+        List<Double> fills = List.of(1.0, 0.4, 0.3, 0.5);
+        Stadium stadium = Stadium.of(GROUND);
+        BuildingPlan seats = ComputerClubPolicy.building(stadium, rich, Division.FOUR, 800_000, fills,
+                GroundRequirement.NONE).orElseThrow();
+        assertEquals(BuildingProject.Kind.EXTEND_STAND, seats.project().kind());
+        assertEquals(0, seats.borrow());
+        stadium = stadium.start(seats.project());
+        assertEquals(BuildingProject.floodlights(), plan(stadium, rich, fills));
+        stadium = stadium.start(BuildingProject.floodlights());
+        assertEquals(BuildingProject.pavilion(), plan(stadium, rich, fills));
+        stadium = stadium.start(BuildingProject.pavilion());
+        assertEquals(BuildingProject.Kind.HOSPITALITY, plan(stadium, rich, fills).kind());
+        stadium = stadium.start(plan(stadium, rich, fills));
+        assertTrue(ComputerClubPolicy.building(stadium, rich, Division.FOUR, 800_000, fills, GroundRequirement.NONE)
+                .isEmpty());
+        // Without a surplus it waits for its crowds to fill the ground more often
+        assertTrue(ComputerClubPolicy.building(Stadium.of(GROUND), ClubFinances.opening(1, 850_000), Division.FOUR,
+                800_000, fills, GroundRequirement.NONE).isEmpty());
+    }
+
+    private static BuildingProject plan(Stadium stadium, ClubFinances finances, List<Double> fills) {
+        return ComputerClubPolicy.building(stadium, finances, Division.FOUR, 800_000, fills, GroundRequirement.NONE)
+                .orElseThrow().project();
+    }
+
+    @Test
+    void aClubWithMoneyToSpareSpendsUpToTwiceTheStandardOnItsStaff() {
+        StaffBudget standard = StaffBudget.standard(Division.ONE);
+        assertEquals(standard, ComputerClubPolicy.staff(Division.ONE, ClubFinances.opening(1, 5_000_000), 10_000_000));
+        StaffBudget some = ComputerClubPolicy.staff(Division.ONE,
+                ClubFinances.opening(1, 10_000_000 + standard.total() * 5 / 2), 10_000_000);
+        assertEquals(standard.coaching(), some.coaching());
+        assertEquals(standard.medical() * 3 / 2, some.medical());
+        StaffBudget most = ComputerClubPolicy.staff(Division.ONE, ClubFinances.opening(1, 500_000_000), 10_000_000);
+        assertEquals(new StaffBudget(standard.coaching(), 2 * standard.medical(), 2 * standard.youth(),
+                2 * standard.groundStaff()), most);
+        assertEquals(standard, ComputerClubPolicy.staff(Division.ONE,
+                ClubFinances.opening(1, 500_000_000).withAdministration(new Administration(1900, 1)), 0));
     }
 }
