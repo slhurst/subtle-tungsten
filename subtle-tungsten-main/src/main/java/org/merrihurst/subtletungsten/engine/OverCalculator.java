@@ -324,11 +324,12 @@ public class OverCalculator {
         if (from == overSoFar.size()) {
             return List.of();
         }
-        List<PitchSpot> aimed = new ArrayList<>(overSoFar.size() - from);
+        PitchSpot[] aimed = new PitchSpot[overSoFar.size() - from];
         for (int i = from; i < overSoFar.size(); i++) {
-            aimed.add(overSoFar.get(i).trajectory().target());
+            aimed[i - from] = overSoFar.get(i).trajectory().target();
         }
-        return List.copyOf(aimed);
+        // Immutable already, so the situation keeps it rather than copying it again
+        return List.of(aimed);
     }
 
     /**
