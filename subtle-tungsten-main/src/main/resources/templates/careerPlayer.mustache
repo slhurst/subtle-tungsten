@@ -59,7 +59,7 @@
         <section class="card" aria-labelledby="contractTitle">
             <div class="card-body p-4">
                 <h2 id="contractTitle" class="h5">Contract</h2>
-                <p class="small text-body-secondary" id="haggling">The form starts at what he asks. He may sign for a little less, but make too many low offers in a week and he'll stop haggling.</p>
+                <p class="small text-body-secondary" id="haggling">The form starts at what they ask. They may sign for a little less, but make too many low offers in a week and they'll stop haggling.</p>
                 <form action="/career/squad/renew" method="post" class="row g-2 align-items-end mb-3" id="renewForm">
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="wage">Wage a year</label><input class="form-control" type="number" min="0" step="100" id="wage" name="wage" value="{{askedWage}}"></div>
@@ -70,7 +70,7 @@
                 {{^onLoan}}
                 <form action="/career/squad/release" method="post" class="mb-3">
                     <input type="hidden" name="id" value="{{player.id}}">
-                    <p class="small text-body-secondary mb-2" id="severance">Releasing him now costs {{severance}} in severance{{#cannotAfford}}, more than the club has, so he can't be released{{/cannotAfford}}.</p>
+                    <p class="small text-body-secondary mb-2" id="severance">Releasing them now costs {{severance}} in severance{{#cannotAfford}}, more than the club has, so they can't be released{{/cannotAfford}}.</p>
                     <button type="submit" class="btn btn-sm btn-outline-danger" id="release"{{#cannotAfford}} disabled{{/cannotAfford}}>Release {{name}} for {{severance}}</button>
                 </form>
                 {{/onLoan}}
@@ -84,13 +84,13 @@
                 {{/recallable}}
                 {{/onLoan}}
                 {{#lendable}}
-                <h3 class="h6">Lend him out</h3>
+                <h3 class="h6">Lend them out</h3>
                 <form action="/career/squad/lend" method="post" class="row g-2 align-items-end" id="lendForm">
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="club">To</label><select class="form-select" id="club" name="club">{{#lendTo}}<option value="{{id}}">{{label}}</option>{{/lendTo}}</select></div>
-                    <div class="col-auto"><label class="form-label" for="wageShare">Their share of his wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
+                    <div class="col-auto"><label class="form-label" for="wageShare">The borrower's share of the player's wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
                     <div class="col-auto"><label class="form-label" for="until">Until</label><select class="form-select" id="until" name="until">{{#untilWeeks}}<option value="{{week}}"{{#last}} selected{{/last}}>{{label}}</option>{{/untilWeeks}}</select></div>
-                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">You can recall him</label></div>
+                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">You can recall them</label></div>
                     <div class="col-auto"><button type="submit" class="btn btn-outline-primary" id="lend">Lend</button></div>
                 </form>
                 {{/lendable}}

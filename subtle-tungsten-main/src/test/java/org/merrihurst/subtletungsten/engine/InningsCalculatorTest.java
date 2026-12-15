@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -91,6 +92,20 @@ class InningsCalculatorTest {
         assertEquals(1, innings.getOvers().size());
         assertEquals(6, innings.getRuns());
         assertEquals(bowler1, bowled.over().bowler());
+    }
+
+    @Test
+    void everyBallIsOfTheMatchsCategory() {
+        List<Category> categories = new ArrayList<>();
+        ballCalculator = d -> {
+            categories.add(d.category());
+            return new BallResult(1, false, d.batter(), null);
+        };
+        over(calculator(), innings(MatchType.TWENTY_OVER), bowler1);
+        over(calculator().playing(Category.WOMEN), innings(MatchType.TWENTY_OVER), bowler1);
+
+        assertEquals(Collections.nCopies(6, Category.MEN), categories.subList(0, 6));
+        assertEquals(Collections.nCopies(6, Category.WOMEN), categories.subList(6, 12));
     }
 
     @Test

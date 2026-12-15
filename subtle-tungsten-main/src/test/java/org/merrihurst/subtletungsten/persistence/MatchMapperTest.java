@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
@@ -364,6 +365,7 @@ class MatchMapperTest {
         assertEquals("Kennet Park", match.ground().name());
         assertEquals(65.5, match.ground().boundary().distanceTowards(22.5));
         assertEquals(OptionalLong.of(1), match.ground().homeTeamId());
+        assertEquals(Category.WOMEN, match.category());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -384,6 +386,33 @@ class MatchMapperTest {
         StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
         assertEquals(MatchMapper.FORMAT_VERSION, again.formatVersion());
         assertEquals(MatchGround.NEUTRAL, MatchMapper.decode(again).ground());
+        assertEquals(Category.MEN, match.category());
+    }
+
+    /**
+     * Matches saved before a match said whose game it was are still read, as men's, as they all were. Don't edit the
+     * sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeTheCategoryWasIsMens() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_CATEGORY);
+        Match match = MatchMapper.decode(stored);
+
+        assertEquals(Category.MEN, match.category());
+        assertEquals("Kennet Park", match.ground().name());
+        assertEquals(Map.of("You1", 0.05), match.fitness().nerves());
+        assertEquals(8, match.getLatestInnings().getRuns());
+        StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
+        assertEquals(MatchMapper.FORMAT_VERSION, again.formatVersion());
+        assertEquals(Category.MEN, MatchMapper.decode(again).category());
+    }
+
+    @Test
+    void theCategoryIsSaved() {
+        Match match = match(MatchType.TWENTY_OVER, new Innings(them, you, _ -> false, MatchType.TWENTY_OVER))
+                .withCategory(Category.WOMEN);
+
+        assertEquals(Category.WOMEN, roundTrip(match).category());
     }
 
     @Test

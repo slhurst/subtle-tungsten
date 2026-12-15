@@ -24,8 +24,12 @@ So:
 
 ## Status
 
-Nothing is built. Each stage in "Stages" is one PR, and updates this section as it lands. The first stage also
-adds a pointer to this plan to CLAUDE.md's layout section, as the other plans have.
+Each stage in "Stages" is one PR, and updates this section as it lands.
+
+- **Stage 1 is built.** The career's pages and news say "their" and "them" of a player. `Category` is on `Match`
+  (saved in `MatchMapper` format 17; a match saved in 14 to 16 reads as `MEN`), on `Conditions` and on `Delivery`,
+  which `InningsCalculator.playing` sets from the match in the app and in `FixtureSimulator`. Every match is still
+  men's, and nothing reads the category yet.
 
 ## Principles
 

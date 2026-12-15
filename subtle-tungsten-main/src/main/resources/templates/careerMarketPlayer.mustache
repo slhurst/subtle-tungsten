@@ -22,8 +22,8 @@
                     {{#found}}
                     <dt class="col-6 col-sm-3">Club</dt><dd class="col-6 col-sm-9">{{#freeAgent}}Free agent{{/freeAgent}}{{^freeAgent}}{{club}}{{/freeAgent}}</dd>
                     <dt class="col-6 col-sm-3">Contract</dt><dd class="col-6 col-sm-9">{{contract}}</dd>
-                    {{^freeAgent}}<dt class="col-6 col-sm-3">Worth</dt><dd class="col-6 col-sm-9">{{value}}, and his club wants {{asking}}</dd>{{/freeAgent}}
-                    <dt class="col-6 col-sm-3">He asks of you</dt><dd class="col-6 col-sm-9">{{wage}} a year</dd>
+                    {{^freeAgent}}<dt class="col-6 col-sm-3">Worth</dt><dd class="col-6 col-sm-9">{{value}}, and their club wants {{asking}}</dd>{{/freeAgent}}
+                    <dt class="col-6 col-sm-3">They ask of you</dt><dd class="col-6 col-sm-9">{{wage}} a year</dd>
                     <dt class="col-6 col-sm-3">Interest</dt><dd class="col-6 col-sm-9" id="interest">{{interest}}, your scouts think</dd>
                     {{/found}}
                 </dl>
@@ -32,9 +32,9 @@
 
         <section class="card" aria-labelledby="offerTitle">
             <div class="card-body p-4">
-                <h2 id="offerTitle" class="h5">{{#free}}Sign him{{/free}}{{^free}}Make an offer{{/free}}</h2>
+                <h2 id="offerTitle" class="h5">{{#free}}Sign them{{/free}}{{^free}}Make an offer{{/free}}</h2>
                 <p class="small text-body-secondary">{{window}}.</p>
-                <p class="small text-body-secondary" id="haggling">He may sign for a little less than he asks, but make too many low offers in a week and he'll stop haggling.</p>
+                <p class="small text-body-secondary" id="haggling">They may sign for a little less than they ask, but make too many low offers in a week and they'll stop haggling.</p>
                 <form action="/career/market/offer" method="post" class="row g-2 align-items-end" id="offerForm">
                     <input type="hidden" name="id" value="{{id}}">
                     {{^free}}<div class="col-auto"><label class="form-label" for="fee">Fee</label><input class="form-control" type="number" min="0" step="100" id="fee" name="fee" value="{{fee}}"></div>{{/free}}
@@ -49,13 +49,13 @@
         {{^free}}
         <section class="card" aria-labelledby="loanTitle">
             <div class="card-body p-4">
-                <h2 id="loanTitle" class="h5">Borrow him</h2>
+                <h2 id="loanTitle" class="h5">Borrow them</h2>
                 <form action="/career/market/borrow" method="post" class="row g-2 align-items-end" id="borrowForm">
                     <input type="hidden" name="id" value="{{id}}">
-                    <div class="col-auto"><label class="form-label" for="wageShare">Your share of his wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
+                    <div class="col-auto"><label class="form-label" for="wageShare">Your share of the player's wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
                     <div class="col-auto"><label class="form-label" for="loanFee">Loan fee</label><input class="form-control" type="number" min="0" step="100" id="loanFee" name="fee" value="0"></div>
                     <div class="col-auto"><label class="form-label" for="until">Until</label><select class="form-select" id="until" name="until">{{#untilWeeks}}<option value="{{week}}"{{#last}} selected{{/last}}>{{label}}</option>{{/untilWeeks}}</select></div>
-                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">They can recall him</label></div>
+                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">They can recall them</label></div>
                     <div class="col-auto"><button type="submit" class="btn btn-outline-primary" id="borrow">Ask for a loan</button></div>
                 </form>
             </div>

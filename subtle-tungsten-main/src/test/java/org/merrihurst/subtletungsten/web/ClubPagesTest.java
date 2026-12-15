@@ -142,7 +142,7 @@ class ClubPagesTest {
                 && market.contains("Bowling all-rounder"), "all-rounders can be searched for");
         String agent = first(market, "href=\"(/career/market/player\\?id=\\d+)\"");
         String offer = get(agent);
-        assertTrue(offer.contains("Sign him"), offer);
+        assertTrue(offer.contains("Sign them"), offer);
         assertTrue(offer.contains("your scouts think") && !offer.contains("Won't join"),
                 "whether he'd join is a scout's impression, not a fact");
         String agentId = first(agent, "id=(\\d+)");
@@ -158,7 +158,7 @@ class ClubPagesTest {
         String club = get("/career/market?q=&search=1");
         String other = first(club, "href=\"(/career/market/player\\?id=\\d+)\"");
         String otherPage = get(other);
-        assertTrue(otherPage.contains("Make an offer") && otherPage.contains("Borrow him"), otherPage);
+        assertTrue(otherPage.contains("Make an offer") && otherPage.contains("Borrow them"), otherPage);
     }
 
     @Test

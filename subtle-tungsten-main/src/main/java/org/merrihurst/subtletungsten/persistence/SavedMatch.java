@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -55,8 +56,10 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param toss the toss, or {@code null} until the coin has been tossed
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
-                           SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground) {
+                           SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
+                           Category category) {
         public MatchRow {
+            Objects.requireNonNull(category, "category");
             Objects.requireNonNull(ground, "ground");
             Objects.requireNonNull(fitness, "fitness");
             Objects.requireNonNull(type, "type");

@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -60,15 +61,22 @@ public class InningsCalculator {
      */
     private final MatchMinds.Following following;
 
+    /**
+     * Whose game the match is, which every ball is told.
+     */
+    private final Category category;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), null);
+        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), null,
+                Category.MEN);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
                               OptionalLong homeTeamId, GroundEffect ground, Map<String, Double> nerves,
-                              MatchMinds.Following following) {
+                              MatchMinds.Following following, Category category) {
         this.overCalculator = overCalculator;
+        this.category = category;
         this.following = following;
         this.landingOn = landingOn;
         this.fieldsFor = fieldsFor;
@@ -83,7 +91,7 @@ public class InningsCalculator {
      */
     public InningsCalculator on(PitchInPlay pitch) {
         return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
-                ground, nerves, following);
+                ground, nerves, following, category);
     }
 
     /**
@@ -93,7 +101,7 @@ public class InningsCalculator {
      */
     public InningsCalculator settingFields(MatchStage stage) {
         return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
-                ground, nerves, following);
+                ground, nerves, following, category);
     }
 
     /**
@@ -104,7 +112,8 @@ public class InningsCalculator {
      */
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
-                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), nerves, following);
+                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), nerves, following,
+                category);
     }
 
     /**
@@ -113,7 +122,7 @@ public class InningsCalculator {
      */
     public InningsCalculator at(GroundEffect ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
-                Objects.requireNonNull(ground, "ground"), nerves, following);
+                Objects.requireNonNull(ground, "ground"), nerves, following, category);
     }
 
     /**
@@ -124,7 +133,7 @@ public class InningsCalculator {
      */
     public InningsCalculator feeling(Map<String, Double> nerves) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
-                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following);
+                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following, category);
     }
 
     /**
@@ -139,7 +148,16 @@ public class InningsCalculator {
      */
     public InningsCalculator following(MatchMinds.Following following) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves,
-                Objects.requireNonNull(following, "following"));
+                Objects.requireNonNull(following, "following"), category);
+    }
+
+    /**
+     * @return a calculator for a match of this category, whose every ball says whose game it is. Without it, the
+     * match is men's, as every match was before women's cricket was played
+     */
+    public InningsCalculator playing(Category category) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
+                Objects.requireNonNull(category, "category"));
     }
 
     /**
@@ -385,7 +403,7 @@ public class InningsCalculator {
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground));
+                            .orElse(FieldEffect.STANDARD), ground, category));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
