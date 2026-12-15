@@ -109,6 +109,18 @@ public final class Fielding {
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
                      Zone towards, GroundEffect ground) {
+        return field(ball, bowlingTeam, bowler, effect, trajectory, towards, ground, 1);
+    }
+
+    /**
+     * As {@link #field(BallResult, Team, Player, FieldEffect, Trajectory, Zone, GroundEffect)}, by fielders who may
+     * have tired.
+     *
+     * @param errors how many times as often as fresh fielders these ones drop a catch or miss a stumping (see
+     *               {@link InTheField#errors}). At 1 a chance is taken exactly as it was before fielders tired
+     */
+    BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
+                     Zone towards, GroundEffect ground, double errors) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -143,7 +155,7 @@ public final class Fielding {
             // A run out is either made or not attempted, so it's never missed
             default -> 0;
         };
-        if (averageMiss > 0 && random.nextDouble() < missChance(averageMiss, rating)) {
+        if (averageMiss > 0 && random.nextDouble() < missChance(averageMiss, rating) * errors) {
             return BallResult.missedChance(ball.batter(), new MissedChance(type, fielder));
         }
         return ball.withFielder(fielder);

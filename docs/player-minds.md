@@ -43,8 +43,10 @@ feature PRs.
 | How tired a bowler is            | `Workload.ratingCost`                                     | The bowler's own perception   |
 | Pressure on the batting side     | `Pressure`, counted from the scorecard                    | Each batter's perception      |
 | Nerves on a big occasion         | Nobody (added later, `Temperament` in a career's derbies) | Each player, `PlayerMind.nerves` |
-| Who fields a chance, drops       | `Fielding` (own random stream)                            | Stays as is for now (see later) |
-| The umpire's decision            | `Umpiring` (own random stream)                            | Stays as is for now           |
+| Who fields a chance, drops       | `Fielding` (own random stream)                            | `Fielding`, by fielders who tire through a session (`InTheField`) |
+| Misfields and overthrows         | Nobody (added later, `Fumbling`, own random stream)       | `Fumbling`, by the same tired fielders |
+| Where the keeper stands          | Nobody (added later, `StandingUp`)                        | The keeper, up to a medium pacer or back |
+| The umpire's decision            | `Umpiring` (own random stream)                            | `Umpiring`, a little slower to give a home batter out |
 
 The ball itself stays with `BallCalculator`: minds supply intent (the `Delivery`'s aggression) and state (batter
 state, fatigue, pressure), and the calculator stays the neutral "world" that resolves a ball.
@@ -135,7 +137,10 @@ before it.
 - Temperament per player: a batter who ignores "defend", a nervous starter, a bowler who loses control as they tire.
 - Batter and bowler intentions resolved together: the bowler chooses a plan (short ball, line, field), the batter reads
   it, and the calculator resolves both. This needs a new `Delivery` component, not an overload.
-- Fielder and umpire minds (`Fielding`, `Umpiring`), keeping their own random streams.
+- Fielder and umpire minds, done as rules rather than `PlayerMind`s: how tired the fielders are, whether the keeper
+  stands up and whether the umpire leans to the home side are worked out for each over (`InTheField`), from the overs
+  since the last break, so they need no follower. `Fielding`, `Fumbling` and `Umpiring` keep their own random streams,
+  and the simulator's neutral mode plays without any of it (`InTheField.AS_CALIBRATED`).
 - Minds acting in the `simulate.des` events (`BatterMeetsBallEvent` and the rest).
 - Memory across matches, which brings persistence (see the constraints above).
 

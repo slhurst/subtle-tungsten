@@ -80,6 +80,13 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
      */
     static final double FEWER_LBW_PER_SHOT = 0.8;
 
+    /**
+     * The stumpings a pace bowler gets with the keeper standing up, out of the {@link #COMMON_ROLLS}: a few, as a
+     * batter who leaves the crease to a seamer is rarely beaten by enough. The usual mix gives a medium pacer one, as
+     * keepers stand up to them only now and then.
+     */
+    static final double STUMPED_STANDING_UP = 3;
+
     static DismissalMix of(BowlingStyle style, BattingAggression aggression, PitchAttributes pitch) {
         return of(style, aggression, pitch, MatchType.TEST, NEW_BALL_OVERS);
     }
@@ -89,6 +96,14 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
      */
     static DismissalMix of(BowlingStyle style, BattingAggression aggression, PitchAttributes pitch,
                            MatchType matchType, int ballAge) {
+        return of(style, aggression, pitch, matchType, ballAge, KeeperStance.USUAL);
+    }
+
+    /**
+     * @param stance where the keeper stands to a pace bowler: up, they can stump the batter, as a keeper back can't
+     */
+    static DismissalMix of(BowlingStyle style, BattingAggression aggression, PitchAttributes pitch,
+                           MatchType matchType, int ballAge, KeeperStance stance) {
         // Fast bowlers hit the stumps more often and, with the keeper standing back, never get stumpings. Spinners
         // draw the batter forward, so they get stumpings and more catches and LBWs but hit the stumps less. The keeper
         // only occasionally stands up to medium pace.
@@ -99,6 +114,11 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
             case FINGER_SPIN -> new DismissalMix(12, 18, 6, 3);
             case WRIST_SPIN -> new DismissalMix(11, 17, 8, 3);
         };
+        // Taken from the catches, as caught takes whatever the others leave, so how many wickets fall stays the same
+        if (!style.isSpin() && stance != KeeperStance.USUAL) {
+            mix = new DismissalMix(mix.bowled, mix.lbw, stance == KeeperStance.UP ? STUMPED_STANDING_UP : 0,
+                    mix.runOut);
+        }
         // An attacking batter plays more shots, so more get caught or leave the crease and get stumped, fewer balls
         // are left to hit the stumps or pads, and more risky singles get them run out. A defending one is the
         // opposite.

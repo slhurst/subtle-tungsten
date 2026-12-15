@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
@@ -514,6 +515,9 @@ final class Commentator {
         if (ball.missed() != null) {
             return "no run, " + missed(ball.missed(), bowler, wording, shot);
         }
+        if (ball.fumble() != null) {
+            return fumbled(ball);
+        }
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
@@ -535,6 +539,24 @@ final class Commentator {
             } + ", " + pick(NO_BALL, wording);
             case BYE -> count(ball.runs(), "bye") + ", " + pick(BYE, wording);
             case LEG_BYE -> count(ball.runs(), "leg bye") + ", " + pick(LEG_BYE, wording);
+        };
+    }
+
+    /**
+     * @return what a fielder's fumble gave away, which the usual words for the runs would miss: a five isn't a
+     * boundary, and a misfielded single isn't the batters' doing
+     */
+    private String fumbled(BallResult ball) {
+        Fumble fumble = ball.fumble();
+        String fielder = shortName(fumble.fielder());
+        String runs = count(ball.runs(), "run") + ", ";
+        return switch (fumble.kind()) {
+            case MISFIELD -> runs + (ball.runs() == 1
+                    ? "misfielded by " + fielder + ", and they scamper through for one"
+                    : fielder + " fumbles it, and they come back for the second");
+            case OVERTHROW -> runs + (fumble.toTheRope()
+                    ? fielder + " shies at the stumps, misses, and it runs away for four overthrows"
+                    : fielder + " shies at the stumps and misses, and they take an overthrow");
         };
     }
 

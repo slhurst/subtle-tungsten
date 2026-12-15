@@ -27,6 +27,18 @@ final class FallibleUmpiring implements Umpiring {
     static final int TURNED_DOWN_PER_WRONG_OUT = 8;
 
     /**
+     * How much likelier a batter at their own ground is to be given not out when out, as an umpire is a little slower
+     * to raise the finger against the side the crowd is behind. It's small and fixed, so it never decides a match by
+     * itself: about one appeal in thirty.
+     */
+    static final double HOME_REPRIEVE = 0.03;
+
+    /**
+     * How many times as often as a visiting batter a batter at their own ground is wrongly given out.
+     */
+    static final double HOME_WRONG_OUT = 0.7;
+
+    /**
      * How many draws make up the {@linkplain Appeal#doubt() doubt} about a decision. A wrong one takes the highest and
      * a right one the lowest, so the two overlap, but a side sure of itself is usually right.
      */
@@ -54,6 +66,14 @@ final class FallibleUmpiring implements Umpiring {
 
     @Override
     public BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType) {
+        return umpire(ball, bowlingTeam, matchType, false);
+    }
+
+    /**
+     * Draws as many numbers for a batter at home as for any other, so leaning only changes how they're read.
+     */
+    @Override
+    public BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType, boolean homeBatting) {
         if (bowlingTeam == null) {
             return ball;
         }
@@ -64,7 +84,7 @@ final class FallibleUmpiring implements Umpiring {
                 return ball;
             }
             RandomGenerator random = this.random.get();
-            boolean givenOut = random.nextDouble() >= OUT_MISSED;
+            boolean givenOut = random.nextDouble() >= OUT_MISSED + (homeBatting ? HOME_REPRIEVE : 0);
             return ball.withAppeal(Appeal.pending(ball.wicketType(), behind ? keeper : null, givenOut, true,
                     doubt(random, !givenOut)));
         }
@@ -78,7 +98,7 @@ final class FallibleUmpiring implements Umpiring {
         if (draw >= wrongOut * (1 + TURNED_DOWN_PER_WRONG_OUT)) {
             return ball;
         }
-        boolean givenOut = draw < wrongOut;
+        boolean givenOut = draw < (homeBatting ? wrongOut * HOME_WRONG_OUT : wrongOut);
         boolean behind = keeper != null && random.nextBoolean();
         return ball.withAppeal(Appeal.pending(behind ? WicketType.CAUGHT : WicketType.LBW, behind ? keeper : null,
                 givenOut, false, doubt(random, givenOut)));

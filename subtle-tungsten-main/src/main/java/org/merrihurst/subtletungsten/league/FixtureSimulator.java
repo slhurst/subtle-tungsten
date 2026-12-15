@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
@@ -461,8 +462,9 @@ public class FixtureSimulator {
             this.injuryRandom = formRandom.split();
             this.tieRandom = formRandom.split();
             Knocks knocks = Knocks.seeded(formRandom.split());
+            Fumbling fumbling = Fumbling.forMatch(setup.seed());
             this.inningsCalculator = new InningsCalculator(new OverCalculator(new DesBallCalculator(setup.seed()),
-                    fielding, umpiring, delivering, strokeplay, knocks));
+                    fielding, umpiring, delivering, strokeplay, knocks, fumbling));
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
                     ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),

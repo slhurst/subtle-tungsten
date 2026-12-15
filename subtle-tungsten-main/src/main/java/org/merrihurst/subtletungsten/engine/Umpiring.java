@@ -27,6 +27,16 @@ public interface Umpiring {
     BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType);
 
     /**
+     * As {@link #umpire(BallResult, Team, MatchType)}, by an umpire who may lean a little towards the batters at their
+     * own ground.
+     *
+     * @param homeBatting whether the batting side is at its own ground. An umpire who doesn't lean ignores it
+     */
+    default BallResult umpire(BallResult ball, Team bowlingTeam, MatchType matchType, boolean homeBatting) {
+        return umpire(ball, bowlingTeam, matchType);
+    }
+
+    /**
      * @return an umpire who is never wrong and never troubled by an appeal, so who changes no ball and draws nothing:
      * play is exactly as it was before there were reviews
      */

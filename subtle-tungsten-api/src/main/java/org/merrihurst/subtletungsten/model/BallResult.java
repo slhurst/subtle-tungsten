@@ -28,10 +28,12 @@ import org.merrihurst.subtletungsten.model.players.Player;
  *                       wasn't modelled. {@code OverCalculator} fills it in, after the ball is fielded
  * @param retired        how the ball hurt the batter on strike, who retires hurt once it's over, or {@code null} if it
  *                       didn't. It's never a wicket or an appeal too
+ * @param fumble         the fielder's error that gave away some of the runs, or {@code null} if there wasn't one. It's
+ *                       only ever off the bat, so never on a wicket, an appeal, a missed chance or an extra
  */
 public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
                          Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
-                         Trajectory trajectory, Shot shot, RetiredHurt retired) {
+                         Trajectory trajectory, Shot shot, RetiredHurt retired, Fumble fumble) {
 
     public BallResult {
         if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
@@ -47,6 +49,19 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
         if (retired != null && (wicket || appeal != null)) {
             throw new IllegalArgumentException("A batter out or appealed against doesn't retire hurt off the ball");
         }
+        if (fumble != null && (wicket || appeal != null || missed != null || extra != null || fumble.runs() > runs)) {
+            throw new IllegalArgumentException("A fumble gives away runs off the bat, and only some of the ball's");
+        }
+    }
+
+    /**
+     * A ball the fielders made no error on.
+     */
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
+                      Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
+                      Trajectory trajectory, Shot shot, RetiredHurt retired) {
+        this(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed, appeal, trajectory,
+                shot, retired, null);
     }
 
     /**
@@ -124,12 +139,12 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     public BallResult withFielder(Player fielder) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired);
+                appeal, trajectory, shot, retired, fumble);
     }
 
     public BallResult withNonStriker(Player nonStriker) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired);
+                appeal, trajectory, shot, retired, fumble);
     }
 
     /**
@@ -138,17 +153,17 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     public BallResult withAppeal(Appeal appeal) {
         boolean out = appeal.standsAsOut();
         return new BallResult(0, out, batter, out ? appeal.type() : null, out ? appeal.fielder() : null, null,
-                nonStriker, false, null, appeal, trajectory, shot, null);
+                nonStriker, false, null, appeal, trajectory, shot, null, null);
     }
 
     public BallResult withTrajectory(Trajectory trajectory) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired);
+                appeal, trajectory, shot, retired, fumble);
     }
 
     public BallResult withShot(Shot shot) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired);
+                appeal, trajectory, shot, retired, fumble);
     }
 
     /**
@@ -156,7 +171,15 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
      */
     public BallResult withRetired(RetiredHurt retired) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired);
+                appeal, trajectory, shot, retired, fumble);
+    }
+
+    /**
+     * @return the ball, with the runs the fielder's error gave away added to the batter's
+     */
+    public BallResult withFumble(Fumble fumble) {
+        return new BallResult(runs + fumble.runs(), wicket, batter, wicketType, fielder, extra, nonStriker,
+                nonStrikerOut, missed, appeal, trajectory, shot, retired, fumble);
     }
 
     /**

@@ -355,4 +355,22 @@ class FieldingTest {
         assertFalse(aimedAt(team, WicketType.RUN_OUT, empty, 500).isEmpty());
         assertFalse(aimedAt(team, WicketType.CAUGHT, empty, 500).isEmpty());
     }
+
+    @Test
+    void tiredFieldersDropMoreThanFreshOnes() {
+        Team team = team(70, 70, 70);
+        int fresh = 0;
+        int tired = 0;
+        Fielding early = Fielding.seeded(new SplittableRandom(5));
+        Fielding late = Fielding.seeded(new SplittableRandom(5));
+        for (int i = 0; i < 20_000; i++) {
+            fresh += early.field(chance(WicketType.CAUGHT), team, team.players().getFirst(), FieldEffect.STANDARD,
+                    null, null, GroundEffect.NEUTRAL, InTheField.of(0, InTheField.SESSION_OVERS, false).errors()).wicket() ? 0 : 1;
+            tired += late.field(chance(WicketType.CAUGHT), team, team.players().getFirst(), FieldEffect.STANDARD,
+                    null, null, GroundEffect.NEUTRAL, InTheField.of(InTheField.SESSION_OVERS, InTheField.SESSION_OVERS, false).errors())
+                    .wicket() ? 0 : 1;
+        }
+        // The same draws, so every catch dropped early would have gone down late too
+        assertTrue(tired > fresh * 1.3, tired + " dropped tired against " + fresh + " fresh");
+    }
 }

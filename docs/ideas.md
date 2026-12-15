@@ -27,13 +27,6 @@ each, as getting set and fielding did, so totals stay realistic.
   and the batter reads it or doesn't. On the roadmap in `player-minds.md`, as a new `Delivery` component.
 - **Round the wicket, and the crease.** The angle changes the odds of an LBW and which footmarks a spinner can reach.
 
-## Fielding and umpiring
-
-- **Fielder and umpire minds.** On the roadmap in `player-minds.md` too: a fielder who tires through a long day, an
-  umpire slower to give the home captain out, a keeper standing up to a medium pacer.
-- **Overthrows and misfields as events.** Throwing is rated, but a shy at the stumps that misses and runs away for four
-  would show it.
-
 ## Longer arcs
 
 - **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.

@@ -119,4 +119,45 @@ class UmpiringTest {
         assertTrue(ReviewRule.reviews(0, 1, true), "nothing to save it for");
         assertFalse(ReviewRule.reviews(100, 0, true));
     }
+
+    @Test
+    void aBatterAtHomeIsALittleSlowerToBeGivenOut() {
+        Umpiring away = Umpiring.seeded(new SplittableRandom(3));
+        Umpiring home = Umpiring.seeded(new SplittableRandom(3));
+        int awayMissed = 0;
+        int homeMissed = 0;
+        for (int i = 0; i < 20_000; i++) {
+            awayMissed += away.umpire(LBW, TEAM, MatchType.TEST, false).wicket() ? 0 : 1;
+            homeMissed += home.umpire(LBW, TEAM, MatchType.TEST, true).wicket() ? 0 : 1;
+        }
+        // The same draws, read a little more kindly, so every reprieve away is one at home too
+        assertTrue(homeMissed > awayMissed, homeMissed + " against " + awayMissed);
+        double extra = (homeMissed - awayMissed) / 20_000.0;
+        assertEquals(FallibleUmpiring.HOME_REPRIEVE, extra, 0.005);
+    }
+
+    @Test
+    void aBatterAtHomeIsWronglyGivenOutLessOftenButAppealedAgainstAsOften() {
+        Umpiring away = Umpiring.seeded(new SplittableRandom(4));
+        Umpiring home = Umpiring.seeded(new SplittableRandom(4));
+        int awayAppeals = 0;
+        int homeAppeals = 0;
+        int awayOut = 0;
+        int homeOut = 0;
+        for (int i = 0; i < 200_000; i++) {
+            BallResult awayBall = away.umpire(DOT, TEAM, MatchType.TWENTY_OVER, false);
+            BallResult homeBall = home.umpire(DOT, TEAM, MatchType.TWENTY_OVER, true);
+            awayAppeals += awayBall.appeal() == null ? 0 : 1;
+            homeAppeals += homeBall.appeal() == null ? 0 : 1;
+            awayOut += awayBall.wicket() ? 1 : 0;
+            homeOut += homeBall.wicket() ? 1 : 0;
+        }
+        assertEquals(awayAppeals, homeAppeals);
+        assertTrue(homeOut < awayOut, homeOut + " against " + awayOut);
+    }
+
+    @Test
+    void aPerfectUmpireLeansToNobody() {
+        assertSame(LBW, Umpiring.perfect().umpire(LBW, TEAM, MatchType.TEST, true));
+    }
 }

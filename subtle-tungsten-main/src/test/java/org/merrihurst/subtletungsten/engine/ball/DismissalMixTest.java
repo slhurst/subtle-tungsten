@@ -91,6 +91,26 @@ class DismissalMixTest {
     }
 
     @Test
+    void aKeeperUpToAPacerCanStumpAndOneBackCant() {
+        for (BowlingStyle style : new BowlingStyle[]{MEDIUM, MEDIUM_FAST}) {
+            DismissalMix usual = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, NEW_BALL_OVERS);
+            DismissalMix up = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, NEW_BALL_OVERS,
+                    KeeperStance.UP);
+            DismissalMix back = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST,
+                    NEW_BALL_OVERS, KeeperStance.BACK);
+            assertEquals(DismissalMix.STUMPED_STANDING_UP, up.stumped());
+            assertEquals(0, back.stumped());
+            // The stumpings are the catches', so the other ways of getting out are as they were
+            assertEquals(usual.bowled(), up.bowled());
+            assertEquals(usual.lbw(), back.lbw());
+            assertEquals(usual.caught() + usual.stumped(), up.caught() + up.stumped(), 1e-9);
+        }
+        DismissalMix spin = DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST,
+                NEW_BALL_OVERS, KeeperStance.BACK);
+        assertEquals(DismissalMix.of(FINGER_SPIN, NEUTRAL, PitchAttributes.MIDWAY).stumped(), spin.stumped());
+    }
+
+    @Test
     void spinnersTakeMoreStumpings() {
         double fingerSpin = shares(FINGER_SPIN).get(STUMPED);
         double wristSpin = shares(WRIST_SPIN).get(STUMPED);

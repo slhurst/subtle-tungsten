@@ -24,6 +24,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -372,6 +373,10 @@ class MatchMapperTest {
         assertEquals(List.of("You12"), match.reserves().of(match.playerTeam()).stream().map(Player::name).toList());
         assertEquals(new RetiredHurt(RetiredHurt.Injury.KNOCK),
                 match.inningses().get(1).getOvers().getFirst().ballResults().getLast().retired());
+        BallResult misfielded = match.inningses().getFirst().getOvers().getFirst().ballResults().getLast();
+        assertEquals(Fumble.Kind.MISFIELD, misfielded.fumble().kind());
+        assertEquals("You5", misfielded.fumble().fielder().name());
+        assertEquals(1, misfielded.fumble().runs());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -394,6 +399,26 @@ class MatchMapperTest {
         StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
         assertEquals(MatchMapper.FORMAT_VERSION, again.formatVersion());
         assertEquals(8, MatchMapper.decode(again).getLatestInnings().getRuns());
+    }
+
+    /**
+     * Matches saved before fielders fumbled are still read, as ones in which nobody did. Don't edit the sample to
+     * make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeFumblesHasNone() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_FUMBLES);
+        Match match = MatchMapper.decode(stored);
+
+        for (Innings innings : match.inningses()) {
+            innings.getOvers().forEach(over -> over.ballResults().forEach(ball -> assertNull(ball.fumble())));
+        }
+        assertTrue(match.getLatestInnings().getPartOver().balls().stream().allMatch(ball -> ball.fumble() == null));
+        assertEquals(new RetiredHurt(RetiredHurt.Injury.KNOCK),
+                match.inningses().get(1).getOvers().getFirst().ballResults().getLast().retired());
+        StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
+        assertEquals(MatchMapper.FORMAT_VERSION, again.formatVersion());
+        assertEquals(match.getLatestInnings().getRuns(), MatchMapper.decode(again).getLatestInnings().getRuns());
     }
 
     @Test

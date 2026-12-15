@@ -337,13 +337,13 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double running = BallOdds.running(batting, partner, delivery.arm());
         double runOutRisk = BallOdds.runOutRisk(batting, partner, delivery.arm());
         DismissalMix mix = landing.applyTo(odds.dismissals(
-                DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge)));
+                DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge, delivery.keeperStance())));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         BallOdds.Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
         // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
         double catches = field.wicketFactor() * groundWickets(ground, mix, delivery);
 
-        Extra extra = odds.extra(random, bowling, delivery.keeping(), landing.wide());
+        Extra extra = odds.extra(random, bowling, delivery.keepingForByes(), landing.wide());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }

@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -617,5 +618,25 @@ class CommentatorTest {
         assertEquals(List.of("JM Anderson has broken down, and won't bowl again in the match"), said);
         assertEquals(List.of("JM Anderson has broken down, and won't bowl again in the match"),
                 injuries(lines.get(17)));
+    }
+
+    @Test
+    void aFumbleSaysWhoGaveTheRunsAway() {
+        List<CommentaryLine> lines = commentaryOn(
+                runs(0).withFumble(new Fumble(Fumble.Kind.MISFIELD, rabada, 1)),
+                runs(1).withFumble(new Fumble(Fumble.Kind.MISFIELD, rabada, 1)),
+                runs(1).withFumble(new Fumble(Fumble.Kind.OVERTHROW, deKock, 4)),
+                runs(2).withFumble(new Fumble(Fumble.Kind.OVERTHROW, deKock, 1)));
+
+        assertTrue(lines.get(0).text().endsWith("1 run, misfielded by Rabada, and they scamper through for one"),
+                lines.get(0).text());
+        assertTrue(lines.get(1).text().endsWith("2 runs, Rabada fumbles it, and they come back for the second"),
+                lines.get(1).text());
+        // Five isn't a boundary, so it isn't called one
+        assertTrue(lines.get(2).text().endsWith(
+                "5 runs, de Kock shies at the stumps, misses, and it runs away for four overthrows"),
+                lines.get(2).text());
+        assertTrue(lines.get(3).text().endsWith(
+                "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
     }
 }
