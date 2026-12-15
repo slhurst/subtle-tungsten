@@ -2,9 +2,9 @@
 // that the drawing can be looked at without playing a match until one of each turns up. The scripts are in the shape
 // the server sends (the plan's contract), and everything that decides where anything goes is here, not in the stage.
 //
-// ?moment=six&hand=left&bowler=spin&arm=left&category=women chooses what is played. Adding w=3.5 shows the one frame that many
-// seconds into watching it, and t=2600 the frame at that time in the script, as a picture, which is how a headless
-// browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
+// ?moment=six&hand=left&bowler=spin&arm=left&category=women chooses what is played. Adding w=3.5 shows the one
+// frame that many seconds into watching it, and t=2600 the frame at that time in the script, as a picture, which is how
+// a headless browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
 // from=1,2,3&at=0,1,9&fov=20 with one put anywhere. stroke=PULL has the striker play that stroke at the ball, and
 // reach=1.6 has the slip catch taken that far from where the catcher stands, which is a dive. played=1 plays the
 // moment through and then shows its last frame and how it ended, salute=1 has the striker raise the bat after a six,
@@ -559,6 +559,7 @@ function start(stage, fetched) {
         if (!fetched && !DIRECTED[chosen] && category.value === "WOMEN") {
             // The director's are made for the category; a written-out one is a men's until it's told otherwise
             made.cast.category = "WOMEN";
+            // As MomentScript.MomentCast.WOMENS_BALL_RADIUS_M
             made.cast.ballRadiusM = .035;
         }
         if (query.has("stroke")) {

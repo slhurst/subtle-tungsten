@@ -2268,6 +2268,10 @@ export function createStage(container) {
         fielders.push(buildFigure(scene, fielderKit));
     }
 
+    // Whether the script's players are women, and how big its ball is against the one built, which is a men's
+    let women = false;
+    let ballSize = 1;
+
     // What only a season's moment has, which is built when the first one is played: the club's side, in the kit the
     // script gives the batting side but capped as fielders are, the two trophies and the paper
     let season = null;
@@ -2350,9 +2354,6 @@ export function createStage(container) {
     }
 
     const ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), 0xb3171d);
-    // How big the script's ball is against the one built, which is a men's, and whether its players are women
-    let ballSize = 1;
-    let women = false;
     scene.add(ball);
     const ballShadow = shadow(.09);
     scene.add(ballShadow);
