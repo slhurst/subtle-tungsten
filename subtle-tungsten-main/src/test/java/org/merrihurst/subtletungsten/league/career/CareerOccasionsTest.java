@@ -25,6 +25,7 @@ import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
@@ -161,6 +162,74 @@ class CareerOccasionsTest {
         assertEquals(61, occasion.boundaryM());
         assertNull(occasion.ground().stands(), "what's built is only known while the fixture is being played");
         assertEquals(Stakes.NONE, occasion.stakes());
+    }
+
+    @Test
+    void aFixtureLookedBackOnAfterItsWeekIsStillAtItsGroundInItsColoursWithNothingRidingOnIt() {
+        Played played = playFirst(weekOne);
+        Occasion live = occasions.of(played.career(), played.match()).orElseThrow();
+        Career later = afterItsWeek(played.fixture());
+        assertEquals(Optional.empty(), occasions.of(later, played.match()), "the career no longer knows the match");
+
+        Occasion after = occasions.played(later, played.match()).orElseThrow();
+
+        assertEquals(live.boundaryM(), after.boundaryM());
+        assertEquals(live.ground().stands().size(), after.ground().stands().size());
+        assertEquals(live.ground().crowd(), after.ground().crowd());
+        assertEquals(live.player(), after.player());
+        assertEquals(live.opposition(), after.opposition());
+        assertEquals(Stakes.NONE, after.stakes());
+        careers.start(client, later);
+        assertEquals(after, occasions.of(client, played.match()));
+    }
+
+    @Test
+    void aFixtureLookedBackOnIsFoundWhenTheUsersSideGoesByAnotherName() {
+        Played played = playFirst(weekOne);
+        Career later = afterItsWeek(played.fixture());
+        Team renamed = new Team(played.match().playerTeam().players(), "Somebody else",
+                played.match().playerTeam().id(), played.match().playerTeam().wicketkeeper());
+        Match match = new Match(MATCH_ID, ImmutableList.of(), renamed, played.match().opposingTeam(),
+                played.match().type(), null, played.match().weather()).withGround(played.match().ground());
+
+        assertEquals(occasions.played(later, played.match()).orElseThrow(), occasions.played(later, match).orElseThrow());
+    }
+
+    @Test
+    void aFixtureIsNotLookedBackOnUntilItHasItsResult() {
+        Played played = playFirst(weekOne);
+        assertEquals(Optional.empty(), occasions.played(played.career(), played.match()));
+    }
+
+    @Test
+    void aMatchThatIsNotThePlayedFixtureIsNotDressedAsIt() {
+        Played played = playFirst(weekOne);
+        Career later = afterItsWeek(played.fixture());
+
+        Match elsewhere = played.match().withGround(new MatchGround("Tamar Field", Boundary.round(61),
+                played.match().ground().homeTeamId()));
+        assertEquals(Optional.empty(), occasions.played(later, elsewhere), "a ground that has changed since");
+        Match others = new Match(MATCH_ID, ImmutableList.of(),
+                Teams.numbered("Strangers", played.fixture().homeClubId(), "Stranger"),
+                Teams.numbered("Visitors", 2, "Visitor"), played.match().type()).withGround(played.match().ground());
+        assertEquals(Optional.empty(), occasions.played(later, others), "a match between other sides");
+    }
+
+    /** The career once the fixture's week has been played, with the user's own fixtures played for them. */
+    private Career afterItsWeek(Fixture fixture) {
+        Career later = weekOne;
+        for (int i = 0; i < 10 && !finished(later, fixture); i++) {
+            for (Fixture own : Worlds.ENGINE.own(later)) {
+                later = Worlds.ENGINE.simulateOwn(later, own.id());
+            }
+            later = Worlds.ENGINE.advance(later, _ -> Optional.empty()).career();
+        }
+        assertTrue(finished(later, fixture));
+        return later;
+    }
+
+    private static boolean finished(Career career, Fixture fixture) {
+        return career.competition().results().stream().anyMatch(result -> result.fixtureId() == fixture.id());
     }
 
     @Test

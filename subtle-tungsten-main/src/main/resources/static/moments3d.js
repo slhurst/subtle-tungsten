@@ -1321,8 +1321,9 @@ function gripFor(place, dir, chest) {
 }
 
 // The two ends of a stroke: the bat meeting the ball, and where it finishes. The ball's place is where the script
-// has it when the bat is played, as the batter sees it
-function stroke(kind, ball, bowled) {
+// has it when the bat is played, as the batter sees it. inside: whether a ball that is missed beats the inside edge,
+// as one that goes on to bowl the batter does
+function stroke(kind, ball, inside) {
     const stride = clamp(ball[0] - .15, .3, .85);
     const across = clamp(ball[2] - .15, -.1, .35);
     const forward = {
@@ -1380,10 +1381,14 @@ function stroke(kind, ball, bowled) {
             return [met, finished(Object.assign({}, kneeling, { twist: 1.4 }), [.14, .92, -.3], [-.3, .35, -.9],
                     [-.8, 0, .5])];
         }
-        case "MISS":
+        case "MISS": {
             // Outside the line of a ball that goes on to bowl the batter, and inside one that goes past the edge
-            met = played(forward, [-.28, -.96, 0], [.96, -.28, 0], add3(ball, [0, 0, bowled ? .16 : -.16]));
-            return [met, met];
+            const beside = add3(ball, [0, 0, inside ? .16 : -.16]);
+            met = played(forward, [-.28, -.96, 0], [.96, -.28, 0], beside);
+            // The bat goes on a little through the line it was played down, as a bat that has met nothing does
+            return [met, played(Object.assign({}, forward, { lean: .56 }), [.1, -.99, 0], [.99, .1, 0],
+                    add3(beside, [.16, .06, 0]))];
+        }
         default:
             met = played(forward, [-.28, -.96, 0], [.96, -.28, 0]);
             return [met, met];
@@ -1600,6 +1605,52 @@ function carried(made) {
     });
 }
 
+// Whether the ball bowls the striker: it's missed, and breaks the wicket without anyone's help. A throw that hits
+// breaks it without anyone's help too, but that is a run out
+function bowled(playing) {
+    const cues = playing.cues;
+    return !!(cues.BAT && cues.BAT.detail === "MISS" && cues.STUMPS && !cues.STUMPS.actor && !cues.THROW);
+}
+
+// When the striker knows they are out, or null if the script doesn't say: a ball that breaks the wicket or is caught
+// tells them at once, and an appeal tells them when the finger goes up. A run out or a review tells nothing here, as
+// either batter may be the one out and a verdict can go either way
+function dismissedAt(playing) {
+    const cues = playing.cues;
+    if (cues.THROW || cues.REVIEW || cues.VERDICT) {
+        return null;
+    }
+    if (cues.FINGER) {
+        return cues.FINGER.t + 250;
+    }
+    if (cues.CATCH) {
+        return cues.CATCH.t + 200;
+    }
+    return cues.STUMPS && (!cues.STUMPS.actor || cues.STUMPS.actor === "striker") ? cues.STUMPS.t + 130 : null;
+}
+
+// A pose with what a batter does on getting out laid over it, as nobody holds the stroke they were out to. They
+// stand up out of it with their head down and the bat hanging from the top hand. One whose wicket was broken behind
+// them looks round at it first, as nobody believes it until they've seen it
+function beaten(made, playing, t) {
+    const at = dismissedAt(playing);
+    if (at === null || t <= at) {
+        return made;
+    }
+    const since = t - at;
+    const down = Object.assign({}, CARRYING, { hip: [made.hip[0] * .3, BODY.hip, made.hip[2] * .5], lean: .2,
+        look: -.3 });
+    if (playing.cues.FINGER || playing.cues.CATCH) {
+        return mix(made, down, smooth(0, 750, since));
+    }
+    const chest = [made.hip[0] * .4, 1.02, made.hip[2] + .2];
+    const looking = Object.assign({}, made, {
+        hip: [made.hip[0] * .6, .84, made.hip[2]], lean: .3, twist: -.5, look: -1.45,
+        bat: { grip: chest, dir: [.2, -.97, .1], face: [.97, .2, 0], hands: 2 }
+    });
+    return mix(mix(made, looking, smooth(0, 350, since)), down, smooth(920, 1570, since));
+}
+
 // The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
 // so that the bat is where the script's ball is when it gets there
 function poseStriker(figure, playing, t) {
@@ -1626,13 +1677,14 @@ function poseStriker(figure, playing, t) {
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
     const cue = playing.cues.BAT;
     if (cue && playing.ball) {
-        const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), !!playing.cues.STUMPS);
+        const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), bowled(playing));
         const body = mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t));
         // The bat comes down faster than the feet move, and is at its quickest as it meets the ball
         const down = Math.pow(clamp((t - cue.t + 240) / 240), 2);
         made = Object.assign({}, body, { bat: mixBat(made.bat, ends[0].bat, down) });
         made = mix(made, ends[1], smooth(cue.t, cue.t + 340, t));
     }
+    made = beaten(made, playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
     made = mix(made, CARRYING, smooth(3, 5, motion.gone));
     const run = smooth(2, 4.5, motion.speed);

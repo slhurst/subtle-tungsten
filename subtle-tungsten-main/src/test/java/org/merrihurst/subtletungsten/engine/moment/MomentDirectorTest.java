@@ -186,6 +186,19 @@ class MomentDirectorTest {
     }
 
     @Test
+    void batIsPlayedAtABallThatBowlsTheBatterAsItPassesAndNotAtTheStumps() {
+        for (Player bowler : List.of(QUICK, SEAMER, SPINNER)) {
+            MomentScript script = script(bowled(CHANNEL), bowler);
+            Keyframe atBat = ballAt(script, CueKind.BAT);
+            assertTrue(atBat.z() < STUMPS_Z - 1.22, "in front of the crease, not " + atBat.z());
+            assertTrue(cue(script, CueKind.BAT).t() < cue(script, CueKind.STUMPS).t());
+            // What the page knows a ball that bowls the batter by (bowled in moments3d.js)
+            assertEquals("MISS", cue(script, CueKind.BAT).detail());
+            assertNull(cue(script, CueKind.STUMPS).actor());
+        }
+    }
+
+    @Test
     void bowledBallThatWasMovingAwayIsCorrectedOnToTheStumps() {
         // It pitched well outside off and seamed further away, towards the bowler's left, so only a correction
         // brings it back
