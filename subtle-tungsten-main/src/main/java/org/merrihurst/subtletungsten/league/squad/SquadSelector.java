@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.squad;
 
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 
@@ -25,6 +26,15 @@ public final class SquadSelector {
     /** Carried load a bowler is picked through without a thought; beyond it they're marked down, so get rested. */
     static final double REST_FROM = 20;
     static final double RATING_PER_LOAD = 0.6;
+
+    /** How much of the gap between a bowler's stamina and their overall rating counts for a four-day match. */
+    static final double STAMINA_SHARE = 0.25;
+
+    /**
+     * How much of the gap between a bowler's death bowling and their overall rating counts in a limited-overs match:
+     * the death overs' share of the innings.
+     */
+    static final double DEATH_SHARE = 0.2;
 
     private SquadSelector() {
     }
@@ -128,7 +138,20 @@ public final class SquadSelector {
     private static double bowling(Candidate candidate, CompetitionFormat format) {
         // A T20 spell is too short to wear anyone out much, so tiredness counts for less there
         double weight = format == CompetitionFormat.T20 ? 0.5 : 1;
-        return candidate.player().player().bowlingAttributes().overallRating() + candidate.condition().form()
+        BowlingAttributes bowling = candidate.player().player().bowlingAttributes();
+        return bowling.overallRating() + style(bowling, format) + candidate.condition().form()
                 - weight * Math.max(0, candidate.condition().load() - REST_FROM) * RATING_PER_LOAD;
+    }
+
+    /**
+     * @return what a bowler's style of bowling is worth in the format, beyond their overall rating: their stamina in a
+     * four-day match, where they bowl long spells, and their death bowling in the shorter ones, by the death
+     * overs' share of the innings
+     */
+    static double style(BowlingAttributes bowling, CompetitionFormat format) {
+        return switch (format) {
+            case FOUR_DAY -> (bowling.stamina() - bowling.overallRating()) * STAMINA_SHARE;
+            case ONE_DAY, T20 -> (bowling.death() - bowling.overallRating()) * DEATH_SHARE;
+        };
     }
 }

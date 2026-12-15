@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.squad;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -48,6 +49,17 @@ class SquadSelectorTest {
         assertEquals("Player 1", team.wicketkeeper().name());
         assertEquals("Player 3", team.players().getFirst().name());
         assertTrue(team.players().stream().anyMatch(p -> p.form() != 0));
+    }
+
+    @Test
+    void picksForStaminaInFourDayCricketAndTheDeathInTheShorterFormats() {
+        BowlingAttributes stayer = new BowlingAttributes(60).withStaminaAndDeath(80, 50);
+        assertEquals(20 * SquadSelector.STAMINA_SHARE, SquadSelector.style(stayer, CompetitionFormat.FOUR_DAY), 1e-9);
+        assertEquals(-10 * SquadSelector.DEATH_SHARE, SquadSelector.style(stayer, CompetitionFormat.ONE_DAY), 1e-9);
+        assertEquals(-10 * SquadSelector.DEATH_SHARE, SquadSelector.style(stayer, CompetitionFormat.T20), 1e-9);
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            assertEquals(0, SquadSelector.style(new BowlingAttributes(60), format), format.toString());
+        }
     }
 
     @Test

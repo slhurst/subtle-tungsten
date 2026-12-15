@@ -53,8 +53,9 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         int rating = batter.battingAttributes().overallRating();
         BallOdds.Approach chosen = BallOdds.Approach.of(aggression, rating)
                 .times(BallOdds.Approach.of(delivery.reading(), rating));
-        BallOdds.Approach approach = odds.underPressure(odds.whenFaced(chosen, delivery.batterState()),
-                delivery.pressure());
+        double calm = BallOdds.calm(batter.battingAttributes());
+        BallOdds.Approach approach = odds.underPressure(odds.whenFaced(chosen, delivery.batterState(), calm),
+                delivery.pressure(), calm);
         // Every factor is exactly 1 for the standard field, so its balls draw and score exactly as before fields counted
         BallOdds.Approach field = FieldOdds.relative(delivery);
         // So is every factor for the reference ground, which is what other grounds are measured against

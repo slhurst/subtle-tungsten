@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
@@ -234,6 +235,35 @@ class WorkloadTest {
                 List.of(new Stoppage(Stoppage.Cause.RAIN, 25, 8)));
         Workload.Following following = new Workload.Following();
 
+        for (int bowled = 0; bowled <= overs.size(); bowled++) {
+            assertFollows(following, workload, side, overs.subList(0, bowled));
+        }
+    }
+
+    @Test
+    void aBowlerWithStaminaTiresMoreSlowly() {
+        Player stayer = Players.named("Stayer").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST)
+                .stamina(86).build();
+        Player flagger = Players.named("Flagger").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST)
+                .stamina(54).build();
+        double usual = Workload.NONE.tiredness(QUICK, List.of(over(QUICK))).total();
+        assertEquals(usual * 0.5, Workload.NONE.tiredness(stayer, List.of(over(stayer))).total(), 1e-9);
+        assertEquals(usual * 1.5, Workload.NONE.tiredness(flagger, List.of(over(flagger))).total(), 1e-9);
+        double spell = Workload.NONE.tiredness(QUICK, spell(QUICK, 6)).total();
+        assertTrue(Workload.NONE.tiredness(stayer, spell(stayer, 6)).total() < spell);
+        assertTrue(Workload.NONE.tiredness(flagger, spell(flagger, 6)).total() > spell);
+        assertEquals(1, Workload.staminaFactor(QUICK.bowlingAttributes()));
+        assertEquals(0.5, Workload.staminaFactor(new BowlingAttributes(50).withStaminaAndDeath(100, 50)));
+    }
+
+    @Test
+    void followedTirednessAllowsForStamina() {
+        Player stayer = Players.named("Stayer").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST)
+                .stamina(80).build();
+        List<Player> side = List.of(stayer, SPINNER, OTHER);
+        List<Over> overs = then(spell(stayer, 8), spell(SPINNER, 5));
+        Workload workload = new Workload(ImmutableMap.of(), 0, 30);
+        Workload.Following following = new Workload.Following();
         for (int bowled = 0; bowled <= overs.size(); bowled++) {
             assertFollows(following, workload, side, overs.subList(0, bowled));
         }

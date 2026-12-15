@@ -9,6 +9,8 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -407,6 +409,18 @@ class BasedOnPreviousSpellBowlerChooserTest {
         assertEquals(0, BasedOnPreviousSpellBowlerChooser.phasePreference(afterLunch(0.5), 10), "a Test");
         assertEquals(0, BasedOnPreviousSpellBowlerChooser.phasePreference(
                 MatchStage.NO_MATCH.withMatchType(MatchType.TWENTY_OVER), 10), "an innings outside a match");
+    }
+
+    @Test
+    void deathBowlersAreCreditedAtTheDeath() {
+        MatchStage t20 = afterLunch(0.5).withMatchType(MatchType.TWENTY_OVER);
+        BowlingAttributes death = new BowlingAttributes(70).withStaminaAndDeath(70, 90);
+        assertEquals(20 * AttributeBasedBallCalculator.DEATH_WEIGHT,
+                BasedOnPreviousSpellBowlerChooser.deathPreference(death, t20, 18), 1e-9);
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.deathPreference(death, t20, 10), "the middle overs");
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.deathPreference(death, afterLunch(0.5), 10), "a Test");
+        assertEquals(0, BasedOnPreviousSpellBowlerChooser.deathPreference(death,
+                MatchStage.NO_MATCH.withMatchType(MatchType.TWENTY_OVER), 18), "an innings outside a match");
     }
 
     private static MatchStage afterLunch(double progress) {

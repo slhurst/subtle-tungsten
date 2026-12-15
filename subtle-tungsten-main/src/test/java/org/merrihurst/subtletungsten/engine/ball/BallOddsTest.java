@@ -429,6 +429,42 @@ class BallOddsTest {
     }
 
     @Test
+    void aBatterAsComposedAsTheirRatingFeelsPressureAsBefore() {
+        assertEquals(1, BallOdds.calm(new BattingAttributes(60)));
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        BatterState nineties = new BatterState(80, 80, 95);
+        assertEquals(odds.whenFaced(attack, nineties), odds.whenFaced(attack, nineties, 1));
+        Pressure pressure = new Pressure(9, 4, 0.1);
+        assertEquals(odds.underPressure(attack, pressure), odds.underPressure(attack, pressure, 1));
+    }
+
+    @Test
+    void composureScalesWhatPressureAndTheNinetiesAdd() {
+        assertEquals(0.5, BallOdds.calm(new BattingAttributes(60).withComposure(70)), 1e-9);
+        assertEquals(1.5, BallOdds.calm(new BattingAttributes(60).withComposure(50)), 1e-9);
+        assertEquals(0, BallOdds.calm(new BattingAttributes(60).withComposure(95)), "no less than none");
+        assertEquals(2, BallOdds.calm(new BattingAttributes(60).withComposure(10)), "no more than twice");
+
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(80, 80, 80));
+        BallOdds.Approach steady = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(80, 80, 95), 0);
+        BallOdds.Approach jittery = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(80, 80, 95), 2);
+        assertEquals(set, steady, "the nineties mean nothing to the steadiest");
+        assertEquals(1 + 2 * (BallOdds.NERVES_WICKET_RISK - 1), jittery.wicketFactor() / set.wicketFactor(), 1e-9);
+
+        // Dot balls and nerves tell on them, and the settled partnership's relief doesn't change
+        Pressure dots = new Pressure(20, 0, 0.1);
+        BallOdds.Approach unpressed = odds.underPressure(BallOdds.Approach.NEUTRAL, dots, 0);
+        assertEquals(odds.underPressure(BallOdds.Approach.NEUTRAL, Pressure.NONE), unpressed);
+        assertTrue(odds.underPressure(BallOdds.Approach.NEUTRAL, dots, 2).wicketFactor()
+                > odds.underPressure(BallOdds.Approach.NEUTRAL, dots).wicketFactor());
+        Pressure settled = new Pressure(0, 200);
+        assertEquals(odds.underPressure(BallOdds.Approach.NEUTRAL, settled),
+                odds.underPressure(BallOdds.Approach.NEUTRAL, settled, 0));
+    }
+
+    @Test
     void gettingSetScalesTheChosenApproach() {
         BallOdds odds = BallOdds.of(MatchType.TEST);
         BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);

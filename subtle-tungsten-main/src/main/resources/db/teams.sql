@@ -151,3 +151,51 @@ UPDATE player SET batting_running_ability = 75, batting_power_ability = 70, batt
 UPDATE player SET batting_running_ability = 75, batting_power_ability = 95, batting_short_ball_ability = 80 WHERE name = 'Q de Kock';
 UPDATE player SET batting_running_ability = 70, batting_power_ability = 68, batting_short_ball_ability = 58 WHERE name = 'DJ Vilas';
 UPDATE player SET batting_running_ability = 52, batting_power_ability = 42, batting_short_ball_ability = 62 WHERE name = 'VD Philander';
+
+-- Batters' composure, on the same scale as their batting ability: how little a run of dot balls or the nineties tells
+-- on them. Rough judgements of reputation, rated for the same batters as running and power, and averaging out near
+-- their ability: Cook, Elgar and du Plessis could bat for days under pressure, Hales and Duminy were apt to give it away.
+UPDATE player SET batting_composure = 98 WHERE name = 'AN Cook';
+UPDATE player SET batting_composure = 62 WHERE name = 'AD Hales';
+UPDATE player SET batting_composure = 84 WHERE name = 'NRD Compton';
+UPDATE player SET batting_composure = 94 WHERE name = 'JE Root';
+UPDATE player SET batting_composure = 86 WHERE name = 'JWA Taylor';
+UPDATE player SET batting_composure = 88 WHERE name = 'BA Stokes';
+UPDATE player SET batting_composure = 82 WHERE name = 'JM Bairstow';
+UPDATE player SET batting_composure = 76 WHERE name = 'JC Buttler';
+UPDATE player SET batting_composure = 70 WHERE name = 'MM Ali';
+UPDATE player SET batting_composure = 64 WHERE name = 'CR Woakes';
+UPDATE player SET batting_composure = 56 WHERE name = 'SR Patel';
+UPDATE player SET batting_composure = 54 WHERE name = 'AU Rashid';
+UPDATE player SET batting_composure = 68 WHERE name = 'S van Zyl';
+UPDATE player SET batting_composure = 92 WHERE name = 'D Elgar';
+UPDATE player SET batting_composure = 97 WHERE name = 'HM Amla';
+UPDATE player SET batting_composure = 97 WHERE name = 'AB de Villiers';
+UPDATE player SET batting_composure = 88 WHERE name = 'F du Plessis';
+UPDATE player SET batting_composure = 72 WHERE name = 'T Bavuma';
+UPDATE player SET batting_composure = 62 WHERE name = 'JP Duminy';
+UPDATE player SET batting_composure = 80 WHERE name = 'Q de Kock';
+UPDATE player SET batting_composure = 64 WHERE name = 'DJ Vilas';
+UPDATE player SET batting_composure = 58 WHERE name = 'VD Philander';
+
+-- Bowlers' stamina and death bowling, on the same scale as their bowling ability, for the bowlers whose accuracy and
+-- movement are rated. Anderson and Philander could bowl all day; Rabada, Steyn and Morris were the ones for the last
+-- overs of a one-day innings, Philander and Ali less so.
+UPDATE player SET bowling_stamina = 98, bowling_death = 88 WHERE name = 'JM Anderson';
+UPDATE player SET bowling_stamina = 88, bowling_death = 84 WHERE name = 'SCJ Broad';
+UPDATE player SET bowling_stamina = 80, bowling_death = 82 WHERE name = 'ST Finn';
+UPDATE player SET bowling_stamina = 74, bowling_death = 70 WHERE name = 'CR Woakes';
+UPDATE player SET bowling_stamina = 72, bowling_death = 76 WHERE name = 'BA Stokes';
+UPDATE player SET bowling_stamina = 64, bowling_death = 66 WHERE name = 'MHA Footitt';
+UPDATE player SET bowling_stamina = 64, bowling_death = 56 WHERE name = 'MM Ali';
+UPDATE player SET bowling_stamina = 62, bowling_death = 66 WHERE name = 'AU Rashid';
+UPDATE player SET bowling_stamina = 58, bowling_death = 58 WHERE name = 'SR Patel';
+UPDATE player SET bowling_stamina = 96, bowling_death = 96 WHERE name = 'DW Steyn';
+UPDATE player SET bowling_stamina = 84, bowling_death = 82 WHERE name = 'M Morkel';
+UPDATE player SET bowling_stamina = 88, bowling_death = 90 WHERE name = 'K Rabada';
+UPDATE player SET bowling_stamina = 90, bowling_death = 80 WHERE name = 'VD Philander';
+UPDATE player SET bowling_stamina = 80, bowling_death = 80 WHERE name = 'KJ Abbott';
+UPDATE player SET bowling_stamina = 64, bowling_death = 78 WHERE name = 'CH Morris';
+UPDATE player SET bowling_stamina = 68, bowling_death = 66 WHERE name = 'GC Viljoen';
+UPDATE player SET bowling_stamina = 78, bowling_death = 70 WHERE name = 'DL Piedt';
+UPDATE player SET bowling_stamina = 70, bowling_death = 62 WHERE name = 'SR Harmer';

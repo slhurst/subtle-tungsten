@@ -237,6 +237,12 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      */
     static final double SHORT_BALL_WEIGHT = 0.5;
 
+    /**
+     * How much of the gap between a bowler's death bowling and their overall rating is added to their rating in the
+     * death overs. It's half, as for a bowler's accuracy and movement.
+     */
+    public static final double DEATH_WEIGHT = 0.5;
+
     private final RandomGenerator random;
 
     public AttributeBasedBallCalculator() {
@@ -284,7 +290,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
         double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge, category)
-                + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue();
+                + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue()
+                + deathRating(bowling, delivery.phase());
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
                 + (batting.aggressiveAbility() - batting.defensiveAbility()) * aggression(matchType);
@@ -301,10 +308,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
                 - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge();
 
+        double calm = BallOdds.calm(batting);
         BallOdds.Approach chosen = odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting)
-                        .times(BallOdds.Approach.of(delivery.reading(), batting)), delivery.batterState()),
-                delivery.pressure());
+                        .times(BallOdds.Approach.of(delivery.reading(), batting)), delivery.batterState(), calm),
+                delivery.pressure(), calm);
         BallOdds.Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))
@@ -355,6 +363,16 @@ public class AttributeBasedBallCalculator implements BallCalculator {
             case Landing.Neutral _ -> (bowling.accuracy() - bowling.overallRating()) * ACCURACY_WEIGHT;
             case Landing.Pitched _ -> 0;
         };
+    }
+
+    /**
+     * What a bowler's skill at the death adds to their rating: {@link #DEATH_WEIGHT} of the gap between it and their
+     * overall rating in the {@link InningsPhase#DEATH_OVERS death overs}, and nothing in any other phase. Adding
+     * nothing leaves the rating exactly as it was, so a bowler whose death bowling equals their rating is unchanged.
+     * It's public so that the computer's captain credits a death bowler by the same measure.
+     */
+    public static double deathRating(BowlingAttributes bowling, InningsPhase phase) {
+        return phase == InningsPhase.DEATH_OVERS ? (bowling.death() - bowling.overallRating()) * DEATH_WEIGHT : 0;
     }
 
     /**

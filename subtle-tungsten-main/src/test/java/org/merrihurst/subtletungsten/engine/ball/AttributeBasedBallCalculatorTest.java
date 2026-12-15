@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
-import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
@@ -8,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -653,6 +653,63 @@ class AttributeBasedBallCalculatorTest {
         assertEquals(bowlIn(SEAMER, batter, new Weather(Weather.Sky.OVERCAST, true)),
                 bowlIn(seamer(70, 70), batter, new Weather(Weather.Sky.OVERCAST, true)));
         assertEquals(bowl(SPINNER, batter, PitchAttributes.WORN), bowl(spinner(70), batter, PitchAttributes.WORN));
+    }
+
+    @Test
+    void deathBowlingOnlyCountsInTheDeathOvers() {
+        BowlingAttributes deathBowler = new BowlingAttributes(70).withStaminaAndDeath(70, 86);
+        assertEquals(16 * AttributeBasedBallCalculator.DEATH_WEIGHT,
+                AttributeBasedBallCalculator.deathRating(deathBowler, InningsPhase.DEATH_OVERS), 1e-9);
+        assertEquals(0, AttributeBasedBallCalculator.deathRating(deathBowler, InningsPhase.MIDDLE_OVERS));
+        assertEquals(0, AttributeBasedBallCalculator.deathRating(deathBowler, InningsPhase.NONE));
+        assertEquals(0, AttributeBasedBallCalculator.deathRating(new BowlingAttributes(70), InningsPhase.DEATH_OVERS));
+    }
+
+    @Test
+    void deathBowlersAreHarderToScoreOffAtTheDeath() {
+        Player batter = batter(70, 70, 70, 70);
+        Player death = Players.named("Death").batting(10).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM)
+                .death(90).build();
+        Totals atTheDeath = bowlInPhase(death, batter, InningsPhase.DEATH_OVERS);
+        Totals usual = bowlInPhase(SEAMER, batter, InningsPhase.DEATH_OVERS);
+        assertTrue(atTheDeath.runs() < usual.runs(), "death bowler " + atTheDeath + ", usual " + usual);
+        assertEquals(bowlInPhase(SEAMER, batter, InningsPhase.MIDDLE_OVERS),
+                bowlInPhase(death, batter, InningsPhase.MIDDLE_OVERS));
+    }
+
+    @Test
+    void composedBattersGetOutLessUnderPressure() {
+        Player steady = Players.named("Steady").batting(70).bowling(5).composure(90).build();
+        Player jittery = Players.named("Jittery").batting(70).bowling(5).composure(50).build();
+        Pressure dots = new Pressure(10, 0);
+        assertTrue(bowlUnder(SEAMER, steady, dots).wickets() < bowlUnder(SEAMER, jittery, dots).wickets());
+        Player unrated = Players.named("Unrated").batting(70).bowling(5).build();
+        assertEquals(bowlUnder(SEAMER, unrated, dots),
+                bowlUnder(SEAMER, Players.named("Unrated").batting(70).bowling(5).composure(70).build(), dots));
+    }
+
+    private static Totals bowlInPhase(Player bowler, Player batter, InningsPhase phase) {
+        return bowlWith(bowler, batter, d -> d.withPhase(phase), MatchType.TWENTY_OVER);
+    }
+
+    private static Totals bowlUnder(Player bowler, Player batter, Pressure pressure) {
+        return bowlWith(bowler, batter, d -> d.withPressure(pressure), MatchType.FIFTY_OVER);
+    }
+
+    private static Totals bowlWith(Player bowler, Player batter, java.util.function.UnaryOperator<Delivery> change,
+                                   MatchType matchType) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        int wickets = 0;
+        int runs = 0;
+        int boundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(change.apply(Delivery.of(bowler, batter, matchType)
+                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET)));
+            runs += ball.runs();
+            if (ball.runs() >= 4) boundaries++;
+            if (ball.wicket()) wickets++;
+        }
+        return new Totals(wickets, runs, boundaries);
     }
 
     @Test
