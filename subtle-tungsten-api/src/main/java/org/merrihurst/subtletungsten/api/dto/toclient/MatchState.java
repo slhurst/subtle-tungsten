@@ -204,8 +204,10 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param fromStumpsM how far from that end's stumps, which is negative for a full toss
      * @param lineCm      how far across, positive towards the bowler's right
      * @param bounce      how it bounced
+     * @param length      the length it pitched on, in words, which depends on the bowler's pace, for the pitch map to
+     *                    say what its picture shows
      */
-    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce) {
+    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce, String length) {
     }
 
     /**

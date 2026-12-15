@@ -340,6 +340,7 @@ function declare() {
 // showStoppage: whether to draw attention to a break or a wicket that has stopped play, which isn't wanted if the user
 // may already have dealt with it
 function updateState(newState, catchingUp, showStoppage) {
+    var chooseBatter = false;
     var error = newState.error;
     if (!catchingUp) {
         $("#bowlerError, #battingError").addClass("hidden");
@@ -385,6 +386,7 @@ function updateState(newState, catchingUp, showStoppage) {
             // Auto-play leaves it to the captain, and says so
         } else if (newState.needsBatter && showStoppage) {
             announce("Choose the next batter.");
+            chooseBatter = true;
         } else if (newState.reviews.decision && showStoppage) {
             announce(newState.reviews.decision + ". " + newState.reviews.feeling + ". Review it or accept it.");
         }
@@ -393,6 +395,10 @@ function updateState(newState, catchingUp, showStoppage) {
         }
     }
     updateControls();
+    // A wicket that needs the user's choice moves them to it, once the choice can be made
+    if (chooseBatter) {
+        $("#nextBatter").trigger("focus");
+    }
 }
 
 // The batter at one end in a state reply, in the same shape as in the replayed balls
