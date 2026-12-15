@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
  * player's name is given to anyone else.
  * <p>
  * A squad's names are drawn from its name, not its id, which can change when the app restarts, so a form posted again
- * after a restart picks the same players.
+ * after a restart picks the same players. They're the same as long as the national squads are: one added to the static
+ * data could take a name another squad's woman had.
  */
 @Component
 public class WomensSquads {
@@ -39,19 +40,27 @@ public class WomensSquads {
             Map.entry("Ireland", Nationality.IRISH), Map.entry("Scotland", Nationality.SCOTTISH));
 
     private final TeamRepository teams;
+    /** The women's squads, and the national squads they were made from, made again only if those change. */
+    private volatile Made made = new Made(List.of(), Map.of());
+
+    private record Made(List<Squad> mens, Map<Long, Squad> womens) {
+    }
 
     public WomensSquads(TeamRepository teams) {
         this.teams = teams;
     }
 
     /**
-     * Made afresh each time, as squads can be added while the app runs. There are only a few, and the names come out
-     * the same every time.
-     *
      * @return the women's counterpart of the national squad with this id, or {@code null} if there's no such squad
      */
     public Squad squad(long id) {
-        return of(teams.getAllSquads()).get(id);
+        List<Squad> mens = teams.getAllSquads();
+        Made current = made;
+        if (!current.mens().equals(mens)) {
+            current = new Made(mens, Map.copyOf(of(mens)));
+            made = current;
+        }
+        return current.womens().get(id);
     }
 
     static Map<Long, Squad> of(List<Squad> mens) {
@@ -67,7 +76,9 @@ public class WomensSquads {
      * @return whose names a squad's women get: the country its name starts with, or English if it names none
      */
     static Nationality nationality(String squadName) {
-        return COUNTRIES.entrySet().stream().filter(e -> squadName.startsWith(e.getKey())).map(Map.Entry::getValue)
+        // A country's name and then a space, so that no country is taken for the start of another word
+        return COUNTRIES.entrySet().stream().filter(e -> squadName.equals(e.getKey())
+                        || squadName.startsWith(e.getKey() + " ")).map(Map.Entry::getValue)
                 .findFirst().orElse(Nationality.ENGLISH);
     }
 

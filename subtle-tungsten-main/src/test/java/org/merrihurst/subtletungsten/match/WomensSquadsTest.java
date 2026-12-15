@@ -65,5 +65,7 @@ class WomensSquadsTest {
         assertEquals(Nationality.SOUTH_AFRICAN, WomensSquads.nationality("South Africa 2016"));
         assertEquals(Nationality.NEW_ZEALANDER, WomensSquads.nationality("New Zealand 2019"));
         assertEquals(Nationality.ENGLISH, WomensSquads.nationality("Atlantis 2016"));
+        assertEquals(Nationality.INDIAN, WomensSquads.nationality("India"));
+        assertEquals(Nationality.ENGLISH, WomensSquads.nationality("Englandshire 2016"));
     }
 }

@@ -583,9 +583,7 @@ public class MainController {
     }
 
     /**
-     * @param ground the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
-     */
-    /**
+     * @param ground   the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
      * @param category whose game it is, the men's if the form doesn't say
      */
     private record TeamsForm(String team1, String team2, String type, String ground, String category) {

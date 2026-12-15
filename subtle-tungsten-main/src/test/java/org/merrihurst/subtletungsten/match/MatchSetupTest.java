@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -122,6 +123,21 @@ class MatchSetupTest extends MatchFixture {
         assertEquals(first.id(), moved.id());
         assertEquals(ROAD_GROUND.ground(), moved.ground());
         assertEquals(setup.conditions(form, MatchType.FOUR_DAY, ROAD_GROUND).surface(), moved.surface());
+    }
+
+    @Test
+    void aWomensMatchIsAWomensWithTheRopeBroughtIn() {
+        Match womens = setup.createMatch(client, UUID.randomUUID(), you, them, MatchType.TWENTY_OVER,
+                ROAD_GROUND.forWomen(), Category.WOMEN);
+
+        assertEquals(Category.WOMEN, womens.category());
+        assertEquals(ROAD_GROUND.ground().forWomen(), womens.ground());
+        assertTrue(MatchSetup.sameFixture(womens, you, them, MatchType.TWENTY_OVER, ROAD_GROUND.forWomen(),
+                Category.WOMEN));
+        assertFalse(MatchSetup.sameFixture(womens, you, them, MatchType.TWENTY_OVER, ROAD_GROUND.forWomen(),
+                Category.MEN), "a form for the men's game isn't this match");
+        assertEquals(Category.WOMEN, setup.createMatch(client, null, you, them, MatchType.TWENTY_OVER,
+                Venue.NEUTRAL.forWomen(), Category.WOMEN).category(), "nor is one without a form's token");
     }
 
     @Test
