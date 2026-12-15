@@ -10,9 +10,9 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Decision;
-import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.career.SeasonMoment;
 import org.merrihurst.subtletungsten.league.career.SeasonMoments;
+import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -61,17 +61,24 @@ public class CareerHubController {
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubRepository clubs;
+    private final SquadDesk squad;
 
-    public CareerHubController(ClientSession clientSession, CareerService careers, ClubRepository clubs) {
+    public CareerHubController(ClientSession clientSession, CareerService careers, ClubRepository clubs,
+                               SquadDesk squad) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.clubs = clubs;
+        this.squad = squad;
     }
 
     /**
      * One of the user's fixtures that needs a decision.
+     *
+     * @param week   when it's played
+     * @param detail where, against whom and how they stand
      */
-    public record OwnFixtureView(long id, String description, String format, boolean reserveDay) {
+    public record OwnFixtureView(long id, String description, String format, boolean reserveDay, int week,
+                                 HubDashboard.FixtureDetail detail) {
     }
 
     /**
@@ -161,14 +168,16 @@ public class CareerHubController {
      * @param saveWarning what to tell the user if the career isn't being saved, if it isn't, in the warning the match
      *                    pages show
      */
-    record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, String saveWarning,
-                boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
+    record HubPage(CareerPages.Menu menu, String manager, String when, List<HubDashboard.NewsWeek> newsWeeks,
+                String saveWarning, boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
-                Celebrations celebrate, LatestResults latest, boolean othersPending) {
+                Celebrations celebrate, LatestResults latest, boolean othersPending, HubDashboard.Glance glance,
+                String playedOn) {
     }
 
     @GetMapping("/career")
-    public ModelAndView hub(HttpServletRequest request, HttpServletResponse response) {
+    public ModelAndView hub(@RequestParam(name = "from", required = false) String from,
+                            HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
@@ -184,7 +193,8 @@ public class CareerHubController {
         return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
                 career.userName(),
                 CareerPages.when(career),
-                career.news().stream().limit(NEWS_SHOWN).map(this::describe).toList(),
+                HubDashboard.news(career.news().stream().limit(NEWS_SHOWN).toList(),
+                        club.isPresent() ? names.club(club.getAsInt()).name() : null),
                 careers.unsaved(visit.clientId()) ? UNSAVED : null, club.isPresent(),
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
                 club.isPresent() ? ClubPages.business(career, names) : null,
@@ -192,7 +202,20 @@ public class CareerHubController {
                 pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
                 MoneyAlerts.section(career), celebrations(career),
-                club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending));
+                club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending,
+                club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
+                club.isPresent() ? playedOn(career, club.getAsInt(), from) : null));
+    }
+
+    /**
+     * @param from where Continue was pressed, as {@code season-week}, which Continue adds to the hub's address
+     */
+    private static String playedOn(Career career, int club, String from) {
+        if (from == null || !from.matches("\\d{1,4}-\\d{1,2}")) {
+            return null;
+        }
+        String[] at = from.split("-");
+        return HubDashboard.playedOn(career, club, Integer.parseInt(at[0]), Integer.parseInt(at[1]));
     }
 
     /**
@@ -260,10 +283,6 @@ public class CareerHubController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    private String describe(NewsItem item) {
-        return (item.week() == 0 ? "Pre-season" : "Week " + item.week()) + ": " + item.text();
-    }
-
     private static ClubStanding standing(Career career, Clubs names, int id) {
         Division division = career.competition().divisions().get(id);
         Standing standing = Tables.of(career, division).standingOf(id);
@@ -299,7 +318,9 @@ public class CareerHubController {
             // One already decided on is only asked about again for its reserve day
             boolean reserveDay = career.own().stream().anyMatch(o -> o.fixtureId() == fixture.id());
             return new OwnFixtureView(fixture.id(), names.describe(fixture),
-                    fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay);
+                    fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay, fixture.week(),
+                    career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())
+                            ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null);
         }
         return null;
     }
@@ -318,8 +339,12 @@ public class CareerHubController {
     @PostMapping("/career/continue")
     public ModelAndView carryOn(HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        // Where the career was, so the hub can say how far Continue took it
+        String from = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
         try {
-            return new ModelAndView(CareerArrivals.destination(careers.continueCareer(clientId)));
+            String destination = CareerArrivals.destination(careers.continueCareer(clientId));
+            return new ModelAndView(destination.equals("redirect:/career") && from != null
+                    ? destination + "?from=" + from : destination);
         } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
         }

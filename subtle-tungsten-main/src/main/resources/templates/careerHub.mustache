@@ -22,23 +22,13 @@
         {{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-info{{/serious}} mb-0{{#dismissible}} alert-dismissible{{/dismissible}}" role="alert"{{#dismissible}} data-dismiss-key="{{dismissKey}}" data-dismiss-items="{{dismissItems}}"{{/dismissible}}><a href="{{href}}" class="alert-link">{{text}}</a>{{#dismissible}}<button type="button" class="btn-close" aria-label="Dismiss" hidden></button>{{/dismissible}}</div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
         {{! Straight after the alerts, so that one already dismissed is hidden before the rest of the page is shown }}
         <script src="/dismissAlerts.js"></script>
-        <section class="card">
-            <div class="card-body p-4">
-                <h1 class="h3 mb-1">{{#employed}}{{club}}{{/employed}}{{^employed}}{{manager}}, without a club{{/employed}}</h1>
-                <p class="text-body-secondary mb-3">{{when}}</p>
-                {{#employed}}
-                <dl class="row mb-0">
-                    <dt class="col-6 col-sm-3">Division</dt><dd class="col-6 col-sm-9">{{division}}</dd>
-                    <dt class="col-6 col-sm-3">Position</dt><dd class="col-6 col-sm-9">{{#started}}{{position}} ({{points}} points from {{played}}){{/started}}{{^started}}Not started{{/started}}</dd>
-                    <dt class="col-6 col-sm-3">Bank</dt><dd class="col-6 col-sm-9">{{balance}}{{#embargoed}} (in administration){{/embargoed}}</dd>
-                    {{#confidence}}<dt class="col-6 col-sm-3">Board</dt><dd class="col-6 col-sm-9">{{confidence}} out of 100 confident{{#targetFinish}}; they expect a finish of {{targetFinish}}{{/targetFinish}}</dd>{{/confidence}}
-                    {{#wageBudget}}<dt class="col-6 col-sm-3">Wage budget</dt><dd class="col-6 col-sm-9">{{wageBudget}}</dd>{{/wageBudget}}
-                    <dt class="col-6 col-sm-3">Tickets</dt><dd class="col-6 col-sm-9"><a href="/career/tickets" class="text-reset" id="hubTicketPrices">{{ticketPrices}}</a></dd>
-                    {{#shirtSponsor}}<dt class="col-6 col-sm-3">Shirt sponsor</dt><dd class="col-6 col-sm-9"><a href="/career/sponsors" class="d-inline-flex align-items-center gap-2 text-reset text-decoration-none" title="{{about}}">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<span>{{name}}</span></a></dd>{{/shirtSponsor}}
-                </dl>
-                {{/employed}}
-            </div>
-        </section>
+        <div>
+            <h1 class="h3 mb-0">{{#employed}}{{club}}{{/employed}}{{^employed}}{{manager}}, without a club{{/employed}}</h1>
+            <p class="text-body-secondary mb-0">{{when}}{{#employed}} · {{division}}{{/employed}}</p>
+        </div>
+        {{#playedOn}}<div class="alert alert-light border mb-0" role="status" id="playedOn">{{playedOn}}</div>{{/playedOn}}
+        <div class="row g-4">
+        <div class="col-lg-8 vstack gap-4">
 
         {{#celebrating}}
         {{! What the club has just won (docs/3d-moments.md, "Season moments"). The words are all there is without
@@ -80,7 +70,8 @@
             <div class="card-body p-4">
                 <h2 id="nextTitle" class="h5">Next</h2>
                 {{#ownFixture}}
-                <p class="mb-3">Your fixture: <strong>{{description}}</strong> ({{format}}).</p>
+                <p class="mb-1">Your fixture: <strong>{{description}}</strong> ({{format}}), week {{week}}.</p>
+                {{#detail}}<p class="mb-3 text-body-secondary" id="fixtureDetail">{{venue}}. {{#opponentHref}}<a href="{{opponentHref}}">{{opponent}}</a>{{/opponentHref}}{{^opponentHref}}{{opponent}}{{/opponentHref}}{{#opponentStanding}}: {{opponentStanding}}{{/opponentStanding}}.</p>{{/detail}}
                 {{#reserveDay}}<p class="mb-3" id="reserveDay">Rain washed out the first attempt, so it's played again on the reserve day.</p>{{/reserveDay}}
                 <div class="d-flex gap-2 flex-wrap">
                     <a class="btn btn-outline-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
@@ -160,10 +151,55 @@
         <section class="card" aria-labelledby="newsTitle">
             <div class="card-body p-4">
                 <h2 id="newsTitle" class="h5">News</h2>
-                {{#news}}<p class="mb-1">{{.}}</p>{{/news}}
-                {{^news}}<p class="text-body-secondary mb-0">Nothing yet.</p>{{/news}}
+                {{#newsWeeks}}
+                <h3 class="h6 text-body-secondary mt-3 mb-1">{{heading}}</h3>
+                <ul class="list-unstyled mb-0">
+                    {{#items}}<li class="mb-1{{#mine}} st-mine{{/mine}}">{{text}}</li>{{/items}}
+                </ul>
+                {{/newsWeeks}}
+                {{^newsWeeks}}<p class="text-body-secondary mb-0">Nothing yet.</p>{{/newsWeeks}}
             </div>
         </section>
+        </div>
+        {{#employed}}
+        <aside class="col-lg-4 vstack gap-4" aria-label="The club at a glance">
+            <section class="card" aria-labelledby="glanceTitle">
+                <div class="card-body p-4">
+                    <h2 id="glanceTitle" class="h5">At a glance</h2>
+                    <dl class="row mb-0 st-glance">
+                        <dt class="col-5">Position</dt><dd class="col-7">{{#started}}{{position}} ({{points}} points from {{played}}){{/started}}{{^started}}Not started{{/started}}</dd>
+                        <dt class="col-5">Bank</dt><dd class="col-7">{{balance}}{{#embargoed}} (in administration){{/embargoed}}</dd>
+                        <dt class="col-5">Wages</dt><dd class="col-7">{{wageBill}} a year{{#wageBudget}}, budget {{wageBudget}}{{/wageBudget}}{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</dd>
+                        <dt class="col-5">Tickets</dt><dd class="col-7"><a href="/career/tickets" class="text-reset" id="hubTicketPrices">{{ticketPrices}}</a></dd>
+                        {{#shirtSponsor}}<dt class="col-5">Shirt sponsor</dt><dd class="col-7"><a href="/career/sponsors" class="d-inline-flex align-items-center gap-2 text-reset text-decoration-none" title="{{about}}">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<span>{{name}}</span></a></dd>{{/shirtSponsor}}
+                        {{#squadNote}}<dt class="col-5">Squad</dt><dd class="col-7"><a href="/career/squad" class="text-reset">{{squadNote}}</a></dd>{{/squadNote}}
+                    </dl>
+                    {{#confidence}}
+                    <h3 class="h6 mt-3 mb-1"><a href="/career/board" class="text-reset">The board</a></h3>
+                    <div class="progress mb-1" role="progressbar" aria-label="Board confidence" aria-valuenow="{{confidence}}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: {{confidence}}%"></div>
+                    </div>
+                    <p class="small text-body-secondary mb-0">{{confidence}} out of 100 confident{{#targetFinish}}; they expect a finish of {{targetFinish}} or better{{/targetFinish}}</p>
+                    {{/confidence}}
+                </div>
+            </section>
+            <section class="card" aria-labelledby="hubTableTitle">
+                <div class="card-body p-4">
+                    <h2 id="hubTableTitle" class="h5"><a href="/career/tables" class="text-reset">{{division}}</a></h2>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-2" id="hubTable">
+                            <thead><tr><th>#</th><th>Club</th><th class="text-end"><abbr title="Played">P</abbr></th><th class="text-end"><abbr title="Points">Pts</abbr></th></tr></thead>
+                            <tbody>
+                            {{#tableRows}}<tr class="{{#zone}}{{zone}}{{/zone}}{{#mine}} table-active fw-semibold{{/mine}}"><td>{{position}}</td><td>{{#href}}<a href="{{href}}">{{club}}</a>{{/href}}{{^href}}{{club}}{{/href}}</td><td class="text-end">{{played}}</td><td class="text-end">{{points}}</td></tr>{{/tableRows}}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{#anyForm}}<p class="mb-0 st-form" id="hubForm"><span class="small text-body-secondary me-1">Form</span>{{#form}}<span class="badge {{style}}" title="{{title}}">{{letter}}<span class="visually-hidden"> ({{title}})</span></span>{{/form}}</p>{{/anyForm}}
+                </div>
+            </section>
+        </aside>
+        {{/employed}}
+        </div>
     </div>
 </main>
 </body>

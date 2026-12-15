@@ -91,6 +91,8 @@ class CareerPagesTest {
 
         String next = post("/career/continue", "").body();
         assertTrue(next.contains("Your fixture"), next);
+        assertTrue(next.contains("id=\"fixtureDetail\"") && next.contains("id=\"hubTable\""),
+                "the hub says where the fixture is and shows the table around the club");
         String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
         // Somebody else's fixture; which one is the user's depends on the world the seed makes
         String other = "1".equals(id) ? "2" : "1";
@@ -192,7 +194,7 @@ class CareerPagesTest {
         String weekAfter = after.replaceAll("(?s).*" + week + "(\\d+).*", "$1");
         // Once the week is played the match is no longer the career's, so an end page left open can't move it on
         assertFalse(get("/afterInnings?matchId=" + matchId).contains("action=\"/career/afterMatch\""));
-        assertTrue(post("/career/afterMatch", "matchId=" + matchId).body().contains(week + weekAfter + "<"),
+        assertTrue(post("/career/afterMatch", "matchId=" + matchId).body().matches("(?s).*" + week + weekAfter + "\\D.*"),
                 "asking again doesn't move the career on");
     }
 }
