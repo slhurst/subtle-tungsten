@@ -28,15 +28,18 @@ class TossChooserTest {
     }
 
     @Test
-    void batsFirstOnABalancedPitchInLongerMatches() {
-        assertTrue(batsFirst(MatchType.TEST, PitchType.BALANCED));
-        assertTrue(batsFirst(MatchType.FIFTY_OVER, PitchType.BALANCED));
+    void batsFirstOnABalancedPitch() {
+        for (MatchType type : MatchType.values()) {
+            assertTrue(batsFirst(type, PitchType.BALANCED), type.getLabel());
+        }
     }
 
     @Test
-    void chasesInAT20() {
-        for (PitchType pitch : PitchType.values()) {
-            assertFalse(batsFirst(MatchType.TWENTY_OVER, pitch), pitch.label());
+    void batsFirstInAT20UnlessDewIsExpected() {
+        // A green seamer is left out: it's worth bowling on in any format (bowlsFirstOnAGreenSeamer)
+        for (PitchType pitch : List.of(PitchType.BALANCED, PitchType.DUSTBOWL, PitchType.ROAD)) {
+            assertTrue(batsFirst(MatchType.TWENTY_OVER, pitch), pitch.label());
+            assertFalse(TossChooser.batsFirst(MatchType.TWENTY_OVER, pitch, DEW), pitch.label());
         }
     }
 

@@ -395,8 +395,9 @@ innings page's conditions say what it's doing now.
   the lights, and a Test never does. It settles for the second innings, and the wet ball is hard to grip: spinners lose
   8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
 
-The computer's captain bowls first on winning the toss in a T20, when dew is forecast, on a green seamer, or on a
-balanced pitch under an overcast first day. Otherwise it bats. Bowling first in the dew doesn't make the toss decide the
+The computer's captain bowls first on winning the toss when dew is forecast, on a green seamer, or on a balanced pitch
+under an overcast first day. Otherwise it bats, in a T20 too: it used to chase in every T20, as real captains like to,
+but the side chasing without dew won only 47% (below), so it no longer does. Bowling first in the dew doesn't make the toss decide the
 match: between equal sides (`DewTossCalibrationTest`, 2,000 fixtures of each format), the side that won the toss and
 chased in the dew won 52% of the decided matches in both formats (of about 600 and 750, so within about 4 points),
 against 47% (T20) and 48% (50 overs) for the side chasing without dew. A super over to settle a cup tie comes after the

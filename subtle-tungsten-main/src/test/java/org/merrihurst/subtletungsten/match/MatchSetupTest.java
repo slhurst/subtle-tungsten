@@ -352,13 +352,13 @@ class MatchSetupTest extends MatchFixture {
                 "they bat first in a Test");
 
         long t20 = untossed(MatchType.TWENTY_OVER);
-        assertEquals(new Toss(Toss.Coin.TAILS, them, you), setup.toss(client, t20, Toss.Coin.HEADS).toss(),
-                "they bowl first in a T20");
+        assertEquals(new Toss(Toss.Coin.TAILS, them, them), setup.toss(client, t20, Toss.Coin.HEADS).toss(),
+                "they bat first in a T20 without dew");
         MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
-                () -> setup.startInnings(client, t20, them.id(), you.id()));
+                () -> setup.startInnings(client, t20, you.id(), them.id()));
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
-        assertEquals("Them won the toss and chose to bowl", refused.getMessage());
-        setup.startInnings(client, t20, you.id(), them.id());
+        assertEquals("Them won the toss and chose to bat", refused.getMessage());
+        setup.startInnings(client, t20, them.id(), you.id());
     }
 
     @Test

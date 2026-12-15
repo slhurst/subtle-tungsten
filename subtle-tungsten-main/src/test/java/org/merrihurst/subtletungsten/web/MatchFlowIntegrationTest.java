@@ -596,14 +596,18 @@ class MatchFlowIntegrationTest {
         assertEquals(400, kim.toss(1, "edge").statusCode(), "the call must be heads or tails");
 
         String lost = kim.toss(1, "tails").body();
-        assertTrue(lost.contains("\"won\":false") && lost.contains("\"battingTeamId\":1") && lost.contains("\"bowlingTeamId\":2"),
-                lost);
-        assertTrue(lost.contains("It's heads. South Africa 2016 won the toss and chose to bowl first."), lost);
+        // The pitch and the sky are drawn for the match, and they decide whether the opposition bats or bowls
+        boolean theyBat = lost.contains("\"battingTeamId\":2");
+        String chosen = theyBat ? "\"battingTeamId\":2,\"bowlingTeamId\":1" : "\"battingTeamId\":1,\"bowlingTeamId\":2";
+        assertTrue(lost.contains("\"won\":false") && lost.contains(chosen), lost);
+        assertTrue(lost.contains("It's heads. South Africa 2016 won the toss and chose to " + (theyBat ? "bat" : "bowl")
+                + " first."), lost);
         assertEquals(lost, kim.toss(1, "heads").body(), "the coin is only tossed once");
 
-        assertEquals(409, kim.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2").statusCode(),
-                "the opposition chose to bowl");
-        assertEquals(200, kim.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").statusCode());
+        String asChosen = theyBat ? "matchId=1&bowlingTeamId=1&battingTeamId=2" : "matchId=1&bowlingTeamId=2&battingTeamId=1";
+        String theOther = theyBat ? "matchId=1&bowlingTeamId=2&battingTeamId=1" : "matchId=1&bowlingTeamId=1&battingTeamId=2";
+        assertEquals(409, kim.post("/startInnings", theOther).statusCode(), "the opposition has chosen");
+        assertEquals(200, kim.post("/startInnings", asChosen).statusCode());
     }
 
     private static final Pattern PICKED =Pattern.compile("name=\"players\" value=\"([^\"]+)\"[^>]*data-selected>");
@@ -839,9 +843,9 @@ class MatchFlowIntegrationTest {
         Browser max = new Browser();
         max.get("/teams");
         max.startMatch("TWENTY_OVER");
-        assertEquals(200, max.toss(1, "tails").statusCode());
-        String lost = max.get("/match?matchId=1").body();
-        assertTrue(lost.contains("South Africa 2016 won the toss") && lost.contains("startInnings(1, 2, 1)"), lost);
+        assertEquals(200, max.toss(1, "heads").statusCode());
+        String won = max.get("/match?matchId=1").body();
+        assertTrue(won.contains("startInnings(1, 2, 1)"), won);
         assertTrue(max.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1").body().contains("id=\"batting\""));
         batInnings(max.connectStomp(), 1L);
         HttpResponse<String> after = max.get("/match?matchId=1");

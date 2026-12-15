@@ -30,8 +30,9 @@ public final class TossChooser {
 
     /**
      * The pitch wears through a match, so batting last is the hardest, and the side batting first gets the best of
-     * it. A T20 is the exception: it's short enough that knowing the target, and so how hard to go, is worth more. An
-     * overcast first day is worth bowling in.
+     * it. That holds in a T20 too: real captains like to chase in one, but between equal sides without dew the side
+     * chasing won only 47% of decided matches in this engine ({@code DewTossCalibrationTest}), so the computer bats.
+     * An overcast first day is worth bowling in.
      * <p>
      * A green seamer is worth bowling on while it's fresh, whatever the format, and dew will make the ball hard to grip
      * for whoever bowls second. A dustbowl is worth batting on before it turns and a road has little in it for a cloudy
@@ -46,6 +47,6 @@ public final class TossChooser {
         if (pitch == PitchType.BALANCED && weather.skyOn(1) == Weather.Sky.OVERCAST) {
             return false;
         }
-        return type != MatchType.TWENTY_OVER;
+        return true;
     }
 }
