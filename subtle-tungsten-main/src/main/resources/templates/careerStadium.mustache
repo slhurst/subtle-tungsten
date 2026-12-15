@@ -62,8 +62,8 @@
                         <td>{{name}}</td><td class="text-end">{{age}}</td><td class="text-end">{{skill}}</td><td>{{specialism}}</td><td>{{record}}</td><td class="text-end">{{demand}}</td>
                         <td>{{^embargoed}}<form action="/career/stadium/groundsperson" method="post" class="d-flex gap-1">
                             <input type="hidden" name="id" value="{{id}}">
-                            <input type="number" class="form-control form-control-sm" name="wage" value="{{minimum}}" min="0" step="500" aria-label="Wage a year for {{name}}" style="width: 8rem">
-                            <select class="form-select form-select-sm" name="seasons" aria-label="Seasons for {{name}}" style="width: 6rem">
+                            <input type="number" class="form-control form-control-sm st-money" name="wage" value="{{minimum}}" min="0" step="500" aria-label="Wage a year for {{name}}">
+                            <select class="form-select form-select-sm st-seasons" name="seasons" aria-label="Seasons for {{name}}">
                                 <option value="1">1 season</option><option value="2">2 seasons</option><option value="3" selected>3 seasons</option>
                             </select>
                             <button type="submit" class="btn btn-sm btn-outline-primary">Hire</button>

@@ -27,7 +27,7 @@
                     <div class="d-flex gap-2 flex-wrap align-items-center">
                         <form action="/career/market/approach" method="post"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="accept"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
                         <form action="/career/market/approach" method="post"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="decline"><button type="submit" class="btn btn-sm btn-outline-secondary">Turn it down</button></form>
-                        <form action="/career/market/approach" method="post" class="d-flex gap-2"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="counter"><input class="form-control form-control-sm" type="number" min="0" step="100" name="fee" value="{{counterAmount}}" aria-label="Fee to ask for" style="width: 9rem"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>
+                        <form action="/career/market/approach" method="post" class="d-flex gap-2"><input type="hidden" name="id" value="{{playerId}}"><input type="hidden" name="action" value="counter"><input class="form-control form-control-sm st-money" type="number" min="0" step="100" name="fee" value="{{counterAmount}}" aria-label="Fee to ask for"><button type="submit" class="btn btn-sm btn-outline-primary">Ask for more</button></form>
                     </div>
                 </div>
                 {{/approaches}}
@@ -55,11 +55,11 @@
                     <input type="hidden" name="search" value="1">
                     <div class="col-auto"><label class="form-label" for="q">Name</label><input class="form-control" id="q" name="q" value="{{q}}"></div>
                     <div class="col-auto"><label class="form-label" for="role">Role</label><select class="form-select" id="role" name="role"><option value="">Any</option>{{#roles}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/roles}}</select></div>
-                    <div class="col-auto"><label class="form-label" for="maxAge">Oldest</label><input class="form-control" type="number" min="0" max="45" id="maxAge" name="maxAge" value="{{maxAge}}" style="width: 6rem"></div>
-                    <div class="col-auto"><label class="form-label" for="minBatting">Batting at least</label><input class="form-control" type="number" min="0" max="100" id="minBatting" name="minBatting" value="{{minBatting}}" style="width: 6rem"></div>
-                    <div class="col-auto"><label class="form-label" for="minBowling">Bowling at least</label><input class="form-control" type="number" min="0" max="100" id="minBowling" name="minBowling" value="{{minBowling}}" style="width: 6rem"></div>
-                    <div class="col-auto"><label class="form-label" for="minKeeping">Keeping at least</label><input class="form-control" type="number" min="0" max="100" id="minKeeping" name="minKeeping" value="{{minKeeping}}" style="width: 6rem"></div>
-                    <div class="col-auto"><label class="form-label" for="maxWage">Wage at most (&pound; a year)</label><input class="form-control" type="number" min="0" step="any" id="maxWage" name="maxWage" value="{{maxWage}}" style="width: 9rem"></div>
+                    <div class="col-auto"><label class="form-label" for="maxAge">Oldest</label><input class="form-control st-number" type="number" min="0" max="45" id="maxAge" name="maxAge" value="{{maxAge}}"></div>
+                    <div class="col-auto"><label class="form-label" for="minBatting">Batting at least</label><input class="form-control st-number" type="number" min="0" max="100" id="minBatting" name="minBatting" value="{{minBatting}}"></div>
+                    <div class="col-auto"><label class="form-label" for="minBowling">Bowling at least</label><input class="form-control st-number" type="number" min="0" max="100" id="minBowling" name="minBowling" value="{{minBowling}}"></div>
+                    <div class="col-auto"><label class="form-label" for="minKeeping">Keeping at least</label><input class="form-control st-number" type="number" min="0" max="100" id="minKeeping" name="minKeeping" value="{{minKeeping}}"></div>
+                    <div class="col-auto"><label class="form-label" for="maxWage">Wage at most (&pound; a year)</label><input class="form-control st-money" type="number" min="0" step="any" id="maxWage" name="maxWage" value="{{maxWage}}"></div>
                     <div class="col-auto"><label class="form-label" for="interest">Interest</label><select class="form-select" id="interest" name="interest"><option value="">Any</option>{{#interests}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/interests}}</select></div>
                     <div class="col-auto"><label class="form-label" for="sort">Best first by</label><select class="form-select" id="sort" name="sort">{{#orders}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/orders}}</select></div>
                     <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="free" name="free" value="true"{{#free}} checked{{/free}}><label class="form-check-label" for="free">Free agents only</label></div>
@@ -70,7 +70,7 @@
                 {{#showing}}
                 <form action="/career/market/filters" method="post" class="d-flex gap-2 flex-wrap mb-3" id="saveFilter">
                     {{#fields}}<input type="hidden" name="{{name}}" value="{{value}}">{{/fields}}
-                    <input class="form-control form-control-sm" name="filterName" required maxlength="40" placeholder="Name this filter" aria-label="Name of the filter" style="width: 14rem">
+                    <input class="form-control form-control-sm st-name" name="filterName" required maxlength="40" placeholder="Name this filter" aria-label="Name of the filter">
                     <button type="submit" class="btn btn-sm btn-outline-primary">Save filter</button>
                 </form>
                 {{/showing}}

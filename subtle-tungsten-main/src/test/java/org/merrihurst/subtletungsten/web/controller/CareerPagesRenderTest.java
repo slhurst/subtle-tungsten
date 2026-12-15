@@ -37,7 +37,7 @@ class CareerPagesRenderTest {
      * Elements that are never meant to be empty, since each says something or leads somewhere.
      */
     private static final Pattern EMPTY_ELEMENT = Pattern.compile(
-            "<(h[1-6]|li|dt|dd|p|strong|th|caption|summary|label|button|a|ul|ol|dl|tbody|thead|tr|option|title)\\b[^>]*>\\s*</\\1>");
+            "<(h[1-6]|li|dt|dd|p|strong|th|caption|summary|label|button|a|ul|ol|dl|tbody|thead|tr|option)\\b[^>]*>\\s*</\\1>");
 
     /**
      * Writing that's left when a key in the middle of a sentence came out blank: "Position  (0 points)", "( )", "for .".
@@ -134,10 +134,10 @@ class CareerPagesRenderTest {
 
     @Test
     void theGuardFindsABlankKey() {
-        String broken = "<html><head><title>T</title></head><body><main><h1>Squad</h1>"
+        String broken = "<html><head><title> · Subtle Tungsten</title></head><body><main><h1>Squad</h1>"
                 + "<p>Position  (0 points from 0)</p><h2 class=\"h5\"></h2><ul></ul></main></body></html>";
-        assertEquals(2, problems("/broken", broken).size(), () -> problems("/broken", broken).toString());
-        String gap = "<html><body><main><h1>Squad</h1><p>Wage budget £ a year, for .</p></main></body></html>";
+        assertEquals(3, problems("/broken", broken).size(), () -> problems("/broken", broken).toString());
+        String gap = "<html><head><title>Squad</title></head><body><main><h1>Squad</h1><p>Wage budget £ a year, for .</p></main></body></html>";
         assertEquals(2, problems("/gap", gap).size(), () -> problems("/gap", gap).toString());
     }
 
@@ -148,6 +148,10 @@ class CareerPagesRenderTest {
         List<String> found = new ArrayList<>();
         if (!Pattern.compile("<h1\\b[^>]*>\\s*[^<\\s]").matcher(html).find()) {
             found.add(path + ": no heading");
+        }
+        // Every page's title ends with the app's name, after the page's own, which a blank key would leave out
+        if (!Pattern.compile("<title>\\s*[^\\s<·]").matcher(html).find()) {
+            found.add(path + ": no title of its own");
         }
         String shown = shown(html);
         Matcher empty = EMPTY_ELEMENT.matcher(shown);
