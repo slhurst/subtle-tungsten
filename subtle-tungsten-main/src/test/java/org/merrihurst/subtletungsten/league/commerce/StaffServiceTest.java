@@ -65,6 +65,14 @@ class StaffServiceTest {
                 StaffService.effects(StaffService.Kind.COACHING, 1, 2, Division.ONE));
         assertTrue(StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, Division.ONE).getFirst()
                 .contains("40% less long"));
+        assertEquals("Bowlers carry 20% less of a match's tiredness into the next than usual.",
+                StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, Division.ONE).get(1));
+        assertEquals("Bowlers carry 20% more of a match's tiredness into the next than usual.",
+                StaffService.effects(StaffService.Kind.MEDICAL, 0, 100_000, Division.ONE).get(1));
+        assertEquals("Bowlers carry a match's tiredness into the next as usual.",
+                StaffService.effects(StaffService.Kind.MEDICAL, 100_000, 100_000, Division.ONE).get(1));
+        assertEquals("Bowlers carry a match's tiredness into the next as usual.",
+                StaffService.effects(StaffService.Kind.MEDICAL, 100_100, 100_000, Division.ONE).get(1));
         assertEquals(List.of("The winter's intake is as large as usual.", "Its youngsters' potential is as usual."),
                 StaffService.effects(StaffService.Kind.YOUTH, 60_000, 60_000, Division.FOUR));
         List<String> more = StaffService.effects(StaffService.Kind.YOUTH, 150_000, 60_000, Division.FOUR);

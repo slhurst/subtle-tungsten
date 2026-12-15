@@ -61,6 +61,26 @@ class CarriedTest {
     }
 
     @Test
+    void medicalSpendingLightensWhatAMatchLeaves() {
+        var result = SquadFixtures.result(4, SquadFixtures.performance(2, 0, 0, 0, 120, 50, 2));
+        Fixture fixture = SquadFixtures.fixture(CompetitionFormat.FOUR_DAY);
+        // The performances are club 1's
+        assertEquals(20, AfterFixture.conditions(Map.of(), PLAYERS, fixture, result, Map.of(1, 1.0)).get(2).load(),
+                1e-9);
+        assertEquals(16, AfterFixture.conditions(Map.of(), PLAYERS, fixture, result, Map.of(1, 2.0)).get(2).load(),
+                1e-9);
+        assertEquals(24, AfterFixture.conditions(Map.of(), PLAYERS, fixture, result, Map.of(1, 0.0)).get(2).load(),
+                1e-9);
+        assertEquals(16, AfterFixture.conditions(Map.of(), PLAYERS, fixture, result, Map.of(1, 9.0)).get(2).load(),
+                1e-9);
+    }
+
+    @Test
+    void theStandardMedicalSpendingKeepsEverything() {
+        assertEquals(1.0, AfterFixture.loadKept(1));
+    }
+
+    @Test
     void aSecondFixtureAddsToTheFirst() {
         Map<Integer, PlayerCondition> first = after(CompetitionFormat.FOUR_DAY, 10, 50, 2);
         Map<Integer, PlayerCondition> second = AfterFixture.conditions(first, PLAYERS,
