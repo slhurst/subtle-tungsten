@@ -34,10 +34,11 @@ public class Resumption {
     /**
      * Somewhere to resume.
      *
-     * @param href what it is, to go to
-     * @param what what's there, for the menu to say
+     * @param href   what it is, to go to
+     * @param what   what's there, for the menu to say
+     * @param career whether it's the client's career or its match, which the menu then shows as the career
      */
-    public record Target(String href, String what) {
+    public record Target(String href, String what, boolean career) {
     }
 
     /**
@@ -52,16 +53,16 @@ public class Resumption {
             Optional<Decision> pending = careers.pending(clientId);
             if (pending.isPresent() && pending.get() instanceof Decision.AwaitingMatch awaiting) {
                 return Optional.of(new Target("/match?matchId=" + awaiting.matchId(),
-                        "Your match: " + names.describe(awaiting.fixture())));
+                        "Your match: " + names.describe(awaiting.fixture()), true));
             }
             String who = career.userClub().isPresent() ? names.club(career.userClub().getAsInt()).name()
                     : career.userName() + ", without a club";
-            return Optional.of(new Target("/career", who + " · " + CareerPages.when(career)));
+            return Optional.of(new Target("/career", who + " · " + CareerPages.when(career), true));
         }
         return matches.matches(clientId).stream()
                 .filter(m -> !m.isComplete())
                 .max(Comparator.comparingLong(Match::id))
                 .map(m -> new Target("/match?matchId=" + m.id(),
-                        m.playerTeam().name() + " v " + m.opposingTeam().name()));
+                        m.playerTeam().name() + " v " + m.opposingTeam().name(), false));
     }
 }

@@ -27,9 +27,11 @@
                     <select id="club" name="club" class="form-select">
                         <option value="unknown" selected>An unknown manager, with a National League club</option>
                         {{#clubs}}
-                        <option value="{{id}}">{{name}} ({{division}})</option>
+                        <option value="{{id}}" data-about="{{about}}">{{name}} ({{division}})</option>
                         {{/clubs}}
                     </select>
+                    {{! Filled by clubAbout.js with the chosen club's description }}
+                    <div id="clubAbout" class="form-text" aria-live="polite"></div>
                 </div>
                 <div class="mb-4">
                     <label for="seed" class="form-label">Seed</label>
@@ -51,5 +53,6 @@
         </div>
     </div>
 </main>
+<script src="/clubAbout.js"></script>
 </body>
 </html>

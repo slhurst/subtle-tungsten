@@ -86,10 +86,11 @@ public class MainController {
      * @param listMatches whether to list the matches, which is only worth doing without single matches if there are
      *                    some, a career's included, to look back at
      * @param home        whether the page is the main menu, which the header doesn't then link back to
+     * @param careerUnderWay whether Resume already leads to a career, so that the career needn't be offered again
      */
     record HomePage(Resumption.Target resume, List<MatchDto> inProgress, List<MatchDto> finished,
                     boolean anyInProgress, boolean anyFinished, boolean anyMatches, boolean listMatches,
-                    List<Unsaved> unsaved, boolean home) {
+                    List<Unsaved> unsaved, boolean home, boolean careerUnderWay) {
     }
 
     @GetMapping("/")
@@ -107,10 +108,12 @@ public class MainController {
                 .toList();
         boolean anyMatches = !matches.get(false).isEmpty() || !matches.get(true).isEmpty();
         // The header offers a way back here from every other page
-        return PageModel.view("index", new HomePage(resumption.of(clientId).orElse(null),
+        Resumption.Target resume = resumption.of(clientId).orElse(null);
+        return PageModel.view("index", new HomePage(resume,
                 matches.get(false), matches.get(true),
                 !matches.get(false).isEmpty(), !matches.get(true).isEmpty(),
-                anyMatches, anyMatches || singleMatches.enabled(), unsaved, true), model);
+                anyMatches, anyMatches || singleMatches.enabled(), unsaved, true, resume != null && resume.career()),
+                model);
     }
 
     /**

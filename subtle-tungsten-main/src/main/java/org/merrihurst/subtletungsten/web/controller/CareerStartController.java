@@ -7,7 +7,9 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -52,8 +54,10 @@ public class CareerStartController {
 
     /**
      * A club to pick, in the division it starts in.
+     *
+     * @param about what kind of club it is and where it plays, which the form shows when it's chosen
      */
-    public record ClubOption(int id, String name, String division) {
+    public record ClubOption(int id, String name, String division, String about) {
     }
 
     /**
@@ -99,9 +103,23 @@ public class CareerStartController {
         Map<Integer, Division> starting = beginnings.begin(clubs.clubs(), seed).divisions();
         List<ClubOption> options = clubs.clubs().stream()
                 .sorted(Comparator.comparing(Club::name))
-                .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label()))
+                .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label(), about(c)))
                 .toList();
         return PageModel.view("careerNew", new StartPage(options, seed, careers.career(clientId).isPresent()));
+    }
+
+    /**
+     * @return what a first-time player might want to know of a club before choosing it, in a line
+     */
+    String about(Club club) {
+        Ground ground = clubs.ground(club.id());
+        String kind = club.kind() == ClubKind.COUNTY ? "A first-class county" : "A city club";
+        String said = kind + " in the " + club.region().name().toLowerCase(java.util.Locale.UK) + ", founded in "
+                + club.founded() + ", drawing on " + String.format(java.util.Locale.UK, "%,d", club.population())
+                + " people.";
+        // Every club in the static data has a ground, but the sentence doesn't depend on it
+        return ground == null ? said : said + " It plays at " + ground.name() + ", which holds "
+                + String.format(java.util.Locale.UK, "%,d", ground.capacity()) + ".";
     }
 
     /**

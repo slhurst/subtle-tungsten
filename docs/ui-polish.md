@@ -338,3 +338,10 @@ manager's past job with an empty list of seasons.
   sentence for screen readers, and the table under it kept as the exact view. A career match's scoreboard says what
   the match is: its division, or the cup's round, and whether a title, promotion or relegation is at stake
   (`CareerService.matchContext`, from the same `FixtureStakes` that weigh its moments).
+- **J.** With a career under way the main menu has one card for it, "Your career", with Resume and a link to start
+  another, instead of a Resume card and a Career card that led to the same place. The career's start page says what
+  the chosen club is (county or city club, region, founded, catchment, ground and its capacity). In the first
+  pre-season the hub has a dismissible "How the career works" note with links to the squad, the market, the ticket
+  prices and the board, remembered as the money alerts are. The end of a match (8.4, 6.5) was looked at in both themes
+  at 1280 and 390 px with A in place and needed nothing but its headline, which cheered the other side's win
+  ("Leicestershire won by 309 runs!") and now does so only for the user's. The innings break wasn't looked at again.
