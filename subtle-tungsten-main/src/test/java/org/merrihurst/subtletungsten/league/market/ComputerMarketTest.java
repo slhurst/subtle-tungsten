@@ -419,4 +419,87 @@ class ComputerMarketTest {
         JsonMapper mapper = JsonMapper.builder().build();
         assertEquals(state, mapper.readValue(mapper.writeValueAsString(state), MarketState.class));
     }
+
+    @Test
+    void aRichClubPaysAboveWhatPlayersAskAndAPoorOneDoesNot() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 76).club(2, Division.ONE).squad(2, 76);
+        long going = PlayerValuation.averageWage(Division.ONE) * 20;
+        world.clubs.set(0, new MarketClub(1, Division.ONE, going * 10, 0, false));
+        world.clubs.set(1, new MarketClub(2, Division.ONE, going / 2, 0, false));
+        MarketBook book = world.open(0);
+        assertEquals(ComputerMarket.MOST_PREMIUM, ComputerMarket.premium(book, 1));
+        assertEquals(1, ComputerMarket.premium(book, 2));
+        LeaguePlayer free = world.freeAgent(Role.BATTER, 76, 26);
+        book = world.open(0);
+        long asked = book.demand(free.id(), 1).annualWage();
+        assertTrue(ComputerMarket.offer(book, free.id(), 1, ComputerMarket.premium(book, 1)).annualWage() > asked);
+        assertEquals(asked, ComputerMarket.offer(book, free.id(), 2, ComputerMarket.premium(book, 2)).annualWage());
+    }
+
+    @Test
+    void aPremiumIsOnTheGoingRateSoItDoesNotGrowWithEachMove() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE);
+        LeaguePlayer star = world.signed(1, Role.BATTER, 76, 26);
+        MarketBook book = world.open(0);
+        long going = book.goingRate(star.id(), 2).annualWage();
+        // Paid half as much again as he'd ask, which the next club must at least match
+        world.contracts.set(0, new Contract(star.id(), 1, going * 3 / 2, world.season + 1, true));
+        book = world.open(0);
+        assertEquals(going * 3 / 2, book.demand(star.id(), 2).annualWage());
+        assertEquals(going * 3 / 2, ComputerMarket.offer(book, star.id(), 2, 1.25).annualWage());
+        assertEquals(PlayerValuation.roundToHundred(going * 1.75),
+                ComputerMarket.offer(book, star.id(), 2, 1.75).annualWage());
+    }
+
+    @Test
+    void theRicherTheClubTheSmallerAnUpgradeItSignsFor() {
+        assertEquals(ComputerMarket.PLAIN_UPGRADE, ComputerMarket.upgradeMargin(1));
+        assertEquals(ComputerMarket.RICHEST_UPGRADE, ComputerMarket.upgradeMargin(ComputerMarket.MOST_PREMIUM));
+        assertTrue(ComputerMarket.upgradeMargin(1.4) < ComputerMarket.PLAIN_UPGRADE);
+    }
+
+    /**
+     * A club with a full squad of about 76 in Division One, so short of nobody, whose budget is so many times what the
+     * squad would ask.
+     */
+    private static MarketWorld squadWithBudget(double times) {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 76);
+        world.signed(1, Role.BATTER, 74, 25);
+        world.signed(1, Role.PACE, 74, 25);
+        MarketBook book = world.open(0);
+        long going = world.contracts.stream().mapToLong(c -> book.goingRate(c.playerId(), 1).annualWage()).sum();
+        world.clubs.set(0, new MarketClub(1, Division.ONE, (long) (going * times), 100_000_000, false));
+        return world;
+    }
+
+    @Test
+    void aPremiumIsWhatTakesTheSquadsWagesToTheirShareOfTheBudget() {
+        MarketWorld world = squadWithBudget(1.2 / ComputerMarket.SPENDING_SHARE);
+        assertEquals(1.2, ComputerMarket.premium(world.open(0), 1), 0.01);
+    }
+
+    @Test
+    void aRichClubRenewsAtItsPremium() {
+        long[] bills = new long[2];
+        double[] budgets = {1.2, 100};
+        for (int i = 0; i < 2; i++) {
+            MarketWorld world = squadWithBudget(budgets[i]);
+            world.contracts.replaceAll(c -> new Contract(c.playerId(), 1, c.annualWage(), world.season, true));
+            SeasonEnd end = ComputerMarket.endSeason(world.state(), Set.of());
+            assertTrue(end.deals().stream().anyMatch(d -> d.type() == DealType.RENEWAL));
+            bills[i] = MarketBook.open(end.state(), 0).wageBill(1);
+        }
+        assertTrue(bills[1] > (ComputerMarket.MOST_PREMIUM - 0.05) * bills[0], bills[1] + " against " + bills[0]);
+    }
+
+    @Test
+    void aRichClubSignsForASmallerUpgradeThanAPlainOne() {
+        for (double times : new double[]{1.2, 100}) {
+            MarketWorld world = squadWithBudget(times).club(2, Division.ONE).squad(2, 72);
+            world.signed(2, Role.BATTER, 80, 31);
+            MarketRound round = ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1));
+            boolean signed = round.deals().stream().anyMatch(d -> d.toClubId() == 1 && d.type() == DealType.TRANSFER);
+            assertEquals(times > 1.2, signed, "budget " + times + " times the squad's asking");
+        }
+    }
 }

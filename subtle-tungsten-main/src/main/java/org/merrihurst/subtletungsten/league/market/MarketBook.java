@@ -317,9 +317,24 @@ public final class MarketBook {
     }
 
     /**
-     * @return what the player asks of a club
+     * @return what the player asks of a club, which is at least what he's paid now if he'd stay in his division or go up
      */
     public PersonalTerms demand(int playerId, int clubId) {
+        PersonalTerms going = goingRate(playerId, clubId);
+        Contract contract = contracts.get(playerId);
+        if (contract == null || contract.clubId() == clubId
+                || club(clubId).division().tier() > club(contract.clubId()).division().tier()) {
+            return going;
+        }
+        // Nobody moves within a division, or up, for less than he's paid: a club that pays above the going rate
+        // keeps its players from those that don't
+        return new PersonalTerms(Math.max(going.annualWage(), contract.annualWage()), going.seasons(), going.fullTime());
+    }
+
+    /**
+     * @return what the player would ask of a club if he weren't paid more where he is
+     */
+    PersonalTerms goingRate(int playerId, int clubId) {
         LeaguePlayer player = player(playerId);
         Division destination = club(clubId).division();
         long wage = PlayerValuation.wage(player, destination, typicalAbility(destination));
