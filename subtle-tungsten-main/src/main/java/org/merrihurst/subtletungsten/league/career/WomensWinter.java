@@ -59,6 +59,9 @@ final class WomensWinter {
      * @return what tells apart the generators of a piece of business within a season: its week and its round
      */
     static int round(int week, int round) {
+        if (round < 0 || round >= MOST_ROUNDS) {
+            throw new IllegalArgumentException("Round " + round + " would be another week's");
+        }
         return week * MOST_ROUNDS + round;
     }
 
@@ -92,7 +95,9 @@ final class WomensWinter {
         MarketState market = career.women().market();
         Map<Integer, Contract> contracts = market.contracts().stream()
                 .collect(Collectors.toMap(Contract::playerId, c -> c));
+        // The user's sides, which hold side ids once the user can manage a women's side (stage 10)
         Set<Integer> userSides = career.userClubs();
+        // The men's winter has counted the men's and kept the women's, so only the women's are changed here
         Map<Integer, Integer> unsigned = new HashMap<>(career.squads().unsigned());
         List<LeaguePlayer> kept = new ArrayList<>();
         Set<Integer> retired = new HashSet<>();

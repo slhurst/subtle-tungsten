@@ -91,4 +91,10 @@ class WomensWinterTest {
         assertTrue(academies.stream().flatMap(side -> after.squads().academy().of(side).stream())
                 .allMatch(p -> p.category() == Category.WOMEN));
     }
+
+    @Test
+    void everyRoundOfAWeekHasAGeneratorOfItsOwn() {
+        assertNotEquals(WomensWinter.round(0, Rollover.PRE_SEASON_ROUNDS), WomensWinter.round(1, 0));
+        assertThrows(IllegalArgumentException.class, () -> WomensWinter.round(1, 10));
+    }
 }

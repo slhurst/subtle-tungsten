@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -97,7 +98,7 @@ class VeteransTest {
 
         assertTrue(next.market().players().stream().noneMatch(p -> p.id() == longUnsigned));
         // The women's are counted with the men's, by player id
-        Set<Integer> players = java.util.stream.Stream.concat(next.market().players().stream(),
+        Set<Integer> players = Stream.concat(next.market().players().stream(),
                 next.women().market().players().stream()).map(LeaguePlayer::id).collect(Collectors.toSet());
         assertFalse(next.squads().unsigned().isEmpty());
         assertTrue(players.containsAll(next.squads().unsigned().keySet()));

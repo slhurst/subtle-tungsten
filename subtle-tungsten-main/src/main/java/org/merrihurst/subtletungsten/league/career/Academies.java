@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -67,7 +68,7 @@ final class Academies {
      * @param career the whole career, whose women's divisions are next season's already
      */
     static Career womensWinter(Career career, ClubRepository repository, YoungPlayers players) {
-        Map<Integer, Division> sides = new java.util.HashMap<>();
+        Map<Integer, Division> sides = new HashMap<>();
         career.women().divisions().forEach((side, division) -> {
             if (career.money().staff().containsKey(ClubIds.clubOf(side))) {
                 sides.put(side, division);
