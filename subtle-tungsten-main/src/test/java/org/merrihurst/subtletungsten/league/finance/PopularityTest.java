@@ -29,10 +29,11 @@ class PopularityTest {
     }
 
     @Test
-    void aFoundedFollowingGetsWhatItsStarsWouldBring() {
-        assertEquals(50 + 2 * Popularity.STAR_PULL, Popularity.ORDINARY.withStars(2).score());
-        assertEquals(50 + Popularity.MOST_STARS * Popularity.STAR_PULL, Popularity.ORDINARY.withStars(9).score());
-        assertEquals(100, new Popularity(95).withStars(5).score());
+    void aFoundedFollowingGetsWhatItsStarsAndASeasonWouldBring() {
+        double settled = 50 + Popularity.SETTLING;
+        assertEquals(settled + 2 * Popularity.STAR_PULL, Popularity.ORDINARY.established(2).score());
+        assertEquals(settled + Popularity.MOST_STARS * Popularity.STAR_PULL, Popularity.ORDINARY.established(9).score());
+        assertEquals(100, new Popularity(95).established(5).score());
     }
 
     @Test

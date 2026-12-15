@@ -19,6 +19,15 @@ public record Popularity(double score) {
     /** What each of a club's stars adds to the following its results deserve, up to {@link #MOST_STARS} of them. */
     static final double STAR_PULL = 3;
     static final int MOST_STARS = 5;
+    /**
+     * What a season of the career's week-by-week following adds to the pre-history's beyond the stars: it rises faster
+     * than it falls, so a run of wins lifts it more than a run of defeats takes away, and cup ties and honours lift it
+     * further, where the pre-history moves each club once a season on its whole season's results. Measured by founding
+     * careers and seeing where their clubs' popularity stood a season or two later, which was this much above where it
+     * started in every division once the stars were counted. A change to how popularity moves may need it measured
+     * again (docs/league.md, "Crowds").
+     */
+    static final double SETTLING = 7;
 
     /**
      * Where an established League club's popularity sits: results, cup runs and stars keep most clubs well above an
@@ -71,11 +80,11 @@ public record Popularity(double score) {
     }
 
     /**
-     * A following that has come from results alone, as the pre-history's does, with what the club's stars add to it,
-     * which is where a season or two of {@link #weekly} would take it.
+     * A following that has come from results alone, as the pre-history's does, with what the club's stars and a
+     * season's ups and downs add to it, which is where a season or two of {@link #weekly} would take it.
      */
-    public Popularity withStars(int stars) {
-        return new Popularity(clamp(score + starPull(stars)));
+    public Popularity established(int stars) {
+        return new Popularity(clamp(score + SETTLING + starPull(stars)));
     }
 
     private static double starPull(int stars) {

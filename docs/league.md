@@ -615,7 +615,7 @@ promotion's 10: a champion promoted from below gains 16 (the pre-history doesn't
 A founded world's following starts where an established club's sits. The pre-history has no players, so its popularity
 comes from results and cup runs alone and leaves a club about 20 points below where the career's weekly following takes
 it within a season (in one seed, divisions' means of 53 to 63 at founding against 74 to 83 two seasons on). So founding
-(`CareerEngine.withStarsFollowing`) adds what the club's own generated stars bring, 3 for each up to five, as the weekly
+(`CareerEngine.withStarsFollowing`, `Popularity.established`) adds what the club's own generated stars bring, 3 for each up to five, as the weekly
 following does, and a settling lift of 7 for the rest: the weekly following rises faster than it falls, and cup ties
 and honours lift it, where the pre-history moves a club once a season on its whole season's results. The 7 is measured:
 with it, each division's mean popularity at founding is within about two points of its mean a season and two seasons on,

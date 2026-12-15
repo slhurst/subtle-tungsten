@@ -202,26 +202,18 @@ public final class CareerEngine {
     }
 
     /**
-     * What a season of the career's week-by-week following adds to the pre-history's beyond the stars: it rises faster
-     * than it falls, so a run of wins lifts it more than a run of defeats takes away, and cup ties and honours lift it
-     * further, where the pre-history moves each club once a season on its whole season's results. Measured by founding
-     * careers and seeing where their clubs' popularity stood a season or two later, which was this much above where it
-     * started in every division once the stars were counted.
-     */
-    static final double SETTLING = 7;
-
-    /**
      * The pre-history's following comes from results and cup runs alone, since it has no players, while an established
      * club's is lifted too by its stars and the ups and downs of a season, and that is the level crowds are anchored on
      * ({@link Popularity#TYPICAL}). So each club is given what its own generated stars add, and the settling, or a
      * career's first season would take less at the gate, and its boards budget for less, than the seasons after it.
      */
     static Career withStarsFollowing(Career career) {
+        // The off-season's book, which is the one founding hands to the pre-season window
         MarketBook book = MarketBook.open(career.market(), 0);
         Map<Integer, Popularity> popularity = new HashMap<>(career.money().popularity());
         for (var club : book.clubs()) {
-            popularity.computeIfPresent(club.clubId(), (id, liked) -> new Popularity(Math.min(100, liked.score() + SETTLING))
-                    .withStars(WeeklyBoards.stars(book, id, club.division())));
+            int stars = WeeklyBoards.stars(book, club.clubId(), club.division());
+            popularity.computeIfPresent(club.clubId(), (_, liked) -> liked.established(stars));
         }
         return career.withMoney(career.money().withPopularity(popularity));
     }

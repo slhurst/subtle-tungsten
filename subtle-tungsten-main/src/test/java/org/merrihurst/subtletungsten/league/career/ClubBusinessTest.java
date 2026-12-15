@@ -112,8 +112,9 @@ class ClubBusinessTest {
         Set<Integer> mine = kents(start);
         int stopped = 0;
         for (int tries = 0; tries < 3 && stopped == 0; tries++) {
-            // Clubs bid when they can pay the wages, which most can't until their boards say so. Another season's
-            // draws for the same window
+            // A bid is a chance (a fifth of the user's best players a round) from a club that wants and can pay for him,
+            // which most can't until their boards say so, so one window may bring none. Another season's draws for the
+            // same window
             Career career = withWageRoom(start.at(start.season() + 1 + tries, 12));
             Advance advance = carryOnSimulating(career);
             Career after = advance.career();
