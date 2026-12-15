@@ -61,6 +61,9 @@ public class InningsCalculator {
      */
     private final MatchMinds.Following following;
 
+    /**
+     * Whose game the match is, which every ball is told.
+     */
     private final Category category;
 
     @Autowired
