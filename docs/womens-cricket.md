@@ -54,8 +54,10 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
 - **Stage 6 is built.** `LeaguePlayer.category` (a man when saved before), `PlayerGenerator` and `RosterGenerator`
   making a side of the category's (her name from the women's lists, her speed from the women's typical speeds, drawn
   with the same numbers as a man's), `WorldGenerator.generateWomen`, and `Purpose.WOMEN`. A career's women's game is
-  `Career.women` (`Women`): the pyramid's places by side id, a `MarketState` of its own (the sides' players and
-  contracts, and two squads' worth out of contract) and the rosters of the sides outside it. Keeping it apart is a
+  `Career.women` (`Women`): a `Competition` of its own (the pyramid's places by side id, and in time its fixtures,
+  from id 500,000,000, results and honours), a `MarketState` of its own (the sides' players and contracts, and two
+  squads' worth out of contract) and the rosters of the sides outside it, so that a part of the career that has
+  learnt about sides can look at the women's game as a career of its own. Keeping it apart is a
   change from "Clubs and sides" below, where the women's sides join `Competition.divisions` and the men's market:
   everything that walks those now means "every club", for money, staff, boards and grounds, and would meet a side id
   it can't look up. Each part joins as it learns what a side is (the season in stage 7, money in 9). Women's player

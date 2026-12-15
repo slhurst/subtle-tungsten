@@ -11,22 +11,24 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * The women's game in a career ({@code docs/womens-cricket.md}): its pyramid, its market and the sides outside it.
- * It's kept apart from the men's, so that nothing that walks the men's divisions or market meets a woman, until each
- * part of the career has been taught what a women's side is.
+ * The women's game in a career ({@code docs/womens-cricket.md}): its competition, its market and the sides outside
+ * the pyramid. It's kept apart from the men's, so that nothing that walks the men's divisions or market meets a woman,
+ * until each part of the career has been taught what a women's side is; a part that has can look at the women's game
+ * as a career of its own.
  *
- * @param divisions where each women's side in the pyramid plays, by side id ({@code ClubIds.sideOf})
- * @param market    the women's players, the pyramid's sides' contracts with them, and those out of contract
- * @param outside   the women's sides outside the pyramid, which play as amateurs do, with their players
+ * @param competition where each women's side in the pyramid plays, by side id ({@code ClubIds.sideOf}), and its
+ *                    fixtures, results and honours
+ * @param market      the women's players, the pyramid's sides' contracts with them, and those out of contract
+ * @param outside     the women's sides outside the pyramid, which play as amateurs do, with their players
  */
-public record Women(Map<Integer, Division> divisions, MarketState market, List<ClubRoster> outside) {
+public record Women(Competition competition, MarketState market, List<ClubRoster> outside) {
 
     /**
      * A career without women's sides yet, as one saved before there were any is until {@link WomensSides#found} gives
      * it its own.
      */
-    public static final Women NONE = new Women(Map.of(), new MarketState(0, List.of(), List.of(), List.of(), List.of()),
-            List.of());
+    public static final Women NONE = new Women(Women.competition(Map.of()),
+            new MarketState(0, List.of(), List.of(), List.of(), List.of()), List.of());
 
     /**
      * The first id a woman can have. A men's player's is below it, so the men's ids, which a career hands out one
@@ -34,17 +36,37 @@ public record Women(Map<Integer, Division> divisions, MarketState market, List<C
      */
     public static final int FIRST_PLAYER_ID = 5_000_000;
 
+    /**
+     * The first id a women's fixture can have, for the same reason: a fixture's id seeds its draws and names its match.
+     */
+    public static final long FIRST_FIXTURE_ID = 500_000_000;
+
     public Women {
-        divisions = Map.copyOf(divisions);
+        Objects.requireNonNull(competition, "competition");
         Objects.requireNonNull(market, "market");
         outside = List.copyOf(outside);
+    }
+
+    /**
+     * @return a women's competition before anything has been played in it
+     */
+    static Competition competition(Map<Integer, Division> divisions) {
+        return new Competition(divisions, List.of(), List.of(), List.of(), CupState.start(), List.of(),
+                FIRST_FIXTURE_ID, List.of());
+    }
+
+    /**
+     * @return where each women's side in the pyramid plays, by side id
+     */
+    public Map<Integer, Division> divisions() {
+        return competition.divisions();
     }
 
     /**
      * @return whether the career has its women's sides
      */
     public boolean founded() {
-        return !divisions.isEmpty() || !outside.isEmpty();
+        return !divisions().isEmpty() || !outside.isEmpty();
     }
 
     /**
