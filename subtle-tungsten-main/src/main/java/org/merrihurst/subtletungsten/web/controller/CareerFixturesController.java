@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -20,8 +21,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -59,25 +63,35 @@ public class CareerFixturesController {
      *
      * @param id    the fixture's, which leads to its scorecard once it's played
      * @param derby the clubs' rivalry in words if the fixture is a derby, otherwise {@code null}
+     * @param homeHref the home club's page, or {@code null} for an amateur club, which has none
+     * @param awayHref the away club's page, likewise
      */
     public record Line(long id, int week, String competition, String format, String home, String away, boolean mine,
-                       boolean played, String result, String derby) {
+                       boolean played, String result, String derby, String homeHref, String awayHref) {
 
         /**
-         * A fixture that isn't a derby.
+         * A fixture that isn't a derby, between clubs without pages.
          */
         public Line(long id, int week, String competition, String format, String home, String away, boolean mine,
                     boolean played, String result) {
-            this(id, week, competition, format, home, away, mine, played, result, null);
+            this(id, week, competition, format, home, away, mine, played, result, null, null, null);
         }
+    }
+
+    /**
+     * A competition's fixtures in the week shown.
+     *
+     * @param open whether it's shown open, as the user's division and the cup are, rather than a click away
+     */
+    public record Group(String competition, List<Line> lines, boolean open) {
     }
 
     /**
      * A week's fixtures, with the way to the weeks either side, and the user's own for the season.
      */
     record FixturesPage(CareerPages.Menu menu, int shownWeek, int previousWeek, int nextWeek, boolean hasPrevious,
-                boolean hasNext, List<Line> weekLines, List<OwnLine> ownLines, boolean anyOwn,
-                boolean othersPending) {
+                boolean hasNext, List<Line> weekLines, List<Line> mineThisWeek, List<Group> groups,
+                List<OwnLine> ownLines, boolean anyOwn, boolean othersPending) {
     }
 
     @GetMapping("/career/fixtures")
@@ -100,9 +114,32 @@ public class CareerFixturesController {
                 .map(f -> crowded(line(f, names, results, mine), crowds.get(f.id()))).toList();
         List<OwnLine> own = mine.isEmpty() ? List.of() : all.stream().filter(f -> f.involves(mine.getAsInt()))
                 .map(f -> own(career, f, crowded(line(f, names, results, mine), crowds.get(f.id())))).toList();
+        Division division = mine.isPresent() ? career.competition().divisions().get(mine.getAsInt()) : null;
         return PageModel.view("careerFixtures", new FixturesPage(CareerPages.menu(CareerPages.Page.FIXTURES, career), shown,
-                shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines, own, !own.isEmpty(),
+                shown - 1, shown + 1, shown > 1, shown < SeasonCalendar.WEEKS, weekLines,
+                weekLines.stream().filter(Line::mine).toList(), groups(weekLines, division), own, !own.isEmpty(),
                 visit.othersPending()));
+    }
+
+    /**
+     * @return the week's fixtures other than the user's club's, by competition: the user's division first and open,
+     * then the cup's round, open too, then the other divisions in order, each a click away
+     */
+    static List<Group> groups(List<Line> week, Division own) {
+        Map<String, List<Line>> by = new LinkedHashMap<>();
+        String ownLabel = own == null ? null : own.label();
+        if (ownLabel != null) {
+            by.put(ownLabel, new ArrayList<>());
+        }
+        week.stream().filter(l -> !l.mine()).forEach(l -> by.computeIfAbsent(l.competition(), _ -> new ArrayList<>()).add(l));
+        List<String> divisions = Arrays.stream(Division.values()).map(Division::label).toList();
+        return by.entrySet().stream().filter(e -> !e.getValue().isEmpty())
+                .sorted(Comparator.comparingInt((Map.Entry<String, List<Line>> e) -> e.getKey().equals(ownLabel) ? 0
+                        : divisions.contains(e.getKey()) ? 2 : 1)
+                        .thenComparingInt(e -> divisions.indexOf(e.getKey())))
+                .map(e -> new Group(e.getKey(), List.copyOf(e.getValue()),
+                        e.getKey().equals(ownLabel) || !divisions.contains(e.getKey())))
+                .toList();
     }
 
     private static OwnLine own(Career career, Fixture fixture, Line line) {
@@ -137,7 +174,8 @@ public class CareerFixturesController {
                 names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
                 mine.isPresent() && fixture.involves(mine.getAsInt()), result != null,
                 result == null ? "" : FixtureScores.of(fixture, result) + ". " + result.summary(),
-                derby(names.rivalry(fixture.homeClubId(), fixture.awayClubId())));
+                derby(names.rivalry(fixture.homeClubId(), fixture.awayClubId())),
+                ClubPages.href(names, fixture.homeClubId()), ClubPages.href(names, fixture.awayClubId()));
     }
 
     /**
@@ -160,7 +198,7 @@ public class CareerFixturesController {
                 : " Crowds " + crowd.days().stream().map(CareerFixturesController::count)
                         .collect(Collectors.joining(", ")) + " (" + crowd.percentFull() + "% full on average).";
         return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(),
-                line.mine(), true, line.result() + said, line.derby());
+                line.mine(), true, line.result() + said, line.derby(), line.homeHref(), line.awayHref());
     }
 
     private static String count(int crowd) {

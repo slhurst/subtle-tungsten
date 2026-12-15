@@ -309,6 +309,12 @@ manager's past job with an empty list of seasons.
   reload after eight.
 - **D.** The career's pages are in five groups (Club, Competition, Money, History, Jobs), shown as pills, with the
   shown group's pages as tabs beneath (`CareerPages.Group`); a group of one page has no tabs. The money pages' own
-  tabs are gone, since Money is now a group, and the academy (#323) is a Club page; the render guard found its actions column had no heading, which now has one for screen readers. Pages reached from another (a
-  player from the squad or market, a scorecard from the fixtures, a club from the clubs, the pick from the hub) have a
-  way back under the menu. On a narrow screen the tabs scroll sideways rather than wrapping.
+  tabs are gone, since Money is now a group, and the academy (#323) is a Club page; the render guard found its actions
+  column had no heading, which now has one for screen readers. Pages reached from another (a player from the squad or
+  market, a scorecard from the fixtures, a club from the clubs, the pick from the hub) have a way back under the menu.
+  On a narrow screen the tabs scroll sideways rather than wrapping.
+- **E.** Clubs' names link to their pages from the tables, the fixtures and the cup (amateur clubs, which have none,
+  stay plain). The fixtures page puts the user's club's fixtures of the week first and folds each competition's in a
+  `<details>`, the user's own open. The tables mark the promotion and relegation places by a bar as well as a tint,
+  with a key under the table, add each club's last five results, and spell out their abbreviated headings. Linking
+  players from the news and the stats, and clubs from the scorecards, is left for later.

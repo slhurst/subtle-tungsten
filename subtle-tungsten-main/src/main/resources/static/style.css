@@ -483,3 +483,28 @@ body {
     margin: -.75rem 0 .75rem;
     font-size: .875rem;
 }
+
+/* A table's promotion and relegation places, marked by a bar at the row's start as well as a tint, so the colour
+   isn't all there is to tell them by; the key under the table says which is which */
+.table tr.st-up > td:first-child { box-shadow: inset 4px 0 0 var(--bs-success); }
+.table tr.st-down > td:first-child { box-shadow: inset 4px 0 0 var(--bs-danger); }
+.table tr.st-up > td { --bs-table-bg: rgba(var(--bs-success-rgb), .08); }
+.table tr.st-down > td { --bs-table-bg: rgba(var(--bs-danger-rgb), .08); }
+
+.st-key {
+    display: inline-block;
+    width: .9rem;
+    height: .9rem;
+    vertical-align: -.1rem;
+    border-radius: .15rem;
+}
+
+.st-key.st-up { background: rgba(var(--bs-success-rgb), .25); box-shadow: inset 4px 0 0 var(--bs-success); }
+.st-key.st-down { background: rgba(var(--bs-danger-rgb), .25); box-shadow: inset 4px 0 0 var(--bs-danger); }
+
+/* A club's form, five small badges close together */
+.st-form .badge {
+    min-width: 1.6rem;
+    margin-right: .15rem;
+    font-variant-numeric: tabular-nums;
+}
