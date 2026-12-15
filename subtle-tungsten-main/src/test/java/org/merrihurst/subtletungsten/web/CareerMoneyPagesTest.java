@@ -89,6 +89,19 @@ class CareerMoneyPagesTest {
         assertEquals(409, post("/career/staff", "coaching=" + coaching + "&medical=" + (medical * 3)
                 + "&youth=" + youth + "&groundStaff=" + ground).statusCode());
 
+        // Coaches: each role's coach and a pool to hire from, on the staff page
+        assertTrue(staff.contains("id=\"coach-batting\"") && staff.contains("id=\"pool-bowling\"")
+                && staff.contains("readonly"), staff);
+        String pool = staff.substring(staff.indexOf("id=\"pool-batting\""));
+        String coachId = first(pool, "name=\"id\" value=\"(\\d+)\"");
+        long coachWants = Long.parseLong(first(pool, "name=\"wage\" value=\"(\\d+)\""));
+        assertEquals(409, post("/career/staff/coach", "id=" + coachId + "&wage=" + (coachWants - 1)
+                + "&seasons=2").statusCode());
+        HttpResponse<String> coached = post("/career/staff/coach", "id=" + coachId + "&wage=" + coachWants
+                + "&seasons=2");
+        assertEquals(200, coached.statusCode(), coached::body);
+        assertTrue(get("/career").contains("is your new batting coach"));
+
         // Sponsors: offers wait at the start, and the hub points to them
         assertTrue(get("/career").contains("/career/sponsors"));
         // The main shirt's sponsor, with its badge, is on the hub once signed

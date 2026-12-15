@@ -4,7 +4,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.coaches.CoachMarket;
+import org.merrihurst.subtletungsten.league.commerce.CoachService;
 import org.merrihurst.subtletungsten.league.commerce.StaffService;
+import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
@@ -18,7 +21,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * What the club spends on its coaching, medical, youth and ground staff, and what each line does.
+ * What the club spends on its coaching, medical, youth and ground staff, what each line does, and the coaches it
+ * employs.
  */
 @Controller
 public class CareerStaffController {
@@ -26,20 +30,39 @@ public class CareerStaffController {
     private final ClientSession clientSession;
     private final CareerService careers;
     private final StaffService staff;
+    private final CoachService coaches;
 
-    public CareerStaffController(ClientSession clientSession, CareerService careers, StaffService staff) {
+    public CareerStaffController(ClientSession clientSession, CareerService careers, StaffService staff,
+                                 CoachService coaches) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.staff = staff;
+        this.coaches = coaches;
     }
 
     /**
      * One staff line.
      *
      * @param field the name the form sends its spending by
+     * @param fixed whether the line follows the coaches hired rather than being set here
      */
     public record LineView(String label, String field, long spending, String spendingText, String standard, long most,
-                           List<String> effects) {
+                           List<String> effects, boolean fixed) {
+    }
+
+    public record CoachView(String name, int age, int skill, String wage, int until, String severance,
+                            String effect) {
+    }
+
+    public record CandidateView(int id, String name, int age, int skill, String demand, long minimum,
+                                String effect) {
+    }
+
+    /**
+     * One coaching role: who holds it, and who could instead.
+     */
+    public record PostView(String label, String key, int usual, CoachView coach, boolean hasCoach,
+                           List<CandidateView> candidates) {
     }
 
     /**
@@ -48,7 +71,8 @@ public class CareerStaffController {
      * @param headroom what's left of the board's wage budget, if it has set one
      */
     record StaffPage(CareerMoney.Menu menu, List<LineView> lines, String total, String standardTotal, String ceiling,
-                     boolean overCeiling, String headroom) {
+                     boolean overCeiling, String headroom, List<PostView> posts, boolean embargoed, int mostSeasons,
+                     int severanceShare) {
     }
 
     @GetMapping("/career/staff")
@@ -62,14 +86,37 @@ public class CareerStaffController {
             return new ModelAndView("redirect:/career");
         }
         StaffService.Report report = staff.report(career);
+        boolean coached = career.coaches().employs(career.userClub().getAsInt());
         List<LineView> lines = report.lines().stream()
                 .map(l -> new LineView(l.kind().label(), field(l.kind()), l.spending(),
-                        CareerMoney.pounds(l.spending()), CareerMoney.pounds(l.standard()), l.most(), l.effects()))
+                        CareerMoney.pounds(l.spending()), CareerMoney.pounds(l.standard()), l.most(), l.effects(),
+                        coached && l.kind() == StaffService.Kind.COACHING))
                 .toList();
+        CoachService.Report coaching = CoachService.report(career);
+        List<PostView> posts = coaching.posts().stream().map(p -> {
+            CoachView coach = p.current().map(c -> new CoachView(c.name(), c.age(), c.skill(),
+                    CareerMoney.pounds(p.contract().orElseThrow().annualWage()),
+                    p.contract().orElseThrow().expirySeason(), CareerMoney.pounds(p.severance()), p.effect()))
+                    .orElse(null);
+            return new PostView(p.role().label(), p.role().name().toLowerCase(Locale.ROOT), p.usualSkill(), coach,
+                    coach != null, p.pool().stream().map(c -> new CandidateView(c.coach().id(), c.coach().name(),
+                    c.coach().age(), c.coach().skill(), CareerMoney.pounds(c.demand()), c.demand(), c.effect()))
+                    .toList());
+        }).toList();
         return PageModel.view("careerStaff", new StaffPage(CareerMoney.menu(CareerMoney.Tab.STAFF, career), lines,
                 CareerMoney.pounds(report.total()), CareerMoney.pounds(report.standardTotal()),
                 CareerMoney.pounds(report.ceiling()), report.total() > report.ceiling(),
-                report.headroom().map(CareerMoney::pounds).orElse(null)));
+                report.headroom().map(CareerMoney::pounds).orElse(null), posts, coaching.embargoed(),
+                CoachMarket.MOST_SEASONS, MarketRules.SEVERANCE_SHARE));
+    }
+
+    @PostMapping("/career/staff/coach")
+    public ModelAndView hire(@RequestParam("id") int id, @RequestParam("wage") long wage,
+                             @RequestParam("seasons") int seasons, HttpServletRequest request,
+                             HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        CareerMoney.change(() -> coaches.hire(clientId, id, wage, seasons));
+        return new ModelAndView("redirect:/career/staff");
     }
 
     private static String field(StaffService.Kind kind) {
