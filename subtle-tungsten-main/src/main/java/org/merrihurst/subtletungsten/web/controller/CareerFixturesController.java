@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
@@ -56,10 +57,19 @@ public class CareerFixturesController {
     /**
      * A fixture, and its result if it has one.
      *
-     * @param id the fixture's, which leads to its scorecard once it's played
+     * @param id    the fixture's, which leads to its scorecard once it's played
+     * @param derby the clubs' rivalry in words if the fixture is a derby, otherwise {@code null}
      */
     public record Line(long id, int week, String competition, String format, String home, String away, boolean mine,
-                       boolean played, String result) {
+                       boolean played, String result, String derby) {
+
+        /**
+         * A fixture that isn't a derby.
+         */
+        public Line(long id, int week, String competition, String format, String home, String away, boolean mine,
+                    boolean played, String result) {
+            this(id, week, competition, format, home, away, mine, played, result, null);
+        }
     }
 
     /**
@@ -126,7 +136,15 @@ public class CareerFixturesController {
         return new Line(fixture.id(), fixture.week(), competition, fixture.format().name().replace('_', ' ').toLowerCase(),
                 names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
                 mine.isPresent() && fixture.involves(mine.getAsInt()), result != null,
-                result == null ? "" : FixtureScores.of(fixture, result) + ". " + result.summary());
+                result == null ? "" : FixtureScores.of(fixture, result) + ". " + result.summary(),
+                derby(names.rivalry(fixture.homeClubId(), fixture.awayClubId())));
+    }
+
+    /**
+     * @return the rivalry in words if a fixture between clubs this strongly rivals is a derby, otherwise {@code null}
+     */
+    static String derby(int rivalry) {
+        return Rivalries.derby(rivalry) ? "Derby: " + Rivalries.describe(rivalry).toLowerCase(Locale.UK) : null;
     }
 
     /**
@@ -142,7 +160,7 @@ public class CareerFixturesController {
                 : " Crowds " + crowd.days().stream().map(CareerFixturesController::count)
                         .collect(Collectors.joining(", ")) + " (" + crowd.percentFull() + "% full on average).";
         return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(),
-                line.mine(), true, line.result() + said);
+                line.mine(), true, line.result() + said, line.derby());
     }
 
     private static String count(int crowd) {

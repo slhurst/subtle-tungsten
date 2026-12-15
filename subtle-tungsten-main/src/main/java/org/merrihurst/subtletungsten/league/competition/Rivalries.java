@@ -135,6 +135,26 @@ public record Rivalries(List<Heat> heat) {
     }
 
     /**
+     * @return a rivalry of this strength in words, for the pages: {@code null} for none
+     */
+    public static String describe(int strength) {
+        if (strength <= 0) {
+            return null;
+        }
+        return strength <= 3 ? "Neighbours" : strength <= 6 ? "Rivals" : strength <= 8 ? "Fierce rivals"
+                : "Bitter rivals";
+    }
+
+    /**
+     * @return whether a fixture between clubs whose rivalry is this strong is a derby, which the pages flag and a
+     * crowd turns out for: neighbours' meetings are only a little more than ordinary. A derby always has a
+     * {@link #describe description}, which the pages rely on
+     */
+    public static boolean derby(int strength) {
+        return strength > 3;
+    }
+
+    /**
      * What a season did to the rivalries.
      *
      * @param geography the static data's rivalries

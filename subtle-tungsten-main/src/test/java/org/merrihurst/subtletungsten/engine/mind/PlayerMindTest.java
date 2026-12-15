@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.BowlingSituation;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -130,8 +131,7 @@ class PlayerMindTest {
 
     @Test
     void theMostNervousBowlerLosesTwoPoints() {
-        assertEquals(2, org.merrihurst.subtletungsten.league.squad.Temperament.MOST_NERVES * PlayerMind.NERVOUS_BOWLING,
-                1e-12);
+        assertEquals(2, Temperament.MOST_NERVES * PlayerMind.NERVOUS_BOWLING, 1e-12);
     }
 
     @Test

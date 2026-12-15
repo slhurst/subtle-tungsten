@@ -30,6 +30,12 @@
         </section>
         <section class="card">
             <div class="card-body p-4">
+                <h2 class="h5">Rivals</h2>
+                <ul class="mb-0" id="rivals">{{#rivals}}<li><a href="/career/clubs/{{id}}">{{name}}</a>: {{how}} ({{strength}} out of 10)</li>{{/rivals}}{{^rivals}}<li>None to speak of.</li>{{/rivals}}</ul>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
                 <h2 class="h5">Honours</h2>
                 <div class="row">
                     <div class="col-md-6"><h3 class="h6">Since the career began</h3>

@@ -29,6 +29,7 @@ import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -552,7 +553,7 @@ class MatchMindsTest {
         Workload workload = new Workload(ImmutableMap.of(), 0, 4);
         Innings innings = innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
         Player bowler = bowling.players().getLast();
-        java.util.Map<String, Double> nerves = java.util.Map.of(batter(1).name(), 0.1, bowler.name(), 0.05);
+        Map<String, Double> nerves = Map.of(batter(1).name(), 0.1, bowler.name(), 0.05);
         MatchMinds.Following following = new MatchMinds.Following();
         MatchMinds calm = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
                 OptionalLong.empty(), following);

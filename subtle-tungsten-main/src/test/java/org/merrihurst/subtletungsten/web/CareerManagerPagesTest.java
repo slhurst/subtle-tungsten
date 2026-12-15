@@ -77,6 +77,7 @@ class CareerManagerPagesTest {
         assertTrue(get("/career/clubs").contains("County Championship"));
         String club = get("/career/clubs/18");
         assertTrue(club.contains("Past greats"), club);
+        assertTrue(club.contains("id=\"rivals\"") && club.contains("Fierce rivals"), club);
         assertEquals(404, send(request("/career/clubs/9999")).statusCode());
 
         // Resigning leaves a job to look for, and the sacked page only explains a sacking
