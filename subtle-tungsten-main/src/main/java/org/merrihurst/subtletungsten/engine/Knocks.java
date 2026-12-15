@@ -66,7 +66,9 @@ public final class Knocks {
     }
 
     /**
+     * @param ball    the ball as bowled, hurting nobody yet
      * @param risk    the match's chance of a knock at the reference speed (see {@code MatchFitness.knockRisk})
+     * @param bowler  who bowled it, whose speed makes a knock likelier
      * @param wins    whether the ball wins the match, after which nobody need retire
      * @return the ball, with the batter retiring hurt if it hurt them. A wicket, an appeal or a wide never does, and
      * nothing is drawn for one, nor at all when there's no risk

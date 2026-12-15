@@ -397,6 +397,22 @@ class FixtureSimulatorTest {
     }
 
     @Test
+    @Slow
+    void aBatterRetiresHurtOnlyEveryFewFourDayMatches() {
+        FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        int matches = 40;
+        long retirements = LongStream.range(0, matches)
+                .map(i -> simulator.simulate(withSeed(setup, (int) i).withInjuries(Injuries.ON)).match().inningses()
+                        .stream().flatMap(innings -> innings.getOvers().stream())
+                        .flatMap(over -> over.ballResults().stream())
+                        .filter(ball -> ball.retired() != null).count())
+                .sum();
+
+        // About one in eight four-day matches, as Knocks.CAREER_RISK means, so between 1 and 15 in 40
+        assertTrue(retirements >= 1 && retirements <= 15, retirements + " retirements in " + matches + " matches");
+    }
+
+    @Test
     void aSidesReservesLeaveOutAnyoneNamedLikeAPlayer() {
         Reserves reserves = FixtureSimulator.reservesOf(withReserves(
                 LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0)));

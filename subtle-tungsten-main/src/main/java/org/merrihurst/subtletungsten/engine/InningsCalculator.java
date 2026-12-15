@@ -414,7 +414,8 @@ public class InningsCalculator {
     /**
      * Lets a stand-in make the decision the over is waiting on for the user's side, then goes on exactly as if the
      * user had made it: as {@link #decideReview} for a review, as {@link #replaceConcussed} for a concussed batter's
-     * replacement, or as {@link #sendInBatter} for the next batter, whose aggression is left as it was. Only that decision is the stand-in's: the {@code captains} make any the rest of
+     * replacement, or as {@link #sendInBatter} for the next batter, whose aggression is left as it was. Only that
+     * decision is the stand-in's: the {@code captains} make any the rest of
      * the over brings, so play stops for the user again as it would have. A {@link RulebookCaptain} works from the
      * scorecard alone, so its decision draws no random numbers and the balls after it are drawn as they would have
      * been had the user chosen the same.
@@ -574,7 +575,8 @@ public class InningsCalculator {
                         }
                     }
                     if (!minds.batting().team().players().equals(innings.battingSide(state).players())) {
-                        // A replacement has joined the side, and needs a mind of their own
+                        // A replacement has joined the side, and needs a mind of their own. Players are equal by
+                        // name, so this finds a new name in the side
                         minds = MatchMinds.of(innings, state, workload, captains.batting(), captains.bowling(),
                                 homeTeamId, nerves, following);
                     }

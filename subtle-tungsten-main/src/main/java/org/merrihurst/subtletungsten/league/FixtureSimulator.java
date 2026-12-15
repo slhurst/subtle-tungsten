@@ -429,6 +429,7 @@ public class FixtureSimulator {
             // The side that bats first without a toss has its form drawn second, as in the simulator
             this.away = Form.drawOnto(setup.away().team(), formRandom);
             this.home = Form.drawOnto(setup.home().team(), formRandom);
+            // The order of these splits is what keeps each draw where it was, so a new one only ever goes last
             Fielding fielding = Fielding.seeded(formRandom.split());
             Umpiring umpiring = Umpiring.seeded(formRandom.split());
             Delivering delivering = Delivering.seeded(formRandom.split());
