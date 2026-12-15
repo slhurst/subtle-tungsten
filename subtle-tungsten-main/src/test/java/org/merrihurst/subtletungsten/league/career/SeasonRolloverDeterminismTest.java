@@ -39,5 +39,6 @@ class SeasonRolloverDeterminismTest {
     // two and a half times the going rate (ComputerClubPolicy.surplus, ComputerMarket.MOST_PREMIUM)
     // Repinned when selection began weighing a bowler's stamina and death bowling (SquadSelector.style), which changes
     // who plays and so who's kept on
-    private static final String PINNED_DIGEST = "1724 1583 399052658 196846900 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when wages rose more steeply for the best players (PlayerValuation.wage)
+    private static final String PINNED_DIGEST = "1720 1567 392368927 219260000 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

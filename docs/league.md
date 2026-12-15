@@ -770,8 +770,14 @@ towards a project, after the season's ground grading has been judged.
 2. The player agrees personal terms: wage and length.
 
 **Wages.** What a player asks is the division's average wage, more for a better player and less for the young and the old.
-Past two and a half times the average, ability adds less and less, towards a limit of five and a half that nobody
-reaches, and each player asks up to 15% more or less than the going rate. So the best don't all ask one figure.
+Every ten points of ability double it, up to five points above the division's typical player; past them each point adds
+more than the last, twice as much ten points further on (`PlayerValuation.wage`), so the best players cost far more than the
+merely good: a player twenty points above the typical asks about eight times the average, where he asked under four
+before "Steeper wages for the best". Past six times the average, ability adds less and less, towards a limit of sixteen
+that nobody reaches, and each player asks up to 15% more or less than the going rate. So the best don't all ask one
+figure. A player good enough for a higher division asks no more than it would pay him (`MarketBook.goingRate`), since
+the curve is measured against each division's typical player: a lower division's best would otherwise ask more of his
+club than a division where he's ordinary would pay.
 A player under contract asks at least what he's paid now to move within his division or up (`MarketBook.demand`),
 since nobody moves sideways for a pay cut: a club that pays above the going rate keeps its players from those that don't.
 
@@ -1044,7 +1050,9 @@ spreads. A town club has only a women's side, so all its money is theirs. Before
 counted a club's women's money with its men's, which made the lower divisions' spreads look far wider than they were:
 only some of their clubs have a women's side, and a side in a higher women's division earns as a men's side there does. The report also shows, for
 each division after the winter, the median and the richest club's balance, the mean and the biggest ground, and what a
-club spent a season on building and staff.
+club spent a season on building and staff. It shows each division's wage bill as a share of its income, a club's best-paid player's
+wage and the division's highest by third of the career, and the County Championship's median and richest balance after
+each winter, so that whether the balances still grow can be read season by season.
 
 ### As tuned
 
@@ -1212,6 +1220,68 @@ economy's income is high against the going rate of wages at every level (wages w
 division before this), which is for the wage scale (`PlayerValuation.averageWage`) or the income side to put right,
 not for more ways to spend. The boards still count a quarter of the balance in their budgets; banking less of it
 there would only make the budgets look smaller, as the premium's limit, not the budget, is what holds wages.
+
+### Steeper wages for the best
+
+Of the two ways to put that right, the wage scale was chosen over cutting income: the best players now cost far more,
+and ordinary ones what they did (see "Transfers, contracts and loans"). Up to five points above a division's typical
+player a wage is what it was; past them it climbs ever faster, to about eight times the average at twenty points above
+(it was under four) and towards a limit of sixteen (it was five and a half). Transfer values have their own, already
+steeper, curve and are left alone; fees follow wages only through the cap of an eighth of the buyer's wage bill.
+
+Looking at the clubs showed why the premium alone couldn't spend the money: the richest County Championship clubs
+held squads no better than the division's, worth £8m to £14m at the going rate, so even two and a half times that was
+far short of budgets of £50m to £100m. Their bills were too small for the fees of the best players, and the best
+players asked too little to matter. With steeper wages a star costs a rich club what it can afford and a poor one more
+than it can, so the stars move to the clubs with money and their wages take it.
+
+Measured against a division's own typical player, the curve would have a lower division's best ask more of his club
+than a higher division pays a player as good, since he's a star where he is and ordinary higher up: in a founded world a
+free agent of the County Championship's standard would have asked £740,000 of a Division Two club and £570,000 of a
+County Championship one. So a player at least as good as a higher division's typical player asks no more than it
+would pay him (`MarketBook.goingRate`).
+
+Runs of 16 seasons of 8 careers before and after, on the same engine (every check passed in both):
+
+| | Before | After |
+|---|---|---|
+| County Championship balance after the winter, median / richest | £76m / £176m | £49m / £94m |
+| The same in season 4 | £58m / £120m | £41m / £87m |
+| The same in season 16 | £111m / £307m | £70m / £116m |
+| Growth a season from season 6 to 16, median / richest | £4.3m / £17.8m | £3.0m / £3.8m |
+| County Championship income / wage bill / net a club | £29.3m / £17.6m / £7.8m | £29.5m / £21.1m / £4.6m |
+| Wages as a share of income, County Championship / Division One / Three | 60% / 56% / 57% | 72% / 58% / 56% |
+| Wage spread, County Championship / Division Three | 2.48 / 2.11 | 3.06 / 2.07 |
+| A County Championship club's best-paid player, seasons 11 to 16 / the highest wage | £3.0m / £5.0m | £5.8m / £14.6m |
+| Division One's best-paid / highest | £1.1m / £2.4m | £1.2m / £2.9m |
+| Mean full-time wage, seasons 11 to 16 | £339k | £377k |
+| Women's Premier side's net of its own costs | £1.7m | -£0.1m |
+| The most successful club's share of titles | 30% | 34% |
+| Administrations | 0.77% | 0.71% |
+| Transfer fees, last third on first | +1% | +16% |
+
+The richest clubs' balances stop running away: after the first few seasons the richest County Championship club holds
+about £75m to £130m where it went on to over £300m. The median still grows, by about £3m a season against £4.3m, so
+the money is not yet in balance: the middle of the County Championship has few stars to pay, and a club's wage bill
+follows its budget only as contracts come up, while the budget counts a quarter of a balance that keeps growing. The
+lower divisions barely change, as their best players soon move up. The women's sides are paid on the same curve, so a
+Premier side now spends about what it earns.
+
+Tried and dropped, mostly on a quicker stand-in for the cricket whose money matched the real runs' closely:
+
+- Milder curves, steepening from eight points above the typical player rather than five, or from six and doubling the
+  steepness over twelve points, left the median balance about £11m higher by the sixteenth season.
+- Steepening faster (from five points, twice as much eight points on, towards a limit of twenty) brought the median
+  balance down a little further, but the most successful club took 45% of the titles and the best wage passed £18m.
+- Lowering the premium's limit from 2.5 to 2 with that faster curve, as steeper wages might have seemed to call for, let
+  fees rise by 28% and the title share reach 52%, and the median balance ended £30m higher: the limit holds back what
+  the rich pay, which is the money to be spent. So it stays at 2.5.
+
+A saved career keeps its contracts' wages; new contracts and renewals follow the new curve. Contracts run three seasons
+at most (four for a founded world's), so a saved career settles within about three seasons, as a new one does: in the
+runs the richest balances fell back in the fifth season and grew only slowly after it. A new career starts as before,
+since a founded world's wages come from its own generator (`RosterGenerator`): the user's club has the same cash, bill
+and budget, and the room in it buys ordinary players as before, though not the best.
 
 ## Technical design
 

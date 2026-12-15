@@ -338,12 +338,32 @@ public final class MarketBook {
         LeaguePlayer player = player(playerId);
         Division destination = club(clubId).division();
         long wage = PlayerValuation.wage(player, destination, typicalAbility(destination));
+        // A player good enough for a higher division asks no more than it would pay him. A wage rises steeply for the
+        // best, measured against a division's typical player, so a lower division's best would otherwise ask more of
+        // his club than a division where he's only ordinary pays
+        int ability = PlayerValuation.ability(player.player());
+        for (Division above = above(destination); above != null && ability >= typicalAbility(above);
+             above = above(above)) {
+            wage = Math.min(wage, PlayerValuation.wage(player, above, typicalAbility(above)));
+        }
         Contract contract = contracts.get(playerId);
         if (contract != null && destination.tier() > club(contract.clubId()).division().tier()) {
             wage = PlayerValuation.roundToHundred(wage * 1.15);
         }
         int seasons = player.age() >= 33 ? 1 : player.age() >= 30 ? 2 : 3;
         return new PersonalTerms(wage, seasons, destination.professional());
+    }
+
+    /**
+     * @return a division of the next tier up, of the same category, or null for the top
+     */
+    private static Division above(Division division) {
+        for (Division other : Division.of(division.category())) {
+            if (other.tier() == division.tier() - 1) {
+                return other;
+            }
+        }
+        return null;
     }
 
     /**

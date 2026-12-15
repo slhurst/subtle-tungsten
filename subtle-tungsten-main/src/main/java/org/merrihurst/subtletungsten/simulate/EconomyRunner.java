@@ -158,7 +158,8 @@ public final class EconomyRunner {
      */
     private record Seen(int season, double meanWage, Map<Integer, Division> divisions, Map<Integer, Division> women,
                         EconomyReport.Shares shares, Honour honour, int loans, double headroom,
-                        Map<Integer, Double> popularity, Map<Integer, Long> balances, Map<Integer, Integer> capacities) {
+                        Map<Integer, Double> popularity, Map<Integer, Long> balances, Map<Integer, Integer> capacities,
+                        Map<Integer, Long> bestPaid) {
     }
 
     /**
@@ -195,7 +196,7 @@ public final class EconomyRunner {
                         shares(beforeLastWeek, lastWeek),
                         career.competition().honours().getLast(), beforeLastWeek.market().loans().size(),
                         headroom(beforeLastWeek), popularity(beforeLastWeek), balances(career),
-                        capacities(career)));
+                        capacities(career), bestPaid(beforeLastWeek)));
             }
         }
         List<EconomyReport.Season> played = new ArrayList<>();
@@ -209,6 +210,15 @@ public final class EconomyRunner {
         Map<Integer, Long> balances = new HashMap<>();
         career.money().finances().forEach((club, finances) -> balances.put(club, finances.balance()));
         return balances;
+    }
+
+    /**
+     * @return each club's highest wage, which says what the best players cost
+     */
+    private static Map<Integer, Long> bestPaid(org.merrihurst.subtletungsten.league.career.Career career) {
+        Map<Integer, Long> best = new HashMap<>();
+        career.market().contracts().forEach(c -> best.merge(c.clubId(), c.annualWage(), Math::max));
+        return best;
     }
 
     private static Map<Integer, Integer> capacities(org.merrihurst.subtletungsten.league.career.Career career) {
@@ -396,7 +406,9 @@ public final class EconomyRunner {
                     members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).max().orElse(0),
                     -mean(members, ledger, LedgerCategory.BUILDING),
                     -mean(members, ledger, LedgerCategory.COACHING, LedgerCategory.MEDICAL, LedgerCategory.YOUTH,
-                            LedgerCategory.GROUND_STAFF, LedgerCategory.GROUNDSPERSON)));
+                            LedgerCategory.GROUND_STAFF, LedgerCategory.GROUNDSPERSON),
+                    members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).average().orElse(0),
+                    members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).max().orElse(0)));
         });
         Map<Division, EconomyReport.Books> women = womensBooks(seen,
                 ledgers.womenBySeason.getOrDefault(seen.season(), Map.of()));

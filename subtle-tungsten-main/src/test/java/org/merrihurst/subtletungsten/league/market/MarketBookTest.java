@@ -364,7 +364,7 @@ class MarketBookTest {
         List<Long> wages = java.util.stream.IntStream.range(1, 40).mapToObj(id -> PlayerValuation.wage(
                 MarketWorld.player(id, Role.BATTER, 98, 27, false), Division.ONE, 75)).toList();
         assertTrue(wages.stream().distinct().count() > 30, wages.toString());
-        long most = PlayerValuation.averageWage(Division.ONE) * 55 * 115 / 1000;
+        long most = PlayerValuation.averageWage(Division.ONE) * 16 * 115 / 100;
         assertTrue(wages.stream().allMatch(w -> w > PlayerValuation.averageWage(Division.ONE) * 2 && w < most),
                 wages.toString());
         long before = 0;
@@ -373,6 +373,39 @@ class MarketBookTest {
             assertTrue(wage > before, "a better player asks more, at any level");
             before = wage;
         }
+    }
+
+    @Test
+    void wagesRiseSteeplyOnlyForTheBest() {
+        // A player's own idea of his worth is the same at any ability, so ratios of one player's wages show the curve
+        java.util.function.IntToDoubleFunction wage = ability -> PlayerValuation.wage(
+                MarketWorld.player(1, Role.BATTER, ability, 27, false), Division.ONE, 70);
+        // Ten points double an ordinary player's wage, as they always did...
+        assertEquals(2, wage.applyAsDouble(70) / wage.applyAsDouble(60), 0.02);
+        // ...but past that each point adds more, so that ten points at the top far more than double one
+        assertTrue(wage.applyAsDouble(90) / wage.applyAsDouble(80) > 3.5);
+        double previous = 0;
+        for (int ability = 60; ability <= 90; ability++) {
+            assertTrue(wage.applyAsDouble(ability) > previous, "a better player asks more, at any level");
+            previous = wage.applyAsDouble(ability);
+        }
+    }
+
+    @Test
+    void aLowerDivisionsBestAsksNoMoreThanTheDivisionAbovePays() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.TWO).club(3, Division.THREE);
+        LeaguePlayer ordinary = world.signed(3, Role.BATTER, 50, 27);
+        LeaguePlayer star = world.freeAgent(Role.BATTER, 75, 27);
+        MarketBook book = world.open(0);
+        long first = book.goingRate(star.id(), 1).annualWage();
+        long second = book.goingRate(star.id(), 2).annualWage();
+        // Far above his division's typical player, the curve alone would have him ask more of it than of the top
+        assertTrue(PlayerValuation.wage(star, Division.THREE, book.typicalAbility(Division.THREE)) > first);
+        assertTrue(book.goingRate(star.id(), 3).annualWage() <= second);
+        assertTrue(second <= first);
+        // A player not good enough for the division above asks what his own division's going rate says
+        assertEquals(PlayerValuation.wage(ordinary, Division.THREE, book.typicalAbility(Division.THREE)),
+                book.goingRate(ordinary.id(), 3).annualWage());
     }
 
     @Test
