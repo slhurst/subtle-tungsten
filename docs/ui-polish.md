@@ -307,3 +307,8 @@ manager's past job with an empty list of seasons.
   before a ball has been bowled and a required rate when nobody is chasing: the blank required rate was an empty
   string, which Mustache treats as present. A match page that hasn't connected within a second says so, and offers a
   reload after eight.
+- **D.** The career's pages are in five groups (Club, Competition, Money, History, Jobs), shown as pills, with the
+  shown group's pages as tabs beneath (`CareerPages.Group`); a group of one page has no tabs. The money pages' own
+  tabs are gone, since Money is now a group, and the academy (#323) is a Club page; the render guard found its actions column had no heading, which now has one for screen readers. Pages reached from another (a
+  player from the squad or market, a scorecard from the fixtures, a club from the clubs, the pick from the hub) have a
+  way back under the menu. On a narrow screen the tabs scroll sideways rather than wrapping.

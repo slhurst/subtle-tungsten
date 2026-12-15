@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Renders every career page, through its controller and the real Mustache views, and looks for the signs of a page
  * that has lost part of itself. Mustache shows a key nobody supplied as blank, so a page put together key by key fails
  * quietly: a heading with no words, a list with no items, a sentence with a gap in it. The pages are found from the
- * career's menu and the money pages' tabs, so a page is checked as soon as it joins either, and the pages they lead to
+ * career's menu, so a page is checked as soon as it joins it, and the pages they lead to
  * (a player, a club, a scorecard) are found from their links.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -93,8 +92,7 @@ class CareerPagesRenderTest {
     }
 
     private static List<String> menuPages() {
-        return Stream.concat(CareerPages.links(null).stream().map(CareerPages.Link::path),
-                CareerMoney.tabs(null).stream().map(CareerMoney.TabView::path)).distinct().toList();
+        return CareerPages.links(null).stream().map(CareerPages.Link::path).toList();
     }
 
     @Test

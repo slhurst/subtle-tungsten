@@ -25,20 +25,42 @@ final class CareerPages {
     static final String START = "redirect:/career/new";
 
     /**
-     * The pages in the menu across the top, in its order.
+     * The groups the career's pages are in, across the top in this order, each leading to its first page. The active
+     * group's pages are a second row of tabs, so the top row fits on one line however many pages the career grows.
+     */
+    enum Group {
+        CLUB("Club"), COMPETITION("Competition"), MONEY("Money"), HISTORY("History"), JOBS("Jobs");
+
+        private final String label;
+
+        Group(String label) {
+            this.label = label;
+        }
+    }
+
+    /**
+     * The career's pages, in their groups' order and in order within each group.
      */
     enum Page {
-        HUB("/career", "Hub"), TABLES("/career/tables", "Tables"), STATS("/career/stats", "Stats"),
-        FIXTURES("/career/fixtures", "Fixtures"),
-        CUP("/career/cup", "Cup"), BOARD("/career/board", "Board"), JOBS("/career/jobs", "Jobs"),
-        REVIEW("/career/review", "Season review"), HONOURS("/career/honours", "Honours"),
-        CLUBS("/career/clubs", "Clubs"), SQUAD("/career/squad", "Squad"), MARKET("/career/market", "Market"),
-        FINANCES("/career/finances", "Money");
+        HUB(Group.CLUB, "/career", "Hub"), SQUAD(Group.CLUB, "/career/squad", "Squad"),
+        ACADEMY(Group.CLUB, "/career/academy", "Academy"),
+        MARKET(Group.CLUB, "/career/market", "Market"), BOARD(Group.CLUB, "/career/board", "Board"),
+        FIXTURES(Group.COMPETITION, "/career/fixtures", "Fixtures"),
+        TABLES(Group.COMPETITION, "/career/tables", "Tables"), CUP(Group.COMPETITION, "/career/cup", "Cup"),
+        STATS(Group.COMPETITION, "/career/stats", "Stats"),
+        FINANCES(Group.MONEY, "/career/finances", "Finances"), TICKETS(Group.MONEY, "/career/tickets", "Ticket prices"),
+        STAFF(Group.MONEY, "/career/staff", "Staff"), SPONSORS(Group.MONEY, "/career/sponsors", "Sponsors"),
+        STADIUM(Group.MONEY, "/career/stadium", "Stadium"),
+        REVIEW(Group.HISTORY, "/career/review", "Season review"),
+        HONOURS(Group.HISTORY, "/career/honours", "Honours"), CLUBS(Group.HISTORY, "/career/clubs", "Clubs"),
+        JOBS(Group.JOBS, "/career/jobs", "Jobs");
 
+        private final Group group;
         private final String path;
         private final String label;
 
-        Page(String path, String label) {
+        Page(Group group, String path, String label) {
+            this.group = group;
             this.path = path;
             this.label = label;
         }
@@ -47,15 +69,20 @@ final class CareerPages {
     /**
      * An entry in the menu.
      *
-     * @param active whether it's the page being shown
+     * @param active whether it's the page being shown, or the group it's in
      */
     record Link(String path, String label, boolean active) {
     }
 
     /**
-     * What every career page has at its top: the menu, and the season the career has reached.
+     * What every career page has at its top: the groups, the pages of the one shown, and the season the career has
+     * reached.
+     *
+     * @param careerNav  the pages of the group shown
+     * @param careerTabs whether there's a second row to show, which a group of one page doesn't need
      */
-    record Menu(List<Link> careerNav, int season) implements PageModel.Part {
+    record Menu(List<Link> careerGroups, List<Link> careerNav, boolean careerTabs, int season)
+            implements PageModel.Part {
     }
 
     private CareerPages() {
@@ -79,11 +106,27 @@ final class CareerPages {
     }
 
     static Menu menu(Page shown, Career career) {
-        return new Menu(links(shown), career.season());
+        List<Link> tabs = links(shown);
+        return new Menu(groups(shown), tabs, tabs.size() > 1, career.season());
     }
 
+    /**
+     * @return the groups, each leading to its first page, with the shown page's marked
+     */
+    static List<Link> groups(Page shown) {
+        return Arrays.stream(Group.values()).map(g -> {
+            Page first = Arrays.stream(Page.values()).filter(p -> p.group == g).findFirst().orElseThrow();
+            return new Link(first.path, g.label, shown != null && shown.group == g);
+        }).toList();
+    }
+
+    /**
+     * @param shown the page shown, whose group's pages these are, or {@code null} for every page
+     * @return the pages of the shown page's group, with it marked
+     */
     static List<Link> links(Page shown) {
-        return Arrays.stream(Page.values()).map(p -> new Link(p.path, p.label, p == shown)).toList();
+        return Arrays.stream(Page.values()).filter(p -> shown == null || p.group == shown.group)
+                .map(p -> new Link(p.path, p.label, p == shown)).toList();
     }
 
     /**
