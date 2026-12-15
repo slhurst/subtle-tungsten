@@ -362,7 +362,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     /**
      * @return the runs taken off a ball that would have gone for {@code runs}: early in the over, a batter farming the
-     * strike turns down a single, so it's a dot ball. It's decided after the draw, so it draws the same numbers
+     * strike turns down a single, so it's a dot ball. It's decided after the draw, so it draws the same numbers. Only
+     * runs off the bat come through here, as byes, leg byes and the rest are drawn as extras
      */
     private static int farmed(int runs, Farming farming) {
         return farming == Farming.REFUSE_SINGLES && runs == 1 ? 0 : runs;

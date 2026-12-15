@@ -9,6 +9,6 @@ public enum Farming {
     NONE,
     /** Early in the over, turns down a single, which would leave the tailender on strike. */
     REFUSE_SINGLES,
-    /** At the end of the over, looks for a single, which keeps the strike for the next one. */
+    /** At the end of the over, looks for a single, which would keep the strike for the next one. */
     LOOK_FOR_ONE
 }

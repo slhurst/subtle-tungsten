@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.StrikeFarming;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -824,5 +825,10 @@ class BallOddsTest {
         BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
         assertSame(attack, BallOdds.of(MatchType.TEST).inACollapse(attack, new Pressure(0, 3, 0, 3),
                 new BattingAttributes(70)));
+    }
+
+    @Test
+    void aBatterFarmsTheStrikeOnceSetAsTheOddsCountIt() {
+        assertEquals(BallOdds.BALLS_TO_GET_SET, StrikeFarming.SET_BALLS);
     }
 }

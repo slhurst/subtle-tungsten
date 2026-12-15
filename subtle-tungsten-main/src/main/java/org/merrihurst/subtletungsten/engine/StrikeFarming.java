@@ -8,16 +8,20 @@ import java.util.OptionalInt;
 /**
  * The rulebook for when a batter farms the strike: a set batter with a tailender at the other end turns down singles
  * on the first four balls of an over, so as not to leave the tailender on strike, and looks for one off the fifth or
- * sixth, which keeps them on strike for the next over or exposes the tailender to a single ball. It draws no random
- * numbers, so it answers the same way when asked again.
+ * sixth, which would keep them on strike for the next over or expose the tailender to a single ball. Looking for one
+ * only makes a single likelier, so neither is certain. It draws no random numbers, so it answers the same way when
+ * asked again.
  * <p>
  * Only a batter with traits of their own ({@link BattingAttributes#rated}) farms, so one nobody has rated plays
  * exactly as before farming counted. And nobody turns down a run within a boundary of winning, when every run counts.
  */
 public final class StrikeFarming {
 
-    /** How many balls a batter has faced to count as set, as the ball odds count it. */
-    static final int SET_BALLS = 30;
+    /**
+     * How many balls a batter has faced to count as set: {@code BallOdds.BALLS_TO_GET_SET}, which is private to the
+     * calculators' package, and which {@code BallOddsTest} checks this against.
+     */
+    public static final int SET_BALLS = 30;
 
     /** The best batting rating at which a partner counts as a tailender. */
     static final int TAILENDER_RATING = 45;
