@@ -160,7 +160,7 @@ public final class Fumbling {
      * @return whether the player stands in the field away from the bat, as {@link FieldPlacement#positionOf} would
      * find them, at the first of the field's positions they're at
      */
-    private static boolean isOutfield(FieldPlacement placement, Player player) {
+    static boolean isOutfield(FieldPlacement placement, Player player) {
         for (Map.Entry<Position, Player> at : placement.players().entrySet()) {
             if (at.getValue().equals(player)) {
                 return at.getKey().depth() != Depth.CLOSE;

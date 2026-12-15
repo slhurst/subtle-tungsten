@@ -116,7 +116,8 @@ public final class BallChanges {
     }
 
     /**
-     * @param changes the change of ball made after each over of the innings, by its index, or {@code null}
+     * As {@link #ageInPlay(MatchType, List, int)}, given how many overs have been bowled and the change of ball made
+     * after each of them, by its index, or {@code null} for none.
      */
     private static int ageInPlay(MatchType type, int bowled, int age, IntFunction<Change> changes) {
         // The overs bowled with the ball now in use: since it was taken in a multi-day match, every other one in a
@@ -145,7 +146,7 @@ public final class BallChanges {
      * 80 overs a ball lasts. It gives exactly what {@link BallChanges#ageInPlay} does.
      */
     public static final class Following {
-        private MatchType type;
+        private MatchType counting;
         private final List<Change> changes = new ArrayList<>();
         private Over lastCounted;
 
@@ -154,12 +155,12 @@ public final class BallChanges {
          */
         public int ageInPlay(MatchType type, List<Over> overs, int age) {
             int counted = changes.size();
-            // The same overs with more added: the last one counted is still in its place. Another innings' overs
-            // are other overs
-            boolean carriesOn = type == this.type && overs.size() >= counted
+            // The same overs with more added: the last one counted is still in its place. An innings only ever adds
+            // overs, so the earlier ones are those counted too. Another innings' overs are other overs
+            boolean carriesOn = type == counting && overs.size() >= counted
                     && (counted == 0 || overs.get(counted - 1) == lastCounted);
             if (!carriesOn) {
-                this.type = type;
+                counting = type;
                 changes.clear();
             }
             for (int i = changes.size(); i < overs.size(); i++) {
