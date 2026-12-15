@@ -82,6 +82,14 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   nothing yet depends on it), the women's `RainRule` constants (nothing uses the rule yet), the other pages' category
   switch, and the women's winter (ageing, development, contracts and the market), so their squads stand still between
   seasons. The women's fixtures aren't decided ahead while the user plays theirs, so a week takes longer to end.
+- **Stage 8 is built.** The Women's Cup: its amateurs are the women's sides of the first 40 of the men's cup's
+  amateur clubs (`WomensSides.amateurs`, ids 11,001 up, at the club's ground), kept with the 8 static sides outside
+  the pyramid in `Women.outside`, which the view gives the career's world as its amateur rosters. The 48 of them start
+  in the first qualifying round, the regional leagues join in the first round, the Championship in the second and the
+  Premier Division in the third, which leaves 32, as in the men's cup, with half going through each qualifying round
+  and 20 and 22 through the first and second (`WomensSeason.survivors`). Each round is drawn in its cup week from
+  `Purpose.WOMEN`'s generator, all 50-over ties, the final at headquarters, and the winner is kept in the women's
+  honours. A career whose women came before the cup gets its amateurs as its next season begins. No prize money yet.
 
 ## Principles
 

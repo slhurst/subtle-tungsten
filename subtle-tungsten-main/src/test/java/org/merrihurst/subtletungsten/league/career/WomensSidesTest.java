@@ -29,7 +29,12 @@ class WomensSidesTest {
         assertEquals(Map.of(Division.WOMEN_PREMIER, 10L, Division.WOMEN_CHAMPIONSHIP, 10L, Division.WOMEN_NORTH, 10L,
                 Division.WOMEN_SOUTH, 10L), women.divisions().values().stream()
                 .collect(Collectors.groupingBy(d -> d, Collectors.counting())));
-        assertEquals(8, women.outside().size());
+        // Eight of the static data's sides, and the cup's amateurs
+        assertEquals(8, women.outside().stream().filter(r -> ClubIds.clubOf(r.clubId()) < ClubIds.FIRST_AMATEUR)
+                .count());
+        assertEquals(WomensSides.CUP_AMATEURS, women.outside().stream()
+                .filter(r -> ClubIds.clubOf(r.clubId()) >= ClubIds.FIRST_AMATEUR).count());
+        assertTrue(women.outside().stream().allMatch(r -> ClubIds.categoryOf(r.clubId()) == Category.WOMEN));
         for (int side : women.divisions().keySet()) {
             assertEquals(Category.WOMEN, ClubIds.categoryOf(side));
             long signed = women.market().contracts().stream().filter(c -> c.clubId() == side).count();
@@ -69,7 +74,9 @@ class WomensSidesTest {
     void foundingIsTheSameEachTimeAndOnlyOnce() {
         Career career = Worlds.founded();
         assertSame(career, WomensSides.found(career, Worlds.CLUBS, WORLDS));
-        Women again = WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS).women();
+        assertSame(career, WomensSides.amateurs(career, WORLDS));
+        Women again = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS),
+                WORLDS).women();
         assertEquals(career.women().divisions(), again.divisions());
         assertEquals(career.women().market(), again.market());
         assertEquals(career.women().outside(), again.outside());

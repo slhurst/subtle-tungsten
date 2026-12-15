@@ -4,15 +4,16 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
-import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -88,7 +89,11 @@ final class Matchmaking {
         if (clubs.amateur(clubId)) {
             return career.world().amateurRoster(clubId).orElseThrow().players();
         }
-        return book.eligible(clubId, opponentId);
+        List<LeaguePlayer> eligible = book.eligible(clubId, opponentId);
+        // A women's side outside the pyramid has no contracts, and plays as an amateur club does
+        return eligible.isEmpty()
+                ? career.world().amateurRoster(clubId).map(ClubRoster::players).orElse(eligible)
+                : eligible;
     }
 
     /**

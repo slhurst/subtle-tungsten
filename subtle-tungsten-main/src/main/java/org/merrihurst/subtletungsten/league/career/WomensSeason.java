@@ -3,9 +3,13 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
+import org.merrihurst.subtletungsten.league.competition.CupDraw;
+import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.SeasonScheduler;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -19,6 +23,7 @@ import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -36,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 /**
@@ -51,6 +57,15 @@ public final class WomensSeason {
     /** The women's generators' second argument after the season, for what each is drawn for. */
     private static final int SCHEDULE = 1;
     private static final int FORM = 2;
+    private static final int CUP_DRAW = 4;
+    /**
+     * How many of the Women's Cup's first and second rounds go through: with the 20 regional sides joining the
+     * qualifiers in the first, and the 10 of the Championship in the second, the third round's 32 are left with the
+     * Premier Division's 10.
+     */
+    private static final int FIRST_ROUND_SURVIVORS = 20;
+    private static final int SECOND_ROUND_SURVIVORS = 22;
+    private static final CupDraw CUP = new CupDraw();
     /** How many players' average wages a side's wage budget is, as the treasury gives a club without a target. */
     private static final int SQUAD = 22;
 
@@ -76,8 +91,10 @@ public final class WomensSeason {
                             PlayerValuation.averageWage(entry.getValue()) * SQUAD,
                             finances == null ? 0 : finances.balance(), finances != null && finances.embargoed());
                 }).toList();
+        World world = career.world();
         return career.withMarket(new MarketState(market.season(), market.players(), sides, market.contracts(),
-                market.loans())).withCompetition(women.competition());
+                        market.loans())).withCompetition(women.competition())
+                .withWorld(new World(world.amateurClubs(), world.amateurGrounds(), women.outside(), world.history()));
     }
 
     /**
@@ -99,7 +116,7 @@ public final class WomensSeason {
                 new Clubs(repository, view(career)).rivalries(), competition.lastFourDay(),
                 competition.nextFixtureId(), Streams.of(career.seed(), Purpose.WOMEN, career.season(), SCHEDULE));
         // Each woman starts the season as the men do, in a form of her own
-        java.util.random.RandomGenerator form = Streams.of(career.seed(), Purpose.WOMEN, career.season(), FORM);
+        RandomGenerator form = Streams.of(career.seed(), Purpose.WOMEN, career.season(), FORM);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         women.players().map(LeaguePlayer::id).sorted()
                 .forEach(id -> conditions.put(id, PlayerCondition.atStartOfSeason(form)));
@@ -113,8 +130,9 @@ public final class WomensSeason {
      * Plays the women's fixtures of the career's week, day by day as the men's are, and keeps their players'
      * conditions and records with the men's, as both are by player id.
      */
-    static Career play(Career career, ClubRepository repository, FixtureSimulator simulator,
+    static Career play(Career start, ClubRepository repository, FixtureSimulator simulator,
                        Matchmaking.ClubChoicesFor choices) {
+        Career career = drawCup(start);
         int week = career.week();
         List<Fixture> fixtures = career.women().competition().fixtures().stream().filter(f -> f.week() == week)
                 .sorted(Comparator.comparingLong(Fixture::id)).toList();
@@ -126,6 +144,7 @@ public final class WomensSeason {
         Matchmaking matchmaking = new Matchmaking(view, clubs, MarketBook.open(view.market(), week), choices);
         Map<Integer, LeaguePlayer> everyone = new HashMap<>();
         view.market().players().forEach(p -> everyone.put(p.id(), p));
+        career.women().outside().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
         // A side's physio is its club's
         Map<Integer, Long> medical = new HashMap<>();
         Map<Integer, Double> shares = new HashMap<>();
@@ -159,8 +178,94 @@ public final class WomensSeason {
             }
         }
         Women women = career.women();
+        Competition competition = settleCup(women.competition().withResults(results), fixtures);
         return career.withSquads(career.squads().withConditions(conditions).withRecords(records))
-                .withWomen(new Women(women.competition().withResults(results), women.market(), women.outside()));
+                .withWomen(new Women(competition, women.market(), women.outside()));
+    }
+
+    // The Women's Cup
+
+    /**
+     * Draws the Women's Cup's round of the career's week, if there is one. Every side outside the pyramid and the
+     * amateurs start in the first qualifying round, the regional leagues join in the first round, the Championship in
+     * the second and the Premier Division in the third, so that 32 are left for it, as in the men's cup.
+     */
+    static Career drawCup(Career career) {
+        Women women = career.women();
+        CupState cup = women.competition().cup();
+        if (women.divisions().isEmpty() || cup.drawn() != null || cup.over()) {
+            return career;
+        }
+        CupRound round = CupRound.of(cup.nextRound());
+        if (SeasonCalendar.cupWeek(round) != career.week()) {
+            return career;
+        }
+        List<Integer> entrants = new ArrayList<>(round == CupRound.FIRST_QUALIFYING
+                ? women.outside().stream().map(ClubRoster::clubId).sorted().toList() : cup.through());
+        women.competition().members().forEach((division, sides) -> {
+            if (division.category() == Category.WOMEN && joining(division) == round) {
+                entrants.addAll(sides);
+            }
+        });
+        Competition competition = women.competition();
+        CupRoundDraw draw = CUP.draw(round, survivors(round, entrants.size()), career.season(), entrants,
+                competition.nextFixtureId(), Streams.of(career.seed(), Purpose.WOMEN, career.season(), CUP_DRAW,
+                        career.week()));
+        List<Fixture> fixtures = new ArrayList<>(competition.fixtures());
+        fixtures.addAll(draw.ties());
+        return career.withWomen(new Women(competition.withFixtures(fixtures)
+                .withNextFixtureId(competition.nextFixtureId() + draw.ties().size())
+                .withCup(new CupState(cup.nextRound(), cup.through(), draw, cup.reached(), 0)), women.market(),
+                women.outside()));
+    }
+
+    /**
+     * @return the round a women's division joins the cup in
+     */
+    static CupRound joining(Division division) {
+        return switch (division.standing()) {
+            case ONE -> CupRound.THIRD;
+            case TWO -> CupRound.SECOND;
+            default -> CupRound.FIRST;
+        };
+    }
+
+    /**
+     * @return how many of the round's entrants go through: half of the qualifiers, and then as many as make the field
+     * for the next round's joiners up to the men's cup's numbers, so that the third round has 32 and the rounds from
+     * there on are the men's. Where too few are entered for that, as many as can be
+     */
+    static int survivors(CupRound round, int entrants) {
+        int wanted = switch (round) {
+            case FIRST_QUALIFYING, SECOND_QUALIFYING -> (entrants + 1) / 2;
+            case FIRST -> FIRST_ROUND_SURVIVORS;
+            case SECOND -> SECOND_ROUND_SURVIVORS;
+            default -> round.survivors();
+        };
+        // A round can't have more ties than half its entrants
+        return Math.max(wanted, (entrants + 1) / 2);
+    }
+
+    /**
+     * Settles the cup's round if it was played among the fixtures.
+     */
+    private static Competition settleCup(Competition competition, List<Fixture> played) {
+        CupState cup = competition.cup();
+        CupRoundDraw drawn = cup.drawn();
+        if (drawn == null || drawn.ties().stream().noneMatch(played::contains)) {
+            return competition;
+        }
+        List<FixtureResult> results = competition.results().stream()
+                .filter(r -> drawn.ties().stream().anyMatch(t -> t.id() == r.fixtureId())).toList();
+        List<Integer> through = drawn.winners(results);
+        Map<Integer, Integer> reached = new HashMap<>(cup.reached());
+        for (Fixture tie : drawn.ties()) {
+            reached.merge(tie.homeClubId(), drawn.round().number(), Math::max);
+            reached.merge(tie.awayClubId(), drawn.round().number(), Math::max);
+        }
+        drawn.byes().forEach(side -> reached.merge(side, drawn.round().number(), Math::max));
+        int winner = drawn.round() == CupRound.FINAL ? through.getFirst() : 0;
+        return competition.withCup(new CupState(drawn.round().number() + 1, through, null, reached, winner));
     }
 
     /**
@@ -189,7 +294,7 @@ public final class WomensSeason {
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
         Competition competition = women.competition();
         List<Honour> honours = new ArrayList<>(competition.honours());
-        honours.add(new Honour(career.season(), champions, 0, movement.moves()));
+        honours.add(new Honour(career.season(), champions, competition.cup().winner(), movement.moves()));
         List<Fixture> fourDay = competition.fixtures().stream()
                 .filter(f -> !f.isCup() && f.format() == CompetitionFormat.FOUR_DAY).toList();
         Competition next = new Competition(divisions, List.of(), List.of(), List.of(), CupState.start(), fourDay,

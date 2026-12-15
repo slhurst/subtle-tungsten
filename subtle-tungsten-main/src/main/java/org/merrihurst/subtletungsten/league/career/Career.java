@@ -191,6 +191,11 @@ public record Career(long seed, int season, int week, String userName, World wor
                 news, own, id, decided, newGroundstaff, coaches, women);
     }
 
+    public Career withWorld(World newWorld) {
+        return new Career(seed, season, week, userName, newWorld, market, squads, competition, money, management, news,
+                own, id, decided, groundstaff, coaches, women);
+    }
+
     public Career withWomen(Women newWomen) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
                 own, id, decided, groundstaff, coaches, newWomen);
