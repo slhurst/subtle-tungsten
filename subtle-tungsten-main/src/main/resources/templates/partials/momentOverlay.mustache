@@ -15,8 +15,10 @@
         <div id="momentScore" class="moment-caption moment-score"></div>
     </div>
     <div class="moment-buttons">
-        {{! Shown by highlights.js, as only a reel has more to come that can be stopped }}
+        {{! Shown by highlights.js, as only a reel has more to come that can be stopped, and moments to go back to }}
         <button id="momentStop" type="button" class="btn btn-sm btn-dark hidden">Stop</button>
+        <button id="momentBack" type="button" class="btn btn-sm btn-dark hidden" aria-keyshortcuts="ArrowLeft"
+                title="This moment again, or the one before from its title">Back</button>
         <button id="momentFull" type="button" class="btn btn-sm btn-dark" aria-pressed="false">Full window</button>
         <button id="momentSkip" type="button" class="btn btn-sm btn-dark" aria-keyshortcuts="S">Skip</button>
     </div>

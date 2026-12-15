@@ -6,7 +6,7 @@
 // The user chooses which moments the reel has (how big, what kind, which innings), and the server picks them.
 
 // How long a moment's title is up before it, and how long one that has no picture is told in words, in ms
-var HIGHLIGHT_TITLE_TIME = 1800;
+var HIGHLIGHT_TITLE_TIME = 2200;
 var HIGHLIGHT_WORDS_TIME = 4000;
 var HIGHLIGHT_END_TIME = 3000;
 
@@ -40,6 +40,10 @@ $(function () {
     var stopped = false;
     // Whether the user asked for the next moment while a title was up, so the moment it announces is passed over
     var passing = false;
+    // Whether the user asked to go back, and whether the moment's picture had begun when they did: back from the
+    // picture is the same moment again, and back from its title is the moment before
+    var back = false;
+    var pictured = false;
 
     // The stage needs WebGL 2, and asking here saves fetching it only to find that out
     function webgl() {
@@ -74,6 +78,12 @@ $(function () {
 
     function where(item) {
         return item.battingTeam + " " + item.score + ", " + item.inningsName;
+    }
+
+    // Where the match stood as the ball was bowled, for the title before it, which gives nothing of the ball away
+    function situation(item) {
+        return item.scoreBefore ? item.inningsName + " · " + item.scoreBefore
+                : item.battingTeam + " · " + item.inningsName + " · " + item.ball;
     }
 
     function playable() {
@@ -154,15 +164,18 @@ $(function () {
         // Fetched while its title is up, so the picture is ready when the title comes down
         var fetched = script(item);
         passing = false;
+        back = false;
+        pictured = false;
         mark(index);
         $("#momentSkip").text(only || index === items.length - 1 ? "Skip" : "Next");
-        moments.card(item.title, item.battingTeam + " · " + item.inningsName + " · " + item.ball,
+        moments.card(item.title, (only ? "" : (index + 1) + " of " + items.length + " · ") + situation(item),
                 HIGHLIGHT_TITLE_TIME).then(function () {
             return stopped || passing ? null : fetched.then(function (found) {
                 if (stopped || passing) {
                     return null;
                 }
                 if (found && !unable) {
+                    pictured = true;
                     dress(item);
                     // The caption says who bowled to whom until the picture has shown what came of it, and the score
                     // is as it stood before the ball until then
@@ -174,7 +187,11 @@ $(function () {
                 return moments.card(item.title, caption(item) + " (" + where(item) + ")", HIGHLIGHT_WORDS_TIME);
             });
         }).then(function () {
-            run(only ? items.length : index + 1, only);
+            if (back && !stopped) {
+                run(only || pictured ? index : Math.max(0, index - 1), only);
+            } else {
+                run(only ? items.length : index + 1, only);
+            }
         });
     }
 
@@ -268,6 +285,11 @@ $(function () {
         stopped = true;
         moments.skip();
     });
+    $("#momentBack").removeClass("hidden").on("click", function () {
+        back = true;
+        passing = true;
+        moments.skip();
+    });
     moments.start();
     $("#watchHighlights").on("click", function () {
         begin(0, false);
@@ -275,6 +297,15 @@ $(function () {
     $(document).on("keydown", function (e) {
         if (e.key === "Escape") {
             moments.leaveFullWindow();
+        } else if (running && !$(e.target).is("select, input, textarea") && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            // The arrows step through a reel as they do through anything else that plays
+            if (e.key === "ArrowRight") {
+                $("#momentSkip").trigger("click");
+                e.preventDefault();
+            } else if (e.key === "ArrowLeft") {
+                $("#momentBack").trigger("click");
+                e.preventDefault();
+            }
         }
     });
     var own = ownSetting();

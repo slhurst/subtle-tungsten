@@ -130,6 +130,9 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
 
     private static final double BAILS_M = 0.7;
 
+    /** How far in front of the crease the bat is played at a ball that goes on to bowl the batter. */
+    private static final double BEATEN_IN_FRONT_M = 0.5;
+
     /** How far down the pitch from the crease a batter who is stumped has come to meet the ball. */
     static final double DOWN_THE_PITCH_M = 0.9;
 
@@ -214,6 +217,9 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 + (int) Math.round(legMs * Math.clamp((z - from.z()) / (arrives.z() - from.z()), 0, 1));
         switch (scene) {
             case Scene.Bowled _ -> {
+                // The bat is played as the ball passes it, in front of the crease, and not as it hits the stumps
+                // behind the batter, where no bat is ever swung
+                batMs = passes.applyAsInt(Vec.CREASE_Z - BEATEN_IN_FRONT_M);
                 // Off the stumps it drops behind them
                 double side = met.x() < 0 ? -1 : 1;
                 legs.add(Leg.flight(arriveMs, arriveMs + 500, met,

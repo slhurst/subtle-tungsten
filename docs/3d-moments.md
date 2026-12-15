@@ -284,7 +284,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   and how its legs go are the page's to work out from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
   has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
-  `MISS`), `CATCH` and `DROP` have the catcher as their actor (for a missed stumping, `keeper`), `FINGER` has the
+  `MISS`) and is when the ball passes the bat, which for a ball that bowls the batter is in front of the crease, before
+  `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed stumping, `keeper`), `FINGER` has the
   umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
   actor when the ball breaks the wicket by itself (bowled, or a direct hit), and otherwise whoever broke it: `keeper`
   or `bowler` with the ball in hand (a stumping, or a run out from a throw they took), or `striker` (hit wicket).
@@ -368,7 +369,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   cameras; other angles are still open (question 4).
 - **Figures.** Jointed capsule figures in the club's colours (whites with a coloured cap in the four-day format),
   with a handful of keyed poses blended between: run-up, delivery stride, forward and back strokes, a pull, a leave,
-  a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand.
+  a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand. A striker
+  who is out doesn't hold the stroke: they stand up out of it with the bat hanging, and one whose wicket was broken
+  behind them (bowled, hit wicket) looks round at it first. A run out and a reviewed ball have no such reaction.
 - **Settings.** Beside the sound toggle, remembered in `localStorage` as the replay speed is. The choices and their
   weights are rendered into the page from `MomentThreshold` (`InningsPage.MomentChoice`), so the JavaScript has no
   numbers of its own.
@@ -458,15 +461,19 @@ has simulated keeps only a summary, so it has none (see the open questions).
   weight its stakes gave them and are scripted for its rope, and the reel's `stage` is sent once with the list: the `setting` as `MatchState.setting`
   has it at the end of the match, and `battingTeam`, who batted last, so the page can swap the kits for an innings
   the other side batted in. The sky and light are the match's last. A career's fixture is
-  only known as one until its week has been played, so a reel watched later is at a plain ground with unlifted
-  weights.
+  only known as one until its week has been played. A reel watched later that season is still dressed as the fixture
+  was (`CareerOccasions.played` finds it from the ground the match keeps and who played, if it has its result and the
+  ground still has the match's rope), but with nothing riding on it, so its weights are unlifted. After the season, or
+  at a neutral ground, it's at a plain ground.
 - **`Highlight`** is `(innings, over, delivery, inningsName, battingTeam, ball, bowler, batter, outcome, score, title,
   scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `score` is the
   innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment` (with its
   scoreline), whose script is `null` in a list.
 - **Playing.** `highlights.js` plays on the innings page's stage through `moments.js` (`explicit`, `host`, `show`
-  and `card`), in a screen in the panel or the full window: a card with the kind, the innings and the ball, then the
-  moment, with a caption that keeps the outcome back as it does in play and the score at the ball under it. Next passes to the next moment, Stop ends
+  and `card`), in a screen in the panel or the full window: a card with the kind, the moment's place in the reel
+  ("3 of 12"), the innings and the score as the ball was bowled, then the moment, with a caption that keeps the outcome
+  back as it does in play and the score at the ball under it. Next passes to the next moment, Back plays the moment
+  again (or, from its card, the one before), the left and right arrows do the same, Stop ends
   the reel, and each moment can be played by itself. A moment with no script is told on a card of words. Nothing
   plays until it's asked for, so the reel plays whatever the setting and under `prefers-reduced-motion`; without
   WebGL 2 the buttons aren't offered.

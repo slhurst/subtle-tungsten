@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
@@ -20,6 +21,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
@@ -30,9 +32,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Dresses a match that is one of the user's fixtures as the league has it ({@code docs/3d-moments.md}): the home
@@ -80,8 +85,8 @@ public class CareerOccasions implements Occasions {
             logger.warn("Couldn't read the career of {} to dress match {}", clientId, match.id(), e);
             return outsideCareer(match);
         }
-        // Once the fixture's week has been played the career no longer knows the match, but the match keeps its rope
-        return career.flatMap(c -> of(c, match)).orElseGet(() -> outsideCareer(match));
+        // Once the fixture's week has been played the career no longer knows the match, but the match keeps its ground
+        return career.flatMap(c -> of(c, match).or(() -> played(c, match))).orElseGet(() -> outsideCareer(match));
     }
 
     /**
@@ -104,8 +109,52 @@ public class CareerOccasions implements Occasions {
                 .map(fixture -> of(career, fixture, match));
     }
 
-    private Occasion of(Career career, Fixture fixture, Match match) {
+    /**
+     * A match looked back on once its fixture's week has been played, such as for its highlights. The career no longer
+     * says which fixture the match was, so it's found from what the match keeps: whose ground it was at and who
+     * played. It's dressed as the fixture was, but with nothing riding on it, as what did can no longer be told, so
+     * its moments weigh what they do at a plain ground.
+     *
+     * @return the occasion of a match that was one of this season's fixtures at a club's own ground, if the fixture has
+     * its result and that ground is still as the match kept it; otherwise empty, as for a match at a neutral ground or
+     * of an earlier season
+     */
+    Optional<Occasion> played(Career career, Match match) {
+        if (match.ground().homeTeamId().isEmpty()) {
+            return Optional.empty();
+        }
+        long home = match.ground().homeTeamId().getAsLong();
         Clubs names = new Clubs(clubs, career);
+        Set<Long> finished = career.competition().results().stream().map(FixtureResult::fixtureId)
+                .collect(Collectors.toSet());
+        return career.competition().fixtures().stream()
+                .filter(fixture -> fixture.homeClubId() == home && !fixture.neutralVenue()
+                        && finished.contains(fixture.id()) && between(career, names, fixture, match)
+                        // The rope the scripts are made for is the match's, so the ground must still have it
+                        && names.venue(fixture).equals(match.ground()))
+                .max(Comparator.comparingInt(Fixture::week))
+                .map(fixture -> of(career, names, fixture, match, Stakes.NONE));
+    }
+
+    /**
+     * @return whether the match's sides are the fixture's clubs. A match has only names, and the user's side's needn't
+     * be its club's, so one side may be the user's club under another name
+     */
+    private static boolean between(Career career, Clubs names, Fixture fixture, Match match) {
+        Set<String> sides = Set.of(names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name());
+        boolean player = sides.contains(match.playerTeam().name());
+        boolean opposition = sides.contains(match.opposingTeam().name());
+        boolean users = career.userClub().isPresent() && (career.userClub().getAsInt() == fixture.homeClubId()
+                || career.userClub().getAsInt() == fixture.awayClubId());
+        return !match.playerTeam().name().equals(match.opposingTeam().name())
+                && (player && opposition || (player || opposition) && users);
+    }
+
+    private Occasion of(Career career, Fixture fixture, Match match) {
+        return of(career, new Clubs(clubs, career), fixture, match, FixtureStakes.of(career, fixture));
+    }
+
+    private Occasion of(Career career, Clubs names, Fixture fixture, Match match, Stakes stakes) {
         boolean neutral = fixture.neutralVenue();
         int home = fixture.homeClubId();
         int away = fixture.awayClubId();
@@ -136,7 +185,7 @@ public class CareerOccasions implements Occasions {
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim(),
                 shirtSponsor(career, away, t20));
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
-                playerAtHome ? awayColours : homeColours, dayNight, FixtureStakes.of(career, fixture));
+                playerAtHome ? awayColours : homeColours, dayNight, stakes);
     }
 
     /**
