@@ -398,7 +398,7 @@ final class Rollover {
      *
      * @param cupWinner the cup's winner, or 0 if it has none
      */
-    private static Career honoured(Career career, Collection<Integer> champions, int cupWinner) {
+    static Career honoured(Career career, Collection<Integer> champions, int cupWinner) {
         Map<Integer, Popularity> popularity = new HashMap<>(career.money().popularity());
         Set<Integer> winners = new TreeSet<>(champions);
         if (cupWinner != 0) {

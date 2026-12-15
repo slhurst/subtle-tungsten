@@ -25,7 +25,8 @@ public final class HomeTakings {
      * @param prices   the club's ticket prices
      * @param capacity the ground's open seats
      * @param spend    what its spectators spend beyond their tickets
-     * @param days     the days of cricket it has at home, by format
+     * @param days     the days of league cricket it has at home, by format, leaving out cup ties, whose gates are shared
+ *                 and can't be counted on
      * @return the gates and concessions a board expects of the season
      */
     public static long expected(Support support, TicketPrices prices, int capacity, Concessions spend,

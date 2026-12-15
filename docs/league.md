@@ -609,8 +609,8 @@ pounds inside, a club with seats to spare does best a little under the going pri
 The weather comes from the existing `WeatherForecast` and `RainForecast`. A washed-out day takes the gate with it.
 
 Popularity follows results with a lag. It rises with promotion, cup runs and stars, and falls slowly with relegation.
-Winning a division or the cup lifts it by 6 more at the season's end, beyond the results that won it (the pre-history
-doesn't give this lift).
+Winning a division or the cup lifts it by 6 more at the season's end, beyond the results that won it, on top of any
+promotion's 10: a champion promoted from below gains 16 (the pre-history doesn't give this lift).
 
 A crowd follows popularity exponentially (`Popularity.factor`): `1.3 * e^(1.75 * (score - 75) / 50)`, which doubles
 in about 20 points. Results, cup runs and stars keep an established club's popularity at about 75 rather than 50, so the
