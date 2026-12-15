@@ -388,6 +388,30 @@ career: founding, the winter (after the groundspeople's), hiring, and keeping th
 **Saving.** The coaches (pool and contracts) are saved with the career. A career saved before there were coaches
 gets them when it loads, as a new one does, and its coaching line becomes their wages.
 
+### Stopgaps
+
+A club that can't field a legal roster (eighteen players, a wicketkeeper and nine home players) signs whoever it
+needs, whatever its budget: before the season, in the weeks of the season, and when contracts run out. It used to sign
+the best free agent up to a little above its division's typical player, and failing that whoever was left. The free
+agents left by then are mostly those nobody wanted, so a county side whose contracts all ran out filled its dressing
+room with club cricketers, no better than a National League side's would have been.
+
+Now a club won't go further for a free agent than it would to fill a gap in the market: eight points below its
+division's typical player. If nobody that good is free, it signs a stopgap instead, a player made for it
+(`market.Stopgaps`, made by `YoungPlayers.stopgap` through `career.Newcomers`). A stopgap is aged 26 to 32, a home
+player of the club's region, a keeper if that's what's missing, and has no more to come. Their ability is the club's
+floor, moved by its following: half a point for every five points of popularity above or below the ordinary, so the
+best-supported club gets players about five points better than the least, and a little luck either side. They sign
+for the rest of the season at the wage they ask, as any emergency signing does.
+
+So the better a club, by its division first and its following second, the better the players it falls back on, but
+always below its typical player: letting a squad go and leaning on stopgaps never builds a better side than the market
+would. A stopgap's contract runs out with the season, and if nobody renews it they drift out of the game as any other
+free agent does.
+
+Stopgaps draw from a generator of their own (`Purpose.STOPGAPS`), one for each time in a week that clubs make up their
+numbers, and are only drawn when a club needs one.
+
 ### Injuries
 
 Injuries are rare. They are more likely for a tired quick bowler (the carried workload) and for an older player.

@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
@@ -52,6 +53,7 @@ final class Weekly {
     }
 
     private final ClubRepository repository;
+    private final YoungPlayers players;
     private final FixtureSimulator simulator;
     private final Matchmaking.ClubChoicesFor choices;
     // The same money and cup steps that run each week also serve forcedSale and drawCup, so there's one of each.
@@ -64,9 +66,10 @@ final class Weekly {
      */
     private final List<WeeklyStep> steps;
 
-    Weekly(ClubRepository repository, FixtureSimulator simulator, Matchmaking.ClubChoicesFor choices,
-           MoneyObserver observer) {
+    Weekly(ClubRepository repository, YoungPlayers players, FixtureSimulator simulator,
+           Matchmaking.ClubChoicesFor choices, MoneyObserver observer) {
         this.repository = repository;
+        this.players = players;
         this.simulator = simulator;
         this.choices = choices;
         this.money = new WeeklyMoney(repository, simulator, observer);
@@ -83,7 +86,8 @@ final class Weekly {
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
         // The market does its business before play, so it isn't one of the steps, which run after.
-        Career career = WeeklyMarket.business(start, week, news, arrivals);
+        Career career = WeeklyMarket.business(start, week, new Newcomers(start, repository, players), news,
+                arrivals);
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), week);
 
@@ -177,7 +181,8 @@ final class Weekly {
      */
     List<DecidedFixture> decideAhead(Career start, Set<Long> waiting, BooleanSupplier cancelled) {
         int week = start.week();
-        Career career = WeeklyMarket.business(start, week, new ArrayList<>(), new ArrayList<>());
+        Career career = WeeklyMarket.business(start, week, new Newcomers(start, repository, players),
+                new ArrayList<>(), new ArrayList<>());
         MarketBook book = MarketBook.open(career.market(), week);
         Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, choices::of);
         Map<Integer, LeaguePlayer> everyone = everyone(career);
