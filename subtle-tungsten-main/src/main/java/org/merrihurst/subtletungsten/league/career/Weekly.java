@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -101,6 +102,7 @@ final class Weekly {
 
         Map<Integer, LeaguePlayer> everyone = everyone(career);
         Map<Integer, Long> medical = medical(career);
+        Map<Integer, Double> medicalShares = medicalShares(career);
 
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
@@ -129,7 +131,8 @@ final class Weekly {
                 Set<Integer> hurt = playedFixture == null ? preparedHurt.getOrDefault(fixture.id(), Set.of())
                         : playedFixture.injured();
                 full.put(fixture.id(), result);
-                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result);
+                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result,
+                        medicalShares);
                 conditions.clear();
                 conditions.putAll(after);
                 injure(conditions, everyone, result, hurt, medical, injuries(career, fixture));
@@ -179,6 +182,7 @@ final class Weekly {
         Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, choices::of);
         Map<Integer, LeaguePlayer> everyone = everyone(career);
         Map<Integer, Long> medical = medical(career);
+        Map<Integer, Double> medicalShares = medicalShares(career);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
 
         // The clubs whose players' conditions can't be known until what waits has been played
@@ -208,7 +212,8 @@ final class Weekly {
                 }
                 decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
                 FixtureResult result = playedFixture.result();
-                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result);
+                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result,
+                        medicalShares);
                 conditions.clear();
                 conditions.putAll(after);
                 injure(conditions, everyone, result, playedFixture.injured(), medical, injuries(career, fixture));
@@ -228,6 +233,21 @@ final class Weekly {
         Map<Integer, Long> medical = new HashMap<>();
         career.money().staff().forEach((club, staff) -> medical.put(club, staff.medical()));
         return medical;
+    }
+
+    /**
+     * @return each league club's medical spending against its division's standard. Amateur clubs, which have no staff
+     * budget, aren't listed, so they carry tiredness as the standard does
+     */
+    private static Map<Integer, Double> medicalShares(Career career) {
+        Map<Integer, Double> shares = new HashMap<>();
+        career.money().staff().forEach((club, staff) -> {
+            Division division = career.competition().divisions().get(club);
+            if (division != null) {
+                shares.put(club, staff.medicalShare(division));
+            }
+        });
+        return shares;
     }
 
     /**

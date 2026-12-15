@@ -41,6 +41,14 @@ class StaffBudgetTest {
     }
 
     @Test
+    void medicalShareIsSpendingAgainstTheDivisionsStandard() {
+        for (Division division : Division.values()) {
+            assertEquals(1.0, StaffBudget.standard(division).medicalShare(division), division.name());
+        }
+        assertEquals(0.5, new StaffBudget(0, 20_000, 0, 0).medicalShare(Division.FOUR));
+    }
+
+    @Test
     void theTotalIsEveryLine() {
         assertEquals(10 + 20 + 30 + 40, new StaffBudget(10, 20, 30, 40).total());
     }

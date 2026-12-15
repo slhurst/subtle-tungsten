@@ -55,6 +55,14 @@ public record StaffBudget(long coaching, long medical, long youth, long groundSt
     }
 
     /**
+     * @return the medical spending against the division's standard: 1 at the standard, which carries a match's
+     * tiredness as it always has ({@code AfterFixture.loadKept})
+     */
+    public double medicalShare(Division division) {
+        return (double) medical / standard(division).medical();
+    }
+
+    /**
      * @return this budget for a club that has moved between divisions: each line keeps its share of the standard, so
      * a club spending the standard spends the new one
      */

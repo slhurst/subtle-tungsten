@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.squad.AfterFixture;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -98,7 +99,8 @@ public class StaffService {
             case COACHING -> List.of("Pays the coaches. It doesn't yet change how players develop.");
             case MEDICAL -> List.of("An injury keeps a player out " + percent(Injuries.layOffSaving(spending))
                     + "% less long than it would with no medical staff ("
-                    + percent(Injuries.layOffSaving(standard)) + "% at the standard).");
+                    + percent(Injuries.layOffSaving(standard)) + "% at the standard).",
+                    tiredness(AfterFixture.loadKept((double) spending / standard)));
             case YOUTH -> {
                 int places = YouthIntake.places(spending) - YouthIntake.places(standard);
                 long gain = Math.round(YouthIntake.potentialGain(standard, spending));
@@ -111,6 +113,14 @@ public class StaffService {
             }
             case GROUND_STAFF -> groundEffects(new StaffBudget(0, 0, 0, spending).groundkeeping(division));
         };
+    }
+
+    private static String tiredness(double kept) {
+        if (kept == 1) {
+            return "Bowlers carry a match's tiredness into the next as usual.";
+        }
+        return "Bowlers carry " + percent(Math.abs(1 - kept)) + "% " + (kept < 1 ? "less" : "more")
+                + " of a match's tiredness into the next than usual.";
     }
 
     private static List<String> groundEffects(Groundkeeping keeping) {

@@ -345,6 +345,13 @@ Injuries are rare. They are more likely for a tired quick bowler (the carried wo
   `PlayedFixture.injured` holds their ids, and `Injuries.afterFixture` takes that set so that they're out for a spell
   like anyone hurt after the match, without being drawn for again.
 - **Between matches.** An injury lasts some weeks. A club's medical spending shortens it.
+- **Carried tiredness.** After a fixture each bowler carries its effort into the next (`AfterFixture`), and it wears
+  off day by day (`PlayerCondition.restedTo`). A club's medical spending, against its division's standard
+  (`StaffBudget.medicalShare`), scales what a match leaves: 20% less at twice the standard, 20% more with nothing
+  (`AfterFixture.loadKept`). Physios and fitness staff can't make a spell less tiring on the day, which is the engine's
+  (`Workload`), so nothing in a match changes and the simulator plays as before. At the standard the factor is exactly
+  1, so a club spending it carries tiredness as every club did before; amateur clubs have no budget and count as the
+  standard. Less carried tiredness means a fresher attack and a lower injury risk at the next fixture.
 
 The risk isn't hidden. The squad page shows each bowler's tiredness and an injury-risk rating from it, so resting a
 quick is a choice the user can see the price of.
