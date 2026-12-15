@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -245,10 +246,23 @@ class FixtureResultOfMatchTest {
     @Test
     void aTieWithNoPlayingASuperOverGoesToABowlOut() {
         for (int seed = 0; seed < 20; seed++) {
-            TieBreaker.Won won = new TieBreaker(new SplittableRandom(seed), Set.of()).settle(kent, essex, false);
+            TieBreaker.Won won = new TieBreaker(new SplittableRandom(seed), Set.of(), Weather.NEUTRAL)
+                    .settle(kent, essex, false);
 
             assertTrue(won.how().matches("won the bowl-out \\d+-\\d+"), won.how());
         }
+    }
+
+    @Test
+    void aSuperOverIsPlayedInTheDewOfTheMatchBeforeIt() {
+        Weather dew = new Weather(Weather.Sky.CLOUDY, true);
+        int dry = 0;
+        int wet = 0;
+        for (int seed = 0; seed < 300; seed++) {
+            dry += new TieBreaker(new SplittableRandom(seed), Set.of(), Weather.NEUTRAL).superOver(kent, essex, null);
+            wet += new TieBreaker(new SplittableRandom(seed), Set.of(), dew).superOver(kent, essex, null);
+        }
+        assertTrue(wet > dry, "the wet ball is harder to bowl with: " + wet + " against " + dry);
     }
 
     @Test

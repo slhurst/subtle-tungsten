@@ -34,5 +34,7 @@ The four ideas below are now planned in `grounds.md`.
 ## Longer arcs
 
 - **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.
-- **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew
-  assumes a limited-overs match has exactly two innings, which a super over would break.
+- **Bowling first in a T20.** The computer bowls first on winning the toss in a T20, as captains do, but without dew
+  the side chasing won only 47% of decided matches between equal sides (`DewTossCalibrationTest`, about 1,150 decided,
+  so about two standard errors under half). Either the engine undervalues knowing the target, or the computer's
+  captain should bat first.

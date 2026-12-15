@@ -225,7 +225,7 @@ public class FixtureSimulator {
             boolean playable = !isWashedOut(verdict.outcome())
                     || game.tieRandom.nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
             verdict = settleCupTie(setup, match, game.home, game.away, verdict, playable,
-                    new TieBreaker(game.tieRandom, game.unfit));
+                    new TieBreaker(game.tieRandom, game.unfit, match.weatherAfterPlay()));
         }
         Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
                 .filter(p -> game.unfit.contains(p.player()))
@@ -280,7 +280,8 @@ public class FixtureSimulator {
         Verdict verdict = Verdict.of(match, home);
         if (setup.fixture().isCup()) {
             verdict = settleCupTie(setup, match, home, away, verdict, superOverPlayable,
-                    new TieBreaker(new SplittableRandom(setup.seed()), match.injured()));
+                    new TieBreaker(new SplittableRandom(setup.seed()), match.injured(),
+                            match.weatherAfterPlay()));
         }
         Set<String> hurt = match.injured().stream().map(Player::name).collect(Collectors.toSet());
         Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())

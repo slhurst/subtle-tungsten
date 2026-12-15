@@ -33,10 +33,17 @@ final class TieBreaker {
 
     private final RandomGenerator random;
     private final Set<Player> unfit;
+    private final Weather weather;
 
-    TieBreaker(RandomGenerator random, Set<Player> unfit) {
+    /**
+     * @param weather the weather the super overs are played in, which is the match's once it's over (see
+     *                {@link org.merrihurst.subtletungsten.model.Match#weatherAfterPlay()}), so any dew that fell
+     *                on the chase is on the super overs too
+     */
+    TieBreaker(RandomGenerator random, Set<Player> unfit, Weather weather) {
         this.random = random;
         this.unfit = unfit;
+        this.weather = weather;
     }
 
     /**
@@ -62,11 +69,12 @@ final class TieBreaker {
     }
 
     /**
-     * One over, which ends early at the second wicket or once the target is passed. The best three batters go in.
+     * One over, which ends early at the second wicket or once the target is passed. The best three batters go in. It's
+     * open to the package so that a test can play one alone.
      *
      * @return the runs scored
      */
-    private int superOver(Team batting, Team bowling, Integer runsToWin) {
+    int superOver(Team batting, Team bowling, Integer runsToWin) {
         List<Player> order = batting.players().stream()
                 .sorted(Comparator.comparingInt((Player p) -> p.battingAttributes().overallRating()).reversed())
                 .toList();
@@ -79,7 +87,7 @@ final class TieBreaker {
                 Fielding.seeded(new java.util.SplittableRandom(random.nextLong()))));
         captain.instructBatters(innings);
         calculator.calculateNextOver(innings, bowlers(bowling).getFirst(), InningsCalculator.Captains.both(captain),
-                PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL);
+                PitchAttributes.MIDWAY, Workload.NONE, weather);
         int runs = 0;
         int wickets = 0;
         for (Over over : innings.getOvers()) {

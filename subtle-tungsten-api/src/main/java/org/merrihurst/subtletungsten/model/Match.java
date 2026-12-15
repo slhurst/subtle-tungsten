@@ -173,11 +173,20 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * Whether the next delivery comes once any dew has settled: in the second innings of a limited-overs match, which
-     * in a day/night match is bowled under lights. A match with only one innings so far is still in its first, even
-     * between inningses, as the next delivery can't be bowled until the second has started. It relies on a
-     * limited-overs match having only two inningses: anything played after them, such as a super over, would be in the
-     * dew too.
+     * The weather for anything played once the match is over, such as a super over to settle a tie. It comes after the
+     * second innings, under the same lights, so in any dew that was forecast, even if rain stopped the second innings
+     * from starting.
+     */
+    public Weather weatherAfterPlay() {
+        return weather.at(day(), !type.isMultiDay());
+    }
+
+    /**
+     * Whether the next delivery comes once any dew has settled: from the second innings of a limited-overs match on,
+     * which in a day/night match is bowled under lights. A match with only one innings so far is still in its first,
+     * even between inningses, as the next delivery can't be bowled until the second has started. Every innings after
+     * the first counts, so an innings beyond the second would be in the dew too; a super over isn't one of the match's
+     * inningses, and asks {@link #weatherAfterPlay()} instead.
      */
     private boolean isDewTime() {
         return !type.isMultiDay() && inningses.size() > 1;
