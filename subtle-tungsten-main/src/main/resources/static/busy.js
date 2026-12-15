@@ -8,12 +8,17 @@
 
     document.addEventListener("submit", function (event) {
         var button = event.submitter;
-        if (event.defaultPrevented || !button || !button.hasAttribute("data-busy")) {
+        if (!button || !button.hasAttribute("data-busy")) {
             return;
         }
         var form = event.target;
-        // Disabled only once the form has been sent, as a disabled button's name and value would be left out of it
+        // Disabled only once the form has been sent, as a disabled button's name and value would be left out of it.
+        // By then every listener has run, so a submit cancelled by any of them (confirm.js) is seen, whatever order
+        // the scripts were loaded in
         setTimeout(function () {
+            if (event.defaultPrevented) {
+                return;
+            }
             form.querySelectorAll("button, input[type=submit]").forEach(function (b) {
                 busy.push({button: b, html: b.innerHTML, disabled: b.disabled});
                 b.disabled = true;
