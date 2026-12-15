@@ -8,8 +8,8 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.BidResponse;
 import org.merrihurst.subtletungsten.league.market.Deal;
-import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
@@ -485,7 +485,8 @@ public final class UserMarket {
     }
 
     /**
-     * Lets a youngster go from the user's academy, which costs nothing as he has no contract. He becomes a free agent.
+     * Lets a youngster go from the user's academy, which costs nothing as they have no contract. They become a
+     * free agent.
      */
     public Outcome letGo(Career career, int playerId) {
         int me = club(career);

@@ -50,7 +50,7 @@ public class AcademyController {
     /**
      * A youngster in the academy, as a row.
      *
-     * @param leaving whether he's in his last year, so leaves in the winter unless he's promoted
+     * @param leaving whether they're in their last year, so leave in the winter unless they're promoted
      */
     record Youngster(int id, String name, String role, int age, int ability, int potential, int batting, int bowling,
                      boolean leaving) {
@@ -82,8 +82,10 @@ public class AcademyController {
         int me = career.userClub().orElseThrow();
         Academy academy = career.squads().academy();
         Division division = career.competition().divisions().get(me);
-        // Those back from loan count, as they come back to the squad
-        long contracted = career.market().contracts().stream().filter(c -> c.clubId() == me).count();
+        // As the market counts a roster: those lent out, who come back, and those borrowed
+        long contracted = career.market().contracts().stream().filter(c -> c.clubId() == me).count()
+                + career.market().loans().stream()
+                .filter(l -> l.borrowingClubId() == me && l.untilWeek() >= career.week()).count();
         List<Youngster> players = academy.of(me).stream().map(AcademyController::row)
                 .sorted(Comparator.comparingInt(Youngster::potential).reversed()
                         .thenComparing(Comparator.comparingInt(Youngster::ability).reversed()))

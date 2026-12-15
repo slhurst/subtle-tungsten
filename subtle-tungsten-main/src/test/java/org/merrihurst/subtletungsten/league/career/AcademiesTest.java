@@ -177,4 +177,20 @@ class AcademiesTest {
         assertFalse(refused.done());
         assertEquals("The roster is full", refused.message());
     }
+
+    @Test
+    void aYoungsterLetGoIsAFreeAgentAndTheNewsSaysSo() {
+        Career founded = Worlds.founded();
+        UserMarket market = new UserMarket(Worlds.CLUBS);
+        LeaguePlayer youngster = founded.squads().academy().of(KENT).getFirst();
+        UserMarket.Outcome gone = market.letGo(founded, youngster.id());
+        assertTrue(gone.done());
+        Career after = gone.career();
+        assertEquals(1, after.market().players().stream().filter(p -> p.id() == youngster.id()).count());
+        assertTrue(after.market().contracts().stream().noneMatch(c -> c.playerId() == youngster.id()));
+        assertTrue(after.squads().academy().player(youngster.id()).isEmpty());
+        assertFalse(after.squads().academy().homeGrown(youngster.id(), KENT));
+        assertEquals(youngster.player().name() + " has left your academy", after.news().getFirst().text());
+        assertFalse(market.letGo(after, youngster.id()).done());
+    }
 }

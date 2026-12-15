@@ -25,7 +25,7 @@ public final class Temperament {
     static final double PER_SEASON = 0.15;
 
     /**
-     * How much more a player who came through the club's own academy feels its derbies, as if he'd been there two
+     * How much more a player who came through the club's own academy feels its derbies, as if they'd been there two
      * seasons more.
      */
     static final double HOME_GROWN = 2 * PER_SEASON;
@@ -59,7 +59,7 @@ public final class Temperament {
     }
 
     /**
-     * @param homeGrown whether he came through the club's own academy
+     * @param homeGrown whether they came through the club's own academy
      * @return as {@link #loyalty(int)}, and more for one of the club's own
      */
     public static double loyalty(int seasons, boolean homeGrown) {
