@@ -318,3 +318,8 @@ manager's past job with an empty list of seasons.
   `<details>`, the user's own open. The tables mark the promotion and relegation places by a bar as well as a tint,
   with a key under the table, add each club's last five results, and spell out their abbreviated headings. Linking
   players from the news and the stats, and clubs from the scorecards, is left for later.
+- **F.** The hub is a dashboard: the club's name and week in a slim header, then the week's business on the left, and
+  on the right "At a glance" (position, bank, wages against budget, tickets, sponsor, any squad shortage), the board's
+  confidence as a bar, the division's table around the club, and its form. News is grouped by week, with the club's
+  own news marked. The next fixture says where it's played and how the opponents stand. After Continue the hub says
+  what was played on the way (`?from=`), such as "Played weeks 3 to 5: 2 wins and one defeat".

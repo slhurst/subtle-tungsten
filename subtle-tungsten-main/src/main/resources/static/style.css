@@ -508,3 +508,10 @@ body {
     margin-right: .15rem;
     font-variant-numeric: tabular-nums;
 }
+
+/* News about the user's own club stands out from the rest of the world's */
+.st-mine {
+    padding-left: .5rem;
+    border-left: 3px solid var(--st-green-text);
+    font-weight: 600;
+}
