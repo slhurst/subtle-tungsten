@@ -161,6 +161,7 @@ final class Weekly {
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
+        career = WomensSeason.play(career, repository, simulator, choices);
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
     }
 

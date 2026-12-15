@@ -89,6 +89,12 @@ class CareerPagesTest {
         assertTrue(tables.contains("Scoring system") && tables.contains("Can't be drawn"), tables);
         assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
         assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
+        assertTrue(tables.contains("id=\"categories\"") && tables.contains("Women&#39;s")
+                || tables.contains("Women's"), "a tab for the women's tables");
+        String womens = get("/career/tables?division=WOMEN_CHAMPIONSHIP");
+        assertTrue(womens.contains("Women's Championship") || womens.contains("Women&#39;s Championship"), womens);
+        assertTrue(womens.contains("Loughborough Women") && womens.contains("Reading Women"), womens);
+        assertFalse(womens.contains("id=\"prizes\""), "the women aren't paid prizes yet");
         assertTrue(get("/career/fixtures").contains("Week 1"));
         assertTrue(tables.contains("<a href=\"/career/clubs/"), "the tables lead to the clubs' pages");
         assertTrue(get("/career/fixtures").contains("<a href=\"/career/clubs/"), "and the fixtures do");

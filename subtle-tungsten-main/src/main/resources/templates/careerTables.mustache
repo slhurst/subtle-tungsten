@@ -12,6 +12,9 @@
     <div class="card">
         <div class="card-body p-4">
             <h1 class="h4 mb-3">{{title}}, {{season}}</h1>
+            {{#tabbed}}<ul class="nav nav-tabs mb-3" id="categories">
+                {{#categories}}<li class="nav-item"><a class="nav-link{{#selected}} active" aria-current="page{{/selected}}" href="/career/tables?division={{name}}">{{label}}</a></li>{{/categories}}
+            </ul>{{/tabbed}}
             <p class="d-flex flex-wrap gap-2">
                 {{#divisions}}<a class="btn btn-sm {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="/career/tables?division={{name}}">{{label}}</a>{{/divisions}}
             </p>
@@ -22,13 +25,13 @@
                     </thead>
                     <tbody>
                     {{#rows}}
-                    <tr class="{{#zone}}{{zone}}{{/zone}}{{#mine}} table-active fw-semibold{{/mine}}"><td>{{position}}</td><td><a href="/career/clubs/{{clubId}}">{{club}}</a></td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{drawn}}</td><td class="text-end">{{noResult}}</td><td class="text-end">{{fourDayWins}}</td><td class="text-end">{{netRunRate}}</td><td class="text-end">{{points}}{{#deduction}} <span class="text-danger" title="Points deducted">(-{{deducted}})</span>{{/deduction}}</td><td class="text-nowrap st-form">{{#form}}<span class="badge {{style}}" title="{{title}}">{{letter}}<span class="visually-hidden"> ({{title}})</span></span>{{/form}}</td></tr>
+                    <tr class="{{#zone}}{{zone}}{{/zone}}{{#mine}} table-active fw-semibold{{/mine}}"><td>{{position}}</td><td>{{#link}}<a href="{{link}}">{{club}}</a>{{/link}}{{^link}}{{club}}{{/link}}</td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{drawn}}</td><td class="text-end">{{noResult}}</td><td class="text-end">{{fourDayWins}}</td><td class="text-end">{{netRunRate}}</td><td class="text-end">{{points}}{{#deduction}} <span class="text-danger" title="Points deducted">(-{{deducted}})</span>{{/deduction}}</td><td class="text-nowrap st-form">{{#form}}<span class="badge {{style}}" title="{{title}}">{{letter}}<span class="visually-hidden"> ({{title}})</span></span>{{/form}}</td></tr>
                     {{/rows}}
                     </tbody>
                 </table>
             </div>
             <p class="small text-body-secondary" id="zonesKey"><span class="st-key st-up"></span> Promotion and <span class="st-key st-down"></span> relegation places, were the season to end now. A club whose ground doesn't grade for the division above stays down, and the next club goes up in its place.</p>
-            <details id="prizes" class="mb-2">
+            {{#paid}}<details id="prizes" class="mb-2">
                 <summary class="btn btn-sm btn-outline-secondary">Prize money</summary>
                 <div class="table-responsive mt-3">
                 <table class="table table-sm align-middle w-auto">
@@ -37,7 +40,7 @@
                 </table>
                 </div>
                 <p class="small text-body-secondary mb-0">Paid at the end of the season.{{#promotionPrize}} A promoted club gets {{promotionPrize}} more.{{/promotionPrize}} The cup's prizes are on the <a href="/career/cup">Cup</a> page.</p>
-            </details>
+            </details>{{/paid}}
             <details id="scoring">
                 <summary class="btn btn-sm btn-outline-secondary">Scoring system</summary>
                 <div class="table-responsive mt-3">

@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -122,6 +124,18 @@ public final class SeasonStats {
      * those entries alone
      */
     public static List<Player> of(Career career, Predicate<CareerRecord.Entry> wanted) {
+        return of(career, Category.MEN, wanted);
+    }
+
+    /**
+     * As {@link #of(Career, Predicate)}, in the category's game alone, as players' records are kept together.
+     */
+    public static List<Player> of(Career career, Category category, Predicate<CareerRecord.Entry> wanted) {
+        Predicate<CareerRecord.Entry> theirs = e -> ClubIds.categoryOf(e.clubId()) == category;
+        return played(career, theirs.and(wanted));
+    }
+
+    private static List<Player> played(Career career, Predicate<CareerRecord.Entry> wanted) {
         List<Player> players = new ArrayList<>();
         career.squads().records().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(record -> {
             Map<Integer, Integer> clubs = new LinkedHashMap<>();

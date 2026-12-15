@@ -321,9 +321,11 @@ public final class CareerEngine {
     }
 
     private Rollover.Rolled roll(Career career, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
-        Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(career);
+        Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices)
+                .roll(WomensSeason.end(career, repository));
         // A career saved before there were women's sides gets them as its next season begins
-        return new Rollover.Rolled(WomensSides.found(rolled.career(), repository, worlds), rolled.arrivals());
+        Career next = WomensSeason.begin(WomensSides.found(rolled.career(), repository, worlds), repository);
+        return new Rollover.Rolled(next, rolled.arrivals());
     }
 
     /**

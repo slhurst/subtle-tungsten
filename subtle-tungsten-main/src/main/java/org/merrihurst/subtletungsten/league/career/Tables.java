@@ -36,8 +36,15 @@ public final class Tables {
     }
 
     public static Map<Division, LeagueTable> all(Career career) {
+        return all(career, Category.MEN);
+    }
+
+    /**
+     * @param career the career, or for the women's, the women's game seen as one ({@link WomensSeason#view})
+     */
+    public static Map<Division, LeagueTable> all(Career career, Category category) {
         Map<Division, LeagueTable> tables = new EnumMap<>(Division.class);
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : Division.of(category)) {
             tables.put(division, of(career, division));
         }
         return tables;

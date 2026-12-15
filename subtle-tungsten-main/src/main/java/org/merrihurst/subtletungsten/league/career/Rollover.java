@@ -547,6 +547,7 @@ final class Rollover {
                 Streams.of(career.seed(), Purpose.SCHEDULE, season, 0));
         career = career.withCompetition(competition.withFixtures(fixtures)
                 .withNextFixtureId(competition.nextFixtureId() + fixtures.size()));
+        career = WomensSeason.begin(career, repository);
         // Sponsors come first so the boards' idea of what a club takes in counts them
         career = sponsors(career);
         career = targets(career);

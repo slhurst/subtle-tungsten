@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.competition;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -48,8 +47,13 @@ public class SeasonScheduler {
         }
 
         List<Draft> drafts = new ArrayList<>();
-        for (Division division : Division.of(Category.MEN)) {
-            List<Integer> clubs = divisions.getOrDefault(division, List.of()).stream().sorted().toList();
+        // The divisions given, in their order: the men's or the women's, as a category's season is scheduled on its
+        // own. A division with nobody in it draws nothing, so it makes no difference whether it's given
+        for (Division division : Division.values()) {
+            if (!divisions.containsKey(division)) {
+                continue;
+            }
+            List<Integer> clubs = divisions.get(division).stream().sorted().toList();
             if (clubs.size() > MAX_CLUBS) {
                 throw new IllegalArgumentException(division.inSentence() + " has too many clubs: " + clubs.size());
             }

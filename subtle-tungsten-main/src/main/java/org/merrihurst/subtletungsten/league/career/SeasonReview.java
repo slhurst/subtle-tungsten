@@ -4,6 +4,8 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
@@ -150,7 +152,9 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         // In id order, so that a tie goes the same way however the map is kept
         Map<Integer, List<CareerRecord.Entry>> season = new TreeMap<>();
         career.squads().records().forEach((id, record) -> {
-            List<CareerRecord.Entry> entries = record.of(career.season());
+            // The men's season's: a woman's figures are her own game's
+            List<CareerRecord.Entry> entries = record.of(career.season()).stream()
+                    .filter(e -> ClubIds.categoryOf(e.clubId()) == Category.MEN).toList();
             if (!entries.isEmpty()) {
                 season.put(id, entries);
             }
