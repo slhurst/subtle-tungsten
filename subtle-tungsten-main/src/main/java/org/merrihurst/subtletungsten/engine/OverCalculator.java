@@ -522,12 +522,12 @@ public class OverCalculator {
         Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping, KeeperStance stance,
                           double arm, int legalBalls, OptionalInt stillNeeded, int bouncersBowled) {
             PlayerMind batter = minds.batting().mind(striker);
-            double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
+            PlayerMind bowling = minds.bowling().mind(bowler);
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
-                    ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
-                    ground, reading(batter, bowler), category, arm,
+                    bowling.bowlingRatingLost(), keeping, batter.pressure(), weather, phase, nonStriker,
+                    Landing.NEUTRAL, field, null, ground, reading(batter, bowler), category, arm,
                     batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE,
-                    bouncersBowled);
+                    bouncersBowled, batter.facing(bowling));
         }
 
         /**

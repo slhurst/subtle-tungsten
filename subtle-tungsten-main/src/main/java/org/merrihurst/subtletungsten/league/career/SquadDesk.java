@@ -43,6 +43,8 @@ public final class SquadDesk {
      */
     private static final double TIRED = 8;
     private static final double VERY_TIRED = 20;
+    /** The confidence, either way, at which a player is called confident or out of touch rather than steady. */
+    private static final double CONFIDENT = 1.0 / 3;
 
     private final ClubRepository repository;
 
@@ -58,9 +60,11 @@ public final class SquadDesk {
      * @param available whether they can play the next fixture: part-timers have jobs, so it's only known once the
      *                  fixture's draw is. Full-timers always can
      * @param weeksOut  how many weeks they're out injured as of the next fixture, or 0
+     * @param confidence how sure of themselves their form has made them, in words (see {@link #confidence(double)})
      */
     public record Row(LeaguePlayer player, Contract contract, Role role, int ability, boolean borrowed, boolean expiring,
-                      int form, String tiredness, InjuryRisk risk, boolean available, int weeksOut) {
+                      int form, String tiredness, InjuryRisk risk, boolean available, int weeksOut,
+                      String confidence) {
 
         public boolean fit() {
             return weeksOut == 0;
@@ -125,7 +129,17 @@ public final class SquadDesk {
         return new Row(player, contract, Role.of(player.player()), PlayerValuation.ability(player.player()), borrowed,
                 !borrowed && contract.expirySeason() <= career.season(), (int) Math.round(condition.form()),
                 tiredness(condition.load()), Injuries.ON.risk(player, condition.load()),
-                contract.fullTime() || free.getOrDefault(player.id(), true), condition.weeksOut(day));
+                contract.fullTime() || free.getOrDefault(player.id(), true), condition.weeksOut(day),
+                confidence(condition.confidence()));
+    }
+
+    /**
+     * @param confidence how sure of themselves a player is from the matches before (see
+     *                   {@link PlayerCondition#confidence()})
+     * @return it in words: a third of the way either way, a run of form a player would notice, is enough to change it
+     */
+    public static String confidence(double confidence) {
+        return confidence >= CONFIDENT ? "Confident" : confidence <= -CONFIDENT ? "Out of touch" : "Steady";
     }
 
     public static String tiredness(double load) {

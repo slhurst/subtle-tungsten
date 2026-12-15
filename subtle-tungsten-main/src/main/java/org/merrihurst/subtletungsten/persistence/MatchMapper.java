@@ -92,16 +92,22 @@ import java.util.stream.Stream;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_FUMBLES},
-     * {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and
-     * {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is refused.
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_CONFIDENCE},
+     * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
+     * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
+     * refused.
      */
-    public static final int FORMAT_VERSION = 20;
+    public static final int FORMAT_VERSION = 21;
+
+    /**
+     * The version before the players' confidence from the matches before was saved, whose matches are read as ones
+     * nobody brings any to, as nobody then did. Its innings and over rows are the same as the current version's.
+     */
+    static final int WITHOUT_CONFIDENCE = 20;
 
     /**
      * The version before fielders misfielded and threw overthrows, whose balls are read as having no fumble, as none
-     * then had. It and every older version have ball rows without the fumble. Its match rows are the current
-     * version's.
+     * then had. It and every older version have ball rows without the fumble.
      */
     static final int WITHOUT_FUMBLES = 19;
 
@@ -185,8 +191,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_FUMBLES -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY, WITHOUT_NERVES, WITHOUT_GROUND ->
+            case WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
+                 WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
@@ -196,7 +202,9 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            boolean old = stored.formatVersion() < FORMAT_VERSION;
+            // Innings and over rows saved in WITHOUT_FUMBLES or earlier lack the fumble, and maybe the retirement, so
+            // they're filled in. Later versions changed only the match row
+            boolean old = stored.formatVersion() <= WITHOUT_FUMBLES;
             InningsRow innings = old ? JSON.treeToValue(filled(JSON.readTree(storedInnings.json()), "partOver"),
                     InningsRow.class) : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
@@ -266,6 +274,9 @@ public final class MatchMapper {
             if (row.get("fitness") instanceof ObjectNode fitness) {
                 fitness.put("knockRisk", 0.0);
             }
+        }
+        if (version <= WITHOUT_CONFIDENCE && row.get("fitness") instanceof ObjectNode fitness) {
+            fitness.putObject("confidence");
         }
         for (String team : List.of("playerTeam", "opposingTeam")) {
             if (row.get(team) instanceof ObjectNode side && side.get("players") instanceof ArrayNode players) {
@@ -370,11 +381,13 @@ public final class MatchMapper {
     }
 
     private static SavedFitness saved(MatchFitness fitness) {
-        return new SavedFitness(fitness.carried(), fitness.overRisk(), fitness.nerves(), fitness.knockRisk());
+        return new SavedFitness(fitness.carried(), fitness.overRisk(), fitness.nerves(), fitness.knockRisk(),
+                fitness.confidence());
     }
 
     private static MatchFitness fitness(SavedFitness saved) {
-        return new MatchFitness(saved.carried(), saved.overRisk(), saved.nerves(), saved.knockRisk());
+        return new MatchFitness(saved.carried(), saved.overRisk(), saved.nerves(), saved.knockRisk(),
+                saved.confidence());
     }
 
     private static SavedWeather saved(MatchWeather weather) {

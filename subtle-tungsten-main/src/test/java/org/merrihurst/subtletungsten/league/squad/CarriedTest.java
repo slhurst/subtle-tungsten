@@ -24,6 +24,23 @@ class CarriedTest {
     private static final LeaguePlayer QUICK = SquadFixtures.quick(2, 70);
     private static final Map<Integer, LeaguePlayer> PLAYERS = Map.of(1, BATTER, 2, QUICK);
 
+    @Test
+    void aRunOfScoresMakesAPlayerConfidentAndARunOfFailuresUnsure() {
+        Map<Integer, PlayerCondition> good = Map.of();
+        Map<Integer, PlayerCondition> bad = Map.of();
+        for (int i = 0; i < 4; i++) {
+            good = AfterFixture.conditions(good, PLAYERS, SquadFixtures.fixture(CompetitionFormat.FOUR_DAY),
+                    SquadFixtures.result(4, SquadFixtures.performance(1, 2, 2, 150, 0, 0, 0)));
+            bad = AfterFixture.conditions(bad, PLAYERS, SquadFixtures.fixture(CompetitionFormat.FOUR_DAY),
+                    SquadFixtures.result(4, SquadFixtures.performance(1, 2, 2, 0, 0, 0, 0)));
+        }
+        assertTrue(good.get(1).confidence() > 0.5, "good " + good.get(1));
+        assertTrue(bad.get(1).confidence() < -0.5, "bad " + bad.get(1));
+        assertEquals(0, new PlayerCondition(0, 0, 0, 0, 0).confidence());
+        assertEquals(1, new PlayerCondition(PlayerCondition.FORM_LIMIT, 0, 0, 0, 0).confidence());
+        assertEquals(-0.4, new PlayerCondition(-6, 0, 0, 0, 0).confidence(), 1e-12);
+    }
+
     private static Map<Integer, PlayerCondition> after(CompetitionFormat format, int runs, int conceded, int wickets) {
         return AfterFixture.conditions(Map.of(), PLAYERS, SquadFixtures.fixture(format),
                 SquadFixtures.result(4, SquadFixtures.performance(1, 2, 2, runs, 0, 0, 0),

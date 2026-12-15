@@ -85,6 +85,8 @@ import java.util.stream.Stream;
  * @param bowlingXi      the side bowling, likewise
  * @param replacement    the user's batter just concussed and who could replace them, or {@code null} unless play is
  *                       waiting for the user to choose
+ * @param confidence     by player name, how sure of themselves the players brought into the match from the ones before
+ *                       (see {@code MatchFitness.confidence}), for the page to describe them; empty outside a career
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -96,7 +98,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
                           ReviewState reviews, PitchMap pitch, FieldControls fieldControls,
                           MatchState.FieldView field, MomentScript.MomentSetting setting,
-                          Team battingXi, Team bowlingXi, MatchState.Replacement replacement) {
+                          Team battingXi, Team bowlingXi, MatchState.Replacement replacement,
+                          Map<String, Double> confidence) {
 
     /**
      * A batter at the crease.
@@ -208,7 +211,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 nextField(innings, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
-                occasion.setting(match), innings.getBattingTeam(), bowlingTeam, replacement);
+                occasion.setting(match), innings.getBattingTeam(), bowlingTeam, replacement,
+                match.fitness().confidence());
     }
 
     private static MatchState.Candidate candidate(Player player) {
@@ -223,7 +227,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
                 commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting,
-                battingXi, bowlingXi, replacement);
+                battingXi, bowlingXi, replacement, confidence);
     }
 
     InningsView withSaveWarning(String warning) {
@@ -231,7 +235,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
                 insight, controls, position, warning, reviews, pitch, fieldControls, field, setting,
-                battingXi, bowlingXi, replacement);
+                battingXi, bowlingXi, replacement, confidence);
     }
 
     /**

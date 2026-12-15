@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -133,6 +134,14 @@ class InningsPageTest {
         assertTrue(keeper.keeper());
         assertEquals("You", keeper.team());
         assertEquals("+0", keeper.form(), "form is signed, as it adds to or takes from the player's ratings");
+    }
+
+    @Test
+    void aCardSaysHowSureOfThemselvesAPlayerIsOnlyIfTheyBroughtAnyConfidence() {
+        Player player = Players.named("JM Anderson").build();
+        assertNull(PlayerCard.of(player, them).confidence(), "nobody brings any outside a career");
+        assertEquals("confident", PlayerCard.of(player, them, Map.of("JM Anderson", 0.6)).confidence());
+        assertEquals("out of touch", PlayerCard.of(player, them, Map.of("JM Anderson", -0.6)).confidence());
     }
 
     @Test

@@ -301,8 +301,9 @@ public class FixtureSimulator {
     }
 
     /**
-     * What the setup's players bring into a match the user plays it as: their carried tiredness, and their chances of
-     * being hurt bowling, or by a ball while batting, if injuries are on, so that it plays as {@link #play} would.
+     * What the setup's players bring into a match the user plays it as: their carried tiredness, their chances of
+     * being hurt bowling, or by a ball while batting, if injuries are on, their nerves and their confidence, so that
+     * it plays as {@link #play} would.
      */
     public static MatchFitness fitnessOf(FixtureSetup setup) {
         Map<String, Double> carried = new HashMap<>();
@@ -317,7 +318,7 @@ public class FixtureSimulator {
                 overRisk.put(player.player().name(), setup.injuries().overRisk(player));
             }
         }
-        return new MatchFitness(carried, overRisk, nerves, setup.injuries().knockRisk());
+        return new MatchFitness(carried, overRisk, nerves, setup.injuries().knockRisk(), confidenceOf(setup));
     }
 
     /**
@@ -347,6 +348,22 @@ public class FixtureSimulator {
             }
         }
         return nerves;
+    }
+
+    /**
+     * @return by player name, how sure of themselves each of the setup's players is who brings any confidence either
+     * way from the matches before. Only the XIs are listed, as for nerves: a reserve who comes on for a concussed
+     * batter comes in cold, with none either way
+     */
+    static Map<String, Double> confidenceOf(FixtureSetup setup) {
+        Map<String, Double> confidence = new HashMap<>();
+        for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
+            Double felt = setup.confidence().get(player.id());
+            if (felt != null && felt != 0) {
+                confidence.put(player.player().name(), felt);
+            }
+        }
+        return confidence;
     }
 
     private static Team teamOf(Match match, FixtureSide side) {
@@ -441,11 +458,14 @@ public class FixtureSimulator {
         private final MatchMinds.Following minds = new MatchMinds.Following();
         /** By player name, how much the occasion weighs on each player who feels it. */
         private final Map<String, Double> nerves;
+        /** By player name, how sure of themselves each player is who brings any confidence from the matches before. */
+        private final Map<String, Double> confidence;
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
             this.type = setup.matchType();
             this.nerves = nervesOf(setup);
+            this.confidence = confidenceOf(setup);
             SplittableRandom formRandom = new SplittableRandom(setup.seed());
             // The side that bats first without a toss has its form drawn second, as in the simulator
             this.away = Form.drawOnto(setup.away().team(), formRandom);
@@ -554,6 +574,7 @@ public class FixtureSimulator {
                     .settingFields(stage)
                     .at(match.ground())
                     .feeling(nerves)
+                    .confident(confidence)
                     .following(minds)
                     .playing(match.category())
                     .knocking(knockRisk)

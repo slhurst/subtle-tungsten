@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.SetUpReader;
 import org.merrihurst.subtletungsten.engine.StrikeFarming;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Farming;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
@@ -43,6 +44,7 @@ public final class PlayerMind {
     private double fatigue;
     private final double groundEdge;
     private final double nerves;
+    private final double confidence;
     private BatterState batterState;
     private Pressure pressure;
 
@@ -81,12 +83,28 @@ public final class PlayerMind {
      */
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
                BatterState batterState, Pressure pressure) {
+        this(player, instruction, fatigue, groundEdge, nerves, 0, batterState, pressure);
+    }
+
+    /**
+     * As {@link #PlayerMind(Player, BattingAggression, double, double, double, BatterState, Pressure)}, for a player
+     * who brings their form from the matches before into this one.
+     *
+     * @param confidence how sure of themselves the player is from those matches, from -1 to 1 (see
+     *                   {@link Confidence}), which they keep through the match. 0 changes nothing
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
+               double confidence, BatterState batterState, Pressure pressure) {
         this.player = Objects.requireNonNull(player, "player");
         this.groundEdge = groundEdge;
         if (nerves < 0) {
             throw new IllegalArgumentException("Nerves can't be negative");
         }
+        if (!(Math.abs(confidence) <= 1)) {
+            throw new IllegalArgumentException("Confidence is from -1 to 1");
+        }
         this.nerves = nerves;
+        this.confidence = confidence;
         settle(instruction, fatigue, batterState, pressure);
     }
 
@@ -180,6 +198,23 @@ public final class PlayerMind {
      */
     public double nerves() {
         return nerves;
+    }
+
+    /**
+     * @return how sure of themselves the player is from the matches before this one (see
+     * {@link #PlayerMind(Player, BattingAggression, double, double, double, double, BatterState, Pressure)})
+     */
+    public double confidence() {
+        return confidence;
+    }
+
+    /**
+     * @return how sure of themselves this player, as the batter, and {@code bowler} are as they face each other
+     */
+    public Confidence facing(PlayerMind bowler) {
+        // Left as the constant in an ordinary match, which the calculator knows to leave alone
+        return confidence == 0 && bowler.confidence == 0 ? Confidence.NONE
+                : new Confidence(confidence, bowler.confidence);
     }
 
     /**

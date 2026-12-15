@@ -539,6 +539,26 @@ class MatchMapperTest {
         assertEquals(match.fitness(), MatchMapper.decode(again).fitness());
     }
 
+    @Test
+    void thePlayersConfidenceIsRead() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        assertEquals(Map.of("Them2", -0.6), match.fitness().confidence());
+        StoredMatch again = MatchMapper.encode("6c1f3e0a-2b7d-4c55-9a1e-0f3d2b8c4e71", null, match, Progress.NOTHING);
+        assertEquals(match.fitness(), MatchMapper.decode(again).fitness());
+    }
+
+    /**
+     * Matches saved before confidence was are still read, as ones nobody brings any to. Don't edit the sample to make
+     * this pass.
+     */
+    @Test
+    void aMatchSavedBeforeConfidenceWasIsOneNobodyBringsAnyTo() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_CONFIDENCE));
+        assertEquals(Map.of(), match.fitness().confidence());
+        assertEquals(Map.of("You1", 0.05), match.fitness().nerves());
+        assertEquals(44, match.playerTeam().players().getFirst().battingAttributes().composure());
+    }
+
     /**
      * Matches saved before nerves were are still read, as ones nobody was nervous about. Don't edit the sample to
      * make this pass.

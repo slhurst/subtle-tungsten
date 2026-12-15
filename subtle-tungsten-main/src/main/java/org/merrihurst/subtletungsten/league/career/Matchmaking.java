@@ -113,6 +113,7 @@ final class Matchmaking {
         FixtureSide awaySide = side(fixture.awayClubId(), away, form);
         int day = SeasonDays.start(fixture);
         Map<Integer, Double> tiredness = new HashMap<>();
+        Map<Integer, Double> confidence = new HashMap<>();
         for (LeaguePlayer player : java.util.stream.Stream.concat(homeSide.xi().stream(), awaySide.xi().stream())
                 .toList()) {
             PlayerCondition condition = conditions.getOrDefault(player.id(), new PlayerCondition(0, 0, 0, 0, 0))
@@ -120,12 +121,15 @@ final class Matchmaking {
             if (condition.load() > 0) {
                 tiredness.put(player.id(), condition.load());
             }
+            if (condition.confidence() != 0) {
+                confidence.put(player.id(), condition.confidence());
+            }
         }
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
                 .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture))
-                .withNerves(nerves(fixture, homeSide, awaySide));
+                .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence);
     }
 
     /**

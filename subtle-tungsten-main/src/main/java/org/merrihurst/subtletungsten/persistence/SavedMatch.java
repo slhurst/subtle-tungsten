@@ -160,16 +160,18 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * What the players brought into the match, as {@code MatchFitness}: by player name, their carried tiredness,
-     * their chance per over of being hurt bowling and their nerves, and the match's chance of a knock.
+     * their chance per over of being hurt bowling, their nerves and their confidence, and the match's chance of a
+     * knock.
      */
     public record SavedFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
-                               double knockRisk) {
-        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of(), Map.of(), 0);
+                               double knockRisk, Map<String, Double> confidence) {
+        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of(), Map.of(), 0, Map.of());
 
         public SavedFitness {
             carried = Map.copyOf(Objects.requireNonNull(carried, "carried"));
             overRisk = Map.copyOf(Objects.requireNonNull(overRisk, "overRisk"));
             nerves = Map.copyOf(Objects.requireNonNull(nerves, "nerves"));
+            confidence = Map.copyOf(Objects.requireNonNull(confidence, "confidence"));
         }
     }
 

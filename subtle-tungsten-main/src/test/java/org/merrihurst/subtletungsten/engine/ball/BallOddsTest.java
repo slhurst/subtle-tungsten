@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BallOddsTest {
@@ -846,5 +847,55 @@ class BallOddsTest {
     @Test
     void aBatterFarmsTheStrikeOnceSetAsTheOddsCountIt() {
         assertEquals(BallOdds.BALLS_TO_GET_SET, StrikeFarming.SET_BALLS);
+    }
+
+    @Test
+    void noConfidenceEitherWayLeavesTheApproachAsItWas() {
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        assertSame(attack, BallOdds.of(MatchType.TEST).withConfidence(attack, Confidence.NONE, BatterState.NEW));
+    }
+
+    @Test
+    void aBatterInFormStartsMoreSurelyAndOneOutOfItLessSo() {
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        BallOdds.Approach usual = BallOdds.Approach.NEUTRAL;
+        BallOdds.Approach inForm = odds.withConfidence(usual, new Confidence(1, 0), BatterState.NEW);
+        assertEquals(1 - BallOdds.CONFIDENT_START, inForm.wicketFactor(), 1e-12);
+        assertEquals(1 + BallOdds.CONFIDENT_SCORING, inForm.scoringFactor(), 1e-12);
+        BallOdds.Approach outOfForm = odds.withConfidence(usual, new Confidence(-0.5, 0), BatterState.NEW);
+        assertEquals(1 + BallOdds.CONFIDENT_START / 2, outOfForm.wicketFactor(), 1e-12);
+        assertEquals(1 - BallOdds.CONFIDENT_SCORING / 2, outOfForm.scoringFactor(), 1e-12);
+    }
+
+    @Test
+    void aBattersConfidenceCountsOnlyUntilTheyAreSet() {
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        BallOdds.Approach set = odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(-1, 0),
+                BatterState.faced(BallOdds.BALLS_TO_GET_SET));
+        assertEquals(1, set.wicketFactor(), 1e-12);
+        assertEquals(1, set.scoringFactor(), 1e-12);
+        BallOdds.Approach halfway = odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(-1, 0),
+                BatterState.faced(BallOdds.BALLS_TO_GET_SET / 2));
+        assertEquals(1 + BallOdds.CONFIDENT_START / 4, halfway.wicketFactor(), 1e-12);
+    }
+
+    @Test
+    void aBowlerAmongTheWicketsTakesMoreOnEveryBall() {
+        BallOdds odds = BallOdds.of(MatchType.TEST);
+        BatterState set = BatterState.faced(BallOdds.BALLS_TO_GET_SET);
+        assertEquals(1 + BallOdds.CONFIDENT_BOWLING,
+                odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(0, 1), set).wicketFactor(), 1e-12);
+        assertEquals(1 - BallOdds.CONFIDENT_BOWLING,
+                odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(0.5, -1), set).wicketFactor(), 1e-12);
+    }
+
+    @Test
+    void confidenceIsFromMinusOneToOne() {
+        assertThrows(IllegalArgumentException.class, () -> new Confidence(1.5, 0));
+        assertThrows(IllegalArgumentException.class, () -> new Confidence(0, -1.1));
+        assertThrows(IllegalArgumentException.class, () -> new Confidence(Double.NaN, 0));
+        assertTrue(new Confidence(0, 0).none());
+        assertFalse(new Confidence(0, 0.1).none());
+        assertFalse(new Confidence(-0.1, 0).none());
     }
 }
