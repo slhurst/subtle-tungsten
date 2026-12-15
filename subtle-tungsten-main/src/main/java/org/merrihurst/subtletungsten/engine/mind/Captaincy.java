@@ -167,7 +167,8 @@ public final class Captaincy {
 
     /**
      * @return a number for where the innings has got to, which differs from one over to the next and with each ball
-     * of an over in progress, for {@link #lapses} to be seeded with
+     * of an over in progress, for {@link #lapses} to be seeded with. It's coarse on purpose: who's batting and
+     * bowling don't come into it, as a call is the captain's, not theirs
      *
      * @param current the over about to be bowled or in progress, which the innings needn't know of yet, or
      *                {@code null} for the innings' own

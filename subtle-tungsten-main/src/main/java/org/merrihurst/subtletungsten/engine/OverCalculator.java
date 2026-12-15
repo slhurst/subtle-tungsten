@@ -384,6 +384,15 @@ public class OverCalculator {
     }
 
     /**
+     * @return whether the ball's batter is the captain of a side batting at its own ground, whom the umpire is a little
+     * slower to give out (see {@code FallibleUmpiring}). Never in a side with no captain, so outside a career the
+     * umpire leans towards nobody
+     */
+    static boolean homeCaptain(InTheField inTheField, Team batting, BallResult ball) {
+        return inTheField.homeBatting() && batting.captain() != null && batting.captain().equals(ball.batter());
+    }
+
+    /**
      * What an over is bowled under, apart from how far it has got.
      *
      * @param matchType   sets the odds of each ball
@@ -416,15 +425,6 @@ public class OverCalculator {
      *                    and whether the umpire leans towards the batting side's captain. It's the same for the whole
      *                    over, as the breaks that rest the fielders only come between overs
      */
-    /**
-     * @return whether the ball's batter is the captain of a side batting at its own ground, whom the umpire is a little
-     * slower to give out (see {@code FallibleUmpiring}). Never in a side with no captain, so outside a career the
-     * umpire leans towards nobody
-     */
-    static boolean homeCaptain(InTheField inTheField, Team batting, BallResult ball) {
-        return inTheField.homeBatting() && batting.captain() != null && batting.captain().equals(ball.batter());
-    }
-
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,

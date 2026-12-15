@@ -95,7 +95,8 @@ public class RulebookCaptain implements Captain {
 
     /**
      * @return how a captain who misjudges the situation tells the batters to play: normally when they should attack
-     * or defend, and when they should play normally, one or the other, by the overs bowled
+     * or defend, and when they should play normally, one or the other, by the overs bowled. Which way is a stand-in
+     * for chance that draws nothing, so the same situation is always misjudged the same way
      */
     private static BattingAggression misjudged(BattingAggression approach, Innings innings) {
         if (approach != BattingAggression.NEUTRAL) {
