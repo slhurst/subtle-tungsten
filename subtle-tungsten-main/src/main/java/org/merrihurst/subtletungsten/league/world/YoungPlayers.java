@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.world;
 
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.springframework.stereotype.Component;
@@ -41,7 +42,15 @@ public final class YoungPlayers {
      * @param nextId  gives the id for each new player
      */
     public YoungPlayerGenerator forCareer(IntFunction<Origin> origins, Set<String> taken, IntSupplier nextId) {
-        return (prospect, random) -> youngPlayer(origins.apply(prospect.clubId()), prospect, taken,
+        return forCareer(origins, Category.MEN, taken, nextId);
+    }
+
+    /**
+     * As {@link #forCareer(IntFunction, Set, IntSupplier)}, for the category's game.
+     */
+    public YoungPlayerGenerator forCareer(IntFunction<Origin> origins, Category category, Set<String> taken,
+                                          IntSupplier nextId) {
+        return (prospect, random) -> youngPlayer(origins.apply(prospect.clubId()), prospect, category, taken,
                 nextId.getAsInt(), random);
     }
 
@@ -53,23 +62,31 @@ public final class YoungPlayers {
      */
     public LeaguePlayer stopgap(Origin origin, boolean keeper, int ability, Set<String> taken, int id,
                                 RandomGenerator random) {
+        return stopgap(origin, Category.MEN, keeper, ability, taken, id, random);
+    }
+
+    /**
+     * As {@link #stopgap(Origin, boolean, int, Set, int, RandomGenerator)}, for the category's game.
+     */
+    public LeaguePlayer stopgap(Origin origin, Category category, boolean keeper, int ability, Set<String> taken,
+                                int id, RandomGenerator random) {
         PlayerRole role = keeper ? PlayerRole.WICKETKEEPER : PlayerGenerator.randomRole(random);
         int age = Draws.between(STOPGAP_YOUNGEST, STOPGAP_OLDEST, random);
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, Nationality.home(origin.welsh()),
-                origin.region(), age, PlayerGenerator.strengthFor(ability, age)), taken, random);
+                origin.region(), age, PlayerGenerator.strengthFor(ability, age)), category, taken, random);
         return new LeaguePlayer(made.id(), made.player(), made.age(), made.nationality(), made.overseas(),
-                PlayerGenerator.ability(made.player()));
+                PlayerGenerator.ability(made.player()), category);
     }
 
-    private LeaguePlayer youngPlayer(Origin origin, YoungPlayerGenerator.Prospect prospect, Set<String> taken,
-                                     int id, RandomGenerator random) {
+    private LeaguePlayer youngPlayer(Origin origin, YoungPlayerGenerator.Prospect prospect, Category category,
+                                     Set<String> taken, int id, RandomGenerator random) {
         PlayerRole role = PlayerGenerator.randomRole(random);
         Nationality nationality = Nationality.home(origin.welsh());
         int strength = PlayerGenerator.strengthFor(prospect.ability(), prospect.age());
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, nationality, origin.region(), prospect.age(),
-                strength), taken, random);
+                strength), category, taken, random);
         int ability = PlayerGenerator.ability(made.player());
         return new LeaguePlayer(made.id(), made.player(), made.age(), made.nationality(), made.overseas(),
-                Math.max(ability, prospect.potential()));
+                Math.max(ability, prospect.potential()), category);
     }
 }

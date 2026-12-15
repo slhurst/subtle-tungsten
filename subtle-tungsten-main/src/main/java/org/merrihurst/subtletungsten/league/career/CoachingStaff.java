@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Coach;
 import org.merrihurst.subtletungsten.model.league.CoachContract;
 import org.merrihurst.subtletungsten.model.league.CoachRole;
@@ -127,6 +128,16 @@ public final class CoachingStaff {
      * with no coaches isn't listed, and counts as {@link Coaching#STANDARD}
      */
     public static Map<Integer, Coaching> coaching(Career career) {
+        return coaching(career, career.competition().divisions());
+    }
+
+    /**
+     * As {@link #coaching(Career)}, for the given sides: a women's side is coached by its club's coaches, judged
+     * against the women's division it plays in, and a side whose club has no coaches isn't in it.
+     *
+     * @param sides the division each side plays in, by club or side id
+     */
+    static Map<Integer, Coaching> coaching(Career career, Map<Integer, Division> sides) {
         Map<Integer, Coach> byId = new HashMap<>();
         career.coaches().people().forEach(c -> byId.put(c.id(), c));
         Map<Integer, Map<CoachRole, Integer>> skills = new HashMap<>();
@@ -136,10 +147,10 @@ public final class CoachingStaff {
                     .put(coach.role(), coach.skill());
         }
         Map<Integer, Coaching> coaching = new HashMap<>();
-        skills.forEach((club, bySkill) -> {
-            Division division = career.competition().divisions().get(club);
-            if (division != null) {
-                coaching.put(club, Coaching.of(bySkill, division));
+        sides.forEach((side, division) -> {
+            Map<CoachRole, Integer> bySkill = skills.get(ClubIds.clubOf(side));
+            if (bySkill != null) {
+                coaching.put(side, Coaching.of(bySkill, division));
             }
         });
         return coaching;
