@@ -57,19 +57,21 @@ their finer ratings at their headline, as now.
 
 `composure` is a batter's temperament: how much the pressure of a match tells on them. It scales the parts of the
 wicket chance that pressure adds: the dot balls beyond the format's usual run and a big occasion's nerves
-(`BallOdds.underPressure`), and the extra risk in the nineties (`BallOdds.whenFaced`). A batter `COMPOSURE_POINTS`
-above their overall rating feels none of it, and as far below feels it twice over; the settled partnership's relief
-and the neutral factor are left alone, so a composed batter isn't simply a better one.
+(`BallOdds.underPressure`), and the extra risk in the nineties (`BallOdds.whenFaced`). Each is multiplied by
+`clamp(1 - gap / COMPOSURE_POINTS, 0, 2)`: linear in the gap, so a batter `COMPOSURE_POINTS` above their overall
+rating feels none of it, and as far below feels it twice over. The settled partnership's relief and the neutral factor
+are left alone, so a composed batter isn't simply a better one.
 
-It builds on `Temperament`, rather than duplicating it. `Temperament.susceptibility` is half a player's nature,
-derived from their id, and half their age. A rated batter's composure is derived from that same nature, so the player
+It builds on `Temperament`, rather than duplicating it. `Temperament.susceptibility` is half a player's nature, a
+number uniform on [0, 1) derived from their id, and half their age. A rated batter's composure is derived from that
+same nature alone (not their age), so the player
 who feels a derby is the one who feels a run of dot balls. `Temperament` keeps deriving its nature as now, so derby
 nerves don't change.
 
 ### Stamina
 
-`stamina` scales the tiredness a bowler builds in a spell (`Workload`): `STAMINA_POINTS` above their overall rating
-and they tire half as fast, as far below and half as fast again. Recovery is left alone. `Workload.Following`, which
+`stamina` scales the tiredness a bowler builds in a spell (`Workload`) by `clamp(1 - gap / STAMINA_POINTS, 0.5,
+1.5)`: `STAMINA_POINTS` above their overall rating and they tire half as fast, as far below and half as fast again. Recovery is left alone. `Workload.Following`, which
 the simulators use, must give exactly what `Workload.of` gives, as now.
 
 ### Death
@@ -98,9 +100,13 @@ whose throwing all equals its speed. The attribute-based calculator takes it off
 attributes, from a `SplittableRandom` seeded by their id and a salt of its own.
 
 - Composure: the overall rating plus `(1 - 2 * nature) * COMPOSURE_SPREAD`, rounded, where `nature` is
-  `Temperament`'s; that is, uniform within the spread.
+  `Temperament`'s, uniform on [0, 1); so the gap is uniform within the spread.
 - Stamina, death, close catching and throwing: the headline plus a Gaussian gap, rounded, each with its own spread.
-- Every rating is clamped to 1–99 like the world's others.
+- Every rating is clamped to 0–100, the range `Development` keeps ratings in.
+
+A player is derived once: when generated, or when an old save is loaded, from the ratings saved then. They aren't
+derived again, so whether a player counts as rated is only decided at that moment. The finer attributes are saved from
+then on.
 
 `PlayerGenerator.generate` passes every player it makes through it, which covers a squad's players, youth intakes,
 academies and free agents. Women are derived exactly as men are, since their ratings are measured against their own
@@ -114,14 +120,18 @@ them; the determinism and calibration tests use their own unrated teams, so neit
 
 `Development.winter` moves each new attribute with its headline's change, as it moves the existing traits, so a gap
 lasts a career: composure and close catching with batting and fielding, stamina and death with bowling, throwing with
-speed (only ever down, as an arm goes with age). A coach's growth (#312) reaches them through their headline's change,
+speed (only ever down, as an arm goes with age). Each moves by exactly its headline's change, so the gap stays as it
+was drawn, bounded by its spread, until a rating reaches 0 or 100 and is clamped; and a player's other traits move
+together in the same way, so whether they'd count as rated doesn't drift either. A coach's growth (#312) reaches them through their headline's change,
 and an academy's youngsters (#318) come from `PlayerGenerator`.
 
 ## Saves
 
 - **Careers.** `CareerMapper` gets format 8, with a step in `decode` that finds each player in the JSON and fills in
   their finer attributes from `FinerAttributes`, from their id and their saved ratings. A fixture of a version 7 save
-  checks it. Nothing is drawn from any of the career's generators.
+  checks it. Nothing is drawn from any of the career's generators. Unlike a match in progress, an old career's
+  players do get finer attributes of their own, so once the engine stages land an old career plays with them, just
+  as a newly founded one does.
 - **Matches.** `MatchMapper` gets format 18. A match saved before reads its players with their finer attributes at
   their headlines, as nobody then had any, so a match in progress plays on as it would have.
 - **The static database** is regenerated by every build, so its columns need no step.
@@ -133,8 +143,8 @@ and an academy's youngsters (#318) come from `PlayerGenerator`.
   on before `Workload` makes them the worse choice, with no rule of its own.
 - **The field.** `FieldPlacement` puts the best close catchers close in (above).
 - **Selection.** `SquadSelector` weighs a bowler's death rating into their score for a T20 and a 50-over match, and
-  their stamina for a four-day one, as it weighs a batter's aggression and defence. The other agent's market work
-  (`PlayerValuation`, the computer clubs' spending) is left alone: a player's value stays their headline ability.
+  their stamina for a four-day one, as it weighs a batter's aggression and defence. The market's valuation
+  (`PlayerValuation`) and the computer clubs' spending (`league.finance`, being reworked in #351) are left alone: a player's value stays their headline ability.
 - **Pages.** The player card shows the new ratings beside the old, and the market's search can filter on them.
 
 ## Calibration
@@ -158,7 +168,10 @@ Each is one pull request that builds green on its own.
 1. **This plan.**
 2. **The attributes, saved and generated, with no effect on play.** The five components and constructors that default
    them to their headlines; the nullable columns and `TeamRepository`; `FinerAttributes` and `PlayerGenerator`;
-   `Development`; the career and match format steps with old-save fixtures; the player card.
+   `Development`; the career and match format steps with old-save fixtures; the player card. It has no effect on
+   play only because nothing reads the attributes yet. Its tests: that `FinerAttributes` gives a player the same
+   whatever order players are made in and however often it's asked, that the gaps average out at nothing, that the
+   old constructors give each at its headline, and that saves of the previous formats read as described.
 3. **Batting and bowling in the engine.** Composure in `BallOdds`, death in the attribute-based calculator, stamina in
    `Workload`; the static squads rated for them; `BowlerStrengths` and `SquadSelector`. Calibration and economy runs.
 4. **Fielding in the engine.** Close catching in `Fielding` and `FieldPlacement`, the side's arm on `Conditions` and
