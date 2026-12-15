@@ -35,12 +35,12 @@ public final class RainRule {
             new double[]{208.6, 208.5, 176.1, 139.5, 109.2, 83.5, 59.8, 40.1, 26.9, 15.0},
             new double[]{0.0582, 0.0513, 0.0594, 0.0750, 0.0944, 0.1164, 0.1608, 0.2277, 0.3033, 0.4403});
 
-    private static final RainRule WOMENS_FIFTY_OVER = new RainRule(50, 183,
-            new double[]{216.0, 200.4, 171.6, 144.1, 115.8, 88.5, 69.7, 47.2, 32.4, 16.3},
-            new double[]{0.0418, 0.0396, 0.0454, 0.0523, 0.0651, 0.0777, 0.0908, 0.1342, 0.1508, 0.2818});
-    private static final RainRule WOMENS_TWENTY_OVER = new RainRule(20, 109,
-            new double[]{142.9, 142.9, 117.4, 95.5, 78.5, 58.9, 45.4, 34.6, 22.0, 11.2},
-            new double[]{0.0738, 0.0653, 0.0795, 0.0970, 0.1118, 0.1409, 0.1681, 0.2038, 0.2960, 0.5378});
+    private static final RainRule WOMENS_FIFTY_OVER = new RainRule(50, 205,
+            new double[]{273.9, 238.8, 207.1, 165.4, 135.6, 100.4, 80.9, 53.8, 39.9, 20.6},
+            new double[]{0.0295, 0.0337, 0.0377, 0.0472, 0.0563, 0.0717, 0.0806, 0.1135, 0.1241, 0.1740});
+    private static final RainRule WOMENS_TWENTY_OVER = new RainRule(20, 118,
+            new double[]{166.4, 166.0, 139.5, 112.2, 89.4, 66.0, 53.9, 35.0, 24.5, 12.7},
+            new double[]{0.0640, 0.0573, 0.0659, 0.0819, 0.0993, 0.1294, 0.1425, 0.2129, 0.2881, 0.4565});
 
     private final int overs;
     private final double averageScore;

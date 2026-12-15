@@ -24,6 +24,10 @@ import java.util.concurrent.ExecutionException;
 @Import({InningsSimulator.class, TeamRepository.class, PlayerRepository.class})
 @EnableAutoConfiguration
 public class InningsSimulatorRunner {
+    /** The static squads the women's report bowls and bats with, which {@code WomensCalibrationTest} plays too. */
+    static final String BOWLING_SQUAD = "sa2016";
+    static final String BATTING_SQUAD = "eng2016";
+
     public static void main(String[] args) throws ExecutionException, InterruptedException {
         ConfigurableApplicationContext context = SpringApplication.run(InningsSimulatorRunner.class, args);
         InningsSimulator bean = context.getBean(InningsSimulator.class);
@@ -46,8 +50,8 @@ public class InningsSimulatorRunner {
      */
     private static void women(InningsSimulator bean, TeamRepository teams)
             throws ExecutionException, InterruptedException {
-        Team bowling = WomensSides.of(teams.getTeamByName("sa2016"));
-        Team batting = WomensSides.of(teams.getTeamByName("eng2016"));
+        Team bowling = WomensSides.of(teams.getTeamByName(BOWLING_SQUAD));
+        Team batting = WomensSides.of(teams.getTeamByName(BATTING_SQUAD));
         for (MatchType matchType : MatchType.values()) {
             output(bean.massAnalysis(1000, matchType, bowling, batting, Category.WOMEN));
             System.out.println("Now in detail, with every ball landed:");

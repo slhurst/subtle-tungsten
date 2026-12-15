@@ -170,7 +170,8 @@ and an academy's youngsters come from `PlayerGenerator`.
 ## Calibration
 
 The determinism test and the men's and women's calibration tests play unrated teams, so the stages must leave them
-alone; that they do is the check that the neutral path is exact. What the attributes do to cricket is checked where
+alone; that they do is the check that the neutral path is exact. (Since the stages, the women's calibration test holds
+its targets on the rated static squads, as the report does, and only its moments test still plays the unrated XIs.) What the attributes do to cricket is checked where
 they're rated:
 
 - `InningsSimulatorRunner`'s calibration report, for the men and with `--women`, once the static squads are rated.
@@ -203,7 +204,8 @@ Each is one pull request that builds green on its own.
 Stages 2 to 4 are done: the attributes are generated, saved and shown, and all five play. Rating the static squads for
 composure, stamina and death bowling moved the men's calibration report by at most 1.5% on any format's runs per
 innings or balls per wicket, and rating them for close catching and throwing by at most 1.3% more, all within range;
-the women's moved by as little (its 50-over and T20 misses were there before). `RainRuleCalibrationTest` still passes
+the women's moved by as little (its 50-over and T20 misses were there before, and were retuned since: see
+`docs/womens-cricket.md`, "What the engine plays"). `RainRuleCalibrationTest` still passes
 without refitting. With 8 careers of 20 seasons, `EconomyRunner` passes every check before and after each stage.
 
 Stage 5 is done too: the market's search can be put in order of any of the five. The plan is complete.

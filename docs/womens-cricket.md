@@ -266,6 +266,44 @@ fewer runs. The targets take in both the domestic and the international figure; 
 domestic one (open question 6, answered with the plan's default). Extras go a point above the domestic 8.6% for the
 limited-overs formats, as a landed ball's wides follow where it pitched rather than the format's rate.
 
+The figures were counted again in December 2026, with the matches played since, and the targets stand: women's ODIs
+between full members made 238.5 in a first innings at 4.96 an over, 35.1 balls a wicket, 44.1% in boundaries and 1.58
+sixes an innings; women's T20Is 143.0, 7.10, 19.3, 50.3% and 1.82; the RHF Trophy 228.6, 4.74, 33.3, 41.2% and 0.91,
+with 8.5% extras; and the CE Cup 138.4, 7.03, 17.3, 47.7% and 1.32, with 6.4% extras.
+
+### What the engine plays
+
+`InningsSimulatorRunner --women` plays 1,000 innings of each format between the static squads with their finer ratings
+(composure, stamina, death bowling, close catching and throwing, as #354 to #357 gave them), bowling at women's
+speeds, first with odds alone and then in detail, with every ball landed. `WomensCalibrationTest` holds 300 of each to
+the same targets on the same sides. The 50-over and T20 tables were first tuned on the determinism test's unrated XIs,
+which score about a tenth more and last a tenth longer, so on the squads both formats were short of runs and bowled
+out too soon. The retune lengthened the 50-over wicket odds from 1 in 29 to 1 in 32 and the T20's from 1 in 16 to 1
+in 17, had a scoring shot come once in 2.3 balls rather than 2.4 in 50-over cricket and once in 1.93 rather than 2.05
+in a T20, and moved a little of the T20 mix from caught to bowled. The four-day table was in range and is unchanged.
+
+| Measure | 50 overs before | after | in detail before | after | T20 before | after | in detail before | after |
+|---|---|---|---|---|---|---|---|---|
+| Runs per innings | **204.4** | 230.5 | **204.8** | 228.0 | 125.1 | 135.7 | **124.6** | 137.9 |
+| Balls per wicket | 31.0 | 35.1 | **30.2** | 34.0 | 16.6 | 17.9 | **15.9** | 17.5 |
+| Runs in boundaries % | 40.4 | 40.9 | 39.3 | 40.0 | 51.1 | 51.0 | 49.8 | 50.7 |
+| Extras % | 8.3 | 7.7 | 8.5 | 7.7 | 7.5 | 7.0 | 8.6 | 7.8 |
+| Caught % | 52.9 | 52.7 | 50.2 | 50.3 | 57.1 | 56.5 | 54.5 | 53.1 |
+| Bowled % | 22.9 | 22.0 | 24.7 | 24.1 | 22.1 | 22.9 | 23.4 | 25.5 |
+| LBW % | 12.3 | 12.6 | 13.8 | 13.9 | 7.9 | 8.1 | 9.3 | 8.4 |
+| Sixes per innings | 1.0 | 1.2 | 1.0 | 1.1 | 1.6 | 1.7 | 1.5 | 1.8 |
+
+Figures in bold were outside their targets. Over 1,000 whole matches, the second innings' runs a wicket against the
+first's went from 0.92 to 0.90 in 50-over cricket and from 0.91 to 0.88 in a T20 (target 0.88 to 1.08), and spinners'
+share of the wickets from 23.7% to 25.2% and from 20.8% to 20.7% (target 20% to 35%). The men's tables are untouched:
+`InningsSimulatorDeterminismTest`, the men's report and `FixtureBenchmark`'s checksums are as they were.
+
+The women's `RainRule` constants were refitted to it, as `RainRuleCalibrationTest`'s generated sides (of a county's
+strength rather than the squads') now average 205 in a 50-over first innings, against 183, and 118 in a T20, against
+109. Nothing else that the women's money reads depends on how many runs are scored: gates, prizes and central money
+follow standing and results, and a change that lifts every side's scoring alike barely moves who wins. So the economy
+wasn't run again for it.
+
 Other differences the engine needs:
 
 - **Pace.** Women's seamers bowl about 15 to 20 mph slower than men's: the quickest about 72 to 78 mph, a typical
