@@ -73,9 +73,8 @@
                 {{#stints}}
                 <div class="mb-3">
                     <strong>{{club}}</strong> <span class="text-body-secondary">from {{from}} to {{to}}: {{ending}}</span>
-                    <ul class="mb-0">
-                        {{#seasons}}<li>{{season}}: {{result}}{{#target}} <span class="text-body-secondary">({{target}})</span>{{/target}}</li>{{/seasons}}
-                    </ul>
+                    {{! A stint begun this season has no seasons yet, and an empty list would leave a gap }}
+                    {{#seasons}}{{#-first}}<ul class="mb-0">{{/-first}}<li>{{season}}: {{result}}{{#target}} <span class="text-body-secondary">({{target}})</span>{{/target}}</li>{{#-last}}</ul>{{/-last}}{{/seasons}}
                 </div>
                 {{/stints}}
             </div>

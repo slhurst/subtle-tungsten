@@ -267,13 +267,25 @@ There are no JavaScript tests (CLAUDE.md), so:
   needs the client cookie, which a headless Firefox profile can be given.
 - `MatchFlowIntegrationTest` covers the match screen's flow end to end and must still pass after 8.1 and 8.2.
 
-## Open questions
+## Decisions
 
-1. **Grouping the navigation.** Are the five groups in 2.1 the right ones, and is a second row of tabs acceptable, or
-   should the career have a sidebar on wide screens instead?
-2. **How much on the hub?** 3.1 and 3.2 make the hub a dashboard. Does the user prefer it short, with the detail a
-   click away?
-3. **Charts.** 5.4 adds the first chart to the career's pages. Should the career have more (a league position by week,
-   a player's form), and drawn server-side as SVG, or with a small library?
-4. **Phones.** Is the career meant to be played on a phone, or is the phone layout only meant not to break? The
-   answer decides whether 6.1 and 6.5 are worth an L-sized rework of the wide tables into cards.
+The user answered the plan's open questions before the work began:
+
+1. **Grouping the navigation.** The five groups of 2.1, with a second row of tabs for the active group's pages, and
+   no sidebar. Pages added to the career since the survey join whichever group fits them when D is done.
+2. **The hub** becomes a dashboard (3.1, 3.2).
+3. **Charts.** The career gets charts, drawn on the server as inline SVG, as nothing else in the app needs a charting
+   library and a page with scripts off still shows them. The balance forecast (5.4) is the first; a league position by
+   week is the obvious second.
+4. **Phones.** The career isn't meant to be played on a phone for now, so the phone layout only has to not break
+   badly. 6.1's sticky columns and shortened contracts, and 6.4's larger hit targets, are deferred; 6.2 and 6.3 stay,
+   as they're cheap and stop the header and the menu from breaking.
+
+## The rendering guard
+
+`CareerPagesRenderTest` founds a career, plays its first week, and renders every page in the career's menu and the
+money pages' tabs, and one of each page they link to (a player, a market player, a club and a scorecard). Each must
+have a heading, mark itself in the menu, and have no element that's never meant to be empty (a heading, a list, a
+table body, a link) with nothing in it, nor a gap in its writing where a blank key would leave one ("( )", "for .").
+It found the cup's and the clubs' pages without a heading, the sponsors' heading only when there were offers, and a
+manager's past job with an empty list of seasons.
