@@ -116,7 +116,7 @@ public class CareerStaffController {
                              HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> coaches.hire(clientId, id, wage, seasons));
-        return new ModelAndView("redirect:/career/staff");
+        return new ModelAndView(CareerNotices.Done.COACH.redirect("/career/staff"));
     }
 
     private static String field(StaffService.Kind kind) {
@@ -130,6 +130,6 @@ public class CareerStaffController {
                             HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> staff.set(clientId, new StaffBudget(coaching, medical, youth, groundStaff)));
-        return new ModelAndView("redirect:/career/staff");
+        return new ModelAndView(CareerNotices.Done.STAFF.redirect("/career/staff"));
     }
 }

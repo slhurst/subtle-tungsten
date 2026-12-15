@@ -300,3 +300,10 @@ manager's past job with an empty list of seasons.
   groundsperson's seasons select is wide enough for "3 seasons". The contrast check (7.3) found every pair in AA
   already: secondary text on the cream page is 6.4:1, the scoreboard's 75% labels on the green 5.1:1, the dark
   theme's links on a card 7.7:1, so no colour changed for it.
+- **C.** Buttons that start something slow (Play it, Have it simulated, Give it up, Continue, Accept, Start) say what's
+  happening and are disabled until the next page comes, through a `data-busy` attribute that `static/busy.js` reads;
+  going back to the page restores them. The hub's unsaved warning is the shared partial. The money pages say what a
+  change did (`?done=`, from `CareerNotices`) instead of redirecting silently. The scoreboard leaves out a run rate
+  before a ball has been bowled and a required rate when nobody is chasing: the blank required rate was an empty
+  string, which Mustache treats as present. A match page that hasn't connected within a second says so, and offers a
+  reload after eight.

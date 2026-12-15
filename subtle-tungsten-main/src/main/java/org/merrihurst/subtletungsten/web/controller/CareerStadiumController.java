@@ -180,7 +180,7 @@ public class CareerStadiumController {
             }
         }
         CareerMoney.change(() -> groundstaff.askStanding(clientId, asked));
-        return new ModelAndView("redirect:/career/stadium");
+        return new ModelAndView(CareerNotices.Done.PITCHES.redirect("/career/stadium"));
     }
 
     private static String specialism(Groundsperson person) {
@@ -212,7 +212,7 @@ public class CareerStadiumController {
                              HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> groundstaff.hire(clientId, id, wage, seasons));
-        return new ModelAndView("redirect:/career/stadium");
+        return new ModelAndView(CareerNotices.Done.GROUNDSPERSON.redirect("/career/stadium"));
     }
 
     @PostMapping("/career/stadium/build")
@@ -226,6 +226,6 @@ public class CareerStadiumController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such way to pay: " + funding);
         }
         CareerMoney.change(() -> stadium.build(clientId, project, how));
-        return new ModelAndView("redirect:/career/stadium");
+        return new ModelAndView(CareerNotices.Done.BUILDING.redirect("/career/stadium"));
     }
 }

@@ -131,7 +131,7 @@ public class CareerSponsorsController {
                                HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> sponsors.accept(clientId, offer));
-        return new ModelAndView("redirect:/career/sponsors");
+        return new ModelAndView(CareerNotices.Done.SPONSOR_SIGNED.redirect("/career/sponsors"));
     }
 
     @PostMapping("/career/sponsors/decline")
@@ -139,7 +139,7 @@ public class CareerSponsorsController {
                                 HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> sponsors.decline(clientId, offer));
-        return new ModelAndView("redirect:/career/sponsors");
+        return new ModelAndView(CareerNotices.Done.SPONSOR_DECLINED.redirect("/career/sponsors"));
     }
 
     @PostMapping("/career/sponsors/negotiate")
@@ -147,6 +147,6 @@ public class CareerSponsorsController {
                                   HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> sponsors.negotiate(clientId, offer));
-        return new ModelAndView("redirect:/career/sponsors");
+        return new ModelAndView(CareerNotices.Done.SPONSOR_ASKED.redirect("/career/sponsors"));
     }
 }

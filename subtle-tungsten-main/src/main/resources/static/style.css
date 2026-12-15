@@ -245,6 +245,11 @@ body {
     opacity: .75;
 }
 
+/* The required rate follows the run rate after a dot, which goes when there's no run rate before it */
+#rpo.hidden + #requiredRpo .rpo-sep {
+    display: none;
+}
+
 .scoreboard .score {
     font-size: 3.5rem;
     font-weight: 700;

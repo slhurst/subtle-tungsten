@@ -220,6 +220,9 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> innings = alice.post("/startInnings", "matchId=1&bowlingTeamId=1&battingTeamId=2");
         assertEquals(200, innings.statusCode());
         assertTrue(innings.body().contains("data-match-id=\"1\""));
+        assertTrue(innings.body().contains("<span id=\"rpo\" class=\"hidden\">")
+                && innings.body().contains("<span id=\"requiredRpo\" class=\"hidden\">"),
+                "a first innings has no rate before a ball, and nothing required");
         List<String> bowlers = bowlerNames(innings.body());
         assertTrue(bowlers.size() >= 2, "innings page should list the bowling side");
         assertTrue(innings.body().contains("<span class=\"bowler-type\">Right-arm fast-medium</span>"),
@@ -327,6 +330,9 @@ class MatchFlowIntegrationTest {
         HttpResponse<String> batting = alice.post("/startInnings", "matchId=1&bowlingTeamId=2&battingTeamId=1");
         assertEquals(200, batting.statusCode());
         assertTrue(batting.body().contains("id=\"nextBowler\""), "the batting page should say who bowls next");
+        assertTrue(batting.body().contains("<span id=\"rpo\" class=\"hidden\">")
+                && batting.body().contains("<span id=\"requiredRpo\"><span class=\"rpo-sep\">"),
+                "a chase shows what's required before its first ball");
         assertFalse(batting.body().contains("name=\"bowler\""), "the user doesn't choose the opposition's bowlers");
         assertFalse(batting.body().contains("id=\"declare\""), "a T20 innings can't be declared, so has no button for it");
         assertNotNull(aliceStomp.bowl(1L, "KJ Abbott").error(), "the user can't choose the opposition's bowler");

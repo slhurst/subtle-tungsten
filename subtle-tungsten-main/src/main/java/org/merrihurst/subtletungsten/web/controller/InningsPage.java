@@ -17,7 +17,10 @@ import java.util.List;
  * @param saveWarning     what to tell the user if the match isn't being saved, if it isn't
  * @param batting         the bowler the user's side faces next, and whether it can declare, while it's batting
  * @param bowlers         who the user can bring on, while their side is bowling
- * @param requiredRunRate empty rather than missing when there's no target, so the template can always show it
+ * @param requiredRunRate empty rather than missing when there's no target, so the script can always fill it
+ * @param chasing         whether there's a required rate to show, which the template can't tell from an empty
+ *                        string, as Mustache counts one as true
+ * @param bowled          whether a ball has been bowled, before which there's no rate to show
  * @param elsewhere       whether the page was sent here because the match was played on without it
  * @param moments         the choices of which balls are played in 3D, from which the page takes its numbers
  * @param battingXi       what the page shows of each batting player's abilities when the user asks
@@ -28,7 +31,7 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                    Batting batting, List<PlayControls.BowlerOption> bowlers, int runs, int wickets, String overs,
                    String runsPerOver, String requiredRunRate, String summary, String format, boolean multiDay,
                    int day, String nextBreak, boolean elsewhere, List<MomentChoice> moments,
-                   List<PlayerCard> battingXi, List<PlayerCard> bowlingXi) {
+                   List<PlayerCard> battingXi, List<PlayerCard> bowlingXi, boolean chasing, boolean bowled) {
 
     /**
      * One choice of how much the user is shown in 3D. The page has it from here so that the weights stay
@@ -82,6 +85,11 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                    String declareWarning) implements PageModel.Part {
     }
 
+    /**
+     * What the scorecard gives as the run rate before a ball is bowled.
+     */
+    static final String NO_RATE = "-";
+
     static InningsPage of(InningsView view, boolean elsewhere) {
         Scorecard scorecard = view.scorecard();
         InningsView.Batter striker = view.striker();
@@ -99,7 +107,8 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                 scorecard.overs(), scorecard.runsPerOver(),
                 view.requiredRunRate() == null ? "" : view.requiredRunRate(), view.summary(),
                 view.format().getLabel(), view.multiDay(), view.day(), view.nextBreak(), elsewhere,
-                MomentChoice.ALL, PlayerCard.of(view.battingXi()), PlayerCard.of(view.bowlingXi()));
+                MomentChoice.ALL, PlayerCard.of(view.battingXi()), PlayerCard.of(view.bowlingXi()),
+                view.requiredRunRate() != null, !NO_RATE.equals(scorecard.runsPerOver()));
     }
 
     private static String name(InningsView.Batter batter) {

@@ -106,13 +106,13 @@ public class CareerTicketsController {
                             HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> tickets.set(clientId, new TicketPrices(fourDay, oneDay, t20)));
-        return new ModelAndView("redirect:/career/tickets");
+        return new ModelAndView(CareerNotices.Done.TICKETS.redirect("/career/tickets"));
     }
 
     @PostMapping("/career/tickets/reset")
     public ModelAndView reset(HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         CareerMoney.change(() -> tickets.reset(clientId));
-        return new ModelAndView("redirect:/career/tickets");
+        return new ModelAndView(CareerNotices.Done.TICKETS_RESET.redirect("/career/tickets"));
     }
 }

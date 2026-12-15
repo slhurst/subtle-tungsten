@@ -53,6 +53,11 @@ public class CareerHubController {
 
     static final int NEWS_SHOWN = 15;
 
+    /**
+     * What the hub warns of when the career isn't being saved, in the match pages' warning.
+     */
+    static final String UNSAVED = "The career isn't being saved, so recent play will be lost if the app restarts.";
+
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubRepository clubs;
@@ -153,8 +158,10 @@ public class CareerHubController {
      * @param ownFixture the user's fixture that needs a decision, if one does
      * @param awaiting   the match the world is waiting on, if it is
      * @param latest     the club's latest results this season, if it has played
+     * @param saveWarning what to tell the user if the career isn't being saved, if it isn't, in the warning the match
+     *                    pages show
      */
-    record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, boolean unsaved,
+    record HubPage(CareerPages.Menu menu, String manager, String when, List<String> news, String saveWarning,
                 boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
                 Celebrations celebrate, LatestResults latest, boolean othersPending) {
@@ -178,7 +185,7 @@ public class CareerHubController {
                 career.userName(),
                 CareerPages.when(career),
                 career.news().stream().limit(NEWS_SHOWN).map(this::describe).toList(),
-                careers.unsaved(visit.clientId()), club.isPresent(),
+                careers.unsaved(visit.clientId()) ? UNSAVED : null, club.isPresent(),
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
                 club.isPresent() ? ClubPages.business(career, names) : null,
                 club.isPresent() ? null : jobs(career, names),
