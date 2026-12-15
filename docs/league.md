@@ -328,12 +328,42 @@ Every winter each player's abilities move towards their potential, or away from 
   this the youngsters clubs let go piled up until they were old enough to retire.
 
 The user is told of their players' retirements and of veterans who've faded, the season review lists the
-retirements, and a player's page says where they are in their career. Youth intakes and the pre-season's emergency
-signings keep every club able to field a side.
+retirements, and a player's page says where they are in their career. Academies, emergency signings and stopgaps keep
+every club able to field a side.
 
-Older players retire, and each club gets a youth intake whose size and quality depend on its youth spending and its
-catchment. `YoungPlayers.forCareer` gives `YouthIntake` its `YoungPlayerGenerator`: it draws the role, nationality
-and name as for any generated player, aims the ability at the prospect's, and sets the potential to the prospect's.
+Older players retire, and each club brings youngsters through its academy.
+
+### Academies
+
+Each club has an academy (`squad.Academy`, kept in `Squads.academy`): the youngsters it is bringing through, who aren't
+in its squad, can't play for it and aren't paid, as the club's youth spending keeps them. They aren't in the market
+either, so no other club can sign them.
+
+- **Intake.** Every winter the academy takes two youngsters aged 16 or 17, one more at £50,000 of youth spending and
+  another at £150,000, and one more for a catchment of a million (`YouthIntake.intake`). Their potential rises with
+  youth spending and catchment as the old first-team intake's did. An academy holds at most twelve.
+  `YoungPlayers.forCareer` gives `YouthIntake` its `YoungPlayerGenerator`: it draws the role, nationality and name as
+  for any generated player, aims the ability at the prospect's, and sets the potential to the prospect's.
+- **Growth.** Each winter the youngsters grow as `Development.winter` grows a player, as if a year in the academy had
+  been so many appearances: half a season's at the division's standard spending, a full season's at double it. What
+  counts is the club's youth spending for two thirds and its coaching for a third, against their standards
+  (`Academies.backing`), so spending on youth brings both more and better youngsters and brings them on faster. The
+  pavilion counts as it does for the first team, and the National League's academies train part-time.
+- **Leaving.** A youngster still in the academy in the winter he turns 20 leaves it. A computer club promotes him if
+  his potential is within five points of its division's typical player, and otherwise lets him go; it also promotes,
+  at any age, one already better than its eleventh-best player. The user decides for their own: those they haven't
+  promoted by the winter are let go, and the news says so. Those let go are free agents, whom anyone may sign.
+- **Promotion.** A promoted youngster signs a youth contract: three seasons at 30% of the division's average wage,
+  full-time in the League (`MarketBook.promote`, a `PROMOTION` deal). A full roster is the only bar; neither the budget
+  nor an embargo stops a club bringing up its own.
+- **Filling gaps.** A club short of a legal roster brings up its academy's best (a keeper first if it has none) before
+  it signs anyone (`Stopgaps.academy`), then the free agents at its level, and only then a stopgap. This is what keeps
+  every club able to field a side, which the old intake did by going straight into the squad.
+
+A new career's academies are founded with it, as if they had been running for years: twice a winter's intake, of every
+age from 16 to 19, those who have been there longer the further on. A career saved before there were academies has
+its founded in its next winter. Intakes draw from the youth generator as before, and growth from another of the same
+purpose, so neither touches anything else's draws.
 
 ### Coaches
 

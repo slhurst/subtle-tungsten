@@ -381,7 +381,8 @@ public final class ComputerMarket {
     }
 
     /**
-     * Signs players until the club has a legal roster: the best free agent at its level, or failing that a stopgap if
+     * Signs players until the club has a legal roster: a youngster from its academy, or the best free agent at its level,
+     * or failing that a stopgap if
      * the free agents left are below it, or failing that the least good of the free agents above it.
      */
     private static boolean fill(MarketBook book, int clubId, Stopgaps stopgaps) {
@@ -391,6 +392,11 @@ public final class ComputerMarket {
             boolean foreign = own.stream().filter(p -> !p.overseas()).count() < MarketRules.MIN_HOME_PLAYERS;
             if (own.size() >= MarketRules.MIN_ROSTER && !keeperless && !foreign || !book.hasRoom(clubId)) {
                 return !keeperless && !foreign && own.size() >= MarketRules.MIN_ROSTER;
+            }
+            Optional<LeaguePlayer> youngster = stopgaps.academy(clubId, keeperless);
+            if (youngster.isPresent()) {
+                book.promote(youngster.get(), clubId);
+                continue;
             }
             double typical = book.typicalAbility(book.club(clubId).division());
             double ceiling = typical + 8;

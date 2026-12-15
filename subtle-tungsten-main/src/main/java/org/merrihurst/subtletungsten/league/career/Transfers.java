@@ -31,6 +31,7 @@ final class Transfers {
                 case TRANSFER -> deal.toClubId() == club ? player + " has joined you for " + pounds(deal.fee())
                         : deal.fromClubId() == club ? player + " has left you for " + pounds(deal.fee()) : null;
                 case FREE_SIGNING -> deal.toClubId() == club ? player + " has signed as a free agent" : null;
+                case PROMOTION -> deal.toClubId() == club ? player + " has come up from your academy" : null;
                 case LOAN -> deal.toClubId() == club ? player + " has joined you on loan"
                         : deal.fromClubId() == club ? player + " has gone out on loan" : null;
                 case EXPIRY -> deal.fromClubId() == club ? player + "'s contract has run out" : null;

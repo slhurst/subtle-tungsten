@@ -1,0 +1,127 @@
+package org.merrihurst.subtletungsten.league.squad;
+
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.stream.Stream;
+
+/**
+ * Each club's academy: the youngsters it is bringing through. They aren't in its squad, so they can't play for it, and
+ * they aren't paid, as the club's youth spending keeps them. A club promotes one to its squad on a youth contract,
+ * and one still in the academy in the winter they turn {@value #LEAVING_AGE} leaves it, promoted or let go.
+ *
+ * @param clubs each club's academy players, by club id. A club with no entry has never had an academy, as in a career
+ *              saved before there were any, and is given one the next winter
+ */
+public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
+
+    /** No club has an academy yet. */
+    public static final Academy NONE = new Academy(Map.of());
+
+    /** The age at which a youngster is too old for the academy. */
+    public static final int LEAVING_AGE = 20;
+
+    /** The most an academy holds. */
+    public static final int MOST = 12;
+
+    /**
+     * The share of a season's first-team cricket that a year in an academy at the standard spending is worth to a
+     * youngster's growth.
+     */
+    static final double STANDARD_CRICKET = 0.5;
+
+    /**
+     * How far below its division's typical player a youngster's potential may be for a computer club to keep him on
+     * when he leaves the academy.
+     */
+    static final int KEEPING_MARGIN = 5;
+
+    public Academy {
+        Map<Integer, List<LeaguePlayer>> copy = new HashMap<>();
+        clubs.forEach((club, players) -> copy.put(club, List.copyOf(players)));
+        clubs = Map.copyOf(copy);
+    }
+
+    /**
+     * @return the club's academy players, none if it has no academy
+     */
+    public List<LeaguePlayer> of(int clubId) {
+        return clubs.getOrDefault(clubId, List.of());
+    }
+
+    /**
+     * @return whether the club has ever had an academy
+     */
+    public boolean founded(int clubId) {
+        return clubs.containsKey(clubId);
+    }
+
+    /**
+     * @return the club whose academy the player is in, if any
+     */
+    public OptionalInt clubOf(int playerId) {
+        for (var entry : clubs.entrySet()) {
+            if (entry.getValue().stream().anyMatch(p -> p.id() == playerId)) {
+                return OptionalInt.of(entry.getKey());
+            }
+        }
+        return OptionalInt.empty();
+    }
+
+    public Optional<LeaguePlayer> player(int playerId) {
+        return players().filter(p -> p.id() == playerId).findFirst();
+    }
+
+    /**
+     * @return every club's academy players
+     */
+    public Stream<LeaguePlayer> players() {
+        return clubs.values().stream().flatMap(List::stream);
+    }
+
+    public Academy with(int clubId, List<LeaguePlayer> players) {
+        Map<Integer, List<LeaguePlayer>> changed = new HashMap<>(clubs);
+        changed.put(clubId, players);
+        return new Academy(changed);
+    }
+
+    /**
+     * @return the academies without the player, wherever they were
+     */
+    public Academy without(int playerId) {
+        Map<Integer, List<LeaguePlayer>> changed = new HashMap<>();
+        clubs.forEach((club, players) -> changed.put(club, players.stream().filter(p -> p.id() != playerId)
+                .toList()));
+        return new Academy(changed);
+    }
+
+    /**
+     * @param backing what the club spends on its youngsters against its division's standard, 1 for the standard
+     * @return the appearances a year in the academy is worth to a youngster's growth (see {@link Development#winter}):
+     * half a season's at the standard spending, a full season's at double it, and nothing for nothing
+     */
+    public static int cricket(double backing) {
+        return (int) Math.round(Math.clamp(Development.FULL_SEASON * STANDARD_CRICKET * backing, 0,
+                Development.FULL_SEASON));
+    }
+
+    /**
+     * @param typical the typical ability of the club's division
+     * @return whether a computer club offers the youngster a contract when he leaves the academy, which it does if he
+     * may grow into a player at its level
+     */
+    public static boolean worthKeeping(LeaguePlayer player, double typical) {
+        return player.potential() >= typical - KEEPING_MARGIN;
+    }
+
+    /**
+     * @return whether he must leave the academy this winter, promoted or let go
+     */
+    public static boolean leaving(LeaguePlayer player) {
+        return player.age() >= LEAVING_AGE;
+    }
+}

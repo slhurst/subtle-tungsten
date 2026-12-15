@@ -177,14 +177,32 @@ class DevelopmentTest {
     void richClubsWithBigCatchmentsBringThroughMoreAndBetter() {
         YoungPlayerGenerator generator = (prospect, _) -> {
             assertTrue(prospect.ability() <= prospect.potential());
-            assertTrue(prospect.age() >= 17 && prospect.age() <= 19);
+            assertTrue(prospect.age() >= 16 && prospect.age() <= 17);
             return SquadFixtures.batter(100, prospect.ability());
         };
         Random random = new Random(1);
-        assertEquals(1, YouthIntake.intake(1, 0, 200_000, 22, generator, random).size());
-        assertEquals(4, YouthIntake.intake(1, 200_000, 2_000_000, 22, generator, random).size());
-        assertEquals(6, YouthIntake.intake(1, 0, 200_000, 12, generator, random).size());
-        assertEquals(0, YouthIntake.intake(1, 200_000, 2_000_000, 28, generator, random).size());
+        assertEquals(2, YouthIntake.intake(1, 0, 200_000, 0, generator, random).size());
+        assertEquals(5, YouthIntake.intake(1, 200_000, 2_000_000, 0, generator, random).size());
+        assertEquals(1, YouthIntake.intake(1, 0, 200_000, Academy.MOST - 1, generator, random).size());
+        assertEquals(0, YouthIntake.intake(1, 200_000, 2_000_000, Academy.MOST, generator, random).size());
         assertTrue(YouthIntake.potential(200_000, 2_000_000) > YouthIntake.potential(0, 200_000) + 10);
+    }
+
+    @Test
+    void aNewAcademyHasYoungstersOfEveryAgeTheOlderFurtherOn() {
+        java.util.Map<Integer, java.util.List<Integer>> byAge = new java.util.TreeMap<>();
+        YoungPlayerGenerator generator = (prospect, _) -> {
+            byAge.computeIfAbsent(prospect.age(), _ -> new java.util.ArrayList<>()).add(prospect.ability());
+            return SquadFixtures.batter(100, prospect.ability());
+        };
+        Random random = new Random(2);
+        for (int club = 0; club < 50; club++) {
+            assertEquals(10, YouthIntake.founding(club, 200_000, 2_000_000, generator, random).size());
+            assertEquals(4, YouthIntake.founding(club, 0, 200_000, generator, random).size());
+        }
+        assertEquals(java.util.List.of(16, 17, 18, 19), java.util.List.copyOf(byAge.keySet()));
+        double youngest = byAge.get(16).stream().mapToInt(Integer::intValue).average().orElseThrow();
+        double oldest = byAge.get(19).stream().mapToInt(Integer::intValue).average().orElseThrow();
+        assertTrue(oldest > youngest + 8, youngest + " at 16 against " + oldest + " at 19");
     }
 }
