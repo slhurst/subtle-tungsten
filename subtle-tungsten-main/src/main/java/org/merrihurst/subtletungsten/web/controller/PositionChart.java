@@ -65,8 +65,7 @@ record PositionChart(String line, List<Point> weeks, List<BalanceChart.Tick> yTi
         List<BalanceChart.Tick> yTicks = new ArrayList<>();
         int step = clubs > 12 ? 5 : 2;
         for (int position = 1; position <= clubs; position++) {
-            // Every step, and the two ends, leaving out a step that would crowd either end
-            if (position == 1 || position == clubs || position % step == 0 && position - 1 > step / 2 && clubs - position > step / 2) {
+            if (labelled(position, clubs, step)) {
                 yTicks.add(new BalanceChart.Tick(round(TOP + (position - 1) * placeHeight),
                         BoardReport.ordinal(position)));
             }
@@ -84,6 +83,17 @@ record PositionChart(String line, List<Point> weeks, List<BalanceChart.Tick> yTi
                 + first + " and are " + BoardReport.ordinal(now.position()) + " in week " + last + ", their highest "
                 + BoardReport.ordinal(best.position()) + " in week " + best.week() + ".";
         return new PositionChart(line.toString(), points, yTicks, xTicks, summary);
+    }
+
+    /**
+     * @return whether a place has a gridline: the two ends do, and every step that wouldn't crowd either of them
+     */
+    private static boolean labelled(int position, int clubs, int step) {
+        if (position == 1 || position == clubs) {
+            return true;
+        }
+        boolean clearOfEnds = position - 1 > step / 2 && clubs - position > step / 2;
+        return position % step == 0 && clearOfEnds;
     }
 
     private static double round(double v) {
