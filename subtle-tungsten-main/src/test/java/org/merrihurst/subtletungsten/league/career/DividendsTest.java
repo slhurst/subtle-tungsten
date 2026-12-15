@@ -5,12 +5,15 @@ import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,7 +30,10 @@ class DividendsTest {
     void computerClubsPayTheirOwnersAndTheUsersClubKeepsItsMoney() {
         Career career = rich(Worlds.founded());
         int user = career.userBusiness().orElseThrow();
-        int computer = clubIn(career, Division.ONE, user);
+        // One with a women's side, whose wages count towards the reserve too
+        int computer = career.women().market().contracts().stream().map(c -> ClubIds.clubOf(c.clubId()))
+                .filter(c -> c != user && career.competition().divisions().get(c) == Division.ONE)
+                .sorted().findFirst().orElseThrow();
         int amateur = clubIn(career, Division.NATIONAL_NORTH, user);
 
         Career paid = Rollover.dividends(career);
@@ -38,6 +44,10 @@ class DividendsTest {
         List<LedgerEntry> computers = dividends(paid, computer);
         assertEquals(1, computers.size());
         assertEquals(career.season(), computers.getFirst().season());
+        // The reserve is two seasons of the wages of both the club's sides
+        long wages = Stream.concat(career.market().contracts().stream(), career.women().market().contracts().stream())
+                .filter(c -> ClubIds.clubOf(c.clubId()) == computer).mapToLong(Contract::annualWage).sum();
+        assertEquals(-(RICH - 2 * wages) / 2, computers.getFirst().amount(), 1);
         assertTrue(paid.money().finances().get(computer).balance() < RICH);
     }
 

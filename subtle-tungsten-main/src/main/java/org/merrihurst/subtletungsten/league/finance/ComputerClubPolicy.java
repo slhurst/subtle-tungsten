@@ -105,13 +105,14 @@ public final class ComputerClubPolicy {
      * What a computer club's owners take out at the end of a money year. A rich club earns more than its board can
      * spend: it may only pay so far above the going rate, there are only so many good players, and wage bills catch up
      * only as contracts come up. Without this its balance would grow for ever, though nothing it does would change.
-     * A club in debt to the bank or in administration pays nothing.
+     * A club in debt to the bank or in administration pays nothing, and so does one with no wage bill to keep a reserve
+     * against, as half of everything it had would be too much to take.
      *
      * @param annualWages the wage bill of the club's sides
      * @return the dividend, or nothing
      */
     public static Optional<Cash> dividend(ClubFinances finances, long annualWages) {
-        if (finances.embargoed() || finances.debt() > 0) {
+        if (finances.embargoed() || finances.debt() > 0 || annualWages <= 0) {
             return Optional.empty();
         }
         long spare = finances.balance() - Math.round(annualWages * DIVIDEND_RESERVE);

@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.finance;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,6 +22,11 @@ class ComputerClubPolicyTest {
     void aClubWithinItsReserveKeepsItsMoney() {
         assertTrue(ComputerClubPolicy.dividend(ClubFinances.opening(1, 20_000_000), 10_000_000).isEmpty());
         assertTrue(ComputerClubPolicy.dividend(ClubFinances.opening(1, -1_000_000), 10_000_000).isEmpty());
+    }
+
+    @Test
+    void aClubWithNoWageBillPaysNoDividend() {
+        assertTrue(ComputerClubPolicy.dividend(ClubFinances.opening(1, 30_000_000), 0).isEmpty());
     }
 
     @Test
@@ -45,7 +51,7 @@ class ComputerClubPolicyTest {
 
     @Test
     void aDividendIsNoRunningCost() {
-        SeasonSummary year = new SeasonSummary(1900, java.util.Map.of(LedgerCategory.GATE, 2_000L,
+        SeasonSummary year = new SeasonSummary(1900, Map.of(LedgerCategory.GATE, 2_000L,
                 LedgerCategory.DIVIDEND, -1_000L), 1_000);
 
         assertEquals(2_000, year.profit());
