@@ -48,10 +48,11 @@ Nothing is built. Each stage in "Stages" is one PR.
 
 ## Reference figures
 
-These are the figures the women's odds are tuned to, as the men's are tuned to `CalibrationReport.Targets`. They're
-from memory of recent international and English domestic cricket, rounded; the first engine stage checks them against
-ESPNcricinfo's Statsguru (women's ODIs and T20Is since 2022, and the domestic 50-over and T20 competitions) before
-fixing the targets, and the targets are ranges wide enough that a source a few runs either way doesn't matter.
+These are the figures the women's odds are tuned to, as the men's are tuned to `CalibrationReport.Targets`. **They
+are provisional**: from memory of recent international and English domestic cricket, rounded. The women's odds stage
+starts by checking each against ESPNcricinfo's Statsguru (women's ODIs and T20Is since 2022, and the domestic 50-over
+and T20 competitions) and writing the sources into the targets' comments, before any odds are tuned to them. The
+targets are ranges wide enough that a source a few runs either way doesn't matter.
 
 | Measure | Men's 50 overs (now) | Women's 50 overs | Men's T20 (now) | Women's T20 |
 |---|---|---|---|---|
@@ -66,7 +67,10 @@ fixing the targets, and the targets are ranges wide enough that a source a few r
 | Run outs % | (not targeted) | about 8–12 | (not targeted) | about 10–15 |
 
 The women's game has more bowled and stumped dismissals and more run outs, and fewer catches, mostly because fewer
-balls are hit in the air towards the rope. Wides are a little more common in women's T20.
+balls are hit in the air towards the rope. Wides are a little more common in women's T20. Balls per wicket are close to
+the men's on purpose: women's batters score more slowly, not get out more often, so a women's innings lasts about as
+long and makes fewer runs. Women's T20 runs per innings overlap the men's lower end for the same reason the bands are
+wide: the domestic game below the top tier scores much less than the international one (open question 6).
 
 Other differences the engine needs:
 
@@ -112,9 +116,11 @@ Other differences the engine needs:
   down by the same gap as the style's typical speed. For `MEN` each returns today's number, so nothing moves.
   `Delivering`, `Length` and the 3D's `Flight` use the real speed in their physics, which is right as it is: a slower
   ball dips and bounces as a slower ball does.
-- **The rope.** A women's match is played with the rope brought in. `MatchGround.forWomen()` gives the ground's
-  `Boundary` scaled so that its mean is 8 metres shorter (about where English grounds put the women's rope), clamped to
-  the women's range of 55 to 64 m on every bearing. `GroundEffect` judges a boundary against the category's
+- **The rope.** A women's match is played with the rope brought in. `MatchGround.forWomen()` scales each of the
+  ground's 16 radii by the same factor, so that the mean is 8 metres shorter (about where English grounds put the
+  women's rope), then clamps each to the women's range of 55 to 64 m. Scaling keeps the ground's shape; a round ground
+  stays exactly round (`Boundary.circular`), as all its radii scale and clamp alike. Where the clamp bites on a very
+  lopsided ground, the long side is shortened more than the short one, which is what a groundsman does with a rope. `GroundEffect` judges a boundary against the category's
   reference, `Boundary.REFERENCE_M` (68) for men and a new women's reference of 60 m, so a women's match at an average
   ground scores as the women's tables say, and a short or long ground moves it as a men's ground does.
   `GroundEffect.neutral(category)` replaces `NEUTRAL` where a category is known; `NEUTRAL` stays the men's.
@@ -180,7 +186,10 @@ Other differences the engine needs:
   for women's cricket (see "The alternate history"); they get new ids from 71 upwards in `clubs.sql`, with grounds,
   and no men's side. Ids never change, as for every club.
 - **Side ids.** `ClubIds.sideOf(clubId, category)` is the club id for men and the club id plus 10,000 for women; an
-  amateur women's side is 11,001 and up. `ClubIds.clubOf(sideId)` and `ClubIds.categoryOf(sideId)` go back. So
+  amateur women's side is 11,001 and up. Nothing reaches 10,000 now: static clubs are 1 to 70 (71 up for the new
+  women-only clubs) and a career's amateur clubs are 1,001 to 1,060 (`WorldGenerator.AMATEUR_CLUBS`), so the women's
+  ranges can't meet the men's while the men's amateurs stay under 10,000, which `ClubIds` asserts. Ids are used as map
+  keys and in seeds (`Streams.of` takes fixture ids, not club ids), never as array indexes. `ClubIds.clubOf(sideId)` and `ClubIds.categoryOf(sideId)` go back. So
   `Competition.divisions`, `Fixture.homeClubId`, `MarketClub.clubId`, the squads and the tables, which are all keyed
   by an int id, take a women's side without change, and a reader of an old save sees only men's ids.
 - **What a side shares.** `Money.finances`, `Money.sponsorships`, the `Stadium`, `Career.groundstaff`, `StaffBudget`
@@ -326,44 +335,54 @@ sharing. What's new is how much a women's side brings in and costs.
 
 ### Saving
 
-- **Matches:** `MatchMapper` format 16 adds `category`; older matches read as `MEN`.
+- **Matches:** `MatchMapper`'s next format (16 on `master` as this is written; whichever is next when the stage is
+  built) adds `category`; older matches read as `MEN`.
+- **Newer saves in an older build.** As for every format change, an older build refuses a save in a format it doesn't
+  know (`CareerMapper.decode`), so a career with `WOMEN_*` divisions is never half-read by a build without them.
 - **Careers:** `CareerMapper` format 6 adds `LeaguePlayer.category`, `LedgerEntry.side`, the women's sides' squads and
   outgrounds in the `World`, and the women's divisions in `Competition`. An older career reads every player and entry
   as `MEN`. When it loads, `WomensSides.found` adds the women's sides, their players and their places in the women's
   pyramid (from the static data's starting divisions, as the pre-history isn't replayed), drawn from
-  `Purpose.WOMEN`'s generator; their fixtures start at the next season, so a season under way isn't disturbed.
+  `Purpose.WOMEN`'s generator, seeded from the career's seed and the season it's loaded in
+  (`Streams.of(seed, Purpose.WOMEN, season, 0)`), so loading the same save twice gives the same women's world. It runs
+  in `CareerMapper.decode` for a snapshot older than format 6, as `Groundspeople.found` does for one older than format
+  3, so the career is migrated once, as it loads, and saved in the new format next time. The women's divisions are
+  added to `Competition.divisions` then; their fixtures start at the next season's schedule, so a season under way
+  isn't disturbed.
   `CareerStateRoundTripTest` gets a format 5 fixture.
 
 ## Stages
 
-Each stage is one PR that builds green on its own and leaves men's cricket exactly as it was.
+Each stage is one PR that builds green on its own and leaves men's cricket exactly as it was. Sizes are rough: S is a
+few hundred lines, M up to about a thousand, L more, which may need splitting when it's built.
 
-1. **Neutral wording and the category.** "His" and "him" in the career's pages and news become "their" and "them".
+1. **Neutral wording and the category.** (S) "His" and "him" in the career's pages and news become "their" and "them".
    `Category` exists, on `Match` (format 16) and on `Delivery` and `Conditions`, always `MEN`. Small.
-2. **The women's odds.** `BallOdds.of(matchType, category)` with the two women's tables, pace relative to the category,
+2. **The women's odds.** (L) `BallOdds.of(matchType, category)` with the two women's tables, pace relative to the category,
    the women's rope and reference ground, `CalibrationReport` targets per category, `WomensSides` and
    `WomensCalibrationTest`, `InningsSimulatorRunner --women`. Tuned until the women's figures are in range; the men's
    checks untouched. The bulk of the engine work.
-3. **A women's match in the app.** The new match form plays two generated women's XIs (`singleMatch` profile), so the
+3. **A women's match in the app.** (M) The new match form plays two generated women's XIs (`singleMatch` profile), so the
    women's game can be played and watched before careers have it. `MomentRule`'s women's weights and their test.
-4. **Women in 3D.** `MomentCast.category` and `ballRadiusM`, the figures, `DevMomentBalls`' women's balls and the dev
+4. **Women in 3D.** (M) `MomentCast.category` and `ballRadiusM`, the figures, `DevMomentBalls`' women's balls and the dev
    page's `category` parameter. Checked by eye on `/dev/moments`.
-5. **Clubs and sides in the static data.** `club_side`, the women-only clubs and their grounds, outgrounds,
+5. **Clubs and sides in the static data.** (L) `club_side`, the women-only clubs and their grounds, outgrounds,
    `ClubIds.sideOf` and `clubOf`, the women's `Division` constants with their values in each switch, and the women's
-   name lists. Nothing in a career uses them yet.
-6. **The women's world.** `LeaguePlayer.category`, women's squads generated at founding and for old careers at load,
+   name lists. Nothing in a career uses them yet. If it's too big, the `Division` constants and their switches go
+   first, on their own.
+6. **The women's world.** (L) `LeaguePlayer.category`, women's squads generated at founding and for old careers at load,
    the market split by category, `CareerMapper` format 6. Women's sides exist with squads but play nothing.
-7. **The women's season.** The women's calendar, `SeasonScheduler`'s second pass with shared grounds and double-headers,
+7. **The women's season.** (L) The women's calendar, `SeasonScheduler`'s second pass with shared grounds and double-headers,
    the tables, promotion and relegation, and the pages' category switch. Women's fixtures are all computer against
    computer.
-8. **The Women's Cup.** Amateur women's clubs, the draw and rounds, and the women's `RainRule` constants.
-9. **Money.** `LedgerEntry.side`, women's gates, central and prize money, `SlotType.WOMEN_SHIRT`, wages and the wage
+8. **The Women's Cup.** (M) Amateur women's clubs, the draw and rounds, and the women's `RainRule` constants.
+9. **Money.** (L) `LedgerEntry.side`, women's gates, central and prize money, `SlotType.WOMEN_SHIRT`, wages and the wage
    split, the board's per-side targets, and `EconomyRunner`'s women's checks.
-10. **Managing a women's side.** Appointments to sides, the club picker and the job market with women's sides, the
+10. **Managing a women's side.** (L) Appointments to sides, the club picker and the job market with women's sides, the
     hub's other-side line, and the user's own women's fixtures played in the app (the 3D from stage 4 included).
-11. **The women's pre-history.** The Women's League's honours from 1926, so a new career's women's pyramid has a past
+11. **The women's pre-history.** (M) The Women's League's honours from 1926, so a new career's women's pyramid has a past
     and the honours page has records, built the way `PreHistory` builds the men's.
-12. **Both sides at once** (optional). A manager who takes charge of both of a club's sides.
+12. **Both sides at once** (M, optional). A manager who takes charge of both of a club's sides.
 
 ## Risks
 
