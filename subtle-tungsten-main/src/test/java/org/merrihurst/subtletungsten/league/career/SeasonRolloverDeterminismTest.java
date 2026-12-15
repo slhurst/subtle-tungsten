@@ -35,5 +35,7 @@ class SeasonRolloverDeterminismTest {
     // Repinned again when the women's money was posted to their clubs (WomensMoney)
     // Repinned when the women's fixtures gave way to the men's at shared grounds and double-headers shared a crowd
     // Repinned again when computer clubs with money to spare began paying above the going rate (ComputerMarket.premium)
-    private static final String PINNED_DIGEST = "1720 1577 429747570 190844300 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when computer clubs began spending a surplus on their grounds and staff, and paying their players up to
+    // two and a half times the going rate (ComputerClubPolicy.surplus, ComputerMarket.MOST_PREMIUM)
+    private static final String PINNED_DIGEST = "1724 1583 399052358 196706300 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

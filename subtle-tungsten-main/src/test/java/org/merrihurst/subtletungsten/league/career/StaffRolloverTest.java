@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StaffRolloverTest {
 
     @Test
-    void theUsersLinesKeepTheirShareAndTheComputersGoBackToTheStandardButCoachingPaysTheCoaches() {
+    void theUsersLinesKeepTheirShareAndTheComputersGoBackToTheirRuleButCoachingPaysTheCoaches() {
         Career held = Worlds.endOfFirstSeason();
         int user = held.userClub().orElseThrow();
         int computer = held.competition().divisions().keySet().stream().filter(c -> c != user).findFirst()
@@ -36,7 +36,13 @@ class StaffRolloverTest {
         Division userNow = career.competition().divisions().get(user);
         assertEquals(chosen.movedTo(userWas, userNow).withCoaching(career.coaches().annualWages(user)),
                 career.money().staff().get(user));
-        assertEquals(StaffBudget.standard(career.competition().divisions().get(computer))
-                        .withCoaching(career.coaches().annualWages(computer)), career.money().staff().get(computer));
+        // The computer goes back to its own rule: the standard, raised towards twice it by what it has to spare
+        StaffBudget standard = StaffBudget.standard(career.competition().divisions().get(computer));
+        StaffBudget computers = career.money().staff().get(computer);
+        assertEquals(career.coaches().annualWages(computer), computers.coaching());
+        for (long[] line : new long[][]{{computers.medical(), standard.medical()},
+                {computers.youth(), standard.youth()}, {computers.groundStaff(), standard.groundStaff()}}) {
+            assertTrue(line[0] >= line[1] && line[0] <= 2 * line[1], line[0] + " against " + line[1]);
+        }
     }
 }

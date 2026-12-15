@@ -454,6 +454,7 @@ class ComputerMarketTest {
     @Test
     void theRicherTheClubTheSmallerAnUpgradeItSignsFor() {
         assertEquals(ComputerMarket.PLAIN_UPGRADE, ComputerMarket.upgradeMargin(1));
+        assertEquals(ComputerMarket.RICHEST_UPGRADE, ComputerMarket.upgradeMargin(ComputerMarket.UPGRADE_PREMIUM));
         assertEquals(ComputerMarket.RICHEST_UPGRADE, ComputerMarket.upgradeMargin(ComputerMarket.MOST_PREMIUM));
         assertTrue(ComputerMarket.upgradeMargin(1.4) < ComputerMarket.PLAIN_UPGRADE);
     }

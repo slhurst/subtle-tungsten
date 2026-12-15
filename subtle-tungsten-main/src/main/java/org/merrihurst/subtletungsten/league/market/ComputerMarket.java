@@ -35,8 +35,17 @@ public final class ComputerMarket {
      * broken at once.
      */
     static final double SPENDING_SHARE = 0.8;
-    /** The most over what a player asks that a club pays, however rich. */
-    static final double MOST_PREMIUM = 1.5;
+    /**
+     * The most over what a player asks that a club pays, however rich. It's high enough for a rich club's wage bill to
+     * reach its board's budget, which counts a share of its bank balance, so that a surplus goes on its players rather
+     * than piling up in the bank (see {@code docs/league.md}, "Spending a surplus").
+     */
+    static final double MOST_PREMIUM = 2.5;
+    /**
+     * The premium at which a club signs for its smallest upgrade. A premium above it only pays the same players more,
+     * so a club's money keeps its side together without buying it ever more of the best.
+     */
+    static final double UPGRADE_PREMIUM = 1.5;
     /** How much better than its weakest regular a club paying the going rate wants a signing to be. */
     static final int PLAIN_UPGRADE = 6;
     /** How much better a club with the most to spend wants a signing to be. */
@@ -275,11 +284,11 @@ public final class ComputerMarket {
     /**
      * How much better than its weakest regular a player must be for a club to sign him when it isn't short: a clear
      * upgrade for a club paying the going rate, and less of one the more money it has to spend, down to
-     * {@link #RICHEST_UPGRADE} for a club whose premium is at its most, so that a rich club spends its budget on
+     * {@link #RICHEST_UPGRADE} for a club whose premium is {@link #UPGRADE_PREMIUM} or more, so that a rich club spends its budget on
      * better players rather than only on paying the same ones more. It moves in whole points, as abilities do.
      */
     static int upgradeMargin(double premium) {
-        double room = (premium - 1) / (MOST_PREMIUM - 1);
+        double room = Math.min(1, (premium - 1) / (UPGRADE_PREMIUM - 1));
         return (int) Math.round(PLAIN_UPGRADE - (PLAIN_UPGRADE - RICHEST_UPGRADE) * room);
     }
 
