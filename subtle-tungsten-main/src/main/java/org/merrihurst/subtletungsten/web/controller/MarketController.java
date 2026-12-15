@@ -127,13 +127,16 @@ public class MarketController {
      * @param showing whether there's a search to save, rather than the free agents shown without one
      * @param fields  the search shown, order included, for the form that saves it
      * @param full    whether a search couldn't be saved because there are too many already
+     * @param sameInterest what the scouts make of every player found, if it's the same for all of them, which the page
+     *                     says once rather than in a column that says nothing on each row; or {@code null}
      */
     record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
                       List<RoleChoice> roles, String minBatting, String minBowling, String minKeeping, String maxWage,
                       List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash,
                       String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
-                      List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full) {
+                      List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full,
+                      String sameInterest) {
     }
 
     /**
@@ -204,6 +207,7 @@ public class MarketController {
         unordered.remove("sort");
         List<Saved> saved = career.squads().desk().filters().stream()
                 .map(f -> new Saved(f.name(), query(params(f.search())))).toList();
+        List<Found> shownFound = found.stream().map(this::found).toList();
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
                 windowText(career), UserMarket.window(career).isPresent(), search.name(),
                 shown(search.maxAge()), showing && search.freeOnly(), Arrays.stream(Role.values())
@@ -216,10 +220,18 @@ public class MarketController {
                         .toList(), query(unordered),
                 CareerPages.pounds(means.cash()), wageRoomText(means.wageRoom()), approaches(career),
                 !career.squads().desk().approaches().isEmpty(), loans(career), !market.loans(career).isEmpty(),
-                found.stream().map(this::found).toList(), !found.isEmpty(),
+                shownFound, !found.isEmpty(),
                 showing ? "Players found" : "Free agents", showing,
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
-                !saved.isEmpty(), full));
+                !saved.isEmpty(), full, sameInterest(shownFound)));
+    }
+
+    /**
+     * @return the scouts' impression of every player found, if there are a few and it's the same for each, else null
+     */
+    static String sameInterest(List<Found> found) {
+        List<String> interests = found.stream().map(Found::interest).distinct().toList();
+        return found.size() > 1 && interests.size() == 1 ? interests.getFirst() : null;
     }
 
     /**
