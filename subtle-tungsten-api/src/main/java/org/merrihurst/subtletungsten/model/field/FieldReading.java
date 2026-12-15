@@ -22,7 +22,27 @@ public enum FieldReading {
      * Catchers crowd the bat, so the batter plays late and with soft hands, letting edges drop short: fewer wickets,
      * fewer runs.
      */
-    SOFT_HANDS("playing late with soft hands against the catchers");
+    SOFT_HANDS("playing late with soft hands against the catchers"),
+    /**
+     * The field is set for the short ball, and the batter means to take it on: hooking and pulling for more boundaries,
+     * and more often caught on the leg side by the men put there for it.
+     */
+    HOOK("taking on the short ball"),
+    /**
+     * The field is set for the short ball, and the batter means to sway and duck out of its way: fewer runs, and fewer
+     * catches to the leg-side trap.
+     */
+    DUCK("ducking under the short ball"),
+    /**
+     * The leg side is packed, so the batter makes room to hit through the off side, where there's nobody: more runs,
+     * and more risk playing against the line.
+     */
+    INTO_THE_OFF_SIDE("making room to hit into the open off side"),
+    /**
+     * The off side is packed, so the batter walks across to hit through the leg side, where there's nobody: more runs,
+     * and more risk playing against the line.
+     */
+    INTO_THE_LEG_SIDE("walking across to hit into the open leg side");
 
     private final String description;
 

@@ -47,13 +47,13 @@ class PlayerMindTest {
         Field attacking = FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST);
         BatterState set = BatterState.faced(100);
         assertEquals(FieldReading.SOFT_HANDS, new PlayerMind(batter, NEUTRAL, 0).read(attacking, standard,
-                MatchType.TEST));
+                MatchType.TEST, 85));
         assertEquals(FieldReading.TAKE_ON, new PlayerMind(batter, ATTACK, 0).read(attacking, standard,
-                MatchType.TEST));
+                MatchType.TEST, 85));
         assertEquals(FieldReading.TAKE_ON, new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
-                .read(attacking, standard, MatchType.TEST));
+                .read(attacking, standard, MatchType.TEST, 85));
         assertEquals(FieldReading.NONE, new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
-                .read(standard, standard, MatchType.TEST));
+                .read(standard, standard, MatchType.TEST, 85));
     }
 
     @Test

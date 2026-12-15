@@ -104,6 +104,19 @@ class StrokeplayTest {
     }
 
     @Test
+    void aBatterPlayingIntoTheOpenSideAimsAtItsZones() {
+        int[] weights = ShotZones.shots(null, BattingHand.RIGHT, 80);
+        int[] offSide = Strokeplay.gaps(weights, FIELD, FieldReading.INTO_THE_OFF_SIDE);
+        int[] legSide = Strokeplay.gaps(weights, FIELD, FieldReading.INTO_THE_LEG_SIDE);
+        for (Zone zone : Zone.values()) {
+            int usual = weights[zone.ordinal()];
+            assertEquals(zone.from() > 0 ? usual * Strokeplay.GAP_PULL : usual, offSide[zone.ordinal()], zone.name());
+            assertEquals(zone.to() < 0 ? usual * Strokeplay.GAP_PULL : usual, legSide[zone.ordinal()], zone.name());
+        }
+        assertEquals(weights[Zone.STRAIGHT.ordinal()], offSide[Zone.STRAIGHT.ordinal()], "straight is neither side");
+    }
+
+    @Test
     void aZoneNoShotGoesToStaysEmptyHoweverOpen() {
         int[] weights = new int[Zone.values().length];
         weights[Zone.COVER.ordinal()] = 5;
@@ -122,6 +135,8 @@ class StrokeplayTest {
         int[] weights = ShotZones.shots(null, BattingHand.RIGHT, 80);
         assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.NONE));
         assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.SOFT_HANDS));
+        assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.HOOK));
+        assertSame(weights, Strokeplay.gaps(weights, FIELD, FieldReading.DUCK));
     }
 
     @Test

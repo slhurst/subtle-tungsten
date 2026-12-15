@@ -722,16 +722,20 @@ final class BallOdds {
          * <p>
          * Working the singles scores off more balls but sends fewer to the rope, and is out no more often than
          * usual: the wickets it saves come from aiming away from the ring's catchers. Hitting over the
-         * top finds more boundaries and is caught more often. Soft hands get out less and score less. Where the batter
-         * aims (see {@code Strokeplay}) adds to the singles and the boundaries when the ball lands, as the gaps they
-         * aim at have nobody to stop it.
+         * top finds more boundaries and is caught more often. Soft hands get out less and score less. Against the
+         * short-ball trap, hooking (by short-ball ability) finds more boundaries and is caught more often, the more so
+         * the worse the batter is at it, and ducking (by short-ball ability too) gives the trap fewer catches but
+         * scores off fewer balls. Hitting into the open side of a packed field (by aggression) scores off more balls
+         * and is out a little more often, playing against the line. Where the batter aims (see {@code Strokeplay})
+         * adds to the singles and the boundaries when the ball lands, as the gaps they aim at have nobody to stop it.
          */
         static Approach of(FieldReading reading, BattingAttributes batting) {
             return of(reading, switch (reading) {
                 case NONE -> batting.overallRating();
                 case WORK_SINGLES -> batting.runningAbility();
-                case TAKE_ON -> batting.aggressiveAbility();
+                case TAKE_ON, INTO_THE_OFF_SIDE, INTO_THE_LEG_SIDE -> batting.aggressiveAbility();
                 case SOFT_HANDS -> batting.defensiveAbility();
+                case HOOK, DUCK -> batting.shortBallAbility();
             });
         }
 
@@ -746,6 +750,9 @@ final class BallOdds {
                 case WORK_SINGLES -> new Approach(1, 1.02 + 0.05 * skill, 0.8);
                 case TAKE_ON -> new Approach(1.25 - 0.15 * skill, 1, 1.15 + 0.2 * skill);
                 case SOFT_HANDS -> new Approach(0.95 - 0.05 * skill, 0.88 + 0.04 * skill, 0.85);
+                case HOOK -> new Approach(1.3 - 0.2 * skill, 1, 1.15 + 0.25 * skill);
+                case DUCK -> new Approach(0.95 - 0.1 * skill, 0.85, 0.75);
+                case INTO_THE_OFF_SIDE, INTO_THE_LEG_SIDE -> new Approach(1.1 - 0.05 * skill, 1.03 + 0.05 * skill, 1);
             };
         }
 

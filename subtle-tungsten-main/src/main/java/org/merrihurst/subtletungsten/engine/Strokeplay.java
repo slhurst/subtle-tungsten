@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
@@ -84,29 +85,36 @@ public final class Strokeplay {
 
     /**
      * A batter working the singles looks for zones with nobody in the ring, and one hitting over the top for zones
-     * with nobody on the rope. Either hits {@link #GAP_PULL} times as often as usual into such a gap, which is what
-     * makes a gap worth leaving or closing. Any other reading leaves the weights as they are, so the same numbers
-     * are drawn as without one.
+     * with nobody on the rope. One hitting into the open side of a packed field looks for that side's zones. Either
+     * hits {@link #GAP_PULL} times as often as usual into such a gap, which is what makes a gap worth leaving or
+     * closing. Any other reading leaves the weights as they are, so the same numbers are drawn as without one.
      *
      * @param weights how often shots go to each zone, as {@link ShotZones#shots} gives them
      * @return the weights the batter aims by
      */
     static int[] gaps(int[] weights, Field field, FieldReading reading) {
-        Depth open = switch (reading) {
-            case WORK_SINGLES -> Depth.RING;
-            case TAKE_ON -> Depth.DEEP;
-            case NONE, SOFT_HANDS -> null;
+        Predicate<Zone> gap = switch (reading) {
+            case WORK_SINGLES -> zone -> isEmpty(field, zone, Depth.RING);
+            case TAKE_ON -> zone -> isEmpty(field, zone, Depth.DEEP);
+            // Straight is on neither side
+            case INTO_THE_OFF_SIDE -> zone -> zone.from() > 0;
+            case INTO_THE_LEG_SIDE -> zone -> zone.to() < 0;
+            case NONE, SOFT_HANDS, HOOK, DUCK -> null;
         };
-        if (open == null) {
+        if (gap == null) {
             return weights;
         }
         int[] aimed = weights.clone();
         for (Zone zone : ZONES) {
-            if (field.count(p -> p.zone() == zone && p.depth() == open) == 0) {
+            if (gap.test(zone)) {
                 aimed[zone.ordinal()] *= GAP_PULL;
             }
         }
         return aimed;
+    }
+
+    private static boolean isEmpty(Field field, Zone zone, Depth depth) {
+        return field.count(p -> p.zone() == zone && p.depth() == depth) == 0;
     }
 
     /**

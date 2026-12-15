@@ -233,6 +233,15 @@ class BallOddsTest {
             assertTrue(overTheTop.boundaryFactor() > 1 && overTheTop.wicketFactor() > 1);
             BallOdds.Approach softHands = BallOdds.Approach.of(FieldReading.SOFT_HANDS, ability);
             assertTrue(softHands.wicketFactor() < 1 && softHands.scoringFactor() < 1 && softHands.boundaryFactor() < 1);
+            BallOdds.Approach hook = BallOdds.Approach.of(FieldReading.HOOK, ability);
+            assertTrue(hook.boundaryFactor() > 1 && hook.wicketFactor() > 1);
+            BallOdds.Approach duck = BallOdds.Approach.of(FieldReading.DUCK, ability);
+            assertTrue(duck.wicketFactor() < 1 && duck.scoringFactor() < 1 && duck.boundaryFactor() < 1);
+            for (FieldReading openSide : new FieldReading[]{FieldReading.INTO_THE_OFF_SIDE,
+                    FieldReading.INTO_THE_LEG_SIDE}) {
+                BallOdds.Approach against = BallOdds.Approach.of(openSide, ability);
+                assertTrue(against.scoringFactor() > 1 && against.wicketFactor() > 1);
+            }
         }
     }
 
@@ -259,6 +268,11 @@ class BallOddsTest {
         assertEquals(BallOdds.Approach.of(FieldReading.SOFT_HANDS, 10),
                 BallOdds.Approach.of(FieldReading.SOFT_HANDS, batting));
         assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, batting));
+        BattingAttributes shortBall = new BattingAttributes(50, 50, 50, 90, 10, BattingHand.RIGHT, 70, 50, 30);
+        assertEquals(BallOdds.Approach.of(FieldReading.HOOK, 30), BallOdds.Approach.of(FieldReading.HOOK, shortBall));
+        assertEquals(BallOdds.Approach.of(FieldReading.DUCK, 30), BallOdds.Approach.of(FieldReading.DUCK, shortBall));
+        assertEquals(BallOdds.Approach.of(FieldReading.INTO_THE_OFF_SIDE, 90),
+                BallOdds.Approach.of(FieldReading.INTO_THE_OFF_SIDE, batting));
     }
 
     /** Scaling the boundaries' share leaves the other outcomes in the same proportions to each other */
