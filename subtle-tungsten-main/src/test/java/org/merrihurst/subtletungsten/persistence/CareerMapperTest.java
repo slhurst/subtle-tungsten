@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.persistence;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
@@ -116,6 +117,19 @@ class CareerMapperTest {
         // Given just as a new career is, from the career's own seed
         assertEquals(career.groundstaff(), read.groundstaff());
         assertFalse(read.groundstaff().people().isEmpty());
+    }
+
+    @Test
+    void aCareerSavedBeforeRivalriesChangedHasGeographys() throws Exception {
+        Career career = Worlds.afterFirstSeason();
+        assertNotEquals(Rivalries.GEOGRAPHIC, career.competition().rivalries());
+        tools.jackson.databind.node.ObjectNode tree = (tools.jackson.databind.node.ObjectNode)
+                tools.jackson.databind.json.JsonMapper.builder().build().readTree(json(CareerMapper.encode(career)));
+        ((tools.jackson.databind.node.ObjectNode) tree.get("competition")).remove("rivalries");
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, CareerMapper.FORMAT_VERSION,
+                gzip(tree.toString())));
+        assertEquals(Rivalries.GEOGRAPHIC, read.competition().rivalries());
+        assertEquals(career.withCompetition(career.competition().withRivalries(Rivalries.GEOGRAPHIC)), read);
     }
 
     @Test

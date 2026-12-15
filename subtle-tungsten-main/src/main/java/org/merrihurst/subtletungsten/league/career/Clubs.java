@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.finance.Catchments;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
@@ -11,6 +12,7 @@ import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Rivalry;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
@@ -120,6 +122,28 @@ public final class Clubs {
                 ? org.merrihurst.subtletungsten.league.competition.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
         return competition + ", " + club(fixture.homeClubId()).name() + " v " + club(fixture.awayClubId()).name();
+    }
+
+    /**
+     * @return how strong the two clubs' rivalry is now, from 0 (none) to {@value Rivalries#FIERCEST}: geography's, as
+     * the career's seasons have changed it
+     */
+    public int rivalry(int clubId, int otherClubId) {
+        return career.competition().rivalries().strength(clubId, otherClubId, repository.rivalries());
+    }
+
+    /**
+     * @return every rivalry there is now
+     */
+    public List<Rivalry> rivalries() {
+        return career.competition().rivalries().all(repository.rivalries());
+    }
+
+    /**
+     * @return the club's rivals now, fiercest first
+     */
+    public List<Rivalry> rivalsOf(int clubId) {
+        return career.competition().rivalries().of(clubId, repository.rivalries());
     }
 
     public ClubRepository repository() {

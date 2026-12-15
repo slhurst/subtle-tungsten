@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.SeasonScheduler;
 import org.merrihurst.subtletungsten.league.competition.Standing;
@@ -104,6 +105,9 @@ final class Rollover {
 
     private static final double USUAL_FILL = 0.55;
 
+    /** How strong a rivalry has to become, or fall below, for the user to be told of it. */
+    static final int NOTEWORTHY_RIVALRY = 3;
+
     private final ClubRepository repository;
     private final YoungPlayers players;
     private final Weekly weekly;
@@ -196,14 +200,41 @@ final class Rollover {
                 .filter(d -> d.season() > season).toList();
         List<Honour> honours = new ArrayList<>(career.competition().honours());
         honours.add(honour);
+        Rivalries rivalries = start.competition().rivalries().afterSeason(repository.rivalries(), tables.values(),
+                start.competition().fixtures(), start.competition().results(), divisions);
+        rivalryNews(start, career, rivalries, news);
         Competition competition = new Competition(divisions, List.of(), List.of(), carried, CupState.start(),
-                fourDay, career.competition().nextFixtureId(), honours);
+                fourDay, career.competition().nextFixtureId(), honours, rivalries);
         career = career.withCompetition(competition).withOwn(List.of()).at(season + 1, 0);
         career = freshConditions(career);
         career = career.withNews(news);
         Rolled begun = begin(career);
         arrivals.add(new Decision.NewSeason(season + 1));
         return new Rolled(begun.career(), arrivals);
+    }
+
+    /**
+     * Tells the user of a rival their club has made over the season, or one that has faded. Only a rivalry crossing
+     * {@value #NOTEWORTHY_RIVALRY} is news, as smaller ones come and go with a single cup tie.
+     */
+    private void rivalryNews(Career start, Career career, Rivalries after, List<NewsItem> news) {
+        OptionalInt user = career.userClub();
+        if (user.isEmpty()) {
+            return;
+        }
+        int mine = user.getAsInt();
+        Rivalries before = start.competition().rivalries();
+        for (Club club : repository.clubs()) {
+            int was = before.strength(mine, club.id(), repository.rivalries());
+            int now = after.strength(mine, club.id(), repository.rivalries());
+            if (was < NOTEWORTHY_RIVALRY && now >= NOTEWORTHY_RIVALRY) {
+                news.add(new NewsItem(start.season(), 24, "A rivalry is growing between "
+                        + repository.club(mine).name() + " and " + club.name()));
+            } else if (was >= NOTEWORTHY_RIVALRY && now < NOTEWORTHY_RIVALRY) {
+                news.add(new NewsItem(start.season(), 24, "The rivalry between " + repository.club(mine).name()
+                        + " and " + club.name() + " is fading"));
+            }
+        }
     }
 
     private static Set<Integer> moved(SeasonMovement movement, ClubMove.Reason reason) {
@@ -536,7 +567,8 @@ final class Rollover {
         Career career = start;
         List<NewsItem> news = new ArrayList<>();
         Competition competition = career.competition();
-        List<Fixture> fixtures = scheduler.schedule(season, competition.members(), repository.rivalries(),
+        List<Fixture> fixtures = scheduler.schedule(season, competition.members(),
+                new Clubs(repository, career).rivalries(),
                 competition.lastFourDay(), competition.nextFixtureId(),
                 Streams.of(career.seed(), Purpose.SCHEDULE, season, 0));
         career = career.withCompetition(competition.withFixtures(fixtures)

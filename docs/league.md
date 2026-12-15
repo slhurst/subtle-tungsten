@@ -88,7 +88,8 @@ The static database (`clubs.sql`) holds them, and `ClubRepository` loads them:
 - `ground` and `stand`: a name, its starting stands, its pitch leaning (a `PitchType` it tends to) and its boundary
   size. This takes on the "Grounds" idea in `ideas.md`. The ground with club id 0 is the headquarters, for the cup
   final.
-- `rivalry`: pairs of clubs and how strong the rivalry is.
+- `rivalry`: pairs of clubs and how strong the rivalry is, from geography. A career starts from these, and its seasons
+  change them ("Rivalries").
 
 Counties have ids 1 to 52 (England 1 to 39, then Wales 40 to 52), cities 53 to 70, and a career's amateur clubs 1001
 upwards.
@@ -455,6 +456,33 @@ Popularity follows results with a lag. It rises with promotion, cup runs and sta
 `AttendanceModel` is given each day's crowd as a `MatchDay`. A catchment counts less than in proportion to its size,
 so small counties still draw and the biggest can't fill several grounds. `Catchments` shares a county with its city
 clubs by their relative popularity, and the county always keeps a quarter of its people.
+
+## Rivalries
+
+A career's rivalries start from geography, the static data's `rivalry` table, and its seasons build them up or let them
+cool. Clubs that race each other for a title, promotion or survival, finish their meetings narrowly or meet late in the
+cup come to mind each other, wherever they are; neighbours who end up far apart in the pyramid mind each other less,
+though never by less than half of what geography gave them.
+
+**What changes them.** `league.competition.Rivalries` is the rule, applied at the end of each season by `Rollover`:
+
+- each pair's heat keeps three quarters of itself, so a rivalry built in one race fades over a few seasons;
+- clubs within two places of each other in a division's top three or bottom three (a race) gain 1.5, so a race kept up
+  every season settles at six points, a strong rivalry by itself;
+- a league meeting won by the side batting last with two wickets or fewer in hand, or by the other within 15 runs (30
+  in four-day cricket), or tied, gains 0.5;
+- a cup tie gains 0.4, and a semi-final or final 1.0;
+- geographic rivals two or more tiers apart next season lose 0.5, down to half their geographic strength.
+
+A rivalry's strength is geography's plus its heat, rounded and kept between 0 and 10. Only the heat is saved, on the
+career's `Competition`, so a career saved before rivalries changed reads as geography alone. Only the pyramid's clubs
+keep heat: the cup's amateurs make no lasting rivals. The user is told when their club gains a rival of strength 3 or
+more, or loses one.
+
+**What they change.** `Clubs.rivalry` gives the strength now, which everything that counted the static rivalries uses
+instead: the crowd's demand (`MatchDay.rivalry`, unchanged in `AttendanceModel`), the visitors' share of the crowd in
+3D, and the scheduler's putting derbies on holiday weekends. The pre-history still plays with geography's, as there's
+no career yet to have changed it.
 
 ## Sponsorship
 
