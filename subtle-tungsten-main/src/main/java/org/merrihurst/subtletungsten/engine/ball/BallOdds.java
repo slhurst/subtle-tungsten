@@ -201,6 +201,14 @@ final class BallOdds {
     // catches, with 5% more balls scored off and 30% more of those in boundaries; in the middle overs 2% fewer scored
     // off and 10% fewer boundaries. They were tuned so each format's averages stay in range (see CalibrationReport).
     private static final Approach POWERPLAY = new Approach(1.1, 1.05, 1.3);
+
+    /**
+     * How a free hit scales the odds on top of attacking, which {@code OverCalculator} has the batter do: with nothing
+     * to lose but a run out, they swing at more balls and harder, so more go for 4 or 6. Free hits in T20s go for
+     * a little over two runs a ball, more than a third of them boundaries, which this gives a 70-rated batter. The
+     * wicket factor is left alone: the wickets attacking brings are swings and misses, dot balls off a free hit.
+     */
+    static final Approach FREE_HIT = new Approach(1, 1.15, 1.5);
     private static final Approach MIDDLE_OVERS = new Approach(1.0, 0.98, 0.9);
 
     private final int ballsPerWicket;

@@ -66,16 +66,22 @@ public class InningsCalculator {
      */
     private final Category category;
 
+    /**
+     * Whether free hits are given and balls changed, which the simulator's neutral mode plays without.
+     */
+    private final boolean everyLaw;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
         this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), null,
-                Category.MEN);
+                Category.MEN, true);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
                               OptionalLong homeTeamId, GroundEffect ground, Map<String, Double> nerves,
-                              MatchMinds.Following following, Category category) {
+                              MatchMinds.Following following, Category category, boolean everyLaw) {
         this.overCalculator = overCalculator;
+        this.everyLaw = everyLaw;
         this.category = category;
         this.following = following;
         this.landingOn = landingOn;
@@ -91,7 +97,7 @@ public class InningsCalculator {
      */
     public InningsCalculator on(PitchInPlay pitch) {
         return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
-                ground, nerves, following, category);
+                ground, nerves, following, category, everyLaw);
     }
 
     /**
@@ -101,7 +107,7 @@ public class InningsCalculator {
      */
     public InningsCalculator settingFields(MatchStage stage) {
         return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
-                ground, nerves, following, category);
+                ground, nerves, following, category, everyLaw);
     }
 
     /**
@@ -113,7 +119,7 @@ public class InningsCalculator {
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
                 Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), nerves, following,
-                category);
+                category, everyLaw);
     }
 
     /**
@@ -122,7 +128,7 @@ public class InningsCalculator {
      */
     public InningsCalculator at(GroundEffect ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
-                Objects.requireNonNull(ground, "ground"), nerves, following, category);
+                Objects.requireNonNull(ground, "ground"), nerves, following, category, everyLaw);
     }
 
     /**
@@ -133,7 +139,7 @@ public class InningsCalculator {
      */
     public InningsCalculator feeling(Map<String, Double> nerves) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
-                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following, category);
+                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following, category, everyLaw);
     }
 
     /**
@@ -148,7 +154,7 @@ public class InningsCalculator {
      */
     public InningsCalculator following(MatchMinds.Following following) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves,
-                Objects.requireNonNull(following, "following"), category);
+                Objects.requireNonNull(following, "following"), category, everyLaw);
     }
 
     /**
@@ -158,7 +164,17 @@ public class InningsCalculator {
      */
     public InningsCalculator playing(Category category) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
-                Objects.requireNonNull(category, "category"));
+                Objects.requireNonNull(category, "category"), everyLaw);
+    }
+
+    /**
+     * @return a calculator that plays as the engine was calibrated, without the laws that came later: no free hits
+     * after a no-ball (see {@code FreeHit}) and no ball ever changed (see {@link BallChanges}). It's for the
+     * simulator's neutral mode, whose seeded results are pinned. Without it, every law is played
+     */
+    public InningsCalculator asCalibrated() {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
+                category, false);
     }
 
     /**
@@ -383,6 +399,9 @@ public class InningsCalculator {
         boolean homeBowling = homeTeamId.isPresent() && innings.getBowlingTeam().id() == homeTeamId.getAsLong();
         PitchInPlay landing = landingOn != null && homeBowling ? landingOn.knowingEveryPatch() : landingOn;
         int runsInFinishedOvers = innings.getRunsInFinishedOvers();
+        // Only a finished over can change the ball, so it's the same for the whole of this one
+        int age = captains.bowling().takeNewBall(innings).age();
+        int ballAge = everyLaw ? BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), age) : age;
         PartOver state = start;
         while (true) {
             PartOver current = state;
@@ -395,7 +414,7 @@ public class InningsCalculator {
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
                     innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
-                    OverCalculator.OnWicket.STOP, pitch, minds, captains.bowling().takeNewBall(innings).age(), weather,
+                    OverCalculator.OnWicket.STOP, pitch, minds, ballAge, weather,
                     innings.phase(),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
                             innings.reviewsLeft(Appeal.Side.BOWLING, current)),
@@ -404,7 +423,7 @@ public class InningsCalculator {
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category));
+                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);

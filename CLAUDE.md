@@ -111,6 +111,9 @@ ball calculator profiles.
   - The ground (`GroundEffect`) draws nothing, and the reference ground (`GroundEffect.NEUTRAL`) changes nothing. The
     simulator's detailed mode draws each innings' boundary, shape and all, from a generator split off the form's
     last. A round rope's distances are exact (`Boundary.circular`), so a round ground plays as a single distance did.
+  - Free hits (`model.FreeHit`) draw nothing, and a change of ball (`BallChanges`) is drawn from a generator seeded
+    from the over it follows, so it's never saved and the whole innings always finds the same changes. The
+    simulator's neutral mode plays without either (`InningsCalculator.asCalibrated`).
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match

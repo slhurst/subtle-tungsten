@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -312,6 +313,43 @@ class InningsCalculatorTest {
         alternate(new InningsCalculator(new OverCalculator(recordingBallAge)), innings(MatchType.TEST), 82);
         assertEquals(List.of(0, 0, 0, 0, 0, 0, 1), ballAges.subList(0, 7));
         assertEquals(List.of(79, 0, 1), List.of(ballAges.get(79 * 6), ballAges.get(80 * 6), ballAges.get(81 * 6)));
+    }
+
+    @Test
+    void aNoBallGivesAFreeHitUnlessPlayedAsCalibrated() {
+        for (boolean calibrated : List.of(false, true)) {
+            List<Boolean> freeHits = new ArrayList<>();
+            BallCalculator noBallFirst = d -> {
+                freeHits.add(d.freeHit());
+                return freeHits.size() == 1 ? BallResult.extra(Extra.NO_BALL, 1, d.batter())
+                        : new BallResult(0, false, d.batter(), null);
+            };
+            InningsCalculator calculator = new InningsCalculator(new OverCalculator(noBallFirst));
+            over(calibrated ? calculator.asCalibrated() : calculator, innings(MatchType.TWENTY_OVER), bowler1);
+            assertEquals(List.of(false, !calibrated, false), freeHits.subList(0, 3), "calibrated " + calibrated);
+        }
+    }
+
+    @Test
+    void bowlsWithTheBallAsItsChangesLeaveItUnlessPlayedAsCalibrated() {
+        for (boolean calibrated : List.of(false, true)) {
+            List<Integer> ballAges = new ArrayList<>();
+            // Sixes, some of which are lost, so that the ball is soon changed
+            BallCalculator sixes = d -> {
+                ballAges.add(d.ballAge());
+                return new BallResult(6, false, d.batter(), null);
+            };
+            InningsCalculator calculator = new InningsCalculator(new OverCalculator(sixes));
+            Innings innings = innings(MatchType.TEST);
+            alternate(calibrated ? calculator.asCalibrated() : calculator, innings, 40);
+            boolean changed = false;
+            for (int over = 0; over < 40; over++) {
+                int inPlay = BallChanges.ageInPlay(MatchType.TEST, innings.getOvers().subList(0, over), over);
+                assertEquals(calibrated ? over : inPlay, ballAges.get(over * 6), "over " + over);
+                changed |= inPlay != over;
+            }
+            assertTrue(changed, "the ball was never changed");
+        }
     }
 
     @Test

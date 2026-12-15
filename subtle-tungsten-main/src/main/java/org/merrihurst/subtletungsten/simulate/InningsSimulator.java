@@ -229,7 +229,8 @@ public class InningsSimulator {
      * <p>
      * In detail, the generator that lands the balls, the one that draws the pitch, the one that places the shots and
      * the one that draws the ground are split off after those, in that order, so they move nothing else. The captain also sets fields in detail, which draws nothing; otherwise the sides have the
-     * standard field throughout.
+     * standard field throughout. Free hits are given and balls changed only in detail, as neither draws from these
+     * generators but both change what the neutral mode's pinned results would be.
      */
     private static SimulationResult calculateParticularSeed(Team bowlingXi, Team battingXi, int seed,
                                                             MatchType matchType,
@@ -248,6 +249,10 @@ public class InningsSimulator {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator)
                 .at(new GroundEffect(boundary))
                 .playing(category);
+        if (pitches == null) {
+            // The neutral mode's results are pinned, so it plays without the laws that came after they were
+            inningsCalculator = inningsCalculator.asCalibrated();
+        }
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has

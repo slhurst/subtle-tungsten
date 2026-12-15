@@ -354,6 +354,33 @@ class AttributeBasedBallCalculatorTest {
     }
 
     @Test
+    void aFreeHitIsSwungAtHarderThanAnAttackingBall() {
+        Player batter = batter(70, 70, 70, 70);
+        AttributeBasedBallCalculator attacking = new AttributeBasedBallCalculator(42);
+        AttributeBasedBallCalculator freeHits = new AttributeBasedBallCalculator(42);
+        int attackRuns = 0;
+        int attackBoundaries = 0;
+        int freeHitRuns = 0;
+        int freeHitBoundaries = 0;
+        for (int i = 0; i < BALLS; i++) {
+            Delivery ball = Delivery.of(SEAMER, batter, MatchType.TWENTY_OVER).withAggression(BattingAggression.ATTACK)
+                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET);
+            BallResult attack = attacking.calculateBall(ball);
+            BallResult freeHit = freeHits.calculateBall(ball.withFreeHit(true));
+            attackRuns += attack.runs();
+            attackBoundaries += attack.runs() >= 4 ? 1 : 0;
+            freeHitRuns += freeHit.runs();
+            freeHitBoundaries += freeHit.runs() >= 4 ? 1 : 0;
+        }
+        assertTrue(freeHitRuns > attackRuns * 1.2, freeHitRuns + " runs off free hits, " + attackRuns + " attacking");
+        assertTrue(freeHitBoundaries > attackBoundaries * 1.3,
+                freeHitBoundaries + " boundaries off free hits, " + attackBoundaries + " attacking");
+        // A little over two runs a ball, as BallOdds.FREE_HIT says
+        double perBall = freeHitRuns / (double) BALLS;
+        assertTrue(perBall > 1.7 && perBall < 2.6, perBall + " runs a free hit");
+    }
+
+    @Test
     void defendingScoresLessAndLosesFewerWickets() {
         Player batter = batter(70, 70, 70, 70);
         for (MatchType matchType : MatchType.values()) {

@@ -38,22 +38,33 @@ public record BallCondition(String name, String detail) {
      * @param earlierBalls how many balls the innings used before this one
      */
     public static BallCondition of(MatchType type, int age, int earlierBalls) {
+        return of(type, age, earlierBalls, age);
+    }
+
+    /**
+     * Like {@link #of(MatchType, int, int)}, for a ball that may have been replaced by one that plays older or newer
+     * (see the engine's {@code BallChanges}). What it does goes by how old it plays, and when the next new ball is
+     * due by how long it has been in use.
+     *
+     * @param ageInPlay how many overs old the ball plays as
+     */
+    public static BallCondition of(MatchType type, int age, int earlierBalls, int ageInPlay) {
         String name;
         String effect;
-        if (age < NEW_BALL_OVERS) {
+        if (ageInPlay < NEW_BALL_OVERS) {
             // Half way through its spell it's still helping, but calling it new would sound odd
-            name = age < NEW_BALL_OVERS / 2 ? newBallName(earlierBalls) : "Newish ball";
+            name = ageInPlay < NEW_BALL_OVERS / 2 ? newBallName(earlierBalls) : "Newish ball";
             effect = "Helping the seamers, a little less as it ages.";
-        } else if (age == NEW_BALL_OVERS) {
+        } else if (ageInPlay == NEW_BALL_OVERS) {
             name = "Older ball";
             effect = "No longer helping the seamers.";
-        } else if (age < NEW_BALL_OVERS + SOFT_BALL_OVERS) {
+        } else if (ageInPlay < NEW_BALL_OVERS + SOFT_BALL_OVERS) {
             name = "Going soft";
             effect = "Batting against the seamers is getting easier.";
-        } else if (age <= REVERSE_SWING_FROM) {
+        } else if (ageInPlay <= REVERSE_SWING_FROM) {
             name = "Soft ball";
             effect = "The easiest time to bat against the seamers.";
-        } else if (age < REVERSE_SWING_FROM + REVERSE_SWING_BUILDS_OVER) {
+        } else if (ageInPlay < REVERSE_SWING_FROM + REVERSE_SWING_BUILDS_OVER) {
             name = "Starting to reverse";
             effect = "Soft, but beginning to reverse swing for the quicker bowlers.";
         } else {
@@ -63,6 +74,9 @@ public record BallCondition(String name, String detail) {
         StringBuilder detail = new StringBuilder(age == 0 ? "Brand new" : overs(age) + " old");
         if (type == MatchType.FIFTY_OVER) {
             detail.append(", with one in use from each end");
+        }
+        if (ageInPlay != age) {
+            detail.append(", but a replacement that plays as if ").append(overs(ageInPlay)).append(" old");
         }
         detail.append(". ").append(effect);
         int untilNewBall = MatchType.OVERS_PER_TEST_BALL - age;
