@@ -500,6 +500,7 @@ public class FixtureSimulator {
                     .at(match.ground())
                     .feeling(nerves)
                     .following(minds)
+                    .playing(match.category())
                     .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), match.pitch(),
                             stage.workload(), match.weatherNow());
             // Otherwise the match would never end

@@ -28,10 +28,12 @@ import java.util.stream.Collectors;
  * @param weather the weather for the whole match, drawn when it was made
  * @param surface the pitch's type and features, chosen when the match was made. {@link #pitch()} is how it plays now
  * @param fitness what the players bring into the match from earlier ones, as a league's do
- * @param ground  where it's played, chosen when it was made. Its home side, if it has one, is one of the two playing
+ * @param ground   where it's played, chosen when it was made. Its home side, if it has one, is one of the two playing
+ * @param category whose game it is. Both sides are of it, as no team is mixed
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
-                    Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground) {
+                    Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
+                    Category category) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -77,11 +79,20 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, MatchGround.NEUTRAL);
     }
 
+    /**
+     * A men's match, as every match was before women's cricket was played.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                 Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground) {
+        this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground, Category.MEN);
+    }
+
     public Match {
         Objects.requireNonNull(weather, "weather");
         Objects.requireNonNull(surface, "surface");
         Objects.requireNonNull(fitness, "fitness");
         Objects.requireNonNull(ground, "ground");
+        Objects.requireNonNull(category, "category");
         if (ground.homeTeamId().isPresent()) {
             long home = ground.homeTeamId().getAsLong();
             if (home != playerTeam.id() && home != opposingTeam.id()) {
@@ -99,7 +110,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .addAll(inningses)
                 .add(innings)
                 .build();
-        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground);
+        return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category);
     }
 
     /**
@@ -112,19 +124,27 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             throw new IllegalStateException("No innings has started");
         }
         return new Match(id, inningses.subList(0, inningses.size() - 1), playerTeam, opposingTeam, type, toss, weather,
-                surface, fitness, ground);
+                surface, fitness, ground, category);
     }
 
     public Match withToss(Toss toss) {
-        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground);
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category);
     }
 
     public Match withFitness(MatchFitness fitness) {
-        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground);
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category);
     }
 
     public Match withGround(MatchGround ground) {
-        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground);
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category);
+    }
+
+    public Match withCategory(Category category) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category);
     }
 
     /**

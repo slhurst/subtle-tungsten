@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
@@ -65,7 +66,7 @@ class DesBallCalculatorTest {
         Delivery delivery = new Delivery(BOWLER, BATTER, MatchType.TWENTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, new BatterState(30, 4, 25), 63, 2.5, 85, new Pressure(7, 12),
                 new Weather(Weather.Sky.OVERCAST, true), InningsPhase.POWERPLAY, BOWLER, Landing.NEUTRAL,
-                FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE);
+                FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE, Category.MEN);
         des.calculateBall(delivery);
         assertSame(delivery, seen[0]);
         assertSame(delivery, des.getCurrentDelivery());

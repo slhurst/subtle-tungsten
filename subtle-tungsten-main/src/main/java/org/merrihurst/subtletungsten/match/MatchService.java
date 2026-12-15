@@ -742,7 +742,7 @@ public class MatchService {
      */
     private InningsCalculator calculator(Match match) {
         return inningsCalculator.on(PitchInPlay.of(match)).settingFields(MatchStage.of(match)).at(match.ground())
-                .feeling(match.fitness().nerves());
+                .feeling(match.fitness().nerves()).playing(match.category());
     }
 
     private InningsCalculator.Captains captains(Match match, Innings innings) {

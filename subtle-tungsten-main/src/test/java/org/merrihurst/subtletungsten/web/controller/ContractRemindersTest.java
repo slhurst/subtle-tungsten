@@ -79,7 +79,7 @@ class ContractRemindersTest {
         Career career = expiring(1, 22);
         assertEquals("One of your players' contracts runs",
                 ClubPages.business(career, new Clubs(Worlds.CLUBS, career)).expiringContracts());
-        assertEquals("1 player's contract runs out at the end of the season, and he leaves unless you renew it.",
+        assertEquals("1 player's contract runs out at the end of the season, and they leave unless you renew it.",
                 ClubPages.contractAlert(career).orElseThrow().text());
     }
 

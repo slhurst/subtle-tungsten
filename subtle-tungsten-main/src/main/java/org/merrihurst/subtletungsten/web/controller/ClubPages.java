@@ -84,7 +84,7 @@ final class ClubPages {
         // Dismissed, it stays away for the rest of the season unless another player's contract joins the list: renewing
         // one of them doesn't bring it back, and next season's contracts are new news
         return Optional.of(new MoneyAlerts.Alert(count + (count == 1 ? " player's contract runs" : " players' contracts run")
-                + " out at the end of the season, and " + (count == 1 ? "he leaves" : "they leave")
+                + " out at the end of the season, and they leave"
                 + " unless you renew " + (count == 1 ? "it" : "them") + ".", "/career/squad", true,
                 "dismissed:contracts:" + career.id() + ":" + career.season(),
                 players.stream().sorted().map(String::valueOf).collect(Collectors.joining(" "))));
