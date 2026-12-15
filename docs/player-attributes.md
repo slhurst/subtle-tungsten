@@ -162,7 +162,10 @@ and an academy's youngsters come from `PlayerGenerator`.
   death overs' share of the innings (a fifth), and a quarter of their stamina's gap for a four-day one, as it weighs a
   batter's aggression and defence. The market's valuation
   (`PlayerValuation`) and the computer clubs' spending (`league.finance`, being reworked alongside this) are left alone: a player's value stays their headline ability.
-- **Pages.** The player card shows the new ratings beside the old, and the market's search can filter on them.
+- **Pages.** The player card shows the new ratings beside the old, and the market's search can be put in order of
+  any of them (`UserMarket.Order`), which then shows that rating in a column of its own. It doesn't filter on them:
+  a club looking for a death bowler orders by death bowling within the bowlers it would otherwise find, and five more
+  minimums would crowd a search form that already has four.
 
 ## Calibration
 
@@ -193,7 +196,7 @@ Each is one pull request that builds green on its own.
    `Workload`; the static squads rated for them; the bowler chooser and `SquadSelector`. Calibration and economy runs.
 4. **Fielding in the engine.** Close catching in `Fielding` and `FieldPlacement`, the side's arm on `Conditions` and
    `Delivery` and in `BallOdds`; the static squads rated for them. Calibration and economy runs.
-5. **The market.** Filtering and sorting on the new ratings in the market's search.
+5. **The market.** Ordering the market's search by the new ratings.
 
 ## Status
 
@@ -201,4 +204,6 @@ Stages 2 to 4 are done: the attributes are generated, saved and shown, and all f
 composure, stamina and death bowling moved the men's calibration report by at most 1.5% on any format's runs per
 innings or balls per wicket, and rating them for close catching and throwing by at most 1.3% more, all within range;
 the women's moved by as little (its 50-over and T20 misses were there before). `RainRuleCalibrationTest` still passes
-without refitting.
+without refitting. With 8 careers of 20 seasons, `EconomyRunner` passes every check before and after each stage.
+
+Stage 5 is done too: the market's search can be put in order of any of the five. The plan is complete.

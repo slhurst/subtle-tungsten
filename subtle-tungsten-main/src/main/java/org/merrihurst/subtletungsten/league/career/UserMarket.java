@@ -108,12 +108,27 @@ public final class UserMarket {
      * better player overall first among equals.
      */
     public enum Order {
-        ABILITY, BATTING, BOWLING, KEEPING, POTENTIAL, AGE;
+        ABILITY, BATTING, BOWLING, KEEPING, POTENTIAL, AGE,
+        /**
+         * The finer ratings (see {@code docs/player-attributes.md}), for a club looking for a particular kind of player:
+         * a batter who keeps their head, a bowler for long spells or the death, a slip, an arm in the deep.
+         */
+        COMPOSURE, STAMINA, DEATH, CLOSE_CATCHING, THROWING;
+
+        /**
+         * @return whether the order is by one of the finer ratings, which the search's results don't otherwise show
+         */
+        public boolean finer() {
+            return switch (this) {
+                case COMPOSURE, STAMINA, DEATH, CLOSE_CATCHING, THROWING -> true;
+                case ABILITY, BATTING, BOWLING, KEEPING, POTENTIAL, AGE -> false;
+            };
+        }
 
         /**
          * @return how far up the list the player goes: the more the higher
          */
-        int rank(LeaguePlayer player) {
+        public int rank(LeaguePlayer player) {
             Player p = player.player();
             return switch (this) {
                 case ABILITY -> PlayerValuation.ability(p);
@@ -123,6 +138,11 @@ public final class UserMarket {
                 case KEEPING -> p.wicketkeeper() ? p.fielding().keeping() : -1;
                 case POTENTIAL -> player.potential();
                 case AGE -> -player.age();
+                case COMPOSURE -> p.battingAttributes().composure();
+                case STAMINA -> p.bowlingAttributes().stamina();
+                case DEATH -> p.bowlingAttributes().death();
+                case CLOSE_CATCHING -> p.fielding().closeCatching();
+                case THROWING -> p.fielding().throwing();
             };
         }
     }
