@@ -80,7 +80,8 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   divisions show no prize money, as none is paid until stage 9. Left for later: the calendar's own days and shared
   grounds (a women's fixture is on the days of its standing's, and nothing yet stops a ground being used twice, as
   nothing yet depends on it), the women's `RainRule` constants (nothing uses the rule yet), the other pages' category
-  switch, and the women's winter (built since, below). The women's fixtures aren't decided ahead while the user plays theirs, so a week takes longer to end.
+  switch, and the women's winter (built since, below). The women's fixtures weren't decided ahead while the user plays
+  theirs, so a week took longer to end (they are since, below).
 - **Stage 8 is built.** The Women's Cup: its amateurs are the women's sides of the first 40 of the men's cup's
   amateur clubs (`WomensSides.amateurs`, ids 11,001 up, at the club's ground), kept with the 8 static sides outside
   the pyramid in `Women.outside`, which the view gives the career's world as its amateur rosters. The 48 of them start
@@ -103,6 +104,15 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   be a women's side until stage 10. A man's id is now one above the highest man's, never a woman's
   (`Rollover.nextPlayerId`): since stage 7 put women's records with the men's, a new man had been numbered after
   the women.
+- **The women's week is decided ahead** (with the winter, outside the stages). `DecidingAhead` plays the women's
+  fixtures with the men's (`WomensSeason.decideAhead`), and the week takes them as they are, so they're in the women's
+  tables while the user plays. To make that possible, the women's business of the week (the market's and the cup's
+  draw, `WomensSeason.prepare`) now comes before anyone plays rather than after the men's week. None of the women's
+  fixtures waits on the user's yet, as the user has no women's side until stage 10. `CareerBenchmark --ahead` measures
+  it: per season (seed 1000, seasons 2 and 3), the user waited about 7.7 s for their weeks to end before, and 2.4 s
+  after. Most of that came from a separate problem: maps by player id were copied with `Map.copyOf`, whose
+  linear probing slowed to a crawl in some seasons once the women's ids (from 5,000,000) were in them with the men's.
+  They're `HashMap`s now (`ById`), which took it to 3.1 s, and deciding the women ahead took it to 2.4 s.
 
 ## Principles
 

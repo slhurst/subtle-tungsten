@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -43,15 +44,35 @@ class DecidedAheadTest {
         assertFalse(waiting.decided().isEmpty());
         Set<Long> results = waiting.competition().results().stream().map(FixtureResult::fixtureId)
                 .collect(Collectors.toSet());
-        for (DecidedFixture decided : waiting.decided()) {
+        for (DecidedFixture decided : mens(waiting)) {
             Fixture fixture = fixtures.get(decided.result().fixtureId());
             assertEquals(waiting.week(), fixture.week());
             assertFalse(fixture.involves(club), "the user's own fixture waits for them");
             assertTrue(results.contains(fixture.id()), "its result is shown");
         }
-        Fixture decided = fixtures.get(waiting.decided().getFirst().result().fixtureId());
+        Fixture decided = fixtures.get(mens(waiting).getFirst().result().fixtureId());
         Standing standing = Tables.of(waiting, decided.division()).standingOf(decided.homeClubId());
         assertTrue(standing.played() >= 1, "the tables count it");
+    }
+
+    private static List<DecidedFixture> mens(Career career) {
+        return career.decided().stream().filter(d -> !WomensSeason.isWomens(d.result().fixtureId())).toList();
+    }
+
+    @Test
+    void theWomensResultsAreInTheirTablesWhileTheUsersFixtureWaits() {
+        Career waiting = atFirstFixture();
+        Set<Long> week = waiting.women().competition().fixtures().stream().filter(f -> f.week() == waiting.week())
+                .map(Fixture::id).collect(Collectors.toSet());
+        assertFalse(week.isEmpty());
+        Set<Long> decided = waiting.decided().stream().map(d -> d.result().fixtureId())
+                .filter(WomensSeason::isWomens).collect(Collectors.toSet());
+        // None of them waits on the user's, who has no women's side
+        assertEquals(week, decided);
+        Set<Long> results = waiting.women().competition().results().stream().map(FixtureResult::fixtureId)
+                .collect(Collectors.toSet());
+        assertTrue(results.containsAll(decided));
+        assertTrue(waiting.competition().results().stream().noneMatch(r -> WomensSeason.isWomens(r.fixtureId())));
     }
 
     @Test
@@ -75,7 +96,7 @@ class DecidedAheadTest {
             int club = ahead.userClub().orElseThrow();
             long others = ahead.competition().fixtures().stream()
                     .filter(f -> f.week() == ahead.week() && !f.involves(club)).count();
-            someWaitedOnAnother |= ahead.decided().size() < others;
+            someWaitedOnAnother |= mens(ahead).size() < others;
 
             Advance decided = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead, own.fixture().id()),
                     _ -> Optional.empty());
@@ -86,6 +107,7 @@ class DecidedAheadTest {
             Career compared = decided.career().week() == ahead.week() ? decidedAhead(afresh.career()) : afresh.career();
             assertEquals(compared.competition(), decided.career().competition(), "week " + ahead.week());
             assertEquals(afresh.career().squads(), decided.career().squads(), "week " + ahead.week());
+            assertEquals(compared.women(), decided.career().women(), "week " + ahead.week());
             assertEquals(decided.career().week() == ahead.week(), !decided.career().decided().isEmpty(),
                     "the week takes them in once it's played");
             career = Worlds.QUICK.simulateOwn(ahead, own.fixture().id());
@@ -122,5 +144,6 @@ class DecidedAheadTest {
         assertTrue(resigned.decided().isEmpty());
         Set<Long> ahead = waiting.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
         assertTrue(resigned.competition().results().stream().noneMatch(r -> ahead.contains(r.fixtureId())));
+        assertTrue(resigned.women().competition().results().stream().noneMatch(r -> ahead.contains(r.fixtureId())));
     }
 }

@@ -177,8 +177,12 @@ public record Career(long seed, int season, int week, String userName, World wor
         }
         java.util.Set<Long> ahead = decided.stream().map(d -> d.result().fixtureId())
                 .collect(java.util.stream.Collectors.toSet());
+        Competition womens = women.competition();
         return withCompetition(competition.withResults(competition.results().stream()
-                .filter(r -> !ahead.contains(r.fixtureId())).toList())).withDecided(List.of());
+                .filter(r -> !ahead.contains(r.fixtureId())).toList()))
+                .withWomen(new Women(womens.withResults(womens.results().stream()
+                        .filter(r -> !ahead.contains(r.fixtureId())).toList()), women.market(), women.outside()))
+                .withDecided(List.of());
     }
 
     public Career withDecided(List<DecidedFixture> newDecided) {

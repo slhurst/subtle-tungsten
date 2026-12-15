@@ -86,8 +86,10 @@ final class Weekly {
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
         // The market does its business before play, so it isn't one of the steps, which run after.
-        Career career = WeeklyMarket.business(start, week, new Newcomers(start, repository, players), news,
-                arrivals);
+        Career career = WomensSeason.prepare(WeeklyMarket.business(start, week,
+                new Newcomers(start, repository, players), news, arrivals), repository, players);
+        List<DecidedFixture> womensDecided = career.decided().stream()
+                .filter(d -> WomensSeason.isWomens(d.result().fixtureId())).toList();
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), week);
 
@@ -161,7 +163,7 @@ final class Weekly {
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
-        career = WomensSeason.play(career, repository, players, simulator, choices);
+        career = WomensSeason.play(career, repository, simulator, choices, womensDecided);
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
     }
 
@@ -182,8 +184,8 @@ final class Weekly {
      */
     List<DecidedFixture> decideAhead(Career start, Set<Long> waiting, BooleanSupplier cancelled) {
         int week = start.week();
-        Career career = WeeklyMarket.business(start, week, new Newcomers(start, repository, players),
-                new ArrayList<>(), new ArrayList<>());
+        Career career = WomensSeason.prepare(WeeklyMarket.business(start, week,
+                new Newcomers(start, repository, players), new ArrayList<>(), new ArrayList<>()), repository, players);
         MarketBook book = MarketBook.open(career.market(), week);
         Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, choices::of);
         Map<Integer, LeaguePlayer> everyone = everyone(career);
@@ -225,6 +227,13 @@ final class Weekly {
                 injure(conditions, everyone, result, playedFixture.injured(), medical, injuries(career, fixture));
             }
         }
+        // The women's players are none of the men's, so their week waits on none of the men's fixtures
+        List<DecidedFixture> women = WomensSeason.decideAhead(career, repository, simulator, choices, waiting,
+                cancelled);
+        if (cancelled.getAsBoolean()) {
+            return List.of();
+        }
+        decided.addAll(women);
         return decided;
     }
 

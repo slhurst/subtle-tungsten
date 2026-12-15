@@ -198,6 +198,6 @@ public final class Injuries {
                 updated.put(performance.playerId(), condition.injuredFor(weeks));
             }
         }
-        return Map.copyOf(updated);
+        return ById.copyOf(updated);
     }
 }
