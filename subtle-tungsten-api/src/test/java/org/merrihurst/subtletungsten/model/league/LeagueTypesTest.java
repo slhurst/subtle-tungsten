@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.model.league;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -57,10 +58,27 @@ class LeagueTypesTest {
     }
 
     @Test
-    void onlyTheNationalLeagueIsSemiProfessional() {
-        for (Division division : Division.values()) {
+    void onlyTheNationalLeaguesAreSemiProfessional() {
+        for (Division division : Division.of(Category.MEN)) {
             assertEquals(division.tier() < 5, division.professional(), division.label());
         }
+        for (Division division : Division.of(Category.WOMEN)) {
+            assertEquals(division.tier() < 3, division.professional(), division.label());
+        }
+    }
+
+    @Test
+    void eachPyramidIsItsOwnFromTheTopAndAWomensDivisionStandsWithAMens() {
+        assertEquals(List.of(Division.ONE, Division.TWO, Division.THREE, Division.FOUR, Division.NATIONAL_NORTH,
+                Division.NATIONAL_SOUTH), Division.of(Category.MEN));
+        assertEquals(List.of(Division.WOMEN_PREMIER, Division.WOMEN_CHAMPIONSHIP, Division.WOMEN_NORTH,
+                Division.WOMEN_SOUTH), Division.of(Category.WOMEN));
+        for (Division division : Division.values()) {
+            assertEquals(Category.MEN, division.standing().category(), division.label());
+            assertEquals(division.category() == Category.MEN, division.standing() == division, division.label());
+        }
+        assertEquals(Division.ONE, Division.WOMEN_PREMIER.standing());
+        assertEquals("the Women's Premier Division", Division.WOMEN_PREMIER.inSentence());
     }
 
     @Test

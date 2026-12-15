@@ -64,6 +64,7 @@ public final class CoachMarket {
             case THREE -> 50;
             case FOUR -> 42;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 32;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> typicalSkill(division.standing());
         };
     }
 

@@ -43,6 +43,14 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   `WOMEN`. `names.properties` has the women's first-name lists (from stage 5, as the squads needed them) and the
   famous list has famous women. `MomentRule` weighs a women's six more and sets a woman sooner. The 3D still draws
   men.
+- **Stage 5 is built.** `Division` has the four women's constants, with `category()`, `of(category)` and
+  `standing()`, and every switch over it answers for them. Everything that walked every division walks the men's
+  (`Division.of(MEN)`), so a career is as it was. The static data has `club_side`: every county and city club's men's
+  side, 47 women's sides (40 filling the women's pyramid, 7 outside it), and seven town clubs with only a women's side
+  (Loughborough, Reading, Cheltenham, Southampton, York, Guildford and Exeter, ids 71 to 77, `ClubKind.TOWN`), each
+  with a ground. `ClubRepository.clubs()` is still the 70 men's clubs; `towns()` and `sides(category)` are new.
+  `ClubIds.sideOf`, `clubOf` and `categoryOf` give a women's side the club's id plus 10,000. Outgrounds wait for the
+  calendar (stage 7), and the town clubs have no rivalry rows yet.
 
 ## Principles
 
@@ -236,9 +244,13 @@ Other differences the engine needs:
   place it's built.
 - **`Division`.** The women's divisions are new constants, saved by name like the men's: `WOMEN_PREMIER`
   ("Women's Premier Division"), `WOMEN_CHAMPIONSHIP` ("Women's Championship") and `WOMEN_NORTH` and `WOMEN_SOUTH`
-  ("Women's National League North" and "South"). `Division.category()` says whose they are. The exhaustive switches over
-  `Division` (`StaffBudget`, `PrizeMoney`, `PlayerValuation`, `Standard`, `StadiumService`, `PreHistory`) then fail to
-  compile until each says what a women's division is worth, which is the point: each is a decision about money.
+  ("Women's National League North" and "South"). `Division.category()` says whose they are, and `Division.of(category)`
+  lists a pyramid. `Division.standing()` is the men's division whose worth a women's one has: the Premier Division
+  stands with the County Championship, the Championship with League Division One, and the regional leagues, which are
+  semi-professional, with the National League. The exhaustive switches over `Division` (`StaffBudget`, `PrizeMoney`,
+  `PlayerValuation`, `Standard`, `StadiumService`, `PreHistory` and the rest) then fail to compile until each says
+  what a women's division is worth, which is the point: each is a decision about money. With money equal, each
+  answers with its standing's, so changing one is a change of that case alone.
 
 ### The alternate history
 

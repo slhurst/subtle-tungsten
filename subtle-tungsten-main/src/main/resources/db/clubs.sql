@@ -1,6 +1,7 @@
 -- The League's clubs, their grounds and rivalries. A career refers to a club by its id for years, so an id never
--- changes and is never reused. Counties are 1 to 52 (England 1 to 39, then Wales 40 to 52) and cities 53 to 70. Amateur
--- clubs are generated for each career with ids from 1001. Every name is geographic or invented.
+-- changes and is never reused. Counties are 1 to 52 (England 1 to 39, then Wales 40 to 52), cities 53 to 70, and towns,
+-- which have only a women's side, 71 to 77. Amateur clubs are generated for each career with ids from 1001. Every
+-- name is geographic or invented.
 --
 -- North and South are divided by a line from the Wash to Cardigan Bay, along the southern borders of Lincolnshire,
 -- Rutland, Leicestershire, Warwickshire, Worcestershire, Shropshire and Montgomeryshire.
@@ -219,6 +220,152 @@ INSERT INTO stand (club_id,position,name,capacity) VALUES (70,1,'Committee Stand
 -- Club id 0 is the headquarters ground, which no club owns: the cup final is played there.
 INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (0,'League Headquarters',1,5,30,'BALANCED',73,77,3);
 INSERT INTO stand (club_id,position,name,capacity) VALUES (0,1,'Pavilion Stand',8400),(0,2,'River End',7850),(0,3,'North Terrace',6150),(0,4,'East Stand',5600);
+
+-- The town clubs, which have only a women's side (docs/womens-cricket.md): towns with no club of their own and a
+-- history in the women's game, each sharing its catchment with the county it's in.
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (71,'Loughborough','Lboro','TOWN','NORTH',60000,1921,'#5b2c83','#f3c623',20,NULL,52.77);
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (72,'Reading','Reading','TOWN','SOUTH',175000,1890,'#00205b','#e4002b',2,NULL,51.45);
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (73,'Cheltenham','Chelt','TOWN','SOUTH',120000,1926,'#7d1d3f','#d9c48a',13,NULL,51.9);
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (74,'Southampton','Soton','TOWN','SOUTH',250000,1924,'#d71920','#1b1b1b',14,NULL,50.91);
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (75,'York','York','TOWN','NORTH',210000,1887,'#6f263d','#c9b037',39,NULL,53.96);
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (76,'Guildford','Guildford','TOWN','SOUTH',80000,1912,'#0f6e3f','#f2f2f2',33,NULL,51.24);
+INSERT INTO club (id,name,short_name,kind,region,population,founded,colour,trim_colour,county_id,starting_division,latitude) VALUES (77,'Exeter','Exeter','TOWN','SOUTH',130000,1923,'#b5121b','#111111',9,NULL,50.72);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (71,'Charnwood Road',0,2,1,'BALANCED',64,66,2);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (71,1,'Pavilion Stand',1300),(71,2,'College End',1100);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (72,'Abbey Meadows',1,2,2,'BALANCED',66,65,0);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (72,1,'Abbey Stand',1500),(72,2,'Kennet End',1200),(72,3,'Forbury Bank',900);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (73,'College Lawn',0,2,1,'DUSTBOWL',64,63,2);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (73,1,'Festival Stand',1300),(73,2,'Promenade End',1000);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (74,'Itchen Park',0,2,1,'BALANCED',65,67,0);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (74,1,'Docks Stand',1500),(74,2,'Common End',1200);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (75,'Knavesmire Lane',0,2,1,'GREEN_SEAMER',66,64,3);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (75,1,'Minster Stand',1400),(75,2,'Ouse End',1100);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (76,'Wey Meadows',0,2,1,'BALANCED',63,65,2);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (76,1,'Downs Stand',1100),(76,2,'Wey End',900);
+INSERT INTO ground (club_id,name,floodlights,pavilion,hospitality_boxes,pitch_type,straight_metres,square_metres,offset_metres) VALUES (77,'Exe Fields',0,1,0,'BALANCED',62,64,0);
+INSERT INTO stand (club_id,position,name,capacity) VALUES (77,1,'Cathedral Stand',1000),(77,2,'Quay End',800);
+
+-- Every county and city club's men's side, founded with the club, and the women's sides. A women's side with no
+-- starting division starts outside the pyramid, in the Women's Cup.
+INSERT INTO club_side (club_id,category,founded,starting_division) VALUES
+(1,'MEN',1868,NULL),
+(2,'MEN',1870,NULL),
+(3,'MEN',1866,NULL),
+(4,'MEN',1866,NULL),
+(5,'MEN',1864,NULL),
+(6,'MEN',1875,NULL),
+(7,'MEN',1872,NULL),
+(8,'MEN',1851,NULL),
+(9,'MEN',1869,NULL),
+(10,'MEN',1873,NULL),
+(11,'MEN',1854,NULL),
+(12,'MEN',1849,NULL),
+(13,'MEN',1848,NULL),
+(14,'MEN',1850,NULL),
+(15,'MEN',1867,NULL),
+(16,'MEN',1855,NULL),
+(17,'MEN',1869,NULL),
+(18,'MEN',1842,NULL),
+(19,'MEN',1846,NULL),
+(20,'MEN',1858,NULL),
+(21,'MEN',1861,NULL),
+(22,'MEN',1844,NULL),
+(23,'MEN',1856,NULL),
+(24,'MEN',1860,NULL),
+(25,'MEN',1862,NULL),
+(26,'MEN',1841,NULL),
+(27,'MEN',1859,NULL),
+(28,'MEN',1874,NULL),
+(29,'MEN',1865,NULL),
+(30,'MEN',1857,NULL),
+(31,'MEN',1863,NULL),
+(32,'MEN',1864,NULL),
+(33,'MEN',1840,NULL),
+(34,'MEN',1839,NULL),
+(35,'MEN',1852,NULL),
+(36,'MEN',1876,NULL),
+(37,'MEN',1867,NULL),
+(38,'MEN',1853,NULL),
+(39,'MEN',1843,NULL),
+(40,'MEN',1884,NULL),
+(41,'MEN',1882,NULL),
+(42,'MEN',1881,NULL),
+(43,'MEN',1885,NULL),
+(44,'MEN',1878,NULL),
+(45,'MEN',1879,NULL),
+(46,'MEN',1880,NULL),
+(47,'MEN',1869,NULL),
+(48,'MEN',1886,NULL),
+(49,'MEN',1874,NULL),
+(50,'MEN',1883,NULL),
+(51,'MEN',1877,NULL),
+(52,'MEN',1887,NULL),
+(53,'MEN',1894,NULL),
+(54,'MEN',1896,NULL),
+(55,'MEN',1898,NULL),
+(56,'MEN',1891,NULL),
+(57,'MEN',1890,NULL),
+(58,'MEN',1892,NULL),
+(59,'MEN',1899,NULL),
+(60,'MEN',1893,NULL),
+(61,'MEN',1901,NULL),
+(62,'MEN',1895,NULL),
+(63,'MEN',1903,NULL),
+(64,'MEN',1912,NULL),
+(65,'MEN',1920,NULL),
+(66,'MEN',1928,NULL),
+(67,'MEN',1925,NULL),
+(68,'MEN',1922,NULL),
+(69,'MEN',1930,NULL),
+(70,'MEN',1905,NULL),
+(39,'WOMEN',1918,'WOMEN_PREMIER'),
+(19,'WOMEN',1903,'WOMEN_PREMIER'),
+(22,'WOMEN',1899,'WOMEN_PREMIER'),
+(33,'WOMEN',1901,'WOMEN_PREMIER'),
+(18,'WOMEN',1896,'WOMEN_PREMIER'),
+(35,'WOMEN',1915,'WOMEN_PREMIER'),
+(34,'WOMEN',1908,'WOMEN_PREMIER'),
+(26,'WOMEN',1902,'WOMEN_PREMIER'),
+(12,'WOMEN',1904,'WOMEN_PREMIER'),
+(14,'WOMEN',1918,'WOMEN_PREMIER'),
+(57,'WOMEN',1944,'WOMEN_CHAMPIONSHIP'),
+(56,'WOMEN',1938,'WOMEN_CHAMPIONSHIP'),
+(30,'WOMEN',1905,'WOMEN_CHAMPIONSHIP'),
+(11,'WOMEN',1897,'WOMEN_CHAMPIONSHIP'),
+(13,'WOMEN',1911,'WOMEN_CHAMPIONSHIP'),
+(53,'WOMEN',1945,'WOMEN_CHAMPIONSHIP'),
+(20,'WOMEN',1910,'WOMEN_CHAMPIONSHIP'),
+(38,'WOMEN',1911,'WOMEN_CHAMPIONSHIP'),
+(72,'WOMEN',1890,'WOMEN_CHAMPIONSHIP'),
+(71,'WOMEN',1921,'WOMEN_CHAMPIONSHIP'),
+(59,'WOMEN',1942,'WOMEN_NORTH'),
+(64,'WOMEN',1952,'WOMEN_NORTH'),
+(31,'WOMEN',1912,'WOMEN_NORTH'),
+(25,'WOMEN',1895,'WOMEN_NORTH'),
+(5,'WOMEN',1905,'WOMEN_NORTH'),
+(8,'WOMEN',1901,'WOMEN_NORTH'),
+(60,'WOMEN',1943,'WOMEN_NORTH'),
+(62,'WOMEN',1934,'WOMEN_NORTH'),
+(58,'WOMEN',1928,'WOMEN_NORTH'),
+(75,'WOMEN',1887,'WOMEN_NORTH'),
+(47,'WOMEN',1903,'WOMEN_SOUTH'),
+(24,'WOMEN',1913,'WOMEN_SOUTH'),
+(70,'WOMEN',1950,'WOMEN_SOUTH'),
+(54,'WOMEN',1929,'WOMEN_SOUTH'),
+(55,'WOMEN',1938,'WOMEN_SOUTH'),
+(16,'WOMEN',1907,'WOMEN_SOUTH'),
+(9,'WOMEN',1912,'WOMEN_SOUTH'),
+(61,'WOMEN',1933,'WOMEN_SOUTH'),
+(74,'WOMEN',1924,'WOMEN_SOUTH'),
+(76,'WOMEN',1912,'WOMEN_SOUTH'),
+(3,'WOMEN',1917,NULL),
+(2,'WOMEN',1914,NULL),
+(23,'WOMEN',1906,NULL),
+(21,'WOMEN',1917,NULL),
+(77,'WOMEN',1923,NULL),
+(4,'WOMEN',1899,NULL),
+(27,'WOMEN',1909,NULL),
+(73,'WOMEN',1926,NULL);
 
 INSERT INTO rivalry (club_id,other_club_id,strength) VALUES
 (19,39,10),

@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -135,7 +136,7 @@ class PreHistoryTest {
         assertTrue(season(1925).tables().containsKey(Division.NATIONAL_NORTH));
         assertFalse(season(1945).tables().containsKey(Division.FOUR));
         assertTrue(season(1946).tables().containsKey(Division.FOUR));
-        for (Division division : Division.values()) {
+        for (Division division : Division.of(Category.MEN)) {
             assertEquals(division.professional() ? 12 : 11, season(2026).tables().get(division).size());
         }
     }

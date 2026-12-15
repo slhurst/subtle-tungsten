@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
@@ -354,7 +355,7 @@ public record EconomyReport(List<Career> careers) {
                     check.name(), check.figure(), check.target()));
         }
         out.append("Per division, a club's mean a season (income / wage bill / net):\n");
-        for (Division division : Division.values()) {
+        for (Division division : Division.of(Category.MEN)) {
             double income = divisionMean(Season::income, division);
             if (income > 0) {
                 out.append(String.format(Locale.ROOT, "  %-22s %,12.0f / %,12.0f / %,12.0f  administrations %d%n",

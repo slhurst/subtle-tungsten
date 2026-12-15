@@ -87,6 +87,8 @@ public class StadiumService {
             case THREE -> Division.TWO;
             case FOUR -> Division.THREE;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> Division.WOMEN_PREMIER;
+            case WOMEN_NORTH, WOMEN_SOUTH -> Division.WOMEN_CHAMPIONSHIP;
         };
     }
 

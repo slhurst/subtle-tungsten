@@ -55,17 +55,32 @@ CREATE TABLE IF NOT EXISTS club (
 	id integer not null PRIMARY KEY,
 	name varchar(255) not null UNIQUE,
 	short_name varchar(20) not null,
-	kind varchar(10) not null CHECK (kind IN ('COUNTY', 'CITY')),
+	kind varchar(10) not null CHECK (kind IN ('COUNTY', 'CITY', 'TOWN')),
 	region varchar(5) not null CHECK (region IN ('NORTH', 'SOUTH')),
 	population integer not null,
 	founded integer not null,
 	colour varchar(7) not null,
 	trim_colour varchar(7) not null,
 	county_id integer, -- the county club a city club shares its catchment with; null for a county
-	-- where the club plays in a career with no pre-history
-	starting_division varchar(20) not null CHECK (starting_division IN ('ONE', 'TWO', 'THREE', 'FOUR', 'NATIONAL_NORTH', 'NATIONAL_SOUTH')),
+	-- where the club's men's side plays in a career with no pre-history, or null for a club with only a women's side
+	starting_division varchar(20) CHECK (starting_division IN ('ONE', 'TWO', 'THREE', 'FOUR', 'NATIONAL_NORTH', 'NATIONAL_SOUTH')),
 	latitude real not null, -- degrees north, for telling which club is nearest the border between the regions
 	FOREIGN KEY(county_id) REFERENCES club(id)
+);
+
+-- Which sides each club has (docs/womens-cricket.md). Every county and city club has its men's side, whose starting
+-- division is the club's own; about forty have a women's side too, and the town clubs have only a women's side.
+DROP TABLE IF EXISTS club_side;
+CREATE TABLE IF NOT EXISTS club_side (
+	club_id integer not null,
+	category varchar(5) not null CHECK (category IN ('MEN', 'WOMEN')),
+	founded integer not null,
+	-- where a women's side plays in a career with no pre-history, or null for one that starts outside the pyramid;
+	-- always null for a men's side, whose division is the club's
+	starting_division varchar(20) CHECK (starting_division IN ('WOMEN_PREMIER', 'WOMEN_CHAMPIONSHIP', 'WOMEN_NORTH', 'WOMEN_SOUTH')),
+	FOREIGN KEY(club_id) REFERENCES club(id),
+	PRIMARY KEY (club_id, category),
+	CHECK (category = 'WOMEN' OR starting_division IS NULL)
 );
 
 DROP TABLE IF EXISTS ground;

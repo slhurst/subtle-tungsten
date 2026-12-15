@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.EnumMap;
@@ -36,7 +37,7 @@ public final class Tables {
 
     public static Map<Division, LeagueTable> all(Career career) {
         Map<Division, LeagueTable> tables = new EnumMap<>(Division.class);
-        for (Division division : Division.values()) {
+        for (Division division : Division.of(Category.MEN)) {
             tables.put(division, of(career, division));
         }
         return tables;

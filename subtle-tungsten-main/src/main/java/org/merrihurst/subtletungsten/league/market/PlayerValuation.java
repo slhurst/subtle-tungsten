@@ -46,6 +46,7 @@ public final class PlayerValuation {
             case THREE -> 70_000;
             case FOUR -> 40_000;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 8_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> averageWage(division.standing());
         };
     }
 

@@ -70,6 +70,7 @@ public final class GroundspersonMarket {
             case THREE -> 50;
             case FOUR -> 42;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 32;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> typicalSkill(division.standing());
         };
     }
 
@@ -83,6 +84,7 @@ public final class GroundspersonMarket {
             case THREE -> 20_000;
             case FOUR -> 12_000;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> 3_000;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> typicalWage(division.standing());
         };
     }
 

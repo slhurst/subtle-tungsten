@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -66,7 +67,7 @@ class MarketWorld {
         MarketWorld world = new MarketWorld();
         int[] abilities = {76, 68, 62, 56, 46, 46};
         int clubId = 1;
-        for (Division division : Division.values()) {
+        for (Division division : Division.of(Category.MEN)) {
             for (int n = 0; n < 2; n++, clubId++) {
                 world.club(clubId, division);
                 for (int i = 0; i < 22; i++) {

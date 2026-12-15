@@ -44,6 +44,7 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
             case THREE -> THREE;
             case FOUR -> FOUR;
             case NATIONAL_NORTH, NATIONAL_SOUTH -> NATIONAL;
+            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> of(division.standing());
         };
     }
 }
