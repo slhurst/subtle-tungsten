@@ -17,6 +17,9 @@ import java.util.Set;
  * its club's men are at home is played at the other side's ground instead, where that's free.
  * <p>
  * Two T20s on the same evening aren't a clash but a double-header, one crowd watching both.
+ * <p>
+ * Only the men's days need checking: a fixture moved to the away side's ground can't meet another women's fixture
+ * there, since the only women's side that ground is home to is playing in it.
  */
 public final class SharedGrounds {
 

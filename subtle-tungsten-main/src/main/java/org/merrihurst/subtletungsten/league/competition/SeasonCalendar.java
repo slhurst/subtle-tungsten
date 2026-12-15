@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.time.DayOfWeek;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * The template of the 24-week season, from April to September, which is the same every year. Weeks are numbered from 1
@@ -97,6 +98,6 @@ public final class SeasonCalendar {
     public static List<Integer> days(Fixture fixture) {
         MatchDays days = matchDays(fixture, !fixture.isCup() && fixture.division().professional());
         int first = (fixture.week() - 1) * 7 + days.first().getValue() - 1;
-        return java.util.stream.IntStream.range(first, first + days.days()).boxed().toList();
+        return IntStream.range(first, first + days.days()).boxed().toList();
     }
 }
