@@ -191,13 +191,15 @@ public final class ComputerMarket {
      * it's obliged to. {@link #trade} does it for computer clubs; it's open to the caller for a user who hasn't.
      */
     public static void professionalise(MarketBook book, int clubId) {
+        // A going rate depends on the division, not the contract, so extending one doesn't change the premium
+        double premium = premium(book, clubId);
         for (LeaguePlayer player : book.ownPlayers(clubId).stream().sorted(BEST_FIRST).toList()) {
             if (book.fullTimeShortfall(clubId) == 0) {
                 return;
             }
             Contract contract = book.contract(player.id()).orElseThrow();
             if (!contract.fullTime() && book.unwilling(player.id(), clubId).isEmpty()) {
-                book.extend(contract, offer(book, player.id(), clubId, premium(book, clubId)));
+                book.extend(contract, offer(book, player.id(), clubId, premium));
             }
         }
     }
@@ -274,7 +276,7 @@ public final class ComputerMarket {
      * How much better than its weakest regular a player must be for a club to sign him when it isn't short: a clear
      * upgrade for a club paying the going rate, and less of one the more money it has to spend, down to
      * {@link #RICHEST_UPGRADE} for a club whose premium is at its most, so that a rich club spends its budget on
-     * better players rather than only on paying the same ones more.
+     * better players rather than only on paying the same ones more. It moves in whole points, as abilities do.
      */
     static int upgradeMargin(double premium) {
         double room = (premium - 1) / (MOST_PREMIUM - 1);
