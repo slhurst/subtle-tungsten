@@ -132,7 +132,7 @@ Three levels, each building on the one before:
    legal and needs no message.
 
 Any of the three can be changed between any two balls, mid-over included. Placing named players on positions is left
-to the captain (see `docs/ideas.md`).
+to the captain: choosing who stands where would be a lot of clicking for little difference.
 
 ### Saving
 
@@ -239,4 +239,4 @@ Reading the short-ball trap, in the detailed mode with the computer's fields, ta
 to 3.0 an over in a Test and from 7.2 to 6.2 in a T20, as the batters it's set for duck, while it takes about as many
 wickets as before (within the sample's noise). Every measure of the innings stays in range. Packed sides aren't played by the computer, so they don't show.
 
-The user placing named players is in `docs/ideas.md`.
+The user placing named players was left out, as a lot of clicking for little difference.
