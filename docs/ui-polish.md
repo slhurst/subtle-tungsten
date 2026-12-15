@@ -230,19 +230,20 @@ pages, so the items here are smaller.
 
 ## PRs
 
-They're lettered to keep them apart from the list's numbers. Each is independent unless it says so, and each should be checked at 1280 and 390 px in both themes before merging.
+They're lettered to keep them apart from the list's numbers. Each is independent unless it says so, and each should
+be checked at 1280 and 390 px in both themes before merging.
 
-A. **Colours, widths and clipped controls** (1.1, 1.2, 1.5, 1.6, 6.2, 7.3). CSS and the header; the biggest
-   improvement for the least code. 1.1 comes first, as the contrast check (7.3) is of its colours.
-B. **Wording and confirmations** (1.3, 1.4, 3.3, 3.4, 5.5, 8.1).
-C. **Busy buttons and notices** (4.1, 4.3, 4.4, 8.2).
-D. **Grouped navigation and breadcrumbs** (2.1, 2.4, 6.3).
-E. **Links to clubs and players** (2.2), then **the fixtures page** (2.3) and **the tables** (5.3).
-F. **The hub** (3.1, 3.2, 3.5, 4.2).
-G. **Tables on phones, sorting and keys** (5.1, 5.2, 6.1, 6.4).
-H. **Accessibility pass** (7.1, 7.2, 7.4, 7.5).
-I. **The finances chart** (5.4) and **the match's context line** (8.3).
-J. **The main menu and starting out** (9.1 to 9.3), and a look at the pages not surveyed (8.4, 6.5).
+- **A.** **Colours, widths and clipped controls** (1.1, 1.2, 1.5, 1.6, 6.2, 7.3). CSS and the header; the biggest
+  improvement for the least code. 1.1 comes first, as the contrast check (7.3) is of its colours.
+- **B.** **Wording and confirmations** (1.3, 1.4, 3.3, 3.4, 5.5, 8.1).
+- **C.** **Busy buttons and notices** (4.1, 4.3, 4.4, 8.2).
+- **D.** **Grouped navigation and breadcrumbs** (2.1, 2.4, 6.3).
+- **E.** **Links to clubs and players** (2.2), then **the fixtures page** (2.3) and **the tables** (5.3).
+- **F.** **The hub** (3.1, 3.2, 3.5, 4.2).
+- **G.** **Tables on phones, sorting and keys** (5.1, 5.2, 6.1, 6.4).
+- **H.** **Accessibility pass** (7.1, 7.2, 7.4, 7.5).
+- **I.** **The finances chart** (5.4) and **the match's context line** (8.3).
+- **J.** **The main menu and starting out** (9.1 to 9.3), and a look at the pages not surveyed (8.4, 6.5).
 
 ## Testing
 
