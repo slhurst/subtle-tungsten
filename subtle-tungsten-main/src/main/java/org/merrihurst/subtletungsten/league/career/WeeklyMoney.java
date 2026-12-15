@@ -202,7 +202,7 @@ final class WeeklyMoney implements WeeklyStep {
                 && day.getValue() >= DayOfWeek.SATURDAY.getValue();
         MatchDay matchDay = MatchDay.of(fixture.format(), clubs.support(home), clubs.support(away),
                         ticketPrice(career, clubs, fixture), capacity(clubs, fixture))
-                .withRivalry(clubs.repository().rivalry(home, away).map(r -> r.strength()).orElse(0))
+                .withRivalry(clubs.rivalry(home, away))
                 .withDay(day, holiday)
                 .withDayOfMatch(d)
                 .withFloodlights(lit && matchDays.evening())

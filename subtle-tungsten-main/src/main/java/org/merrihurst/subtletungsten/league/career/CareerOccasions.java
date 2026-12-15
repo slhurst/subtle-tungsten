@@ -21,7 +21,6 @@ import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.model.league.Rivalry;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
@@ -122,7 +121,7 @@ public class CareerOccasions implements Occasions {
 
         Club homeClub = names.club(home);
         Club awayClub = names.club(away);
-        int rivalry = clubs.rivalry(home, away).map(Rivalry::strength).orElse(0);
+        int rivalry = names.rivalry(home, away);
         double homeShare = neutral ? 0.5 : 1 - AWAY_SHARE - AWAY_SHARE_PER_RIVALRY * rivalry;
         MomentGround dressed = dressed(career, neutral ? 0 : home, ground, fill, dayNight,
                 new Crowd(homeClub.colour(), awayClub.colour(), homeShare));
