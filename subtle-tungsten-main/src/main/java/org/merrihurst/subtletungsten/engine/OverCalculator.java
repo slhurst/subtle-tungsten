@@ -175,6 +175,7 @@ public class OverCalculator {
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
+                // Planning and reading a set-up draw nothing, so only Delivering's generator is drawn from here
                 BowlingSituation situation = situation(delivery, endInView, balls);
                 BowlingPlan plan = conditions.minds().bowling().mind(bowler).plan(situation);
                 trajectory = trajectory(situation, plan, conditions);
