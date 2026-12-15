@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -70,7 +71,7 @@ class WomensSeasonTest {
         women.divisions().forEach((side, division) -> assertTrue(
                 cup.reached().getOrDefault(side, 0) >= WomensSeason.joining(division).number(), side + " entered"));
         assertEquals(32, ties.stream().filter(t -> t.cupRound() == CupRound.THIRD.number()).count() * 2);
-        assertEquals(cup.winner(), Worlds.afterFirstSeason().women().competition().honours().getFirst().cupWinner());
+        assertEquals(cup.winner(), Worlds.afterFirstSeason().women().competition().honours().getLast().cupWinner());
     }
 
     @Test
@@ -89,8 +90,9 @@ class WomensSeasonTest {
     void theWomensSeasonEndsWithPromotionAndRelegationAndTheNextIsMade() {
         Career career = Worlds.afterFirstSeason();
         Competition women = career.women().competition();
-        assertEquals(1, women.honours().size());
-        Honour honour = women.honours().getFirst();
+        // The Women's League's past, and the career's first season after it
+        assertEquals(career.season() - WomensPreHistory.FIRST_SEASON, women.honours().size());
+        Honour honour = women.honours().getLast();
         assertEquals(career.season() - 1, honour.season());
         assertEquals(Set.copyOf(Division.of(Category.WOMEN)), honour.champions().keySet());
         assertTrue(honour.moves().size() >= 4, "two up and two down at least, if every ground grades");

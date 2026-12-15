@@ -108,19 +108,25 @@ public class CareerHistoryController {
     // Honours
 
     /**
-     * The honours, latest season first, and the clubs that have won most.
+     * The honours of one game, latest season first, and the clubs that have won most.
+     *
+     * @param reviewed whether each season leads to its review
      */
-    record HonoursPage(CareerPages.Menu menu, List<HonourRow> seasons, boolean any, List<NamedYear> mostTitles,
-                       List<NamedYear> mostCups) {
+    record HonoursPage(CareerPages.Menu menu, List<CareerStatsController.Choice> categories, boolean tabbed,
+                       String cupName, boolean reviewed, List<HonourRow> seasons, boolean any,
+                       List<NamedYear> mostTitles, List<NamedYear> mostCups) {
     }
 
     @GetMapping("/career/honours")
-    public ModelAndView honours(HttpServletRequest request, HttpServletResponse response) {
+    public ModelAndView honours(@RequestParam(name = "category", required = false) String asked,
+                                HttpServletRequest request, HttpServletResponse response) {
         Optional<Career> found = career(request, response);
         if (found.isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = found.get();
+        Category category = CareerCupController.category(found.get(), asked);
+        Career career = category == Category.WOMEN ? WomensSeason.view(found.get()) : found.get();
+        List<CareerStatsController.Choice> tabs = CareerCupController.tabs(found.get(), "/career/honours", category);
         Clubs names = new Clubs(clubs, career);
         int first = career.world().history().map(History::lastSeason).orElse(0);
         List<HonourRow> rows = career.competition().honours().reversed().stream().map(h -> new HonourRow(h.season(),
@@ -128,8 +134,10 @@ public class CareerHistoryController {
                         .map(e -> e.getKey().shortLabel() + ": " + names.club(e.getValue()).name()).toList(),
                 h.cupWinner() == 0 ? "" : names.club(h.cupWinner()).name(), h.season() > first)).toList();
         // Who has won most, counting the pre-history as a club's page does
-        return PageModel.view("careerHonours", new HonoursPage(CareerPages.menu(CareerPages.Page.HONOURS, career),
-                rows, !rows.isEmpty(), leaders(Titles.leagueTitles(career), names), leaders(Titles.cups(career),
+        return PageModel.view("careerHonours", new HonoursPage(CareerPages.menu(CareerPages.Page.HONOURS, found.get()),
+                // The season reviews are the men's, so the women's seasons don't lead to them
+                tabs, !tabs.isEmpty(), category == Category.WOMEN ? "Women's Cup" : "Challenge Cup",
+                category == Category.MEN, rows, !rows.isEmpty(), leaders(Titles.leagueTitles(career), names), leaders(Titles.cups(career),
                 names)));
     }
 
@@ -311,7 +319,8 @@ public class CareerHistoryController {
     }
 
     private static String reputation(Career career, int clubId) {
-        return History.Legacy.standing(career.world().history().map(h -> h.clubs().get(clubId))
+        // A women's side is as well known as its club, as the women's history keeps no legacies
+        return History.Legacy.standing(career.world().history().map(h -> h.clubs().get(ClubIds.clubOf(clubId)))
                 .map(History.Legacy::reputation).orElse(0));
     }
 

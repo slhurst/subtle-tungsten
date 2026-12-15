@@ -34,7 +34,6 @@ import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -172,11 +171,11 @@ public final class CareerEngine {
         // A women's side the user starts at is put among the clubs, and the rest are given managers once they exist
         Map<Integer, Division> start = new HashMap<>(beginning.divisions());
         if (club.isPresent() && ClubIds.categoryOf(club.getAsInt()) == Category.WOMEN) {
-            ClubSide side = repository.sides(Category.WOMEN).stream()
-                    .filter(s -> ClubIds.sideOf(s.clubId(), Category.WOMEN) == club.getAsInt()
-                            && s.startingDivision() != null)
-                    .findFirst().orElseThrow(() -> new IllegalArgumentException("No side " + club.getAsInt()));
-            start.put(club.getAsInt(), side.startingDivision());
+            Division side = WomensSides.history(repository, seed, season).startingDivisions().get(club.getAsInt());
+            if (side == null) {
+                throw new IllegalArgumentException("No side " + club.getAsInt());
+            }
+            start.put(club.getAsInt(), side);
         }
         ManagementState management = club.isPresent()
                 ? JobMarket.startAt(season, userName, club.getAsInt(), start, board)

@@ -73,7 +73,7 @@ public final class PreHistoryBeginnings implements Beginnings {
                 played.grounds(), honours, Optional.of(played));
     }
 
-    private static Honour honour(History.Season season) {
+    static Honour honour(History.Season season) {
         Map<Division, Integer> champions = new HashMap<>();
         season.tables().forEach((division, order) -> champions.put(division, order.getFirst()));
         return new Honour(season.year(), champions, season.cupWinner(), season.moves());

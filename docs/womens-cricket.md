@@ -132,6 +132,21 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   - The women's cup isn't among a board's targets.
   - The fixtures, honours and clubs pages have no category switch yet (a club's page is a side's, by its id), and the
     hub has no line for the other side's latest result.
+- **Stage 11 is built: the Women's League has a past.** `WomensPreHistory` plays the League from its founding in
+  1926 to the season before the career's first, and a new career's women's sides start where it leaves them, so
+  which sides are in which division now depends on the seed, as the men's clubs' does. The League forms with every side
+  founded by then: the strongest ten make the top division, the next ten the second, and the rest the regional
+  leagues, which later sides join. Promotion and relegation follow the career's rules, and the regions are kept even
+  by moving the side nearest the border. The Women's Cup is played from 1950. The honours page has Men's and
+  Women's tabs, and counts a women's side's titles and cups from its honours.
+  Departures from the plan:
+  - It's simpler than the men's `PreHistory`. No fixtures are drawn, only each season's order, from each side's
+    strength and a season's luck. A side's strength drifts towards what the static data's starting division says it
+    became, and is pulled a little by the division it plays in.
+  - It leaves no club records, past greats, grounds or money, and a women's side's reputation is its club's.
+  - Only the honours are kept, in the women's `Competition`, so nothing new is saved. A career whose women were
+    founded before this has no women's past, and keeps none.
+  - The women's seasons don't lead to season reviews, which are the men's.
 
 ## Principles
 
