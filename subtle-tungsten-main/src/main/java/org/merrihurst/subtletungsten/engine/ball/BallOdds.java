@@ -113,6 +113,13 @@ final class BallOdds {
     static final int NERVOUS_RUNS = 10;
 
     /**
+     * How far a batter's composure must be above their overall rating to shake off pressure and the nineties entirely,
+     * or below it to feel them twice over (see {@link #calm}). It's more than the widest gap a career's batters are
+     * given, so nobody generated sits at either end.
+     */
+    static final double COMPOSURE_POINTS = 20;
+
+    /**
      * How many times more likely a batter in the nineties is to get out.
      */
     static final double NERVES_WICKET_RISK = 1.15;
@@ -262,9 +269,18 @@ final class BallOdds {
      * Only the odds change, not how many numbers are drawn, so seeded simulations stay deterministic.
      */
     Approach whenFaced(Approach approach, BatterState batter) {
+        return whenFaced(approach, batter, 1);
+    }
+
+    /**
+     * As {@link #whenFaced(Approach, BatterState)}, for a batter who feels the nineties as much as {@code calm} says
+     * (see {@link #calm}): both the risk they add and the care that slows the scoring, as a batter who doesn't feel
+     * them plays on as before. A calm of 1 multiplies exactly, so leaves the odds exactly as they were.
+     */
+    Approach whenFaced(Approach approach, BatterState batter, double calm) {
         int settled = Math.min(batter.ballsFaced(), batter.ballsSinceBreak() + BALLS_SET_AFTER_A_BREAK);
         Approach set = gettingSet.apply(approach, settled);
-        double nerves = nerves(batter.runs());
+        double nerves = nerves(batter.runs()) * calm;
         double wicketFactor = concentration(batter.ballsFaced()) * (1 + (NERVES_WICKET_RISK - 1) * nerves);
         double scoringFactor = 1 - (1 - NERVES_SCORING) * nerves;
         return new Approach(set.wicketFactor() * wicketFactor, set.scoringFactor() * scoringFactor,
@@ -331,13 +347,14 @@ final class BallOdds {
             return Math.clamp(pressure.dotBalls() - usualDotBalls, 0, MOST_PRESSING_DOT_BALLS);
         }
 
-        Approach apply(Approach approach, Pressure pressure) {
+        Approach apply(Approach approach, Pressure pressure, double calm) {
             int pressing = pressingDotBalls(pressure);
             double relief = SETTLED_PARTNERSHIP_RELIEF * Math.min(pressure.partnershipBalls() / (double) settledBalls, 1);
-            double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing) * (1 - relief);
+            double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing * calm)
+                    * (1 - relief);
             // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
             if (pressure.nerves() > 0) {
-                wicketFactor *= 1 + pressure.nerves();
+                wicketFactor *= 1 + pressure.nerves() * calm;
             }
             return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor(),
                     approach.boundaryFactor(), approach.sixFactor());
@@ -350,7 +367,25 @@ final class BallOdds {
      * Only the odds change, not how many numbers are drawn, so seeded simulations stay deterministic.
      */
     Approach underPressure(Approach approach, Pressure pressure) {
-        return pressureOdds.apply(approach, pressure);
+        return underPressure(approach, pressure, 1);
+    }
+
+    /**
+     * As {@link #underPressure(Approach, Pressure)}, for a batter who feels what pressure adds to the chance of a wicket
+     * as much as {@code calm} says (see {@link #calm}): the dot balls and the occasion's nerves, not the settled
+     * partnership's relief. A calm of 1 multiplies exactly, so leaves the odds exactly as they were.
+     */
+    Approach underPressure(Approach approach, Pressure pressure, double calm) {
+        return pressureOdds.apply(approach, pressure, calm);
+    }
+
+    /**
+     * @return how much of what pressure and the nineties do to the batter they feel: 1 for a batter
+     * whose composure equals their overall rating, falling evenly to none {@link #COMPOSURE_POINTS} above it and
+     * rising to twice as much as far below
+     */
+    public static double calm(BattingAttributes batting) {
+        return Math.clamp(1 - (batting.composure() - batting.overallRating()) / COMPOSURE_POINTS, 0, 2);
     }
 
     /**

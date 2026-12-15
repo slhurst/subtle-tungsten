@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -83,6 +84,12 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
      * bowling side dearly.
      */
     static final double RATING_PER_TIREDNESS = 6;
+
+    /**
+     * How far a bowler's stamina must be above their overall rating for them to tire half as fast, or below it to tire
+     * half as fast again (see {@link #staminaFactor}).
+     */
+    static final double STAMINA_POINTS = 32;
 
     /**
      * Everyone fresh, with no breaks: an innings outside a match.
@@ -217,8 +224,22 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         };
     }
 
+    /**
+     * @return how much an over takes out of this bowler: their style's effort (see {@link #effort(BowlingStyle)}),
+     * times their {@link #staminaFactor}
+     */
     private static double effort(Player bowler) {
-        return effort(bowler.bowlingAttributes().style());
+        BowlingAttributes bowling = bowler.bowlingAttributes();
+        return effort(bowling.style()) * staminaFactor(bowling);
+    }
+
+    /**
+     * @return how much faster than usual the bowler tires: 1 when their stamina equals their overall rating, which
+     * multiplies exactly and so leaves their tiredness as it was, down to a half {@link #STAMINA_POINTS} above it and
+     * up to one and a half as far below
+     */
+    static double staminaFactor(BowlingAttributes bowling) {
+        return Math.clamp(1 - (bowling.stamina() - bowling.overallRating()) / STAMINA_POINTS, 0.5, 1.5);
     }
 
     /**

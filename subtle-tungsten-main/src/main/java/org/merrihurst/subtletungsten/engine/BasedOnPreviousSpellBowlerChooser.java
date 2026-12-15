@@ -237,7 +237,8 @@ public final class BasedOnPreviousSpellBowlerChooser {
                 : newBall.ballFor(stage.matchType(), previousOvers)).age();
         ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers, ballAge);
         ToDoubleFunction<Player> strengths = p -> conditions.applyAsDouble(p)
-                + newBallPreference(p.bowlingAttributes(), stage, ballAge);
+                + newBallPreference(p.bowlingAttributes(), stage, ballAge)
+                + deathPreference(p.bowlingAttributes(), stage, size);
         double rough = roughPreference(stage, End.of(size).opposite(), batters);
         List<Player> available = sortByBowling(eligible, stage, batters, tiredness,
                 p -> strengths.applyAsDouble(p)
@@ -283,6 +284,22 @@ public final class BasedOnPreviousSpellBowlerChooser {
             case DEATH_OVERS -> -MIDDLE_OVERS_SPIN_PREFERENCE;
             case POWERPLAY, NONE -> 0;
         };
+    }
+
+    /**
+     * What a bowler is credited with in the death overs of a limited-overs match: what their death bowling adds to
+     * their rating there (see {@link AttributeBasedBallCalculator#deathRating}), so a captain brings on their death
+     * bowlers at the end, and nothing elsewhere. An innings outside a match credits nobody, as with
+     * {@link #phasePreference}.
+     *
+     * @param oversBowled the overs bowled so far in the innings
+     */
+    static double deathPreference(BowlingAttributes bowling, MatchStage stage, int oversBowled) {
+        if (!stage.inMatch() || stage.matchType().isMultiDay()) {
+            return 0;
+        }
+        return AttributeBasedBallCalculator.deathRating(bowling,
+                InningsPhase.of(stage.matchType(), stage.matchType().getMaxOvers(), oversBowled));
     }
 
     /**
