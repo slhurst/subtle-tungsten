@@ -22,11 +22,13 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -182,19 +184,27 @@ final class WeeklyMoney implements WeeklyStep {
                 // A women's crowd isn't one of the fills a club's prices are judged by
                 .forEach(f -> gate(women, clubs, f, results.get(f.id()), crowds, sides, new HashMap<>()));
         doubleHeaders(women, takings, sides, mens);
+        Map<Integer, Integer> towns = WomensMoney.townSides(career);
         sides.forEach((side, money) -> {
             int club = ClubIds.clubOf(side);
             if (club >= ClubIds.FIRST_AMATEUR) {
                 return;
             }
             Takings into = takings.computeIfAbsent(club, _ -> new Takings());
-            into.homeDays.addAll(money.homeDays);
-            into.other.addAll(money.other);
-            into.travelDays += money.travelDays;
+            money.homeDays.forEach(day -> into.homeDays.add(day.forSide(Category.WOMEN)));
+            money.other.forEach(cash -> into.other.add(cash.forSide(Category.WOMEN)));
+            // Travel is paid at the rate of the division the club is settled by, as the men's is, but posted as the
+            // women's own so that the two sides' money can be told apart
+            Division settledBy = towns.containsKey(club) ? career.women().divisions().get(side)
+                    : career.competition().divisions().get(club);
+            if (settledBy != null) {
+                into.other.add(new Cash(LedgerCategory.TRAVEL,
+                        money.travelDays * TierEconomics.of(settledBy).awayTrip(), "Women's travel", Category.WOMEN));
+            }
         });
         WomensMoney.week(career, career.week()).forEach((club, cash) ->
                 takings.computeIfAbsent(club, _ -> new Takings()).other.addAll(cash));
-        return WomensMoney.townSides(career);
+        return towns;
     }
 
     /**
@@ -220,8 +230,8 @@ final class WeeklyMoney implements WeeklyStep {
                     int w = side.evenings.get(f.id());
                     int m = club.evenings.get(men.id());
                     int[] shared = sharedCrowd(club.homeDays.get(m).crowd(), side.homeDays.get(w).crowd());
-                    club.homeDays.set(m, withCrowd(club.homeDays.get(m), shared[0]));
-                    side.homeDays.set(w, withCrowd(side.homeDays.get(w), shared[1]));
+                    club.homeDays.set(m, club.homeDays.get(m).withCrowd(shared[0]));
+                    side.homeDays.set(w, side.homeDays.get(w).withCrowd(shared[1]));
                 });
     }
 
@@ -235,10 +245,6 @@ final class WeeklyMoney implements WeeklyStep {
         }
         int first = (int) Math.round((double) total * men / (men + women));
         return new int[]{first, total - first};
-    }
-
-    private static HomeDay withCrowd(HomeDay day, int crowd) {
-        return new HomeDay(crowd, day.ticketPrice(), day.cup(), day.format(), day.sky());
     }
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {

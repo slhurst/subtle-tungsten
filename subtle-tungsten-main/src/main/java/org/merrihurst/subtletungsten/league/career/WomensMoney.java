@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -89,12 +90,14 @@ final class WomensMoney {
             int club = ClubIds.clubOf(side);
             List<Cash> lines = new ArrayList<>();
             lines.add(new Cash(LedgerCategory.WAGES, Ledger.weeklyShare(wages.getOrDefault(side, 0L), week),
-                    "Women's wages"));
+                    "Women's wages", Category.WOMEN));
             lines.add(new Cash(LedgerCategory.SPONSORSHIP,
-                    Ledger.weeklyShare(commercial.getOrDefault(division.standing(), 0L), week), "Women's sponsors"));
+                    Ledger.weeklyShare(commercial.getOrDefault(division.standing(), 0L), week), "Women's sponsors",
+                    Category.WOMEN));
             if (!towns.contains(club)) {
                 lines.add(new Cash(LedgerCategory.CENTRAL,
-                        Ledger.weeklyShare(TierEconomics.of(division).centralMoney(), week), "Women's central money"));
+                        Ledger.weeklyShare(TierEconomics.of(division).centralMoney(), week), "Women's central money",
+                        Category.WOMEN));
             }
             cash.put(club, lines);
         });

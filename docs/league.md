@@ -505,7 +505,10 @@ falls back in. Going under in the off-season costs the next season's points.
 ## Finances
 
 Each club has a bank balance and a weekly ledger. The user's club keeps two seasons of ledger lines in full and a
-total by category for every season before them.
+total by category for every season before them. A club with a women's side keeps both sides' money in its one ledger,
+and each line says whose it was (`LedgerEntry.side`): the women's gates, concessions, travel, wages, central money,
+sponsors, prizes and fees are theirs, and the club's own costs, its staff and its ground, are counted as the men's. A
+line saved before the sides were told apart reads as the men's.
 
 Wages and staff are paid all year but gates only come in during the season, so the finances page forecasts the balance
 after the winter too. The season's merit payments and sponsors' bonuses are banked before the winter's bills.
@@ -1030,6 +1033,15 @@ with a timeout. Each line is `ok` or `FAIL`, then what was measured and its targ
 of the seasons after a burn-in of six with the first third, on the mean full-time wage and the mean fee.
 `EconomyReportTest` tests the report's arithmetic on made-up seasons, not the careers.
 
+The men's figures count only the men's lines of a club's ledger, so a club's women's money doesn't swell its men's
+income or wages. The report then shows the women's sides on their own: for each women's division, a side's mean
+income, wage bill and net of what it spends itself (its club's staff and ground aren't counted against it), with its
+spreads. A town club has only a women's side, so all its money is theirs. Before the sides were told apart the report
+counted a club's women's money with its men's, which made the lower divisions' spreads look far wider than they were,
+since only some of their clubs have a women's side, and its money is the men's equal at its own division's level. The report also shows, for
+each division after the winter, the median and the richest club's balance, the mean and the biggest ground, and what a
+club spent a season on building and staff.
+
 ### As tuned
 
 The last run (20 seasons, 4 careers) passes every check:
@@ -1115,8 +1127,13 @@ both):
 | The most successful club's share of titles | 28% | 36% |
 | Paid transfers a club a season | 15.5 | 15.6 |
 
-The lower divisions' spreads (about 3.5 for income and 4 for wages, before and after) are the report's, which counts a
-club's women's money with its men's since the women's sides were paid; the County Championship's are the cleaner measure.
+The lower divisions' spreads (about 3.5 for income and 4 for wages, before and after) were the report's, which counted
+a club's women's money with its men's. Counting the men's lines alone, a run of 16 seasons of 4 careers on the same
+engine gives income and wage spreads of 2.18 and 2.15 in the County Championship, 2.14 and 2.02 in Division One, 1.85
+and 1.84 in Division Two and 1.70 and 1.98 in Division Three, and every check passes (titles 36%, administrations 0.27%,
+fees -1%). The women's sides, counted on their own, earn a Premier Division side £16.9m a season and pay £12.4m in
+wages (spreads 2.28 and 2.31), and a Championship side £7.3m and £4.7m; the National Leagues' spreads (3 to 6) are wide
+because some of their sides are a town club's and others a county's.
 
 The mean wage rises once, over the first few seasons, as contracts are renewed at the premium, and then holds (the
 inflation check counts only after a burn-in). Tried and dropped:

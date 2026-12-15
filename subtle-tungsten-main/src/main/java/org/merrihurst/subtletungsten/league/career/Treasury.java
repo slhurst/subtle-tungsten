@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashMap;
@@ -39,8 +40,10 @@ final class Treasury {
         if (finances == null || cash.isEmpty()) {
             return money;
         }
+        Category side = ClubIds.categoryOf(sideId);
+        List<Cash> sided = side == Category.MEN ? cash : cash.stream().map(c -> c.forSide(side)).toList();
         Map<Integer, ClubFinances> updated = new HashMap<>(money.finances());
-        updated.put(clubId, finances.withLedger(finances.ledger().post(season, week, cash)));
+        updated.put(clubId, finances.withLedger(finances.ledger().post(season, week, sided)));
         return money.withFinances(updated);
     }
 

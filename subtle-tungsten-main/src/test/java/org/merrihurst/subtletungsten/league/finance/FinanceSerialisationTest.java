@@ -34,6 +34,16 @@ class FinanceSerialisationTest {
                 .start(BuildingProject.extendStand("North", 100)));
     }
 
+    @Test
+    void aLedgerLineSavedBeforeTheSidesWereToldApartIsTheMens() {
+        LedgerEntry old = MAPPER.readValue(
+                "{\"season\":1900,\"week\":3,\"category\":\"GATE\",\"amount\":100,\"note\":\"Gate\"}",
+                LedgerEntry.class);
+        assertEquals(org.merrihurst.subtletungsten.model.Category.MEN, old.side());
+        assertSurvives(new LedgerEntry(1900, 3, LedgerCategory.GATE, 100, "Gate",
+                org.merrihurst.subtletungsten.model.Category.WOMEN));
+    }
+
     // The bounds were widened on purpose when the economy report's tuning raised central money, and again when crowds
     // were made to follow popularity more steeply: a club of typical popularity runs a surplus that building, cups and
     // transfers use up in a career, which the report measures.

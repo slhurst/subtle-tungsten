@@ -62,6 +62,18 @@ class WomensMoneyTest {
         long mensHome = career.competition().honours().isEmpty() ? 0 : Worlds.endOfFirstSeason().competition()
                 .fixtures().stream().filter(f -> !f.isCup() && f.homeClubId() == KENT).count();
         assertTrue(gateDays > mensHome, gateDays + " gates for " + mensHome + " men's home fixtures");
+        // The women's lines are told apart from the men's, so the two sides' money can be counted apart
+        assertTrue(entries.stream().filter(e -> e.note().startsWith("Women's"))
+                .allMatch(e -> e.side() == Category.WOMEN));
+        for (LedgerCategory category : List.of(LedgerCategory.GATE, LedgerCategory.CATERING, LedgerCategory.TRAVEL,
+                LedgerCategory.WAGES)) {
+            assertTrue(entries.stream().anyMatch(e -> e.category() == category && e.side() == Category.WOMEN),
+                    category + " for the women");
+            assertTrue(entries.stream().anyMatch(e -> e.category() == category && e.side() == Category.MEN),
+                    category + " for the men");
+        }
+        assertTrue(entries.stream().filter(e -> e.category() == LedgerCategory.COACHING)
+                .allMatch(e -> e.side() == Category.MEN));
     }
 
     @Test
@@ -125,6 +137,9 @@ class WomensMoneyTest {
                 List.of(new ClubMove(side, division, division, ClubMove.Reason.PROMOTED)));
         assertEquals(expected, paid.money().finances().get(KENT).balance()
                 - career.money().finances().get(KENT).balance());
+        assertTrue(paid.money().finances().get(KENT).ledger().entries().stream()
+                .skip(career.money().finances().get(KENT).ledger().entries().size())
+                .allMatch(e -> e.side() == Category.WOMEN));
         // The user manages Kent's men, so the women's prizes aren't their news
         assertEquals(career.news(), paid.news());
     }

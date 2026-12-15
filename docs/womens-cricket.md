@@ -169,13 +169,15 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   - **Town clubs.** A women-only town club has books of its own from the start: half a season's central money, and
     no staff. It's settled by its side's division. An administration costs the side points, but forces no sales.
   - **Departures from the plan:**
-    - There's no `LedgerEntry.side`. The women's lines are told apart by their notes ("Women's wages" and so on),
-      and the finances page totals them with the men's.
+    - The women's lines were at first told apart only by their notes ("Women's wages" and so on), which missed their
+      gates, concessions and travel. They now carry `LedgerEntry.side` (a line saved before reads as the men's), and
+      the club's own costs, its staff and its ground, are the men's. The finances page still totals the two.
     - There's no `WOMEN_SHIRT` sponsorship slot to sell. A side's shirt is worth half the average sponsorship of a
       men's club of its standing (`WomensMoney.SHIRT_SHARE`), paid without a deal.
     - There's no wage-split control. The cash share above stands in for the computer's split.
     - Nothing is extra for staff and groundstaff with a second side.
-    - `EconomyRunner` has no women's checks.
+    - `EconomyRunner` has no women's checks, though its report shows the women's sides' money on its own (see
+      `docs/league.md`, "The economy report").
     - The cash forecast on the finances page leaves the women's side out.
   - **Founding.** A founded women's side's contracts are fitted to what its board would allow
     (`WomensMoney.fitted`, from `Rollover.womensTargets`, with a season's usual home days before the fixtures are
