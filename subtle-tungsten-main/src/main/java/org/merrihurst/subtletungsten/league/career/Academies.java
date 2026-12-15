@@ -134,6 +134,7 @@ final class Academies {
             news.add(new NewsItem(career.season(), 24, String.join(", ", yoursReleased)
                     + (yoursReleased.size() == 1 ? " has" : " have") + " left your academy without a contract"));
         }
+        // Only computer clubs are promoted for here, and a promotion has no fee, so its deals are neither news nor money
         MarketState promoted = book.state();
         List<LeaguePlayer> everyone = new ArrayList<>(promoted.players());
         everyone.addAll(released);

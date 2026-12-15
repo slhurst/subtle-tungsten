@@ -30,7 +30,7 @@ public final class YouthIntake {
      */
     public static List<LeaguePlayer> intake(int clubId, long youthSpending, int catchment, int staying,
                                             YoungPlayerGenerator generator, RandomGenerator random) {
-        int size = Math.min(size(youthSpending, catchment), Academy.MOST - staying);
+        int size = Math.min(size(youthSpending, catchment), Math.max(0, Academy.MOST - staying));
         List<LeaguePlayer> intake = new ArrayList<>();
         for (int i = 0; i < size; i++) {
             intake.add(prospect(clubId, YOUNGEST + random.nextInt(AGES), youthSpending, catchment, generator, random));

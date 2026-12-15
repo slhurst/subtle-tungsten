@@ -382,8 +382,8 @@ public final class ComputerMarket {
 
     /**
      * Signs players until the club has a legal roster: a youngster from its academy, or the best free agent at its level,
-     * or failing that a stopgap if
-     * the free agents left are below it, or failing that the least good of the free agents above it.
+     * or failing that a stopgap if the free agents left are below it, or failing that the least good of the free agents
+     * above it.
      */
     private static boolean fill(MarketBook book, int clubId, Stopgaps stopgaps) {
         while (true) {

@@ -107,8 +107,9 @@ public class StaffService {
             case YOUTH -> {
                 int places = YouthIntake.places(spending) - YouthIntake.places(standard);
                 long gain = Math.round(YouthIntake.potentialGain(standard, spending));
-                yield List.of(places == 0 ? "The academy's winter intake is as large as usual."
-                                : "The academy's winter intake has " + Math.abs(places) + (places > 0 ? " more" : " fewer")
+                String intake = "The academy's winter intake";
+                yield List.of(places == 0 ? intake + " is as large as usual."
+                                : intake + " has " + Math.abs(places) + (places > 0 ? " more" : " fewer")
                                 + (Math.abs(places) == 1 ? " youngster" : " youngsters") + " than usual.",
                         gain == 0 ? "Its youngsters' potential is as usual."
                                 : "Its youngsters' potential is " + Math.abs(gain) + (gain > 0 ? " higher" : " lower")

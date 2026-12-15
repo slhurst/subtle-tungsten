@@ -35,14 +35,14 @@ final class Newcomers {
     /** The luck of who is free, as a standard deviation in points of ability. */
     static final double SPREAD = 2;
 
-    private final Career career;
-    private final ClubRepository repository;
-    private final YoungPlayers players;
     /** The most able first, and of those the oldest, as the nearest to ready. */
     private static final Comparator<LeaguePlayer> BEST = Comparator
             .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player()))
             .thenComparingInt(LeaguePlayer::age).thenComparingInt(p -> -p.id());
 
+    private final Career career;
+    private final ClubRepository repository;
+    private final YoungPlayers players;
     private Academy academy;
     private Set<String> names;
     private int nextId;

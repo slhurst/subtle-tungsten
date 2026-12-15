@@ -6,10 +6,10 @@ import java.util.Optional;
 
 /**
  * Where a club that must make up its numbers finds a player of its own, before the market, or one made for it when the
- * free agents are too weak for it. Without them a
- * club short of players would sign whoever was left, however far below its level, so a county side that let its
- * contracts run out would fill its roster with club cricketers. The market can't make players itself, as a career's
- * names and ids are the career's, so whoever runs the market supplies them.
+ * free agents are too weak for it. Without stopgaps a club short of players would sign whoever was left, however far
+ * below its level, so a county side that let its contracts run out would fill its roster with club cricketers. The
+ * market can't make players itself, as a career's names and ids are the career's, so whoever runs the market supplies
+ * them.
  */
 @FunctionalInterface
 public interface Stopgaps {
