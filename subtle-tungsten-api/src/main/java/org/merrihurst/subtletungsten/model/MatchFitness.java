@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * What the players bring into a match from outside it, as a league's do: tiredness from earlier matches, how likely
- * bowling is to hurt them, and how much the occasion weighs on them. Players are named, as a match tells them apart by
+ * bowling is to hurt them, how much the occasion weighs on them, and how sure of themselves their form has made them. Players are named, as a match tells them apart by
  * name. A match with no league around it has {@link #NONE}.
  *
  * @param carried  the overs of a fast bowler's effort each player still feels from earlier matches (as
@@ -16,17 +16,29 @@ import java.util.Map;
  * @param knockRisk the chance that a ball from a bowler of {@code Knocks.REFERENCE_MPH} hurts the batter enough to
  *                  retire, before what makes it likelier or less so. With none, nobody retires hurt and nothing is
  *                  drawn for it
+ * @param confidence how sure of themselves each player is from the matches before this one, from -1 to 1, as
+ *                   {@code PlayerMind.confidence} has it: a run of scores or wickets lifts it, and a run of failures
+ *                   lowers it. Anyone not listed has nothing to be sure or unsure of
  */
 public record MatchFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
-                           double knockRisk) {
+                           double knockRisk, Map<String, Double> confidence) {
 
     public static final MatchFitness NONE = new MatchFitness(Map.of(), Map.of(), Map.of());
 
     /**
-     * What players bring into a match in which no batter retires hurt.
+     * What players bring into a match in which no batter retires hurt, with no confidence either way from the
+     * matches before.
      */
     public MatchFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves) {
         this(carried, overRisk, nerves, 0);
+    }
+
+    /**
+     * What players bring into a match from outside it, with no confidence either way from the matches before.
+     */
+    public MatchFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
+                        double knockRisk) {
+        this(carried, overRisk, nerves, knockRisk, Map.of());
     }
 
     public MatchFitness {
@@ -36,6 +48,7 @@ public record MatchFitness(Map<String, Double> carried, Map<String, Double> over
         carried = Map.copyOf(carried);
         overRisk = Map.copyOf(overRisk);
         nerves = Map.copyOf(nerves);
+        confidence = Map.copyOf(confidence);
     }
 
     /**

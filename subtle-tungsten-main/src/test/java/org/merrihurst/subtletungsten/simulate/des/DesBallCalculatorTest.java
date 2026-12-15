@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.Farming;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
@@ -70,7 +71,7 @@ class DesBallCalculatorTest {
                 PitchAttributes.WORN, new BatterState(30, 4, 25), 63, 2.5, 85, new Pressure(7, 12),
                 new Weather(Weather.Sky.OVERCAST, true), InningsPhase.POWERPLAY, BOWLER, Landing.NEUTRAL,
                 FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE, Category.MEN, 0,
-                Farming.NONE, false, KeeperStance.USUAL, SetUp.NONE, 0);
+                Farming.NONE, false, KeeperStance.USUAL, SetUp.NONE, 0, Confidence.NONE);
         des.calculateBall(delivery);
         assertSame(delivery, seen[0]);
         assertSame(delivery, des.getCurrentDelivery());

@@ -14,8 +14,6 @@ each, as getting set and fielding did, so totals stay realistic.
 
 - **More detailed attributes.** Composure, stamina, death bowling, close catching and throwing: now planned in
   `player-attributes.md`.
-- **Form across matches.** A run of scores lifts or lowers a player's confidence. It's the "memory across matches" of
-  `player-minds.md`, and needs something saved.
 
 ## Longer arcs
 

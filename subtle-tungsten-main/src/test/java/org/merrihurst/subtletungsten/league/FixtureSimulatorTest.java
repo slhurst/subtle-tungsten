@@ -133,6 +133,25 @@ class FixtureSimulatorTest {
     }
 
     @Test
+    void confidenceFromEarlierMatchesChangesHowItPlaysAndNoneChangesNothing() {
+        FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        Map<Integer, Double> confidence = new HashMap<>();
+        setup.home().xi().forEach(p -> confidence.put(p.id(), 0.8));
+        setup.away().xi().forEach(p -> confidence.put(p.id(), 0.0));
+
+        FixtureSimulator.Simulation usual = simulator.simulate(setup);
+        assertEquals(usual.played(), simulator.simulate(setup.withConfidence(Map.of())).played());
+        assertNotEquals(usual.match().inningses().toString(),
+                simulator.simulate(setup.withConfidence(confidence)).match().inningses().toString());
+        // The user plays it with the same confidence, and nobody is listed who brings none
+        LeaguePlayer first = setup.home().xi().getFirst();
+        Map<String, Double> brought = FixtureSimulator.fitnessOf(setup.withConfidence(confidence)).confidence();
+        assertEquals(0.8, brought.get(first.player().name()));
+        assertEquals(11, brought.size());
+        assertTrue(FixtureSimulator.fitnessOf(setup).confidence().isEmpty());
+    }
+
+    @Test
     void aShortRopeChangesHowItPlaysThoughItsNeitherSides() {
         FixtureSetup neutral = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
         MatchGround small = new MatchGround("The Rec", Boundary.round(62), OptionalLong.empty());

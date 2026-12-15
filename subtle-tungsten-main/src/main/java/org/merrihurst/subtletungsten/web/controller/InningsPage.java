@@ -107,7 +107,8 @@ record InningsPage(long matchId, String saveWarning, Position position, String b
                 scorecard.overs(), scorecard.runsPerOver(),
                 view.requiredRunRate() == null ? "" : view.requiredRunRate(), view.summary(),
                 view.format().getLabel(), view.multiDay(), view.day(), view.nextBreak(), elsewhere,
-                MomentChoice.ALL, PlayerCard.of(view.battingXi()), PlayerCard.of(view.bowlingXi()),
+                MomentChoice.ALL, PlayerCard.of(view.battingXi(), view.confidence()),
+                PlayerCard.of(view.bowlingXi(), view.confidence()),
                 view.requiredRunRate() != null, !NO_RATE.equals(scorecard.runsPerOver()));
     }
 

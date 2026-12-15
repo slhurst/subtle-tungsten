@@ -991,4 +991,14 @@ class AttributeBasedBallCalculatorTest {
         }
         return kinds;
     }
+
+    @Test
+    void aBatterOutOfFormGetsOutMoreOftenWhileGettingSet() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals inForm = bowlWith(SEAMER, batter, d -> d.withBallsFaced(0).withConfidence(new Confidence(1, 0)),
+                MatchType.FIFTY_OVER);
+        Totals outOfForm = bowlWith(SEAMER, batter, d -> d.withBallsFaced(0).withConfidence(new Confidence(-1, 0)),
+                MatchType.FIFTY_OVER);
+        assertTrue(outOfForm.wickets() > inForm.wickets() * 1.3, "out of form " + outOfForm + ", in form " + inForm);
+    }
 }

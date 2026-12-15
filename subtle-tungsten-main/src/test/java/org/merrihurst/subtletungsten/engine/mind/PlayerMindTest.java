@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.BowlingSituation;
 import org.merrihurst.subtletungsten.engine.SetUpReader;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
@@ -140,6 +141,34 @@ class PlayerMindTest {
         assertEquals(Pressure.NONE.feeling(0.1), nervous.pressure());
         nervous.observe(new BallResult(0, false, batter, null));
         assertEquals(new Pressure(1, 1, 0.1), nervous.pressure());
+    }
+
+    @Test
+    void aPlayerKeepsTheirConfidenceThroughTheMatch() {
+        PlayerMind sure = new PlayerMind(batter, NEUTRAL, 0, 0, 0, 0.4, BatterState.NEW, Pressure.NONE);
+        assertEquals(0.4, sure.confidence());
+        sure.settle(NEUTRAL, 0, BatterState.faced(10), new Pressure(2, 3));
+        sure.observe(new BallResult(0, true, batter, WicketType.BOWLED));
+        assertEquals(0.4, sure.confidence());
+        assertEquals(0, sure.bowlingRatingLost(), "it isn't taken off the rating, which form already is");
+    }
+
+    @Test
+    void aBatterAndBowlerFaceEachOtherWithTheirOwnConfidence() {
+        PlayerMind sure = new PlayerMind(batter, NEUTRAL, 0, 0, 0, 0.4, BatterState.NEW, Pressure.NONE);
+        PlayerMind doubting = new PlayerMind(batter, NEUTRAL, 0, 0, 0, -0.2, BatterState.NEW, Pressure.NONE);
+        PlayerMind usual = new PlayerMind(batter, NEUTRAL, 0);
+        assertEquals(new Confidence(0.4, -0.2), sure.facing(doubting));
+        assertEquals(new Confidence(0, 0.4), usual.facing(sure));
+        assertSame(Confidence.NONE, usual.facing(new PlayerMind(batter, NEUTRAL, 0)));
+    }
+
+    @Test
+    void confidenceIsFromMinusOneToOne() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new PlayerMind(batter, NEUTRAL, 0, 0, 0, 1.2, BatterState.NEW, Pressure.NONE));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PlayerMind(batter, NEUTRAL, 0, 0, 0, Double.NaN, BatterState.NEW, Pressure.NONE));
     }
 
     @Test

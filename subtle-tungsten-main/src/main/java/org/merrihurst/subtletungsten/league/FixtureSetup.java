@@ -36,13 +36,17 @@ import java.util.stream.Stream;
  *                      neutral one hasn't
  * @param nerves       by player id, how much the occasion weighs on each player (see {@code PlayerMind.nerves}).
  *                     Anyone not listed feels nothing of it, so with none listed it plays as an ordinary match
+ * @param confidence   by player id, how sure of themselves each player is from the matches before, from -1 to 1 (see
+ *                     {@code PlayerMind.confidence}). Anyone not listed has nothing to be sure or unsure of, so with
+ *                     none listed it plays as a match outside a career
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
                            Influences influences, Map<Integer, Double> tiredness, Injuries injuries,
                            MatchGround ground, Groundkeeping groundkeeping, PitchRequest pitchRequest,
-                           Groundsperson groundsperson, Map<Integer, Double> nerves) {
+                           Groundsperson groundsperson, Map<Integer, Double> nerves, Map<Integer, Double> confidence) {
     public FixtureSetup {
         nerves = nerves == null ? Map.of() : Map.copyOf(nerves);
+        confidence = confidence == null ? Map.of() : Map.copyOf(confidence);
         pitchRequest = pitchRequest == null ? PitchRequest.AS_IT_COMES : pitchRequest;
         Objects.requireNonNull(fixture, "fixture");
         Objects.requireNonNull(home, "home");
@@ -77,7 +81,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
     public static FixtureSetup of(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning,
                                   int seed) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF,
-                MatchGround.NEUTRAL, Groundkeeping.STANDARD, PitchRequest.AS_IT_COMES, null, Map.of());
+                MatchGround.NEUTRAL, Groundkeeping.STANDARD, PitchRequest.AS_IT_COMES, null, Map.of(), Map.of());
     }
 
     /**
@@ -87,42 +91,42 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
                         Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
                         Groundkeeping groundkeeping) {
         this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
-                PitchRequest.AS_IT_COMES, null, Map.of());
+                PitchRequest.AS_IT_COMES, null, Map.of(), Map.of());
     }
 
     /**
-     * A fixture nobody is nervous about.
+     * A fixture nobody is nervous about, or brings any confidence to.
      */
     public FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
                         Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
                         Groundkeeping groundkeeping, PitchRequest pitchRequest, Groundsperson groundsperson) {
         this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
-                pitchRequest, groundsperson, Map.of());
+                pitchRequest, groundsperson, Map.of(), Map.of());
     }
 
     public FixtureSetup withInfluences(Influences influences) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
     }
 
     public FixtureSetup withInjuries(Injuries injuries) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
     }
 
     public FixtureSetup withGround(MatchGround ground) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
     }
 
     public FixtureSetup withGroundkeeping(Groundkeeping groundkeeping) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
     }
 
     /**
@@ -131,12 +135,17 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
      */
     public FixtureSetup withPitchRequest(PitchRequest newRequest, Groundsperson newGroundsperson) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, newRequest, newGroundsperson, nerves);
+                groundkeeping, newRequest, newGroundsperson, nerves, confidence);
     }
 
     public FixtureSetup withNerves(Map<Integer, Double> nerves) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
+    }
+
+    public FixtureSetup withConfidence(Map<Integer, Double> confidence) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence);
     }
 
     /**

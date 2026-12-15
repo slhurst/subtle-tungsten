@@ -45,6 +45,14 @@ class SquadDeskTest {
     }
 
     @Test
+    void confidenceHasThreeLevels() {
+        assertEquals("Confident", SquadDesk.confidence(0.5));
+        assertEquals("Steady", SquadDesk.confidence(0));
+        assertEquals("Steady", SquadDesk.confidence(0.3));
+        assertEquals("Out of touch", SquadDesk.confidence(-0.4));
+    }
+
+    @Test
     void theSelectorsSideCanBeUsedAndTakenBack() {
         assertTrue(DESK.picked(career, fixture).isEmpty());
         Career used = DESK.useSuggestion(career, fixture.id());

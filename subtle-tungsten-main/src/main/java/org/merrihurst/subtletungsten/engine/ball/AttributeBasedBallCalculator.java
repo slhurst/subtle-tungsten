@@ -65,6 +65,9 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
  *     {@link Pressure}), and two or more wickets in quick succession unsettle the batters in a collapse (see
  *     {@link BallOdds#inACollapse})</li>
+ *     <li>a batter sure of themselves from a run of scores in the matches before gets set more surely, and one
+ *     out of form is scratchier until they have; a bowler among the wickets finds a few more (see
+ *     {@link BallOdds#withConfidence})</li>
  *     <li>a set batter farming the strike from a tailender turns down singles early in the over and looks for one
  *     at its end (see {@link Farming})</li>
  *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
@@ -332,8 +335,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (delivery.freeHit()) {
             told = told.times(BallOdds.FREE_HIT);
         }
-        BallOdds.Approach chosen = odds.inACollapse(odds.underPressure(odds.whenFaced(told, delivery.batterState(),
-                calm), delivery.pressure(), calm), delivery.pressure(), batting);
+        BallOdds.Approach chosen = odds.withConfidence(odds.inACollapse(odds.underPressure(odds.whenFaced(told,
+                delivery.batterState(), calm), delivery.pressure(), calm), delivery.pressure(), batting),
+                delivery.confidence(), delivery.batterState());
         BallOdds.Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))

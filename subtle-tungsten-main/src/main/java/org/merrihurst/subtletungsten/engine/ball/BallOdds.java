@@ -251,12 +251,29 @@ final class BallOdds {
          * their first ten or so balls and has mostly gone by twenty.
          */
         Approach apply(Approach approach, int ballsFaced) {
-            double unsettled = Math.pow(Math.clamp(1 - ballsFaced / (double) BALLS_TO_GET_SET, 0, 1), 2);
+            double unsettled = unsettled(ballsFaced);
             double wicketFactor = setWicketFactor * (1 + (NEW_BATTER_WICKET_RISK - 1) * unsettled);
             double scoringFactor = setScoringFactor * (1 - (1 - NEW_BATTER_SCORING) * unsettled);
             return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor() * scoringFactor,
                     approach.boundaryFactor(), approach.sixFactor());
         }
+    }
+
+    /**
+     * @return how far the batter is from set, from 1 before their first ball to 0 once they've faced
+     * {@link #BALLS_TO_GET_SET}. It fades with the square of the balls still to go, so it's strongest over their first
+     * ten or so balls and has mostly gone by twenty
+     */
+    static double unsettled(int ballsFaced) {
+        return Math.pow(Math.clamp(1 - ballsFaced / (double) BALLS_TO_GET_SET, 0, 1), 2);
+    }
+
+    /**
+     * @return the balls the batter counts as having faced towards getting set: all of them, unless a break has sent a
+     * set batter back to {@link #BALLS_SET_AFTER_A_BREAK}
+     */
+    static int settled(BatterState batter) {
+        return Math.min(batter.ballsFaced(), batter.ballsSinceBreak() + BALLS_SET_AFTER_A_BREAK);
     }
 
     /**
@@ -290,8 +307,7 @@ final class BallOdds {
      * them plays on as before. A calm of 1 multiplies exactly, so leaves the odds exactly as they were.
      */
     Approach whenFaced(Approach approach, BatterState batter, double calm) {
-        int settled = Math.min(batter.ballsFaced(), batter.ballsSinceBreak() + BALLS_SET_AFTER_A_BREAK);
-        Approach set = gettingSet.apply(approach, settled);
+        Approach set = gettingSet.apply(approach, settled(batter));
         double nerves = nerves(batter.runs()) * calm;
         double wicketFactor = concentration(batter.ballsFaced()) * (1 + (NERVES_WICKET_RISK - 1) * nerves);
         double scoringFactor = 1 - (1 - NERVES_SCORING) * nerves;
@@ -417,6 +433,44 @@ final class BallOdds {
         }
         double wicketFactor = 1 + COLLAPSE_WICKET_RISK * beyondFirst * calm(batting);
         return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor(),
+                approach.boundaryFactor(), approach.sixFactor());
+    }
+
+    /**
+     * How much less likely a batter in the best of form is to get out on the first ball they face, as a share of the
+     * usual chance, and how much more likely one in the worst of it is. It fades as {@link #unsettled} does, as form
+     * shows most before a batter has got their eye in: once in, they're in. Getting set makes a new batter about twice
+     * as likely to get out as a set one ({@link #NEW_BATTER_WICKET_RISK}), so this takes back up to a quarter of that.
+     */
+    static final double CONFIDENT_START = 0.25;
+
+    /**
+     * How much more often a batter in the best of form scores off a ball while getting set, as a share of the usual
+     * chance, and how much less often one in the worst of it does. It fades as {@link #CONFIDENT_START} does.
+     */
+    static final double CONFIDENT_SCORING = 0.1;
+
+    /**
+     * How much more likely a bowler in the best of form is to take a wicket with any ball, as a share of the usual
+     * chance, and how much less likely one in the worst of it is. It's small, as the bowler's form already adds to
+     * their rating for the match: this is the part that comes from believing in it.
+     */
+    static final double CONFIDENT_BOWLING = 0.05;
+
+    /**
+     * Adjusts an approach for how sure of themselves the batter and the bowler are from the matches before this one
+     * (see {@link Confidence}): the batter's counts while they're getting set, and the bowler's on every ball. With no
+     * confidence either way the approach is given back as it was, without a sum, so a match outside a career plays
+     * exactly as before confidence counted.
+     */
+    Approach withConfidence(Approach approach, Confidence confidence, BatterState batter) {
+        if (confidence.none()) {
+            return approach;
+        }
+        double start = confidence.batter() * unsettled(settled(batter));
+        double wicketFactor = (1 - CONFIDENT_START * start) * (1 + CONFIDENT_BOWLING * confidence.bowler());
+        double scoringFactor = 1 + CONFIDENT_SCORING * start;
+        return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor() * scoringFactor,
                 approach.boundaryFactor(), approach.sixFactor());
     }
 

@@ -43,6 +43,7 @@ feature PRs.
 | How tired a bowler is            | `Workload.ratingCost`                                     | The bowler's own perception   |
 | Pressure on the batting side     | `Pressure`, counted from the scorecard                    | Each batter's perception      |
 | Nerves on a big occasion         | Nobody (added later, `Temperament` in a career's derbies) | Each player, `PlayerMind.nerves` |
+| Confidence from earlier matches  | Nobody (added later, from a career's rolling form)        | Each player, `PlayerMind.confidence` |
 | Who fields a chance, drops       | `Fielding` (own random stream)                            | `Fielding`, by fielders who tire through a session (`InTheField`) |
 | Misfields and overthrows         | Nobody (added later, `Fumbling`, own random stream)       | `Fumbling`, by the same tired fielders |
 | Where the keeper stands          | Nobody (added later, `StandingUp`)                        | The keeper, up to a medium pacer or back |
@@ -145,7 +146,10 @@ before it.
   since the last break, so they need no follower. `Fielding`, `Fumbling` and `Umpiring` keep their own random streams,
   and the simulator's neutral mode plays without any of it (`InTheField.AS_CALIBRATED`).
 - Minds acting in the `simulate.des` events (`BatterMeetsBallEvent` and the rest).
-- Memory across matches, which brings persistence (see the constraints above).
+- Memory across matches. Confidence is the first (`PlayerMind.confidence`): a career's rolling form
+  (`PlayerCondition.confidence`), which it already saved, is brought into each fixture through `FixtureSetup` and
+  `MatchFitness`, which a user's match saves, so its minds rebuilt on each request keep it. A batter's counts while
+  they get set and a bowler's on every ball (`BallOdds.withConfidence`). Grudges and the like would go the same way.
 
 ## Open questions
 

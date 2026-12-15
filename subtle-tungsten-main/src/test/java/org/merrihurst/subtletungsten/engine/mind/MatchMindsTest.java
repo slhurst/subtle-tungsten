@@ -628,4 +628,29 @@ class MatchMindsTest {
         assertNotSame(calm, again);
         assertEquals(0, again.mind(batter(1)).pressure().nerves());
     }
+
+    @Test
+    void eachPlayerBringsTheirOwnConfidenceWhetherFollowedOrNot() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 4);
+        Innings innings = innings(batting, bowling, MatchType.TEST).runs(40).overs(9).inProgress().build();
+        Player bowler = bowling.players().getLast();
+        Map<String, Double> confidence = Map.of(batter(1).name(), 0.6, bowler.name(), -0.3);
+        MatchMinds.Following following = new MatchMinds.Following();
+        MatchMinds unsure = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        for (MatchMinds minds : List.of(
+                MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain, OptionalLong.empty(), Map.of(),
+                        confidence, null),
+                MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain, OptionalLong.empty(), Map.of(),
+                        confidence, following))) {
+            assertEquals(0.6, minds.mind(batter(1)).confidence());
+            assertEquals(0, minds.mind(batter(2)).confidence());
+            assertEquals(-0.3, minds.mind(bowler).confidence());
+            assertNotSame(unsure, minds);
+        }
+        // Confidence that changes is new minds, as nerves are
+        MatchMinds again = MatchMinds.of(innings, null, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        assertEquals(0, again.mind(batter(1)).confidence());
+    }
 }

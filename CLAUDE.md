@@ -28,7 +28,7 @@ ball calculator profiles.
   the batter's (`PlayerMind.read`, by `FieldReader`, judged against the standard field so that it changes nothing).
   `UserCaptain` answers `Decision.AskUser` for what the user
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
-  (intent, batter state, fatigue, pressure); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
+  (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match); `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its

@@ -11,8 +11,8 @@ class SquadOrderTest {
 
     private static SquadController.PlayerRow row(String name, int age, int ability, String form, int expires) {
         return new SquadController.PlayerRow(1, name, "Batter", age, "England", false, ability, 50, 20,
-                "Full-time to " + expires, true, false, false, false, form, "Fresh", "Low", "Fit", false, "0", "0", "0",
-                expires);
+                "Full-time to " + expires, true, false, false, false, form, "Steady", "Fresh", "Low", "Fit", false, "0",
+                "0", "0", expires);
     }
 
     private static List<String> sorted(SquadController.SquadOrder order, List<SquadController.PlayerRow> rows) {
