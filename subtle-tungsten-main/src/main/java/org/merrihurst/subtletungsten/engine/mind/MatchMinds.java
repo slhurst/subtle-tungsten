@@ -185,7 +185,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             // captain, however alike. An innings' sides are the same eleven throughout, so the minds are still theirs
             if (minds == null || minds.batting().captain() != battingCaptain
                     || minds.bowling().captain() != bowlingCaptain || !homeTeamId.equals(this.homeTeamId)
-                    || nerves != this.nerves && !nerves.equals(this.nerves)) {
+                    || !nerves.equals(this.nerves)) {
                 this.homeTeamId = homeTeamId;
                 this.nerves = nerves;
                 minds = of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, batters,

@@ -63,7 +63,8 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves) {
      * and the last wicket count, so they're read back from the end, and not all of them from the start.
      *
      * @param overs the overs of the innings so far, in order
-     * @return the pressure for the ball after them
+     * @return the pressure for the ball after them, which is the side's, without any batter's nerves: a mind adds
+     * its own ({@code PlayerMind.settle})
      */
     public static Pressure afterOvers(List<Over> overs) {
         int dots = 0;

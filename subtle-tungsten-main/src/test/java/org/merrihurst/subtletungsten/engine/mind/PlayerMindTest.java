@@ -129,6 +129,12 @@ class PlayerMindTest {
     }
 
     @Test
+    void theMostNervousBowlerLosesTwoPoints() {
+        assertEquals(2, org.merrihurst.subtletungsten.league.squad.Temperament.MOST_NERVES * PlayerMind.NERVOUS_BOWLING,
+                1e-12);
+    }
+
+    @Test
     void aCalmPlayerFeelsOnlyTheSidesPressure() {
         PlayerMind calm = new PlayerMind(batter, NEUTRAL, 1, 0.5, BatterState.NEW, new Pressure(3, 4));
         assertEquals(new Pressure(3, 4), calm.pressure());

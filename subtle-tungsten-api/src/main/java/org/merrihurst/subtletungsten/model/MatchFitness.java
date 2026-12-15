@@ -21,7 +21,7 @@ public record MatchFitness(Map<String, Double> carried, Map<String, Double> over
     public MatchFitness {
         carried = Map.copyOf(carried);
         overRisk = Map.copyOf(overRisk);
-        nerves = nerves == null ? Map.of() : Map.copyOf(nerves);
+        nerves = Map.copyOf(nerves);
     }
 
     /**

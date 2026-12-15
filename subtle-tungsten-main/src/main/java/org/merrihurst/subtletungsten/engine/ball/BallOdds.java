@@ -319,8 +319,8 @@ final class BallOdds {
 
     /**
      * Adjusts an approach for the pressure the batting side is under: a run of dot balls makes a wicket a little more
-     * likely, and a settled partnership a little less. A batter's nerves on a big occasion make it likelier still. Only the odds change, not how many numbers are drawn, so
-     * seeded simulations stay deterministic.
+     * likely, and a settled partnership a little less. A batter's nerves on a big occasion make it likelier still.
+     * Only the odds change, not how many numbers are drawn, so seeded simulations stay deterministic.
      */
     Approach underPressure(Approach approach, Pressure pressure) {
         return pressureOdds.apply(approach, pressure);

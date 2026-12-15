@@ -135,11 +135,11 @@ public final class PlayerMind {
 
     /**
      * The rating points the player's bowling is down on what it would be, fresh, at a ground that's neither side's:
-     * their {@link #fatigue()}, less what they know of the ground they're bowling at, and more for their nerves. A home bowler knows how it
-     * plays, and a visitor has to find out, so it can be negative for a home bowler who isn't tired. It's taken off
-     * the bowler only, which shifts each ball between bat and ball the same way whichever side the home side is on:
-     * a home side's bowlers are a little better than they would be, and a visiting side's a little worse, which
-     * helps the home batters as much.
+     * their {@link #fatigue()}, less what they know of the ground they're bowling at, and more for their nerves. A
+     * home bowler knows how it plays, and a visitor has to find out, so it can be negative for a home bowler who isn't
+     * tired. It's taken off the bowler only, which shifts each ball between bat and ball the same way whichever side
+     * the home side is on: a home side's bowlers are a little better than they would be, and a visiting side's a
+     * little worse, which helps the home batters as much.
      */
     public double bowlingRatingLost() {
         // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
