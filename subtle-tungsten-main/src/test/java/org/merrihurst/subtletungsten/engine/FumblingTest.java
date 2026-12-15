@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -217,5 +218,25 @@ class FumblingTest {
                 PitchAttributes.MIDWAY, Workload.NONE, Weather.NEUTRAL);
 
         assertEquals(6, innings.getRuns());
+    }
+
+    @Test
+    void anOutfielderIsWhereverThePlacementPutsThemAwayFromTheBat() {
+        List<Player> side = new ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            side.add(Players.player("Fielder " + i));
+        }
+        Team team = new Team(side, "fielders", 1);
+        for (FieldPreset preset : FieldPreset.values()) {
+            for (InningsPhase phase : InningsPhase.values()) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    FieldPlacement placement = FieldPlacement.of(preset.field(phase, style), team, side.getLast());
+                    for (Player player : side) {
+                        assertEquals(placement.positionOf(player).map(at -> at.depth() != Depth.CLOSE).orElse(false),
+                                Fumbling.isOutfield(placement, player), preset + " " + phase + " " + style);
+                    }
+                }
+            }
+        }
     }
 }

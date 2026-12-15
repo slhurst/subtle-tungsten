@@ -4,8 +4,10 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.IntFunction;
 import java.util.random.RandomGenerator;
 
 /**
@@ -110,7 +112,14 @@ public final class BallChanges {
      * @return how many overs old it plays as, which is {@code age} if it has never been changed
      */
     public static int ageInPlay(MatchType type, List<Over> overs, int age) {
-        int bowled = overs.size();
+        return ageInPlay(type, overs.size(), age, i -> after(overs.get(i), i, type));
+    }
+
+    /**
+     * As {@link #ageInPlay(MatchType, List, int)}, given how many overs have been bowled and the change of ball made
+     * after each of them, by its index, or {@code null} for none.
+     */
+    private static int ageInPlay(MatchType type, int bowled, int age, IntFunction<Change> changes) {
         // The overs bowled with the ball now in use: since it was taken in a multi-day match, every other one in a
         // 50-over innings, which has a ball at each end, and all of them in a T20
         int first = switch (type) {
@@ -121,7 +130,7 @@ public final class BallChanges {
         int step = type == MatchType.FIFTY_OVER ? 2 : 1;
         int change = 0;
         for (int i = first; i < bowled; i += step) {
-            Change after = after(overs.get(i), i, type);
+            Change after = changes.apply(i);
             if (after != null) {
                 // How old the ball was when it was changed, which is as new as its replacement can play
                 int ageThen = age - (bowled - 1 - i) / step;
@@ -129,6 +138,37 @@ public final class BallChanges {
             }
         }
         return age + change;
+    }
+
+    /**
+     * Follows an innings over by over, for a simulator that plays one on, so that the changes of ball after the overs
+     * already bowled are worked out once rather than before every over: in a multi-day innings that's as many as the
+     * 80 overs a ball lasts. It gives exactly what {@link BallChanges#ageInPlay} does.
+     */
+    public static final class Following {
+        private MatchType counting;
+        private final List<Change> changes = new ArrayList<>();
+        private Over lastCounted;
+
+        /**
+         * @see BallChanges#ageInPlay
+         */
+        public int ageInPlay(MatchType type, List<Over> overs, int age) {
+            int counted = changes.size();
+            // The same overs with more added: the last one counted is still in its place. An innings only ever adds
+            // overs, so the earlier ones are those counted too. Another innings' overs are other overs
+            boolean carriesOn = type == counting && overs.size() >= counted
+                    && (counted == 0 || overs.get(counted - 1) == lastCounted);
+            if (!carriesOn) {
+                counting = type;
+                changes.clear();
+            }
+            for (int i = changes.size(); i < overs.size(); i++) {
+                changes.add(after(overs.get(i), i, type));
+            }
+            lastCounted = overs.isEmpty() ? null : overs.getLast();
+            return BallChanges.ageInPlay(type, overs.size(), age, changes::get);
+        }
     }
 
     /**

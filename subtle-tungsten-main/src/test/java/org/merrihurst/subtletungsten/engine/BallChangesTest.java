@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -139,5 +140,24 @@ class BallChangesTest {
     void aCaptainsBallOlderThanTheInningsCountsWhatTheInningsHasDoneToIt() {
         List<Over> overs = List.of(overWith(0, MatchType.TEST, c -> c.ageChange() == -BallChanges.MOST_AGE_CHANGE));
         assertEquals(90 - BallChanges.MOST_AGE_CHANGE, BallChanges.ageInPlay(MatchType.TEST, overs, 90));
+    }
+
+    @Test
+    void followingAnInningsOverByOverAgesTheBallAsReadingItWhole() {
+        Random random = new Random(3);
+        for (MatchType type : MatchType.values()) {
+            BallChanges.Following following = new BallChanges.Following();
+            // Two innings one after the other, the second as long as the first, as the follower must start again
+            for (int innings = 0; innings < 2; innings++) {
+                List<Over> overs = new ArrayList<>();
+                for (int i = 0; i < 200; i++) {
+                    // Sixes enough for some balls to be lost
+                    overs.add(over("Bowler " + random.nextInt(6), random.nextInt(3) == 0 ? 6 : random.nextInt(3)));
+                    int age = 1 + random.nextInt(overs.size() + 10);
+                    assertEquals(BallChanges.ageInPlay(type, overs, age), following.ageInPlay(type, overs, age),
+                            type + " innings " + innings + " after " + overs.size() + " overs");
+                }
+            }
+        }
     }
 }

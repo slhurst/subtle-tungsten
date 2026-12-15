@@ -124,6 +124,45 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves, int qu
     }
 
     /**
+     * As {@link #afterOvers}{@code (overs).quickWickets()}, for whoever needs only that. It stops reading back as soon
+     * as the answer is known, so a long partnership, which {@link #afterOvers} reads to its start to count, is read
+     * back only {@link #QUICK_BALLS} balls.
+     */
+    public static int quickWicketsAfter(List<Over> overs) {
+        int partnership = 0;
+        boolean wicketSeen = false;
+        int quick = 0;
+        int gap = 0;
+        for (int o = overs.size() - 1; o >= 0; o--) {
+            List<BallResult> balls = overs.get(o).ballResults();
+            for (int b = balls.size() - 1; b >= 0; b--) {
+                BallResult ball = balls.get(b);
+                if (wicketSeen) {
+                    if (ball.wicket()) {
+                        quick++;
+                        gap = 0;
+                    } else {
+                        gap += ball.faced() ? 1 : 0;
+                        if (gap >= QUICK_BALLS) {
+                            return quick;
+                        }
+                    }
+                } else if (ball.wicket()) {
+                    wicketSeen = true;
+                    quick = 1;
+                } else {
+                    partnership += ball.faced() ? 1 : 0;
+                    // A partnership this long has steadied any collapse
+                    if (partnership >= QUICK_BALLS) {
+                        return 0;
+                    }
+                }
+            }
+        }
+        return quick;
+    }
+
+    /**
      * @return the pressure for the ball after {@code ball}. Any run ends a run of dot balls, extras included, as the
      * score has moved; a wide or no-ball always gives away at least one
      */

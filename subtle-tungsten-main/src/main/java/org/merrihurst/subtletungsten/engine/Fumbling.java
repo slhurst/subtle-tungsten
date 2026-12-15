@@ -3,11 +3,13 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.field.Depth;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
@@ -134,15 +136,36 @@ public final class Fumbling {
     /**
      * @return a fielder who could have chased the ball: anyone but the keeper and the bowler, and with a field set,
      * anyone not standing close to the bat. {@code null} if there's nobody
+     * <p>
+     * It's asked on every ball of a simulated match, so it counts by hand, where streams over the side and the field
+     * made it one of the larger costs of a simulated ball. The candidates are in the order of the side either way.
      */
     private static Player outfielder(RandomGenerator random, Team bowlingTeam, Player bowler,
                                      FieldPlacement placement) {
         Player keeper = bowlingTeam.wicketkeeper();
-        List<Player> candidates = bowlingTeam.players().stream()
-                .filter(p -> !p.equals(keeper) && !p.equals(bowler))
-                .filter(p -> placement == null
-                        || placement.positionOf(p).map(at -> at.depth() != Depth.CLOSE).orElse(false))
-                .toList();
-        return candidates.isEmpty() ? null : candidates.get(random.nextInt(candidates.size()));
+        List<Player> side = bowlingTeam.players();
+        Player[] candidates = new Player[side.size()];
+        int count = 0;
+        for (int i = 0; i < side.size(); i++) {
+            Player player = side.get(i);
+            if (!player.equals(keeper) && !player.equals(bowler)
+                    && (placement == null || isOutfield(placement, player))) {
+                candidates[count++] = player;
+            }
+        }
+        return count == 0 ? null : candidates[random.nextInt(count)];
+    }
+
+    /**
+     * @return whether the player stands in the field away from the bat, as {@link FieldPlacement#positionOf} would
+     * find them, at the first of the field's positions they're at
+     */
+    static boolean isOutfield(FieldPlacement placement, Player player) {
+        for (Map.Entry<Position, Player> at : placement.players().entrySet()) {
+            if (at.getValue().equals(player)) {
+                return at.getKey().depth() != Depth.CLOSE;
+            }
+        }
+        return false;
     }
 }

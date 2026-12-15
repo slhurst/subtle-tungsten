@@ -564,7 +564,9 @@ public class InningsCalculator {
         int runsInFinishedOvers = innings.getRunsInFinishedOvers();
         // Only a finished over can change the ball, so it's the same for the whole of this one
         int age = captains.bowling().takeNewBall(innings).age();
-        int ballAge = everyLaw ? BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), age) : age;
+        int ballAge = !everyLaw ? age : following != null
+                ? following.ballChanges().ageInPlay(innings.getMatchType(), innings.getOvers(), age)
+                : BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), age);
         boolean behindTheRate = everyLaw && OverRate.behind(innings);
         // Breaks only come between overs, so the fielders are as tired for the whole of this one
         InTheField inTheField = !everyLaw ? InTheField.AS_CALIBRATED : InTheField.of(

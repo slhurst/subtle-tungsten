@@ -109,6 +109,28 @@ class PressureTest {
             all.addAll(balls);
 
             assertEquals(Pressure.of(all), Pressure.afterOvers(overs), "after " + (over + 1) + " overs");
+            assertEquals(Pressure.afterOvers(overs).quickWickets(), Pressure.quickWicketsAfter(overs),
+                    "after " + (over + 1) + " overs");
+        }
+    }
+
+    @Test
+    void quickWicketsReadOnlyAsFarBackAsTheyNeedAreThoseOfTheWholeReading() {
+        // Wickets often enough for collapses, and runs of dots long enough to steady one
+        List<BallResult> kinds = List.of(DOT, SINGLE, BallResult.extra(Extra.WIDE, 1, BATTER),
+                new BallResult(0, true, BATTER, WicketType.BOWLED), BallResult.runOut(1, BATTER, false));
+        Random random = new Random(7);
+        List<Over> overs = new ArrayList<>();
+        assertEquals(0, Pressure.quickWicketsAfter(overs));
+        for (int over = 0; over < 500; over++) {
+            List<BallResult> balls = new ArrayList<>();
+            boolean quiet = random.nextInt(4) == 0;
+            for (int ball = 0; ball < 6; ball++) {
+                balls.add(quiet ? DOT : kinds.get(random.nextInt(kinds.size())));
+            }
+            overs.add(new Over(FIELDER, ImmutableList.copyOf(balls), BATTER, BATTER));
+            assertEquals(Pressure.afterOvers(overs).quickWickets(), Pressure.quickWicketsAfter(overs),
+                    "after " + (over + 1) + " overs");
         }
     }
 
@@ -165,6 +187,7 @@ class PressureTest {
         }
         assertEquals(new Pressure(4, 0, 0, 3), Pressure.afterOvers(overs));
         assertEquals(Pressure.of(all), Pressure.afterOvers(overs));
+        assertEquals(3, Pressure.quickWicketsAfter(overs));
         assertThrows(IllegalArgumentException.class, () -> new Pressure(0, 0, 0, -1));
     }
 }

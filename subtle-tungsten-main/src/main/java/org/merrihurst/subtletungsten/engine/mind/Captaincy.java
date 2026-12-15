@@ -147,7 +147,7 @@ public final class Captaincy {
      */
     public static boolean critical(Innings innings) {
         List<Over> overs = innings.getOvers();
-        if (Pressure.afterOvers(overs).quickWickets() >= 2) {
+        if (Pressure.quickWicketsAfter(overs) >= 2) {
             return true;
         }
         Integer runsToWin = innings.getRunsToWin();

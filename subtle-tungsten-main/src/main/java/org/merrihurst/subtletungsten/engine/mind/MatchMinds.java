@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
+import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
@@ -188,6 +189,18 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private OptionalLong homeTeamId;
         private Map<String, Double> nerves;
         private Map<String, Double> confidence;
+        /**
+         * The changes of ball after the same overs. Not a mind's, but the one thing kept from over to over that
+         * {@link org.merrihurst.subtletungsten.engine.InningsCalculator} is given, so it follows the innings here.
+         */
+        private final BallChanges.Following ballChanges = new BallChanges.Following();
+
+        /**
+         * @return the changes of ball made in the innings being followed, which it keeps from over to over too
+         */
+        public BallChanges.Following ballChanges() {
+            return ballChanges;
+        }
 
         /**
          * The minds for the next over. An innings keeps its minds, as making 22 before every over costs a simulated
