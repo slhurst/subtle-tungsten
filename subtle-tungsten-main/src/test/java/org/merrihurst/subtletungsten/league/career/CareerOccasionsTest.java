@@ -184,6 +184,18 @@ class CareerOccasionsTest {
     }
 
     @Test
+    void aFixtureLookedBackOnIsFoundWhenTheUsersSideGoesByAnotherName() {
+        Played played = playFirst(weekOne);
+        Career later = afterItsWeek(played.fixture());
+        Team renamed = new Team(played.match().playerTeam().players(), "Somebody else",
+                played.match().playerTeam().id(), played.match().playerTeam().wicketkeeper());
+        Match match = new Match(MATCH_ID, ImmutableList.of(), renamed, played.match().opposingTeam(),
+                played.match().type(), null, played.match().weather()).withGround(played.match().ground());
+
+        assertEquals(occasions.played(later, played.match()).orElseThrow(), occasions.played(later, match).orElseThrow());
+    }
+
+    @Test
     void aFixtureIsNotLookedBackOnUntilItHasItsResult() {
         Played played = playFirst(weekOne);
         assertEquals(Optional.empty(), occasions.played(played.career(), played.match()));

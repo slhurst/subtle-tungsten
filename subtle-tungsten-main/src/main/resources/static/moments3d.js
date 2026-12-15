@@ -1605,10 +1605,11 @@ function carried(made) {
     });
 }
 
-// Whether the ball bowls the striker: it's missed, and breaks the wicket without anyone's help
+// Whether the ball bowls the striker: it's missed, and breaks the wicket without anyone's help. A throw that hits
+// breaks it without anyone's help too, but that is a run out
 function bowled(playing) {
     const cues = playing.cues;
-    return !!(cues.BAT && cues.BAT.detail === "MISS" && cues.STUMPS && !cues.STUMPS.actor);
+    return !!(cues.BAT && cues.BAT.detail === "MISS" && cues.STUMPS && !cues.STUMPS.actor && !cues.THROW);
 }
 
 // When the striker knows they are out, or null if the script doesn't say: a ball that breaks the wicket or is caught
